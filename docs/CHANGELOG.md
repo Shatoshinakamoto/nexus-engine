@@ -146,6 +146,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-07_043253Z_claude-rust_f682042`](../HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md): 28 passed, 0 failed (15 coord + board tests).
 - [`2026-12-07_043256Z_claude-rust-coord-e2e_f682042`](../HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md): 17/17 checks; the waiting thread got its PC turn on its first call after the release, zero polling calls.
 
+## 2026-12-07 - SD-Turbo tiny-preview decode
+
+### Added
+- `NEXUS_SD_DECODE=tiny`: SD-Turbo decodes with the TAESD tiny decoder found in `taesd/` inside or next to the SD-Turbo folder; refused with `tiny-decoder-missing` when absent. `VaeDecode::Tiny`.
+
+### Evidence
+- [`2026-12-07_063404Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md): 512 px frame 84.2 s -> 47.3 s, 27.3 dB vs banded.
+- [`2026-12-07_063654Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_063654Z_runtime-ogec_2604da3/RUN.md): video loop 0.031 -> 0.051 fps, same trail score.
+
 ## 2026-12-07 - Video loop: gentler refine boxes (OGEC-9b)
 
 ### Changed

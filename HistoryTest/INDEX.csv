@@ -1442,3 +1442,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_054600Z_claude-ui-develop-preview_9aae12d,2026-12-07T05:46:00Z,claude-ui-develop-preview,9aae12d,,cloud container,pass,,,,Develop > Quality and app-wide hubs click-through in the browser preview (QAH-5..8)
 2026-12-07_054627Z_audit-kit-six-repos_9aae12d,2026-12-07T05:46:27Z,audit-kit-six-repos,9aae12d,,cloud container,pass,,,,nexus-develop audit plan on the six attached repositories (QAH-2)
 2026-12-07_054638Z_audit-kit-links_9aae12d,2026-12-07T05:46:38Z,audit-kit-links,9aae12d,,cloud container,partial,,,,Reachability of the 81 auditor reference and tool-guide URLs (QAH-3)
+2026-12-07_063404Z_runtime-ogec_2604da3,2026-12-07T06:34:04Z,runtime-ogec,2604da3,,cloud container,pass,,,,"Tiny-preview decode: one 512 px SD-Turbo image-to-image frame, banded vs tiny"
+2026-12-07_063654Z_runtime-ogec_2604da3,2026-12-07T06:36:54Z,runtime-ogec,2604da3,,cloud container,pass,,,,"Video loop with the tiny-preview decoder, moving object, 16 frames"
+2026-12-07_064249Z_runtime-ogec_2604da3,2026-12-07T06:42:49Z,runtime-ogec,2604da3,,cloud container,pass,12,0,1,image_diffusion_candle + ogec_video unit tests (tiny-preview decode)

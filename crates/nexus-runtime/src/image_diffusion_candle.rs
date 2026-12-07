@@ -772,6 +772,25 @@ pub fn encode_png_rgb(rgb: &[u8], width: u32, height: u32) -> Result<Vec<u8>, St
 mod tests {
     use super::*;
 
+    /// OGEC tiny-preview: the TAESD file is found inside or next to the
+    /// SD-Turbo folder, and a missing one is refused by name.
+    #[test]
+    fn tiny_decoder_is_found_next_to_the_model_or_refused() {
+        let root = std::env::temp_dir().join(format!("nexus-taesd-{}", std::process::id()));
+        let sd = root.join("sd-turbo");
+        std::fs::create_dir_all(&sd).unwrap();
+        assert_eq!(find_tiny_decoder(&sd).unwrap_err(), "tiny-decoder-missing");
+        std::fs::create_dir_all(root.join("taesd")).unwrap();
+        let beside = root.join("taesd").join("taesd_decoder.safetensors");
+        std::fs::write(&beside, b"x").unwrap();
+        assert_eq!(find_tiny_decoder(&sd).unwrap(), beside);
+        std::fs::create_dir_all(sd.join("taesd")).unwrap();
+        let inside = sd.join("taesd").join("taesd_decoder.safetensors");
+        std::fs::write(&inside, b"x").unwrap();
+        assert_eq!(find_tiny_decoder(&sd).unwrap(), inside);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn trailing_spacing_matches_the_reference_schedule() {
         assert_eq!(trailing_timesteps(1), vec![999]);

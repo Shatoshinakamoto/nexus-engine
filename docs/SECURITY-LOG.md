@@ -123,6 +123,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** off by default and read from the process environment only, never from `swarm.json` or an HTTP route, so a settings writer cannot widen what the node dials (CWE-918); loopback and reserved ranges stay refused; addresses from peer adverts still go through the public-only `connect`/`punch_connect`; the server must still prove its pinned key in TLS 1.3 (CWE-295); each start with it on is a security event (`private-servers-on`, NIST AU-2) and the status shows `private_servers: true`. **SECURITY-WARNING: INSECURE — DEV ONLY**; keep it unset in real use.
 - **Verification:** `cargo test -p nexus-swarm` 95 passed, 0 failed, incl. new `tests/private_servers.rs` (switch off: LAN refused; switch on: loopback and 192.0.2.0/24 refused, LAN dialed; plain `connect` unchanged).
 
+## 2026-12-07 — SD-Turbo tiny-preview decoder loading
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-400, CWE-502
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/image_diffusion_candle.rs`
+- **What changed:** `NEXUS_SD_DECODE=tiny` loads the TAESD decoder at engine load.
+- **Why it is secure now:** the file path is built from the models folder layout only, never from a request (CWE-22); the existing `TinyDecoder::load` caps the file at 64 MiB and reads safetensors from a buffer (CWE-400, CWE-502); a missing file is a named refusal, not a silent fallback (fail closed); latents keep the shape and size checks of `ogec_decode` (CWE-20).
+- **Verification:** [`2026-12-07_064249Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_064249Z_runtime-ogec_2604da3/RUN.md) (unit tests incl. finder refusal), [`2026-12-07_063404Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md).
+
 ## 2026-12-06 — OGEC-9b video loop: new settings stay bounded
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-400
