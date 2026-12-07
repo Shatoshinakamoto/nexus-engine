@@ -1,0 +1,12 @@
+{"test": "prefill", "model": "qwen2.5-0.5b-instruct", "tiles": 1, "round": 1, "prompt_tokens": 1753, "ttft_ms": 18330}
+{"test": "prefill", "model": "smollm2-135m-instruct", "tiles": 1, "round": 1, "prompt_tokens": 1927, "ttft_ms": 7721}
+{"test": "batch8", "tiles": 1, "round": 1, "wall_s": 2.69}
+{"test": "prefill", "model": "qwen2.5-0.5b-instruct", "tiles": 0, "round": 1, "prompt_tokens": 1753, "ttft_ms": 18913}
+{"test": "prefill", "model": "smollm2-135m-instruct", "tiles": 0, "round": 1, "prompt_tokens": 1927, "ttft_ms": 8699}
+{"test": "batch8", "tiles": 0, "round": 1, "wall_s": 2.73}
+{"test": "prefill", "model": "qwen2.5-0.5b-instruct", "tiles": 1, "round": 2, "prompt_tokens": 1753, "ttft_ms": 17764}
+{"test": "prefill", "model": "smollm2-135m-instruct", "tiles": 1, "round": 2, "prompt_tokens": 1927, "ttft_ms": 8071}
+{"test": "batch8", "tiles": 1, "round": 2, "wall_s": 2.64}
+{"test": "prefill", "model": "qwen2.5-0.5b-instruct", "tiles": 0, "round": 2, "prompt_tokens": 1753, "ttft_ms": 18007}
+{"test": "prefill", "model": "smollm2-135m-instruct", "tiles": 0, "round": 2, "prompt_tokens": 1927, "ttft_ms": 8400}
+{"test": "batch8", "tiles": 0, "round": 2, "wall_s": 3.01}

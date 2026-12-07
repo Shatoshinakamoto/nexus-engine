@@ -12,6 +12,8 @@ Source: `claude-rust/core/src/bin/nexus-develop.rs`. Build: `cargo build -p clau
 nexus-develop [--nexus-data-dir=PATH] show [--project ID] [--json]
 nexus-develop [--nexus-data-dir=PATH] act ACTION 'JSON' | -
 nexus-develop [--nexus-data-dir=PATH] mcp [--thread=ID]
+nexus-develop [--nexus-data-dir=PATH] mcp --channel=NAME
+nexus-develop [--nexus-data-dir=PATH] channel list | allow NAME [--actions=a,b] | revoke NAME
 nexus-develop [--nexus-data-dir=PATH] actions
 nexus-develop [--nexus-data-dir=PATH] coord show [--project ID] [--json]
 nexus-develop [--nexus-data-dir=PATH] coord act ACTION 'JSON'
@@ -40,6 +42,10 @@ the board lives in your own data folder.
 | `mcp` | – | – | Serves MCP over stdin/stdout (JSON-RPC 2.0, one message per line, protocol `2025-06-18`). Tools: `develop_read {projectId?, full?}`, `develop_act {action, payload}`. | Every MCP call runs **as the model**: cannot remove projects, change routing, approve/run checks, confirm credits or force done. Messages over 1 MiB are refused. |
 | `mcp --thread=ID` | `th_` + 16 hex | off | Binds the model to one thread and adds the [coordinator](../features/coordinator-workflows.md) tools `coord_read {what: context\|inbox\|memory\|full, name?}` and `coord_act {action, payload}`. New messages for the thread are appended to **every** tool result (no polling). | The model acts only as that thread (cannot speak for another, order queues unless it is the coordinator, or take person-only actions). Messages are shown with `trust` first; only `trust="person"` is the person. |
 | `actions` | – | – | Lists the action names. | – |
+| `mcp --channel=NAME` | channel name: 1-32 of `a-z 0-9 _ -`, starting with a letter or digit | off | Serves MCP to a **chat channel bot** (Telegram, Matrix, Signal bridge, …) (`DEV-20`). Same framing as `mcp`; tools `develop_read {projectId?}` (summary only) and `develop_act {action, payload}` limited to the channel's actions. | Refused (exit 1) unless the person ran `channel allow NAME`; the allowance is re-read on **every** message, so `revoke` takes effect at once. Runs as the model actor, at most 20 changes a minute, every call logged (name, action, ok; never the text). Cannot be combined with `--thread`. |
+| `channel list` | – | – | Lists allowed channels and their actions. | Read-only. |
+| `channel allow NAME [--actions=a,b]` | name; actions from `itemAdd,itemUpdate,itemMove,noteAdd,noteUpdate` | `itemAdd,noteAdd` | Allows a channel (at most 16). Running it again replaces the action list. | Person right: run it yourself. Any other action name is refused; remove/approve/routing are never possible from a channel. |
+| `channel revoke NAME` | name | – | Turns the channel off. | Takes effect on the bot's next message. |
 | `coord show` | `--project ID`, `--json` | all, text | Roles, statuses and resource queues; `--json` prints the whole coordinator store. | Read-only. JSON holds message texts. |
 | `coord act ACTION JSON` | coordinator action + JSON object | – | One [coordinator action](../files/coord-store.md#actions) **as the person** (e.g. `resourceCreate`, `ruleAdd`, `directivePost`, `decisionAnswer`, `settingsSet`). | Person rights: use it yourself, do not hand it to a model. |
 | `coord context` | needs `--thread=ID` | – | Prints what that thread is told each turn (role, procedure, standing rules, queues, memory index). | Read-only. |
@@ -156,6 +162,16 @@ Piping a large note from a file:
 
 ```bash
 jq -n --rawfile b notes.md '{projectId:"pj_0123456789abcdef",kind:"research",title:"Findings",body:$b}' | nexus-develop act noteAdd -
+```
+
+Chat channel (advanced, `DEV-20`): let a local Telegram/Matrix bridge add goals texted from a phone.
+
+```bash
+nexus-develop channel allow phone            # itemAdd + noteAdd only
+nexus-develop channel allow phone --actions=itemAdd,noteAdd,itemMove
+# in the bot's MCP client config:
+nexus-develop --nexus-data-dir=/home/me/.local/share/dev.nexusengine.nexus-desktop mcp --channel=phone
+nexus-develop channel revoke phone            # off again, at once
 ```
 
 Coordinator workflows (advanced): a coordinator and two workers share the owner's PC.

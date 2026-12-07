@@ -344,6 +344,18 @@ pub fn resident_bytes_estimate(engine: &NexusEngine) -> u64 {
     base + exp.min(EXPERT_CACHE_BYTES)
 }
 
+/// Memory the resident mode may use when the caller gave no budget: three quarters of the memory available now
+/// (`None` when it cannot be read). Found 2026-12-07 (NT-12 audio lab): without `--max-resident-mb` the trainer chose
+/// resident mode for Voxtral Mini 3B (about 17.8 GB) on a 15 GB machine and the kernel killed it.
+///
+/// # Security
+/// Picking slice-swept mode before any weight is dequantised keeps a too-large base from exhausting memory
+/// (CWE-400, CWE-770). It only chooses the mode; it never refuses a run that the caller did not budget.
+pub fn auto_resident_budget_bytes() -> Option<u64> {
+    let avail = crate::hardware::probe_system_ram().1;
+    (avail > 0).then(|| avail / 4 * 3)
+}
+
 /// Bytes of f32 for the largest single layer plus the LM head: the base memory of a slice-swept step.
 pub fn swept_bytes_estimate(engine: &NexusEngine) -> u64 {
     let m = engine.manifest();

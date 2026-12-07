@@ -252,6 +252,39 @@ pub(crate) fn weighted_values(
     }
 }
 
+/// Like [`weighted_values`] but adds to `out` instead of zeroing it first (shared-prefix tiles: the value pass of
+/// one query is split into several token ranges, called in token order, so each column keeps its order of
+/// additions and the result is bit-identical to one call over the whole range).
+///
+/// # Security
+/// Same checked slicing as [`weighted_values`] (CWE-125).
+pub(crate) fn weighted_values_accumulate(
+    weights: &[f32],
+    v_pages: &[&[f32]],
+    page_tokens: usize,
+    kv_stride: usize,
+    kvh: usize,
+    first: usize,
+    out: &mut [f32],
+) {
+    let rows = HeadRows::new(v_pages, page_tokens, kv_stride, kvh, out.len(), first);
+    #[cfg(target_arch = "x86_64")]
+    // SAFETY: `enabled()` checked AVX2 before this kernel was chosen; rows are checked slices of `out.len()` floats.
+    unsafe {
+        weighted_values_avx2(weights, rows, out)
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        let mut rows = rows;
+        for &w in weights {
+            let v = rows.next_row();
+            for d in 0..out.len() {
+                out[d] += w * v[d];
+            }
+        }
+    }
+}
+
 /// AVX2 body of [`weighted_values`]: columns in blocks of up to 32 floats kept in registers across all tokens, then a
 /// scalar pass for the last `head_dim % 8` columns. Each column keeps its token order (multiply then add, no FMA).
 ///

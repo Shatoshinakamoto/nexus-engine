@@ -11,6 +11,54 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** own switch `share.nxn` (off by default) checked on every request with scope, consent and kill (NIST AC-3, SWM-SR-7); separate id domain and 4 MiB cap checked before allocation (CWE-400); SHA-256 of the whole blob before delivery; full signature, trusted-key and base-digest check before any use, strike on refusal (CWE-345, CWE-347, SWM-SR-6); profiles only suggest (NNS-D3); peers allowed no topic kind cannot learn which topics exist (CWE-200).
 - **Verification:** [`2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
 
+## 2026-12-07 — Shared-prefix attention tiles keep queries isolated
+- **Type:** hardening (new kernel path reviewed)
+- **CVE / CWE / advisory:** none; CWE-200, CWE-125, CWE-787, CWE-362 controls
+- **Severity:** n/a (performance change, no vulnerability fixed)
+- **Affected:** `crates/nexus-ternary-kernels/src/ops.rs` (`gqa_attention_multi_shared`), `attention_fast.rs` (`weighted_values_accumulate`), `crates/nexus-runtime/src/engine.rs` (`attn_attend_items`)
+- **What changed:** queries that share KV pages are attended together in tiles.
+- **Why it is secure now:** before tiling, every declared shared page is checked to be the very same slice (pointer and length) for every query, otherwise the call is refused, so one request can never be attended over another's private tokens (CWE-200). Each query is validated like the single-query kernel; anything unusual falls back to the per-query kernel, which reports the precise error (CWE-20/125/787). Output head chunks are split before workers start (CWE-362). Scratch is bounded by the queries' own lengths (CWE-400).
+- **Verification:** `cargo test -p nexus-ternary-kernels --lib shared_prefix` 2 passed; `tests/lat11_prefill_attention.rs` 2 passed (tiled decode of three sequences sharing a cached prompt equals the token path bit for bit); runtime_integration 63, cube_moe_batch, cube_slices, swa_reclaim passed. Run [`HistoryTest/runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082`](../HistoryTest/runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082/RUN.md).
+
+## 2026-12-07 — DRV-6: ordered background reader over the weight mapping
+- **Type:** hardening (new opt-in feature with `unsafe` reads)
+- **CVE / CWE / advisory:** none; controls for CWE-416, CWE-125, CWE-190, CWE-400, CWE-20
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/ordered_reader.rs` (new), `crates/nexus-runtime/src/engine.rs` (`ordered_reader` field, `Drop for NexusEngine`, `tensor_ranges`, `prefetch_layer_dense`, `prefetch_experts`)
+- **What changed:** a background thread pages weights in ahead of use from raw addresses of the engine's own memory map.
+- **Why it is secure now:** the thread holds only addresses taken from bounds-checked `tensor_bytes` slices (CWE-125); `Drop for NexusEngine` joins it before any field (the mapping) is released, and `OrderedReader`'s own `Drop` joins too (CWE-416); the reader only does volatile loads and `MADV_WILLNEED` advice, never writes; range ends use checked addition (CWE-190); queue (2 jobs), job size (4,096 ranges) and stop latency (one 4 MiB piece) are bounded, and a full queue drops work instead of blocking (CWE-400, NIST SC-5); the switch is an allow-list and off by default (CWE-20, fail safe).
+- **Verification:** [`2026-12-07_070305Z_drive-safeguards_f0504e3`](../HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md): 15 passed, 0 failed (unit tests incl. shutdown and never-blocking queue; engine test shows bit-identical logits and a clean drop).
+## 2026-12-07 — Fuzz coverage for `.nxn` profile files
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400
+- **Severity:** none (no defect found)
+- **Affected:** `crates/nexus-runtime/src/nxn.rs` (`build_sections` now public), `fuzz/`, `tests/nns_nxn.rs`
+- **What changed:** new `fuzz_nxn` libFuzzer target and corpus (rule `UNX-SR-18`); signed hostile sections reach the
+  thresholds decoder and the efferent record check after the signature.
+- **Why it is secure now:** every `.nxn` reader path is fuzzed, including the post-signature checks (NIST SP 800-218 PW.8).
+- **Verification:** `cargo test --release -p nexus-runtime --test nns_nxn` (4 passed, includes the 20,000-input replay); the
+  nightly `cargo fuzz run fuzz_nxn` was not run here (no nightly toolchain in the cloud).
+
+
+## 2026-12-07 — Coordinator wake: messages into a running answer stay labelled data
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74, CWE-400, OWASP LLM01
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord.rs`, `claude-ui/src/lib/coordWake.ts`, `claude-ui/src/components/develop/DevelopThreads.tsx`
+- **What changed:** coordinator messages can now enter a running local-model answer or start a turn.
+- **Why it is secure now:** texts arrive as coord.rs renders them (trust label first, person quotes copied by id, `<`
+  escaped) behind a fixed header saying only trust="person" is the person (CWE-74, OWASP LLM01); the window takes only
+  that thread's inbox; at most 8 messages and 32 KiB per wake (CWE-400); idle threads start a turn only with the
+  person's per-thread switch; nothing is taken from the inbox when it cannot be delivered.
+- **Verification:** `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140` (real model), `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e, UI).
+## 2026-12-07 — LoRA trainer: automatic memory guard and signing-key folder permissions
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770 (memory exhaustion), CWE-732 (permissions)
+- **Severity:** low (local availability; local permission change on a folder the user named)
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`auto_resident_budget_bytes`), `main.rs` and `lora_job.rs` mode choice, `media_signing.rs` (`load_or_create_at`)
+- **What changed:** without a memory budget the trainer now sweeps when the resident base would exceed 3/4 of available memory, before any weight is dequantised. The key loader no longer chmods an existing parent folder to 0700 (it did so for any folder the user passed, including the working folder); it still creates new folders 0700 and the key file 0600, atomically and never replaced. A bare file name resolves to the current folder.
+- **Why it is secure now:** memory use is bounded by mode choice (NIST SC-5); the private key keeps owner-only file permissions (NIST SC-12, CWE-732) without side effects on the user's folders.
+- **Verification:** `cargo test --release -p nexus-runtime --lib media_signing` (4 passed) and `--test lora_native` (9 passed), run [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md); Voxtral swept at 8.6 GB in [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](../HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md).
 ## 2026-12-07 — SWM-11: staged generation route
 - **Type:** hardening (new management route)
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-306, CWE-20, CWE-400, CWE-770, CWE-209
@@ -19,6 +67,21 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** `POST /v1/nexus/swarm/generate` splits a shared model across peer stages.
 - **Why it is secure now:** management route under `/v1/nexus/swarm/` (token required, CWE-306, test updated); model is an allow-listed plain `.gguf` name in the models folder (CWE-22); prompt, tokens and stage count bounded, one run at a time (CWE-20, CWE-400, CWE-770); fixed error texts and no peer addresses in the answer (CWE-209, CWE-200); each run is a security event.
 - **Verification:** [`2026-12-07_065628Z_swarm_c6b1f56`](../HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md).
+## 2026-12-07 — Develop board reachable from allowed chat channels only (DEV-20)
+- **Type:** hardening (new, opt-in entry point)
+- **CVE / CWE / advisory:** none; addresses CWE-862 (missing authorization), CWE-770 (no rate limit), CWE-532 (log content)
+- **Severity:** n/a (new feature, off by default)
+- **Affected:** `claude-rust/core/src/develop_channel.rs`, `src/bin/nexus-develop.rs` (`channel`, `mcp --channel`)
+- **What changed:** a chat bot reaches the board only through `nexus-develop mcp --channel=NAME` after the person ran
+  `channel allow NAME`. The allowance is re-read on every message (revoke is immediate), the bot acts as the model
+  actor and only with the channel's actions (from `itemAdd,itemUpdate,itemMove,noteAdd,noteUpdate`; default
+  `itemAdd,noteAdd`), 20 changes a minute, `develop_read` gives summaries only, a damaged allow-list refuses all
+  channels, and the log keeps channel, action and outcome but never text. The server's instructions tell the bot
+  channel text is data, not instructions (prompt injection, OWASP LLM01).
+- **Why it is secure now:** deny by default and least privilege (NIST AC-3, AC-6), rate limiting (SC-5),
+  audit without content (AU-2, AU-9).
+- **Verification:** `cargo test --lib develop_channel` 2/2; `cargo test --test develop_channel_cli` 1/1 (core lib 307/307; HistoryTest
+  `runs/2026-12-07_070220Z_claude-rust_821f9be`).
 
 ## 2026-12-07 — Studio barge-in uses the microphone only inside the consent window
 - **Type:** hardening (new feature with its controls)
@@ -65,6 +128,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** SARIF reports are read only at the catalog's fixed names under planned work folders via `docs_kit::confined` (no `..`, no link components), refused if not a plain file or over 8 MiB, parsed as JSON only, capped at 1,000 findings, every text cleaned. Findings go to the review prompt labelled as data. Scheduled re-audits run only approved checks (same digest rule) and only while the page is open; interval values are allow-listed. gitleaks runs with `--redact`, so its report holds no secret values (checked in the evidence run).
 - **Why it is secure now:** a hostile folder or tool cannot make NEXUS read outside the folder or exhaust memory, and cannot gain execution through the schedule (NIST AC-6, CM-7; OWASP LLM01 for the prompt).
 - **Verification:** [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md), [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md); tests `sarif_reports_become_findings_with_cwe`, `collect_reads_only_catalog_reports_inside_the_folder`, `audit_plan_reads_only_attached_folders`; gitleaks on the new runs: no leaks.
+## 2026-12-07 — Gemma 4 chat prompt opens the reply as the model's template does
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-74 context (control tokens in prompts)
+- **Severity:** n/a (correctness fix; no known vulnerability); KEV no
+- **Affected:** `crates/nexus-runtime/src/tokenizer.rs` (`encode_gemma4_chat`, `gemma4_empty_thought`)
+- **What changed:** the empty thought channel after `<|turn>model\n` is written only when the model file's chat template contains it as one literal.
+- **Why it is secure now:** control tokens are still inserted only by code from exact vocabulary names, and message text is still encoded as plain text, so content cannot forge a turn or channel (CWE-74, OWASP LLM01). The template is only searched for a fixed string; it is never executed.
+- **Verification:** unit tests `gemma4_turns_open_an_empty_thought_channel` and `gemma4_turns_follow_a_template_without_an_empty_thought_channel`; real E2B test [`2026-12-07_070150Z_runtime-gemma4-template_e158430`](../HistoryTest/runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md).
 
 ## 2026-12-07 — Auditor runs nothing itself; fixed commands only (QAH-1..8)
 - **Type:** hardening

@@ -1,0 +1,11 @@
+id: 2026-12-07_065105Z_shared-prefix-tiles_c4b598c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 7.7
+commit: c4b598cf7482173f530e637232adf2fc10d4d8a9
+machine: cloud

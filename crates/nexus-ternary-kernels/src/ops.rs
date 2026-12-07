@@ -945,6 +945,172 @@ pub fn gqa_attention_step_paged_heads(
     Ok(())
 }
 
+/// One query of a shared-prefix attention call ([`gqa_attention_multi_shared`]).
+pub struct SharedPrefixQuery<'a> {
+    /// `num_q_heads * head_dim` rotated query values.
+    pub q: &'a [f32],
+    /// This query's KV pages; the first `shared_tokens / page_tokens` pages must be the same slices for every query.
+    pub k_pages: &'a [&'a [f32]],
+    pub v_pages: &'a [&'a [f32]],
+    /// Cached tokens this query attends (its own length; may differ between queries).
+    pub seq_len: usize,
+    /// Output for the head range: `heads.len() * head_dim` values, overwritten.
+    pub out: &'a mut [f32],
+}
+
+/// Tokens per tile of [`gqa_attention_multi_shared`]: small enough that one KV head's rows of a tile stay in L1
+/// while every query of the group uses them (64 tokens x 64 floats x 4 bytes = 16 KiB per K or V head).
+pub const SHARED_TILE_TOKENS: usize = 64;
+
+/// Attention for several queries that share the first `shared_tokens` cached tokens (the same KV pages), e.g. a
+/// batch of requests with one system prompt, or the prompt tokens of one sequence. Shared pages are read in tiles of
+/// [`SHARED_TILE_TOKENS`] tokens and every query and head uses a tile before the next one is read; the rest of each
+/// query's span is read per query. Per query the arithmetic and the order over tokens are the same as
+/// [`gqa_attention_step_paged_heads`], so outputs are bit-identical to calling it once per query.
+///
+/// Falls back to one [`gqa_attention_step_paged_heads`] call per query when the exact AVX2 path is off, a sliding
+/// window is set, there are fewer than two queries, or nothing is shared.
+///
+/// # Errors
+/// The same errors as [`gqa_attention_step_paged_heads`] for any query; `CorruptData` when the declared shared pages
+/// are not the same slices for every query.
+///
+/// # Security
+/// Every query is validated like the single-query kernel before any read (CWE-20, CWE-125, CWE-787); the shared
+/// pages are checked to be the very same slices (pointer and length), so one query can never read another's
+/// private tail (CWE-200); scratch is bounded by the queries' own lengths (CWE-400).
+#[allow(clippy::too_many_arguments)]
+pub fn gqa_attention_multi_shared(
+    items: &mut [SharedPrefixQuery<'_>],
+    shared_tokens: usize,
+    page_tokens: usize,
+    num_q_heads: usize,
+    num_kv_heads: usize,
+    head_dim: usize,
+    opts: AttentionOptions<'_>,
+    heads: std::ops::Range<usize>,
+) -> Result<(), TernaryError> {
+    let per_query = |items: &mut [SharedPrefixQuery<'_>]| -> Result<(), TernaryError> {
+        for it in items.iter_mut() {
+            gqa_attention_step_paged_heads(
+                it.q, it.k_pages, it.v_pages, page_tokens, it.seq_len, num_q_heads, num_kv_heads, head_dim, opts,
+                heads.clone(), it.out,
+            )?;
+        }
+        Ok(())
+    };
+    if page_tokens == 0 {
+        return per_query(items);
+    }
+    let shared_pages = shared_tokens / page_tokens;
+    if items.len() < 2 || shared_pages == 0 || opts.window.is_some() || !crate::attention_fast::enabled() {
+        return per_query(items);
+    }
+    // SECURITY: the single-query kernel's checks, repeated before any read (CWE-20/125/787). Anything unusual goes
+    // to the per-query path, which reports the precise error.
+    if opts.sinks.is_some_and(|s| s.len() != num_q_heads || s.iter().any(|v| !v.is_finite()))
+        || opts.scale.is_some_and(|v| !v.is_finite() || v <= 0.0)
+        || opts.softcap.is_some_and(|v| !v.is_finite() || v <= 0.0)
+        || num_q_heads == 0
+        || num_kv_heads == 0
+        || head_dim == 0
+        || !num_q_heads.is_multiple_of(num_kv_heads)
+        || heads.start >= heads.end
+        || heads.end > num_q_heads
+    {
+        return per_query(items); // the per-query kernel reports the precise error
+    }
+    let kv_stride = num_kv_heads * head_dim;
+    let need = page_tokens * kv_stride;
+    let first_k = items[0].k_pages;
+    let first_v = items[0].v_pages;
+    for it in items.iter() {
+        let pages = it.seq_len.div_ceil(page_tokens);
+        let bad = it.seq_len < shared_pages * page_tokens
+            || it.q.len() != num_q_heads * head_dim
+            || it.out.len() != heads.len() * head_dim
+            || it.k_pages.len() < pages
+            || it.v_pages.len() < pages
+            || it.k_pages[..pages].iter().any(|p| p.len() < need)
+            || it.v_pages[..pages].iter().any(|p| p.len() < need);
+        if bad {
+            return per_query(items);
+        }
+        // SECURITY: the shared pages must be the very same slices for every query (CWE-200).
+        for p in 0..shared_pages {
+            let same = |a: &[f32], b: &[f32]| std::ptr::eq(a.as_ptr(), b.as_ptr()) && a.len() == b.len();
+            if !same(it.k_pages[p], first_k[p]) || !same(it.v_pages[p], first_v[p]) {
+                return Err(TernaryError::CorruptData("shared-prefix pages differ between queries".into()));
+            }
+        }
+    }
+    let shared = shared_pages * page_tokens;
+    let group = num_q_heads / num_kv_heads;
+    let scale = opts.scale.unwrap_or(1.0 / (head_dim as f32).sqrt());
+    let nh = heads.len();
+    // scores[b][h - heads.start]: one row of the query's own length.
+    let mut scores: Vec<Vec<Vec<f32>>> =
+        items.iter().map(|it| (0..nh).map(|_| vec![0.0f32; it.seq_len]).collect()).collect();
+    let shared_k: &[&[f32]] = &first_k[..shared_pages];
+    let shared_v: &[&[f32]] = &first_v[..shared_pages];
+    // Keys: shared tiles first (every query and head per tile), then each query's own tail.
+    for t0 in (0..shared).step_by(SHARED_TILE_TOKENS) {
+        let t1 = (t0 + SHARED_TILE_TOKENS).min(shared);
+        for (b, it) in items.iter().enumerate() {
+            for qh in heads.clone() {
+                let q = &it.q[qh * head_dim..(qh + 1) * head_dim];
+                crate::attention_fast::scores(
+                    q, shared_k, page_tokens, kv_stride, qh / group, t0, scale, opts.softcap,
+                    &mut scores[b][qh - heads.start][t0..t1],
+                );
+            }
+        }
+    }
+    for (b, it) in items.iter().enumerate() {
+        for qh in heads.clone() {
+            let q = &it.q[qh * head_dim..(qh + 1) * head_dim];
+            let row = &mut scores[b][qh - heads.start];
+            if it.seq_len > shared {
+                crate::attention_fast::scores(
+                    q, it.k_pages, page_tokens, kv_stride, qh / group, shared, scale, opts.softcap, &mut row[shared..],
+                );
+            }
+            match opts.sinks {
+                Some(sinks) => softmax_with_sink(row, sinks[qh]),
+                None => softmax_inplace(row),
+            }
+        }
+    }
+    // Values: zero, shared tiles in token order, then each query's tail (order over tokens unchanged).
+    for it in items.iter_mut() {
+        it.out.fill(0.0);
+    }
+    for t0 in (0..shared).step_by(SHARED_TILE_TOKENS) {
+        let t1 = (t0 + SHARED_TILE_TOKENS).min(shared);
+        for (b, it) in items.iter_mut().enumerate() {
+            for qh in heads.clone() {
+                let o = qh - heads.start;
+                crate::attention_fast::weighted_values_accumulate(
+                    &scores[b][o][t0..t1], shared_v, page_tokens, kv_stride, qh / group, t0,
+                    &mut it.out[o * head_dim..(o + 1) * head_dim],
+                );
+            }
+        }
+    }
+    for (b, it) in items.iter_mut().enumerate() {
+        if it.seq_len > shared {
+            for qh in heads.clone() {
+                let o = qh - heads.start;
+                crate::attention_fast::weighted_values_accumulate(
+                    &scores[b][o][shared..], it.v_pages, page_tokens, kv_stride, qh / group, shared,
+                    &mut it.out[o * head_dim..(o + 1) * head_dim],
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The pre-LAT-3 scalar attention loop over all heads, kept verbatim as the reference the fast path is tested
 /// against (tests only; options are assumed valid).
 #[cfg(test)]
@@ -1744,5 +1910,88 @@ mod tests {
         matvec_q4_0(rows, cols, &q4_bytes, &x, &mut out_q4).unwrap();
         assert!((out_q4[0] - sum_x).abs() < 1e-3);
         assert!((out_q4[1] - (-sum_x)).abs() < 1e-3);
+    }
+}
+
+#[cfg(test)]
+mod shared_prefix_tests {
+    use super::*;
+
+    fn fill(n: usize, seed: u64) -> Vec<f32> {
+        let mut s = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+        (0..n)
+            .map(|_| {
+                s ^= s << 13;
+                s ^= s >> 7;
+                s ^= s << 17;
+                ((s >> 40) as f32 / (1u64 << 24) as f32) * 4.0 - 2.0
+            })
+            .collect()
+    }
+
+    /// Shared tiles + own tails must equal one single-query call per query, bit for bit.
+    #[test]
+    fn multi_shared_is_bit_identical_to_per_query() {
+        let (n_q, n_kv, hd, page) = (6usize, 2usize, 72usize, 16usize);
+        let stride = n_kv * hd;
+        let shared_pages: Vec<Vec<f32>> = (0..9).map(|p| fill(page * stride, 100 + p)).collect();
+        let sinks = vec![0.25f32; n_q];
+        for opts in [
+            AttentionOptions::default(),
+            AttentionOptions { softcap: Some(20.0), scale: Some(0.11), ..Default::default() },
+            AttentionOptions { sinks: Some(&sinks), ..Default::default() },
+        ] {
+            for heads in [0..n_q, 1..4] {
+                let lens = [150usize, 144, 171];
+                let tails: Vec<Vec<Vec<f32>>> = (0..3)
+                    .map(|b| (0..4).map(|p| fill(page * stride, 900 + b * 10 + p)).collect())
+                    .collect();
+                // Each query: the 9 shared pages (same slices) followed by its own pages.
+                let kp: Vec<Vec<&[f32]>> = (0..3)
+                    .map(|b| shared_pages.iter().map(|p| p.as_slice()).chain(tails[b].iter().map(|p| p.as_slice())).collect())
+                    .collect();
+                let vp = kp.clone();
+                let qs: Vec<Vec<f32>> = (0..3).map(|b| fill(n_q * hd, 7 + b as u64)).collect();
+                let mut want: Vec<Vec<f32>> = (0..3).map(|_| vec![0.0; heads.len() * hd]).collect();
+                for b in 0..3 {
+                    gqa_attention_step_paged_heads(&qs[b], &kp[b], &vp[b], page, lens[b], n_q, n_kv, hd, opts, heads.clone(), &mut want[b]).unwrap();
+                }
+                let mut got: Vec<Vec<f32>> = (0..3).map(|_| vec![1.0; heads.len() * hd]).collect();
+                let mut it = got.iter_mut();
+                let (o0, o1, o2) = (it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
+                let mut items = vec![
+                    SharedPrefixQuery { q: &qs[0], k_pages: &kp[0], v_pages: &vp[0], seq_len: lens[0], out: o0 },
+                    SharedPrefixQuery { q: &qs[1], k_pages: &kp[1], v_pages: &vp[1], seq_len: lens[1], out: o1 },
+                    SharedPrefixQuery { q: &qs[2], k_pages: &kp[2], v_pages: &vp[2], seq_len: lens[2], out: o2 },
+                ];
+                gqa_attention_multi_shared(&mut items, 9 * page, page, n_q, n_kv, hd, opts, heads.clone()).unwrap();
+                for b in 0..3 {
+                    assert!(
+                        want[b].iter().zip(&got[b]).all(|(a, c)| a.to_bits() == c.to_bits()),
+                        "query {b} {opts:?} {heads:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// Declared shared pages that are not the same slices are refused (a query must never read another's tail).
+    #[test]
+    fn multi_shared_refuses_pages_that_are_not_shared() {
+        if !crate::attention_fast::enabled() {
+            return;
+        }
+        let (n_q, n_kv, hd, page) = (2usize, 1usize, 8usize, 4usize);
+        let a = fill(page * hd, 1);
+        let b = fill(page * hd, 2);
+        let pa: Vec<&[f32]> = vec![&a, &a];
+        let pb: Vec<&[f32]> = vec![&b, &a];
+        let q = fill(n_q * hd, 3);
+        let (mut o1, mut o2) = (vec![0.0; n_q * hd], vec![0.0; n_q * hd]);
+        let mut items = vec![
+            SharedPrefixQuery { q: &q, k_pages: &pa, v_pages: &pa, seq_len: 8, out: &mut o1 },
+            SharedPrefixQuery { q: &q, k_pages: &pb, v_pages: &pb, seq_len: 8, out: &mut o2 },
+        ];
+        assert!(gqa_attention_multi_shared(&mut items, 4, page, n_q, n_kv, hd, AttentionOptions::default(), 0..n_q).is_err());
     }
 }

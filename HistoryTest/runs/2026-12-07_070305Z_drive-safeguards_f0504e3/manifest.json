@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "944a8bb07c8eb923eb3336d273e6507f601e88e6dc958a47bc2d3243ba4f87ad",
+   "size": 1822
+  },
+  "command.txt": {
+   "sha256": "157caa0d02934b1e86e3d20d48e8789b6e599d30a6fd041190feb56191a61e91",
+   "size": 335
+  },
+  "environment.md": {
+   "sha256": "5293e3dff1cfe161730d06d2f53eb4e23dd31318de6451c452a66530622a76e7",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "2ead606dd1bdd02f90b57d50ed89093774da2be1311574256d70a21086f305ee",
+   "size": 507
+  },
+  "results/summary.txt": {
+   "sha256": "f5f6b82c805537855be9bb45a4d3f57a55995137d65c13d86ac7af87c0ae6162",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b072ce6e4b9579c66c2985c3bd371040ba9892817fb83a84fbe929de12665a6b",
+  "run_id": "2026-12-07_064815Z_claude-ui_a80489d"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f0504e3f84aad388ed15649f443bb71d9987a3e1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:03:05Z",
+  "dirty": true,
+  "duration_s": 32.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070305Z_drive-safeguards_f0504e3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-6 ordered reader: unit tests, engine bit-identity, MoE regression",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "351863e12a979693f060ef76df95dc2ff415031b09e63d8849de3ee03c5079e8",
+   "size": 1703
+  },
+  "command.txt": {
+   "sha256": "3c59d106f56d950b7f21b1ba690698e83b2b934c619d0b88475d78d030e3bc4b",
+   "size": 206
+  },
+  "environment.md": {
+   "sha256": "9e3fcc9e11a7f2a30ac1351b0452a60ff672e912724c6523495c989460748098",
+   "size": 311
+  },
+  "logs/output.log": {
+   "sha256": "6593f1b9a46698f89e1ee8596303f9129b5a3138a6cb745b079ba572eeb7ed8a",
+   "size": 2338
+  },
+  "results/summary.txt": {
+   "sha256": "abae37f771dd0241156d94b486b2fc177d4f18bdd4dfe58dcd0ea851c442e143",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "17d6f4fe9884df012c05ac15bf8915413b61112e8ad977b19c659a4e799babea",
+  "run_id": "2026-12-07_054638Z_audit-kit-links_9aae12d"
+ },
+ "run": {
+  "area": "runtime-gemma4-template",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e158430b253700ea4969bb769ee0df44abef6395",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:01:36Z",
+  "dirty": false,
+  "duration_s": 5.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070136Z_runtime-gemma4-template_e158430",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 42,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 41
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gemma 4: tokenizer unit tests + real E2B native test after the template-following chat prompt",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

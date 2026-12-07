@@ -150,3 +150,48 @@ fn prefill_attention_for_all_items_is_bit_identical() {
         }
     }
 }
+
+/// Arena NX-15 shared-prefix tiles: three sequences continue one cached 40-token prompt (cloned states share the
+/// same KV pages, as with the prefix cache) and decode two tokens each in one batch. The tiled path must run and
+/// every logit must equal the token path on its own state.
+#[test]
+fn shared_prefix_tiles_are_bit_identical() {
+    setup();
+    let scratch = Scratch::new("tiles");
+    let src = scratch.0.join("plain.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let engine = NexusEngine::load(&src, Some(512)).unwrap();
+    let prompt: Vec<u32> = (0..40u32).map(|i| 3 + (i * 7) % 13).collect();
+    let mut base = engine.new_state().unwrap();
+    engine.forward_chain(&prompt, 0, &mut base, false).unwrap();
+    let decode = |state: usize, step: usize| BatchToken {
+        state,
+        token: 2 + ((state * 5 + step * 3) as u32 % 11),
+        pos: 40 + step,
+        want_logits: true,
+    };
+    // Reference: each continuation on its own clone, token by token.
+    let mut want = Vec::new();
+    for st in 0..3 {
+        let mut s = base.clone();
+        for step in 0..2 {
+            let it = decode(st, step);
+            want.push((st, step, bits(&engine.forward_token(it.token, it.pos, &mut s).unwrap())));
+        }
+    }
+    // Batched: one item per sequence per step, the three states sharing the prompt pages.
+    let mut states: Vec<InferenceState> = (0..3).map(|_| base.clone()).collect();
+    let before = nexus_runtime::engine::shared_tile_runs();
+    let mut got = Vec::new();
+    for step in 0..2 {
+        let items: Vec<BatchToken> = (0..3).map(|st| decode(st, step)).collect();
+        let mut refs: Vec<&mut InferenceState> = states.iter_mut().collect();
+        let out = engine.forward_batch(&mut refs, &items).unwrap();
+        for (st, l) in out.into_iter().enumerate() {
+            got.push((st, step, bits(&l.unwrap())));
+        }
+    }
+    assert!(nexus_runtime::engine::shared_tile_runs() > before, "the shared-prefix tile path did not run");
+    got.sort_by_key(|g| (g.0, g.1));
+    assert_eq!(got, want, "tiled decode differs from the token path");
+}

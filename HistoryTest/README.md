@@ -166,12 +166,26 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 07:06:07 | swarm | `8827081` | pass | [SWM-17: .nxn profile sharing over swarm topics](runs/2026-12-07_070607Z_swarm_8827081/RUN.md) |
+| 2026-12-07 07:04:15 | runtime-nns | `7f8dd79` | pass | [nns_nxn tests incl. .nxn fuzz corpus replay + 20,000 mutations](runs/2026-12-07_070415Z_runtime-nns_7f8dd79/RUN.md) |
+| 2026-12-07 07:03:05 | drive-safeguards | `f0504e3` | pass | [DRV-6 ordered reader: unit tests, engine bit-identity, MoE regression](runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md) |
+| 2026-12-07 07:02:20 | claude-rust | `821f9be` | pass | [DEV-20 channels: core lib + channel CLI tests](runs/2026-12-07_070220Z_claude-rust_821f9be/RUN.md) |
+| 2026-12-07 07:01:50 | runtime-gemma4-template | `e158430` | pass | [Real Gemma 4 E2B native test after the template-following chat prompt](runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md) |
+| 2026-12-07 07:01:36 | runtime-gemma4-template | `e158430` | pass | [Gemma 4: tokenizer unit tests + real E2B native test after the template-following chat prompt](runs/2026-12-07_070136Z_runtime-gemma4-template_e158430/RUN.md) |
+| 2026-12-07 07:00:05 | shared-prefix-tiles | `e79f082` | pass | [Shared-prefix tiles in the engine: prefill and shared-prompt batch, on vs off](runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082/RUN.md) |
+| 2026-12-07 06:59:45 | runtime-latency | `c2f1690` | pass | [Per-token heap allocations in greedy decode (SmolLM2 135M, Qwen2.5 0.5B Q8_0)](runs/2026-12-07_065945Z_runtime-latency_c2f1690/RUN.md) |
+| 2026-12-07 06:59:24 | claude-rust-coord-e2e | `f5e5140` | pass | [CWF-8: coord unit tests (inbox rendered, unread view) + MCP e2e + UI suite](runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140/RUN.md) |
+| 2026-12-07 06:58:48 | coord-wake-real | `f5e5140` | pass | [CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B), re-run](runs/2026-12-07_065848Z_coord-wake-real_f5e5140/RUN.md) |
+| 2026-12-07 06:57:36 | coord-wake-real | `f5e5140` | fail | [CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B q8_0 + q4_k_m)](runs/2026-12-07_065736Z_coord-wake-real_f5e5140/RUN.md) |
+| 2026-12-07 06:57:15 | runtime-latency | `2d744ab` | pass | [LAT-14 server hop per streamed token: JSON chunk build and channel hop](runs/2026-12-07_065715Z_runtime-latency_2d744ab/RUN.md) |
 | 2026-12-07 06:56:28 | swarm | `c6b1f56` | pass | [SWM-11: generate route, two-peer splits, real Qwen3-0.6B three-way](runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md) |
+| 2026-12-07 06:56:15 | train-fixes | `5957343` | pass | [media_signing + lora_train unit tests and lora_native after auto swept mode and key-folder fixes](runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md) |
+| 2026-12-07 06:56:11 | nt12-vision-audio-adapters | `5957343` | pass | [NT-12 research: LoRA adapters on vision (SmolVLM 256M) and audio (Voxtral Mini 3B) models](runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md) |
 | 2026-12-07 06:55:28 | claude-ui-develop-preview | `f0504e3` | pass | [Develop task cards with diffs click-through (DEV-19)](runs/2026-12-07_065528Z_claude-ui-develop-preview_f0504e3/RUN.md) |
 | 2026-12-07 06:55:15 | claude-ui | `f0504e3` | pass | [UI tests with Develop task cards with diffs (DEV-19)](runs/2026-12-07_065515Z_claude-ui_f0504e3/RUN.md) |
 | 2026-12-07 06:53:00 | claude-ui | `cc629db` | pass | [OGEC-14 Studio speech: UI typecheck, unit tests, Rust endpoint parity](runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md) |
 | 2026-12-07 06:52:22 | claude-ui-settings-preview | `e787f55` | pass | [Settings › Backup export/share/import click-through (browser preview), 13 checks](runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md) |
 | 2026-12-07 06:51:45 | runtime-latency | `6688bd9` | pass | [LAT-9 MoE grouped expert dispatch A/B on DeepSeek-V2-Lite Q4_0 (rejected)](runs/2026-12-07_065145Z_runtime-latency_6688bd9/RUN.md) |
+| 2026-12-07 06:51:05 | shared-prefix-tiles | `c4b598c` | pass | [Tiles lab: per-query loop vs chunked multi-query loop over shared pages](runs/2026-12-07_065105Z_shared-prefix-tiles_c4b598c/RUN.md) |
 | 2026-12-07 06:48:15 | claude-ui | `a80489d` | pass | [claude-ui tests after the allow-list change (QAH-11)](runs/2026-12-07_064815Z_claude-ui_a80489d/RUN.md) |
 | 2026-12-07 06:47:39 | claude-rust-links | `a80489d` | pass | [claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)](runs/2026-12-07_064739Z_claude-rust-links_a80489d/RUN.md) |
 | 2026-12-07 06:44:00 | claude-ui | `4d9966d` | pass | [claude-ui full unit suite after CWF-12 reply-budget switch](runs/2026-12-07_064400Z_claude-ui_4d9966d/RUN.md) |
@@ -192,6 +206,7 @@ runs.
 | 2026-12-07 06:28:10 | ar12-dispatch | `50a51ca` | pass | [AR-12: matvec_pool dispatch cost vs its per-call allocations](runs/2026-12-07_062810Z_ar12-dispatch_50a51ca/RUN.md) |
 | 2026-12-07 06:27:09 | claude-ui-develop-preview | `6688bd9` | pass | [Develop compare click-through (DEV-17)](runs/2026-12-07_062709Z_claude-ui-develop-preview_6688bd9/RUN.md) |
 | 2026-12-07 06:26:52 | claude-ui | `6688bd9` | pass | [UI tests with Develop compare (DEV-17)](runs/2026-12-07_062652Z_claude-ui_6688bd9/RUN.md) |
+| 2026-12-07 05:53:05 | runtime-sweep-http | `80f9480` | fail | [Sweep HTTP bench on Gemma 4 E2B, stopped after 2 questions: the chat prompt made it reason out loud](runs/2026-12-07_055305Z_runtime-sweep-http_80f9480/RUN.md) |
 | 2026-12-07 05:46:38 | audit-kit-links | `9aae12d` | partial | [Reachability of the 81 auditor reference and tool-guide URLs (QAH-3)](runs/2026-12-07_054638Z_audit-kit-links_9aae12d/RUN.md) |
 | 2026-12-07 05:46:27 | audit-kit-six-repos | `9aae12d` | pass | [nexus-develop audit plan on the six attached repositories (QAH-2)](runs/2026-12-07_054627Z_audit-kit-six-repos_9aae12d/RUN.md) |
 | 2026-12-07 05:46:00 | claude-ui-develop-preview | `9aae12d` | pass | [Develop > Quality and app-wide hubs click-through in the browser preview (QAH-5..8)](runs/2026-12-07_054600Z_claude-ui-develop-preview_9aae12d/RUN.md) |

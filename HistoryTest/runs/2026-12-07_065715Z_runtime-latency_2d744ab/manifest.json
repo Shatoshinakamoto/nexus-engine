@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e68cc3b9ee62354889a1f85ab515d23c0810818f48a612b189214f135a981c0f",
+   "size": 2144
+  },
+  "command.txt": {
+   "sha256": "4ea9a95f853d3eaf1fcbd3c59b178e862d3df7c3065ad57593e83aa3cb16934d",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "8913e4b24d738c1e422c785505d91b7c0270cc5062844c5dbe3377e9fddb8385",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "633f42c6623949bb0b359c1f4c9a64ae8342aa46c1fe21e6c35e07b2a1a1c54f",
+   "size": 277
+  },
+  "results/summary.txt": {
+   "sha256": "3a1d71bdf480f14d256a9d1bcede6091f802dad4841d013c399be42a456ac834",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "df3eb4d10485f0c4ca6d92c31fc74f6057f5737b098527bf0a8e7c94cded7898",
+  "run_id": "2026-12-07_065145Z_runtime-latency_6688bd9"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2d744ab2c5c5da91f4614ec3771ebad8b6b4c105",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:57:15Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065715Z_runtime-latency_2d744ab",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LAT-14)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-14 server hop per streamed token: JSON chunk build and channel hop",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
