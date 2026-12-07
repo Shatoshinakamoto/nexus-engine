@@ -1,0 +1,11 @@
+id: 2026-12-07_105627Z_merge-check_0089c13
+verdict: pass
+verdict_reason: not recorded
+passed: 1826
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0089c137
+machine: cloud

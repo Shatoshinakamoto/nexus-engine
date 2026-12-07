@@ -166,7 +166,17 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 11:15:11 | work-loop | `c0f3a95` | pass | [Work loop unit + e2e after long-file rewrite guard](runs/2026-12-07_111511Z_work-loop_c0f3a95/RUN.md) |
+| 2026-12-07 11:09:48 | packages | `0089c13` | pass | [main verification: npm run build, then npm test (all workspaces)](runs/2026-12-07_110948Z_packages_0089c13/RUN.md) |
+| 2026-12-07 11:09:20 | packages | `0089c13` | invalid | [INVALID (Run without npm run build first: mcp-gateway test imports dist/host/mcp-host-pool.js, so 1 failure was a missing build output, not a product fault. Re-run after build: 2026-12-07_110948Z_pack](runs/2026-12-07_110920Z_packages_0089c13/RUN.md) |
+| 2026-12-07 11:09:13 | claude-rust | `0089c13` | pass | [main verification: claude-rust npm test](runs/2026-12-07_110913Z_claude-rust_0089c13/RUN.md) |
+| 2026-12-07 11:08:59 | claude-ui | `0089c13` | pass | [main verification: claude-ui npm test](runs/2026-12-07_110859Z_claude-ui_0089c13/RUN.md) |
+| 2026-12-07 11:04:41 | runtime-swarm-grants-lab | `3a3a184` | pass | [Swarm grant layer counts: lab + profile routes + lib](runs/2026-12-07_110441Z_runtime-swarm-grants-lab_3a3a184/RUN.md) |
+| 2026-12-07 10:56:27 | merge-check | `0089c13` | pass | [Post-merge check of latency work on current main before the PC pass](runs/2026-12-07_105627Z_merge-check_0089c13/RUN.md) |
+| 2026-12-07 10:52:41 | runtime-swarm-grants-lab | `1c6b40b` | pass | [ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --test p2p_profile --test swarm_stage_lab](runs/2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b/RUN.md) |
 | 2026-12-07 10:52:36 | drive-safeguards | `0089c13` | pass | [DRV-16: slice-run re-reads disagreeing ranges](runs/2026-12-07_105236Z_drive-safeguards_0089c13/RUN.md) |
+| 2026-12-07 10:52:16 | runtime-swarm-grants | `1c6b40b` | pass | [ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --lib swarm](runs/2026-12-07_105216Z_runtime-swarm-grants_1c6b40b/RUN.md) |
+| 2026-12-07 10:52:00 | workspace | `0089c13` | partial | [main verification: cargo test --workspace (all crates)](runs/2026-12-07_105200Z_workspace_0089c13/RUN.md) |
+| 2026-12-07 10:51:37 | swarm-grants | `1c6b40b` | pass | [ADR-038 E10/E9d swarm grants: cargo test -p nexus-swarm](runs/2026-12-07_105137Z_swarm-grants_1c6b40b/RUN.md) |
 | 2026-12-07 10:50:27 | merge-check-nt | `0089c13` | pass | [Post-merge check of latest main (network-training thread)](runs/2026-12-07_105027Z_merge-check-nt_0089c13/RUN.md) |
 | 2026-12-07 10:45:57 | claude-ui | `0089c13` | pass | [OGEC-14 UI tests post-merge on main 0089c137](runs/2026-12-07_104557Z_claude-ui_0089c13/RUN.md) |
 | 2026-12-07 10:45:51 | runtime | `0089c13` | pass | [OGEC post-merge check on main 0089c137](runs/2026-12-07_104551Z_runtime_0089c13/RUN.md) |

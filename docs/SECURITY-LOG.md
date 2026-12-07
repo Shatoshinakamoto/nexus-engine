@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Swarm grants: pinned-issuer, single-swarm trust for P2P-AI placements (ADR-038 E10 / E9d)
+- **Type:** hardening (new trust path, off by default)
+- **CVE / CWE / advisory:** none; CWE-347, CWE-294, CWE-613, CWE-269, CWE-863, CWE-20, CWE-400, CWE-200
+- **Severity:** n/a (new feature, opt-in)
+- **Affected:** `crates/nexus-swarm/src/{grant,stage,topic,settings,manager,exchange}.rs`,
+  `crates/nexus-runtime/src/{swarm_grants,swarm_node,server,api_surface,main}.rs`
+- **What changed:** grants are accepted only with `grants.accept` on and from at most 4 pinned issuer keys; Ed25519
+  over a distinct domain, one canonical byte form, strict allow-lists, ≤ 1 h / 24 h windows, replay list, single use,
+  revoke. A live grant scopes trust to one swarm id or training topic and refuses non-members there even with scope
+  `all`; switches, consent and the kill switch still apply. The grant must name this node and a model it holds.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), signature and replay controls (CWE-347, CWE-294), least
+  privilege per swarm (CWE-269), audit events for accepted, refused and revoked grants (NIST AU-2).
+- **Verification:** `cargo test -p nexus-swarm` (grant, stage, topic tests), `cargo test -p nexus-runtime --lib swarm`,
+  `cargo test -p nexus-runtime --test p2p_profile`; HistoryTest runs listed in `docs/CHANGELOG.md`.
 ## 2026-12-07 — Work loop EDIT blocks and receipt replay stay inside the item's files
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-400, CWE-345 (none filed)

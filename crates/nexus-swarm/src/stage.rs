@@ -22,6 +22,10 @@
 //! - NIST AC-3 / `SWM-SR-7` / `SWM-D7`: every request is authorized against `run.cube.stage` with the current
 //!   switches and the peer scope (`trusted` by default, `all` only when the user chose it); the kill switch denies.
 //!   A stage id is bound to the peer key that opened it, so another peer cannot run or close it (CWE-639).
+//! - Swarm grants (ADR-038 E10, [`crate::grant`]): while a live grant covers a swarm id, only the grant's head may
+//!   open or run stages for that swarm here (even with scope `all`); with the user's inference switch on, the head
+//!   is allowed there even when it is not on the trusted list. The grant never widens trust for any other swarm
+//!   (CWE-269). A single-use grant ends when its head closes the stage.
 //! - Stage ids come from the OS CSPRNG (CWE-330).
 //! - CWE-20 / CWE-125 / CWE-190: lengths checked with checked arithmetic against the declared count and dimension
 //!   before any value is read; non-finite residuals refused; positions must grow strictly within a stage, so a peer
@@ -120,6 +124,8 @@ impl std::fmt::Debug for StageHooks {
 
 struct OpenStage {
     peer: [u8; 32],
+    /// The swarm the stage belongs to (grant checks on every later request).
+    swarm: [u8; 32],
     dim: usize,
     last_pos: Option<u32>,
     used: Instant,
@@ -135,6 +141,8 @@ pub struct StageServer {
     audited: Mutex<HashSet<[u8; 32]>>,
     audit: Option<StageAudit>,
     rng: SystemRandom,
+    /// Swarm grants (ADR-038 E10); `None` = no grants on this node.
+    grants: Option<Arc<crate::grant::GrantStore>>,
 }
 
 impl StageServer {
@@ -148,7 +156,14 @@ impl StageServer {
             audited: Mutex::new(HashSet::new()),
             audit,
             rng: SystemRandom::new(),
+            grants: None,
         }
+    }
+
+    /// Check swarm grants on every request (ADR-038 E10).
+    pub fn with_grants(mut self, grants: Arc<crate::grant::GrantStore>) -> Self {
+        self.grants = Some(grants);
+        self
     }
 
     /// Replace the switches and trusted keys (settings changed). Open stages of peers no longer allowed stop at
@@ -174,15 +189,31 @@ impl StageServer {
         }
     }
 
-    fn authorize(&self, peer: &[u8; 32]) -> Result<(), Status> {
+    fn authorize(&self, peer: &[u8; 32], swarm: Option<&[u8; 32]>) -> Result<(), Status> {
         if crate::settings::kill::is_engaged() {
             return Err(Status::Denied);
         }
         let sw = self.switches.lock().unwrap_or_else(|p| p.into_inner()).clone();
         let trusted = self.trusted.lock().unwrap_or_else(|p| p.into_inner()).clone();
-        sw.authorize(&Capability::RunCubeStage, peer, &trusted).map_err(|_| Status::Denied)?;
-        // SECURITY: audit trail when scope `all` lets a peer outside the trusted list see prompt residuals
-        // (SWM-D7, NIST AU-2). Once per peer, so a busy peer cannot flood the log (CWE-779).
+        // SECURITY: a live grant on this swarm decides alone: its head is allowed (with the user's inference switch
+        // on and consent given), everyone else is refused, whatever the scope (ADR-038 E10, CWE-269, NIST AC-3).
+        let rule = match (swarm, &self.grants) {
+            (Some(s), Some(g)) => g.stage_rule(s, peer, crate::discovery::unix_now() as i64),
+            _ => crate::grant::Rule::NoGrant,
+        };
+        match rule {
+            crate::grant::Rule::Deny => return Err(Status::Denied),
+            crate::grant::Rule::Allow => {
+                if !sw.advertisable(&Capability::RunCubeStage) {
+                    return Err(Status::Denied);
+                }
+            }
+            crate::grant::Rule::NoGrant => {
+                sw.authorize(&Capability::RunCubeStage, peer, &trusted).map_err(|_| Status::Denied)?;
+            }
+        }
+        // SECURITY: audit trail when a peer outside the trusted list sees prompt residuals (scope `all` or a grant;
+        // SWM-D7, NIST AU-2). Once per peer, so a busy peer cannot flood the log (CWE-779).
         if !trusted.contains(peer) {
             let first = self.audited.lock().unwrap_or_else(|p| p.into_inner()).insert(*peer);
             if first {
@@ -198,8 +229,17 @@ impl StageServer {
         if req.len() < 2 || req[0] != VERSION {
             return Err(Status::BadRequest);
         }
-        self.authorize(peer)?;
         self.expire();
+        // The swarm this request is about: named in an open, or the swarm of the stage it runs or closes.
+        let swarm: Option<[u8; 32]> = match req[1] {
+            TYPE_STAGE_OPEN => req.get(2..34).and_then(|b| b.try_into().ok()),
+            TYPE_STAGE_RUN | TYPE_STAGE_CLOSE => read_u64(&req[2..], 0).and_then(|id| {
+                let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
+                st.get(&id).filter(|s| s.peer == *peer).map(|s| s.swarm)
+            }),
+            _ => None,
+        };
+        self.authorize(peer, swarm.as_ref())?;
         match req[1] {
             TYPE_STAGE_OPEN => self.open(peer, &req[2..]).await,
             TYPE_STAGE_RUN => self.run(peer, &req[2..]).await,
@@ -212,7 +252,12 @@ impl StageServer {
                 // SECURITY: only the opener may close its stage (CWE-639).
                 match st.get(&id) {
                     Some(s) if s.peer == *peer => {
+                        let swarm = s.swarm;
                         st.remove(&id);
+                        // A single-use grant covers one session: it ends when the head closes its stage.
+                        if let Some(g) = &self.grants {
+                            g.end_single_use(&swarm, peer);
+                        }
                         Ok(Vec::new())
                     }
                     _ => Err(Status::NotHave),
@@ -262,7 +307,7 @@ impl StageServer {
         if st.len() >= MAX_STAGES || st.contains_key(&id) {
             return Err(Status::Busy);
         }
-        st.insert(id, OpenStage { peer: *peer, dim: dim as usize, last_pos: None, used: Instant::now(), run: Arc::new(Mutex::new(run)) });
+        st.insert(id, OpenStage { peer: *peer, swarm, dim: dim as usize, last_pos: None, used: Instant::now(), run: Arc::new(Mutex::new(run)) });
         Ok(id.to_le_bytes().to_vec())
     }
 
@@ -545,5 +590,44 @@ mod tests {
         assert_eq!(*seen.lock().unwrap(), vec![stranger], "one audit entry for the untrusted peer, none for trusted");
         assert!(decode_answer(&s.handle(&me, &open_req(0, 4, 4)).await).is_ok());
         assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn grant_decides_alone_for_its_swarm_and_single_use_ends_on_close() {
+        use crate::grant::{Grant, GrantKind, GrantStore, Member, Role};
+        let (me, head, stranger) = ([1u8; 32], [5u8; 32], [3u8; 32]);
+        let now = crate::discovery::unix_now() as i64;
+        let store = Arc::new(GrantStore::new());
+        let g = Grant {
+            kind: GrantKind::Inference,
+            grant_id: [1; 16],
+            gateway_id: "gw".into(),
+            issuer: [7; 32],
+            model_sha256: [8; 32],
+            swarm_id: Some([9; 32]),
+            members: vec![Member { key: head, role: Role::Head, layers: Some((0, 4)) }, Member { key: [6; 32], role: Role::Stage, layers: Some((4, 8)) }],
+            trust: "public".into(),
+            not_before: now - 10,
+            expires: now + 600,
+            nonce: [2; 16],
+            single_use: true,
+        };
+        store.accept(g, now).unwrap();
+        // Scope `all` and a trusted peer: both refused on the granted swarm, because neither is the grant's head.
+        let s_all = server(true, &[me]).with_grants(Arc::clone(&store));
+        assert_eq!(decode_answer(&s_all.handle(&stranger, &open_req(0, 4, 4)).await).unwrap_err(), Status::Denied);
+        assert_eq!(decode_answer(&s_all.handle(&me, &open_req(0, 4, 4)).await).unwrap_err(), Status::Denied);
+        // The head is served under scope `trusted` although it is not on the trusted list.
+        let s = server(false, &[me]).with_grants(Arc::clone(&store));
+        let id = u64::from_le_bytes(decode_answer(&s.handle(&head, &open_req(4, 8, 4)).await).unwrap().try_into().unwrap());
+        assert!(decode_answer(&s.handle(&head, &run_req(id, &[0], &[0.0; 4])).await).is_ok());
+        let mut close = vec![VERSION, TYPE_STAGE_CLOSE];
+        close.extend_from_slice(&id.to_le_bytes());
+        assert!(decode_answer(&s.handle(&head, &close).await).is_ok());
+        // The single-use grant ended with the session: the head is an untrusted peer again.
+        assert_eq!(decode_answer(&s.handle(&head, &open_req(4, 8, 4)).await).unwrap_err(), Status::Denied);
+        // Inference switched off: a grant does not turn it on.
+        let off = StageServer::new(Arc::new(Backend), CapabilitySwitches { enabled: true, ..Default::default() }, HashSet::new(), None).with_grants(Arc::new(GrantStore::new()));
+        assert_eq!(decode_answer(&off.handle(&head, &open_req(0, 4, 4)).await).unwrap_err(), Status::Denied);
     }
 }

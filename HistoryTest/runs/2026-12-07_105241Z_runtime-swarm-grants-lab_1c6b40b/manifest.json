@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "661496b9768c6d51d292e0b14367daf96bae7671c8f6fc25794e91b08134414d",
+   "size": 1518
+  },
+  "command.txt": {
+   "sha256": "f3e7f3d891b09b3304e3504cb24ac004f84156d858605440e86e45fce922d116",
+   "size": 133
+  },
+  "environment.md": {
+   "sha256": "f52ae42e044d743ac3e637bfb83329823b47a0915aca006f9fe4c36c3ea76a2d",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "bf7a75b7a040851de3904b4ed5654beabfd69e97e707c8e5d368fdf0b5c39d56",
+   "size": 1265
+  },
+  "results/summary.txt": {
+   "sha256": "9cf5da5a79cfc0c612dce53f7ab3cf655e2e4aaa28eb163b4709be25c8d20576",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b8dd1ead6a734e07f9db5f6ac743ef96db8161f4373a9c5fea80b78d4b3fb344",
+  "run_id": "2026-12-07_105216Z_runtime-swarm-grants_1c6b40b"
+ },
+ "run": {
+  "area": "runtime-swarm-grants-lab",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "1c6b40b4108dd6c206d65b3cdddba819b4b9ddf4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T10:52:41Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --test p2p_profile --test swarm_stage_lab",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

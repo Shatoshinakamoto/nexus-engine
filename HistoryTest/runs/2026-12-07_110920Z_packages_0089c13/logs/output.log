@@ -1,0 +1,1369 @@
+
+> nexus-engine@0.1.0 test
+> npm run test --workspaces --if-present
+
+
+> @nexus-engine/mcp-gateway@0.1.0 test
+> npx tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: approval configuration
+    # Subtest: is off by default and needs a separate approver token for write or destructive tools only
+    ok 1 - is off by default and needs a separate approver token for write or destructive tools only
+      ---
+      duration_ms: 2.755403
+      type: 'test'
+      ...
+    1..1
+ok 1 - approval configuration
+  ---
+  duration_ms: 3.674401
+  type: 'suite'
+  ...
+# Subtest: approval queue
+    # Subtest: binds to the exact arguments, is used once and expires
+    ok 1 - binds to the exact arguments, is used once and expires
+      ---
+      duration_ms: 1.100646
+      type: 'test'
+      ...
+    # Subtest: caps pending approvals
+    ok 2 - caps pending approvals
+      ---
+      duration_ms: 0.625108
+      type: 'test'
+      ...
+    # Subtest: digests canonical JSON
+    ok 3 - digests canonical JSON
+      ---
+      duration_ms: 0.385443
+      type: 'test'
+      ...
+    1..3
+ok 2 - approval queue
+  ---
+  duration_ms: 2.359072
+  type: 'suite'
+  ...
+# Subtest: approval HTTP flow
+    # Subtest: holds the call, lets only the approver decide, then runs it once
+    ok 1 - holds the call, lets only the approver decide, then runs it once
+      ---
+      duration_ms: 80.4907
+      type: 'test'
+      ...
+    # Subtest: answers 404 for the approval routes when the hook is off
+    ok 2 - answers 404 for the approval routes when the hook is off
+      ---
+      duration_ms: 4.374734
+      type: 'test'
+      ...
+    1..2
+ok 3 - approval HTTP flow
+  ---
+  duration_ms: 85.268358
+  type: 'suite'
+  ...
+# Subtest: MCP Gateway HTTP service security boundaries
+    # Subtest: requires static server, tool allow-list, explicit risk policy, and loopback binding
+    ok 1 - requires static server, tool allow-list, explicit risk policy, and loopback binding
+      ---
+      duration_ms: 1.867819
+      type: 'test'
+      ...
+    # Subtest: rejects unauthenticated calls and forwards only authenticated registered call fields
+    ok 2 - rejects unauthenticated calls and forwards only authenticated registered call fields
+      ---
+      duration_ms: 57.170276
+      type: 'test'
+      ...
+    # Subtest: bounds request bodies before invoking an MCP server
+    ok 3 - bounds request bodies before invoking an MCP server
+      ---
+      duration_ms: 5.68485
+      type: 'test'
+      ...
+    # Subtest: sanitizes upstream failures and releases the in-flight slot for retries
+    ok 4 - sanitizes upstream failures and releases the in-flight slot for retries
+      ---
+      duration_ms: 5.140936
+      type: 'test'
+      ...
+    # Subtest: propagates HTTP disconnects as cancellation to the MCP call
+    ok 5 - propagates HTTP disconnects as cancellation to the MCP call
+      ---
+      duration_ms: 4007.292998
+      type: 'test'
+      ...
+    # Subtest: discovers and executes a real local stdio MCP server through the HTTP bridge
+    ok 6 - discovers and executes a real local stdio MCP server through the HTTP bridge
+      ---
+      duration_ms: 222.018011
+      type: 'test'
+      ...
+    # Subtest: executes the counting large-output stdio fixture used by proxy archival tests
+    ok 7 - executes the counting large-output stdio fixture used by proxy archival tests
+      ---
+      duration_ms: 286.258659
+      type: 'test'
+      ...
+    # Subtest: fails discovery and publishes no tools for an unsupported MCP input schema
+    ok 8 - fails discovery and publishes no tools for an unsupported MCP input schema
+      ---
+      duration_ms: 183.429571
+      type: 'test'
+      ...
+    # Subtest: discovers and executes a real local SSE MCP server through the HTTP bridge
+    ok 9 - discovers and executes a real local SSE MCP server through the HTTP bridge
+      ---
+      duration_ms: 162.474159
+      type: 'test'
+      ...
+    1..9
+ok 4 - MCP Gateway HTTP service security boundaries
+  ---
+  duration_ms: 4932.65238
+  type: 'suite'
+  ...
+# (node:32164) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: SecretRedactor (CWE-532, OWASP ASVS V8.3)
+    # Subtest: should redact sk- API keys and bearer tokens
+    ok 1 - should redact sk- API keys and bearer tokens
+      ---
+      duration_ms: 1.213045
+      type: 'test'
+      ...
+    # Subtest: should redact AWS access keys and password fields
+    ok 2 - should redact AWS access keys and password fields
+      ---
+      duration_ms: 0.370362
+      type: 'test'
+      ...
+    # Subtest: should recursively redact objects and arrays
+    ok 3 - should recursively redact objects and arrays
+      ---
+      duration_ms: 0.33745
+      type: 'test'
+      ...
+    1..3
+ok 5 - SecretRedactor (CWE-532, OWASP ASVS V8.3)
+  ---
+  duration_ms: 2.705109
+  type: 'suite'
+  ...
+# Subtest: RateLimiter (CWE-400)
+    # Subtest: should enforce request limits within sliding window
+    ok 1 - should enforce request limits within sliding window
+      ---
+      duration_ms: 0.269592
+      type: 'test'
+      ...
+    1..1
+ok 6 - RateLimiter (CWE-400)
+  ---
+  duration_ms: 0.346244
+  type: 'suite'
+  ...
+# Subtest: Stdio MCP environment isolation (CWE-200)
+    # Subtest: should not inherit parent credentials or runtime injection variables
+    ok 1 - should not inherit parent credentials or runtime injection variables
+      ---
+      duration_ms: 0.68971
+      type: 'test'
+      ...
+    # Subtest: should reject malformed environment override names
+    ok 2 - should reject malformed environment override names
+      ---
+      duration_ms: 0.37257
+      type: 'test'
+      ...
+    1..2
+ok 7 - Stdio MCP environment isolation (CWE-200)
+  ---
+  duration_ms: 1.239588
+  type: 'suite'
+  ...
+# Subtest: AllowListEnforcer (CWE-284, CWE-863)
+    # Subtest: should deny every server when no server allow-list is configured
+    ok 1 - should deny every server when no server allow-list is configured
+      ---
+      duration_ms: 0.151314
+      type: 'test'
+      ...
+    # Subtest: should keep the MCP host pool closed until a server is explicitly approved
+    ok 2 - should keep the MCP host pool closed until a server is explicitly approved
+      ---
+      duration_ms: 0.162183
+      type: 'test'
+      ...
+    # Subtest: should allow tools only inside explicitly approved servers
+    ok 3 - should allow tools only inside explicitly approved servers
+      ---
+      duration_ms: 0.161054
+      type: 'test'
+      ...
+    # Subtest: should deny unlisted servers and tools
+    ok 4 - should deny unlisted servers and tools
+      ---
+      duration_ms: 0.159807
+      type: 'test'
+      ...
+    1..4
+ok 8 - AllowListEnforcer (CWE-284, CWE-863)
+  ---
+  duration_ms: 0.78065
+  type: 'suite'
+  ...
+# Subtest: ToolCard Compiler (F-11, CWE-20)
+    # Subtest: should compile an MCP tool definition into a valid ToolCard
+    ok 1 - should compile an MCP tool definition into a valid ToolCard
+      ---
+      duration_ms: 4.06484
+      type: 'test'
+      ...
+    # Subtest: should infer destructive side-effect level accurately
+    ok 2 - should infer destructive side-effect level accurately
+      ---
+      duration_ms: 0.170741
+      type: 'test'
+      ...
+    # Subtest: should compute deterministic normalized L2 embeddings
+    ok 3 - should compute deterministic normalized L2 embeddings
+      ---
+      duration_ms: 1.093942
+      type: 'test'
+      ...
+    1..3
+ok 9 - ToolCard Compiler (F-11, CWE-20)
+  ---
+  duration_ms: 5.456511
+  type: 'suite'
+  ...
+# Subtest: SqliteStore & Hybrid Router (F-03, F-12, CWE-89)
+    # Subtest: scopes graph edges as well as nodes, including legacy cross-session edges
+    ok 1 - scopes graph edges as well as nodes, including legacy cross-session edges
+      ---
+      duration_ms: 134.848986
+      type: 'test'
+      ...
+    # Subtest: should store and retrieve ToolCards and compute state summary
+    ok 2 - should store and retrieve ToolCards and compute state summary
+      ---
+      duration_ms: 3.753656
+      type: 'test'
+      ...
+    # Subtest: preserves foreign keys when updating existing artifacts and matches Rust underscore tokenization
+    ok 3 - preserves foreign keys when updating existing artifacts and matches Rust underscore tokenization
+      ---
+      duration_ms: 22.026318
+      type: 'test'
+      ...
+    1..3
+ok 10 - SqliteStore & Hybrid Router (F-03, F-12, CWE-89)
+  ---
+  duration_ms: 160.846005
+  type: 'suite'
+  ...
+# Subtest: Security Hardening Regressions (CWE-400, CWE-532, CWE-918)
+    # Subtest: redacts GitHub PATs, Slack tokens, URL credentials, and query params without clobbering query delimiters
+    ok 1 - redacts GitHub PATs, Slack tokens, URL credentials, and query params without clobbering query delimiters
+      ---
+      duration_ms: 0.247484
+      type: 'test'
+      ...
+    # Subtest: bounds RateLimiter key buckets and enforces SSE loopback SSRF checks
+    ok 2 - bounds RateLimiter key buckets and enforces SSE loopback SSRF checks
+      ---
+      duration_ms: 0.779553
+      type: 'test'
+      ...
+    1..2
+ok 11 - Security Hardening Regressions (CWE-400, CWE-532, CWE-918)
+  ---
+  duration_ms: 1.204599
+  type: 'suite'
+  ...
+# Subtest: bounded paginated MCP discovery
+    # Subtest: publishes all pages only after discovery, validates arguments and dispatches both tools
+    ok 1 - publishes all pages only after discovery, validates arguments and dispatches both tools
+      ---
+      duration_ms: 308.378889
+      type: 'test'
+      ...
+    # Subtest: limits the actual child environment despite the SDK default inheritance
+    ok 2 - limits the actual child environment despite the SDK default inheritance
+      ---
+      duration_ms: 341.037382
+      type: 'test'
+      ...
+    # Subtest: does not forward child stderr to Gateway logs
+    not ok 3 - does not forward child stderr to Gateway logs
+      ---
+      duration_ms: 33.877674
+      type: 'test'
+      location: '/home/user/nexus-engine/packages/mcp-gateway/tests/paginated-discovery.test.ts:97:3'
+      failureType: 'testCodeFailure'
+      error: |-
+        node:internal/modules/esm/resolve:275
+            throw new ERR_MODULE_NOT_FOUND(
+                  ^
+        
+        Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/user/nexus-engine/packages/mcp-gateway/dist/host/mcp-host-pool.js' imported from /home/user/nexus-engine/packages/mcp-gateway/[eval1]
+            at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+            at moduleResolve (node:internal/modules/esm/resolve:865:10)
+            at defaultResolve (node:internal/modules/esm/resolve:989:11)
+            at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+            at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+            at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+            at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+          code: 'ERR_MODULE_NOT_FOUND',
+          url: 'file:///home/user/nexus-engine/packages/mcp-gateway/dist/host/mcp-host-pool.js'
+        }
+        
+        Node.js v22.23.5
+        
+        
+        1 !== 0
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: 0
+      actual: 1
+      operator: 'strictEqual'
+      stack: |-
+        finalizeResolution (node:internal/modules/esm/resolve:275:11)
+        moduleResolve (node:internal/modules/esm/resolve:865:10)
+        defaultResolve (node:internal/modules/esm/resolve:989:11)
+        #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+        ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+        ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+        ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+        TestContext.<anonymous> (/home/user/nexus-engine/packages/mcp-gateway/tests/paginated-discovery.test.ts:113:12)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: closes the stdio connection when a tool emits an oversized response
+    ok 4 - closes the stdio connection when a tool emits an oversized response
+      ---
+      duration_ms: 212.585724
+      type: 'test'
+      ...
+    # Subtest: retains SDK output-schema checks for a single-page registry
+    ok 5 - retains SDK output-schema checks for a single-page registry
+      ---
+      duration_ms: 173.376979
+      type: 'test'
+      ...
+    # Subtest: fails closed for loop without publishing or dispatching
+    ok 6 - fails closed for loop without publishing or dispatching
+      ---
+      duration_ms: 209.920471
+      type: 'test'
+      ...
+    # Subtest: fails closed for duplicate without publishing or dispatching
+    ok 7 - fails closed for duplicate without publishing or dispatching
+      ---
+      duration_ms: 161.314205
+      type: 'test'
+      ...
+    # Subtest: fails closed for large-cursor without publishing or dispatching
+    ok 8 - fails closed for large-cursor without publishing or dispatching
+      ---
+      duration_ms: 209.105071
+      type: 'test'
+      ...
+    # Subtest: fails closed for limit without publishing or dispatching
+    ok 9 - fails closed for limit without publishing or dispatching
+      ---
+      duration_ms: 177.20345
+      type: 'test'
+      ...
+    # Subtest: fails closed for too-many without publishing or dispatching
+    ok 10 - fails closed for too-many without publishing or dispatching
+      ---
+      duration_ms: 310.323363
+      type: 'test'
+      ...
+    # Subtest: fails closed for too-large without publishing or dispatching
+    ok 11 - fails closed for too-large without publishing or dispatching
+      ---
+      duration_ms: 209.648829
+      type: 'test'
+      ...
+    # Subtest: fails closed for drift without publishing or dispatching
+    ok 12 - fails closed for drift without publishing or dispatching
+      ---
+      duration_ms: 156.644367
+      type: 'test'
+      ...
+    # Subtest: fails closed for output-first without publishing or dispatching
+    ok 13 - fails closed for output-first without publishing or dispatching
+      ---
+      duration_ms: 180.130697
+      type: 'test'
+      ...
+    # Subtest: fails closed for output-last without publishing or dispatching
+    ok 14 - fails closed for output-last without publishing or dispatching
+      ---
+      duration_ms: 169.476685
+      type: 'test'
+      ...
+    # Subtest: fails closed for task-first without publishing or dispatching
+    ok 15 - fails closed for task-first without publishing or dispatching
+      ---
+      duration_ms: 155.454908
+      type: 'test'
+      ...
+    # Subtest: fails closed for task-last without publishing or dispatching
+    ok 16 - fails closed for task-last without publishing or dispatching
+      ---
+      duration_ms: 247.814546
+      type: 'test'
+      ...
+    # Subtest: production service refuses an incomplete configured allow-list before listening
+    not ok 17 - production service refuses an incomplete configured allow-list before listening
+      ---
+      duration_ms: 35.483094
+      type: 'test'
+      location: '/home/user/nexus-engine/packages/mcp-gateway/tests/paginated-discovery.test.ts:168:3'
+      failureType: 'testCodeFailure'
+      error: |-
+        The input did not match the regular expression /startup failed/. Input:
+        
+        'node:internal/modules/cjs/loader:1433\n' +
+          '  throw err;\n' +
+          '  ^\n' +
+          '\n' +
+          "Error: Cannot find module '/home/user/nexus-engine/packages/mcp-gateway/dist/host/service.js'\n" +
+          '    at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)\n' +
+          '    at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)\n' +
+          '    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)\n' +
+          '    at Function._load (node:internal/modules/cjs/loader:1216:25)\n' +
+          '    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)\n' +
+          '    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n' +
+          '    at node:internal/main/run_main_module:36:49 {\n' +
+          "  code: 'MODULE_NOT_FOUND',\n" +
+          '  requireStack: []\n' +
+          '}\n' +
+          '\n' +
+          'Node.js v22.23.5\n'
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+      actual: |-
+        node:internal/modules/cjs/loader:1433
+          throw err;
+          ^
+        
+        Error: Cannot find module '/home/user/nexus-engine/packages/mcp-gateway/dist/host/service.js'
+            at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+            at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+            at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+            at Function._load (node:internal/modules/cjs/loader:1216:25)
+            at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+            at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+            at node:internal/main/run_main_module:36:49 {
+          code: 'MODULE_NOT_FOUND',
+          requireStack: []
+        }
+        
+        Node.js v22.23.5
+        
+      operator: 'match'
+      stack: |-
+        TestContext.<anonymous> (/home/user/nexus-engine/packages/mcp-gateway/tests/paginated-discovery.test.ts:185:12)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    1..17
+not ok 12 - bounded paginated MCP discovery
+  ---
+  duration_ms: 3294.65376
+  type: 'suite'
+  location: '/home/user/nexus-engine/packages/mcp-gateway/tests/paginated-discovery.test.ts:24:1'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: bounds partial uploads before dispatch, expires trickles, and recovers for a real MCP call
+ok 13 - bounds partial uploads before dispatch, expires trickles, and recovers for a real MCP call
+  ---
+  duration_ms: 889.517831
+  type: 'test'
+  ...
+# Subtest: releases upload capacity after disconnect and rejects invalid limit overrides
+ok 14 - releases upload capacity after disconnect and rejects invalid limit overrides
+  ---
+  duration_ms: 8.443369
+  type: 'test'
+  ...
+# Subtest: retains admission through execution and releases it after errors and oversized bodies
+ok 15 - retains admission through execution and releases it after errors and oversized bodies
+  ---
+  duration_ms: 16.590607
+  type: 'test'
+  ...
+# Subtest: operator input-schema pins
+    # Subtest: uses stable sorted-object JSON while preserving arrays and meaningful changes
+    ok 1 - uses stable sorted-object JSON while preserving arrays and meaningful changes
+      ---
+      duration_ms: 1.237108
+      type: 'test'
+      ...
+    # Subtest: requires a complete, exact, lowercase SHA-256 pin map if enabled
+    ok 2 - requires a complete, exact, lowercase SHA-256 pin map if enabled
+      ---
+      duration_ms: 1.73167
+      type: 'test'
+      ...
+    # Subtest: generates candidates without executing tools and blocks a changed valid schema until reapproved
+    not ok 3 - generates candidates without executing tools and blocks a changed valid schema until reapproved
+      ---
+      duration_ms: 253.851669
+      type: 'test'
+      location: '/home/user/nexus-engine/packages/mcp-gateway/tests/schema-pins.test.ts:85:3'
+      failureType: 'testCodeFailure'
+      error: |-
+        node:internal/modules/cjs/loader:1433
+          throw err;
+          ^
+        
+        Error: Cannot find module '/home/user/nexus-engine/packages/mcp-gateway/dist/host/schema-pins-cli.js'
+            at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+            at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+            at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+            at Function._load (node:internal/modules/cjs/loader:1216:25)
+            at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+            at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+            at node:internal/main/run_main_module:36:49 {
+          code: 'MODULE_NOT_FOUND',
+          requireStack: []
+        }
+        
+        Node.js v22.23.5
+        
+        
+        1 !== 0
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: 0
+      actual: 1
+      operator: 'strictEqual'
+      stack: |-
+        Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+        defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+        resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+        Function._load (node:internal/modules/cjs/loader:1216:25)
+        wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+        Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        node:internal/main/run_main_module:36:49 {
+        TestContext.<anonymous> (/home/user/nexus-engine/packages/mcp-gateway/tests/schema-pins.test.ts:92:14)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: enforces pins in the actual service before accepting requests
+    not ok 4 - enforces pins in the actual service before accepting requests
+      ---
+      duration_ms: 204.505417
+      type: 'test'
+      location: '/home/user/nexus-engine/packages/mcp-gateway/tests/schema-pins.test.ts:110:3'
+      failureType: 'testCodeFailure'
+      error: |-
+        unexpected exit 1: node:internal/modules/cjs/loader:1433
+          throw err;
+          ^
+        
+        Error: Cannot find module '/home/user/nexus-engine/packages/mcp-gateway/dist/host/service.js'
+            at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+            at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+            at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+            at Function._load (node:internal/modules/cjs/loader:1216:25)
+            at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+            at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+            at node:internal/main/run_main_module:36:49 {
+          code: 'MODULE_NOT_FOUND',
+          requireStack: []
+        }
+        
+        Node.js v22.23.5
+        
+      code: 'ERR_TEST_FAILURE'
+      stack: |-
+        Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+        defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+        resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+        Function._load (node:internal/modules/cjs/loader:1216:25)
+        wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+        Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+        node:internal/main/run_main_module:36:49 {
+        <anonymous> (/home/user/nexus-engine/packages/mcp-gateway/tests/schema-pins.test.ts:133:57)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      ...
+    1..4
+not ok 16 - operator input-schema pins
+  ---
+  duration_ms: 462.636982
+  type: 'suite'
+  location: '/home/user/nexus-engine/packages/mcp-gateway/tests/schema-pins.test.ts:59:1'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: pre-dispatch live registry checks
+    # Subtest: withdraws registry before dispatch on input schema
+    ok 1 - withdraws registry before dispatch on input schema
+      ---
+      duration_ms: 371.971102
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on output schema
+    ok 2 - withdraws registry before dispatch on output schema
+      ---
+      duration_ms: 236.647126
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on task support
+    ok 3 - withdraws registry before dispatch on task support
+      ---
+      duration_ms: 177.957283
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on removed tool
+    ok 4 - withdraws registry before dispatch on removed tool
+      ---
+      duration_ms: 189.036991
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on case-changed tool
+    ok 5 - withdraws registry before dispatch on case-changed tool
+      ---
+      duration_ms: 198.979204
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on duplicate tool
+    ok 6 - withdraws registry before dispatch on duplicate tool
+      ---
+      duration_ms: 214.202167
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on list failure
+    ok 7 - withdraws registry before dispatch on list failure
+      ---
+      duration_ms: 207.032505
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on list notification
+    ok 8 - withdraws registry before dispatch on list notification
+      ---
+      duration_ms: 278.690398
+      type: 'test'
+      ...
+    # Subtest: does not replace the SDK output validator during preflight
+    ok 9 - does not replace the SDK output validator during preflight
+      ---
+      duration_ms: 240.283615
+      type: 'test'
+      ...
+    # Subtest: checks every page without mutating the SDK metadata cache
+    ok 10 - checks every page without mutating the SDK metadata cache
+      ---
+      duration_ms: 238.149787
+      type: 'test'
+      ...
+    # Subtest: fails closed on a repeated pagination cursor during a runtime check
+    ok 11 - fails closed on a repeated pagination cursor during a runtime check
+      ---
+      duration_ms: 221.16461
+      type: 'test'
+      ...
+    # Subtest: shares an overlapping preflight and still validates and executes each accepted call
+    ok 12 - shares an overlapping preflight and still validates and executes each accepted call
+      ---
+      duration_ms: 363.817333
+      type: 'test'
+      ...
+    # Subtest: honors a caller timeout during a shared check without cancelling other callers
+    ok 13 - honors a caller timeout during a shared check without cancelling other callers
+      ---
+      duration_ms: 450.776938
+      type: 'test'
+      ...
+    # Subtest: does not dispatch a cancelled caller while a shared check is in flight
+    ok 14 - does not dispatch a cancelled caller while a shared check is in flight
+      ---
+      duration_ms: 427.413308
+      type: 'test'
+      ...
+    1..14
+ok 17 - pre-dispatch live registry checks
+  ---
+  duration_ms: 3818.800086
+  type: 'suite'
+  ...
+# Subtest: SSE event byte limit
+    # Subtest: bounds opening time and recognizes transport closure during opening
+    ok 1 - bounds opening time and recognizes transport closure during opening
+      ---
+      duration_ms: 21.285121
+      type: 'test'
+      ...
+    # Subtest: counts per event across fragmented LF, CRLF, CR and multi-byte payloads
+    ok 2 - counts per event across fragmented LF, CRLF, CR and multi-byte payloads
+      ---
+      duration_ms: 0.640705
+      type: 'test'
+      ...
+    # Subtest: preserves response metadata and passes multiple events through
+    ok 3 - preserves response metadata and passes multiple events through
+      ---
+      duration_ms: 2.650184
+      type: 'test'
+      ...
+    # Subtest: signals read errors but not intentional consumer cancellation
+    ok 4 - signals read errors but not intentional consumer cancellation
+      ---
+      duration_ms: 0.672165
+      type: 'test'
+      ...
+    # Subtest: allows many small events, then closes and invalidates after an oversized tool result
+    ok 5 - allows many small events, then closes and invalidates after an oversized tool result
+      ---
+      duration_ms: 303.02196
+      type: 'test'
+      ...
+    # Subtest: blocks an SSE tool when its schema changes silently before dispatch
+    ok 6 - blocks an SSE tool when its schema changes silently before dispatch
+      ---
+      duration_ms: 72.27485
+      type: 'test'
+      ...
+    # Subtest: cancels non-2xx POST error bodies without copying them
+    ok 7 - cancels non-2xx POST error bodies without copying them
+      ---
+      duration_ms: 52.94222
+      type: 'test'
+      ...
+    # Subtest: withdraws the registry on unexpected SSE EOF rather than reconnecting silently
+    ok 8 - withdraws the registry on unexpected SSE EOF rather than reconnecting silently
+      ---
+      duration_ms: 52.92953
+      type: 'test'
+      ...
+    # Subtest: fails discovery on an oversized tool-list event before publishing
+    ok 9 - fails discovery on an oversized tool-list event before publishing
+      ---
+      duration_ms: 32.630639
+      type: 'test'
+      ...
+    # Subtest: fails the opening handshake when a stream overflows before the endpoint event
+    ok 10 - fails the opening handshake when a stream overflows before the endpoint event
+      ---
+      duration_ms: 29.802223
+      type: 'test'
+      ...
+    1..10
+ok 18 - SSE event byte limit
+  ---
+  duration_ms: 570.307858
+  type: 'suite'
+  ...
+# Subtest: bounds real MCP SSE POSTs that outlive JSON-RPC timeouts and recovers after header deadlines
+ok 19 - bounds real MCP SSE POSTs that outlive JSON-RPC timeouts and recovers after header deadlines
+  ---
+  duration_ms: 1717.505506
+  type: 'test'
+  ...
+# Subtest: bounds header wait, propagates abort, isolates transports, and rejects relaxed limits
+ok 20 - bounds header wait, propagates abort, isolates transports, and rejects relaxed limits
+  ---
+  duration_ms: 134.203281
+  type: 'test'
+  ...
+# Subtest: retains SDK same-origin redirects while rejecting cross-origin POST redirects
+ok 21 - retains SDK same-origin redirects while rejecting cross-origin POST redirects
+  ---
+  duration_ms: 92.267305
+  type: 'test'
+  ...
+# Subtest: bounded MCP argument schema validation
+    # Subtest: enforces nested object constraints, enum, numeric bounds, patterns, local refs, and composition
+    ok 1 - enforces nested object constraints, enum, numeric bounds, patterns, local refs, and composition
+      ---
+      duration_ms: 69.071583
+      type: 'test'
+      ...
+    # Subtest: rejects invalid, unknown, external, recursive, or unsupported schema features at discovery
+    ok 2 - rejects invalid, unknown, external, recursive, or unsupported schema features at discovery
+      ---
+      duration_ms: 26.805337
+      type: 'test'
+      ...
+    # Subtest: accepts draft-07 when declared and fails safely on excessive or non-JSON arguments
+    ok 3 - accepts draft-07 when declared and fails safely on excessive or non-JSON arguments
+      ---
+      duration_ms: 11.633455
+      type: 'test'
+      ...
+    # Subtest: does not satisfy required properties via the object prototype
+    ok 4 - does not satisfy required properties via the object prototype
+      ---
+      duration_ms: 27.776631
+      type: 'test'
+      ...
+    # Subtest: uses bounded-time RE2 for nested-quantifier patterns rather than Node backtracking
+    ok 5 - uses bounded-time RE2 for nested-quantifier patterns rather than Node backtracking
+      ---
+      duration_ms: 33.35726
+      type: 'test'
+      ...
+    1..5
+ok 22 - bounded MCP argument schema validation
+  ---
+  duration_ms: 169.463104
+  type: 'suite'
+  ...
+# Subtest: MCP tool registry drift
+    # Subtest: invalidates live schema and stops later writes until a fresh operator restart
+    ok 1 - invalidates live schema and stops later writes until a fresh operator restart
+      ---
+      duration_ms: 587.108443
+      type: 'test'
+      ...
+    # Subtest: binds discovered tool identity to its connection and returns defensive registry copies
+    ok 2 - binds discovered tool identity to its connection and returns defensive registry copies
+      ---
+      duration_ms: 204.054975
+      type: 'test'
+      ...
+    # Subtest: does not publish a tool list that changed during initial discovery
+    ok 3 - does not publish a tool list that changed during initial discovery
+      ---
+      duration_ms: 222.88517
+      type: 'test'
+      ...
+    # Subtest: keeps an unaffected server callable while global readiness and discovery are degraded
+    ok 4 - keeps an unaffected server callable while global readiness and discovery are degraded
+      ---
+      duration_ms: 415.856388
+      type: 'test'
+      ...
+    # Subtest: withdraws tools and readiness if the stdio transport closes
+    ok 5 - withdraws tools and readiness if the stdio transport closes
+      ---
+      duration_ms: 274.593227
+      type: 'test'
+      ...
+    1..5
+ok 23 - MCP tool registry drift
+  ---
+  duration_ms: 1705.892525
+  type: 'suite'
+  ...
+# (node:32661) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: atomic tool card persistence
+    # Subtest: keeps one consistent FTS row on insert and update without Rust-style triggers
+    ok 1 - keeps one consistent FTS row on insert and update without Rust-style triggers
+      ---
+      duration_ms: 41.757824
+      type: 'test'
+      ...
+    # Subtest: keeps one consistent FTS row on insert and update with Rust-style triggers
+    ok 2 - keeps one consistent FTS row on insert and update with Rust-style triggers
+      ---
+      duration_ms: 29.6776
+      type: 'test'
+      ...
+    # Subtest: opens an existing Rust-triggered DB idempotently without duplicate trigger errors
+    ok 3 - opens an existing Rust-triggered DB idempotently without duplicate trigger errors
+      ---
+      duration_ms: 47.440935
+      type: 'test'
+      ...
+    # Subtest: rolls back the table and FTS deletion when a later FTS insertion fails
+    ok 4 - rolls back the table and FTS deletion when a later FTS insertion fails
+      ---
+      duration_ms: 57.180771
+      type: 'test'
+      ...
+    # Subtest: preserves the original error and remains usable after an automatic SQLite rollback
+    ok 5 - preserves the original error and remains usable after an automatic SQLite rollback
+      ---
+      duration_ms: 35.034542
+      type: 'test'
+      ...
+    # Subtest: does not publish a new direct server if its first batch fails validation
+    ok 6 - does not publish a new direct server if its first batch fails validation
+      ---
+      duration_ms: 119.966567
+      type: 'test'
+      ...
+    # Subtest: does not mutate direct registries if validation or persistence fails mid-batch
+    ok 7 - does not mutate direct registries if validation or persistence fails mid-batch
+      ---
+      duration_ms: 179.123335
+      type: 'test'
+      ...
+    # Subtest: rolls back a paginated live discovery when persistence fails, and permits an explicit retry
+    ok 8 - rolls back a paginated live discovery when persistence fails, and permits an explicit retry
+      ---
+      duration_ms: 448.684796
+      type: 'test'
+      ...
+    1..8
+ok 24 - atomic tool card persistence
+  ---
+  duration_ms: 960.947842
+  type: 'suite'
+  ...
+# Subtest: gateway version and default port
+    # Subtest: keeps the version constant equal to package.json
+    ok 1 - keeps the version constant equal to package.json
+      ---
+      duration_ms: 0.683689
+      type: 'test'
+      ...
+    # Subtest: defaults to port 11437, not the runtime port 11436
+    ok 2 - defaults to port 11437, not the runtime port 11436
+      ---
+      duration_ms: 1.055048
+      type: 'test'
+      ...
+    # Subtest: answers --version with one line, without a token or any MCP server
+    ok 3 - answers --version with one line, without a token or any MCP server
+      ---
+      duration_ms: 638.968401
+      type: 'test'
+      ...
+    # Subtest: reports version and API level on /health and nothing about the setup
+    ok 4 - reports version and API level on /health and nothing about the setup
+      ---
+      duration_ms: 30.976373
+      type: 'test'
+      ...
+    1..4
+ok 25 - gateway version and default port
+  ---
+  duration_ms: 673.003506
+  type: 'suite'
+  ...
+1..25
+# tests 106
+# suites 19
+# pass 102
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9237.365499
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /home/user/nexus-engine/packages/mcp-gateway
+npm error workspace @nexus-engine/mcp-gateway@0.1.0
+npm error location /home/user/nexus-engine/packages/mcp-gateway
+npm error command failed
+npm error command sh -c npx tsx --test tests/*.test.ts
+
+
+> @nexus-engine/nexus-cli@0.1.0 test
+> npx tsx --test tests/nexus-cli.test.ts
+
+TAP version 13
+# node:internal/modules/esm/resolve:205
+#   const resolvedOption = FSLegacyMainResolve(pkgPath, packageConfig.main, baseStringified);
+#                          ^
+# Error: Cannot find package '/home/user/nexus-engine/node_modules/@nexus-engine/mcp-gateway/dist/index.js' imported from /home/user/nexus-engine/packages/nexus-cli/tests/nexus-cli.test.ts
+#     at legacyMainResolve (node:internal/modules/esm/resolve:205:26)
+#     at packageResolve (node:internal/modules/esm/resolve:782:12)
+#     at moduleResolve (node:internal/modules/esm/resolve:859:18)
+#     at defaultResolve (node:internal/modules/esm/resolve:989:11)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+#     at \#resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:783:38)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolveBaseSync (file:///home/user/nexus-engine/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)
+#     at resolveDirectorySync (file:///home/user/nexus-engine/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)
+#     at resolveTsPathsSync (file:///home/user/nexus-engine/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605) {
+#   code: 'ERR_MODULE_NOT_FOUND'
+# }
+# Node.js v22.23.5
+# Subtest: tests/nexus-cli.test.ts
+not ok 1 - tests/nexus-cli.test.ts
+  ---
+  duration_ms: 184.968348
+  type: 'test'
+  location: '/home/user/nexus-engine/packages/nexus-cli/tests/nexus-cli.test.ts:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 191.918255
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /home/user/nexus-engine/packages/nexus-cli
+npm error workspace @nexus-engine/nexus-cli@0.1.0
+npm error location /home/user/nexus-engine/packages/nexus-cli
+npm error command failed
+npm error command sh -c npx tsx --test tests/nexus-cli.test.ts
+
+
+> @nexus-engine/baseline-runner@0.1.0 test
+> npx tsx --test tests/baseline-runner.test.ts
+
+TAP version 13
+# node:internal/modules/esm/resolve:205
+#   const resolvedOption = FSLegacyMainResolve(pkgPath, packageConfig.main, baseStringified);
+#                          ^
+# Error: Cannot find package '/home/user/nexus-engine/node_modules/@nexus-engine/mcp-gateway/dist/index.js' imported from /home/user/nexus-engine/benchmarks/baseline-runner/src/runner.ts
+#     at legacyMainResolve (node:internal/modules/esm/resolve:205:26)
+#     at packageResolve (node:internal/modules/esm/resolve:782:12)
+#     at moduleResolve (node:internal/modules/esm/resolve:859:18)
+#     at defaultResolve (node:internal/modules/esm/resolve:989:11)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+#     at \#resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:783:38)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolveBaseSync (file:///home/user/nexus-engine/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)
+#     at resolveDirectorySync (file:///home/user/nexus-engine/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)
+#     at resolveTsPathsSync (file:///home/user/nexus-engine/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605) {
+#   code: 'ERR_MODULE_NOT_FOUND'
+# }
+# Node.js v22.23.5
+# Subtest: tests/baseline-runner.test.ts
+not ok 1 - tests/baseline-runner.test.ts
+  ---
+  duration_ms: 198.790306
+  type: 'test'
+  location: '/home/user/nexus-engine/benchmarks/baseline-runner/tests/baseline-runner.test.ts:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 205.757601
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /home/user/nexus-engine/benchmarks/baseline-runner
+npm error workspace @nexus-engine/baseline-runner@0.1.0
+npm error location /home/user/nexus-engine/benchmarks/baseline-runner
+npm error command failed
+npm error command sh -c npx tsx --test tests/baseline-runner.test.ts
+
+
+> @nexus-engine/nexus-desktop@0.1.0 test
+> npx tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: Studio benchmark controls
+    # Subtest: sends the opt-in settings and renders reported catalog status as text
+    ok 1 - sends the opt-in settings and renders reported catalog status as text
+      ---
+      duration_ms: 7.637969
+      type: 'test'
+      ...
+    # Subtest: labels a changed catalog and retained metrics as incomplete
+    ok 2 - labels a changed catalog and retained metrics as incomplete
+      ---
+      duration_ms: 2.791877
+      type: 'test'
+      ...
+    # Subtest: renders failed catalog checks and skipped trials without a success claim
+    ok 3 - renders failed catalog checks and skipped trials without a success claim
+      ---
+      duration_ms: 2.633527
+      type: 'test'
+      ...
+    # Subtest: labels a failed response-model check as incomplete
+    ok 4 - labels a failed response-model check as incomplete
+      ---
+      duration_ms: 3.915144
+      type: 'test'
+      ...
+    # Subtest: rejects invalid deadlines before fetching and leaves optional settings out of mock mode
+    ok 5 - rejects invalid deadlines before fetching and leaves optional settings out of mock mode
+      ---
+      duration_ms: 2.058303
+      type: 'test'
+      ...
+    1..5
+ok 1 - Studio benchmark controls
+  ---
+  duration_ms: 20.041132
+  type: 'suite'
+  ...
+# Subtest: Security Validators & CLI Parsing (NIST SC-7, CWE-918, CWE-22, CWE-20)
+    # Subtest: accepts strictly loopback hosts and rejects wildcard or external hosts
+    ok 1 - accepts strictly loopback hosts and rejects wildcard or external hosts
+      ---
+      duration_ms: 0.87763
+      type: 'test'
+      ...
+    # Subtest: rejects non-loopback upstream URLs, bad schemes, and embedded credentials (CWE-918)
+    ok 2 - rejects non-loopback upstream URLs, bad schemes, and embedded credentials (CWE-918)
+      ---
+      duration_ms: 1.478924
+      type: 'test'
+      ...
+    # Subtest: rejects symlink escapes out of static public directory (CWE-22, CWE-59)
+    ok 3 - rejects symlink escapes out of static public directory (CWE-22, CWE-59)
+      ---
+      duration_ms: 1.916163
+      type: 'test'
+      ...
+    # Subtest: parses CLI flags and env vars strictly while rejecting unknown arguments
+    ok 4 - parses CLI flags and env vars strictly while rejecting unknown arguments
+      ---
+      duration_ms: 0.461356
+      type: 'test'
+      ...
+    1..4
+ok 2 - Security Validators & CLI Parsing (NIST SC-7, CWE-918, CWE-22, CWE-20)
+  ---
+  duration_ms: 5.613253
+  type: 'suite'
+  ...
+# Subtest: Hardware Profiler & Tier Recommendation
+    # Subtest: detects real host CPU and RAM telemetry
+    ok 1 - detects real host CPU and RAM telemetry
+      ---
+      duration_ms: 7.076283
+      type: 'test'
+      ...
+    # Subtest: selects accurate NEXUS tier profiles across memory classes
+    ok 2 - selects accurate NEXUS tier profiles across memory classes
+      ---
+      duration_ms: 0.160886
+      type: 'test'
+      ...
+    1..2
+ok 3 - Hardware Profiler & Tier Recommendation
+  ---
+  duration_ms: 7.362431
+  type: 'suite'
+  ...
+# Subtest: Desktop Studio Server HTTP & SSE Integration (F-27)
+    # Subtest: serves Studio UI static assets with strict CSP & OWASP security headers
+    ok 1 - serves Studio UI static assets with strict CSP & OWASP security headers
+      ---
+      duration_ms: 32.468764
+      type: 'test'
+      ...
+    # Subtest: blocks raw and percent-encoded path traversal requests (CWE-22)
+    ok 2 - blocks raw and percent-encoded path traversal requests (CWE-22)
+      ---
+      duration_ms: 5.935252
+      type: 'test'
+      ...
+    # Subtest: reports live backend connectivity on GET /api/desktop/health
+    ok 3 - reports live backend connectivity on GET /api/desktop/health
+      ---
+      duration_ms: 5.320597
+      type: 'test'
+      ...
+    # Subtest: returns real host hardware profile on GET /api/desktop/hardware
+    ok 4 - returns real host hardware profile on GET /api/desktop/hardware
+      ---
+      duration_ms: 7.399588
+      type: 'test'
+      ...
+    # Subtest: aggregates Ollama, nexus-runtime, and local .nexus files on GET /api/desktop/models
+    ok 5 - aggregates Ollama, nexus-runtime, and local .nexus files on GET /api/desktop/models
+      ---
+      duration_ms: 4.758899
+      type: 'test'
+      ...
+    # Subtest: forwards /api/proxy/* JSON and SSE streaming responses with NEXUS telemetry headers
+    ok 6 - forwards /api/proxy/* JSON and SSE streaming responses with NEXUS telemetry headers
+      ---
+      duration_ms: 8.716752
+      type: 'test'
+      ...
+    # Subtest: enforces allow-list validation on POST /api/desktop/convert (CWE-78, CWE-22)
+    ok 7 - enforces allow-list validation on POST /api/desktop/convert (CWE-78, CWE-22)
+      ---
+      duration_ms: 7.586004
+      type: 'test'
+      ...
+    # Subtest: validates mode and executes mock benchmark on POST /api/desktop/benchmark
+    not ok 8 - validates mode and executes mock benchmark on POST /api/desktop/benchmark
+      ---
+      duration_ms: 7.031355
+      type: 'test'
+      location: '/home/user/nexus-engine/deprecated/nexus-desktop/tests/nexus-desktop.test.ts:549:3'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly equal:
+        
+        503 !== 200
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: 200
+      actual: 503
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (/home/user/nexus-engine/deprecated/nexus-desktop/tests/nexus-desktop.test.ts:573:12)
+        process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:744:7)
+      ...
+    # Subtest: measures live HTTP requests through a fixture and exposes honest failures
+    ok 9 - measures live HTTP requests through a fixture and exposes honest failures
+      ---
+      duration_ms: 450.962106
+      type: 'test'
+      ...
+    # Subtest: passes opt-in catalog and deadline settings through Studio and exposes drift
+    ok 10 - passes opt-in catalog and deadline settings through Studio and exposes drift
+      ---
+      duration_ms: 1405.327448
+      type: 'test'
+      ...
+    # Subtest: surfaces request deadline failures without claiming upstream inference stopped
+    ok 11 - surfaces request deadline failures without claiming upstream inference stopped
+      ---
+      duration_ms: 1116.818148
+      type: 'test'
+      ...
+    # Subtest: limits concurrent live benchmarks and releases the slot after completion
+    ok 12 - limits concurrent live benchmarks and releases the slot after completion
+      ---
+      duration_ms: 240.241575
+      type: 'test'
+      ...
+    # Subtest: terminates the benchmark subprocess on client cancellation and releases its slot
+    ok 13 - terminates the benchmark subprocess on client cancellation and releases its slot
+      ---
+      duration_ms: 461.596752
+      type: 'test'
+      ...
+    # Subtest: forwards /api/runtime/* and /api/ollama/* routes and returns 502 when a local backend is offline
+    ok 14 - forwards /api/runtime/* and /api/ollama/* routes and returns 502 when a local backend is offline
+      ---
+      duration_ms: 8.819613
+      type: 'test'
+      ...
+    # Subtest: serves Dual-Mode Wiki, Interactive Tutorials, Developer API Catalog, and next-gen UI tabs
+    ok 15 - serves Dual-Mode Wiki, Interactive Tutorials, Developer API Catalog, and next-gen UI tabs
+      ---
+      duration_ms: 7.1041
+      type: 'test'
+      ...
+    # Subtest: discovers .nxm v2 models alongside .nexus files and scrubs secrets reliably
+    ok 16 - discovers .nxm v2 models alongside .nexus files and scrubs secrets reliably
+      ---
+      duration_ms: 0.280853
+      type: 'test'
+      ...
+    # Subtest: persists loopback settings, rejects non-loopback SSRF, exposes .nxm models, controls services fail-closed, and exports diagnostics
+    ok 17 - persists loopback settings, rejects non-loopback SSRF, exposes .nxm models, controls services fail-closed, and exports diagnostics
+      ---
+      duration_ms: 46.681498
+      type: 'test'
+      ...
+    # Subtest: builds valid nexus-ollama compile args with ternary-all & verifyDigest, reports externalOnline/restartRequired, and exposes v2.3.0 API catalog + Studio DOM controls
+    ok 18 - builds valid nexus-ollama compile args with ternary-all & verifyDigest, reports externalOnline/restartRequired, and exposes v2.3.0 API catalog + Studio DOM controls
+      ---
+      duration_ms: 12.574809
+      type: 'test'
+      ...
+    # Subtest: enforces CSRF same-origin guards, collapses // SSRF proxy pivots, resets modelsDir cleanly, persists sandbox flags, and clears daemon logs
+    ok 19 - enforces CSRF same-origin guards, collapses // SSRF proxy pivots, resets modelsDir cleanly, persists sandbox flags, and clears daemon logs
+      ---
+      duration_ms: 20.414959
+      type: 'test'
+      ...
+    1..19
+not ok 4 - Desktop Studio Server HTTP & SSE Integration (F-27)
+  ---
+  duration_ms: 3861.309754
+  type: 'suite'
+  location: '/home/user/nexus-engine/deprecated/nexus-desktop/tests/nexus-desktop.test.ts:187:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, Themes & Dev Control Plane
+    # Subtest: detects storage/CPU/GPU capabilities and computes deterministic 4-mode x Low-Ultra profiles
+    ok 1 - detects storage/CPU/GPU capabilities and computes deterministic 4-mode x Low-Ultra profiles
+      ---
+      duration_ms: 9.463071
+      type: 'test'
+      ...
+    # Subtest: serves /api/desktop/auto-configure, /api/desktop/backend-config, 6 themes, 5 accents, and pushes live to proxy & runtime
+    ok 2 - serves /api/desktop/auto-configure, /api/desktop/backend-config, 6 themes, 5 accents, and pushes live to proxy & runtime
+      ---
+      duration_ms: 191.011755
+      type: 'test'
+      ...
+    1..2
+ok 5 - NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, Themes & Dev Control Plane
+  ---
+  duration_ms: 200.662353
+  type: 'suite'
+  ...
+# Subtest: Multi-Runtime MCP Toolkits, Public Registry & Custom Quorums
+    # Subtest: supports public registry browsing, secret-scrubbed generation, shell-injection blocking, stdio JSON-RPC probing, SSRF guard, and custom quorum deliberation
+    ok 1 - supports public registry browsing, secret-scrubbed generation, shell-injection blocking, stdio JSON-RPC probing, SSRF guard, and custom quorum deliberation
+      ---
+      duration_ms: 1055.441036
+      type: 'test'
+      ...
+    1..1
+ok 6 - Multi-Runtime MCP Toolkits, Public Registry & Custom Quorums
+  ---
+  duration_ms: 1055.592713
+  type: 'suite'
+  ...
+# Subtest: Autonomous 1B-Token Governor, P2P Audit Sweep & Unified Model UI
+    # Subtest: supports target CPU/GPU/RAM governor, 1B-token Mamba spatial partitioning, policy pool randomization, P2P SSRF validation, and updated UI DOM
+    ok 1 - supports target CPU/GPU/RAM governor, 1B-token Mamba spatial partitioning, policy pool randomization, P2P SSRF validation, and updated UI DOM
+      ---
+      duration_ms: 27.229474
+      type: 'test'
+      ...
+    1..1
+ok 7 - Autonomous 1B-Token Governor, P2P Audit Sweep & Unified Model UI
+  ---
+  duration_ms: 27.353096
+  type: 'suite'
+  ...
+1..7
+# tests 34
+# suites 7
+# pass 33
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5562.002693
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /home/user/nexus-engine/deprecated/nexus-desktop
+npm error workspace @nexus-engine/nexus-desktop@0.1.0
+npm error location /home/user/nexus-engine/deprecated/nexus-desktop
+npm error command failed
+npm error command sh -c npx tsx --test tests/*.test.ts

@@ -338,6 +338,13 @@ impl SliceServer {
         sw.authorize(cap, peer, &trusted).is_ok() && !crate::settings::kill::is_engaged()
     }
 
+    /// Whether `cap` is switched on at all, ignoring the peer scope (consent and the kill switch still apply). Used
+    /// with a swarm grant, which replaces the scope for one topic only (ADR-038 E9d).
+    pub(crate) fn switch_on(&self, cap: &Capability) -> bool {
+        let sw = self.switches.read().unwrap_or_else(|p| p.into_inner());
+        sw.advertisable(cap) && !crate::settings::kill::is_engaged()
+    }
+
     /// Take `n` bytes from the upload cap; shared with the topic server so one cap covers all uploads (CWE-770).
     pub(crate) fn take_upload(&self, n: u64) -> bool {
         self.bucket.lock().unwrap_or_else(|p| p.into_inner()).take(n)

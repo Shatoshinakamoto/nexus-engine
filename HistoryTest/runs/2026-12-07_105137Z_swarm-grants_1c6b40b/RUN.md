@@ -1,0 +1,44 @@
+# 2026-12-07_105137Z_swarm-grants_1c6b40b — ADR-038 E10/E9d swarm grants: cargo test -p nexus-swarm
+
+- **Date (UTC) / duration:** 2026-12-07T10:51:37Z / 35.4 s
+- **Requested by / task or thread:** claude
+- **Commit / branch / PR:** 1c6b40b4108dd6c206d65b3cdddba819b4b9ddf4 / claude/project-thread-hkmdqq
+- **Area / components under test:** swarm-grants (integration test)
+- **Machine:** cloud container
+
+## What was tested and why
+
+Swarm grant verifier, store, grant-scoped stage/topic trust, p2p profile routes
+
+## How it was run
+
+The recorder ran the command itself and saved its full output.
+
+Commands: see `command.txt`. Environment: see `environment.md`.
+
+## Results
+
+passed 109, failed 0, skipped 0 (tests); exit code 0; duration 35.4 s.
+
+## Failures and analysis
+
+None recorded.
+
+## Verdict: pass
+
+The command ended with exit code 0.
+
+## How to reproduce
+
+Check out commit `1c6b40b4108d` and run the commands in `command.txt` in an environment like the one in `environment.md`.
+
+## Files in this snapshot
+
+- `RUN.md`: this description
+- `command.txt`: the exact commands that were run
+- `environment.md`: machine, OS, tools, models and settings of the run
+- `logs/output.log`: log of the run
+- `manifest.json`: run facts and the SHA-256 of every file in this folder
+- `results/summary.txt`: verdict, counts, exit code and duration
+
+Check this folder: `python3 scripts/history_test.py verify 2026-12-07_105137Z_swarm-grants_1c6b40b`
