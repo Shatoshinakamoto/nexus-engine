@@ -95,6 +95,7 @@ export const BRIDGE_METHODS = [
   // Coordinator workflows panel (plan CWF-9, 2026-12-07).
   "coord.get",
   "coord.act",
+  "coord.export",
   // Documenter panel (plan DOC-10, 2026-12-07).
   "docs.get",
   "docs.act",
