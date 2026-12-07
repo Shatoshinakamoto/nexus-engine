@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -o pipefail; cargo test -q -p nexus-ollama --lib 2>&1 | grep -v Compiling && cargo test -q -p nexus-runtime --lib 2>&1 | grep -v Compiling && ./target/debug/nexus-ollama drive-health .

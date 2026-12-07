@@ -255,6 +255,10 @@ fn storage_config(
             ..Default::default()
         },
         resource: reg.resource_guard_config(),
+        drive_health: nexus_ollama::drive_health::DriveHealthConfig {
+            enabled: reg.is_enabled("storage_drive_health"),
+            ..Default::default()
+        },
         ..Default::default()
     }
 }
@@ -289,7 +293,9 @@ pub(super) async fn handle_task_slice_run(
         let storage = if storage_cfg.any_on() {
             let kind = nexus_ollama::storage_guard::drive_kind(&path);
             Some(Arc::new(
-                nexus_ollama::storage_guard::StorageGuard::new(storage_cfg, kind).map_err(|e| short(&e.to_string()))?,
+                nexus_ollama::storage_guard::StorageGuard::new(storage_cfg, kind)
+                    .map_err(|e| short(&e.to_string()))?
+                    .watch_drive(&path),
             ))
         } else {
             None

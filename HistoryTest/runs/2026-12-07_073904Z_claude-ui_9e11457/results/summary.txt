@@ -1,0 +1,11 @@
+id: 2026-12-07_073904Z_claude-ui_9e11457
+verdict: pass
+verdict_reason: Kept: less render work when pieces arrive faster than frames (fast local models), no change otherwise.
+passed: 8
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 9e114576ea2157e2fe40d23a58596eea305712a3
+machine: cloud

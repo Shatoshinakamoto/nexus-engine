@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3334ac28c1165f30c43469de47998930937f65bd7720d21f06d48465662d07c1",
+   "size": 1868
+  },
+  "command.txt": {
+   "sha256": "4b931e14a4d26f1083384cbe0fb350423c33916a6351e63ec314c22d8cbbb8b7",
+   "size": 252
+  },
+  "environment.md": {
+   "sha256": "a2c7df4df28f86ab4dde75a6d10c79b8f65a79a30c891e13c102b7970d7b546a",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "75e0307b51eac6679eb01264762654cdd032752e0864aefda15c16cde86bf34f",
+   "size": 5750
+  },
+  "results/summary.txt": {
+   "sha256": "15658e3340b2f64c35b215ff9b1ee0e20957780df88ffc0073777fb51a832f9a",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b072ce6e4b9579c66c2985c3bd371040ba9892817fb83a84fbe929de12665a6b",
+  "run_id": "2026-12-07_064815Z_claude-ui_a80489d"
+ },
+ "run": {
+  "area": "runtime-spec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d6352ea95da3faae433818cb62e26e1217a996c2",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:58:57Z",
+  "dirty": false,
+  "duration_s": 460.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065857Z_runtime-spec_d6352ea",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Brainstorm faster parallel runtime methods (RTM-6)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Adaptive prompt-lookup draft length vs fixed k=4 and k=8",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

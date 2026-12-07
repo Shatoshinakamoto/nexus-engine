@@ -42,9 +42,9 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-08 | Pin pool workers to physical cores, one per core (skip SMT siblings) on big CPUs. | ops | M | todo (PC) |
 | LC-09 | Raise worker thread priority while a job is queued (Windows `SetThreadPriority`, Linux nice unchanged). | ops | L | todo (PC) |
 | LC-10 | Default thread count: physical cores rather than `min(cpus, 8)` on 12+ core machines. | exact | M | todo (PC) |
-| LC-11 | MoE experts of one token in one dispatch (all selected experts' rows), not one dispatch per expert. | exact | M | todo (`LAT-9`) |
-| LC-12 | MLA attention split by head on the pool (DeepSeek path still serial). | exact | M | todo (`LAT-9`) |
-| LC-13 | Prefill attention split across chunk items x heads (short prompts with few heads). | exact | M | todo (`LAT-11`) |
+| LC-11 | MoE experts of one token in one dispatch (all selected experts' rows), not one dispatch per expert. | exact | M | kept (`LAT-9` MLA heads on the pool, +23 % DeepSeek-V2-Lite decode) |
+| LC-12 | MLA attention split by head on the pool (DeepSeek path still serial). | exact | M | dropped (`LAT-9` MoE grouping: same tokens, no gain) |
+| LC-13 | Prefill attention split across chunk items x heads (short prompts with few heads). | exact | M | kept (`LAT-11`) |
 | LC-14 | LM head (vocab x hidden, the largest matvec) split into more shards than threads for better tail balance. | exact | L | todo |
 | LC-15 | Spin duration adapts to the measured gap between jobs (shorter spin when idle, saves power on laptops). | ops | L | todo |
 
@@ -54,7 +54,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 |---|---|---|---|---|
 | LC-16 | Batched-prefill Q8 kernel: `q8_exact_multi` is about 80 % of prefill (RTM-6). | exact | H | deferred (RTM thread) |
 | LC-17 | Make `NEXUS_CPU_KERNELS=fast` default after a quality sweep (1.5-1.7x, same greedy tokens on 6 models). | lossy | H | deferred (RTM-D2) |
-| LC-18 | GQA K/V reuse: score all query heads of one KV head per key row. | exact | M | todo (`LAT-10`) |
+| LC-18 | GQA K/V reuse: score all query heads of one KV head per key row. | exact | M | dropped (`LAT-10`: no gain on the PC) |
 | LC-19 | RoPE angle table per position cached across layers (powf + sin_cos per layer, per q and k). | exact | L | kept (`LAT-A3`, PC) |
 | LC-20 | Software prefetch of the next weight rows in the Q8 row loop. | exact | L | todo |
 | LC-21 | `madvise(MADV_HUGEPAGE)` / large pages for the mmapped weights to cut TLB misses. | ops | M | todo |
@@ -92,8 +92,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-43 | Warm the model (load + one tiny forward) when the desktop app starts, behind the existing "keep loaded" switch. | UX | H (first token after start) | todo |
 | LC-44 | Keep-alive default long enough that the second chat message does not reload the model. | UX | H | todo (check linger default) |
 | LC-45 | Speculative decoding with a small draft model (same family) for greedy runs. | exact | H | deferred (RTM) |
-| LC-46 | Prompt-lookup (n-gram) speculation for code edits and quotes, no draft model. | exact | M | todo |
-
+| LC-46 | Prompt-lookup (n-gram) speculation for code edits and quotes, no draft model. | exact | M | deferred (built by the runtime-methods thread: prompt-lookup speculation, `RTM-6`) |
 ## E. Tokenizer and model load
 
 | Id | Idea (where) | Kind | Est. | Status |
@@ -113,19 +112,19 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-54 | Hold-back size 96 bytes (delays visible text by ~20 tokens). | UX | M | deferred (owner: safety setting) |
 | LC-55 | SSE: write a frame per token without an extra JSON round-trip through `serde_json::Value`. | exact | L | todo |
 | LC-56 | Disable Nagle (`TCP_NODELAY`) on streaming sockets (check axum/hyper defaults). | ops | M (local) | kept (`LAT-B7`, PC) |
-| LC-57 | Proxy hop: stream through without buffering whole chunks; measure the per-hop delay. | exact | M | todo (`LAT-14`) |
-| LC-58 | reqwest client reused (connection pool) instead of one client per request. | exact | M | todo |
-| LC-59 | 30 s total timeout on streamed upstream requests cuts long answers; use idle timeout instead. | exact | (correctness) | todo |
+| LC-57 | Proxy hop: stream through without buffering whole chunks; measure the per-hop delay. | exact | M | dropped (`LAT-14`: about 3.7 us per token) |
+| LC-58 | reqwest client reused (connection pool) instead of one client per request. | exact | M | kept (already so): the proxy builds one shared client at start; only tests build their own |
+| LC-59 | 30 s total timeout on streamed upstream requests cuts long answers; use idle timeout instead. | exact | (correctness) | kept: fixed 2026-12-07, streamed requests get a 4 h cap + 300 s idle limit ([run](../../HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556/RUN.md)) |
 | LC-60 | SQLite `prepare_cached` for hot statements (24 `prepare`, 0 cached). | exact | L | todo |
 | LC-61 | SQLite WAL mode and `synchronous=NORMAL` for chat history writes. | ops | L | todo |
-| LC-62 | Write chat history after the stream ends, not per token. | exact | M | todo |
+| LC-62 | Write chat history after the stream ends, not per token. | exact | M | kept (already so): conversations are saved once, 600 ms after the reply ends or fails (`persist` in `claude-ui/src/lib/chat.ts`) |
 
 ## G. Desktop and UI
 
 | Id | Idea (where) | Kind | Est. | Status |
 |---|---|---|---|---|
-| LC-63 | Memoise finished chat messages (`React.memo`) so only the streaming one re-renders. | UX | H (long chats) | todo (`LAT-D1`) |
-| LC-64 | Batch streamed tokens per animation frame before setting state. | UX | M | todo |
+| LC-63 | Memoise finished chat messages (`React.memo`) so only the streaming one re-renders. | UX | H (long chats) | kept (`LAT-D1`: 159 to 40 ms per reply at 50 turns) |
+| LC-64 | Batch streamed tokens per animation frame before setting state. | UX | M | kept 2026-12-07: `setStateDeferred`, script -30 % / layout -40 % per reply on fast streams ([run](../../HistoryTest/runs/2026-12-07_073904Z_claude-ui_9e11457/RUN.md)) |
 | LC-65 | Incremental Markdown: re-parse only the last block of the streaming message. | UX | M | todo |
 | LC-66 | Virtualise long chat lists. | UX | M | todo |
 | LC-67 | Replace status polling with pushed events (Tauri/Electron IPC). | UX | L | todo |

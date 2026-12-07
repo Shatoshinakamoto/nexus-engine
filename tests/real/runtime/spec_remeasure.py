@@ -38,12 +38,16 @@ PROMPTS = {
 }
 # (label, NEXUS_SPECULATIVE, NEXUS_SPEC_DRAFT or None)
 MODES = [("off", "", None), ("lookup-k2", "prompt-lookup", "2"), ("lookup-k4", "prompt-lookup", "4"),
-         ("lookup-k8", "prompt-lookup", "8"), ("early-exit-k4", "early-exit", "4")]
+         ("lookup-k8", "prompt-lookup", "8"), ("early-exit-k4", "early-exit", "4"),
+         # RTM-6: adaptive draft length (NEXUS_SPEC_ADAPTIVE=1) with 8 as the upper bound.
+         ("lookup-adaptive", "prompt-lookup", "8")]
 
 
-def run(runtime: Path, model: Path, prompt: str, spec: str, draft: str | None, tokens: int, timeout: int) -> dict:
+def run(runtime: Path, model: Path, prompt: str, spec: str, draft: str | None, tokens: int, timeout: int,
+        label: str = "") -> dict:
     """One greedy `run` with the given speculation settings; returns the parsed JSON report."""
-    env = dict(os.environ, NEXUS_SPECULATIVE=spec, NEXUS_SPEC_AUTO_OFF="0")
+    env = dict(os.environ, NEXUS_SPECULATIVE=spec, NEXUS_SPEC_AUTO_OFF="0",
+               NEXUS_SPEC_ADAPTIVE="1" if label == "lookup-adaptive" else "0")
     env.pop("NEXUS_SPEC_DRAFT", None)
     if draft is not None:
         env["NEXUS_SPEC_DRAFT"] = draft
@@ -95,7 +99,7 @@ def main() -> int:
                 tps["off"].append(decode_tps(base))
                 ids["off"] = base["token_ids"]
                 for label, sp, draft in modes:
-                    r = run(a.runtime, m, prompt, sp, draft, a.tokens, a.timeout)
+                    r = run(a.runtime, m, prompt, sp, draft, a.tokens, a.timeout, label)
                     tps[label].append(decode_tps(r))
                     if r["token_ids"] != ids["off"]:
                         failures.append(f"{m.name} {pname} {label}: tokens differ from plain decoding")
