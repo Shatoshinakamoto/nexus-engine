@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Docs panel: attached folders only, opt-in writes (DOC-10)
+- **Type:** hardening (new opt-in panel)
+- **CVE / CWE / advisory:** none; CWE-862, CWE-79, CWE-22
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/docs_bridge.rs`, `claude-rust/core/src/bridge.rs`, `claude-rust/core/src/methods.rs`, `claude-ui/src/components/develop/DevelopDocs.tsx`
+- **What changed:** the window can read documenter results only for folders attached through the native dialog (workspace id, never a raw path); `scaffold`, `index` and `changesWrite` are refused until the person turns the project's documenter on; models have no route to these methods; values render as React text.
+- **Why it is secure now:** consent before folder access (NIST AC-3), least functionality by default (CM-7), output encoding (ASVS V5.3).
+- **Verification:** bridge test `docs_get_and_act_use_attached_folders_and_opt_in` (unattached refused, writes refused while off, traversal settings refused) in [`2026-12-07_051420Z_claude-rust_9f8d6d6`](../HistoryTest/runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md); preview click-through 17/17 [`2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6`](../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md).
+
 ## 2026-12-07 — Documenter reads untrusted repositories safely (DOC-1..9)
 - **Type:** hardening (new opt-in feature)
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-78, CWE-88, CWE-74, CWE-117, CWE-400, CWE-1333; OWASP LLM01

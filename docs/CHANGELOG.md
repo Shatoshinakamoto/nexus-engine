@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Develop › Docs & summaries panel (DOC-10, DOC-11)
+
+### Added
+- NEXUS Desktop **Develop › Docs & summaries**: project summary, roadmap totals, goals and task ids with **Add to
+  plan** (puts the row on the Develop plan board once per id), layout findings, and buttons to set up the layout,
+  refresh the index, draft and insert the changelog, and verify project memory
+  ([`features/documenter.md`](features/documenter.md)).
+- Bridge `docs.get` (read-only) and `docs.act` (person; writes need the project's documenter switch), 75 bridge methods;
+  parity fixtures regenerated.
+
+### Evidence
+- Preview click-through 17/17: [`2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6`](../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md); UI suite 320 passed:
+  [`2026-12-07_051407Z_claude-ui_9f8d6d6`](../HistoryTest/runs/2026-12-07_051407Z_claude-ui_9f8d6d6/RUN.md); core suite 277 passed: [`2026-12-07_051420Z_claude-rust_9f8d6d6`](../HistoryTest/runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md).
+
 ## 2026-12-07 - Documenter and project summaries (DOC-0..9)
 
 ### Added

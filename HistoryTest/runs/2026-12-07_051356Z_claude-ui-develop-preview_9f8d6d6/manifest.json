@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "699ac2c77e6b783e291dbbf00cd3847de4fff840f8275b13cf391f10490d06df",
+   "size": 1977
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "c9809abb74bb4131d231139e31f168af0386f237fdbb5e4bd3debbf0a009cb68",
+   "size": 5124
+  },
+  "command.txt": {
+   "sha256": "fa336374bb87dd1508358cbba9677cf3e53fac1210cbc0786753807318050c38",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "6d500875e81e907cd0ab728af095e6a6e5919789bb2ea40b783c8d15f693a9c1",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "262b1f61bbe3f67319916c6b9584d336e78e00fe57c451861b1ce9f07238af80",
+   "size": 20
+  },
+  "results/run2/01-docs-summary.png": {
+   "sha256": "586dff8415897e7a350fc7f921cfbaf5056183b05d93bea45402258d6d47d927",
+   "size": 278449
+  },
+  "results/run2/02-docs-draft.png": {
+   "sha256": "9dd1371d48b2a43502b962dca6ef85670e0d13cbd5f3866fc8474f5e8ffcadeb",
+   "size": 279741
+  },
+  "results/run2/03-plan-with-roadmap-item.png": {
+   "sha256": "9d01c1c4d4a3cd005588b9e4caa95aa21b21695c4600729452d0e05944d5cfe8",
+   "size": 283995
+  },
+  "results/run2/results.json": {
+   "sha256": "34bf8b0be2191f5c13ea72d9fad3a1ba9b98ed36cf2d9865255b0806b15cf1d7",
+   "size": 1248
+  },
+  "results/summary.txt": {
+   "sha256": "e43365e1d6ce823c2263c4829dbc35ce2670e0d6714038c0aed88c87a3e56963",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fcb79a5f55b53a193385b4dbf780d584d5fc5f830ae566e7af17b4aa4cd6278f",
+  "run_id": "2026-12-07_050638Z_docs-kit-six-repos_4e89154"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9f8d6d6e1d0d4a773e51a8c43fba55e2c097501d",
+  "count_unit": "",
+  "date_utc": "2026-12-07T05:13:56Z",
+  "dirty": false,
+  "duration_s": 11.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/shoot.mjs": {
+    "username": 1
+   }
+  },
+  "requested_by": "DOC thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop \u203a Docs & summaries click-through in the browser preview (DOC-10/11)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

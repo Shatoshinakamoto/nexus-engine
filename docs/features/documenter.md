@@ -65,6 +65,17 @@ flowchart LR
   project in [`develop/docs.json`](../files/docs-settings-store.md) and travel in nexus-settings/1 bundles as
   `nexus-docs-settings/1`.
 
+### Desktop: Develop › Docs & summaries
+
+The Develop tab has a **Docs & summaries** section (bridge `docs.get` / `docs.act`,
+`claude-rust/core/src/docs_bridge.rs`, `claude-ui/src/components/develop/DevelopDocs.tsx`). For an attached folder it
+shows the summary (coverage, changes in the window, test runs with the latest failures, security-log totals and the
+Markdown summary to copy), the roadmap totals, goals and task ids with an **Add to plan** button that puts the row on
+the Develop plan board (kind `goal` or `roadmap`, title `[ID] text`, once per id), and the layout findings. A switch
+turns the documenter on for the project; only then do **Set up the docs layout**, **Refresh the docs index** and
+**Insert drafts** work. **Draft changelog** (preview from a git revision) and **Verify project memory** are read-only.
+Screenshots: project files `develop-tab/2026-12-07-docs/`.
+
 ## 3. How it is secure
 
 Threat model (STRIDE): a cloned repository is untrusted. It can hold huge or deeply nested files (DoS), symlinks out
@@ -83,6 +94,8 @@ starts programs. A model must not be able to steer writes.
 | Document text is data: summaries are extractive, no instruction in a page is followed | whole module | OWASP LLM01 |
 | Memory copies: SHA-256 of every file, unlisted files and links flagged, names allow-listed | `verify_memory_folder` | NIST SI-7, AU-10 |
 | Linear-time anchored regexes | `regex` crate | CWE-1333 |
+| Desktop reads only folders attached through the native dialog (`workspace.attach`), never a path typed into the panel; writes need the project's switch | `docs_bridge.rs` | CWE-862, NIST AC-3, CM-7 |
+| Panel renders every value as React text | `DevelopDocs.tsx` | CWE-79 |
 
 Following these controls does not by itself make a project compliant with any standard; that needs an assessment.
 
@@ -106,7 +119,8 @@ existing advisory scan ([`commands/advisory-scan.md`](../commands/advisory-scan.
 
 ## 6. Limitations and known risks
 
-- Desktop panel (Develop › Docs) and bridge methods are not built yet (`DOC-10`); this increment is the core and CLI.
+- The Docs panel is checked in the browser preview only; the real desktop window check waits for a PC slot
+  (`DOC-10`, with DEV-11).
 - Summaries are extractive; model-written summaries are an opt-in extra planned as `DOC-12`.
 - `changes` groups files by git status, not by meaning; the person still writes the final words.
 - `DK-C09` matches a script's file name anywhere in `docs/commands/`; a script documented elsewhere is reported.
@@ -129,5 +143,8 @@ existing advisory scan ([`commands/advisory-scan.md`](../commands/advisory-scan.
 
 - Unit and CLI tests (14 new, `docs_kit` + `docs_cli`) and the whole `claude-rust-core` suite, 276 passed:
   [`2026-12-07_050623Z_claude-rust-docs-kit_4e89154`](../../HistoryTest/runs/2026-12-07_050623Z_claude-rust-docs-kit_4e89154/RUN.md).
+- Docs panel click-through in the browser preview, 17/17: [`2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6`](../../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md); UI suite
+  320 passed: [`2026-12-07_051407Z_claude-ui_9f8d6d6`](../../HistoryTest/runs/2026-12-07_051407Z_claude-ui_9f8d6d6/RUN.md); core suite with the bridge test, 277 passed:
+  [`2026-12-07_051420Z_claude-rust_9f8d6d6`](../../HistoryTest/runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md).
 - Six-repository run (check, summary, roadmap parity with the Python census, memory verify), 15/15:
   [`2026-12-07_050638Z_docs-kit-six-repos_4e89154`](../../HistoryTest/runs/2026-12-07_050638Z_docs-kit-six-repos_4e89154/RUN.md).
