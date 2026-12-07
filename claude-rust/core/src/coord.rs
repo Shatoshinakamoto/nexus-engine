@@ -1007,7 +1007,9 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
                 None | Some(Value::Null) => "progress",
                 Some(Value::String(r)) => match REPLY_REASONS.iter().find(|x| **x == r.as_str()) {
                     Some(known) => *known,
-                    None => return Err("reason must be progress, result, blocker or question.".into()),
+                    None => {
+                        return Err("reason must be progress, result, blocker or question.".into())
+                    }
                 },
                 _ => return Err("reason must be progress, result, blocker or question.".into()),
             };
@@ -2978,7 +2980,14 @@ mod tests {
         let now = 1_000.0;
         let pj = "pj_00000000000000a1";
         let w = "th_00000000000000b1";
-        apply(&mut c, &Who::Model { thread: w.into() }, "roleSet", &json!({"projectId": pj, "title": "worker"}), now).unwrap();
+        apply(
+            &mut c,
+            &Who::Model { thread: w.into() },
+            "roleSet",
+            &json!({"projectId": pj, "title": "worker"}),
+            now,
+        )
+        .unwrap();
         let send = |c: &mut Coord, reason: Option<&str>, t: f64| {
             let mut p = json!({"to": "person", "text": "update"});
             if let Some(r) = reason {
@@ -2995,14 +3004,44 @@ mod tests {
         for r in ["result", "blocker", "question"] {
             send(&mut c, Some(r), now + 4.0).unwrap();
         }
-        assert!(send(&mut c, Some("chatter"), now + 5.0).unwrap_err().contains("reason must be"));
+        assert!(send(&mut c, Some("chatter"), now + 5.0)
+            .unwrap_err()
+            .contains("reason must be"));
         // The person writes: the budget starts again.
-        apply(&mut c, &Who::Person, "personSay", &json!({"projectId": pj, "to": w, "text": "thanks"}), now + 6.0).unwrap();
+        apply(
+            &mut c,
+            &Who::Person,
+            "personSay",
+            &json!({"projectId": pj, "to": w, "text": "thanks"}),
+            now + 6.0,
+        )
+        .unwrap();
         send(&mut c, None, now + 7.0).unwrap();
         // Person-only setting, bounded; 0 turns it off.
-        assert!(apply(&mut c, &Who::Model { thread: w.into() }, "settingsSet", &json!({"projectId": pj, "replyBudget": 0}), now).is_err());
-        assert!(apply(&mut c, &Who::Person, "settingsSet", &json!({"projectId": pj, "replyBudget": 21}), now).is_err());
-        apply(&mut c, &Who::Person, "settingsSet", &json!({"projectId": pj, "replyBudget": 0}), now).unwrap();
+        assert!(apply(
+            &mut c,
+            &Who::Model { thread: w.into() },
+            "settingsSet",
+            &json!({"projectId": pj, "replyBudget": 0}),
+            now
+        )
+        .is_err());
+        assert!(apply(
+            &mut c,
+            &Who::Person,
+            "settingsSet",
+            &json!({"projectId": pj, "replyBudget": 21}),
+            now
+        )
+        .is_err());
+        apply(
+            &mut c,
+            &Who::Person,
+            "settingsSet",
+            &json!({"projectId": pj, "replyBudget": 0}),
+            now,
+        )
+        .unwrap();
         for i in 0..5 {
             send(&mut c, None, now + 10.0 + i as f64).unwrap();
         }
