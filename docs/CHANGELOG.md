@@ -1,3 +1,17 @@
+## 2026-12-07 - Swarm: shared `.nxn` profiles (SWM-17 part 1)
+
+### Added
+- Profile topics in `nexus-swarm`: `topic::TopicKind` (`Nxu` updates, `Nxn` profiles), `profile_topic_id`, `MAX_PROFILE_BYTES` (4 MiB), `TopicServer::publish_kind`, `get_blob_capped`; `SwarmManager::publish_profile` and `subscribe_profiles` (switch `share.nxn`).
+- `nexus_runtime::swarm_profile::{verify_received, accept_profile}`: a received profile is used only after `nxn::parse_and_verify` with the loaded base digest and trusted keys; refusals strike the sender.
+- Tests: `crates/nexus-runtime/tests/swarm_profile_lab.rs` (3 nodes; trusted profile accepted, untrusted signer and wrong base refused and struck; switches), topic unit test.
+
+### Changed
+- `TopicServer::topics()` returns each topic with its kind; adverts list each topic with its own capability.
+- A peer allowed neither `share.nxu` nor `share.nxn` now gets "denied" for unknown topics too (no existence oracle).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
+
 ## 2026-12-07 - Swarm: staged generation route (SWM-11 part 2)
 
 ### Added

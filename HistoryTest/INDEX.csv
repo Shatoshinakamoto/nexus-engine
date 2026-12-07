@@ -1468,3 +1468,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_065515Z_claude-ui_f0504e3,2026-12-07T06:55:15Z,claude-ui,f0504e3,,cloud container,pass,330,0,0,UI tests with Develop task cards with diffs (DEV-19)
 2026-12-07_065528Z_claude-ui-develop-preview_f0504e3,2026-12-07T06:55:28Z,claude-ui-develop-preview,f0504e3,,cloud container,pass,,,,Develop task cards with diffs click-through (DEV-19)
 2026-12-07_065628Z_swarm_c6b1f56,2026-12-07T06:56:28Z,swarm,c6b1f56,,cloud container,pass,112,0,0,"SWM-11: generate route, two-peer splits, real Qwen3-0.6B three-way"
+2026-12-07_070607Z_swarm_8827081,2026-12-07T07:06:07Z,swarm,8827081,,cloud container,pass,114,0,0,SWM-17: .nxn profile sharing over swarm topics

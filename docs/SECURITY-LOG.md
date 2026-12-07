@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-17: shared `.nxn` profiles
+- **Type:** hardening (new peer data path)
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-200, CWE-400
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/topic.rs`, `manager.rs`; `crates/nexus-runtime/src/swarm_profile.rs`
+- **What changed:** peers can share signed `.nxn` profiles on a per-base profile topic.
+- **Why it is secure now:** own switch `share.nxn` (off by default) checked on every request with scope, consent and kill (NIST AC-3, SWM-SR-7); separate id domain and 4 MiB cap checked before allocation (CWE-400); SHA-256 of the whole blob before delivery; full signature, trusted-key and base-digest check before any use, strike on refusal (CWE-345, CWE-347, SWM-SR-6); profiles only suggest (NNS-D3); peers allowed no topic kind cannot learn which topics exist (CWE-200).
+- **Verification:** [`2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
+
 ## 2026-12-07 — SWM-11: staged generation route
 - **Type:** hardening (new management route)
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-306, CWE-20, CWE-400, CWE-770, CWE-209
