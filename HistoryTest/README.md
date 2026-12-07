@@ -168,6 +168,9 @@ runs.
 | 2026-12-07 21:28:49 | p2p-desktop | `bed7bea` | pass | [Batch 2 re-run: Share compute card, bridge actions, --p2p sidecar staging](runs/2026-12-07_212849Z_p2p-desktop_bed7bea/RUN.md) |
 | 2026-12-07 21:28:42 | nexus-ollama | `bed7bea` | pass | [No-overwrite publish for .nexus/.nxm conversion outputs (CWE-367)](runs/2026-12-07_212842Z_nexus-ollama_bed7bea/RUN.md) |
 | 2026-12-07 21:28:29 | p2p-desktop | `bed7bea` | invalid | [INVALID (Wrong runner: share-compute uses node:test via tsx, not vitest, so that half found no suite; the pipe through tail hid the failure. Re-run in the next run folder.): Batch 2: Share compute car](runs/2026-12-07_212829Z_p2p-desktop_bed7bea/RUN.md) |
+| 2026-12-07 21:25:15 | runtime-kquant-native | `3ea4556` | pass | [runtime-kquant-native](runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md) |
+| 2026-12-07 21:24:51 | runtime-kquant-native | `3ea4556` | pass | [runtime-kquant-native](runs/2026-12-07_212451Z_runtime-kquant-native_3ea4556/RUN.md) |
+| 2026-12-07 21:24:51 | kernels-kquant | `3ea4556` | pass | [kernels-kquant](runs/2026-12-07_212451Z_kernels-kquant_3ea4556/RUN.md) |
 | 2026-12-07 21:24:10 | swarm | `de73b27` | pass | [SWM-16 slow-peer re-placement and several sessions per stage peer](runs/2026-12-07_212410Z_swarm_de73b27/RUN.md) |
 | 2026-12-07 21:21:51 | claude-rust | `772f8d4` | pass | [claude-rust core tests after retrievalModelDefaultsSet and sweepRun key changes](runs/2026-12-07_212151Z_claude-rust_772f8d4/RUN.md) |
 | 2026-12-07 21:21:29 | claude-ui | `772f8d4` | pass | [Desktop UI tests after sweep extras, model defaults card and Answer from a document](runs/2026-12-07_212129Z_claude-ui_772f8d4/RUN.md) |

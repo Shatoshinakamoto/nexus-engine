@@ -139,6 +139,20 @@ This log records every security control, hardening change, vulnerability check, 
   body (cannot be moved to another key); both settings are range-checked. Accepted risk: older NEXUS versions refuse
   adverts that carry a stamp, so it is off by default.
 - **Verification:** HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0.
+## 2026-12-07 — Native K-quant / BF16 kernels read untrusted GGUF blocks in place (NFL-2)
+- **Type:** hardening (new opt-in code path)
+- **CVE / CWE / advisory:** CWE-20, CWE-125, CWE-190, CWE-369, CWE-704, CWE-787
+- **Severity:** none (no known vulnerability; off by default)
+- **Affected:** crates/nexus-ternary-kernels/src/kquant.rs, nexus-ollama `engine_dtype_for` / `NexusTensorDtype`,
+  nexus-runtime engine.rs, tensor_shards.rs, sharding.rs, neuro_gate.rs
+- **What changed:** K-quant / BF16 bytes from a GGUF are read directly by the matvec. Every kernel checks rows,
+  columns, block alignment and the exact byte length with overflow-checked arithmetic before reading; the shard planner
+  refuses zero block sizes and unaligned columns; embedding rows are bounds-checked slices. `unsafe` is limited to the
+  AVX2 module behind a runtime feature check, with every load inside a validated slice. The switch accepts exactly `1`.
+- **Why it is secure now:** input validation and memory safety at the trust boundary (NIST SI-10, SSDF PW.5).
+- **Verification:** `HistoryTest/runs/2026-12-07_212451Z_kernels-kquant_3ea4556` (kernel tests incl. malformed lengths refused), `HistoryTest/runs/2026-12-07_212451Z_runtime-kquant-native_3ea4556`,
+  `HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556`.
+
 ## 2026-12-07 — `nexus` agent commands sandboxed (CLI-3)
 - **Type:** hardening; accepted risk (Windows file access, macOS untested)
 - **CVE / CWE / advisory:** CWE-552, CWE-400; NIST SC-39, SC-7, AC-6

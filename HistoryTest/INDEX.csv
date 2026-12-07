@@ -1641,6 +1641,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_212129Z_claude-ui_772f8d4,2026-12-07T21:21:29Z,claude-ui,772f8d4,,cloud container,pass,361,0,1,"Desktop UI tests after sweep extras, model defaults card and Answer from a document"
 2026-12-07_212151Z_claude-rust_772f8d4,2026-12-07T21:21:51Z,claude-rust,772f8d4,,cloud container,pass,354,0,0,claude-rust core tests after retrievalModelDefaultsSet and sweepRun key changes
 2026-12-07_212410Z_swarm_de73b27,2026-12-07T21:24:10Z,swarm,de73b27,,cloud container,pass,23,0,0,SWM-16 slow-peer re-placement and several sessions per stage peer
+2026-12-07_212451Z_kernels-kquant_3ea4556,2026-12-07T21:24:51Z,kernels-kquant,3ea4556,,cloud container,pass,3,0,0,kernels-kquant
+2026-12-07_212451Z_runtime-kquant-native_3ea4556,2026-12-07T21:24:51Z,runtime-kquant-native,3ea4556,,cloud container,pass,2,0,0,runtime-kquant-native
+2026-12-07_212515Z_runtime-kquant-native_3ea4556,2026-12-07T21:25:15Z,runtime-kquant-native,3ea4556,,cloud container,pass,1,0,0,runtime-kquant-native
 2026-12-07_212829Z_p2p-desktop_bed7bea,2026-12-07T21:28:29Z,p2p-desktop,bed7bea,,cloud container,invalid,4,0,0,"INVALID (Wrong runner: share-compute uses node:test via tsx, not vitest, so that half found no suite; the pipe through tail hid the failure. Re-run in the next run folder.): Batch 2: Share compute car"
 2026-12-07_212842Z_nexus-ollama_bed7bea,2026-12-07T21:28:42Z,nexus-ollama,bed7bea,,cloud container,pass,2,0,0,No-overwrite publish for .nexus/.nxm conversion outputs (CWE-367)
 2026-12-07_212849Z_p2p-desktop_bed7bea,2026-12-07T21:28:49Z,p2p-desktop,bed7bea,,cloud container,pass,4,0,0,"Batch 2 re-run: Share compute card, bridge actions, --p2p sidecar staging"
