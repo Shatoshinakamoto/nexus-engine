@@ -159,6 +159,12 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
   folder and the shared folder, and gets the network only when allowed. On Windows each connector gets its own Job
   Object: the program and everything it starts end together (when stopped, idle or when the app quits), at most 64
   processes and 4 GiB of memory, but it can still read and change your files; the card and the dialog say so.
+  **Low-integrity mode (DEV-36c, opt-in test mode):** set `NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1` before starting
+  NEXUS Desktop. Each program then starts suspended with a restricted token (no admin rights) at low integrity, joins
+  its Job Object, and only then runs. Windows refuses its writes to your files and registry; only its own folder
+  (labelled low by the app) is writable. It can still read your files and use the network. Batch files are not
+  started (cmd.exe re-parses their arguments); `npx` runs as `node.exe` plus npm's `npx-cli.js` from the same folder.
+  Code: `claude-rust/core/src/win_sandbox.rs`.
 - Programs are started directly, never through a shell. Shells, `sudo` and inline code (`node -e`, `python -c`) are
   refused, as are variables that change how programs load code (`PATH`, `LD_*`, `DYLD_*`, `NODE_OPTIONS`,
   `PYTHONPATH`, ...). At most 12 are saved and 4 run at once; idle ones stop after 15 minutes.
@@ -373,8 +379,10 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 - On Windows, programs such as `npm` are `.cmd` files; approve `cmd /c npm test` or `npm.cmd test`.
 - Local connectors (DEV-36) are isolated from your files on Linux (bubblewrap) and macOS (Seatbelt). On Windows the
   Job Object only ties the process tree together and caps it; the program runs with your rights and can read your
-  files (accepted risk, see SECURITY-LOG); add only servers you trust. The macOS sandbox and the Windows job are
-  written to the documented APIs and type-checked for Windows, but have not run on a Mac or the Windows PC yet;
+  files (accepted risk, see SECURITY-LOG); add only servers you trust. The opt-in low-integrity mode stops writes but
+  not reads or network use, and a shared folder is read-only there. The macOS sandbox, the Windows job and the
+  low-integrity start are written to the documented APIs and type-checked for Windows, but have not run on a Mac or
+  the Windows PC yet;
   `sandbox-exec` is marked deprecated by Apple but still ships and is what Codex CLI uses. Inside bubblewrap the
   system folders stay readable (not your home), and with the network on the program can reach any address,
   including this computer's services. npx and uvx download the package on the first start (allow the network then;
@@ -415,6 +423,10 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 macOS sandbox and Windows job (DEV-36b): [Rust 236/236](../../HistoryTest/runs/2026-12-06_203047Z_claude-rust_96a6cd6/RUN.md),
 [Windows type check of the job code](../../HistoryTest/runs/2026-12-06_203058Z_claude-rust-winjob-check_96a6cd6/RUN.md),
 [UI 308/308](../../HistoryTest/runs/2026-12-06_203059Z_claude-ui_96a6cd6/RUN.md); not yet run on a Mac or the Windows PC.
+Windows low-integrity start (DEV-36c): [Rust 246/246](../../HistoryTest/runs/2026-12-07_033826Z_claude-rust_74be271/RUN.md),
+[real servers after the refactor](../../HistoryTest/runs/2026-12-07_033907Z_claude-rust-local-mcp-real_74be271/RUN.md),
+[Windows type check](../../HistoryTest/runs/2026-12-07_033839Z_claude-rust-winsandbox-check_74be271/RUN.md), [UI 315/315](../../HistoryTest/runs/2026-12-07_033843Z_claude-ui_74be271/RUN.md);
+not yet run on Windows.
 
 Local connectors (DEV-36): [Rust 235/235](../../HistoryTest/runs/2026-12-06_202312Z_claude-rust_e60be9e/RUN.md),
 [real npm and PyPI servers inside bubblewrap](../../HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e/RUN.md),

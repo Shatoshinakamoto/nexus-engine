@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "af573da2cc1a219dca035c383437c3e8c4d2921d3fb0530b520da90041de3a97",
+   "size": 1439
+  },
+  "command.txt": {
+   "sha256": "122888f276740df5a5a60702da607b44fb466a73384788a0c9c6a8a59c8a0e42",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "4961841e3b5219541e8cfc583af55ed774a1016cbb22fb4d82f9f7ed974c6004",
+   "size": 246
+  },
+  "logs/output.log": {
+   "sha256": "201171167af492a71d005c5445616ddac87887af94579673b0e0e349b84723a5",
+   "size": 375
+  },
+  "results/summary.txt": {
+   "sha256": "f761156b44dfb96e71672f5b986e094df40d682f48ea6fd3b3540f7da36e3410",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "80a88eb40bffd20ffab24dff525aebbc2092f020ddc08473e67b4033f5a2037d",
+  "run_id": "2026-12-07_033826Z_claude-rust_74be271"
+ },
+ "run": {
+  "area": "claude-rust-local-mcp-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "74be271973a9e43f4efe304d22782fd57b9df8a8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T03:38:39Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033839Z_claude-rust-local-mcp-real_74be271",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real reference MCP servers after the Session refactor (DEV-36c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

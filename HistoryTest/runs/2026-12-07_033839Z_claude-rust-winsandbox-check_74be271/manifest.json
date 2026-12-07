@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "874bd7de9ec4d8fab81591c34dd2b55b5ec5fb46b07f7d7630dd6186dc0d4ebf",
+   "size": 1761
+  },
+  "artifacts/Cargo.toml": {
+   "sha256": "d9bc1aa089c019c70f23bd33c8ea6d7411dd96982985e2d7ec121c3a24cc670e",
+   "size": 407
+  },
+  "artifacts/lib.rs": {
+   "sha256": "f5aeb92ffb8fee06b81f0b67ffd501f94e505a14830290784b492482265df02a",
+   "size": 1528
+  },
+  "command.txt": {
+   "sha256": "a5fa3649598cd8bd97f311c1e88cc7e31a490f0c8dc2d2e843dcb2a89ab01ae9",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "e3de529cf583435211d736eb630bda71575b2e3e8c2372f443440cc58689ee2c",
+   "size": 218
+  },
+  "logs/output.log": {
+   "sha256": "eecbd4371b548ddd16689b5f5a3f547b7b5b990e964304a167a61f20c9957478",
+   "size": 285
+  },
+  "results/summary.txt": {
+   "sha256": "2e24d766a20b9a3c6de69e47cd6d30b46b70969e5070f7f65ae0116d98a053ad",
+   "size": 308
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d227c9a806ff2b3092896eb9e6bd5c3b65968c2d83abb4584d1a27de048f63cc",
+  "run_id": "2026-12-07_033839Z_claude-rust-local-mcp-real_74be271"
+ },
+ "run": {
+  "area": "claude-rust-winsandbox-check",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "74be271973a9e43f4efe304d22782fd57b9df8a8",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:38:39Z",
+  "dirty": true,
+  "duration_s": 3.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033839Z_claude-rust-winsandbox-check_74be271",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows type-check of win_sandbox.rs and a replica of the Session low-integrity branch (x86_64-pc-windows-msvc)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -39,7 +39,7 @@ const EMPTY_FORM: FormState = { id: "", name: "", command: "", folder: "", env: 
 export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: SecretMeta[] }) {
   const bridge = useBridge();
   const [items, setItems] = useState<LocalConnectorInfo[]>([]);
-  const [isolation, setIsolation] = useState<"bubblewrap" | "seatbelt" | "windows-job" | "none">("none");
+  const [isolation, setIsolation] = useState<"bubblewrap" | "seatbelt" | "windows-job" | "windows-low-integrity" | "none">("none");
   const [platform, setPlatform] = useState("");
   const [form, setForm] = useState<FormState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -126,6 +126,10 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
         ) : isolation === "seatbelt" ? (
           <Callout tone="info" title="Isolated with the macOS sandbox">
             Each program cannot read your home folder and can change only its own folder and the folder you share. The network is open only when you allow it.
+          </Callout>
+        ) : isolation === "windows-low-integrity" ? (
+          <Callout tone="warn" title="Low-integrity isolation on Windows (test mode)">
+            Each program can change files only in its own folder, and it stops with everything it started, with process and memory caps. It can still read your files, including a shared folder, and use the network. Batch files (.cmd, .bat) are not started; npx runs through node.exe.
           </Callout>
         ) : isolation === "windows-job" ? (
           <Callout tone="warn" title="Limited isolation on Windows">
