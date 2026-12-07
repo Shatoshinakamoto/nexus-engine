@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3eb6b8b5869790ad554f2b5a599e3ec3d0089587943ee6ff4812692ccf89a025",
+   "size": 1425
+  },
+  "command.txt": {
+   "sha256": "da245bf3e07ddf27222a00f0692f50c3b9904bab07facebeccbbf4d38de4db47",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "86989ee9ebe513778cd5269b85214f60ac1093508aa99a64240136fd768ff098",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "51b93f023f3736de6964e84d521e36b9cd488ae0ef575923a0da2444cd95e180",
+   "size": 11501
+  },
+  "results/summary.txt": {
+   "sha256": "65213b696cbb0d75f519c405d224c5ce843460e33a659dd99ec39e30904ec17f",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fb13d54b28f118a95ee8545ffd09714d5273efa4c41dd9cb19104b05258a87c",
+  "run_id": "2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0089c137521f3e62d66028f257af36ab3dd536b9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T10:42:17Z",
+  "dirty": false,
+  "duration_s": 500.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_104217Z_swarm_0089c13",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 119,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Post-merge check of the peer swarm on main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
