@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Patch-level reuse in the vision encoder: off by default, bounded state
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-208, CWE-400
+- **Severity:** low (opt-in only)
+- **Affected:** `crates/nexus-runtime/src/neuro_token_reuse.rs`, `vision_gemma3.rs`, `engine.rs`
+- **What changed:** new opt-in reuse keeps the last picture's encoder activations in RAM. Strict tolerance grammar
+  (CWE-20), state capped at 4 GiB (CWE-400), state dropped when it is turned off (CWE-200). Accepted risk: a faster
+  answer reveals that a similar picture came just before (CWE-208), so it stays off on shared servers (NNS-SR-1).
+- **Why it is secure now:** off by default; only the operator's environment or an engine call turns it on.
+- **Verification:** unit tests in `neuro_token_reuse.rs`; real run [`2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c`](../HistoryTest/runs/2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c/RUN.md).
+
 ## 2026-12-07 — Fuzz coverage for `.nxn` profile files
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400

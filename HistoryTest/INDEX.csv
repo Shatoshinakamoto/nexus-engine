@@ -1480,3 +1480,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070150Z_runtime-gemma4-template_e158430,2026-12-07T07:01:50Z,runtime-gemma4-template,e158430,,cloud container,pass,1,0,0,Real Gemma 4 E2B native test after the template-following chat prompt
 2026-12-07_070220Z_claude-rust_821f9be,2026-12-07T07:02:20Z,claude-rust,821f9be,,cloud container,pass,308,0,0,DEV-20 channels: core lib + channel CLI tests
 2026-12-07_070415Z_runtime-nns_7f8dd79,2026-12-07T07:04:15Z,runtime-nns,7f8dd79,main,cloud container,pass,4,,,"nns_nxn tests incl. .nxn fuzz corpus replay + 20,000 mutations"
+2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c,2026-12-07T09:06:43Z,runtime-nns-tokens-real,2a5c81c,claude/project-thread-d4u7oq,cloud container,partial,1,,,"SmolVLM-256M: patch-level reuse inside the SigLIP encoder, static and moving clips"

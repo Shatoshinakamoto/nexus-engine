@@ -1,0 +1,11 @@
+id: 2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c
+verdict: partial
+verdict_reason: not recorded
+passed: 1
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 2400.0
+commit: 2a5c81cfc59e0150a62dc85230b1087439f506ce
+machine: cloud

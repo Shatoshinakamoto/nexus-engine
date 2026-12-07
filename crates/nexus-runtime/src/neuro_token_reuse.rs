@@ -115,7 +115,8 @@ pub fn changed_rows(x: &[f32], reference: &[f32], h: usize, tol: f32) -> Vec<usi
                 m += q * q;
             }
             // Not-finite differences count as changed so they are recomputed, never silently kept (CWE-754).
-            (!(d <= t2 * m) || (m == 0.0 && d > 0.0)).then_some(i)
+            let within = matches!(d.partial_cmp(&(t2 * m)), Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal));
+            (!within || (m == 0.0 && d > 0.0)).then_some(i)
         })
         .collect()
 }

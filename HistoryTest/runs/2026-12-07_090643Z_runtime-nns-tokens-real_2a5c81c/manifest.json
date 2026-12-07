@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c98fd9510ecaabad389a089a10d55d81211c04bd1f8ec22265ad2aa9d66c748",
+   "size": 2970
+  },
+  "command.txt": {
+   "sha256": "acd27feffee6b9a0d5b25c32a964bf6753cd25a14367a6142e94b7adf06bdd50",
+   "size": 782
+  },
+  "environment.md": {
+   "sha256": "81212ddb216bf39c47ff27ec04ebf88c466ec59b235fcbe35f9d7e6ace3a5db3",
+   "size": 142
+  },
+  "logs/bbb10.log": {
+   "sha256": "9dc904c9bc7ccb640ae1826f4199e145a530b039fb8fb67503b0fe738e2a4656",
+   "size": 482
+  },
+  "logs/bbb10b.log": {
+   "sha256": "802380cff67b32138b15a012bbba3b46749b30900052863a9d9aa690b2bb61d0",
+   "size": 343
+  },
+  "logs/static.log": {
+   "sha256": "57b3d48b13a9d9442081c1f018b38bcbeaba9a15cc4acaac53a951d2bf4725d3",
+   "size": 611
+  },
+  "logs/static2.log": {
+   "sha256": "9d8beaf9242ddfccf623ff28d2fd29a400aaaabc6869c08a2eb3c4913ae87e15",
+   "size": 614
+  },
+  "results/bbb10.out": {
+   "sha256": "7052f0318fb66767a98c21d7bb9fe00c63019d66eb3ca0f71d2a24c19dbdf482",
+   "size": 26939
+  },
+  "results/static.out": {
+   "sha256": "194be516076bec1e0d4b32328029d4ccabafa3787ab57ce2e9b42c82f1d93f71",
+   "size": 10473
+  },
+  "results/summary.txt": {
+   "sha256": "341aa1fb41ecf32a08f951ea49f521f2c68a23c9a3576d894e4fccbd46dd6574",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "24ed4071130873cf19be1c4f44f88c1a909bcf1fcfeb53196bcb32b1d0da2808",
+  "run_id": "2026-12-07_070415Z_runtime-nns_7f8dd79"
+ },
+ "run": {
+  "area": "runtime-nns-tokens-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-07T09:06:43Z",
+  "commit": "2a5c81cfc59e0150a62dc85230b1087439f506ce",
+  "count_unit": "",
+  "date_utc": "2026-12-07T09:06:43Z",
+  "dirty": false,
+  "duration_s": 2400.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-11 patch reuse",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SmolVLM-256M: patch-level reuse inside the SigLIP encoder, static and moving clips",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

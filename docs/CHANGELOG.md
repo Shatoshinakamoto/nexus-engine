@@ -7,6 +7,14 @@
 - `crates/nexus-runtime/tests/coord_wake_real.rs` (`NEXUS_REAL_WAKE_MODELS`): a counting model gets a "your turn"
   message mid-answer. Qwen2.5 0.5B changed course as a user turn; as an MPX-3 context update it ended empty, so the
   desktop uses the user turn. Evidence `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140`, `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e 20/20, UI 330 passed).
+## 2026-12-07 - Patch-level reuse inside the vision encoder (NNS-11, opt-in, negative)
+
+### Added
+- `neuro_token_reuse.rs`, `NEXUS_NNS_TOKEN_REUSE`, `NexusEngine::set_token_reuse` / `token_reuse_stats`: SigLIP encoders
+  recompute Q/K/V and the MLP only for patches that changed since the last frame. Off by default; measured negative
+  on SmolVLM-256M (plan 7.21, [`2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c`](../HistoryTest/runs/2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c/RUN.md)).
+- `tests/nns_token_reuse_real.rs` (skipped without model and frame folder).
+
 ## 2026-12-07 - Swarm: staged generation route (SWM-11 part 2)
 
 ### Added

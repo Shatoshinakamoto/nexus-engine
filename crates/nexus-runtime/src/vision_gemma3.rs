@@ -391,6 +391,7 @@ impl Gemma3Vision {
     /// - attention and the output projection run for EVERY patch (so a change anywhere reaches every patch, which a
     ///   gate on the block input alone would miss), then the MLP is recomputed only for patches whose MLP input moved
     ///   by more than `tol`; the others add their stored MLP output.
+    ///
     /// The first frame, a size change or a state over `MAX_STATE_BYTES` runs in full (and records the state).
     ///
     /// # Security
