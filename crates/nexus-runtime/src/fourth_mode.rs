@@ -1493,10 +1493,20 @@ impl NxDatasetLedger {
         &self,
         peer_row_ids: &BTreeSet<String>,
     ) -> Vec<NxDatasetRow> {
+        use crate::mesh_egress::{guard_text, EgressPath};
+        // SECURITY: every text field passes the one wire-side check before it leaves (p2p porting plan C2,
+        // CWE-798). Rows merged from elsewhere and the DPO negative were not scrubbed at write time.
+        let scrub = |t: &str| guard_text(EgressPath::MeshDelta, t).map(|c| c.into_owned()).unwrap_or_default();
         self.rows
             .iter()
             .filter(|(id, _)| !peer_row_ids.contains(*id))
-            .map(|(_, r)| r.clone())
+            .map(|(_, r)| {
+                let mut r = r.clone();
+                r.verified_solution_dpo_positive = scrub(&r.verified_solution_dpo_positive);
+                r.failed_attempt_dpo_negative = r.failed_attempt_dpo_negative.as_deref().map(scrub);
+                r.domain_tags = r.domain_tags.iter().map(|t| scrub(t)).collect();
+                r
+            })
             .collect()
     }
 

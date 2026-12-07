@@ -171,6 +171,7 @@ pub mod neuro_token_reuse;
 pub mod neuro_trained_predictor;
 pub mod neuro_thalamus;
 pub mod nxn;
+pub mod mesh_egress;
 pub mod nxu;
 pub mod nxu_wire;
 pub mod replay_receipt;
