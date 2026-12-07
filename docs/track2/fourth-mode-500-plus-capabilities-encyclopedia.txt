@@ -1703,13 +1703,13 @@ Domain XIV (CAP-521–CAP-560): Built-In Developer API Services (/v1/nexus/*), F
 526. [ ] CAP-526 — GET /v1/nexus/sweeps/{id}/heatmap — Real-Time 600B Cortical Coverage & Findings SSE Stream:
      - *Gap Today*: Clients have no visibility into internal expert utilization or progressive sweep coverage.
      - *NEXUS API Contract*: Streams live JSON/binary SSE events containing the 600-slice coverage bitmap, per-domain heat scores, active Micro-Cell IDs, and newly verified SQLite Audit Ledger findings.
-527. [ ] CAP-527 — POST /v1/nexus/state/fork — Cognitive Git Branching API (< 1 ms Neural + DB Fork):
+527. [x] CAP-527 — POST /v1/nexus/state/fork — Cognitive Git Branching API (< 1 ms Neural + DB Fork):
      - *Gap Today*: To branch a conversation in OpenAI or Ollama, clients must resend the entire message history array from scratch.
      - *NEXUS API Contract*: Snapshots (ssm_recurrent_state_h, radix_kv_anchor_id, sqlite_savepoint_id, latent_registers) in < 1 ms and returns an immutable state_commit_id ("nxstate_7f3a9b...").
-528. [ ] CAP-528 — POST /v1/nexus/state/{revert,checkout} — Instant Zero-Pollution Neural State Time-Travel API:
+528. [x] CAP-528 — POST /v1/nexus/state/{revert,checkout} — Instant Zero-Pollution Neural State Time-Travel API:
      - *Gap Today*: No API exists to roll a model's internal recurrent state and database back to a pre-hallucination checkpoint.
      - *NEXUS API Contract*: Restores the exact neural and SQLite state of state_commit_id in < 1 ms while optionally preserving a compact FailureMemory guard from the discarded branch.
-529. [ ] CAP-529 — POST /v1/nexus/state/{diff,merge} — Multi-Branch Epistemic Diff & Merge API:
+529. [x] CAP-529 — POST /v1/nexus/state/{diff,merge} — Multi-Branch Epistemic Diff & Merge API:
      - *Gap Today*: Developers running 3 parallel agent branches have to merge their text outputs manually.
      - *NEXUS API Contract*: Computes the structural difference between state_commit_A and state_commit_B (entity bindings, task nodes, contradiction edges, epistemic scores) and merges verified non-conflicting state deltas.
 530. [ ] CAP-530 — GET /v1/nexus/datasets/ledger & POST /v1/nexus/datasets/append — Self-Training .nxdataset Management API:

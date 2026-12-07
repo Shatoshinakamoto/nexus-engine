@@ -550,6 +550,11 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             // OGEC-14: `engine` (auto | vits | parler) and `speed` (VITS, 0.5..=2) are checked again by the runtime.
             Value::Object(pick_keys(&o, &["input", "description", "seed", "temperature", "max_seconds", "engine", "speed"])),
         ),
+        // OGEC-14: one SD-Turbo picture as a task; `decode` (preview | full) is checked again by the runtime.
+        "imageStart" => EndpointCall::post(
+            "/v1/nexus/tasks/image",
+            Value::Object(pick_keys(&o, &["prompt", "width", "height", "steps", "seed", "decode"])),
+        ),
         "tasksList" => EndpointCall::get("/v1/nexus/tasks"),
         // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
         // changes are sensitive actions (native confirmation + audit). A generation change is limited to enable,

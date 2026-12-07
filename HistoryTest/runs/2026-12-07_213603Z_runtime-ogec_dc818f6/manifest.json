@@ -1,0 +1,138 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "db8fc4046c6b396f24ed7afb4e658962f3bb8dcbaf0bcf7da90cfa60b494c4fe",
+   "size": 2951
+  },
+  "command.txt": {
+   "sha256": "6905a39c36d38d58629cf0d4a15833f59dd99405aeeba18b9b529f86014b6fef",
+   "size": 446
+  },
+  "environment.md": {
+   "sha256": "f4d5f376404b4aa7c1aee51b6f2d5ba572e835eb6f75657d3b1d729dcc13b7d5",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "766754f9a18b8950bb17c7bf03f9448b8fad6b0fa11bce7bfc12b47fb8089c2b",
+   "size": 3782
+  },
+  "projects/output/s0_input.wav": {
+   "sha256": "5d1cf5af425bda5659e1845c6c0dd1b09a702bd04eb021e8f4fba7e8566226e7",
+   "size": 82520
+  },
+  "projects/output/s0_q32_stream.wav": {
+   "sha256": "b8c0572fa79677b0a33f39c6b5d9b8b1ebcee88b9db45b864a236350e5a3cbf1",
+   "size": 84524
+  },
+  "projects/output/s0_q32_whole.wav": {
+   "sha256": "63b128662f56660775fb5f1292709b6139269b3b3e327bd317aa688b98a09494",
+   "size": 84524
+  },
+  "projects/output/s0_q8_stream.wav": {
+   "sha256": "c0d9dde13d623e3a4dcd60c1905d669cdc54047ac752e49cbca341753f991bcb",
+   "size": 84524
+  },
+  "projects/output/s0_q8_whole.wav": {
+   "sha256": "8c023d9efbd99e780e1ad832fb9d281181fdfcf4a8b6681ad28c9b18b569551e",
+   "size": 84524
+  },
+  "projects/output/s1_input.wav": {
+   "sha256": "9435652bbe8ac1d5300e4d2e66b24a032318bdd158fec83f189477e053b87134",
+   "size": 151622
+  },
+  "projects/output/s1_q32_stream.wav": {
+   "sha256": "139eb5c1faf3347380a72b252e459daedfbad62bc4d58f55ea4e4b922d37a637",
+   "size": 153644
+  },
+  "projects/output/s1_q32_whole.wav": {
+   "sha256": "2c2f3b8739a0ac46b62a1ea390e2e20b4902cd3cc17cdce5de78fca4744f33c3",
+   "size": 153644
+  },
+  "projects/output/s1_q8_stream.wav": {
+   "sha256": "eb0ead09ce00925dff6963b9f1731ae1243685efdbe8adc654c4dfffaa41acbe",
+   "size": 153644
+  },
+  "projects/output/s1_q8_whole.wav": {
+   "sha256": "35e33d65e4351c056c2763579f4ad5fcdcb4db29a5b614955d81879f7ec0a278",
+   "size": 153644
+  },
+  "projects/output/s2_input.wav": {
+   "sha256": "40c92dd8f6b9644fdc4cf88d6e75908a9d519e90018fbdbc97e6d00751662728",
+   "size": 141034
+  },
+  "projects/output/s2_q32_stream.wav": {
+   "sha256": "9038d5948d6e7138d85957f13363424586fd703c3cec2249ccb501d07e64596b",
+   "size": 142124
+  },
+  "projects/output/s2_q32_whole.wav": {
+   "sha256": "e12fce02e3421588b13c6cd4c7a15095911e9fd136488aa7414ed241bab6a5ab",
+   "size": 142124
+  },
+  "projects/output/s2_q8_stream.wav": {
+   "sha256": "800983fbd33831d440eec2181ac02cc18fa2b8a167400ee9de260b3f5399d862",
+   "size": 142124
+  },
+  "projects/output/s2_q8_whole.wav": {
+   "sha256": "b59a5a40d2f189c4b436fd9f302d05b3a6ebfc81244e5fb3964bf466f4a176b5",
+   "size": 142124
+  },
+  "projects/output/s3_input.wav": {
+   "sha256": "c4d7d79efe2deee4f9b2cc6963903af348f7f297199d707882dfbfc9b20e637e",
+   "size": 131004
+  },
+  "projects/output/s3_q32_stream.wav": {
+   "sha256": "fea82b570a7004ad3649a3821f433a7ac547c7604bb1e3ca1a3be464d738bdce",
+   "size": 134444
+  },
+  "projects/output/s3_q32_whole.wav": {
+   "sha256": "e775e98fd64d9d7d89181460da49039afc15c33e997831e1b70759595d5dccdf",
+   "size": 134444
+  },
+  "projects/output/s3_q8_stream.wav": {
+   "sha256": "7169687e4f907cd007113a8391013e49e861ccf92bdf63dc74f7f938178cb9d6",
+   "size": 134444
+  },
+  "projects/output/s3_q8_whole.wav": {
+   "sha256": "df567386f467364fe82626ad7c3701365c7c0293218ca85f9f22b5b75b5420f7",
+   "size": 134444
+  },
+  "results/summary.txt": {
+   "sha256": "7995b566b98aa3882724054a706f92039a110ced6356162a860bd1d15330d83c",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f743d2a587dfddb304e2521743181d9ebe29b07240e996acb4bc4e452678b67",
+  "run_id": "2026-12-07_213528Z_runtime-ogec_dc818f6"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dc818f6dcbe9ec394da8eae9d7004c24a439ce0e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:36:03Z",
+  "dirty": true,
+  "duration_s": 55.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_213603Z_runtime-ogec_dc818f6",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-11 step 1: Mimi speech codec natively on CPU (whole and 80 ms streaming)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

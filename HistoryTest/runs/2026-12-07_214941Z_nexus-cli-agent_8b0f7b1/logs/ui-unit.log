@@ -1,0 +1,299 @@
+TAP version 13
+# Subtest: the second model gets the same history and prompt; Use this one swaps the answer and model
+ok 1 - the second model gets the same history and prompt; Use this one swaps the answer and model
+  ---
+  duration_ms: 4.07626
+  type: 'test'
+  ...
+# Subtest: Keep this one leaves the chat alone; a running comparison is cancelled; bad names are refused
+ok 2 - Keep this one leaves the chat alone; a running comparison is cancelled; bad names are refused
+  ---
+  duration_ms: 0.601473
+  type: 'test'
+  ...
+# Subtest: parseDevelopBlocks
+    # Subtest: reads a list of allowed actions
+    ok 1 - reads a list of allowed actions
+      ---
+      duration_ms: 1.045944
+      type: 'test'
+      ...
+    # Subtest: refuses actions only the person may take
+    ok 2 - refuses actions only the person may take
+      ---
+      duration_ms: 0.240874
+      type: 'test'
+      ...
+    # Subtest: skips bad JSON, non-objects and oversized blocks, and ignores other fences
+    ok 3 - skips bad JSON, non-objects and oversized blocks, and ignores other fences
+      ---
+      duration_ms: 0.178988
+      type: 'test'
+      ...
+    # Subtest: caps the number of actions per reply
+    ok 4 - caps the number of actions per reply
+      ---
+      duration_ms: 0.098589
+      type: 'test'
+      ...
+    # Subtest: turns a non-object payload into an empty object
+    ok 5 - turns a non-object payload into an empty object
+      ---
+      duration_ms: 0.061599
+      type: 'test'
+      ...
+    1..5
+ok 3 - parseDevelopBlocks
+  ---
+  duration_ms: 2.229226
+  type: 'suite'
+  ...
+# Subtest: queueSections
+    # Subtest: puts items in progress first and fills today's focus up to five by priority
+    ok 1 - puts items in progress first and fills today's focus up to five by priority
+      ---
+      duration_ms: 0.226476
+      type: 'test'
+      ...
+    1..1
+ok 4 - queueSections
+  ---
+  duration_ms: 0.283599
+  type: 'suite'
+  ...
+# Subtest: threadTree
+    # Subtest: nests subagents under their parent and keeps orphans as roots
+    ok 1 - nests subagents under their parent and keeps orphans as roots
+      ---
+      duration_ms: 0.213003
+      type: 'test'
+      ...
+    1..1
+ok 5 - threadTree
+  ---
+  duration_ms: 0.36277
+  type: 'suite'
+  ...
+# Subtest: context and links
+    # Subtest: reports when the context shrinks
+    ok 1 - reports when the context shrinks
+      ---
+      duration_ms: 0.141944
+      type: 'test'
+      ...
+    # Subtest: encodes search text and only lets GitHub open
+    ok 2 - encodes search text and only lets GitHub open
+      ---
+      duration_ms: 0.191432
+      type: 'test'
+      ...
+    # Subtest: tells the model how to change the board and that it cannot run checks
+    ok 3 - tells the model how to change the board and that it cannot run checks
+      ---
+      duration_ms: 0.155849
+      type: 'test'
+      ...
+    1..3
+ok 6 - context and links
+  ---
+  duration_ms: 0.560363
+  type: 'suite'
+  ...
+# Subtest: demo board rules
+    # Subtest: sends a model's done to review and refuses the person's done while a check has not passed
+    ok 1 - sends a model's done to review and refuses the person's done while a check has not passed
+      ---
+      duration_ms: 1.346387
+      type: 'test'
+      ...
+    # Subtest: exports confirmed credits as a Markdown table with escaped cells
+    ok 2 - exports confirmed credits as a Markdown table with escaped cells
+      ---
+      duration_ms: 0.194164
+      type: 'test'
+      ...
+    1..2
+ok 7 - demo board rules
+  ---
+  duration_ms: 1.631756
+  type: 'suite'
+  ...
+# Subtest: Claude-desktop layout helpers
+    # Subtest: filters the rail by section and keeps a matching subthread's parent
+    ok 1 - filters the rail by section and keeps a matching subthread's parent
+      ---
+      duration_ms: 0.333564
+      type: 'test'
+      ...
+    # Subtest: lists recents without subagents or archived chats, and artifacts per chat
+    ok 2 - lists recents without subagents or archived chats, and artifacts per chat
+      ---
+      duration_ms: 0.29273
+      type: 'test'
+      ...
+    # Subtest: accepts only relative knowledge paths inside the folder or https links
+    ok 3 - accepts only relative knowledge paths inside the folder or https links
+      ---
+      duration_ms: 0.142755
+      type: 'test'
+      ...
+    # Subtest: keeps instructions, knowledge and archiving person-only, and sends instructions to models
+    ok 4 - keeps instructions, knowledge and archiving person-only, and sends instructions to models
+      ---
+      duration_ms: 0.329833
+      type: 'test'
+      ...
+    1..4
+ok 8 - Claude-desktop layout helpers
+  ---
+  duration_ms: 1.180568
+  type: 'suite'
+  ...
+# Subtest: context window, compaction and modes
+    # Subtest: splits the window into parts that add up and drops the oldest messages first
+    ok 1 - splits the window into parts that add up and drops the oldest messages first
+      ---
+      duration_ms: 0.32582
+      type: 'test'
+      ...
+    # Subtest: keeps the system prompt within the limit, rules first, and tells the model its mode
+    ok 2 - keeps the system prompt within the limit, rules first, and tells the model its mode
+      ---
+      duration_ms: 0.374181
+      type: 'test'
+      ...
+    # Subtest: describes proposed actions as plain text
+    ok 3 - describes proposed actions as plain text
+      ---
+      duration_ms: 0.092748
+      type: 'test'
+      ...
+    1..3
+ok 9 - context window, compaction and modes
+  ---
+  duration_ms: 0.868138
+  type: 'suite'
+  ...
+# Subtest: Claude desktop parity: styles, thinking, slash commands, panels, files, Bypass
+    # Subtest: adds the response style and thinking rules to the system prompt
+    ok 1 - adds the response style and thinking rules to the system prompt
+      ---
+      duration_ms: 0.227496
+      type: 'test'
+      ...
+    # Subtest: splits a <think> block from the answer
+    ok 2 - splits a <think> block from the answer
+      ---
+      duration_ms: 0.20323
+      type: 'test'
+      ...
+    # Subtest: parses only known slash commands
+    ok 3 - parses only known slash commands
+      ---
+      duration_ms: 0.174105
+      type: 'test'
+      ...
+    # Subtest: keeps several side panels open and drops unknown saved values
+    ok 4 - keeps several side panels open and drops unknown saved values
+      ---
+      duration_ms: 0.145404
+      type: 'test'
+      ...
+    # Subtest: fences attached files so their text cannot close the block
+    ok 5 - fences attached files so their text cannot close the block
+      ---
+      duration_ms: 0.190634
+      type: 'test'
+      ...
+    # Subtest: allows check actions from a reply only in Bypass, and fills in the folder
+    ok 6 - allows check actions from a reply only in Bypass, and fills in the folder
+      ---
+      duration_ms: 0.111065
+      type: 'test'
+      ...
+    # Subtest: mock shell: Bypass is person-only, time-limited and still refuses shells
+    ok 7 - mock shell: Bypass is person-only, time-limited and still refuses shells
+      ---
+      duration_ms: 0.381339
+      type: 'test'
+      ...
+    1..7
+ok 10 - Claude desktop parity: styles, thinking, slash commands, panels, files, Bypass
+  ---
+  duration_ms: 1.558311
+  type: 'suite'
+  ...
+# Subtest: connectors: remote models, web sources, attachments, share (DEV-25..28)
+    # Subtest: reads remote model ids and refuses malformed ones
+    ok 1 - reads remote model ids and refuses malformed ones
+      ---
+      duration_ms: 0.157968
+      type: 'test'
+      ...
+    # Subtest: fences hostile web text and keeps titles on one line
+    ok 2 - fences hostile web text and keeps titles on one line
+      ---
+      duration_ms: 0.205687
+      type: 'test'
+      ...
+    # Subtest: caps web material
+    ok 3 - caps web material
+      ---
+      duration_ms: 0.135418
+      type: 'test'
+      ...
+    # Subtest: splits attachments from the typed text
+    ok 4 - splits attachments from the typed text
+      ---
+      duration_ms: 0.065141
+      type: 'test'
+      ...
+    # Subtest: exports a chat page with escaped text and no scripts
+    ok 5 - exports a chat page with escaped text and no scripts
+      ---
+      duration_ms: 0.181228
+      type: 'test'
+      ...
+    # Subtest: adds the Research instruction only when asked
+    ok 6 - adds the Research instruction only when asked
+      ---
+      duration_ms: 0.227055
+      type: 'test'
+      ...
+    # Subtest: keeps linked repositories person-only and well-formed on the demo board
+    ok 7 - keeps linked repositories person-only and well-formed on the demo board
+      ---
+      duration_ms: 0.56088
+      type: 'test'
+      ...
+    1..7
+ok 11 - connectors: remote models, web sources, attachments, share (DEV-25..28)
+  ---
+  duration_ms: 1.650906
+  type: 'suite'
+  ...
+# Subtest: runtime models are told apart from Ollama models by the proxy's model list
+ok 12 - runtime models are told apart from Ollama models by the proxy's model list
+  ---
+  duration_ms: 0.631579
+  type: 'test'
+  ...
+# Subtest: the thinking budget goes with the chat only when asked, within the runtime cap
+ok 13 - the thinking budget goes with the chat only when asked, within the runtime cap
+  ---
+  duration_ms: 1.201195
+  type: 'test'
+  ...
+1..13
+# tests 37
+# suites 9
+# pass 37
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 784.950845
+
+> @nexus-engine/claude-ui@1.0.0 typecheck
+> tsc -p tsconfig.json --noEmit
+

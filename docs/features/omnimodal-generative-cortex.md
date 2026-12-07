@@ -195,6 +195,15 @@ python3 -I tests/real/runtime/ogec_video_measure.py --bench target/release/examp
 # Tiny-preview decode (TAESD in <models>/taesd/taesd_decoder.safetensors): about 1.8x faster per 512 px frame
 NEXUS_SD_DECODE=tiny target/release/nexus-runtime serve --models-dir ~/models
 
+# OGEC-14: one picture as a quick preview (Studio › Image does the same through POST /v1/nexus/tasks/image)
+curl -s -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' http://127.0.0.1:11437/v1/nexus/image/generate \
+  -d '{"task":"text-to-image","prompt":"a lighthouse at sunset","width":512,"height":512,"seed":11,"decode":"preview"}'
+
+# Video-loop tests on a machine without ffmpeg (numpy clips; JPEG photos need Pillow or a PNG copy)
+python3 -I tests/real/runtime/ogec_video_measure.py --backend numpy --bench target/release/examples/ogec_video_loop \
+  --sd ~/models/sd-turbo --bg still.png --pan wide.png --obj object.png --out /tmp/ogec9np --frames 16 --side 512 --clips action --modes loop --min-box 256
+python3 -I tests/real/runtime/_ogec_clips.py bg still.png 512 /tmp/bg.rgb   # then paint it with `ogec_video_loop perframe` for --ref
+
 # OGEC-9b: loop faults without a model, then the trail score of SD-Turbo outputs
 target/release/examples/ogec_video_loop proxy - clip.rgb 512 512 16 1 0.5 /tmp/out.rgb -- x
 python3 -I tests/real/runtime/ogec_video_trail.py --bg still.jpg --obj object.png --ref bg_paint.rgb --frames 8 \
@@ -221,7 +230,7 @@ Model files: `stabilityai/sd-vae-ft-mse` (MIT), `madebyollin/taesd` (MIT), `parl
 (Apache-2.0), pinned by commit and SHA-256 on 2026-12-01; `kakao-enterprise/vits-ljs` (MIT, revision 3bcb8321) and
 `cmusphinx/cmudict` `cmudict.dict` (BSD-2-Clause, commit 74790861, SHA-256 81917843...) pinned on 2026-12-06. OGEC-6c
 adds `gemm` 0.19.0 as a direct dependency of `nexus-runtime`; it was already in `Cargo.lock` through candle (no new
-crate; status in `docs/SECURITY-LOG.md`). No live CVE lookup applies to model weights; the Rust crates
+crate; status in `docs/SECURITY-LOG.md`). `kyutai/mimi` (CC-BY-4.0, revision 89091b3e, research harness only, attribution: Kyutai) pinned on 2026-12-07. No live CVE lookup applies to model weights; the Rust crates
 are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 
 ## 6. Limitations and known risks
@@ -281,9 +290,17 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 | `speed-unsupported` / `voice-unknown` on `/v1/audio/speech` | The native engines serve voice `default`; only VITS accepts a speed other than 1.0 (0.5..=2). |
 | `stats-source-invalid` / `unknown stats source` | `StatsSource` outside its limits, or not one of `t<n>`, `d<side>`, `oracle`, `synced`. |
 | SD-Turbo picture differs between versions | Set `NEXUS_SD_DECODE=full` to compare with candle's decoder; the two must give the same PNG (`scripts/real/ogec_sd_decode_check.sh`). |
+| `tiny-decoder-missing` on a preview | Fetch `taesd` (`fetch_models.py fetch taesd`) into the models folder, next to `sd-turbo` or inside it. Full-quality pictures still work. |
+| `decode-invalid` / `preview-needs-sd-turbo` | `decode` is `preview` or `full`; previews come from SD-Turbo only (no negative prompt, guidance or sampler). |
+| Video test stops with "not a PNG and Pillow is not installed" | No ffmpeg and no Pillow: convert the JPEG photos to PNG first, or put ffmpeg on PATH. |
 | `step-hook-shape` / `profiler-shape` | A hook returned a tensor of another shape, or the size changed between steps. |
 
 ## 8. Test evidence
+
+- `OGEC-14` quick-preview images: HTTP + Studio task route [`211643Z`](../../HistoryTest/runs/2026-12-07_211643Z_runtime-ogec_dc818f6/RUN.md) (7/7; 512 px 15.2 s vs 49.0 s, 26.5 dB vs full), UI [`212141Z`](../../HistoryTest/runs/2026-12-07_212141Z_claude-ui_dc818f6/RUN.md), desktop core [`212144Z`](../../HistoryTest/runs/2026-12-07_212144Z_claude-rust_dc818f6/RUN.md). Plan 9.19.
+- Video loop without ffmpeg (numpy clips): [`213528Z`](../../HistoryTest/runs/2026-12-07_213528Z_runtime-ogec_dc818f6/RUN.md) (trail 17.3 / 17.1 dB, tiny 1.79x). Plan 9.19.
+- `OGEC-11` step 1, Mimi codec natively: [`213603Z`](../../HistoryTest/runs/2026-12-07_213603Z_runtime-ogec_dc818f6/RUN.md) (frame-by-frame RTF about 1.0 on 4 vCPU, WER not worse than the input). Plan 9.21.
+- First PC pass: [`204400Z`](../../HistoryTest/runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0/RUN.md) (VITS 16/16, idle release pass; video loop waits for the numpy backend run). Plan 9.18.
 
 - `OGEC-6c` fast native voice: measurement [`210046Z`](../../HistoryTest/runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md) (parity 81 dB, RTF 0.39 / 0.50 streamed, first audio 354 ms, WER 0.028 vs Parler 0.378) and HTTP [`210108Z`](../../HistoryTest/runs/2026-12-06_210108Z_runtime-ogec_5ffccd8/RUN.md) (16/16 VITS, 19/19 Parler, 83 unit tests). Plan 9.14.
 

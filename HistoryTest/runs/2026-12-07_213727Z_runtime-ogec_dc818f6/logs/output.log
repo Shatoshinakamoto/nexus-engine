@@ -1,0 +1,43 @@
+.FFF.....                                                                [100%]
+=================================== FAILURES ===================================
+_______________________ LockTests.test_licences_allowed ________________________
+
+self = <test_fetch_models.LockTests testMethod=test_licences_allowed>
+
+    def test_licences_allowed(self):
+        for mid, m in self.lock["models"].items():
+            lic = m["licence"].lower()
+            # A licence is either on the allow-list or a named opt-in licence whose terms are recorded.
+>           self.assertTrue(lic in fm.ALLOWED_LICENCES or (lic in fm.OPT_IN_LICENCES and m.get("licence_note")), mid)
+E           AssertionError: False is not true : deepseek-v2-lite-chat-gguf
+
+tests/real/runtime/test_fetch_models.py:37: AssertionError
+_______________________ LockTests.test_no_pickle_in_lock _______________________
+
+self = <test_fetch_models.LockTests testMethod=test_no_pickle_in_lock>
+
+    def test_no_pickle_in_lock(self):
+        for m in self.lock["models"].values():
+            for f in m["files"]:
+>               self.assertFalse(f["path"].endswith((".bin", ".pt", ".pth", ".pkl", ".ckpt")), f["path"])
+E               AssertionError: True is not false : pytorch_model.bin
+
+tests/real/runtime/test_fetch_models.py:52: AssertionError
+__________ LockTests.test_opt_in_licences_are_never_in_a_default_set ___________
+
+self = <test_fetch_models.LockTests testMethod=test_opt_in_licences_are_never_in_a_default_set>
+
+    def test_opt_in_licences_are_never_in_a_default_set(self):
+        opt = {mid for mid, m in self.lock["models"].items() if m["licence"].lower() in fm.OPT_IN_LICENCES}
+        self.assertIn("sd-turbo", opt)
+        for name, ids in fm.SETS.items():
+            if name != "all":  # "all" lists every model, but the gate below skips opt-in ones
+>               self.assertFalse(opt & set(ids), name)
+E               AssertionError: {'gemma-3-270m-it-gguf'} is not false : arch-families
+
+tests/real/runtime/test_fetch_models.py:44: AssertionError
+=========================== short test summary info ============================
+FAILED tests/real/runtime/test_fetch_models.py::LockTests::test_licences_allowed
+FAILED tests/real/runtime/test_fetch_models.py::LockTests::test_no_pickle_in_lock
+FAILED tests/real/runtime/test_fetch_models.py::LockTests::test_opt_in_licences_are_never_in_a_default_set
+3 failed, 6 passed in 0.05s

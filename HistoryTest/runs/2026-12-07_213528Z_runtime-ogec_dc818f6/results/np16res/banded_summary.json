@@ -1,0 +1,15 @@
+{
+ "action_loop": {
+  "summary": "loop",
+  "trail_share": 0.04883,
+  "frames": 16,
+  "load_s": 9.1,
+  "total_s": 455.2,
+  "fps": 0.0351,
+  "mean_refined_share": 0.2969,
+  "keyframes": 1,
+  "temporal_psnr_db": 23.23,
+  "psnr_vs_source_db": 18.32
+ },
+ "clip_backend": "numpy"
+}

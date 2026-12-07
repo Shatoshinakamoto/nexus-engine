@@ -1,0 +1,42 @@
+[
+ {
+  "answer": "Mara Lind",
+  "cycle": 0,
+  "generated_tokens": 49,
+  "ms": 30858.407699,
+  "outcome": "grounded",
+  "prompt_tokens": 326,
+  "raw": "ANSWER: Mara Lind\nEVIDENCE: \"In November, the clock tower hosted visitors. In May, the harbour market changed its schedule. The lighthouse keeper, Mara Lind, was born in the village of Kestrel Bay.\"",
+  "slice_ids": [
+   "s01",
+   "s02",
+   "s10"
+  ]
+ },
+ {
+  "cycle": 0,
+  "generated_tokens": 2,
+  "ms": 19008.356264,
+  "outcome": "not_found",
+  "prompt_tokens": 308,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s09",
+   "s07",
+   "s03"
+  ]
+ },
+ {
+  "cycle": 1,
+  "generated_tokens": 2,
+  "ms": 14925.667604,
+  "outcome": "not_found",
+  "prompt_tokens": 281,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s04",
+   "s06",
+   "s11"
+  ]
+ }
+]

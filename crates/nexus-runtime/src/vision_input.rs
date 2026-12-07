@@ -59,7 +59,7 @@ pub fn decode_data_url_picture(url: &str) -> Result<Rgb, RuntimeError> {
         .or_else(|| url.strip_prefix("data:image/jpeg;base64,"))
         .or_else(|| url.strip_prefix("data:image/jpg;base64,"))
         .ok_or_else(|| {
-            RuntimeError::InvalidInput("an image must be a data:image/png;base64, URL".into())
+            RuntimeError::InvalidInput("an image must be a data:image/png;base64, or data:image/jpeg;base64, URL".into())
         })?;
     decode_base64_picture(rest)
 }

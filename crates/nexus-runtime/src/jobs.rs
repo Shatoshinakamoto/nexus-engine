@@ -1527,6 +1527,8 @@ pub async fn run_preview_job(
             negative: None,
             guidance: None,
             sampler: None,
+            // Full render: tiny-VAE preview decode (OGEC-14) is SD-Turbo only.
+            preview: false,
         };
         // SECURITY: the render goes through `produce_image`, so the prompt
         // gate, the fail-closed pixel gate and the provenance mark apply
@@ -1637,6 +1639,8 @@ pub async fn run_image_job(
         negative: spec.negative_prompt.clone(),
         guidance: spec.cfg_scale,
         sampler: spec.sampler_name.clone(),
+        // Full render: tiny-VAE preview decode (OGEC-14) is SD-Turbo only.
+        preview: false,
     };
     match crate::image_produce::produce_image(&state, req).await {
         Some(Ok(out)) => {
