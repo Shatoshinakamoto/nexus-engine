@@ -27,7 +27,9 @@
  *               Model Workshop › Updates (.nxu) sign / pack / unpack (when --lora and --lora-base are given),
  *               Studio music and speech streamed from the native runtime (when --audio-models is given);
  *            9. Add to answer (MPI-12): a message added while a reply streams is read by the native model;
- *           10. every main view opens without page errors.
+ *           10. (2026-12-07) Chat with the GGUF loaded directly (no conversion), and Runtime › Retrieval "Try a sweep":
+ *               an incremental sweep runs on the native runtime and "Next cycle" resumes it from the saved state;
+ *           11. every main view opens without page errors.
  *          --mpi-only runs only the start check, Add to answer (on the GGUF loaded directly) and the views check.
  *          --only "<prefix>[,<prefix>…]" runs only the checks whose text starts with a prefix, plus the start and views
  *          checks (SWM-13: --only "Peer swarm:").
@@ -152,7 +154,7 @@ const results = [];
 let n = 0;
 /** Steps skipped by --mpi-only (named by the start of their check text). */
 // Since 2026-12-01 the command-line tool checks (swarm, big models, GPU, Studio) are skipped too.
-const MPI_SKIPS = ["Convert:", "Chat lists the converted", "Train LoRA:", "Merge:", "Grow:", "Updates (.nxu):", "Peer swarm:", "Big models:", "Runtime › GPU:", "Studio:"];
+const MPI_SKIPS = ["Convert:", "Chat lists the converted", "Train LoRA:", "Merge:", "Grow:", "Updates (.nxu):", "Peer swarm:", "Big models:", "Runtime › GPU:", "Studio:", "Chat (direct load):", "Runtime › Retrieval:"];
 /** Runs one check, prints a TAP line, keeps going after a failure. */
 async function check(name, fn) {
   if (mpiOnly && MPI_SKIPS.some((p) => name.startsWith(p))) return;
@@ -1014,6 +1016,69 @@ await check("Add to answer: a message added while the reply streams is read by t
   const after = turns[turns.length - 1].text;
   expect(/banana/i.test(after), `the model did not follow the added message: ${after.slice(-200)}`);
   return { before: turns[userIdx - 1].text.slice(-160), after: after.slice(-200) };
+});
+
+/** Native runtime parity (2026-12-07, thread "Build full native NEXUS runtime"): the GGUF in the models folder is
+ *  chatted with as it is (direct load, no conversion step), so a family that only became native lately (for example
+ *  Qwen 3.5 or Gemma 4) is proven to answer through the desktop's own chat path. */
+const directName = modelName.replace(/\.gguf$/i, "");
+await check("Chat (direct load): the GGUF answers in Chat without converting it first (native runtime)", async () => {
+  const reply = await chatOnce(directName, "Reply with one short sentence: what is the capital of France?", "direct-01-chat.png");
+  expect(!/unreachable|HTTP [45]\d\d|error/i.test(reply.slice(0, 80)), `reply looks like an error: ${reply.slice(0, 200)}`);
+  expect(/paris/i.test(reply), `the reply does not name Paris: ${reply.slice(0, 200)}`);
+  return { model: directName, reply: reply.slice(0, 300) };
+});
+
+/** Runtime › Retrieval "Try a sweep": an incremental, most-relevant-first sweep over pasted text runs on the native
+ *  runtime, the report renders, and "Next cycle" resumes from the saved state. The text is the test's own (three
+ *  short sections, one planted fact); nothing from it reaches a shell (CWE-78). */
+await check("Runtime › Retrieval: Try a sweep runs an incremental sweep on the native runtime and Next cycle resumes it", async () => {
+  const filler = (topic) => `${topic} `.repeat(1) + "The section describes routine maintenance, opening hours and visitor numbers for the season. ".repeat(4);
+  const text = [
+    filler("The harbour market is busy in summer."),
+    filler("The city library added new reading rooms.") + "The archive room password is copper-otter-nine, written on the keeper's card.",
+    filler("The ferry service changed its timetable."),
+  ].join("\n\n");
+  await nav("Runtime");
+  await wd.click(`//*[@role='tab' or @role='radio' or self::button][normalize-space()='Retrieval']`);
+  await waitFor(() => wd.exec(`return !!document.querySelector('#sw-q');`), 20_000, "no Try a sweep card");
+  const model = await waitFor(async () => {
+    const o = await wd.exec(`return [...document.querySelectorAll('#sw-model option')].map((o) => o.value);`);
+    return o.find((v) => v === directName || v === `${directName}:latest`);
+  }, 120_000, () => `the sweep Model list never showed ${directName}`);
+  await setField("#sw-model", model);
+  await setField("#sw-slice", "400");
+  await setField("#sw-q", "What is the password for the archive room?");
+  await setField("#sw-text", text);
+  await wd.exec(`document.querySelector('#sw-mode').closest('details').open = true; return true;`);
+  await setField("#sw-mode", "incremental");
+  await setField("#sw-order", "sequential");
+  await setField("#sw-slices_per_cycle", "1");
+  await setField("#sw-max_new_tokens", "96");
+  const cyclesShown = () => wd.exec(`const t = [...document.querySelectorAll('table.table')].find((x) => /Cycle/.test(x.innerText)); return t ? [...t.querySelectorAll('tbody tr')].map((r) => r.innerText.replace(/\s+/g, ' ')) : null;`);
+  const waitReport = (prev) => waitFor(async () => {
+    const rows = await cyclesShown();
+    const busy = await wd.exec(`return [...document.querySelectorAll('button')].some((b) => /Run sweep|Next cycle/.test(b.innerText) && (b.disabled || b.getAttribute('aria-busy') === 'true'));`);
+    return rows && rows.length && JSON.stringify(rows) !== JSON.stringify(prev) && !busy ? rows : null;
+  }, 1_200_000, "no sweep report");
+  await wd.click(`//button[normalize-space()='Run sweep']`);
+  const first = await waitReport(null);
+  await wd.screenshot("sweep-01-first.png");
+  const body1 = await bodyText();
+  const total = Number((body1.match(/Slices read\s*1 of (\d+)/) ?? [])[1]);
+  expect(total >= 2, `the report does not show 1 of several slices read: ${body1.slice(-600)}`);
+  const steps = [first];
+  // Sequential order puts the fact in the middle: resume until it is answered or every slice was read.
+  for (let i = 0; i < total - 1 && i < 5 && /More to sweep/.test(await bodyText()); i += 1) {
+    await wd.click(`//button[normalize-space()='Next cycle']`);
+    steps.push(await waitReport(steps[steps.length - 1]));
+  }
+  await wd.screenshot("sweep-02-resumed.png");
+  const body = await bodyText();
+  expect(steps.length >= 2, `Next cycle never ran (first report: ${first.join(" / ")})`);
+  expect(/^2\s/.test(steps[1][0]), `the resumed call did not continue the cycle count: ${steps[1].join(" / ")}`);
+  const status = (body.match(/Answered|More to sweep|Every slice read, no grounded answer|Cycle limit reached/) ?? [])[0];
+  return { status, slices: total, answered: /copper-otter-nine/i.test(body), cycles: steps.map((r) => r.join(" / ").slice(0, 160)) };
 });
 
 await check("every main view opens without page errors", async () => {
