@@ -11,6 +11,14 @@
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_222806Z_mesh-egress_47c3648`.
+## 2026-12-07 - NEXUS CLI: deb install check (CLI-9) and docs pass (CLI-10)
+
+### Added
+- `--version` rows in `docs/commands/nexus.md` and `docs/commands/nexus-develop.md`; a per-piece Test evidence table
+  (CLI-1..9) in `docs/commands/nexus.md`.
+- HistoryTest runs: `2026-12-07_223020Z_claude-rust-package_6a3c510` (real deb: `/usr/bin/nexus` and
+  `/usr/bin/nexus-develop` installed, on PATH, removed on uninstall), `2026-12-07_222151Z_develop-native-clickthrough_816982b`
+  (fail, found the 32-token reply cap) and `-2` (6 of 7 after the fix), `2026-12-07_222224Z_claude-ui_816982b` (376 pass).
 
 ## 2026-12-07 - Fourth mode: private knowledge mesh (Domain VI, CAP-537/538)
 

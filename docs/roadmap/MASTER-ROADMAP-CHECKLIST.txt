@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 1237.
+      field: only 3 item(s) are marked independently verified, not 1239.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -404,7 +404,7 @@ docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-cla
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
-docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=38 | needs review=9 | independently verified=0 | not independently verified=47
+docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=40 | needs review=7 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=15 | needs review=1 | independently verified=0 | not independently verified=16
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -866,7 +866,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=389 | source-claimed complete=245 | needs review=144 | independently verified=0 | not independently verified=389 =====
+===== Feature-plan task rows | total=389 | source-claimed complete=247 | needs review=142 | independently verified=0 | not independently verified=389 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1019,10 +1019,10 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:100 | source-claims-done | independently-verified=no | status=done 2026-12-07 (RAM; VRAM not read): agent_auto.rs, real pick + cache on the native runtime; PC check: pick from the owner's Ollama list
 [x] CLI-8 | Sessions, resume, `/compact` with board summaries, cost and token receipts like the desktop's.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:101 | source-claims-done | independently-verified=no | status=done 2026-12-07: sessions + `--resume` + `sessions compact` + receipts; real 7B run stopped at 2 steps, runtime restarted, resumed to DONE
-[ ] CLI-9 | Packaging: one signed binary per OS with the desktop installers; `nexus` on PATH.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:102 | source-partial | independently-verified=no | status=partial 2026-12-07: `package.mjs --cli <folder>` bundles `nexus` + `nexus-develop` (checked by `--version`, hashed in the manifest) to `bin/`; deb/rpm install t
-[ ] CLI-10 | Docs and HistoryTest runs for each CLI piece.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:103 | source-unchecked | independently-verified=no | status=not started
+[x] CLI-9 | Packaging: one signed binary per OS with the desktop installers; `nexus` on PATH.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:102 | source-claims-done | independently-verified=no | status=done 2026-12-07 (Linux): `package.mjs --cli <folder>` bundles `nexus` + `nexus-develop` (checked by `--version`, hashed in the manifest) to `bin/`; the real deb
+[x] CLI-10 | Docs and HistoryTest runs for each CLI piece.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:103 | source-claims-done | independently-verified=no | status=done 2026-12-07: `docs/commands/nexus.md` (every flag incl. `--version`, media commands, a run per piece in its Test evidence table) and `docs/commands/nexus-de
 [x] DOC-0 | This plan and the six-repo review.
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:87 | source-claims-done | independently-verified=no | status=done 2026-12-07
 [x] DOC-1 | Core scan and layout check: required files, page kinds, index links, feature sections, changelog order, security-log fields, HistoryTest links, undocumented scripts (findings DK-C01..C09).
