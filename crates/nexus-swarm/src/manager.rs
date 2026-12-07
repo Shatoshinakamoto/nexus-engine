@@ -131,6 +131,30 @@ struct Joined {
     files: Vec<PathBuf>,
     /// The model's base digest (manifest `base_sha256`), for grant checks.
     base: [u8; 32],
+    /// Transformer layers named in the manifest (`blk.N.*` groups), 0 when none; lets a grant issuer plan stages.
+    layers: u32,
+}
+
+/// A model this node is in the swarm of, as [`SwarmManager::joined_models`] lists it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct JoinedModel {
+    pub swarm: [u8; 32],
+    pub base: [u8; 32],
+    /// The first file's name.
+    pub name: String,
+    /// Layers named in the manifest (`blk.N.*`), 0 when none.
+    pub layers: u32,
+}
+
+/// Layers named in a manifest: one more than the largest `N` of a `blk.N.*` slice group (bounded, CWE-20).
+pub fn manifest_layers(m: &Manifest) -> u32 {
+    m.slices
+        .iter()
+        .filter_map(|s| s.group.strip_prefix("blk.")?.split('.').next()?.parse::<u32>().ok())
+        .filter(|n| *n < 65_536)
+        .map(|n| n + 1)
+        .max()
+        .unwrap_or(0)
 }
 
 /// What the manager is doing, for the status route and the desktop.
@@ -491,15 +515,20 @@ impl SwarmManager {
         self.inner.cfg.identity.public_key()
     }
 
-    /// The swarms this node is in: swarm id, the model's base digest and the first file's name, sorted by swarm id.
-    pub fn joined_models(&self) -> Vec<([u8; 32], [u8; 32], String)> {
-        let mut v: Vec<([u8; 32], [u8; 32], String)> = self
+    /// The swarms this node is in (swarm id, base digest, first file name, layer count), sorted by swarm id.
+    pub fn joined_models(&self) -> Vec<JoinedModel> {
+        let mut v: Vec<JoinedModel> = self
             .inner
             .joined
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .iter()
-            .map(|(k, j)| (*k, j.base, j.files.first().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()))
+            .map(|(k, j)| JoinedModel {
+                swarm: *k,
+                base: j.base,
+                name: j.files.first().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+                layers: j.layers,
+            })
             .collect();
         v.sort_unstable();
         v
@@ -802,8 +831,9 @@ impl Inner {
 
     fn share(&self, manifest: Manifest, files: Vec<PathBuf>) -> Result<[u8; 32], ManagerError> {
         let base = manifest.base_sha256;
+        let layers = manifest_layers(&manifest);
         let id = self.slices.add_complete(manifest, files.clone())?;
-        self.joined.lock().unwrap_or_else(|p| p.into_inner()).insert(id, Joined { files, base });
+        self.joined.lock().unwrap_or_else(|p| p.into_inner()).insert(id, Joined { files, base, layers });
         Ok(id)
     }
 

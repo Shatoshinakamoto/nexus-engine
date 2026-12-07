@@ -1,3 +1,10 @@
+## 2026-12-07 - Swarm grants: layer counts in the swarm record
+
+### Changed
+- `GET /nexus/p2p/swarm` lists `layers` per model (from the manifest's `blk.N.*` groups), so a grant issuer can plan
+  stage ranges; `SwarmManager::joined_models` returns `JoinedModel`. Evidence:
+  `HistoryTest/runs/2026-12-07_110441Z_runtime-swarm-grants-lab_3a3a184` (12 passed).
+
 ## 2026-12-07 - Swarm grants for P2P-AI swarms (ADR-038 E10 / E9d, NEXUS side)
 
 ### Added

@@ -4,7 +4,7 @@
 //! P2P-AI node beside this runtime relays grants its gateway signed; the runtime verifies them against the issuer
 //! keys the user pinned in `swarm.json` and holds them in one process-wide [`GrantStore`] that the swarm's stage and
 //! topic servers check on every request. Routes (p2p-ai profile only, bearer token checked by the profile gate):
-//! - `GET  /nexus/p2p/swarm`: this node's swarm key, switches, joined models and live grants;
+//! - `GET  /nexus/p2p/swarm`: this node's swarm key, switches, joined models (with layer counts) and live grants;
 //! - `POST /nexus/p2p/swarm/grant`: `{"grant": "<canonical JSON>", "sig": "<hex>"}`;
 //! - `POST /nexus/p2p/swarm/revoke`: `{"grant_id": "<32 hex>"}`;
 //! - `POST /nexus/p2p/swarm/generate`: a staged generation that must be covered by a live grant naming this node as
@@ -33,6 +33,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use nexus_swarm::grant::{self, GrantError, GrantKind, GrantStore};
+use nexus_swarm::manager::JoinedModel;
 use nexus_swarm::settings as ss;
 use serde::Deserialize;
 use serde_json::json;
@@ -86,7 +87,7 @@ pub async fn handle_status() -> Response {
     let Some((key, models)) = live else {
         return Json(json!({"ok": true, "running": false})).into_response();
     };
-    let models: Vec<_> = models.iter().take(16).map(|(sid, base, name)| json!({"swarm_id": hex::encode(sid), "base_sha256": hex::encode(base), "name": name})).collect();
+    let models: Vec<_> = models.iter().take(16).map(|m| json!({"swarm_id": hex::encode(m.swarm), "base_sha256": hex::encode(m.base), "name": m.name, "layers": m.layers})).collect();
     Json(json!({
         "ok": true,
         "running": true,
@@ -124,7 +125,7 @@ pub fn accept_grant(
     body: &[u8],
     issuers: &[[u8; 32]],
     own: &[u8; 32],
-    models: &[([u8; 32], [u8; 32], String)],
+    models: &[JoinedModel],
     store: &GrantStore,
     now: i64,
 ) -> Result<grant::Grant, GrantError> {
@@ -140,8 +141,8 @@ pub fn accept_grant(
     let held = match (g.kind, g.swarm_id) {
         (GrantKind::Inference, Some(sid)) => models
             .iter()
-            .any(|(s, b, _)| *s == sid && *b == g.model_sha256),
-        (GrantKind::Training, None) => models.iter().any(|(_, b, _)| *b == g.model_sha256),
+            .any(|m| m.swarm == sid && m.base == g.model_sha256),
+        (GrantKind::Training, None) => models.iter().any(|m| m.base == g.model_sha256),
         _ => false,
     };
     if !held {
@@ -276,7 +277,13 @@ mod tests {
         };
         let body = signed(&iss, &g);
         let store = GrantStore::new();
-        let models = vec![([6u8; 32], [5u8; 32], "m.gguf".to_string())];
+        let jm = |swarm: [u8; 32], base: [u8; 32]| JoinedModel {
+            swarm,
+            base,
+            name: "m.gguf".into(),
+            layers: 24,
+        };
+        let models = vec![jm([6; 32], [5; 32])];
         assert_eq!(
             accept_grant(&body, &[], &pk(&me), &models, &store, 1_100),
             Err(GrantError::NotAccepted)
@@ -286,7 +293,7 @@ mod tests {
                 &body,
                 &[pk(&iss)],
                 &pk(&me),
-                &[([6; 32], [9; 32], String::new())],
+                &[jm([6; 32], [9; 32])],
                 &store,
                 1_100
             ),
