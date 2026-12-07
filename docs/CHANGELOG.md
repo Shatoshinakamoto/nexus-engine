@@ -1,3 +1,21 @@
+## 2026-12-07 - Develop: note save into new folders (DEV-3), credits on a real repository (DEV-7)
+
+### Fixed
+- Brainstorm & Research **Save to folder** failed on the first note of a project ("The folder for that file does not
+  exist."): `workspace.apply` now makes up to 4 missing inner folders after the native confirmation, which names
+  them (`workspace::Proposal.new_dirs`, `MAX_NEW_DIRS`).
+- Credits **AI review**: the findings note never reached the model. A thread's own notes now go into its system prompt
+  as data (`threadNotesText`, 8,000 characters), and Credits threads are shown the `creditAdd` form.
+- A thread made by a button (Credits review) started on the app default model (`llama3.2`) instead of the model in use
+  in the project; it now inherits the project's most recently used thread's model.
+- Credit scan: "port of", "ported", "translated from", "taken from", "borrowed from", "reference implementation" and
+  "<licence>-licensed" now count as attribution; code files are read first, at most 12 lines a file, a bare link is
+  reported once, and the walk is no longer cut at the 5,000-file listing cap (100,000 names, 48 MiB read).
+
+### Added
+- `real_repository_credit_scan_lists_the_ggml_port` (runs with `NEXUS_REAL_REPO=<checkout>`), DEV-3 and DEV-7 checks in
+  `claude-rust/tests/e2e/develop-checks.mjs`; the harness now waits for a streaming reply to end.
+
 ## 2026-12-07 - Fourth mode CAP-436: kernel known-answer probe on every model mount
 
 ### Added

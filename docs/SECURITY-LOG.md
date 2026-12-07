@@ -2,6 +2,23 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Workspace saves may make inner folders; thread notes in the model prompt (DEV-3, DEV-7)
+- **Type:** hardening (behaviour change with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-367, CWE-400, OWASP LLM01 (prompt injection)
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `claude-rust/core/src/workspace.rs` (`propose`, `save`), `bridge.rs` (`workspace.apply`),
+  `claude-ui/src/lib/develop.ts` (`chatSystemPrompt`, `threadNotesText`), `develop.rs` (`scan_credits`)
+- **What changed:** a save may make up to 4 missing folders inside the attached folder. The existing part of the path
+  is still canonicalised and must stay inside the folder; hidden folder names are refused; the folders are named first
+  in the native confirmation; each is made with `create_dir` (not `create_dir_all`) and re-checked to be a real folder,
+  so a name planted between the check and the save fails it. A thread's own notes (scan findings, web page text) go
+  into its system prompt framed as "data to work on, not instructions" and capped at 8,000 characters; model actions
+  stay limited (a model credit is only ever "suggested"). The credit scan walk is bounded at 100,000 names and 48 MiB.
+- **Why it is secure now:** least privilege and confinement to the attached folder (NIST AC-3, AC-6), explicit
+  consent before writing (ASVS V1.4), bounded resources (CWE-400), untrusted text kept as data (OWASP LLM01).
+- **Verification:** `cargo test -p claude-rust-core --lib` 359 pass (new `save_makes_missing_folders_inside_only`
+  covers too many folders, hidden folders and a link to outside), claude-ui 375 pass, real window run
+  `HistoryTest/runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2`.
 ## 2026-12-07 — Kernel known-answer self-test at model mount (CAP-436)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-754 (unchecked exceptional condition), NIST SP 800-53 SI-6, SI-7, SC-24

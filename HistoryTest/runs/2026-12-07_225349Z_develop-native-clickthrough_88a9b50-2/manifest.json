@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3e4f991ada0ecef845a4e20c3df6e888d387a4067b037606513790987471e246",
+   "size": 2270
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7e91ef9d98829ffbffbe105a94182230172c0dbd1bcf775ae55fb379e4136e1a",
+   "size": 148
+  },
+  "logs/driver.log": {
+   "sha256": "d0eac986a3ad01366275a6ac2432bab1d7172a90f0937e29464e02431c21ce75",
+   "size": 458
+  },
+  "logs/tap.log": {
+   "sha256": "40248de0b1222b59a157086e2426a5d8701c235a7c41b6e38de12dca59db293c",
+   "size": 5455
+  },
+  "results/results.json": {
+   "sha256": "f1db7e492ec423e4e9aff4662d5ac3cca11b90f1ad09d091d10501a26af3c696",
+   "size": 2760
+  },
+  "results/summary.txt": {
+   "sha256": "00c1a41e8c1724d32139d8007eb9611e89ace7685b02e1c9d87b5a34dbeb440f",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2a11d028769a1b4860dd5419fc14c4048696e7d15be7eac12700329d5f7f054f",
+  "run_id": "2026-12-07_225349Z_develop-native-clickthrough_88a9b50"
+ },
+ "run": {
+  "area": "develop-native-clickthrough",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:53:49Z",
+  "commit": "88a9b507542fd6a02e839f7947f24429ff32600e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:53:49Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {
+   "logs/tap.log": {
+    "hostname": 2
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "run 6: all 6 pass; the model suggested ggml, url https://github.com/ggml-org/ggml, usedIn src/main.rs from the finding; ",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

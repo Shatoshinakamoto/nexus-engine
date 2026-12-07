@@ -1720,3 +1720,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_224927Z_fourth-mode-caps_d732770,2026-12-07T22:49:27Z,fourth-mode-caps,d732770,,cloud container,pass,264,0,0,Fourth mode CAP contracts incl. CAP-436 kernel mount probe
 2026-12-07_224927Z_swarm-fitroute_c37cad1,2026-12-07T22:49:27Z,swarm-fitroute,c37cad1,,cloud container,pass,119,0,0,RTM-19 fit facts in swarm adverts + routing score; whole nexus-swarm suite
 2026-12-07_225336Z_runtime-bitdelta_e30051a,2026-12-07T22:53:36Z,runtime-bitdelta,e30051a,,cloud container,pass,1,0,,"RTM-11 BitDelta gate: 1-bit delta of SmolLM2-135M-Instruct over its base, end to end"
+2026-12-07_225348Z_develop-native-clickthrough_88a9b50,2026-12-07T22:53:48Z,develop-native-clickthrough,88a9b50,,cloud container,fail,4,2,,"run 1: harness found no Save to folder, Credits thread used llama3.2"
+2026-12-07_225348Z_develop-native-clickthrough_88a9b50-2,2026-12-07T22:53:48Z,develop-native-clickthrough,88a9b50,,cloud container,fail,4,2,,run 2: Save to folder gave no confirmation; Credits reply 'upstream unreachable'
+2026-12-07_225348Z_develop-native-clickthrough_88a9b50-3,2026-12-07T22:53:48Z,develop-native-clickthrough,88a9b50,,cloud container,fail,5,1,,run 3: DEV-3 passes; DEV-7 judged a streaming reply
+2026-12-07_225349Z_claude-rust_88a9b50,2026-12-07T22:53:49Z,claude-rust,88a9b50,,cloud container,pass,735,0,,DEV-3/DEV-7 unit + real repository credit scan
+2026-12-07_225349Z_develop-native-clickthrough_88a9b50,2026-12-07T22:53:49Z,develop-native-clickthrough,88a9b50,,cloud container,fail,5,1,,run 4: model read the findings but wrote itemAdd instead of creditAdd
+2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2,2026-12-07T22:53:49Z,develop-native-clickthrough,88a9b50,,cloud container,pass,6,0,,"run 6: all 6 pass; the model suggested ggml, url https://github.com/ggml-org/ggml, usedIn src/main.rs from the finding;"
+2026-12-07_225355Z_develop-native-clickthrough_88a9b50,2026-12-07T22:53:55Z,develop-native-clickthrough,88a9b50,,cloud container,invalid,6,0,,"run 5: all 6 pass, but the model copied usedIn src/kquant.rs from the prompt example"

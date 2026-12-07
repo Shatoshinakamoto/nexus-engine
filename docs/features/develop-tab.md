@@ -343,7 +343,11 @@ This is code written to these controls; it is not an assessment or a compliance 
 4. In **Checks**, attach the project folder, press **Import GitHub Actions** (optional), then **Review and approve**
    each check you trust and **Run**. Goals with linked checks can now be finished.
 5. In **Credits**, choose **AI review** (default) or **Local scan only**, press **Scan**, confirm the suggestions,
-   and copy the CREDITS.md table.
+   and copy the CREDITS.md table. AI review opens a Credits thread whose system prompt carries the findings note
+   (as data) and the `creditAdd` form; ask the model to suggest credits, then press **Apply all** in Plan mode.
+   The scan reads code files first (Rust, C/C++, Python, TypeScript, ...), then the rest, keeps at most 12 lines a
+   file and reports a bare link once, so in a large repository source-code attributions are not crowded out.
+   A new thread starts on the model of the project's most recently used thread.
    To check a suspected copy, paste the upstream file's link under **Compare with an upstream file** and press
    **Compare with folder** (Connections must be on).
 6. On a P2P-AI gateway (or with dev-orchestrator mode on), set the **Routing** mode and tier ladder and copy the JSON
@@ -437,6 +441,13 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 | A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON). |
 
 ## 8. Test evidence
+
+- DEV-3 and DEV-7 (2026-12-07, real window, Qwen2.5-Coder 1.5B on the native runtime):
+  `HistoryTest/runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2` (pass, run 6: note saved to
+  `docs/develop/brainstorm/window-save-check.md`; the model suggested ggml with the finding's file). Runs 1-4
+  (`..._225348Z_..._88a9b50`, `-2`, `-3`, `..._225349Z_..._88a9b50`) failed and led to the fixes; run 5
+  (`..._225355Z_..._88a9b50`) is invalid (the model copied the example's file). Unit and real-repository scan:
+  `HistoryTest/runs/2026-12-07_225349Z_claude-rust_88a9b50`.
 
 macOS sandbox and Windows job (DEV-36b): [Rust 236/236](../../HistoryTest/runs/2026-12-06_203047Z_claude-rust_96a6cd6/RUN.md),
 [Windows type check of the job code](../../HistoryTest/runs/2026-12-06_203058Z_claude-rust-winjob-check_96a6cd6/RUN.md),
