@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "807774632123c93a5507737e2c1d8118f0068b6d96f2a0237d5d7dd668d52514",
+   "size": 3373
+  },
+  "artifacts/qwen05-combined.json": {
+   "sha256": "0eacbe5f6c2557d7147c7c07660d0f24f73843d2733919ca9b5593d0698ac96e",
+   "size": 22034
+  },
+  "artifacts/qwen05-combined.md": {
+   "sha256": "e02e83cf36b6cc2777478c45144cb7e5f9c81c3c87ba44964971f67849b370e1",
+   "size": 493
+  },
+  "artifacts/results.json": {
+   "sha256": "82dca352de92333ed7d389abec74f849b0f6234985b469b060f2d3fb0114c0b7",
+   "size": 10030
+  },
+  "artifacts/summary.md": {
+   "sha256": "d676e6b979f93c4e921f9aef8dc09a8e8e2e04c2e445dced0ff1e128e56d5c87",
+   "size": 328
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5e2aba4cde625777166513aa8f66f5b5ffc2446123b3614012f15bf505d307c3",
+   "size": 137
+  },
+  "logs/bench-qwen05-b.log": {
+   "sha256": "bb57306690f13fe137155fcc4ae926ed9cba3cb11b867077e9c02418a0147de4",
+   "size": 9084
+  },
+  "results/summary.txt": {
+   "sha256": "ca9c8f8c36c8fc9ce5e7d1d62c873beb959f58d5f7c47c997d3ce8160faa9dd6",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3c243f757eea1bed757d66bc97177257c840fe72d14899fd7c62ffa8794583e",
+  "run_id": "2026-12-07_041634Z_runtime-sweep-parse_80f9480"
+ },
+ "run": {
+  "area": "runtime-sweep-http",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T05:52:56Z",
+  "commit": "80f9480d0538c3cde388526b835ebe274e69edfa",
+  "count_unit": "",
+  "date_utc": "2026-12-07T04:17:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_041700Z_runtime-sweep-http_80f9480",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sweep modes through POST /v1/nexus/sweep/run on real docs, Qwen2.5 0.5B (cloud CPU)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

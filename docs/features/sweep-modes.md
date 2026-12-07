@@ -263,3 +263,35 @@ one-shot prompt tokens and a quarter to a third of the model time.
 
 The first cloud row (Phi-4-mini) found a parser bug: a correct, exactly quoted sentence followed by `(s03)` was
 rejected. It was fixed before this run (PR #339); see §2, stopping rule.
+
+### Results: cloud, real documents through the desktop's HTTP route, Qwen2.5 0.5B (2026-12-07)
+
+`tests/real/runtime/sweep_bench_http.py` drives `POST /v1/nexus/sweep/run`, the route the desktop's Runtime ›
+Retrieval "Try a sweep" card calls, instead of the CLI. Its corpus is real text
+(`tests/real/runtime/fixtures/sweep_real_corpus.json`: three project docs, 27,793 characters, cut by the runtime
+into 21 slices of 1,500 characters) with seven questions: four answered in a sentence that shares the question's
+words, three paraphrased or a lookup. Answers are matched whole-word, so "8" does not match "128". Incremental is
+driven call by call with the returned state, as the desktop's "Next cycle" button does.
+
+Run [`2026-12-07_041700Z_runtime-sweep-http_80f9480`](../../HistoryTest/runs/2026-12-07_041700Z_runtime-sweep-http_80f9480/RUN.md) (4-core cloud CPU, direct-load GGUF):
+
+| config | correct | answered (wrong stops) | mean cycles | mean prompt tokens | mean wall s |
+|---|---|---|---|---|---|
+| oneshot_full | 1/7 | 2 (1) | 1.0 | 8,967 | 250 |
+| full_k4 | 0/7 | 2 (2) | 6.0 | 9,820 | 104 |
+| cycles2_k4 | 0/7 | 0 (0) | 2.0 | 3,555 | 39 |
+| until_seq_k4 | 0/7 | 2 (2) | 5.1 | 8,476 | 91 |
+| until_ranked_k4 | 0/7 | 1 (1) | 6.0 | 9,802 | 112 |
+| until_ranked_doubling | 0/7 | 1 (1) | 9.6 | 9,268 | 88 |
+| incremental_ranked_k4 | 0/7 | 1 (1) | 6.0 | 9,802 | 105 |
+
+A 0.5B model is too weak for real documents: it answers `NOT FOUND` even when the ranked window holds the fact, and
+its few accepted answers quote a real sentence that does not answer the question (wrong stops). So these rows do
+not judge EXP-SWP-01/02; that moves to Gemma 4 E2B (cloud, reduced set) and Gemma 4 26B-A4B (owner's PC). One result
+holds anyway: incremental over HTTP, with the state sent back on every call, used exactly the prompt tokens of
+till-answered in one call (9,802 each).
+
+Gemma 4 E2B found a parser bug first: it writes its reasoning as plain text, closes it with `<channel|>` and writes
+`ANSWER:` on the same line, so every cycle was `unparsed` (one question, 6 cycles, 28 minutes, no answer). The parser
+now reads only the text after the last `<channel|>` or `</think>`; evidence is still checked word for word in a shown
+slice. Unit test `parser_reads_the_reply_after_a_reasoning_marker`, run [`2026-12-07_041634Z_runtime-sweep-parse_80f9480`](../../HistoryTest/runs/2026-12-07_041634Z_runtime-sweep-parse_80f9480/RUN.md).

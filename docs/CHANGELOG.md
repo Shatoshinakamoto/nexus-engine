@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Sweeps read replies after a reasoning marker; HTTP sweep benchmark on real documents
+
+### Fixed
+- Sweeps with Gemma 4 E2B (and thinking models that reason before `</think>`) never accepted an answer: the model writes its reasoning, then `<channel|>ANSWER: ...` on one line, and every cycle parsed as `unparsed`. The sweep parser now reads only the text after the last `<channel|>` or `</think>`; evidence is still checked word for word. [Unit tests](../HistoryTest/runs/2026-12-07_041634Z_runtime-sweep-parse_80f9480/RUN.md) (19 passed).
+
+### Added
+- `tests/real/runtime/sweep_bench_http.py` and `tests/real/runtime/fixtures/sweep_real_corpus.json`: the sweep modes benchmarked through `POST /v1/nexus/sweep/run` (the desktop's route) on real project docs with seven questions, incremental driven with the returned state. First run, Qwen2.5 0.5B: too weak for real documents (1/49 correct), and incremental over HTTP costs the same prompt tokens as till-answered in one call. [Run](../HistoryTest/runs/2026-12-07_041700Z_runtime-sweep-http_80f9480/RUN.md).
+- Desktop click-through (`claude-rust/tests/e2e/tauri-native-clickthrough.mjs`): two new checks, chat with the GGUF loaded directly (no conversion) and Runtime › Retrieval "Try a sweep" (incremental, then Next cycle resumes from the saved state). Not yet run: queued for the owner's PC.
+
 ## 2026-12-07 - DeepSeek MLA attention on the worker pool (LAT-9)
 
 ### Changed

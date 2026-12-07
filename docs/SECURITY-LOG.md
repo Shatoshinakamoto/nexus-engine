@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Sweep parser reads only the reply after a reasoning marker
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-345 (grounded answers), OWASP LLM01 context
+- **Severity:** n/a (correctness fix; no known vulnerability); KEV no
+- **Affected:** `crates/nexus-runtime/src/sweep_exec.rs` (`after_reasoning`, `parse_reply`)
+- **What changed:** the `ANSWER` / `EVIDENCE` / `NOTE` labels are read only from the text after the last `<channel|>` or `</think>` in a cycle's reply.
+- **Why it is secure now:** the change only narrows the parsed text. Labels written inside the model's reasoning (which may quote the slices) can no longer be taken as the answer, and an answer is still accepted only when its evidence is found word for word in a shown slice (`MIN_EVIDENCE_CHARS`).
+- **Verification:** unit test `parser_reads_the_reply_after_a_reasoning_marker`; [`2026-12-07_041634Z_runtime-sweep-parse_80f9480`](../HistoryTest/runs/2026-12-07_041634Z_runtime-sweep-parse_80f9480/RUN.md); live check on Gemma 4 E2B answered with grounded evidence.
+
 ## 2026-12-07 — Bounded kernel calibration for the Auto pick (RTM-2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770 (resource exhaustion), CWE-20
