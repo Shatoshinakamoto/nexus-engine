@@ -105,8 +105,8 @@ own advisories.
 - Findings come from SARIF reports of gitleaks, semgrep, trivy, bandit and gosec only; other tools show their output tail. The reports (`nexus-audit-<tool>.sarif`) are written in the work folder: add `nexus-audit-*.sarif` to `.gitignore`. Bandit's SARIF needs `pip install "bandit[sarif]"`.
 - Scheduled re-audits run only while the Quality page is open (no background service, no after-commit trigger yet).
 - Some tools fetch advisory data (`uses the network` badge); run them where network use is allowed.
-- Most reference hosts are not on the external allow-list, so their links are copied rather than opened (QAH-11, owner
-  decision).
+- Reference links open in the browser for the 33 reference hosts the owner approved on 2026-12-07 (QAH-11); a
+  link to any other host is copied instead.
 - The AI review's quality depends on the model; findings are claims until a check confirms the fix.
 - The ShellCheck catalog entry was left out: it needs file arguments, and the catalog never builds commands from the
   folder's file names.

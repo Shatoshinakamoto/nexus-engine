@@ -8,6 +8,11 @@
   `HistoryTest/runs/2026-12-07_064400Z_claude-ui_4d9966d` (UI suite). Run `2026-12-07_064245Z` marked invalid (harness
   started without the binary path).
 
+## 2026-12-07 - Reference links open with one click (QAH-11)
+
+### Changed
+- The external-link allow-list (`claude-ui/src/shared/links.ts`, `claude-rust/core/src/links.rs`) now holds the 33 security, language and performance reference hosts used by Develop › Quality (owner decision 2026-12-07). Exact hosts only; listed with reasons in [`files/claude-desktop-allowlists.md`](files/claude-desktop-allowlists.md).
+
 ## 2026-12-07 - Coordinator workflows: CWF-11 queues on the P2P-AI gateway
 
 ### Changed
