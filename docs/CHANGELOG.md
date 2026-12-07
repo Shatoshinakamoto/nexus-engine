@@ -1,3 +1,10 @@
+## 2026-12-07 - 1-bit delta gate lab (RTM-11)
+
+### Added
+- `scripts/real/bitdelta_lab.py` (test tooling): base + sign(delta) x scale vs the real fine-tune. On SmolLM2-135M,
+  activation-fitted per-row scales reach KL 0.055 at 1.02 bits per delta weight (base alone 0.15, rank-128 delta
+  0.046 at ~7 bits); the plain mean-abs scale barely helps. No engine change yet (`HistoryTest/runs/2026-12-07_225336Z_runtime-bitdelta_e30051a`).
+
 ## 2026-12-07 - Fit facts in swarm adverts (RTM-19)
 
 ### Added
