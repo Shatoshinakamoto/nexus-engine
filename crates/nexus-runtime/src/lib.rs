@@ -221,6 +221,7 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 pub mod swarm_api;
+pub mod swarm_grants;
 pub mod swarm_node;
 pub mod swarm_profile;
 pub mod swarm_stage;

@@ -588,3 +588,114 @@ async fn a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change() {
     assert_eq!(g.failovers(), 0);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// ADR-038 E10 swarm grants through the managers: B and C both serve stages with scope `all`. A holds a grant naming
+/// A as head and C as the stage, so A dials only C, every time, and the split run gives the local tokens. On C the
+/// same grant refuses D (scope `all` notwithstanding), because only the grant's head may open stages on that swarm.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn grant_fixes_the_stage_peer_and_refuses_outsiders() {
+    use nexus_runtime::swarm_manifest::{gguf_manifest, SWARM_SLICE_BYTES};
+    use nexus_swarm::discovery::{Directory, PeerTable};
+    use nexus_swarm::grant::{Grant, GrantKind, GrantStore, Member, Role};
+    use nexus_swarm::manager::{ManagerConfig, ManagerError, SwarmManager};
+    use nexus_swarm::settings::{ComputeSharing, Scope, SwarmSettings, CONSENT_VERSION};
+    use std::time::Duration;
+
+    let dir = tmp("grant");
+    let src = dir.join("dense.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let engine = Arc::new(NexusEngine::load(&src, Some(512)).unwrap());
+    let m = gguf_manifest(&src, SWARM_SLICE_BYTES, None).unwrap();
+    let swarm = m.swarm_id();
+    let total = engine.manifest().layers.len();
+    let dim = engine.embedding_dim() as u32;
+    // The layer count a grant issuer plans with comes from the manifest's `blk.N.*` groups.
+    assert_eq!(nexus_swarm::manager::manifest_layers(&m), total as u32);
+
+    let rv = endpoint(Arc::new(NodeIdentity::ephemeral().unwrap()));
+    let table = Arc::new(PeerTable::new(hex::decode(rv.node_id()).unwrap().try_into().unwrap(), 1000));
+    let directory = Arc::new(Directory::new(table, true, || true));
+    let rv2 = Arc::clone(&rv);
+    tokio::spawn(async move {
+        while let Some(s) = rv2.accept().await {
+            tokio::spawn(discovery::serve_node_session(s, None, Some(Arc::clone(&directory))));
+        }
+    });
+    let rv_pin = format!("{}@{}", rv.node_id(), rv.local_addr().unwrap());
+
+    async fn start(tag: &str, rv_pin: &str, id: Arc<NodeIdentity>, stages: Option<nexus_swarm::stage::StageHooks>, grants: Arc<GrantStore>) -> SwarmManager {
+        let s = SwarmSettings {
+            enabled: true,
+            consent_version: CONSENT_VERSION,
+            lan_listen: false,
+            rendezvous: vec![rv_pin.to_string()],
+            inference: ComputeSharing { enabled: true, peers: Scope::All },
+            ..Default::default()
+        };
+        let mut cfg = ManagerConfig::new(s, id, tmp(&format!("{tag}_state")));
+        cfg.bind = "127.0.0.1:0".parse().unwrap();
+        cfg.lan = None;
+        cfg.announce_every = Duration::from_millis(300);
+        cfg.lab = true;
+        cfg.stages = stages;
+        cfg.grants = grants;
+        SwarmManager::start(cfg).await.unwrap()
+    }
+
+    let (ida, idc) = (Arc::new(NodeIdentity::ephemeral().unwrap()), Arc::new(NodeIdentity::ephemeral().unwrap()));
+    let (ka, kc) = (ida.public_key(), idc.public_key());
+    let now = discovery::unix_now() as i64;
+    let grant = Grant {
+        kind: GrantKind::Inference,
+        grant_id: [1; 16],
+        gateway_id: "lab-gateway".into(),
+        issuer: [7; 32],
+        model_sha256: m.base_sha256,
+        swarm_id: Some(swarm),
+        members: vec![
+            Member { key: ka, role: Role::Head, layers: Some((0, (total / 2) as u32)) },
+            Member { key: kc, role: Role::Stage, layers: Some(((total / 2) as u32, total as u32)) },
+        ],
+        trust: "public".into(),
+        not_before: now - 10,
+        expires: now + 600,
+        nonce: [2; 16],
+        // Not single use here, so A can open several sessions in the test.
+        single_use: false,
+    };
+    let (ga, gc) = (Arc::new(GrantStore::new()), Arc::new(GrantStore::new()));
+    ga.accept(grant.clone(), now).unwrap();
+    gc.accept(grant, now).unwrap();
+
+    let backend = Arc::new(EngineStageBackend::new());
+    backend.insert(swarm, Arc::clone(&engine));
+    let hooks = nexus_swarm::stage::StageHooks { backend, audit: None };
+    let b = start("gb", &rv_pin, Arc::new(NodeIdentity::ephemeral().unwrap()), Some(hooks.clone()), Arc::new(GrantStore::new())).await;
+    let c = start("gc", &rv_pin, idc, Some(hooks), gc).await;
+    for n in [&b, &c] {
+        assert_eq!(n.share(m.clone(), vec![src.clone()]).unwrap(), swarm);
+        n.refresh().await;
+    }
+    let a = start("ga", &rv_pin, ida, None, ga).await;
+    for _ in 0..4 {
+        let st = a.open_stage(swarm, (total / 2) as u32..total as u32, dim, Duration::from_secs(10)).await.unwrap();
+        assert_eq!(st.peer_key(), kc, "the grant's stage member, never B");
+        let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..total / 2), Segment::Remote(st)]).unwrap();
+        let prompt = vec![4, 9, 3, 7, 5];
+        let got = g.generate_greedy(&prompt, 6, None).await.unwrap();
+        g.close().await;
+        assert_eq!(got, reference(&engine, &prompt, 6, None));
+    }
+    // D is not in the grant: C refuses it on this swarm although C's scope is `all`; B (no grant) still serves D.
+    let d = start("gd", &rv_pin, Arc::new(NodeIdentity::ephemeral().unwrap()), None, Arc::new(GrantStore::new())).await;
+    for _ in 0..4 {
+        match d.open_stage(swarm, 0..total as u32, dim, Duration::from_secs(10)).await {
+            Ok(st) => assert_ne!(st.peer_key(), kc, "C must refuse a peer outside the grant"),
+            Err(e) => assert!(matches!(e, ManagerError::NoPeers)),
+        }
+    }
+    for n in [a, b, c, d] {
+        n.stop();
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}

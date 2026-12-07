@@ -213,6 +213,8 @@ pub async fn reconcile(models_dir: PathBuf) {
             let audit: nexus_swarm::stage::StageAudit = Arc::new(|_peer: &[u8; 32]| record("stage-served-untrusted-peer"));
             cfg.stages = Some(nexus_swarm::stage::StageHooks { backend: crate::swarm_stage::shared_backend(), audit: Some(audit) });
         }
+        // ADR-038 E10 / E9d: one grant store for the process, shared with the p2p profile grant routes.
+        cfg.grants = crate::swarm_grants::store();
         match SwarmManager::start(cfg).await {
             Ok(manager) => {
                 // SECURITY: the kill switch may have been engaged while STUN ran; never keep a manager then (SWM-D3).
@@ -550,6 +552,12 @@ pub fn stage_plan(total: usize, stages: usize, local: Option<usize>) -> Result<(
 /// peers the swarm finds (who may compute is the peers' own scope; this node's user chose to send). Errors are fixed
 /// texts (CWE-209). Each run is a security event.
 pub async fn handle_stage_generate(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<StageGenerateRequest>) -> Response {
+    run_stage_generate(&state, req, false).await
+}
+
+/// Shared body of the management route and the p2p profile route (`require_grant`: the run must be covered by a
+/// live swarm grant that names this node as head, ADR-038 E10).
+pub(crate) async fn run_stage_generate(state: &RuntimeAppState, req: StageGenerateRequest, require_grant: bool) -> Response {
     let bad = |code: StatusCode, e: &str| (code, Json(json!({"ok": false, "error": e}))).into_response();
     if let Err(e) = parse_stage_generate(&req) {
         return bad(StatusCode::UNPROCESSABLE_ENTITY, &e);
@@ -562,7 +570,7 @@ pub async fn handle_stage_generate(State(state): State<Arc<RuntimeAppState>>, Js
     if BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
         return bad(StatusCode::TOO_MANY_REQUESTS, "a staged generation is already running");
     }
-    let out = stage_generate(&state.models_dir, req, handle).await;
+    let out = stage_generate(&state.models_dir, req, handle, require_grant).await;
     BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
     match out {
         Ok(v) => {
@@ -576,7 +584,7 @@ pub async fn handle_stage_generate(State(state): State<Arc<RuntimeAppState>>, Js
     }
 }
 
-async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: nexus_swarm::manager::FetchHandle) -> Result<Value, String> {
+async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: nexus_swarm::manager::FetchHandle, require_grant: bool) -> Result<Value, String> {
     let path = models_dir.join(&req.model);
     if !path.is_file() {
         return Err("model not found in the models folder".into());
@@ -586,6 +594,16 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
     let p2 = path.clone();
     let (manifest, _) = tokio::task::spawn_blocking(move || cached_manifest(&cache, &p2)).await.map_err(|_| "manifest".to_string())??;
     let swarm = manifest.swarm_id();
+    // SECURITY: through the p2p profile a run must be covered by a live grant naming this node as head, so the
+    // prompt's residuals go only to the grant's stage members (ADR-038 E10, NIST AC-4). The swarm layer then dials
+    // only those members (`GrantStore::head_peers`).
+    if require_grant {
+        let own = with_manager(|m| m.node_key()).ok_or("swarm is not running")?;
+        let now = nexus_swarm::discovery::unix_now() as i64;
+        if crate::swarm_grants::store().head_peers(&swarm, &own, (0, 0), now).is_none() {
+            return Err("no live swarm grant names this node as head for this model".into());
+        }
+    }
     let p3 = path.clone();
     let engine = tokio::task::spawn_blocking(move || crate::NexusEngine::load(&p3, None)).await.map_err(|_| "load".to_string())?.map_err(|_| "the model could not be loaded".to_string())?;
     let total = engine.manifest().layers.len();

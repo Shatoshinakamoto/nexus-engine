@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "44e4ae5bb3a4adc5ca5663169fa98988b4265e5786222cf6d8c76c951481e61a",
+   "size": 2130
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4ad4b99f5838f2e845abc12b6ffa346468adab1d0eec69f2f3f1520be226c802",
+   "size": 130
+  },
+  "logs/all.log": {
+   "sha256": "fb63c6829925b50a5dba0be80ef96b5c27db6667b7a8bc6c1b96c37f7a7aaf4e",
+   "size": 2014
+  },
+  "results/summary.txt": {
+   "sha256": "bfb565bec26050437175849828a7ec9fff167285e3610cf838cd3f43f3da4a13",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fb13d54b28f118a95ee8545ffd09714d5273efa4c41dd9cb19104b05258a87c",
+  "run_id": "2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e"
+ },
+ "run": {
+  "area": "merge-check",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T10:56:27Z",
+  "commit": "0089c137",
+  "count_unit": "",
+  "date_utc": "2026-12-07T10:56:27Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_105627Z_merge-check_0089c13",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1826,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "latency audit, owner request 10:40Z",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Post-merge check of latency work on current main before the PC pass",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

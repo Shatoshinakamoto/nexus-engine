@@ -1,0 +1,230 @@
+    Finished `release` profile [optimized] target(s) in 3.44s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/release/deps/nexus_swarm-139a3a981c838c61)
+
+running 61 tests
+test addr::tests::buckets_by_prefix ... ok
+test addr::tests::redaction_keeps_no_address_bits ... ok
+test addr::tests::classifies_reserved_and_public ... ok
+test advert::tests::time_rules ... ok
+test capability::tests::default_denies_everything ... ok
+test advert::tests::foreign_network_and_mismatched_node_are_refused ... ok
+test capability::tests::names_round_trip_and_unknowns_are_refused ... ok
+test advert::tests::build_verify_and_filter_by_switches ... ok
+test capability::tests::scopes_and_switches ... ok
+test discovery::tests::wire_helpers_are_strict ... ok
+test advert::tests::book_refuses_replays_and_caps_size ... ok
+test envelope::tests::canonical_form_is_sorted_and_strict ... ok
+test envelope::tests::signatures_from_other_domains_never_verify ... ok
+test discovery::tests::table_verifies_replays_and_caps ... ok
+test exchange::tests::requests_round_trip_and_bad_ones_are_refused ... ok
+test envelope::tests::seal_and_open_round_trip_and_tamper ... ok
+test exchange::tests::pieces_map_slice_offsets_to_files ... ok
+test discovery::tests::seq_counter_only_goes_up ... ok
+test identity::tests::signs_and_verifies ... ok
+test frame::tests::round_trips_and_compresses_only_when_smaller ... ok
+test manager::tests::lan_ip_is_private_or_none ... ok
+test identity::tests::creates_once_and_reloads_the_same_key ... ok
+test manager::tests::stun_server_address_matches_the_socket_family ... ok
+test manifest::tests::build_refuses_bad_ranges ... ok
+test manifest::tests::covers_every_byte_and_round_trips ... ok
+test manifest::tests::decode_refuses_malformed ... ok
+test manifest::tests::have_maps_and_rarest_first ... ok
+test relay::tests::quota_slots_are_released ... ok
+test manifest::tests::swarm_id_is_stable_and_content_bound ... ok
+test manager::tests::needs_consent ... ok
+test relay::tests::records_round_trip_layout ... ok
+test relay::tests::status_codes_map_to_errors ... ok
+test responder::tests::answers_a_binding_request_with_the_source ... ok
+test responder::tests::drops_reserved_sources_in_public_mode_only ... ok
+test responder::tests::drops_responses_indications_garbage_and_oversize ... ok
+test responder::tests::global_limit_and_table_cap_fail_closed ... ok
+test responder::tests::minimal_request_gets_a_bounded_answer ... ok
+test responder::tests::rate_limits_per_prefix_and_refills ... ok
+test settings::tests::defaults_are_off_and_missing_file_is_default ... ok
+test servers::tests::bad_lists_are_not_signed_or_accepted ... ok
+test settings::tests::kill_switch_overrides_everything ... ok
+test settings::tests::enabling_needs_current_consent ... ok
+test servers::tests::signed_lists_verify_only_from_pinned_keys_in_their_window ... ok
+test settings::tests::validation_rules ... ok
+test stage::tests::gate_settings_are_checked_and_refused_by_backends_without_gates ... ok
+test stage::tests::stage_lifecycle_scope_and_refusals ... ok
+test stun::tests::build_and_parse_round_trip ... ok
+test stage::tests::stages_per_peer_are_capped_and_audit_fires_once ... ok
+test stun::tests::crc32_check_value ... ok
+test stun::tests::refuses_malformed_input ... ok
+test stun::tests::decodes_error_code ... ok
+test stun::tests::rfc5769_request_vector ... ok
+test stun::tests::rfc5769_response_vectors ... ok
+test topic::tests::denied_without_share_nxu ... ok
+test topic::tests::have_and_get_answer_within_bounds ... ok
+test topic::tests::caps_hold ... ok
+test topic::tests::profile_topics_have_their_own_switch_cap_and_domain ... ok
+test transport::tests::spki_round_trip_and_strict_parse ... ok
+test topic::tests::topics_are_domain_separated ... ok
+test settings::tests::save_load_round_trip_and_fail_closed ... ok
+test frame::tests::refuses_bombs_and_bad_frames ... ok
+
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/bin/nexus-stuns.rs (/home/user/nexus-engine/target/release/deps/nexus_stuns-c02dab8b6a746acb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/discovery_lab.rs (/home/user/nexus-engine/target/release/deps/discovery_lab-0655d68515f80d12)
+
+running 4 tests
+test a_directory_cannot_invent_or_alter_peers ... ok
+test rendezvous_introduces_two_nodes_and_refuses_forgeries ... ok
+test nodes_find_each_other_on_the_lan_and_connect ... ok
+test no_announcing_without_consent ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+
+     Running tests/exchange_lab.rs (/home/user/nexus-engine/target/release/deps/exchange_lab-9bd75102f2efb5e0)
+
+running 5 tests
+test download_options_are_checked ... ok
+test the_server_refuses_bad_unauthorized_and_over_cap_requests ... ok
+test completes_from_two_peers_one_partial ... ok
+test a_lying_peer_is_caught_banned_and_its_slices_refetched ... ok
+test a_download_resumes_and_fetches_only_what_is_missing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/manager_kill.rs (/home/user/nexus-engine/target/release/deps/manager_kill-476f91a0e5265294)
+
+running 1 test
+test kill_stops_the_manager_and_blocks_a_restart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/manager_lab.rs (/home/user/nexus-engine/target/release/deps/manager_lab-28531821ed7c4d13)
+
+running 3 tests
+test a_manager_without_peers_says_so ... ok
+test rendezvous_introduces_managers_and_the_disk_cap_holds ... ok
+test three_managers_share_over_the_lan_and_leave ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.40s
+
+     Running tests/private_servers.rs (/home/user/nexus-engine/target/release/deps/private_servers-2bb69d19374037f4)
+
+running 1 test
+test private_server_switch_admits_lan_but_never_loopback ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+
+     Running tests/relay_lab.rs (/home/user/nexus-engine/target/release/deps/relay_lab-07727056c47143d9)
+
+running 4 tests
+test unknown_targets_and_untrusted_callers_are_refused ... ok
+test relay_forwards_ciphertext_only ... ok
+test managers_fetch_a_model_through_the_relay ... ok
+test relay_quotas_hold ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.78s
+
+     Running tests/stun_loopback.rs (/home/user/nexus-engine/target/release/deps/stun_loopback-0332470424d2208c)
+
+running 6 tests
+test client_learns_its_address_from_the_nexus_responder ... ok
+test private_servers_are_refused_outside_lab_mode ... ok
+test two_responders_classify_the_mapping ... ok
+test retransmits_after_a_lost_request ... ok
+test public_mode_responder_ignores_loopback_clients ... ok
+test forged_answers_are_ignored_and_the_query_times_out ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/stuns_bin.rs (/home/user/nexus-engine/target/release/deps/stuns_bin-ce6eaf844b4922f4)
+
+running 6 tests
+test bad_flags_are_refused ... ok
+test server_lists_are_signed_and_verified_with_a_pinned_key ... ok
+test relay_mode_splices_two_nodes ... ok
+test rendezvous_mode_introduces_two_managers ... ok
+test public_mode_ignores_private_sources ... ok
+test stun_answers_and_survives_abuse ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+     Running tests/topic_lab.rs (/home/user/nexus-engine/target/release/deps/topic_lab-48fd6ccdd600a0cd)
+
+running 3 tests
+test nothing_flows_without_share_nxu ... ok
+test a_peer_serving_bad_bytes_is_struck_out ... ok
+test a_published_update_reaches_every_subscriber_once_verified ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.79s
+
+     Running tests/transport_kill.rs (/home/user/nexus-engine/target/release/deps/transport_kill-c83940b4c605ccae)
+
+running 1 test
+test kill_switch_closes_sessions_and_blocks_new_endpoints ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/transport_lab.rs (/home/user/nexus-engine/target/release/deps/transport_lab-2ae75e54bc0a5189)
+
+running 5 tests
+test no_endpoint_without_consent_and_message_caps_hold ... ok
+test simultaneous_punch_through_nats_connects_both_ways ... ok
+test wrong_key_untrusted_caller_and_private_addresses_are_refused ... ok
+test mutual_auth_and_compressed_round_trip ... ok
+test one_sided_dial_through_nats_times_out ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+
+   Doc-tests nexus_swarm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 4m 24s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/release/deps/nexus_runtime-4c796e50f994de99)
+
+running 7 tests
+test swarm_node::tests::fetch_requests_are_checked ... ok
+test swarm_api::tests::change_rules ... ok
+test swarm_node::tests::only_first_files_of_split_sets_are_listed ... ok
+test swarm_node::tests::stage_requests_and_plans_are_checked ... ok
+test swarm_node::tests::gguf_models_get_a_manifest_covering_every_byte ... ok
+test fourth_mode::tests::test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth ... ok
+test swarm_manifest::tests::same_model_same_swarm_and_one_byte_changes_it ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 975 filtered out; finished in 0.01s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 3m 11s
+     Running tests/swarm_stage_lab.rs (/home/user/nexus-engine/target/release/deps/swarm_stage_lab-30d5256a6d48ad94)
+
+running 9 tests
+test batched_stage_rows_equal_rows_one_at_a_time ... ok
+test real_gguf_gated_split_matches_one_gated_node ... ok
+test real_gguf_split_across_two_nodes_matches_local ... ok
+test manager_finds_a_stage_peer_by_swarm_id ... ok
+test sampled_generation_split_across_two_nodes_matches_local ... ok
+test gated_split_across_two_nodes_matches_one_gated_node ... ok
+test split_across_two_peers_gives_the_local_tokens ... ok
+test split_layers_across_two_nodes_give_the_local_tokens_in_both_scopes ... ok
+test a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2.78s
+     Running tests/swarm_profile_lab.rs (/home/user/nexus-engine/target/release/deps/swarm_profile_lab-091895f81b629a3a)
+
+running 3 tests
+test profiles_need_their_own_switch ... ok
+test shared_profiles_are_used_only_when_signed_by_a_trusted_key_for_the_loaded_base ... ok
+test an_update_only_peer_cannot_read_profiles ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+

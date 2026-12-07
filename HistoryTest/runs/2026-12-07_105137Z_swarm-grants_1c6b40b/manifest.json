@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8fe42160bf93da81380b3b6ed8ef87796de8e690fa47a1b4a0010a5d3b6535b6",
+   "size": 1441
+  },
+  "command.txt": {
+   "sha256": "ac780c6e7d83e0ec4ef6b758184c560d981615bbad351e49fd0bd33c2a202c18",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "2a67a0ec12d84418e21943f3dfd7b93ef0a4024a81de06be9e1fa2eca42f4209",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "d2167acabb6edadd84116c7b3eec078a6fa31ffddb05f8607c39eb5c86784032",
+   "size": 9209
+  },
+  "results/summary.txt": {
+   "sha256": "e272af2aa3eaf4e57a39db59f66b6621ad368849257f1d3bd6c96b760f9552a4",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fb13d54b28f118a95ee8545ffd09714d5273efa4c41dd9cb19104b05258a87c",
+  "run_id": "2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e"
+ },
+ "run": {
+  "area": "swarm-grants",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "1c6b40b4108dd6c206d65b3cdddba819b4b9ddf4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T10:51:37Z",
+  "dirty": false,
+  "duration_s": 35.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_105137Z_swarm-grants_1c6b40b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 109,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-038 E10/E9d swarm grants: cargo test -p nexus-swarm",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

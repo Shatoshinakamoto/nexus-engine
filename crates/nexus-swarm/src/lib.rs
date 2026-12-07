@@ -35,6 +35,10 @@
 //! STUN carries no secrets and is unauthenticated by design (RFC 8489 section 16); NEXUS never trusts a STUN answer
 //! for anything except "this is what the server saw", and peer sessions are authenticated separately (`SWM-6`).
 //!
+//! ADR-038 E10 / E9d adds [`grant`]: short-lived swarm grants from an issuer the user pinned (a P2P-AI gateway's
+//! key) that trust their members only for one swarm or training topic. The user pins the key in `swarm.json`; this
+//! crate still reads no P2P-AI file or key (`SWM-D1`).
+//!
 //! Dependencies: tokio (sockets, timers) and ring (CSPRNG), both already pinned in the workspace.
 
 pub mod addr;
@@ -45,6 +49,7 @@ pub mod discovery;
 pub mod envelope;
 pub mod exchange;
 pub mod frame;
+pub mod grant;
 pub mod identity;
 pub mod manager;
 pub mod manifest;

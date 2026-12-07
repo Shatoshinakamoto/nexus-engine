@@ -1441,6 +1441,11 @@ impl IntoResponse for ApiError {
 pub const P2P_ROUTES: &[&str] = &[
     "/health",
     "/nexus/p2p/profile",
+    // ADR-038 E10 / E9d swarm grants (crate::swarm_grants); each answers 404 while the profile is off.
+    "/nexus/p2p/swarm",
+    "/nexus/p2p/swarm/grant",
+    "/nexus/p2p/swarm/revoke",
+    "/nexus/p2p/swarm/generate",
     "/api/version",
     "/api/tags",
     "/api/chat",
@@ -1496,6 +1501,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(nexus_p2p_profile::profile_handler),
         )
         .route("/api/version", get(nexus_p2p_profile::api_version_handler))
+        // ADR-038 E10 / E9d: swarm grants relayed by the local P2P-AI node (profile token; 404 with the profile off).
+        .route("/nexus/p2p/swarm", get(crate::swarm_grants::handle_status))
+        .route("/nexus/p2p/swarm/grant", post(crate::swarm_grants::handle_grant))
+        .route("/nexus/p2p/swarm/revoke", post(crate::swarm_grants::handle_revoke))
+        .route("/nexus/p2p/swarm/generate", post(crate::swarm_grants::handle_generate))
         .route("/api/pull", post(handle_p2p_pull))
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
