@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Fourth mode Domains XII-XIII world-state and software-agent modules
+- **Type:** hardening (new opt-in code)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-78, CWE-94, CWE-125, CWE-190, CWE-200, CWE-345,
+  CWE-362, CWE-400, CWE-502, CWE-532, CWE-611, CWE-770, CWE-787, CWE-1333
+- **Severity:** no CVSS; new code, no known exploited issue
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_{world_state,world_parsers,swe_audit,swe_harness,world_swe_profiles}.rs`,
+  `crates/nexus-runtime/src/lib.rs` (module declarations only)
+- **What changed:** new library code that no default path calls. All inputs are treated as untrusted: size caps and
+  `checked_mul` on frames and lists, clamped crops and delta tiles, bounded hand-written tag parsers, SVG / URDF
+  parsers refuse DTDs, entities, scripts and links; NXWS frames are validated before CBOR decoding; `git` / `cargo`
+  are run with argument vectors in temporary worktrees; the differential kernel is allow-listed; secret findings are
+  redacted; savepoints are written temp + fsync + rename. No dependency added or updated.
+- **Why it is secure now:** input validation and resource limits (NIST SI-10, SC-5, OWASP ASVS V5), integrity checks
+  before use (NIST SI-7, AU-10), no shell (CWE-78), fail closed on any check.
+- **Verification:** `HistoryTest/runs/2026-12-07_233021Z_fourth-mode-caps_b106261` (pass, every FM-V test file);
+  hostile-input cases in `crates/nexus-runtime/tests/fourth_mode_xii_xiii_{contracts,profiles}.rs` (forged records,
+  bit flips, oversize inputs, cross-artifact ROI, entity/script SVG, regressed canaries).
+
 ## 2026-12-07 — Category database (catdb) and `.dbrt` conversion jobs
 - **Type:** hardening (new opt-in feature) and accepted risk
 - **CVE / CWE / advisory:** none; controls for CWE-89, CWE-74, CWE-22, CWE-20, CWE-400, CWE-918, CWE-522, CWE-436,

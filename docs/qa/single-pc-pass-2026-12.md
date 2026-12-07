@@ -136,6 +136,20 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-backbones-growth-assimilation
   small `cargo test -- --ignored` harness or a scratch binary) and record how many manifests verify and how long
   hashing takes; write nothing outside `A:\nexus-tests\fmv\`.
 
+## Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+
+CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agents.md`. Work under `A:\nexus-tests\fmv\`.
+
+- [ ] FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
+  fourth_mode_xii_xiii_profiles -- --test-threads=1`; archive the run and compare with
+  `HistoryTest/runs/2026-12-07_233021Z_fourth-mode-caps_b106261` (61 of 62 expected: CAP-499 is Linux-only and is
+  compiled out on Windows). Checks DPI rounding (CAP-471), float canonicalisation and savepoint rename on NTFS.
+- [ ] FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
+  two-crate refactor with `cargo check --offline`) pass with Git for Windows; note the time each takes.
+- [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
+  (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
+  and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.
+
 ## Desktop `.dbrt` conversion and category database (added 2026-12-07)
 
 Thread "Add .dbrt database model format to desktop"; feature pages `features/catdb-context.md` and

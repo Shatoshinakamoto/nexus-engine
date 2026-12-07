@@ -1127,6 +1127,8 @@ fn cap498_fault_injection_sweep() {
     assert_eq!(gen, vec![("parse".to_string(), 1)]);
 }
 
+// Linux only: reads /proc and maps memory with libc (a unix-only dependency here).
+#[cfg(target_os = "linux")]
 /// CAP-499: resource leak audit. Over 64 repeated runs, a closure that leaks an open file
 /// each time shows fd growth of >= 48 (tolerance 16 for parallel tests) and is flagged; a closure that leaks 1 MiB per run shows
 /// an RSS slope of >= 900 KiB/run and is flagged; a clean closure (opens and closes) is not

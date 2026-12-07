@@ -1,3 +1,19 @@
+## 2026-12-07 - Fourth mode Domains XII-XIII: world state and software agents (opt-in)
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_world_state.rs`, `fourth_mode_world_parsers.rs`: foveated ROI slicing,
+  `<OBSERVATION_GAP>` envelopes, DOM / accessibility grounding, XOR delta frames, SSIM diff, barge-in detection,
+  privacy masking, SVG loopback, timelines, keyframes, display topology, PCAP / mesh / geo / spreadsheet / FASTA
+  parsers and a media broker (Domain XII, 23 new CAP ids).
+- `crates/nexus-runtime/src/fourth_mode_swe_audit.rs`, `fourth_mode_swe_harness.rs`: 22 static auditors (taint,
+  CWE-190, TOCTOU, semver, ReDoS, secrets, lockfiles, containers, docs drift, ...) and harnesses (property
+  synthesis, differential oracle, git bisect, atomic refactor, supply-chain verdict, fault injection, leak audit,
+  readiness seal, porting plan) (Domain XIII, 32 new CAP ids).
+- `crates/nexus-runtime/src/fourth_mode_world_swe_profiles.rs`: extended rows (NXWS 64-byte binary frames,
+  re-deriving pre-execution gate, provenance, SLA, savepoints, canary) for 10 built topics (60 CAP ids).
+- Tests `tests/fourth_mode_xii_xiii_contracts.rs` (56) and `tests/fourth_mode_xii_xiii_profiles.rs` (6), both in the
+  FM-V evidence TEST_FILES. FM-V total 825 / 16,860. Page: `docs/features/fourth-mode-world-state-and-software-agents.md`.
+
 ## 2026-12-07 - Fourth mode CAP-411: user interrupt that keeps the model state
 
 ### Added
