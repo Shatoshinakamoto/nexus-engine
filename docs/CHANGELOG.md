@@ -1,11 +1,15 @@
-## 2026-12-07 - Latency: MoE expert grouping measured and rejected; stream gate cadence kept (LAT-9, LAT-17)
+## 2026-12-07 - Latency: last backlog items measured (LAT-9 MoE, LAT-14, LAT-17, per-token buffers)
 
 ### Changed
 - `docs/roadmap/LATENCY-PLAN.md`: `LAT-9` done. Grouping all routed experts of a DeepSeek MoE layer into one pool
   dispatch gave the same tokens but no measurable gain on DeepSeek-V2-Lite (3.61 vs 3.55 tok/s), so no code shipped.
   `LAT-17` closed: the media stream gate keeps `CHECK_EVERY` 160 bytes (`LAT-SR-4`: no safety gate is weakened for
   latency).
-- Evidence: `HistoryTest/runs/2026-12-07_065145Z_runtime-latency_6688bd9`.
+- `LAT-14` server hop and per-token buffers measured (new `latency_lab` mode `LAT_ONLY=sse`, new example
+  `alloc_lab`): about 3.7 us and 1,100-1,400 small allocations per token, both under 1 % of a decode step, so no
+  runtime change. `LATENCY-PLAN.md` now lists the checks for the later full PC pass.
+- Evidence: `HistoryTest/runs/2026-12-07_065145Z_runtime-latency_6688bd9`,
+  `HistoryTest/runs/2026-12-07_065715Z_runtime-latency_2d744ab`, `HistoryTest/runs/2026-12-07_065945Z_runtime-latency_c2f1690`.
 
 ## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
 

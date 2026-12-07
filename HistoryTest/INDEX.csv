@@ -1463,3 +1463,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_064739Z_claude-rust-links_a80489d,2026-12-07T06:47:39Z,claude-rust-links,a80489d,,cloud container,pass,318,0,0,claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)
 2026-12-07_064815Z_claude-ui_a80489d,2026-12-07T06:48:15Z,claude-ui,a80489d,,cloud container,pass,326,0,0,claude-ui tests after the allow-list change (QAH-11)
 2026-12-07_065145Z_runtime-latency_6688bd9,2026-12-07T06:51:45Z,runtime-latency,6688bd9,,cloud container,pass,6,0,,LAT-9 MoE grouped expert dispatch A/B on DeepSeek-V2-Lite Q4_0 (rejected)
+2026-12-07_065715Z_runtime-latency_2d744ab,2026-12-07T06:57:15Z,runtime-latency,2d744ab,,cloud container,pass,,,,LAT-14 server hop per streamed token: JSON chunk build and channel hop
+2026-12-07_065945Z_runtime-latency_c2f1690,2026-12-07T06:59:45Z,runtime-latency,c2f1690,,cloud container,pass,,,,"Per-token heap allocations in greedy decode (SmolLM2 135M, Qwen2.5 0.5B Q8_0)"

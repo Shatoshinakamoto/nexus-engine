@@ -1,0 +1,11 @@
+id: 2026-12-07_065715Z_runtime-latency_2d744ab
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.4
+commit: 2d744ab2c5c5da91f4614ec3771ebad8b6b4c105
+machine: cloud
