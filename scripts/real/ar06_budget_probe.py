@@ -23,7 +23,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BIN = ROOT / "target/release"
+# NEXUS_BIN_DIR overrides the binary folder (e.g. a shared CARGO_TARGET_DIR on another drive); a path, never executed as shell.
+BIN = Path(os.environ.get("NEXUS_BIN_DIR") or ROOT / "target/release")
 SYSTEM = (ROOT / "docs/features/serving-runtime.md").read_text(encoding="utf-8")[:4000]
 
 

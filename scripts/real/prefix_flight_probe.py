@@ -7,7 +7,7 @@ requests that share one long system prompt and differ only in a short question (
   warm  -- one request first, then the other N-1 at once (what a perfect prefix flight could reach).
 Reports wall time to finish all, the mean finish time, and the engine's AR-20 counters from /api/ps
 (cold_overlaps, duplicate_fills, duplicate_tokens, ready ms). A fresh server per order so the cache starts empty.
-Usage: python3 -I scripts/real/prefix_flight_probe.py MODEL_DIR [N] [PREFIX_CHARS]
+Usage: python3 -I scripts/real/prefix_flight_probe.py MODEL_DIR_OR_GGUF [N] [PREFIX_CHARS]  (env NEXUS_BIN_DIR: binaries)
 Security: server bound to 127.0.0.1 on a free port; repo-built binaries; prompts are repo files (no user data);
 scratch temp dir removed at exit; the server is always terminated. Counters only: prompts are never logged.
 Attribution: idea from Arena (arena.ai) arena-nexus-engine chapter 53.
@@ -25,7 +25,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BIN = ROOT / "target/release"
+# NEXUS_BIN_DIR overrides the binary folder (e.g. a shared CARGO_TARGET_DIR on another drive); a path, never executed as shell.
+BIN = Path(os.environ.get("NEXUS_BIN_DIR") or ROOT / "target/release")
 DOC = (ROOT / "docs/features/serving-runtime.md").read_text(encoding="utf-8")
 
 

@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 20:30:00 | runtime-latency | `badffeb` | partial | [PC latency check pass pc6 (LATENCY-PLAN section 6): LC-29, LAT-11, LC-39, LAT-8, LC-10, regression](runs/2026-12-07_203000Z_runtime-latency_badffeb/RUN.md) |
+| 2026-12-07 20:28:00 | arena-pc-pass | `59b3b11` | partial | [Arena PC pass: prefix flights, shortest-first admission, compressed KV, shared tiles, AR-C4 disk gate (5900X)](runs/2026-12-07_202800Z_arena-pc-pass_59b3b11/RUN.md) |
 | 2026-12-07 19:42:48 | drive-safeguards | `975f1bb` | pass | [Fix two labelling defects found by the PC pass (integrity baseline, slice recheck)](runs/2026-12-07_194248Z_drive-safeguards_975f1bb/RUN.md) |
 | 2026-12-07 19:36:50 | runtime-pc-pass | `975f1bb` | partial | [PC pass: kernel modes, auto exact pick, speculation, fit predictor (Ryzen 9 5900X)](runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md) |
 | 2026-12-07 19:32:20 | nt-pc-pass | `6e29c12` | partial | [Network-training checks in the full PC pass (nt14 verify, replay, network serve, Qwen2-VL)](runs/2026-12-07_193220Z_nt-pc-pass_6e29c12/RUN.md) |

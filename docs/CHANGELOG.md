@@ -1,3 +1,14 @@
+## 2026-12-07 - Arena PC pass results
+
+### Changed
+- `prefix_flight_probe.py`, `admission_order_probe.py`, `ar06_budget_probe.py` read `NEXUS_BIN_DIR` (binaries on another
+  drive) and accept a GGUF file as the model.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_202800Z_arena-pc-pass_59b3b11` (Ryzen 9 5900X): prefix flights 6.6x on a cold burst,
+  shortest-first 1.9x for short requests, compressed KV 6/6 pass (watch: SmolLM2 long prompts 0.58-0.65x), tiles ~5% on
+  Qwen prefill, AR-C4 gate fails on NVMe (stays unbuilt).
+
 ## 2026-12-07 - Latency checks on the PC (full PC pass)
 
 ### Changed

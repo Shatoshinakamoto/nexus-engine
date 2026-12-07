@@ -1,0 +1,26 @@
+Arena PC test pass, 2026-12-07 20:28-20:40 UTC. Main 59b3b1144f500402855376cd8eec148fd2ad7ef1.
+CPU AMD Ryzen 9 5900X (12 cores / 24 threads), 96 GB RAM, A: NVMe SSD. No GPU work. Models: Qwen2.5-0.5B Q8_0 GGUF, SmolLM2 Q8_0 GGUF.
+Raw logs/JSON stay on the PC at A:\nexus-tests\arena-pc\out (summary below transcribed from the PC session report).
+
+A. Prefix flights (AR-20) PASS. prefix_flight_probe.py <qwen gguf> 8 3000.
+  flights off: cold 30.79 / 32.81 s, warm 4.61 / 5.34 s, 7 duplicate fills (6048 tokens) per cold burst.
+  flights on : cold 4.99 / 4.58 s, warm 4.61 / 4.58 s, 0 duplicate fills, 7 followers, 7 late hits, 182 wait ticks.
+B. Shortest-first admission (R9) PASS. admission_order_probe.py <qwen gguf> 4 8 5000 (one run each).
+  fifo   : short mean 29.16 s (p95 29.78), long mean 21.09 s (max 28.16), wall 29.78 s, 0 refused.
+  default: short mean 15.19 s (p95 16.94), long mean 21.73 s (max 29.75), wall 29.75 s, 0 refused.  short 1.9x faster, long +3%.
+C. Compressed KV, tests/real/runtime/test_kv_store_real.py NEXUS_REAL_REQUIRE=1: PASS 6/6 in 148 s.
+  token match vs f32: Qwen f16 288/288, int8c 189/288 (65.6%, gate 50%); SmolLM f16 and int8c 288/288.
+  KV size long prompts: f16 0.502-0.504x, int8c 0.275-0.278x.
+  speed vs f32 (all prompts): 0.98x for f16 and int8c on both models.
+  WATCH: long (~4000-char) prompts: Qwen f16 0.85-0.86x, int8c 0.82-0.84x; SmolLM f16 0.64-0.65x, int8c 0.58-0.60x.
+D. Shared-prefix tiles PARTIAL (adapted copy of shared_tiles_ab.sh, 2 rounds).
+  Qwen prefill 1732 tok: on 8037/8079 ms, off 8452/8555 ms (~5% faster, same token).
+  SmolLM prefill 1899 tok: on 3816/3764 ms, off 3784/3796 ms (no change, same token).
+  8-request shared batch SmolLM 64 new tokens: on 1.29/1.27 s, off 1.30/1.28 s (~1%, noise; batch only ~1.3 s).
+E. AR-C4 disk cost gate FAIL (as designed: packing does not pay on NVMe).
+  file qwen2.5-0.5b-instruct-q8_0.gguf 675,710,816 B; uncached read 3905/3891/3928 MB/s (FILE_FLAG_NO_BUFFERING), dd 3.9 GB/s.
+  nexus-weightpack bench --threads 4 --repeat 3: ratio 0.731, decode 685.8 MB/s, byte-exact; break-even 184.5 MB/s.
+  12 threads: decode 931.7 MB/s, break-even 250.6 MB/s. Disk is 15-21x above break-even.
+F. Out-of-core candidate (not run): DeepSeek-V3-0324 Q4_K_M, 9 GGUF shards, 376.7 GB (~3.9x RAM) under A:\nexus-600b\sources.
+Adaptations (throwaway worktree only): probes read NEXUS_BIN_DIR; GGUF paths passed to nexus-ollama compile; test_kv_store_real.py
+mapped model ids to GGUF files; tiles script copy with GGUF paths/python/scratch on A:; E steps by hand.

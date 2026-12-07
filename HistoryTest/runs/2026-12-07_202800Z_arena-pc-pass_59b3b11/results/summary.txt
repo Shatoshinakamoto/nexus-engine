@@ -1,0 +1,11 @@
+id: 2026-12-07_202800Z_arena-pc-pass_59b3b11
+verdict: partial
+verdict_reason: not recorded
+passed: 3
+failed: 1
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 59b3b114
+machine: pc

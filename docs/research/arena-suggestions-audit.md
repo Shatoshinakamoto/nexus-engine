@@ -113,3 +113,10 @@ Checks that need the owner's PC (one full pass, PC runs paused until then):
 | `AR-C4` NXWP tile leases | Cloud disk ~2 GB/s, far above the ~155 MB/s break-even | `scripts/real/ar_c4_cost_gate.sh FILE` on A: |
 | Thermal-aware admission (NX-14) | No CPU/GPU temperature in the cloud | sustained burst with fourth-mode thermal readings |
 | Compressed KV, F16C, tiles, SWA reclaim, prefix flights on the PC CPU | Different CPU (5900X) | `tests/real/runtime/test_kv_store_real.py`, `scripts/real/shared_tiles_ab.sh`, `scripts/real/ar07_swa_reclaim_real.py`, `scripts/real/prefix_flight_probe.py` |
+
+**PC pass result (2026-12-07, Ryzen 9 5900X, run [`2026-12-07_202800Z_arena-pc-pass_59b3b11`](../../HistoryTest/runs/2026-12-07_202800Z_arena-pc-pass_59b3b11/RUN.md)):**
+prefix flights cold burst 30.8/32.8 s -> 5.0/4.6 s (= warm); shortest-first admission short requests 29.2 -> 15.2 s,
+long +3%; compressed KV 0.98x overall, same tokens, but 0.58-0.65x on SmolLM2 long prompts (open watch item); tiles
+~5% on Qwen prefill, no change on SmolLM2 or the short shared batch; AR-C4 gate fails on the A: NVMe (3.9 GB/s vs
+185-251 MB/s break-even), so it stays unbuilt. Out-of-core candidate for AR-13/AR-14: DeepSeek-V3-0324 Q4_K_M, 376.7 GB
+(~3.9x RAM) on A:.

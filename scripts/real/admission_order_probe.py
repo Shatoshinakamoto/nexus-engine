@@ -5,7 +5,7 @@ NX-14) lowers short-request latency without hurting total throughput. Starts `ne
 running slots (--max-sessions 2), sends LONG long-prompt requests and then SHORT short-prompt requests (fixed
 arrival order, 50 ms apart), each max_tokens 8, and reports per-class mean / p95 / max finish time, the total wall
 time and the number of refused requests. Run once per admission order (env NEXUS_BATCH_ADMIT), fresh server each.
-Usage: python3 -I scripts/real/admission_order_probe.py MODEL_DIR [LONG] [SHORT] [LONG_CHARS]
+Usage: python3 -I scripts/real/admission_order_probe.py MODEL_DIR_OR_GGUF [LONG] [SHORT] [LONG_CHARS]  (env NEXUS_BIN_DIR: binaries)
 Security: server bound to 127.0.0.1 on a free port; repo-built binaries; prompts are repo files (no user data);
 bounded arguments; scratch temp dir removed at exit; the server is always terminated.
 Attribution: idea from Arena (arena.ai) arena-nexus-engine R9 / NX-14.
@@ -22,7 +22,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BIN = ROOT / "target/release"
+# NEXUS_BIN_DIR overrides the binary folder (e.g. a shared CARGO_TARGET_DIR on another drive); a path, never executed as shell.
+BIN = Path(os.environ.get("NEXUS_BIN_DIR") or ROOT / "target/release")
 DOC = (ROOT / "docs/features/serving-runtime.md").read_text(encoding="utf-8")
 
 

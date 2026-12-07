@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "82fc2dde5983642973b246bfd1b29d49a8d86df0f2c277bc279a2c3189e86d5d",
+   "size": 2144
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e009609e339b26d343cb27792c882ffe11a02af42258eda38c5adeadeb5ed8ba",
+   "size": 134
+  },
+  "results/pcres/pc-arena-pass.txt": {
+   "sha256": "b9b3e581fe9cdc4825563a3720a7519204a04b440b9106e70e95f84ab3c05254",
+   "size": 2553
+  },
+  "results/summary.txt": {
+   "sha256": "4874e765328b2f1a0363797566deb95ed55151e0a5ee338e05f2755f3a5a2ce4",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06188a3334126900de006c39773041b38b038efe4762c2a29093d24de6f860b0",
+  "run_id": "2026-12-07_203000Z_runtime-latency_badffeb"
+ },
+ "run": {
+  "area": "arena-pc-pass",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T20:40:28Z",
+  "commit": "59b3b114",
+  "count_unit": "",
+  "date_utc": "2026-12-07T20:28:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_202800Z_arena-pc-pass_59b3b11",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 3,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Arena PC pass: prefix flights, shortest-first admission, compressed KV, shared tiles, AR-C4 disk gate (5900X)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
