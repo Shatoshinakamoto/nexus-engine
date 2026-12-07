@@ -93,9 +93,20 @@ candle-transformers.workspace = true
 tokenizers.workspace = true
 ring.workspace = true
 getrandom = "0.2"
+# Fourth mode CAP-331 hash trap (2026-12-07): the BLAKE3 reference crate, pure-Rust build (no C/asm), exact pin.
+# OSV query 2026-12-07: no advisories for blake3.
+blake3 = { version = "=1.8.9", default-features = false, features = ["std", "pure"] }
+# Fourth mode CAP-344 SQL trap also uses the rusqlite dependency declared above (in-memory EXPLAIN QUERY PLAN).
+# Fourth mode P1 binary frames (extended CAPs): CBOR payload codec, exact pin of the version already in Cargo.lock.
+# OSV query 2026-12-07: no advisories for ciborium 0.2.2. Decoding is bounded by the 64-byte header length check first.
+ciborium = "=0.2.2"
 
 [dev-dependencies]
 reqwest.workspace = true
+# TEST ONLY: tests/p2pg_stage.rs makes its mutual-TLS PKI at run time instead of committing private keys (docs test
+# T2-F20-03). rcgen is the rustls project's certificate generator; ring provider (already in the lock) and PEM only.
+# Exact pin; checked with cargo audit / OSV on 2026-12-07 (see docs/SECURITY-LOG.md).
+rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"] }
 
 # Growth limits (growth_limits.rs): free disk space via statvfs on Unix. libc 0.2.191 is already in the
 # lock (tokio, mio) and pinned the same way in claude-rust; no new crate is downloaded.

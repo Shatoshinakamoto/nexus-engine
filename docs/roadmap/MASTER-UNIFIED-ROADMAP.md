@@ -218,6 +218,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [CPU topology and measured memory bandwidth in the hardware profile](../features/cpu-topology-and-bandwidth.md)
 - [Fourth mode capability verification (FM-V)](../features/fourth-mode-verification.md)
 - [Fourth mode slice swarms, sweeps and grid rows (Domains I-II, 2026-12-07)](../features/fourth-mode-swarm-sweeps.md)
+- [Fourth mode Domains IX–X: typed output, compute traps, proof receipts and provenance](../features/fourth-mode-typed-output-provenance.md)
 - [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
 - [SQLite-NX fourth-mode embedded database engine (Domain VII)](../features/sqlite-nx.md)
 - [Compressed KV pages: FP16 and int8 with centered keys (opt-in, `RTM-8` / `AR-21`)](../features/kv-store.md)
@@ -239,6 +240,9 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Cognitive workspace: branchable database and KV anchors (fourth mode)](../features/cognitive-workspace.md)
 - [Latent thought bus (fourth mode CAP-543)](../features/latent-thought-bus.md)
 - [Per-request SLA contract envelope (fourth mode CAP-545)](../features/sla-contract-envelope.md)
+- [Multi-agent coordination on the task graph (fourth mode CAP-418..420)](../features/agent-coordination.md)
+- [.nxrepro replay capsule (fourth mode CAP-426)](../features/nxrepro-capsule.md)
+- [Mesh egress check (one secret check for every outbound peer text path)](../features/mesh-egress.md)
 - [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
 
 ## Command reference
@@ -438,6 +442,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [Windows validation follow-up: 20261121-050658](../reports/20261121-050658-validation-followup.md)
 - [Rubik's Cube runtime benchmarks (`RCR-14`, 2026-12-01)](../reports/20261201-rubiks-cube-benchmarks.md)
 - [N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware](../research/n10-feasibility-notebook.md)
+- [NXLLM N1 fidelity report: one GGUF converted four ways (2026-12-07)](../research/nxllm-n1-fidelity-report.md)
 - [Study: the lossless GGML-ternary to Nexus-ternary bridge (`UNX-FMT-13`)](../research/ggml-ternary-bridge-study.md)
 - [Study: low-bit quantisation of diffusion transformer blocks (`UNX-RSH-02`)](../research/lowbit-dit-study.md)
 - [Study: low-bit quantisation of a speech recogniser (`UNX-RSH-03`)](../research/lowbit-asr-study.md)

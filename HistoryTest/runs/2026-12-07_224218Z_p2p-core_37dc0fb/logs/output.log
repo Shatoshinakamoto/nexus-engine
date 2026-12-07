@@ -1,0 +1,39 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-fdf1b479785f9844)
+
+running 4 tests
+test mesh_egress::tests::pem_blocks_and_invalid_utf8_are_handled ... ok
+test mesh_egress::tests::every_path_has_a_name_and_an_action ... ok
+test mesh_egress::tests::mesh_delta_scrubs_fields_the_write_path_left_alone ... ok
+test mesh_egress::tests::every_marker_is_found_at_a_boundary_and_not_inside_a_word ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1046 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+     Running tests/join_file.rs (target/debug/deps/join_file-643c94136081fe8f)
+
+running 9 tests
+test relay_fields_are_checked ... ok
+test bad_fields_are_refused_without_echoing_them ... ok
+test a_dev_orchestrator_slot_invitation_has_no_token_and_is_never_a_main_gateway ... ok
+test rendezvous_only_gateway_is_accepted ... ok
+test rendezvous_comes_with_relays_and_becomes_an_argument ... ok
+test utc_times ... ok
+test the_folder_must_be_absolute_and_exist ... ok
+test relays_come_with_a_relay_name_and_become_an_argument ... ok
+test a_good_file_becomes_node_arguments_with_the_token_in_a_private_file ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/join_issue.rs (target/debug/deps/join_issue-6a91efdc9563da1a)
+
+running 6 tests
+test pin_matches_openssl ... ok
+test a_dev_orchestrator_issues_owner_files_and_slot_invitations ... ok
+test utc_round_trip ... ok
+test issues_a_file_the_importer_accepts ... ok
+test a_gateway_behind_nat_gets_its_relay_name_and_relay ... ok
+test refuses_what_a_volunteer_could_not_use ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

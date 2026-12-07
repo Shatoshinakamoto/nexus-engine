@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "06b6503631dd22886405fc39165ffc56fca34edd42d2a4bc550850a0260532e0",
+   "size": 1569
+  },
+  "command.txt": {
+   "sha256": "f7c0ec0031f579c44a9e82e62e895161a1feccf63f3f34f51eee3d4cbc31ada2",
+   "size": 812
+  },
+  "environment.md": {
+   "sha256": "cd3680faa4e256a7faa7c77c6a1fc86f7ba7d83387b3d9da284fbb3dfdb60555",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "d2c33903c52f15528e6219ee3d07c576e62b1c9750545057b306316bbef5eddc",
+   "size": 3139
+  },
+  "results/summary.txt": {
+   "sha256": "fd0c814778678993386d6a1b5755be1df9a309a41816f99036666160288564d9",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8bea72d0846f0ca4a82bc1d12584bf1d36b659a9f41d692f5511098f06401949",
+  "run_id": "2026-12-07_223442Z_runtime-recommend_5eb6b2d"
+ },
+ "run": {
+  "area": "runtime-fitfacts",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a53e1e7a18f1038147fe6b2362f07bac942b4bae",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:44:17Z",
+  "dirty": false,
+  "duration_s": 112.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_224417Z_runtime-fitfacts_a53e1e7",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-2 header-only model facts vs engine on 9 GGUF files",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

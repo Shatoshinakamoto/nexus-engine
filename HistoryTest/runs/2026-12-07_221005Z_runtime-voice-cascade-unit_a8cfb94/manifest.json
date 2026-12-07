@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "abda3e9e12c652136c80c6bf916182cc1625c0899c89c43b8a2ba9f0fc8d13d2",
+   "size": 1587
+  },
+  "command.txt": {
+   "sha256": "2e2ab6b71fadc4c97385a5a51309e486f1857cfda7abeedd07c4df44711ed326",
+   "size": 136
+  },
+  "environment.md": {
+   "sha256": "11b35e43f3c21b90889f4708e318d1543fcb699773185ac42444b59bf05d9cc4",
+   "size": 216
+  },
+  "logs/output.log": {
+   "sha256": "bf9be8865041629a78fd1d48409612252a1ebee64031b062a8f57f97fa5bd72d",
+   "size": 2995
+  },
+  "results/summary.txt": {
+   "sha256": "93164b1fd0a620ceedb1d43cdeca3518ab4f67e199e48b2c802f58bb80d16081",
+   "size": 311
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a4b81fe1c44020be604fa40eb0864dd13a115cc1e8d52da843679ff7356a6ee2",
+  "run_id": "2026-12-07_220622Z_nexus-cli-agent_ce38533-2"
+ },
+ "run": {
+  "area": "runtime-voice-cascade-unit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a8cfb94003acba6efe31428941ca37a6649d4a72",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:10:05Z",
+  "dirty": true,
+  "duration_s": 30.4,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_221005Z_runtime-voice-cascade-unit_a8cfb94",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-07 cascade executor + API surface unit tests",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

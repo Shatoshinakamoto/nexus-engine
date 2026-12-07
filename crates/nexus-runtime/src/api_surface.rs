@@ -966,6 +966,17 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         output: RouteOutput::Json,
         media_passthrough: false,
     },
+    // Executes the cascade (2026-12-07): a WAV in base64, so the body is media-sized.
+    RoutePolicy {
+        method: "POST",
+        path: "/v1/nexus/voice/cascade/run",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Media,
+        body_limit_bytes: Some(LIMIT_MEDIA_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
     // ---- Speech measurement protocol (`UNX-QA-04`, runtime only) ----
     RoutePolicy {
         method: "GET",

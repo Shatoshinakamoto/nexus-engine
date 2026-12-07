@@ -1124,6 +1124,10 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: registering or invoking custom compute traps and running the verification oracle (fourth mode
+    // CAP-542 / CAP-548, 2026-12-07) change server state or spend CPU on caller input (CWE-306, CWE-400).
+    "/v1/nexus/contracts/",
+    "/v1/nexus/verify/",
     // SECURITY: knowledge mesh config, revocation, sync and skill capsules change what this machine shares and
     // mounts (CAP-537/538, CWE-306).
     "/v1/nexus/mesh/",
@@ -1763,6 +1767,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/voice/cascade",
             get(crate::unx_routes::handle_v1_nexus_voice_cascade_get),
+        )
+        // `UNX-RUN-07`: execute the cascade with the served backends (same gates as each stage's own route).
+        .route(
+            "/v1/nexus/voice/cascade/run",
+            post(crate::voice_cascade_run::handle_cascade_run),
         )
         .route(
             "/v1/nexus/vision/contract",
@@ -2420,6 +2429,25 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/capabilities/checklist",
             get(handle_v1_nexus_capabilities_checklist),
         )
+        // Fourth mode Domain IX developer API (2026-12-07, CAP-542 / CAP-548): custom compute traps and the
+        // standalone verification oracle. POSTs are management routes (see MANAGEMENT_PREFIXES).
+        .route(
+            "/v1/nexus/contracts/trap",
+            get(crate::fourth_mode_routes::handle_list_traps)
+                .post(crate::fourth_mode_routes::handle_register_trap),
+        )
+        .route(
+            "/v1/nexus/contracts/trap/invoke",
+            post(crate::fourth_mode_routes::handle_invoke_trap),
+        )
+        .route(
+            "/v1/nexus/verify/proof",
+            post(crate::fourth_mode_routes::handle_verify_proof),
+        )
+        .route(
+            "/v1/nexus/verify/key",
+            get(crate::fourth_mode_routes::handle_verify_key),
+        )
         .route("/v1/nexus/dispatch", post(handle_v1_nexus_dispatch))
         .route(
             "/v1/nexus/speculative/preview",
@@ -2922,7 +2950,14 @@ pub(crate) async fn handle_v1_chat_completions(
     crate::tool_calls::validate_tool_definitions(&tools).map_err(RuntimeError::InvalidInput)?;
     let tool_choice = crate::tool_calls::NormalizedToolChoice::from_json(req.tool_choice.as_ref())
         .map_err(RuntimeError::InvalidInput)?;
-    if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
+    let mistral_tools = engine.tokenizer().tool_prompt_format() == crate::tokenizer::ToolPromptFormat::Mistral;
+    if mistral_tools && !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
+        // NRT-6: the template's own `[AVAILABLE_TOOLS]` block, carried to the renderer by the internal last message.
+        messages.push(ChatMessageInput {
+            role: crate::tokenizer::TOOLS_DEFINITION_ROLE.to_string(),
+            content: crate::tool_calls::tools_definition_json(&tools),
+        });
+    } else if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
         let hermes = engine.tokenizer().supports_hermes_tools();
         let block = if hermes {
             crate::tool_calls::format_tools_prompt_block_hermes(&tools, &tool_choice)

@@ -48,9 +48,16 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       (release build) and record pages per second. No GPU.
 - [ ] FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
       release medians in the run's NOTES).
-- [ ] FM-PC-10: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
+- [ ] FM-PC-XI-1: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
       `cap545_sla_contract_envelope` test (part of FM-PC-1) must see the 16 MiB cap refused (503) there too. CAP-543:
       record the latent exchange median the same test prints in a release build (`--nocapture` in a separate pass).
+- [ ] FM-PC-XI-2: CAP-426 cross-machine replay: record a `.nxrepro` capsule in the cloud on the synthetic test model
+      (`cap426_nxrepro_capsule_replays_exactly` shows how), copy it with the model to `A:\nexus-tests\fmv\`, and
+      replay it on the PC; record `identical` or the first divergent token (SIMD rounding differences are the
+      expected cause if any).
+- [ ] FM-PC-XI-3: CAP-418..420 on NTFS: `cargo test -p nexus-store --test fourth_mode_coordination_caps` on the PC
+      (SQLite WAL locking across connections on Windows; the test uses the OS temp folder, set TMP to
+      `A:\nexus-tests\tmp` first so nothing lands on C:).
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 
@@ -86,6 +93,18 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       `import-bundle` on the other from a USB stick; then a CA-signed `revoke` that travels in the next bundle.
 - [ ] FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
       master key (`tpm.msc` or `Get-Tpm` as the owner); this decides the CAP-236 design.
+
+## Fourth mode Domains IX–X (added 2026-12-07)
+
+Numbered from 20 so parallel fourth mode threads do not collide.
+
+- [ ] FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
+  `cargo test -p nexus-airlock --test fourth_mode_cap_contracts` and `cargo test -p nexus-proxy --test
+  fourth_mode_cap_contracts -- --test-threads=1`; archive the run. Checks ring ECDSA P-256, BLAKE3 (pure build), the
+  bundled SQLite EXPLAIN trap, timezone / cron arithmetic and CBOR frames on x86-64 Windows. No GPU.
+- [ ] FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
+  `/contracts/trap/invoke`, `/verify/proof` and `GET /v1/nexus/verify/key` from PowerShell (`Invoke-RestMethod`);
+  confirm 401 without the token. Note for later: the oracle signing key is per process (not persisted yet).
 
 ## Not part of this pass
 

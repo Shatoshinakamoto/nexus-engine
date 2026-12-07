@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "09b9181b8942e3fb2ef37f9236796c55749966f50f9b9290b5d68d4de9489b36",
+   "size": 1563
+  },
+  "command.txt": {
+   "sha256": "7d2ab99cc5d926c25d7666ae99c1c1e36212b1fe6cfcebcb76faf9f3e8a14313",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "c6097d9ce856288510b59ef52ee7a28882f59fbdf7bf132692ceea0a2d6d596e",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "662da01c8bd2cbf8abdaba82bc1bd525e68603e256d28fb5975026284d6b8ca0",
+   "size": 3351
+  },
+  "results/summary.txt": {
+   "sha256": "9e1750657cb275bcaa46b238d70d103bb849760b594f288de24b0d174d3c5d4d",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e3aeaa056df679055d79977344cb28f0f9f43abd2b60abe882ef9a97d92f4924",
+  "run_id": "2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94"
+ },
+ "run": {
+  "area": "qa03-conformance",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a8cfb94003acba6efe31428941ca37a6649d4a72",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:26:53Z",
+  "dirty": true,
+  "duration_s": 3.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_222653Z_qa03-conformance_a8cfb94",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-QA-03 conformance suites with real models loaded",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

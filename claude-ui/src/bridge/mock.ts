@@ -204,7 +204,7 @@ export function createMockBridge(): Bridge {
     min_free_disk_bytes: 10 * 2 ** 30,
   };
   // Retrieval settings (owner 2026-11-30); same defaults as the runtime: empty profile, model defaults allowed.
-  let directLoad = { enabled: true, transcode: "q8_0", max_transcoded_mb: null as number | null, ollama: true, lmstudio: true, verify_ollama_digest: false };
+  let directLoad = { enabled: true, transcode: "q8_0", max_transcoded_mb: null as number | null, ollama: true, lmstudio: true, verify_ollama_digest: false, identity: "off" };
   let retrievalSettings: { profile: Record<string, unknown>; allow_model_defaults: boolean } = { profile: {}, allow_model_defaults: true };
 
   /**

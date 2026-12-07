@@ -2078,3 +2078,74 @@ async fn cap537_538_mesh_and_skills_api_over_http() {
     server.abort();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// CAP-426: deterministic seed and trajectory replay capsule (`.nxrepro`).
+/// (Related, NOT verified by this test: cross-machine replay, which is PC check FM-PC-XI-2.)
+/// A sampled (temperature 0.9, seed 1234) step on a real compiled `.nexus` model is recorded with its
+/// prompt envelope, seed, slice ids, a state checkpoint and an Airlock artifact; the capsule survives a
+/// round trip through bytes and replays token-for-token. A different seed diverges (the seed is what
+/// the capsule pins), and tampered capsules, a different model and corrupted artifacts are refused.
+#[test]
+fn cap426_nxrepro_capsule_replays_exactly() {
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::repro_capsule::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_repro_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    let params = GenParams { max_tokens: 24, temperature: 0.9, top_k: 0, top_p: 1.0, seed: 1234, ..GenParams::default() };
+
+    let ckpt = CapsuleBlob::new("ssm_state_layer0", &[7u8; 256]).unwrap();
+    let art = CapsuleBlob::new("art_0123456789ab", b"cargo test output: 1 failed").unwrap();
+    let (res, cap) = ReproCapsule::record(
+        &engine,
+        &model,
+        "w3 x3 page boundary bug",
+        &params,
+        vec!["1b:parser".into(), "1b:cwe-auditor".into()],
+        Some(ckpt),
+        vec![art],
+    )
+    .unwrap();
+    assert!(res.token_ids.len() >= 8, "the step must produce tokens");
+    let bytes = cap.to_bytes().unwrap();
+    let loaded = ReproCapsule::from_bytes(&bytes).unwrap();
+    assert_eq!(loaded, cap);
+    assert_eq!(loaded.body.slice_ids, vec!["1b:parser", "1b:cwe-auditor"]);
+    assert_eq!(loaded.body.artifacts[0].bytes().unwrap(), b"cargo test output: 1 failed");
+
+    // Replay on a fresh engine instance: identical trajectory.
+    let engine2 = NexusEngine::load(&model, Some(512)).unwrap();
+    let rep = loaded.replay(&engine2, &model).unwrap();
+    assert!(rep.identical, "diverged at {:?}", rep.first_divergence);
+    assert_eq!(rep.replay_token_ids, res.token_ids);
+
+    // The seed is what pins the trajectory: a different seed diverges.
+    let mut other = loaded.clone();
+    other.body.params.seed = 99;
+    let rep = other.replay(&engine2, &model).unwrap();
+    assert!(!rep.identical && rep.first_divergence.is_some(), "seed 99 reproduced seed 1234 exactly");
+
+    // Tampering, wrong model, corrupted artifact.
+    let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    v["body"]["params"]["seed"] = serde_json::json!(99);
+    assert!(ReproCapsule::from_bytes(&serde_json::to_vec(&v).unwrap()).is_err(), "edited body accepted");
+    let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    v["body"]["artifacts"][0]["base64"] = serde_json::json!("AAAA");
+    assert!(ReproCapsule::from_bytes(&serde_json::to_vec(&v).unwrap()).is_err(), "corrupted artifact accepted");
+    assert!(ReproCapsule::from_bytes(b"{\"format\":\"other\"}").is_err());
+    let other_model = dir.join("m2.nexus");
+    let mut mb = std::fs::read(&model).unwrap();
+    let last = mb.len() - 1;
+    mb[last] ^= 1;
+    std::fs::write(&other_model, mb).unwrap();
+    assert!(loaded.replay(&engine2, &other_model).is_err(), "different model accepted");
+    assert!(CapsuleBlob::new("../x", b"").is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}

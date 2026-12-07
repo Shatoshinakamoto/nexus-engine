@@ -59,6 +59,7 @@ pub mod decode_loop;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
 pub mod desktop_tasks;
 pub mod dialects;
+pub mod direct_identity;
 pub mod direct_load;
 pub mod documents;
 pub mod embed_rerank;
@@ -70,6 +71,8 @@ pub mod fourth_mode;
 pub mod cognitive_workspace;
 /// Binary latent thought bus (CAP-543, opt-in).
 pub mod latent_bus;
+/// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
+pub mod repro_capsule;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;
 pub mod fourth_mode_domains;
@@ -79,6 +82,12 @@ pub mod fourth_mode_sweep_engine;
 pub mod fourth_mode_grid;
 pub mod fourth_mode_api;
 pub mod fourth_mode_safeguards;
+// Fourth mode Domains IX-X (2026-12-07, opt-in; nothing in the default generate path calls these).
+pub mod fourth_mode_typed_output;
+pub mod fourth_mode_traps;
+pub mod fourth_mode_provenance;
+pub mod fourth_mode_routes;
+pub mod fourth_mode_profiles;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
@@ -133,6 +142,8 @@ pub mod media_safety_models;
 pub mod media_signing;
 // RTM-4 signed fit cards (machine / model / measured). Remove with src/fit_card.rs.
 pub mod fit_card;
+// RTM-3 + AR-19 predict-then-confirm recommender over fit cards. Remove with src/fit_recommend.rs.
+pub mod fit_recommend;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod merge_backend;
@@ -267,6 +278,8 @@ pub mod vision_gemma3;
 pub mod vision_qwen2vl;
 pub mod vision_input;
 pub mod voice_cascade;
+/// `UNX-RUN-07`: runs the voice cascade (speech in -> language model -> speech out) with the served backends.
+pub mod voice_cascade_run;
 pub mod voice_clone_worker;
 
 pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};

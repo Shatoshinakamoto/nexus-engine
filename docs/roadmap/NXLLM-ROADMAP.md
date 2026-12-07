@@ -160,16 +160,23 @@ benefits must not be confused with model-generation speedups.
 - [x] Execute the 234-test E2E suite with real binaries (needs a Rust toolchain + Docker).
   *(2026-12-07 review: `run_e2e` passed 234/234 with real binaries on the owner's Windows PC,
   run `2026-12-03_091557Z_e2e_05d9bff`.)*
-- [ ] Add a **fidelity report**: for a converted model, per-layer cosine, MSE, and an
+- [x] Add a **fidelity report**: for a converted model, per-layer cosine, MSE, and an
   end-to-end perplexity delta plus tokens/second at fixed context.
-  *(2026-12-07: the compiler reports mean weight cosine and MSE per conversion; the perplexity delta
-  and tok/s measurement (`nexus-runtime nxn perplexity`, `scripts/real/nxllm_fidelity_report.py`) is being
-  run.)*
-- [ ] Publish those numbers in `docs/benchmarks/` and on the site. No claim without a
+  *(2026-12-07: `scripts/real/nxllm_fidelity_report.py` converts one GGUF with each policy and records the
+  compiler's weight cosine and MSE (per tensor in the file manifest, mean in the report), the perplexity delta
+  (`nexus-runtime nxn perplexity`) and decode tok/s; report
+  [`nxllm-n1-fidelity-report.md`](../research/nxllm-n1-fidelity-report.md), run
+  `2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94`.)*
+- [~] Publish those numbers in `docs/benchmarks/` and on the site. No claim without a
   reproducible artefact.
-  *(There is no `docs/benchmarks/`; archived benchmarks live in `HistoryTest/benchmarks/` and the
-  site's benchmark pages.)*
-- [ ] **Exit gate:** one GGUF → ternary conversion with a committed report.
+  *(2026-12-07: published in the repository as
+  [`nxllm-n1-fidelity-report.md`](../research/nxllm-n1-fidelity-report.md) with its archived run; there is no
+  `docs/benchmarks/` folder (benchmarks live in `HistoryTest/benchmarks/`), and the public site is not updated
+  yet - it deploys by hand, so that part stays open.)*
+- [x] **Exit gate:** one GGUF → ternary conversion with a committed report.
+  *(2026-12-07: Qwen2.5-0.5B-Instruct Q8_0 GGUF converted to ternary-hybrid and ternary-all with the committed
+  report above. Verdict: post-training ternary does not meet a useful budget on this model (perplexity
+  22.4 -> 22,567 or worse); Q8_0 is lossless and Q4_0 costs 11.6%.)*
 
 ### N2 — GGUF/Ollama ingestion (the highest-value single feature)
 

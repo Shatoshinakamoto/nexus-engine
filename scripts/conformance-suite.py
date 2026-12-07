@@ -302,6 +302,8 @@ def suite_taxonomy_and_stores(t):
 
 
 LIVE_MODEL = None  # set by --model: a model name the runtime has loaded or can load (real run)
+# set by --embed-model (2026-12-07): an encoder for the embeddings and rerank suites; defaults to --model.
+LIVE_EMBED_MODEL = None
 
 
 def suite_live_model(task, t, model):
@@ -336,6 +338,29 @@ def suite_live_model(task, t, model):
                 text = resp["message"].get("content") or ""
         checks.append((f"live: {task} answers 200 with generated content", status == 200 and bool(text.strip()),
                        f"status={status} chars={len(text)}"))
+    elif task in ("reasoning", "code"):
+        # Added 2026-12-07: content checks a small instruct model passes; bounded (max_tokens 48, CWE-400).
+        if task == "reasoning":
+            prompt, want = "What is 2 + 3? Reply with the number only.", ("5", "five")
+        else:
+            prompt, want = "Write a Python function named add that returns a + b. Reply with code only.", ("def add",)
+        status, resp = t.post("/v1/chat/completions", {"model": model, "max_tokens": 48, "temperature": 0,
+                                                        "messages": [{"role": "user", "content": prompt}]})
+        text = ""
+        if isinstance(resp, dict) and resp.get("choices"):
+            text = (resp["choices"][0].get("message") or {}).get("content") or ""
+        checks.append((f"live: {task} answer contains {want[0]!r}", status == 200 and any(w in text.lower() for w in want),
+                       f"status={status} text={text[:80]!r}"))
+    elif task == "fill-in-middle":
+        # Qwen2.5 / StarCoder-style FIM tokens through the raw completions route; the infill must be non-empty
+        # and must not repeat the suffix verbatim (a model that ignored the markers would usually continue the suffix).
+        prompt = "<|fim_prefix|>def add(a, b):\n    <|fim_suffix|>\n\nprint(add(2, 3))<|fim_middle|>"
+        status, resp = t.post("/v1/completions", {"model": model, "prompt": prompt, "max_tokens": 16, "temperature": 0})
+        text = ""
+        if isinstance(resp, dict) and resp.get("choices"):
+            text = resp["choices"][0].get("text") or ""
+        checks.append(("live: fill-in-middle infills between prefix and suffix",
+                       status == 200 and "return" in text and "print(add" not in text, f"status={status} text={text[:80]!r}"))
     elif task == "embeddings":
         status, resp = t.post("/v1/embeddings", {"model": model, "input": "ping"})
         vec = (resp.get("data") or [{}])[0].get("embedding") if isinstance(resp, dict) else None
@@ -354,7 +379,8 @@ def suite_model_dependent(task, t):
     probes the route and reports blocked with the failure as evidence.
     With `--model` the live checks of `suite_live_model` run instead (real generation)."""
     if LIVE_MODEL:
-        live = suite_live_model(task, t, LIVE_MODEL)
+        use = LIVE_EMBED_MODEL if (task in ("embeddings", "rerank") and LIVE_EMBED_MODEL) else LIVE_MODEL
+        live = suite_live_model(task, t, use)
         if live:
             return live
     routes = {
@@ -463,9 +489,12 @@ def main():
     ap.add_argument("--report", default=None)
     ap.add_argument("--model", default=None,
                     help="model name for real generation/embedding checks of the model-dependent suites")
+    ap.add_argument("--embed-model", default=None,
+                    help="encoder model for the embeddings and rerank suites (default: --model)")
     args = ap.parse_args()
-    global LIVE_MODEL
+    global LIVE_MODEL, LIVE_EMBED_MODEL
     LIVE_MODEL = args.model
+    LIVE_EMBED_MODEL = args.embed_model
 
     transport = HttpTransport(args.base_url)
     tasks = [x.strip() for x in args.tasks.split(",") if x.strip()]

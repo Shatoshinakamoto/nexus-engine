@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "310f09f7ddc23b1910e5a44f8b015442f150a290142094e0f6e37fb4d12c4916",
+   "size": 1498
+  },
+  "command.txt": {
+   "sha256": "836061440ccd3a751f4c746cbaa031b2dd59787ddff19a243841ce361a1d6f9e",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "d261277e81294069e7065cc64b04e723fd3e0bcb6236bb6aa7c494dcdf039b38",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "07575c12aa9807965ca33dcd4fc193c56392cd2b71a0f0ec366af073d5a2f5dc",
+   "size": 1848
+  },
+  "results/summary.txt": {
+   "sha256": "f570c35f5e3a14f24d3e3ed1e6fb01feff22a7ee7e2a1cc892fbcd5388189423",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "42fc096cac0ba78c10d51991ff723bef665d88ae9346c4c84d093adf1ef4e216",
+  "run_id": "2026-12-07_223937Z_docs-tests_37dc0fb"
+ },
+ "run": {
+  "area": "p2p-core",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "37dc0fbe860e2657ef3531af54d1ef01e55163e9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:42:18Z",
+  "dirty": true,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_224218Z_p2p-core_37dc0fb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tests whose fake PEM strings were split",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -23,6 +23,10 @@ test("settings body refuses bad values", () => {
     assert.ok("error" in directLoadBody(DIRECT_DEFAULTS, cap), cap);
   }
   assert.ok("error" in directLoadBody({ ...DIRECT_DEFAULTS, transcode: "ternary-all" as never }, ""));
+  // NFL-6: identity comes from the fixed list only.
+  assert.ok("error" in directLoadBody({ ...DIRECT_DEFAULTS, identity: "sometimes" as never }, ""));
+  const v = directLoadBody({ ...DIRECT_DEFAULTS, identity: "verify" }, "");
+  assert.ok("body" in v && v.body.identity === "verify");
 });
 
 test("endpoints forward only documented keys; saving is sensitive", () => {
