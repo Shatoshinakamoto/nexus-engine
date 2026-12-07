@@ -1674,6 +1674,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_215232Z_runtime-fetch-models_9242d55,2026-12-07T21:52:32Z,runtime-fetch-models,9242d55,,cloud container,pass,9,0,0,runtime-fetch-models
 2026-12-07_215434Z_fourth-mode-caps_23d808b,2026-12-07T21:54:34Z,fourth-mode-caps,23d808b,,cloud container,pass,1097,0,4,Fourth mode contract tests: + cognitive workspace (evidence run)
 2026-12-07_220100Z_runtime-eco_4b9792b,2026-12-07T22:01:00Z,runtime-eco,4b9792b,,cloud container,pass,3,0,0,RTM-14 energy counters + Eco thread choice: unit tests and cloud smoke
+2026-12-07_220317Z_runtime-tool-calls_3ba26a2,2026-12-07T22:03:17Z,runtime-tool-calls,3ba26a2,,cloud container,pass,9,0,0,runtime-tool-calls
+2026-12-07_220317Z_runtime-tool-calls_3ba26a2-2,2026-12-07T22:03:17Z,runtime-tool-calls,3ba26a2,,cloud container,pass,3,0,0,runtime-tool-calls
 2026-12-07_220325Z_runtime-sweep-bench_772f8d4,2026-12-07T22:03:25Z,runtime-sweep-bench,772f8d4,,cloud container,partial,1,0,,"SWP-B4: paraphrased and two-hop questions, sweep extras (Qwen2.5 1.5B q4_0, cloud CPU)"
 2026-12-07_220501Z_fourth-mode-caps_dcf920d,2026-12-07T22:05:01Z,fourth-mode-caps,dcf920d,,cloud container,pass,90,0,0,"Fourth mode contract tests: + Domain VII SQLite-NX (CAP-242..268, 539, 540) (evidence run)"
 2026-12-07_220622Z_nexus-cli-agent_ce38533,2026-12-07T22:06:22Z,nexus-cli-agent,ce38533,,cloud container,pass,22,0,,CLI-5 agent_* unit tests
@@ -1699,12 +1701,16 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_222731Z_qa03-conformance_a8cfb94,2026-12-07T22:27:31Z,qa03-conformance,a8cfb94,,cloud container,fail,,,,UNX-QA-03 conformance suites with real models (live reasoning/code/FIM checks added)
 2026-12-07_222806Z_mesh-egress_47c3648,2026-12-07T22:28:06Z,mesh-egress,47c3648,,cloud container,pass,77,0,0,"P2P C2: one wire-side secret check for outbound peer text (mesh delta, ledger export, public diagnostics)"
 2026-12-07_223020Z_claude-rust-package_6a3c510,2026-12-07T22:30:20Z,claude-rust-package,6a3c510,,cloud container,pass,4,0,,CLI-9 real deb: nexus and nexus-desktop installer puts nexus + nexus-develop on PATH
+2026-12-07_223048Z_runtime-tool-bench_3ba26a2,2026-12-07T22:30:48Z,runtime-tool-bench,3ba26a2,,cloud container,pass,,,,runtime-tool-bench
 2026-12-07_223103Z_fourth-mode-caps_efada2b,2026-12-07T22:31:03Z,fourth-mode-caps,efada2b,,cloud container,pass,188,0,0,"FM-V contract tests, all TEST_FILES (adds CAP-418..420, CAP-426)"
 2026-12-07_223344Z_fourth-mode-caps_debe048,2026-12-07T22:33:44Z,fourth-mode-caps,debe048,,cloud container,pass,65,0,0,"Fourth mode Domains IX-X contract tests (typed output, traps, provenance, CAP-542/548, extended profiles)"
 2026-12-07_223442Z_runtime-recommend_5eb6b2d,2026-12-07T22:34:42Z,runtime-recommend,5eb6b2d,,cloud container,pass,9,0,,RTM-3 + AR-19 predict-then-confirm recommender: unit tests + 7 real models + tamper cases
 2026-12-07_223636Z_fourth-mode-caps_fc372bf,2026-12-07T22:36:36Z,fourth-mode-caps,fc372bf,,cloud container,pass,204,0,0,"FM-V contract tests, all TEST_FILES (adds CAP-413, 414, 417)"
 2026-12-07_223936Z_p2pg-stage_37dc0fb,2026-12-07T22:39:36Z,p2pg-stage,37dc0fb,,cloud container,pass,6,0,0,P2PG stage tests with run-time PKI
 2026-12-07_223937Z_docs-tests_37dc0fb,2026-12-07T22:39:37Z,docs-tests,37dc0fb,,cloud container,fail,0,1,0,Docs tests incl. T2-F20-03 secret scan
+2026-12-07_224122Z_runtime-direct-identity_3ba26a2,2026-12-07T22:41:22Z,runtime-direct-identity,3ba26a2,,cloud container,pass,5,0,0,runtime-direct-identity
+2026-12-07_224123Z_runtime-direct-identity_3ba26a2,2026-12-07T22:41:23Z,runtime-direct-identity,3ba26a2,,cloud container,pass,2,0,0,runtime-direct-identity
 2026-12-07_224218Z_p2p-core_37dc0fb,2026-12-07T22:42:18Z,p2p-core,37dc0fb,,cloud container,pass,19,0,0,Tests whose fake PEM strings were split
 2026-12-07_224219Z_docs-tests_37dc0fb,2026-12-07T22:42:19Z,docs-tests,37dc0fb,,cloud container,pass,,,,Docs tests incl. T2-F20-03 secret scan (after fixes)
+2026-12-07_224338Z_runtime-direct-load_3ba26a2,2026-12-07T22:43:38Z,runtime-direct-load,3ba26a2,,cloud container,pass,16,0,0,runtime-direct-load
 2026-12-07_224448Z_docs-tests_5b303da,2026-12-07T22:44:48Z,docs-tests,5b303da,,cloud container,pass,,,,Docs tests after merging main

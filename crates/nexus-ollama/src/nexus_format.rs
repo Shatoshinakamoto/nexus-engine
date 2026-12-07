@@ -1218,6 +1218,18 @@ impl NexusFile {
         &self.manifest
     }
 
+    /// NFL-6: records the content digest of a directly loaded source (GGUF / safetensors) in its manifest, so the
+    /// model has a stable identity for adapters and records. Only containers built from direct parts accept it: a
+    /// `.nexus` / `.nxm` manifest is integrity-checked and never changed after loading (NIST SI-7).
+    pub fn set_direct_source_digest(&mut self, digest: String) -> bool {
+        if matches!(self.backing, Backing::Regions(_)) {
+            self.manifest.source.digest = Some(digest);
+            true
+        } else {
+            false
+        }
+    }
+
     /// Returns the total file size in bytes.
     pub fn file_size(&self) -> u64 {
         match &self.backing {

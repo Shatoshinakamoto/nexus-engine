@@ -122,8 +122,13 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
   [native K-quant kernels](native-kquant-kernels.md)); `NFL-3` (slice-wise transcode) is still open.
 - **Load time** for transcoded models: about 3.5 s for Qwen 2.5 0.5B Q4_K_M on the cloud test machine; zero-copy
   loads take a fraction of a second.
-- **No payload digest.** Converted files carry a SHA-256 of their weights; a direct model does not. Ollama blobs can
-  be checked against their content address (`verify_ollama_digest`); other files are trusted as the operator's own.
+- **Payload digest is opt-in (`NFL-6`, 2026-12-07).** Converted files carry a SHA-256 of their weights. A direct
+  GGUF / safetensors model gets one with `identity: digest` (sha256 once, cached by size + mtime, recorded as the
+  source digest and shown by `/api/show` as `nexus.source_digest`) or is checked on every load with
+  `identity: verify` against a `<file>.sha256` pin (refused without one or on a mismatch). Ollama blobs are checked
+  against their content address (`verify_ollama_digest`). With `identity: off` (default) other files are trusted as
+  the operator's own. A split GGUF set or sharded checkpoint (and a picked-up `mmproj` projector) gets one id over
+  its files' digests in load order; a single file's id is its plain `sha256sum`.
 - **Do not change a model file while it is loaded.** As with any mapped model, the bytes are read on demand.
 - **Same architecture coverage as the converter.** Families the converter refuses (Gemma 4 E-series, Qwen3-Next, nomic-bert-moe,
   Gemma safetensors) are refused here too, with the same reason. IQ1-IQ3 GGUF types and FP8 / GPTQ / AWQ / MLX
@@ -149,6 +154,7 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 - Unit and integration tests: `crates/nexus-runtime/tests/direct_load.rs` (14 tests, 3 for split sets), `direct_load::tests`,
   `ollama_direct_compat.rs` (`/api/show` for a direct model, load / unload through `/api/generate`; 2026-12-06, run [`2026-12-06_202636Z`](../../HistoryTest/runs/2026-12-06_202636Z_runtime-ollama-compat_7cb9901/RUN.md)),
   `claude-ui/tests/direct-load.test.ts`, Rust shell parity fixtures.
+- `NFL-6` identity: unit [`2026-12-07_224122Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md), real GGUF over the server (digest equals hashlib, cached across restart; verify refuses no pin and a wrong pin) [`2026-12-07_224123Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md).
 - Real runs (native, in-process, no Ollama / llama.cpp): Qwen 2.5 0.5B Q4_K_M and Q8_0 from an Ollama store,
   SmolLM2 135M Instruct BF16 safetensors, a plain Q8_0 GGUF matching the converted `.nexus` greedy output, and the
   server listing and chat. The run folders are linked from the changelog and security log entries of 2026-11-30.

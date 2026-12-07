@@ -283,7 +283,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   directLoadSet: (b) => ({
     method: "POST",
     path: "/v1/nexus/direct-load",
-    body: pick(obj(b), ["enabled", "transcode", "max_transcoded_mb", "ollama", "lmstudio", "verify_ollama_digest"]),
+    body: pick(obj(b), ["enabled", "transcode", "max_transcoded_mb", "ollama", "lmstudio", "verify_ollama_digest", "identity"]),
   }),
   directLoadModels: () => ({ method: "GET", path: "/v1/nexus/direct-load/models" }),
   // Desktop parity (owner 2026-11-30). SECURITY: only the documented keys are forwarded (CWE-20, CWE-915); the
