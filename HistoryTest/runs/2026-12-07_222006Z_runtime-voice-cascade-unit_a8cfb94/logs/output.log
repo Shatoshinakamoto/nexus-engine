@@ -1,0 +1,22 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 45s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-b392a80bd8b85194)
+
+running 14 tests
+test api_surface::tests::any_rows_match_every_method_but_exact_rows_win_ties ... ok
+test api_surface::tests::limits_match_by_longest_prefix_and_method ... ok
+test api_surface::tests::table_invariants_hold ... ok
+test api_surface::tests::media_parts_cross_text_only_stages_as_digests ... ok
+test api_surface::tests::upload_names_are_digest_keyed_with_whitelisted_extensions ... ok
+test api_surface::tests::upload_stream_enforces_the_cap_chunk_wise ... ok
+test voice_cascade::tests::missing_pieces_are_named_refusals_not_guesses ... ok
+test voice_cascade::tests::the_contract_names_the_stages_and_the_done_when ... ok
+test voice_cascade::tests::the_full_supplied_cascade_plans_to_one_honest_await ... ok
+test voice_cascade::tests::voice_cloning_is_refused_at_planning_time ... ok
+test voice_cascade_run::tests::defaults_are_the_small_local_models ... ok
+test api_surface::tests::file_handles_stay_inside_the_media_root ... ok
+test api_surface::tests::finish_upload_is_idempotent_and_private ... ok
+test voice_cascade_run::tests::hostile_fields_are_refused_before_any_engine_runs ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 1020 filtered out; finished in 0.03s
+

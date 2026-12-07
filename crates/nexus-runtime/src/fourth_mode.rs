@@ -998,6 +998,14 @@ pub struct CognitiveStateCommit {
     pub latent_scratchpad: Vec<Vec<f32>>,
     pub entity_bindings: BTreeMap<String, String>,
     pub failure_memory_lessons: Vec<String>,
+    /// SHA-256 of the working database image saved with this commit (`CAP-401`, `CAP-527`;
+    /// set by [`crate::cognitive_workspace`]; `None` for commits made without a database).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub db_snapshot_sha256: Option<String>,
+    /// Id of the KV-cache prefix anchor (`nxkv_` + SHA-256 of the context tokens) saved with
+    /// this commit, so a checkout can resume on the cached prefix (`CAP-527`, `CAP-528`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kv_anchor_id: Option<String>,
 }
 
 /// Structural diff between two [`CognitiveStateCommit`] branches (`CAP-404`, `CAP-529`).
@@ -1035,6 +1043,8 @@ impl CognitiveGitRepo {
             latent_scratchpad: vec![vec![0.0f32; 16]; LATENT_SCRATCHPAD_SLOTS],
             entity_bindings: BTreeMap::new(),
             failure_memory_lessons: Vec::new(),
+            db_snapshot_sha256: None,
+            kv_anchor_id: None,
         };
         let mut commits = BTreeMap::new();
         commits.insert(genesis.commit_id.clone(), genesis.clone());
@@ -1104,6 +1114,12 @@ impl CognitiveGitRepo {
         for l in &c.failure_memory_lessons {
             put(&mut h, l.as_bytes());
         }
+        // Anchors are hashed only when present, so ids of commits without them are unchanged.
+        if c.db_snapshot_sha256.is_some() || c.kv_anchor_id.is_some() {
+            h.update(b"ANCHORS:");
+            put(&mut h, c.db_snapshot_sha256.as_deref().unwrap_or("").as_bytes());
+            put(&mut h, c.kv_anchor_id.as_deref().unwrap_or("").as_bytes());
+        }
         format!("nxstate_{}", &hex::encode(h.finalize())[..24])
     }
 
@@ -1135,6 +1151,19 @@ impl CognitiveGitRepo {
         branch_name: &str,
         ssm_delta: &[f32],
         new_bindings: BTreeMap<String, String>,
+    ) -> Result<String> {
+        self.fork_with_anchors(branch_name, ssm_delta, new_bindings, None, None)
+    }
+
+    /// Like [`Self::fork`], and records the database snapshot digest and KV anchor id in the
+    /// new commit (both part of its content id). `None` keeps the parent's value.
+    pub fn fork_with_anchors(
+        &mut self,
+        branch_name: &str,
+        ssm_delta: &[f32],
+        new_bindings: BTreeMap<String, String>,
+        db_snapshot_sha256: Option<String>,
+        kv_anchor_id: Option<String>,
     ) -> Result<String> {
         Self::validate_branch_name(branch_name)?;
         let parent = self
@@ -1189,6 +1218,8 @@ impl CognitiveGitRepo {
             latent_scratchpad: parent.latent_scratchpad,
             entity_bindings,
             failure_memory_lessons: parent.failure_memory_lessons,
+            db_snapshot_sha256: db_snapshot_sha256.or(parent.db_snapshot_sha256),
+            kv_anchor_id: kv_anchor_id.or(parent.kv_anchor_id),
         };
         let commit_id = self.insert_commit(commit)?;
         self.head_commit_id = commit_id.clone();
@@ -1298,6 +1329,19 @@ impl CognitiveGitRepo {
         commit_b: &str,
         fisher_weight_a: f32,
     ) -> Result<(String, Vec<String>)> {
+        self.merge_with_anchors(commit_a, commit_b, fisher_weight_a, None, None)
+    }
+
+    /// Like [`Self::merge_reporting_conflicts`], recording the merged database snapshot digest
+    /// and KV anchor in the merged commit (`None` keeps branch A's).
+    pub fn merge_with_anchors(
+        &mut self,
+        commit_a: &str,
+        commit_b: &str,
+        fisher_weight_a: f32,
+        db_snapshot_sha256: Option<String>,
+        kv_anchor_id: Option<String>,
+    ) -> Result<(String, Vec<String>)> {
         let a = self
             .commits
             .get(commit_a)
@@ -1346,7 +1390,7 @@ impl CognitiveGitRepo {
             .zip(a.ssm_state_h.iter())
             .map(|(m, orig)| m - orig)
             .collect();
-        match self.fork("merged", &delta, merged_bindings) {
+        match self.fork_with_anchors("merged", &delta, merged_bindings, db_snapshot_sha256, kv_anchor_id) {
             Ok(id) => Ok((id, conflicts)),
             Err(e) => {
                 // A failed merge leaves HEAD where it was.
@@ -1449,10 +1493,20 @@ impl NxDatasetLedger {
         &self,
         peer_row_ids: &BTreeSet<String>,
     ) -> Vec<NxDatasetRow> {
+        use crate::mesh_egress::{guard_text, EgressPath};
+        // SECURITY: every text field passes the one wire-side check before it leaves (p2p porting plan C2,
+        // CWE-798). Rows merged from elsewhere and the DPO negative were not scrubbed at write time.
+        let scrub = |t: &str| guard_text(EgressPath::MeshDelta, t).map(|c| c.into_owned()).unwrap_or_default();
         self.rows
             .iter()
             .filter(|(id, _)| !peer_row_ids.contains(*id))
-            .map(|(_, r)| r.clone())
+            .map(|(_, r)| {
+                let mut r = r.clone();
+                r.verified_solution_dpo_positive = scrub(&r.verified_solution_dpo_positive);
+                r.failed_attempt_dpo_negative = r.failed_attempt_dpo_negative.as_deref().map(scrub);
+                r.domain_tags = r.domain_tags.iter().map(|t| scrub(t)).collect();
+                r
+            })
             .collect()
     }
 

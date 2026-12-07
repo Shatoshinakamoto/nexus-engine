@@ -12,6 +12,8 @@ Page 06 records what other tools do. This page sets that against what NEXUS has 
 
 ## 1. How to read the tables
 
+The state of each row (claims done, partial or unmarked) is derived from the page-09 tasks and kept on the generated page [`07-parity-status.md`](07-parity-status.md) (`python3 -I scripts/unx-parity-status.py`; added 2026-12-07).
+
 | Column | Meaning |
 |---|---|
 | **Seen in** | Tools that state the feature, from page 06 **[L]** |

@@ -296,3 +296,209 @@ fn cap323_bounded_arithmetic_coprocessor() {
     let overflow = format!("1{}", " * 99999".repeat(70));
     assert!(overflow.len() <= 1024 && eval(&overflow).is_err());
 }
+
+// ---------------------------------------------------------------------------- Domain VII routes
+
+/// CAP-539 CAP-540: SQLite-NX HTTP routes. Off by default (404 `sqlite_nx_off`); with
+/// (Related, NOT verified by this test: CAP-242, CAP-243, CAP-246, CAP-258, CAP-267.)
+/// NEXUS_SQLITE_NX=1 the /v1/nexus/db family needs the management token (401) and refuses a
+/// foreign Origin (403). `twin/index` indexes sent Rust files; `twin/query` returns the
+/// definition, callers and the env::var -> Command::new taint flow; `twin/impact` returns the
+/// reverse call-graph cone equal to a hand-computed set, and a re-index of one changed file
+/// re-parses only that file. `db/query` combines a sandboxed SQL read (writes refused, 400),
+/// a hybrid BM25 + vector + graph retrieval whose fused order equals an independent RRF of
+/// the returned engine lists, as-of filtering (old version before a correction) and an entity
+/// view that keeps an open contradiction.
+#[tokio::test]
+async fn cap539_540_sqlite_nx_db_routes_over_http() {
+    // Off by default.
+    std::env::remove_var("NEXUS_SQLITE_NX");
+    let off_app = build_router(state(Arc::new(NexusStore::open_in_memory().unwrap())));
+    let off_l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let off_base = format!("http://{}", off_l.local_addr().unwrap());
+    let off_srv = tokio::spawn(async move { axum::serve(off_l, off_app).await.unwrap() });
+    let r = reqwest::Client::new().post(format!("{off_base}/v1/nexus/db/query")).json(&json!({})).send().await.unwrap();
+    assert_eq!(r.status().as_u16(), 404);
+    assert_eq!(r.json::<Value>().await.unwrap()["code"], "sqlite_nx_off");
+    off_srv.abort();
+
+    std::env::set_var("NEXUS_SQLITE_NX", "1");
+    std::env::remove_var("NEXUS_SQLITE_NX_PATH");
+    std::env::set_var("NEXUS_MANAGEMENT_TOKEN", "fmv-db-token");
+    let app = build_router(state(Arc::new(NexusStore::open_in_memory().unwrap())));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let post = |path: &str, body: Value| {
+        let rb = client.post(format!("{base}/v1/nexus/db{path}")).bearer_auth("fmv-db-token").json(&body);
+        async move {
+            let r = rb.send().await.unwrap();
+            (r.status().as_u16(), r.json::<Value>().await.unwrap_or(Value::Null))
+        }
+    };
+    let no_tok = client.post(format!("{base}/v1/nexus/db/query")).json(&json!({"tenant": "t"})).send().await.unwrap();
+    assert_eq!(no_tok.status().as_u16(), 401);
+    let foreign = client
+        .post(format!("{base}/v1/nexus/db/query"))
+        .bearer_auth("fmv-db-token")
+        .header("Origin", "https://evil.example")
+        .json(&json!({"tenant": "t"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(foreign.status().as_u16(), 403);
+
+    // ---- CAP-539 twin
+    let a_rs = "pub fn leaf() -> u32 { 1 }\npub fn mid() -> u32 { leaf() + 1 }\n";
+    let b_rs = "use crate::a::mid;\npub fn top() -> u32 { mid() * 2 }\npub fn other() -> u32 { 3 }\n";
+    let c_rs = "use std::process::Command;\npub fn launch() {\n    let c = std::env::var(\"CMD\").unwrap();\n    Command::new(c).spawn().unwrap();\n    top();\n}\n";
+    let files = json!([
+        {"path": "src/a.rs", "content": a_rs},
+        {"path": "src/b.rs", "content": b_rs},
+        {"path": "src/c.rs", "content": c_rs}
+    ]);
+    let (s, v) = post("/twin/index", json!({"tenant": "t", "files": files, "full": true})).await;
+    assert_eq!(s, 200, "{v}");
+    assert_eq!(v["parsed"].as_array().unwrap().len(), 3);
+    let (s, v) = post("/twin/query", json!({"tenant": "t", "name": "mid"})).await;
+    assert_eq!(s, 200);
+    assert_eq!(v["definitions"][0]["path"], "src/a.rs");
+    assert_eq!(v["callers"][0]["caller"], "top");
+    let (_, v) = post("/twin/query", json!({"tenant": "t", "name": "launch"})).await;
+    assert_eq!(v["taint"][0]["variable"], "c");
+    assert_eq!(v["taint"][0]["source"], "env::var");
+    assert_eq!(v["taint"][0]["sink"], "Command::new");
+    let (s, v) = post("/twin/impact", json!({"tenant": "t", "name": "leaf", "depth": 8})).await;
+    assert_eq!(s, 200);
+    let names: Vec<(String, u64)> = v["names"].as_array().unwrap().iter().map(|n| (n[0].as_str().unwrap().to_string(), n[1].as_u64().unwrap())).collect();
+    assert_eq!(names, vec![("leaf".into(), 0), ("mid".into(), 1), ("top".into(), 2), ("launch".into(), 3)]);
+    assert_eq!(v["files"], json!(["src/a.rs", "src/b.rs", "src/c.rs"]));
+    let (_, v) = post("/twin/impact", json!({"tenant": "t", "name": "other", "depth": 8})).await;
+    assert_eq!(v["names"], json!([["other", 0]]));
+    let edited = json!([{"path": "src/a.rs", "content": a_rs}, {"path": "src/b.rs", "content": b_rs.replace("* 2", "* 3")}, {"path": "src/c.rs", "content": c_rs}]);
+    let (_, v) = post("/twin/index", json!({"tenant": "t", "files": edited, "full": true})).await;
+    assert_eq!((v["parsed"].clone(), v["unchanged"].clone()), (json!(["src/b.rs"]), json!(2)));
+    let (s, _) = post("/twin/index", json!({"tenant": "t", "files": [{"path": "../x.rs", "content": "fn a(){}"}]})).await;
+    assert_eq!(s, 400);
+
+    // ---- CAP-540 query
+    let ingest = json!({
+        "tenant": "t", "now": 100,
+        "docs": [
+            {"doc_id": "a", "body": "ledger timeout is thirty seconds"},
+            {"doc_id": "b", "body": "ledger timeout is sixty seconds"},
+            {"doc_id": "c", "body": "graph walk over linked notes"},
+            {"doc_id": "d", "body": "unrelated kernel cache"}
+        ],
+        "doc_edges": [
+            {"src": "a", "dst": "c", "relation": "links"},
+            {"src": "a", "dst": "b", "relation": "contradicts"}
+        ],
+        "claims": [
+            {"key": "k1", "subject": "api", "predicate": "timeout", "object": "30s", "valid_from": 0, "valid_until": null, "span": null},
+            {"key": "k2", "subject": "api", "predicate": "timeout", "object": "60s", "valid_from": 0, "valid_until": null, "span": null}
+        ],
+        "claim_links": [{"from": "k1", "to": "k2", "relation": "contradicts"}]
+    });
+    let (s, v) = post("/ingest", ingest).await;
+    assert_eq!(s, 200, "{v}");
+    let (s, _) = post("/ingest", json!({"tenant": "t", "now": 200, "docs": [{"doc_id": "a", "body": "ledger timeout corrected to forty five seconds"}]})).await;
+    assert_eq!(s, 200);
+    let q = json!({
+        "tenant": "t",
+        "hybrid": {"text": "ledger timeout", "depth": 2, "k": 10},
+        "sql": "SELECT doc_id, count(*) AS versions FROM docs GROUP BY doc_id ORDER BY doc_id",
+        "entity": {"subject": "api"}
+    });
+    let (s, v) = post("/query", q).await;
+    assert_eq!(s, 200, "{v}");
+    assert_eq!(v["sql"]["rows"], json!([["a", 2], ["b", 1], ["c", 1], ["d", 1]]));
+    let h = &v["hybrid"];
+    let list = |k: &str| -> Vec<String> { h[k].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect() };
+    let graph: Vec<String> = h["graph"].as_array().unwrap().iter().map(|g| g[0].as_str().unwrap().to_string()).collect();
+    assert_eq!(list("lexical").into_iter().collect::<std::collections::BTreeSet<_>>(), ["a", "b"].iter().map(|s| s.to_string()).collect());
+    assert!(graph.contains(&"c".to_string()), "graph walk from the lexical seeds must reach c");
+    let mut score: std::collections::BTreeMap<String, f64> = Default::default();
+    for l in [list("lexical"), list("vector"), graph.clone()] {
+        for (i, id) in l.iter().enumerate() {
+            *score.entry(id.clone()).or_default() += 1.0 / (60.0 + (i + 1) as f64);
+        }
+    }
+    let mut want: Vec<(String, f64)> = score.into_iter().collect();
+    want.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let got: Vec<(String, f64)> = h["hits"].as_array().unwrap().iter().map(|x| (x["doc_id"].as_str().unwrap().to_string(), x["rrf_score"].as_f64().unwrap())).collect();
+    assert_eq!(got.iter().map(|g| g.0.clone()).collect::<Vec<_>>(), want.iter().take(10).map(|w| w.0.clone()).collect::<Vec<_>>());
+    for (g, w) in got.iter().zip(&want) {
+        assert!((g.1 - w.1).abs() < 1e-9);
+    }
+    assert_eq!(h["contradictions"], json!([["a", "b"]]));
+    assert_eq!(h["hits"].as_array().unwrap().iter().find(|x| x["doc_id"] == "a").unwrap()["body"], "ledger timeout corrected to forty five seconds");
+    assert_eq!(v["entity"]["claims"].as_array().unwrap().len(), 2);
+    assert_eq!(v["entity"]["open_contradictions"].as_array().unwrap().len(), 1);
+    // As of t=150 the old version of `a` is returned.
+    let (_, v) = post("/query", json!({"tenant": "t", "as_of_utc": 150, "hybrid": {"text": "ledger timeout", "k": 10}})).await;
+    assert_eq!(v["hybrid"]["hits"].as_array().unwrap().iter().find(|x| x["doc_id"] == "a").unwrap()["body"], "ledger timeout is thirty seconds");
+    // Writes through the SQL part are refused by the authorizer.
+    for bad in ["DELETE FROM docs", "SELECT * FROM nx_docs", "ATTACH DATABASE 'x' AS y"] {
+        let (s, v) = post("/query", json!({"tenant": "t", "sql": bad})).await;
+        assert_eq!(s, 400, "{bad}: {v}");
+    }
+    let (s, _) = post("/query", json!({"tenant": "t"})).await;
+    assert_eq!(s, 400);
+    let (s, _) = post("/query", json!({"tenant": "bad tenant", "sql": "SELECT 1"})).await;
+    assert_eq!(s, 400);
+    server.abort();
+    std::env::remove_var("NEXUS_MANAGEMENT_TOKEN");
+    std::env::remove_var("NEXUS_SQLITE_NX");
+}
+
+/// CAP-363: EC-05 provenance enforcement. `task.update(status="completed")` is refused without a
+/// provenance_id, with an empty or unknown one, or with an artifact whose TTL has expired; it is
+/// accepted with a live content-addressed artifact; other statuses need no provenance.
+#[test]
+fn cap363_ec05_completion_requires_live_provenance() {
+    let store = NexusStore::open_in_memory().unwrap();
+    let v = Verifier::new();
+    let live = archive(
+        &store,
+        "cargo.test",
+        &"test result: ok. 12 passed\n".repeat(20),
+    );
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    // An artifact created an hour ago with a one-minute TTL (expired).
+    store
+        .insert_artifact(&nexus_store::Artifact {
+            id: "art_expired00000".into(),
+            tool_name: "cargo.test".into(),
+            args_hash: "0".repeat(64),
+            raw_payload: b"old".to_vec(),
+            byte_size: 3,
+            structure_map: "{}".into(),
+            created_at: now_ms - 3_600_000,
+            ttl: Some(60_000),
+        })
+        .unwrap();
+    let upd = |status: &str, prov: Option<&str>| {
+        let mut a = json!({"subgoal_id": "sg-1", "status": status});
+        if let Some(p) = prov {
+            a["provenance_id"] = json!(p);
+        }
+        v.verify_task_update_for_session(Some("s1"), &a, &store)
+    };
+    assert!(upd("completed", None).is_err());
+    assert!(upd("completed", Some("  ")).is_err());
+    assert!(upd("completed", Some("art_doesnotexist")).is_err());
+    assert!(
+        upd("completed", Some("art_expired00000")).is_err(),
+        "expired provenance must be refused"
+    );
+    assert!(upd("completed", Some(&live)).is_ok());
+    for s in ["active", "pruned", "failed"] {
+        assert!(upd(s, None).is_ok(), "{s}");
+    }
+    assert!(upd("done", Some(&live)).is_err());
+}

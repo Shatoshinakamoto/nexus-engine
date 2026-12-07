@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e2022f3a16e2d54fa9e9ba2d583a3c37a07307b3018b4520e9668dd472586ab8",
+   "size": 1380
+  },
+  "command.txt": {
+   "sha256": "432c78566b419815097275e88d5d3e6b38fe7b52caa781547e72f9c59579eba7",
+   "size": 725
+  },
+  "environment.md": {
+   "sha256": "0941629fdb6786e1ee5e9d42b4cdf9e2e71fbdc68461a4717586f42e23e432c5",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "ba514763bc8b013db9a5eba3538dc2b6fe3aff5902f2167956ea9b93a39bf83c",
+   "size": 13105
+  },
+  "results/summary.txt": {
+   "sha256": "eadeb3bc8519247ad9968454b3fd7e0347f6184cae0668997b52305d31f1d410",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d119ab4958cf46a381d7d8c73c956ad5850ca0cf34f312bca0461861a8125b30",
+  "run_id": "2026-12-07_222348Z_swarm_049a478"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "efada2bf9a1317a03e9af51ccb80bc0fd61b06b9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:31:03Z",
+  "dirty": false,
+  "duration_s": 34.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_223103Z_fourth-mode-caps_efada2b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 188,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-V contract tests, all TEST_FILES (adds CAP-418..420, CAP-426)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

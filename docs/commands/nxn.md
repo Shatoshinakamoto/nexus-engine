@@ -47,6 +47,20 @@ exists; `inspect` never creates a key) plus every `--trust` id.
 | `--trust` | string, repeatable | none | 16 lowercase hex characters | Also accept this signing key id. Only add keys you know. |
 | `--key` | path | `NEXUS_UPDATE_KEY` or the per-user key | a key file | Whose id is trusted as "this installation". |
 
+## `nxn perplexity` (NXLLM N1, added 2026-12-07)
+
+Measures the perplexity of a model over a text file, token by token on a fresh state with the activation gate
+off, and prints `{"model", "tokens", "perplexity", "ms_per_token"}` as JSON. It writes nothing and needs no key.
+The model may be a `.nexus`, `.nxm` or GGUF file. Only the model's file name is printed, never its path.
+
+| Option | Type | Default | Allowed | What it does / security note |
+|---|---|---|---|---|
+| `--model` | path | required | a model file the runtime loads | The model to measure. |
+| `--text` | path | required | regular UTF-8 file, at most 64 KiB | Evaluation text. Symlinks and bigger files are refused (CWE-400). |
+| `--max-tokens` | integer | `512` | `2..=4096` | Score at most this many tokens of the text. |
+
+Used by `scripts/real/nxllm_fidelity_report.py` (see [`real-measurement-scripts.md`](real-measurement-scripts.md)).
+
 ## `nxn efferent` (OGEC-13)
 
 Writes a signed efferent profile: the output-side defaults measured for one generator component. Only the
@@ -89,6 +103,8 @@ nexus-runtime nxn profile --model ~/models/phi4.nexus --max-rise-percent 1 --eva
 nexus-runtime nxn efferent --component-dir ~/models/sd-turbo
 nexus-runtime nxn inspect-efferent --component-dir ~/models/sd-turbo
 
+# Perplexity of a converted model over a public-domain passage.
+nexus-runtime nxn perplexity --model model.nexus --text tests/fixtures/nxllm/eval-ljspeech-lj001.txt --max-tokens 512
 # Advanced: check a profile a colleague signed.
 nexus-runtime nxn inspect --model ~/models/qwen05.nexus --file shared.nxn --trust 0123456789abcdef
 ```

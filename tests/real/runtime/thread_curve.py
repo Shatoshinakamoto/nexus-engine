@@ -18,6 +18,7 @@ Trust boundaries / security
 Usage
     python3 -I tests/real/runtime/thread_curve.py --models DIR --runtime target/release/nexus-runtime --out r.json
     python3 -I tests/real/runtime/thread_curve.py ... --threads 1,4,8,11,12,16,24,topology --reps 3
+    python3 -I tests/real/runtime/thread_curve.py ... --threads default,eco --reps 3     # RTM-14 Eco check
 """
 from __future__ import annotations
 
@@ -36,7 +37,14 @@ WORDS = "the quick brown fox jumps over the lazy dog and then it ran far away".s
 def bench(runtime: Path, model: Path, threads: str, tokens: int, prompt: str, timeout: int) -> dict:
     """One native `bench` run with one `NEXUS_MATVEC_THREADS` value; returns the JSON report."""
     env = dict(os.environ)
-    env["NEXUS_MATVEC_THREADS"] = threads
+    env.pop("NEXUS_ECO", None)
+    if threads in ("default", "eco"):
+        # `default` = engine default (min(CPUs, 8)); `eco` = RTM-14 bandwidth-knee threads.
+        env.pop("NEXUS_MATVEC_THREADS", None)
+        if threads == "eco":
+            env["NEXUS_ECO"] = "1"
+    else:
+        env["NEXUS_MATVEC_THREADS"] = threads
     # SECURITY: argument list, no shell (CWE-78); bounded by a timeout (CWE-400).
     p = subprocess.run([str(runtime), "bench", str(model), "--tokens", str(tokens), "--prompt", prompt, "--json"],
                        capture_output=True, text=True, timeout=timeout, check=True, env=env)
@@ -44,8 +52,8 @@ def bench(runtime: Path, model: Path, threads: str, tokens: int, prompt: str, ti
 
 
 def valid_threads(v: str) -> bool:
-    """Allow-list: an integer 1..64 or the word `topology` (CWE-20)."""
-    return v == "topology" or (v.isdigit() and 1 <= int(v) <= 64)
+    """Allow-list: an integer 1..64 or `topology`, `default`, `eco` (CWE-20)."""
+    return v in ("topology", "default", "eco") or (v.isdigit() and 1 <= int(v) <= 64)
 
 
 def main() -> int:
@@ -53,7 +61,7 @@ def main() -> int:
     ap.add_argument("--models", required=True, type=Path)
     ap.add_argument("--runtime", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
-    ap.add_argument("--threads", default="", help="comma list of 1..64 or topology; default 1,2,4,8,<cpus>,topology")
+    ap.add_argument("--threads", default="", help="comma list of 1..64, topology, default, eco; default 1,2,4,8,<cpus>,topology")
     ap.add_argument("--tokens", type=int, default=48)
     ap.add_argument("--long-words", type=int, default=400)
     ap.add_argument("--reps", type=int, default=3)
@@ -71,7 +79,7 @@ def main() -> int:
         settings = sorted({n for n in (1, 2, 4, 8, cpus) if n <= cpus}, key=int)
         settings = [str(n) for n in settings] + ["topology"]
     if not settings or not all(valid_threads(x) for x in settings):
-        print("--threads must be a comma list of 1..64 or topology", file=sys.stderr)
+        print("--threads must be a comma list of 1..64, topology, default or eco", file=sys.stderr)
         return 2
     # Same skip list as the other kernel harnesses: K-quant and F16 copies duplicate the Q8_0 rows.
     skip = ("smollm2-135m-instruct-q4_k_m", "qwen2.5-0.5b-instruct-q4_k_m", "granite-4.0-h-tiny", "-f16")
@@ -84,6 +92,7 @@ def main() -> int:
         ids_by = {}
         rates = {k: [] for k in settings}
         ttfts = {k: [] for k in settings}
+        joules = {k: [] for k in settings}
         # Rounds alternate the settings so slow drift (heat, other load) hits every setting alike.
         for _ in range(a.reps):
             for key in settings:
@@ -93,6 +102,8 @@ def main() -> int:
                 if len(g) > 1 and dec > 0:
                     rates[key].append((len(g) - 1) / dec)
                 ids_by[key] = g
+                if d.get("joules_per_token") is not None:
+                    joules[key].append(d["joules_per_token"])
                 if not a.no_prefill:
                     lp = bench(a.runtime, m, key, 2, long_prompt, a.timeout)
                     ttfts[key].append(lp["ttft_ms"])
@@ -101,6 +112,9 @@ def main() -> int:
             row[f"decode_tps_{key}"] = round(statistics.median(rates[key]), 2) if rates[key] else None
             if ttfts[key]:
                 row[f"prefill_ms_{key}"] = round(statistics.median(ttfts[key]), 1)
+            # RTM-14: energy per token where the OS counter is readable; absent = not measured.
+            if joules[key]:
+                row[f"joules_per_token_{key}"] = round(statistics.median(joules[key]), 4)
         base = settings[0]
         same = all(ids_by[k] == ids_by[base] for k in settings)
         row["same_tokens"] = same

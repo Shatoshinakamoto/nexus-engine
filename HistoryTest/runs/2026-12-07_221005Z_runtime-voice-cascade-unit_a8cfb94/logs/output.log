@@ -1,0 +1,63 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+error[E0277]: `Checked` doesn't implement `std::fmt::Debug`
+   --> crates/nexus-runtime/src/voice_cascade_run.rs:281:34
+    |
+281 |         assert!(check(req(&big)).unwrap_err().starts_with("audio-too-large"));
+    |                                  ^^^^^^^^^^ the trait `std::fmt::Debug` is not implemented for `Checked`
+    |
+    = note: add `#[derive(Debug)]` to `Checked` or manually `impl std::fmt::Debug for Checked`
+note: required by a bound in `std::result::Result::<T, E>::unwrap_err`
+   --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/result.rs:1324:4
+help: consider annotating `Checked` with `#[derive(Debug)]`
+    |
+ 89 + #[derive(Debug)]
+ 90 | struct Checked {
+    |
+
+error[E0277]: `Checked` doesn't implement `std::fmt::Debug`
+   --> crates/nexus-runtime/src/voice_cascade_run.rs:287:26
+    |
+287 |         assert!(check(r).unwrap_err().starts_with("max-tokens-out-of-range"));
+    |                          ^^^^^^^^^^ the trait `std::fmt::Debug` is not implemented for `Checked`
+    |
+    = note: add `#[derive(Debug)]` to `Checked` or manually `impl std::fmt::Debug for Checked`
+note: required by a bound in `std::result::Result::<T, E>::unwrap_err`
+   --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/result.rs:1324:4
+help: consider annotating `Checked` with `#[derive(Debug)]`
+    |
+ 89 + #[derive(Debug)]
+ 90 | struct Checked {
+    |
+
+error[E0277]: `Checked` doesn't implement `std::fmt::Debug`
+   --> crates/nexus-runtime/src/voice_cascade_run.rs:290:26
+    |
+290 |         assert!(check(r).unwrap_err().starts_with("language-invalid"));
+    |                          ^^^^^^^^^^ the trait `std::fmt::Debug` is not implemented for `Checked`
+    |
+    = note: add `#[derive(Debug)]` to `Checked` or manually `impl std::fmt::Debug for Checked`
+note: required by a bound in `std::result::Result::<T, E>::unwrap_err`
+   --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/result.rs:1324:4
+help: consider annotating `Checked` with `#[derive(Debug)]`
+    |
+ 89 + #[derive(Debug)]
+ 90 | struct Checked {
+    |
+
+error[E0277]: `Checked` doesn't implement `std::fmt::Debug`
+   --> crates/nexus-runtime/src/voice_cascade_run.rs:293:26
+    |
+293 |         assert!(check(r).unwrap_err().starts_with("system-too-long"));
+    |                          ^^^^^^^^^^ the trait `std::fmt::Debug` is not implemented for `Checked`
+    |
+    = note: add `#[derive(Debug)]` to `Checked` or manually `impl std::fmt::Debug for Checked`
+note: required by a bound in `std::result::Result::<T, E>::unwrap_err`
+   --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/result.rs:1324:4
+help: consider annotating `Checked` with `#[derive(Debug)]`
+    |
+ 89 + #[derive(Debug)]
+ 90 | struct Checked {
+    |
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `nexus-runtime` (lib test) due to 4 previous errors

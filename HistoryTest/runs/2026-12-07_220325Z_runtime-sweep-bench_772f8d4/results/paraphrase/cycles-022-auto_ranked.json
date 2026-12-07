@@ -1,0 +1,69 @@
+[
+ {
+  "answer": "spiced bread",
+  "cycle": 0,
+  "generated_tokens": 6,
+  "ms": 8831.182844,
+  "outcome": "ungrounded",
+  "prompt_tokens": 216,
+  "raw": "ANSWER: spiced bread",
+  "slice_ids": [
+   "s02"
+  ]
+ },
+ {
+  "answer": "spiced bread",
+  "cycle": 1,
+  "generated_tokens": 6,
+  "ms": 11349.772906,
+  "outcome": "ungrounded",
+  "prompt_tokens": 273,
+  "raw": "ANSWER: spiced bread",
+  "slice_ids": [
+   "s10",
+   "s07"
+  ]
+ },
+ {
+  "answer": "spiced bread",
+  "cycle": 2,
+  "generated_tokens": 6,
+  "ms": 12185.302512,
+  "outcome": "ungrounded",
+  "prompt_tokens": 303,
+  "raw": "ANSWER: spiced bread",
+  "slice_ids": [
+   "s00",
+   "s03",
+   "s04",
+   "s08"
+  ]
+ },
+ {
+  "answer": "spiced bread",
+  "cycle": 3,
+  "generated_tokens": 6,
+  "ms": 12271.843268999999,
+  "outcome": "ungrounded",
+  "prompt_tokens": 307,
+  "raw": "ANSWER: spiced bread",
+  "slice_ids": [
+   "s09",
+   "s01",
+   "s06",
+   "s11"
+  ]
+ },
+ {
+  "answer": "Sunday Crown",
+  "cycle": 4,
+  "generated_tokens": 5,
+  "ms": 8570.964555,
+  "outcome": "ungrounded",
+  "prompt_tokens": 213,
+  "raw": "ANSWER: Sunday Crown",
+  "slice_ids": [
+   "s05"
+  ]
+ }
+]

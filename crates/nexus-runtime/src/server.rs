@@ -219,7 +219,15 @@ pub struct RuntimeAppState {
     pub(crate) load_flights: std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     /// AR-01 counters: loads actually started, and requests that waited for another request's load.
     pub(crate) load_flight_counts: (std::sync::atomic::AtomicU64, std::sync::atomic::AtomicU64),
+    /// RTM-9: one memory budget across loaded models (`NEXUS_RESIDENCY_BUDGET_MB`, off by default).
+    pub residency: crate::residency::ResidencyState,
     pub cognitive_git: RwLock<crate::fourth_mode::CognitiveGitRepo>,
+    /// Fourth mode cognitive workspace (CAP-401/527..529): branchable SQLite database and KV
+    /// anchors per commit. Off (`None`) until `POST /v1/nexus/state/workspace/enable`; while on,
+    /// the state routes go through it and `cognitive_git` mirrors its commit graph.
+    pub cognitive_workspace: tokio::sync::Mutex<Option<crate::cognitive_workspace::CognitiveWorkspace>>,
+    /// Binary latent thought bus (CAP-543): in-memory mailboxes for `POST /v1/nexus/latent/exchange`.
+    pub latent_bus: std::sync::Mutex<crate::latent_bus::LatentBus>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
     /// Exported ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`);
     /// bounded, in memory only, with the withdraw / output registry.
@@ -491,6 +499,7 @@ impl RuntimeAppState {
             engines: RwLock::new(HashMap::new()),
             load_flights: std::sync::Mutex::new(HashMap::new()),
             load_flight_counts: (std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0)),
+            residency: crate::residency::ResidencyState::from_env(),
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             inject_sessions: crate::inject_routes::InjectRegistry::default(),
@@ -519,6 +528,8 @@ impl RuntimeAppState {
             ),
             memory_arbiter: RwLock::new(crate::memory_arbiter::MemoryArbiter::new()),
             cognitive_git: RwLock::new(cognitive_git),
+            cognitive_workspace: tokio::sync::Mutex::new(None),
+            latent_bus: std::sync::Mutex::new(crate::latent_bus::LatentBus::new()),
             dataset_ledger: RwLock::new(dataset_ledger),
             ledger_exports: RwLock::new(crate::dataset_ledger_export::LedgerExportRegistry::new()),
             produced_components: RwLock::new(
@@ -640,6 +651,7 @@ impl RuntimeAppState {
         {
             let guard = self.engines.read().await;
             if let Some(eng) = guard.get(&clean) {
+                self.residency.touch(&clean);
                 return Ok(Arc::clone(eng));
             }
         }
@@ -656,6 +668,7 @@ impl RuntimeAppState {
             let guard = self.engines.read().await;
             if let Some(eng) = guard.get(&clean) {
                 self.load_flight_counts.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                self.residency.touch(&clean);
                 return Ok(Arc::clone(eng));
             }
         }
@@ -724,6 +737,34 @@ impl RuntimeAppState {
         if let Some(existing) = guard.get(&clean) {
             return Ok(Arc::clone(existing));
         }
+        // RTM-9: keep every loaded model inside one memory budget. Idle (no request holds it), unpinned models are
+        // unloaded least recently used first; if that cannot make room the new model is refused, not loaded past
+        // the budget. SECURITY: CWE-400 / CWE-770; decided under the engines write lock (CWE-362).
+        let policy = self.residency.policy();
+        if policy.budget_bytes.is_some() {
+            let residents: Vec<crate::residency::Resident> = guard
+                .iter()
+                .map(|(n, e)| crate::residency::Resident {
+                    name: n.clone(),
+                    bytes: e.tier_plan().estimated_ram_footprint_bytes,
+                    last_used: self.residency.last_used(n),
+                    // The cache holds one handle; any other handle is a request in flight.
+                    in_use: Arc::strong_count(e) > 1,
+                })
+                .collect();
+            let need = arc.tier_plan().estimated_ram_footprint_bytes;
+            match policy.plan_evictions(&residents, &clean, need) {
+                Ok(evict) => {
+                    for n in evict {
+                        guard.remove(&n);
+                        self.residency.evicted(&n);
+                        // Names are validated model names (no paths, CWE-532).
+                        eprintln!("[nexus-runtime] residency budget: unloaded idle model {n} to load {clean}");
+                    }
+                }
+                Err(no_room) => return Err(RuntimeError::Security(no_room.to_string())),
+            }
+        }
         // Continuous batching (`NEXUS_BATCHING=1`): requests to this engine go through the KV-budgeted scheduler.
         let batching = crate::serving::BatchingConfig::from_env();
         // LC-40: chats re-send their whole history every turn; reuse the earlier turns' KV (bounded by entries,
@@ -737,6 +778,7 @@ impl RuntimeAppState {
         }
         guard.insert(clean.clone(), Arc::clone(&arc));
         drop(guard);
+        self.residency.touch(&clean);
         if let Some(p) = generation_base {
             self.apply_enabled_generation(&clean, p, &arc).await;
         }
@@ -1047,10 +1089,14 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/jobs/",
     "/v1/nexus/production/",
     "/v1/nexus/datasets/",
+    // SECURITY: sweep heatmaps and certificates describe this runtime's audits (CAP-526, CWE-200).
+    "/v1/nexus/sweeps/",
     // SECURITY: desktop task views carry reports, written paths and generated audio (CWE-200).
     "/v1/nexus/tasks/",
     // GPU adapter list (GPU safety, 2026-12-01): a read, but it describes this computer's hardware.
     "/v1/nexus/gpu/",
+    // SECURITY: knowledge mesh views describe namespaces, peers, trust and audit history (CAP-537, CWE-200).
+    "/v1/nexus/mesh/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1078,6 +1124,14 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: registering or invoking custom compute traps and running the verification oracle (fourth mode
+    // CAP-542 / CAP-548, 2026-12-07) change server state or spend CPU on caller input (CWE-306, CWE-400).
+    "/v1/nexus/contracts/",
+    "/v1/nexus/verify/",
+    // SECURITY: knowledge mesh config, revocation, sync and skill capsules change what this machine shares and
+    // mounts (CAP-537/538, CWE-306).
+    "/v1/nexus/mesh/",
+    "/v1/nexus/skills/",
     // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
     "/v1/nexus/p2p/control",
     // Starting and stopping helper processes is management (RRW1-09, `UNX-RUN-02`).
@@ -1134,7 +1188,13 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/diagnostics/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
+    // SECURITY: the latent bus carries agents' internal state between slices (CAP-543, CWE-306).
+    "/v1/nexus/latent/",
     "/v1/nexus/sweeps/step",
+    // SECURITY: fourth-mode sweep lifecycle and carve routes change runtime state (CAP-522/523/525, CWE-306).
+    "/v1/nexus/sweeps/",
+    "/v1/nexus/models/carve",
+    "/v1/nexus/models/merge-delta",
     "/v1/nexus/tune-for-device",
     "/v1/nexus/format/verify",
     "/nexus/models/label",
@@ -1703,6 +1763,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/voice/cascade",
             get(crate::unx_routes::handle_v1_nexus_voice_cascade_get),
         )
+        // `UNX-RUN-07`: execute the cascade with the served backends (same gates as each stage's own route).
+        .route(
+            "/v1/nexus/voice/cascade/run",
+            post(crate::voice_cascade_run::handle_cascade_run),
+        )
         .route(
             "/v1/nexus/vision/contract",
             get(crate::unx_routes::handle_v1_nexus_vision_contract),
@@ -2191,12 +2256,41 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/sweeps/certificates",
             get(handle_v1_nexus_sweeps_certificates),
         )
+        // Fourth mode private knowledge mesh (Domain VI, CAP-537 / CAP-538; mesh_routes.rs). Opt-in.
+        .route(
+            "/v1/nexus/mesh/config",
+            get(crate::mesh_routes::handle_config_get).post(crate::mesh_routes::handle_config_post),
+        )
+        .route(
+            "/v1/nexus/mesh/peers",
+            get(crate::mesh_routes::handle_peers_get).post(crate::mesh_routes::handle_peers_post),
+        )
+        .route("/v1/nexus/mesh/sync", post(crate::mesh_routes::handle_sync_post))
+        .route(
+            "/v1/nexus/mesh/audit",
+            get(crate::mesh_routes::handle_audit_get).post(crate::mesh_routes::handle_audit_post),
+        )
+        .route("/v1/nexus/skills/export", post(crate::mesh_routes::handle_skills_export))
+        .route("/v1/nexus/skills/import", post(crate::mesh_routes::handle_skills_import))
+        .route("/v1/nexus/skills/inspect", post(crate::mesh_routes::handle_skills_inspect))
+        // Fourth-mode Domain XIV (2026-12-07): carve / merge-delta (CAP-522/523), sweep lifecycle
+        // pause/resume/export/import (CAP-525) and the coverage heatmap SSE (CAP-526). Management routes.
+        .route("/v1/nexus/models/carve", post(crate::fourth_mode_api::handle_models_carve))
+        .route("/v1/nexus/models/merge-delta", post(crate::fourth_mode_api::handle_models_merge_delta))
+        .route("/v1/nexus/sweeps/:id/heatmap", get(crate::fourth_mode_api::handle_sweep_heatmap))
+        .route("/v1/nexus/sweeps/:id/:action", post(crate::fourth_mode_api::handle_sweep_lifecycle))
         .route("/v1/nexus/state/fork", post(handle_v1_nexus_state_fork))
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
         // CAP-528: checkout moves HEAD to a commit without recording a lesson.
         .route("/v1/nexus/state/checkout", post(handle_v1_nexus_state_checkout))
+        // Fourth mode cognitive workspace (opt-in): database and context per commit.
+        .route("/v1/nexus/state/workspace/enable", post(handle_v1_nexus_state_workspace_enable))
+        .route("/v1/nexus/state/db/execute", post(handle_v1_nexus_state_db_execute))
+        .route("/v1/nexus/state/db/query", post(handle_v1_nexus_state_db_query))
+        .route("/v1/nexus/state/context", post(handle_v1_nexus_state_context))
         .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
         .route("/v1/nexus/state/merge", post(handle_v1_nexus_state_merge))
+        .route("/v1/nexus/latent/exchange", post(handle_v1_nexus_latent_exchange))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),
@@ -2330,6 +2424,25 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/capabilities/checklist",
             get(handle_v1_nexus_capabilities_checklist),
         )
+        // Fourth mode Domain IX developer API (2026-12-07, CAP-542 / CAP-548): custom compute traps and the
+        // standalone verification oracle. POSTs are management routes (see MANAGEMENT_PREFIXES).
+        .route(
+            "/v1/nexus/contracts/trap",
+            get(crate::fourth_mode_routes::handle_list_traps)
+                .post(crate::fourth_mode_routes::handle_register_trap),
+        )
+        .route(
+            "/v1/nexus/contracts/trap/invoke",
+            post(crate::fourth_mode_routes::handle_invoke_trap),
+        )
+        .route(
+            "/v1/nexus/verify/proof",
+            post(crate::fourth_mode_routes::handle_verify_proof),
+        )
+        .route(
+            "/v1/nexus/verify/key",
+            get(crate::fourth_mode_routes::handle_verify_key),
+        )
         .route("/v1/nexus/dispatch", post(handle_v1_nexus_dispatch))
         .route(
             "/v1/nexus/speculative/preview",
@@ -2411,6 +2524,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/isolation",
             get(crate::unx_routes::handle_v1_nexus_isolation),
         )
+        // CAP-545: per-request `sla_contract` envelope; innermost, so auth, CORS and body caps run first.
+        .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
         // The transport backstop must admit the largest declared class;
         // the per-route middleware below enforces the declared caps.
         .layer(DefaultBodyLimit::max(
@@ -8415,6 +8530,10 @@ async fn handle_v1_nexus_sweeps_step(
         .codebase_merkle_root
         .unwrap_or_else(|| "merkle_root_default".to_string());
 
+    // CAP-525: a paused sweep does not advance until /v1/nexus/sweeps/{id}/resume.
+    if crate::fourth_mode_api::is_paused(&req.sweep_id) {
+        return Err(RuntimeError::InvalidInput(format!("Sweep '{}' is paused", req.sweep_id)).into());
+    }
     let mut sweeps = state.active_sweeps.write().await;
     let cycler = sweeps.get_mut(&req.sweep_id).ok_or_else(|| {
         RuntimeError::InvalidInput(format!("Active sweep '{}' not found", req.sweep_id))
@@ -8518,9 +8637,16 @@ async fn handle_v1_nexus_state_fork(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StateForkRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
-    let mut git = state.cognitive_git.write().await;
-    let commit_id = git.fork(&req.branch_name, &req.ssm_delta, req.new_bindings)?;
-    drop(git);
+    let mut ws = state.cognitive_workspace.lock().await;
+    let commit_id = if let Some(ws) = ws.as_mut() {
+        let id = ws.fork(&req.branch_name, &req.ssm_delta, req.new_bindings)?;
+        *state.cognitive_git.write().await = ws.git.clone();
+        id
+    } else {
+        let mut git = state.cognitive_git.write().await;
+        git.fork(&req.branch_name, &req.ssm_delta, req.new_bindings)?
+    };
+    drop(ws);
     let _ = state.persist_fourth_mode_state().await;
     Ok(Json(serde_json::json!({
         "commit_id": commit_id,
@@ -8538,11 +8664,124 @@ async fn handle_v1_nexus_state_revert(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StateRevertRequest>,
 ) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateCommit>, ApiError> {
-    let mut git = state.cognitive_git.write().await;
-    let commit = git.revert(&req.target_commit_id, req.failure_lesson)?;
-    drop(git);
+    let commit = workspace_revert(&state, &req.target_commit_id, req.failure_lesson).await?;
     let _ = state.persist_fourth_mode_state().await;
     Ok(Json(commit))
+}
+
+/// Reverts or checks out through the workspace when it is on (restoring the database and the
+/// context), otherwise through the plain commit graph.
+async fn workspace_revert(
+    state: &Arc<RuntimeAppState>,
+    target: &str,
+    lesson: Option<String>,
+) -> std::result::Result<crate::fourth_mode::CognitiveStateCommit, ApiError> {
+    let mut ws = state.cognitive_workspace.lock().await;
+    if let Some(ws) = ws.as_mut() {
+        let c = ws.revert(target, lesson)?;
+        *state.cognitive_git.write().await = ws.git.clone();
+        return Ok(c);
+    }
+    drop(ws);
+    let mut git = state.cognitive_git.write().await;
+    Ok(git.revert(target, lesson)?)
+}
+
+/// `POST /v1/nexus/state/workspace/enable` (opt-in, CAP-401/527): turns on the cognitive
+/// workspace, adopting the current commit graph. Management route (prefix `/v1/nexus/state/`).
+async fn handle_v1_nexus_state_workspace_enable(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut ws = state.cognitive_workspace.lock().await;
+    if ws.is_none() {
+        let git = state.cognitive_git.read().await.clone();
+        *ws = Some(crate::cognitive_workspace::CognitiveWorkspace::with_git(git)?);
+    }
+    let head = ws.as_ref().map(|w| w.git.head_commit_id.clone());
+    Ok(Json(serde_json::json!({ "enabled": true, "head_commit_id": head })))
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkspaceSqlRequest {
+    sql: String,
+    #[serde(default)]
+    params: Vec<serde_json::Value>,
+}
+
+/// JSON parameter -> SQLite value (null, integer, real, text only; CWE-20).
+fn json_to_sql(v: &serde_json::Value) -> std::result::Result<rusqlite::types::Value, ApiError> {
+    use rusqlite::types::Value as V;
+    Ok(match v {
+        serde_json::Value::Null => V::Null,
+        serde_json::Value::Bool(b) => V::Integer(*b as i64),
+        serde_json::Value::Number(n) => match n.as_i64() {
+            Some(i) => V::Integer(i),
+            None => V::Real(n.as_f64().unwrap_or(0.0)),
+        },
+        serde_json::Value::String(t) => V::Text(t.clone()),
+        _ => return Err(RuntimeError::InvalidInput("SQL parameters must be null, bool, number or string".into()).into()),
+    })
+}
+
+fn sql_to_json(v: &rusqlite::types::Value) -> serde_json::Value {
+    use rusqlite::types::Value as V;
+    match v {
+        V::Null => serde_json::Value::Null,
+        V::Integer(i) => (*i).into(),
+        V::Real(r) => serde_json::Number::from_f64(*r).map(Into::into).unwrap_or(serde_json::Value::Null),
+        V::Text(t) => t.clone().into(),
+        V::Blob(b) => hex::encode(b).into(),
+    }
+}
+
+async fn with_workspace<T>(
+    state: &Arc<RuntimeAppState>,
+    f: impl FnOnce(&mut crate::cognitive_workspace::CognitiveWorkspace) -> crate::error::Result<T>,
+) -> std::result::Result<T, ApiError> {
+    let mut ws = state.cognitive_workspace.lock().await;
+    let ws = ws.as_mut().ok_or_else(|| {
+        RuntimeError::InvalidInput("cognitive workspace is off; POST /v1/nexus/state/workspace/enable".into())
+    })?;
+    Ok(f(ws)?)
+}
+
+/// `POST /v1/nexus/state/db/execute`: one parameterized statement on the working database.
+async fn handle_v1_nexus_state_db_execute(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<WorkspaceSqlRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let params = req.params.iter().map(json_to_sql).collect::<std::result::Result<Vec<_>, _>>()?;
+    let n = with_workspace(&state, |ws| ws.execute(&req.sql, &params)).await?;
+    Ok(Json(serde_json::json!({ "rows_changed": n })))
+}
+
+/// `POST /v1/nexus/state/db/query`: one read-only parameterized query on the working database.
+async fn handle_v1_nexus_state_db_query(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<WorkspaceSqlRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let params = req.params.iter().map(json_to_sql).collect::<std::result::Result<Vec<_>, _>>()?;
+    let rows = with_workspace(&state, |ws| ws.query(&req.sql, &params)).await?;
+    let rows: Vec<Vec<serde_json::Value>> = rows.iter().map(|r| r.iter().map(sql_to_json).collect()).collect();
+    Ok(Json(serde_json::json!({ "rows": rows })))
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkspaceContextRequest {
+    tokens: Vec<u32>,
+}
+
+/// `POST /v1/nexus/state/context`: sets the context tokens the next commit anchors (KV anchor).
+async fn handle_v1_nexus_state_context(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<WorkspaceContextRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let anchor = with_workspace(&state, |ws| {
+        ws.set_context(&req.tokens)?;
+        Ok(crate::cognitive_workspace::KvAnchor::of(ws.context()).anchor_id)
+    })
+    .await?;
+    Ok(Json(serde_json::json!({ "tokens": req.tokens.len(), "anchor_id": anchor })))
 }
 
 #[derive(Debug, Deserialize)]
@@ -8556,9 +8795,7 @@ async fn handle_v1_nexus_state_checkout(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StateCheckoutRequest>,
 ) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateCommit>, ApiError> {
-    let mut git = state.cognitive_git.write().await;
-    let commit = git.revert(&req.target_commit_id, None)?;
-    drop(git);
+    let commit = workspace_revert(&state, &req.target_commit_id, None).await?;
     let _ = state.persist_fourth_mode_state().await;
     Ok(Json(commit))
 }
@@ -8572,10 +8809,19 @@ struct StateDiffRequest {
 async fn handle_v1_nexus_state_diff(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StateDiffRequest>,
-) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateDiff>, ApiError> {
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    if let Some(ws) = state.cognitive_workspace.lock().await.as_ref() {
+        // Workspace on: neural diff plus row-level database diff and shared KV prefix.
+        let d = ws.diff(&req.commit_a, &req.commit_b)?;
+        let mut v = serde_json::to_value(&d.neural).map_err(|e| RuntimeError::InvalidInput(e.to_string()))?;
+        v["database_tables"] = serde_json::to_value(&d.tables).unwrap_or_default();
+        v["schema_differs"] = d.schema_differs.into();
+        v["shared_kv_prefix_tokens"] = d.shared_kv_prefix_tokens.into();
+        return Ok(Json(v));
+    }
     let git = state.cognitive_git.read().await;
     let diff = git.diff(&req.commit_a, &req.commit_b)?;
-    Ok(Json(diff))
+    Ok(Json(serde_json::to_value(diff).unwrap_or_default()))
 }
 
 #[derive(Debug, Deserialize)]
@@ -8594,6 +8840,16 @@ async fn handle_v1_nexus_state_merge(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StateMergeRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut guard = state.cognitive_workspace.lock().await;
+    if let Some(w) = guard.as_mut() {
+        // Workspace on: three-way database merge as well (CAP-529).
+        let m = w.merge(&req.commit_a, &req.commit_b, req.fisher_weight_a)?;
+        *state.cognitive_git.write().await = w.git.clone();
+        drop(guard);
+        let _ = state.persist_fourth_mode_state().await;
+        return Ok(Json(serde_json::to_value(m).unwrap_or_default()));
+    }
+    drop(guard);
     let mut git = state.cognitive_git.write().await;
     let (merged_id, conflicting_keys) =
         git.merge_reporting_conflicts(&req.commit_a, &req.commit_b, req.fisher_weight_a)?;
@@ -9128,6 +9384,63 @@ async fn handle_v1_nexus_ports_evaluate(
         req.abstain_threshold,
     )?;
     Ok(Json(ports))
+}
+
+/// `POST /v1/nexus/latent/exchange` (CAP-543): takes one binary `application/x-nexus-latent-v1`
+/// packet, queues it for its recipient and answers with the oldest packet waiting for the sender
+/// (`200`, same MIME type) or `204 No Content`. No tokenizer or decoder runs on this path.
+///
+/// Management route (`/v1/nexus/latent/` prefix): the bearer token is required.
+///
+/// SECURITY: the content type is checked first (415 otherwise) and the body is capped at
+/// 64 KiB before decoding (CWE-400); the packet parser refuses malformed input (CWE-20); the
+/// response carries `x-nexus-latent-backlog` (a count only, no packet data in logs, CWE-532).
+async fn handle_v1_nexus_latent_exchange(
+    State(state): State<Arc<RuntimeAppState>>,
+    headers: axum::http::HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let ct_ok = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .map(|v| v.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case(crate::latent_bus::LATENT_MIME))
+        .unwrap_or(false);
+    if !ct_ok {
+        return (StatusCode::UNSUPPORTED_MEDIA_TYPE, "content type must be application/x-nexus-latent-v1").into_response();
+    }
+    if body.len() > crate::latent_bus::MAX_PACKET_BYTES {
+        return (StatusCode::PAYLOAD_TOO_LARGE, "latent packet exceeds 64 KiB").into_response();
+    }
+    let outcome = {
+        // SECURITY: a poisoned lock fails closed with 500 rather than panicking the worker.
+        let Ok(mut bus) = state.latent_bus.lock() else {
+            return (StatusCode::INTERNAL_SERVER_ERROR, "latent bus unavailable").into_response();
+        };
+        bus.exchange(&body)
+    };
+    match outcome {
+        Err(e) => ApiError(e).into_response(),
+        Ok(o) => {
+            let backlog = HeaderValue::from(o.sender_backlog as u64);
+            let delivered = HeaderValue::from_static(if o.delivered { "true" } else { "false" });
+            match o.reply {
+                Some(bytes) => {
+                    let mut r = (StatusCode::OK, bytes).into_response();
+                    r.headers_mut()
+                        .insert(header::CONTENT_TYPE, HeaderValue::from_static(crate::latent_bus::LATENT_MIME));
+                    r.headers_mut().insert("x-nexus-latent-backlog", backlog);
+                    r.headers_mut().insert("x-nexus-latent-delivered", delivered);
+                    r
+                }
+                None => {
+                    let mut r = StatusCode::NO_CONTENT.into_response();
+                    r.headers_mut().insert("x-nexus-latent-backlog", backlog);
+                    r.headers_mut().insert("x-nexus-latent-delivered", delivered);
+                    r
+                }
+            }
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -11138,7 +11451,7 @@ mod tests {
         .await
         .ok()
         .unwrap();
-        assert!(diff.added_or_changed_bindings.contains_key("mode"));
+        assert!(diff["added_or_changed_bindings"].get("mode").is_some());
 
         let Json(merged) = handle_v1_nexus_state_merge(
             State(Arc::clone(&state)),

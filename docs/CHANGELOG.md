@@ -1,3 +1,244 @@
+## 2026-12-07 - Fourth mode Domains IX-X: compute traps, proof receipts, provenance (94 CAP ids)
+
+### Added
+- Opt-in modules in `crates/nexus-runtime/src/`: `fourth_mode_typed_output.rs` (COPY_SPAN gate, AST copy + rename,
+  anchored edits / unified diffs, ECDSA P-256 proof receipts, output channel mux, budget governor, citation spans,
+  streaming secret airlock, prefix committer, reasoning debugger, uncertainty split), `fourth_mode_traps.rs` (hash /
+  encoding, calendar / cron, regex + glob, SQL explain-plan, JSON Patch, constant-time linter, completion mask,
+  derivatives + shapes, counterfactuals, diagrams, Mirostat v2, DRY, latent MCTS, trap pipeline),
+  `fourth_mode_provenance.rs` (contradiction ledger, near-duplicate damper + MMR, supersession, ablation gate,
+  root cause, requirement ledger, calibration, generation bisection, approval broker, policy kernel and more),
+  `fourth_mode_profiles.rs` (64-byte binary frames, pre-execution gate, signed lineage, canary revert, 60 FPS
+  telemetry), `fourth_mode_routes.rs`.
+- Routes `GET|POST /v1/nexus/contracts/trap`, `POST /v1/nexus/contracts/trap/invoke` (CAP-542),
+  `POST /v1/nexus/verify/proof`, `GET /v1/nexus/verify/key` (CAP-548); POSTs need the management token.
+- `nexus-airlock`: `strip_invisible_controls` on pass-through tool text (CAP-381).
+- Tests: `crates/nexus-runtime/tests/fourth_mode_ix_x_contracts.rs` (59), CAP-381 (airlock), CAP-363 (proxy).
+- Docs: [`docs/features/fourth-mode-typed-output-provenance.md`](features/fourth-mode-typed-output-provenance.md); PC
+  checks FM-PC-20/21 in `docs/qa/single-pc-pass-2026-12.md`.
+
+### Not ticked
+- CAP-358, 388, 395 (library parts built, UI / real-log sealing / response headers not wired), the telemetry rows
+  CAP-1440..1446 and 1517..1524 (not wired into desktop / CLI), and 330, 335, 336, 340, 343, 352, 370, 376, 382, 383,
+  396, 399 (not built).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_223344Z_fourth-mode-caps_debe048`](../HistoryTest/runs/2026-12-07_223344Z_fourth-mode-caps_debe048/RUN.md) (65 passed).
+
+## 2026-12-07 - Fourth mode: KV prefix stabilizer test (CAP-413), strict working memory with Airlock offload (CAP-414), cross-session skill transfer (CAP-417)
+
+### Added
+- `nexus-packer`: `push_turn_offloading` stores an oversized turn as an Airlock artifact and keeps a pointer, so the
+  500-word / 650-token budget holds without losing bytes; `scrub_subgoal_to_memory` also records the distilled
+  summary as an episodic memory; opt-in `start_task_with_skill_transfer` recalls provenance-backed lessons from
+  other sessions by error signature.
+- Contract tests `crates/nexus-packer/tests/fourth_mode_cap_contracts.rs` (in the evidence script's TEST_FILES).
+
+## 2026-12-07 - Fix: static secret scan hit in a mesh_egress test
+
+### Fixed
+- `crates/nexus-runtime/src/mesh_egress.rs` test `pem_blocks_and_invalid_utf8_are_handled` builds its PEM marker with
+  `format!` instead of a literal private-key header, so docs-tests T2-F20-03 no longer flags it (test still passes).
+
+## 2026-12-07 - Predict-then-confirm model recommender (RTM-3, arena AR-19)
+
+### Added
+- `crates/nexus-runtime/src/fit_recommend.rs` + `nexus-fit --recommend` / `--confirm`: Gaussian posterior on decode
+  efficiency from signed measured fit cards, predictions with 80 % intervals and P(speed >= floor), knob-distance
+  ranking, and a frozen confirmation plan (hash fixed before runs, fresh paired cards, margin + worst-pair limit;
+  any refusal keeps the baseline). Real check `tests/real/runtime/fit_recommend_real.py`: 19 of 21 measurements
+  inside the interval on 7 cloud models; all 4 tamper cases kept the baseline (`HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d`).
+## 2026-12-07 - Fourth mode: multi-agent coordination (CAP-418, CAP-419, CAP-420) and .nxrepro replay (CAP-426)
+
+### Added
+- `crates/nexus-store/src/coordination.rs`: compare-and-swap on task nodes (`node_version`), a hierarchical
+  read/write lease broker with all-or-nothing acquisition and TTL expiry, and a hypothesis -> repro -> confirm gate
+  that must pass before `permit_mutation` / `acquire_mutation_leases`.
+- `crates/nexus-runtime/src/repro_capsule.rs` (CAP-426): `.nxrepro` capsule (model SHA-256, prompt envelope, seed
+  and params, slice ids, checkpoint, Airlock artifacts, output ids) with exact replay; `docs/features/nxrepro-capsule.md`.
+- Contract tests `crates/nexus-store/tests/fourth_mode_coordination_caps.rs` (added to the evidence script's
+  TEST_FILES); feature page `docs/features/agent-coordination.md`.
+## 2026-12-07 - One wire-side secret check for outbound peer text (p2p porting plan C2)
+
+### Added
+- `crates/nexus-runtime/src/mesh_egress.rs`: `EgressPath::ALL` (mesh delta, ledger export, public diagnostics),
+  one marker list and boundary rule, `guard_text` / `guard_bytes`. Docs: `features/mesh-egress.md`.
+
+### Fixed
+- Mesh delta rows now scrub the DPO negative and domain tags too (only the solution was scrubbed at write time).
+- Ledger exports no longer refuse rows for words like "task-list" (plain substring scan replaced by the boundary rule).
+- DIAG-6 public reports pass the shared check before publishing.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_222806Z_mesh-egress_47c3648`.
+## 2026-12-07 - NEXUS CLI: deb install check (CLI-9) and docs pass (CLI-10)
+
+### Added
+- `--version` rows in `docs/commands/nexus.md` and `docs/commands/nexus-develop.md`; a per-piece Test evidence table
+  (CLI-1..9) in `docs/commands/nexus.md`.
+- HistoryTest runs: `2026-12-07_223020Z_claude-rust-package_6a3c510` (real deb: `/usr/bin/nexus` and
+  `/usr/bin/nexus-develop` installed, on PATH, removed on uninstall), `2026-12-07_222151Z_develop-native-clickthrough_816982b`
+  (fail, found the 32-token reply cap) and `-2` (6 of 7 after the fix), `2026-12-07_222224Z_claude-ui_816982b` (376 pass).
+
+## 2026-12-07 - Fourth mode: private knowledge mesh (Domain VI, CAP-537/538)
+
+### Added
+- New opt-in crate `crates/nexus-mesh` ([features/knowledge-mesh.md](features/knowledge-mesh.md)): strict
+  `nexus-mesh.toml` (off by default), Ed25519 node identities with CA-pinned certificates, a mutual signed handshake
+  and guest delegations; per-namespace AES-256-GCM keys (HKDF) and peer allow-lists; the mandatory fail-closed
+  pre-egress scrubber (secrets, entropy, PII, paths, trojan Unicode) and raw-conversation refusal; signed `.nxskill`
+  capsules (50 MiB cap); SQLite mesh store with content-addressed sealed items, 256 Merkle buckets, grow-only merge,
+  `contradicts` links, quarantine, reputation, CA / local tombstones, purge lineage, honey tokens, task claims and a
+  hash-chained `mesh_audit_log`; signed `.nxbundle` deltas (air gap, relays); 4 KiB page dedup and a static-folder
+  registry; `.nxbrain` encrypted backup; `nexus-mesh` CLI ([commands/nexus-mesh.md](commands/nexus-mesh.md)).
+- Runtime routes `GET/POST /v1/nexus/mesh/{config,peers,sync,audit}` and `POST /v1/nexus/skills/{export,import,inspect}`
+  (`mesh_routes.rs`), management token on all of them (GET included).
+- Contract tests: `crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs` (26) and the runtime API test; the evidence
+  script reads the new test file. Evidence run
+  [2026-12-07_221603Z_fourth-mode-caps_5464f7d](../HistoryTest/runs/2026-12-07_221603Z_fourth-mode-caps_5464f7d/RUN.md)
+  (pass): 32 CAP ids ticked, total verified 413 / 16,860 after merging main.
+- PC checks FM-PC-11..13 in `docs/qa/single-pc-pass-2026-12.md`.
+
+## 2026-12-07 - Swarm: LoRA training split across peers (SWM-19) and content gate on split routes (SWM-18 first step)
+
+### Added
+- Training stages: a stage opened with gate setting `train` (request type 43, capability `train.lora.slice`, governed by the training switch) trains the LoRA adapters of its layer range on the residuals the requesting node sends (`nexus_swarm::stage::TrainOp` config / forward / backward / apply / save, `RemoteStage::open_train` / `train`, `SwarmManager::open_stage` with the `train` gate).
+- Runtime: `LoraTrainer::split_embed`, `split_forward`, `split_head`, `split_backward`, `split_apply`, `adapter_tensors_for`; `EngineStageBackend` training stages on a worker thread and `trained_adapters(swarm)` for the saved slice.
+- Nodes serve stages when inference or training sharing is on.
+- Tests: `swarm_stage_lab::split_lora_training_matches_one_node` (split loss and peer adapters equal one node exactly; training switch off refuses; an inference stage refuses training) and an opt-in real-model variant.
+
+- SWM-18 first step: the split routes run the content gate on the requesting node, on the prompt before any peer is dialed and on the answer before it is shown (streaming: window checks, `content_filter` on a block). Test `a_gated_prompt_is_refused_before_any_peer_is_asked`.
+
+### Fixed
+- The swarm split routes did not run the content gate that the local chat routes run (prompt and answer).
+- Session routing sent only stage types 40-42 to the stage server; type 43 now reaches it.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_222348Z_swarm_049a478`](../HistoryTest/runs/2026-12-07_222348Z_swarm_049a478/RUN.md) (real Qwen2.5-0.5B split training equals one node; attached suite log 151 passed).
+## 2026-12-07 - Fourth mode: latent thought bus (CAP-543) and per-request SLA contract (CAP-545)
+
+### Added
+- `crates/nexus-runtime/src/latent_bus.rs` (opt-in) and `POST /v1/nexus/latent/exchange`: binary
+  `application/x-nexus-latent-v1` packets (`NXLP\0\x02`: f16 anchors, epistemic estimate, provenance and task ids,
+  SHA-256 trailer) delivered between agent mailboxes; management route. Median exchange 1.1 ms over 200 loopback
+  round trips in the cloud.
+- `crates/nexus-runtime/src/sla_envelope.rs`: a top-level `"sla_contract"` on any JSON POST is stripped and enforced
+  (`max_latency_ms` 504, `max_ram_mb` 503 with `battery_saver` halving, `min_epistemic_confidence` 422 abstain,
+  `target_tok_per_sec` measured, `require_proof_receipt` `nxsla_` SHA-256 receipt); `x-nexus-sla-verdict` and
+  `x-nexus-sla-report` headers.
+- `half` 2.7.1 is now a direct dependency of nexus-runtime (already in the lock).
+- Feature pages `docs/features/latent-thought-bus.md`, `docs/features/sla-contract-envelope.md`; FM-PC-XI-1 in the
+  single PC pass list.
+
+### Fixed
+- `mpx_follow_up` boundary test built its model twice in one folder; the converter now refuses to overwrite, so the
+  test failed. It builds once and loads twice.
+## 2026-12-07 - Fourth mode slice swarms, sweeps and grid rows (Domains I-II)
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_core.rs`, `fourth_mode_sweep_engine.rs`, `fourth_mode_grid.rs`,
+  `fourth_mode_api.rs` (opt-in): T2_GROUPED, hot core, Horizon-K router, SSM handoff, `.nxdelta`, carve delta, CAS
+  pool, SQLite sweep cursor and audit ledger, atomic checkpoints, signed sweep migration, novelty ordering and more.
+- Routes `POST /v1/nexus/models/carve`, `/models/merge-delta`, `/sweeps/{id}/{pause,resume,export,import}`,
+  `GET /v1/nexus/sweeps/{id}/heatmap` (SSE). Docs: `docs/features/fourth-mode-swarm-sweeps.md`.
+- 65 contract tests (`tests/fourth_mode_swarm_sweep_caps.rs`); 285 CAP ids verified at contract level
+  (`HistoryTest/runs/2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2`); FM-V total 364 / 16,860.
+
+### Changed
+- `/v1/nexus/sweeps/step` refuses a paused sweep; `/v1/nexus/sweeps/` POST and GET routes (incl. `certificates`)
+  are now management routes.
+
+## 2026-12-07 - Shared-prefix attention lab (RTM-10)
+
+### Added
+- `crates/nexus-runtime/examples/shared_prefix_attn_lab.rs`: per-session attention vs stacked queries over one
+  shared prefix merged by log-sum-exp. Cloud: 1.0-1.5x, below the 1.5x bar at 8 sessions, so no engine change yet
+  (`HistoryTest/runs/2026-12-07_221322Z_runtime-prefix-attn_6021057`).
+
+## 2026-12-07 - One memory budget across loaded models (RTM-9)
+
+### Added
+- `crates/nexus-runtime/src/residency.rs` and server wiring: `NEXUS_RESIDENCY_BUDGET_MB` (off by default) unloads the
+  least recently used idle, unpinned models (`NEXUS_RESIDENCY_PIN`) to fit a new one, or refuses it. Docs:
+  `features/model-residency-budget.md`. Evidence: `HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee`.
+
+## 2026-12-07 - Voice cascade runs end to end; NXLLM N1 fidelity report; conformance with real models
+
+### Added
+- `POST /v1/nexus/voice/cascade/run` (`UNX-RUN-07`, `crates/nexus-runtime/src/voice_cascade_run.rs`): one spoken
+  turn through native Whisper, the named text model and Piper or native VITS; each stage is the existing handler.
+- `nexus-runtime nxn perplexity --model --text --max-tokens`: perplexity and ms per token of any model file.
+- `tests/real/production/live_voice_cascade.py`; `scripts/conformance-suite.py --embed-model` and live checks for
+  reasoning, code and fill-in-middle.
+- `docs/research/nxllm-n1-fidelity-report.md`: Qwen2.5-0.5B Q8_0 GGUF -> Q8_0 (+0%), Q4_0 (+11.6% perplexity),
+  ternary-hybrid / ternary-all (unusable after post-training conversion).
+
+### Changed
+- Page 09: `UNX-RUN-07` claims done; `UNX-RUN-05` and `UNX-QA-03` stay Partial with dated evidence (fill-in-middle
+  fails for a real reason, schema-constrained output is refused). NXLLM N1 fidelity report and exit gate checked.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_221933Z_runtime-voice-cascade_a8cfb94` (9/9),
+  `2026-12-07_222006Z_runtime-voice-cascade-unit_a8cfb94` (14/14), `2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94`,
+  `2026-12-07_222731Z_qa03-conformance_a8cfb94` (12 pass, 1 fail, 2 declared).
+
+## 2026-12-07 - `nexus image|music|voice|video` on the native runtime (CLI-5)
+
+### Added
+- CLI-5: `nexus image|music|voice|video "PROMPT"` (`agent_media.rs`): one file from a prompt through the runtime's
+  production routes (SD-Turbo / SD 2.1, MusicGen, Piper / VITS / Parler; video shows the runtime's refusal). The
+  runtime's AI-generated mark and signature on the received bytes are verified (`verify-file`) and
+  `FILE.provenance.json` is written beside the file. Files are PNG/WAV only, created new, never overwritten.
+- CLI-9: `package.mjs --cli <folder>` bundles `nexus` and `nexus-develop` into the installers' `bin/` (checked with
+  their new `--version`, hashed in the manifest); deb/rpm install them as `/usr/bin/nexus*` (`scripts/cli-programs.mjs`).
+- Real-window checks DEV-2 (board goal from a reply's block), DEV-16 (line added while a reply streams) and DEV-14
+  (Compact) in `claude-rust/tests/e2e/develop-checks.mjs`.
+
+### Fixed
+- Desktop chats (Chat and Develop) on the native runtime were cut at 32 tokens, the runtime's server default, because
+  the app sent no reply length. The app now sends `options.num_predict` 2,048 (`lib/chat.ts` `DEFAULT_REPLY_TOKENS`);
+  the shell accepts `num_predict` 1..65,536. Found by the DEV-2 real-window run.
+
+## 2026-12-07 - Fourth mode Domain VII: SQLite-NX embedded database engine
+
+### Added
+- `nexus-store` opt-in feature `sqlite-nx` (`crates/nexus-store/src/sqlite_nx/`): bitemporal claim ledger with
+  chained HMAC seals and byte-exact provenance, contradiction / support / supersede graph, hybrid FTS5 BM25 +
+  cosine + recursive-CTE query in one read transaction with RRF, Rust code digital twin (syn AST, symbols, calls,
+  taint, Merkle incremental sync, blast radius), read-only authorizer SQL sandbox with table concept maps,
+  savepoint-bound sub-goals, migration simulator with human sign-off, ACT-R ranking, AES-256-GCM page codec.
+- `nexus-proxy`: opt-in `/v1/nexus/db/{ingest,query,twin/index,twin/query,twin/impact}` (`NEXUS_SQLITE_NX=1`).
+- Docs: `docs/features/sqlite-nx.md`; PC checks FM-PC-4..6.
+
+### Changed
+- `NexusStore::insert_task_edge` refuses a `depends_on` edge that would close a cycle (CAP-268).
+
+### Evidence
+- Contract tests `crates/nexus-store/tests/fourth_mode_cap_contracts.rs` and the CAP-539/540 HTTP test in
+  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`: [`HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d`](../HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d/RUN.md)
+  (90 passed, 0 failed); 15 CAP ids ticked (94 / 16,860 total).
+
+## 2026-12-07 - Eco threads and energy per token (RTM-14)
+
+### Added
+- `crates/nexus-runtime/src/energy.rs`: read-only Linux powercap package energy; `nexus-runtime bench` reports
+  `energy_j`, `joules_per_token` (null when not readable) and `matvec_threads`.
+- `NEXUS_ECO=1`: matvec threads at the measured bandwidth knee. `thread_curve.py` accepts `default` and `eco`.
+  Evidence: `HistoryTest/runs/2026-12-07_220100Z_runtime-eco_4b9792b`.
+## 2026-12-07 - Fourth mode: cognitive workspace with branchable SQLite and KV anchors (79 CAP ids)
+
+### Added
+- `crates/nexus-runtime/src/cognitive_workspace.rs` (opt-in): each cognitive git commit snapshots an in-memory
+  SQLite database (SHA-256 of the serialized image) and a content-addressed KV-cache anchor (`nxkv_` id over the
+  context tokens); fork / revert / diff (row-level) / three-way merge against the common ancestor.
+- Runtime routes `POST /v1/nexus/state/workspace/enable`, `/state/db/execute`, `/state/db/query`, `/state/context`;
+  fork, revert, checkout, diff and merge use the workspace when it is enabled (management token required).
+- `CognitiveStateCommit` gains optional `db_snapshot_sha256` and `kv_anchor_id` (hashed into the V2 commit id only
+  when present, so old ids are unchanged).
+- Contract tests CAP-527..529 (in-process and over HTTP); fork median measured below 1 ms on a 1,000-row table.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b` (all passed).
 ## 2026-12-07 - Native tool loops per model family (NRT-6) and direct-model identity (NFL-6)
 
 ### Added
@@ -86,6 +327,35 @@
 - Video loop with numpy clips: trail 17.3 dB banded / 17.1 dB tiny, tiny 1.79x faster:
   `HistoryTest/runs/2026-12-07_213528Z_runtime-ogec_dc818f6`. Mimi codec: frame-by-frame RTF 0.92-1.06 on 4 vCPU,
   WER not worse than the input: `HistoryTest/runs/2026-12-07_213603Z_runtime-ogec_dc818f6`.
+
+## 2026-12-07 - Universal roadmap: page-09 evidence, NXLLM section 6 checkboxes, page-07 derived status
+
+### Added
+- `scripts/unx-parity-status.py` and the generated `docs/roadmap/universal-nxm/07-parity-status.md`: a derived
+  state for all 181 `PAR`/`BR`/`DR` rows of page 07 (BR from its page-09 tasks; DR from its handover task plus
+  desktop code and tests that cite it; PAR from the BR/DR rows that cite it). The census now reads it
+  (`master-roadmap-inventory.py`), so page 07 shows 58 claims-done, 117 partial, 6 unmarked instead of 181 unmarked.
+  `script-sweep.py` runs its `--check`.
+- `scripts/real/llamacpp_vs_nexus_decode.py`: decode tok/s of NEXUS and llama.cpp `llama-bench` on the same GGUF.
+- `scripts/real/nxllm_fidelity_report.py` and `tests/fixtures/nxllm/eval-ljspeech-lj001.txt` (public-domain
+  evaluation text) for the NXLLM N1 fidelity report.
+- `docs/commands/real-measurement-scripts.md`.
+
+### Changed
+- Page 09 rows `UNX-QA-01`, `UNX-DET-09`, `UNX-API-13`, `UNX-RUN-08`, `UNX-API-08` now claim done with dated
+  evidence; `UNX-RUN-09` and `UNX-QA-05` stay Partial with updated text (QA-05 measured, tolerance not met).
+- NXLLM-ROADMAP section 6: every action is a checkbox with a dated evidence note (open items 56 -> 12). Text that
+  describes design or research directions rather than tasks (N9 inputs and search steps, N10 avenues, the UNX
+  phase list) became prose, so the census no longer counts it as open work; their work stays tracked by the N9
+  exit gate checkbox, the recurring N10 gate and the page-09 rows. The N3 exit gate's factor is stated as 0.8x of
+  llama.cpp decode; measured 0.38x to 0.57x, so it stays open.
+- `docs/commands/verify-qa01-corpus.md`: per-file digests are filled.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_214456Z_qa01-corpus_b15044d` (154/154), `2026-12-07_210600Z_runtime-image-jobs_f41765d`
+  (10/10), `2026-12-07_213253Z_runtime-jobs-unit_f41765d` (3/3), `2026-12-07_214230Z_qa05-sd-reference_b15044d`
+  (partial: SSIM 0.9891, PSNR 37.8 dB), `2026-12-07_214318Z_nxllm-n3-decode_b15044d` (0.38x / 0.57x of llama.cpp).
+
 ## 2026-12-07 - Swarm: profile gates on peer stages (SWM-17 part 3)
 
 ### Added
@@ -150,6 +420,8 @@
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4`, `HistoryTest/runs/2026-12-07_212129Z_claude-ui_772f8d4`,
+  `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; cloud benchmark `HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4` (no extra beat the
+  baseline on Qwen2.5 1.5B, so none is a default; two-hop bridge-fact stops recorded as SWP-R10).
   `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; the cloud benchmark run follows in the next commit.
 ## 2026-12-07 - JPEG pictures for vision models (NRT-1)
 

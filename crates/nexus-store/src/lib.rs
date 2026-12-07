@@ -41,7 +41,12 @@
 //   - `thiserror`: Structured error reporting without leaking internal state.
 // =============================================================================
 
+/// Multi-agent coordination on the task graph (fourth mode CAP-418..420): CAS, leases, hypothesis gate.
+pub mod coordination;
 pub mod failure_memory;
+/// Fourth-mode embedded database engine (Domain VII); opt-in with the `sqlite-nx` feature.
+#[cfg(feature = "sqlite-nx")]
+pub mod sqlite_nx;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
@@ -1478,6 +1483,29 @@ impl NexusStore {
             if source != target {
                 return Err(StoreError::Validation(
                     "task edge endpoints must belong to the same session".to_string(),
+                ));
+            }
+        }
+        // SECURITY: DAG guard (CAP-268, CWE-835): a `depends_on` edge source -> target is refused
+        // when target already reaches source through `depends_on` edges (or source == target),
+        // because the cycle would hang the scheduler. Recursive CTE with UNION (not UNION ALL)
+        // terminates on any graph; endpoints are bound parameters (CWE-89).
+        if edge.relation == "depends_on" {
+            let cycle: Option<i64> = tx
+                .query_row(
+                    "WITH RECURSIVE reach(id) AS (
+                         SELECT ?1
+                         UNION
+                         SELECT e.target_id FROM task_edges e JOIN reach r ON e.source_id = r.id
+                         WHERE e.relation = 'depends_on')
+                     SELECT 1 FROM reach WHERE id = ?2 LIMIT 1",
+                    params![edge.target_id, edge.source_id],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            if cycle.is_some() {
+                return Err(StoreError::Validation(
+                    "depends_on edge would create a dependency cycle".to_string(),
                 ));
             }
         }

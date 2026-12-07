@@ -1,0 +1,1 @@
+python3 -I tests/real/production/live_voice_cascade.py --bin target/release/nexus-runtime --librispeech /data/libri --out-wav answer.wav

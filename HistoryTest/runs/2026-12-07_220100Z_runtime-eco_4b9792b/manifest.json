@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7c5f006cbd7933df435a3c5f5cfc7d8be24c396b08e6a6dc09d3b7e85ed5d237",
+   "size": 1666
+  },
+  "command.txt": {
+   "sha256": "2e6390924fbff698d2e9763096472c111ad826e1881902db4dbe9afd4448fe89",
+   "size": 302
+  },
+  "environment.md": {
+   "sha256": "0f445a5d724ab9bf47acb62e5ad3324162eae5f85c58fa83d1e4c60e2c5f05e3",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "6680eea16837aa68675d1f649252c4a96bc4a87b0793c36a67c7fa371a7b412c",
+   "size": 634
+  },
+  "results/r.json": {
+   "sha256": "7a439b49d011f3902f5dbdaa2ccf724efd089f5069e27bfb43bc641f7f9a10f3",
+   "size": 456
+  },
+  "results/summary.txt": {
+   "sha256": "ec4dd5c75c60f86c77ec423f6ed38a42849a3ac67909c47961023726512d4447",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "93d1c0578355e4ff2c9561ddcf6f53f071fce22b8f6b0d3a5a979d0b35c48564",
+  "run_id": "2026-12-07_214541Z_runtime-dedup_a9de22c"
+ },
+ "run": {
+  "area": "runtime-eco",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4b9792b66cd4bea0ded0a3236b2cb9e81820aeb1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:01:00Z",
+  "dirty": false,
+  "duration_s": 18.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_220100Z_runtime-eco_4b9792b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-14 energy counters + Eco thread choice: unit tests and cloud smoke",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

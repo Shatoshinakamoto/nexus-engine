@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a3056809333823fec2978879afdd2f40f9c973a7acd0a04a6d43a99c06329de6",
+   "size": 1675
+  },
+  "command.txt": {
+   "sha256": "98e8c5ad3e010778fac27982c3976bf12b88b5231ef82b6776cf1f9ebfedd7de",
+   "size": 471
+  },
+  "environment.md": {
+   "sha256": "0aa35526eee8cad28a18fdf45d12201da42a7d60298e6851390f148066a6ebe3",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "2491b3584931109f3891b08f605a9a241582866e3cbf79f6055179a782e16a0a",
+   "size": 15870
+  },
+  "results/summary.txt": {
+   "sha256": "2712dfae360b5840cddc154a2be8cca69d4ce5dd6bdd31063506b61531590a49",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "db6f8243c5d8866a6fb06a5d6b87893aaa9fbdd0f8899001d60f7c748cba69d4",
+  "run_id": "2026-12-07_220325Z_runtime-sweep-bench_772f8d4"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dcf920dad7f60216f5e7223dfa837996dcf81a0b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:05:01Z",
+  "dirty": false,
+  "duration_s": 162.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_220501Z_fourth-mode-caps_dcf920d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 90,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build fourth-mode embedded database engine thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode contract tests: + Domain VII SQLite-NX (CAP-242..268, 539, 540) (evidence run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

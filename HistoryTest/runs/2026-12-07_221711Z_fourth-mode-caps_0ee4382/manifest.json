@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ef972800613ad7e622f244d7e301600e3fd556869c1c7e5eb7a2721e0f150616",
+   "size": 1494
+  },
+  "command.txt": {
+   "sha256": "2ad9929d9f15491bdd8d2c3201f69a759802fb7bb074642718da10d7a9b77d17",
+   "size": 560
+  },
+  "environment.md": {
+   "sha256": "b31e2d2e18801c18e17c7cff51c8492039c95028e6f45947aad1af2ef880ddba",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "88b0e339443da39fb4aaa5286cce87ec7e8458f3019d470b153dbe99defd6b45",
+   "size": 89955
+  },
+  "results/summary.txt": {
+   "sha256": "3a7472a7978646b1d175ef6fa393fe71aa8e48bf943a55daab79b61e8997dd75",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a2e4e83bb4e0e1997f0b70c91a4220074567cddf46d4a263ff36a40324a99eb7",
+  "run_id": "2026-12-07_221519Z_fourth-mode-caps_e26b244"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0ee4382f693f24fa223063dd0556f36753545c1b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:17:11Z",
+  "dirty": false,
+  "duration_s": 177.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_221711Z_fourth-mode-caps_0ee4382",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1141,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 44
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests incl. SQLite-NX)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

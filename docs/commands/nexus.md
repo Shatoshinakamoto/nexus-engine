@@ -70,6 +70,7 @@ is printed when the run starts and is also in the JSON report.
 | `--warm` | flag | off | — | Asks `nexus-runtime` to keep the conversation's KV cache between steps. The answers are the same, with less prefill. | It uses single-use ids issued by the runtime. |
 | `--show-answers` | flag | off | — | Prints each model answer to stderr. | Control characters are removed first (CWE-150). |
 | `--nexus-data-dir=PATH` | path | this user's NEXUS Desktop data folder | absolute | Where the Develop board lives. It is only used with `--project`. | — |
+| `--version` | flag | — | — | Prints `nexus <version>` and exits 0. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
 | `-h`, `--help` | flag | — | — | Prints the usage. | — |
 
 ### Environment
@@ -150,10 +151,60 @@ nexus --endpoint http://127.0.0.1:PROXY_PORT --model qwen2.5-coder:7b --mode pla
   "Plan how to split @server.rs into modules"
 ```
 
+## Media commands (CLI-5)
+
+```
+nexus image|music|voice|video "PROMPT" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]
+      [--seed N] [--voice NAME] [--consent ID]
+```
+
+Makes one file from a prompt on the native NEXUS runtime, then asks the runtime to verify the file's AI-generated
+mark and signature (`POST /v1/nexus/production/verify-file`) and writes `FILE.provenance.json` beside it.
+
+| Command | Runtime route | Model the runtime needs | File |
+|---|---|---|---|
+| `image` | `POST /v1/nexus/image/generate` | `sd-turbo` (1-8 steps) or `sd21-base` (more than 8 steps) in the models folder | PNG |
+| `music` | `POST /v1/nexus/audio/generate` (`text-to-audio`) | `musicgen-small` (CC-BY-NC 4.0) | WAV, 32 kHz |
+| `voice` | `POST /v1/audio/speech` (`wav`) | a Piper worker and voice, or native `vits-ljs` / `parler-tts-tiny` | WAV |
+| `video` | `POST /v1/nexus/video/generate` | none yet: the runtime answers with its honest refusal | — |
+
+| Option | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `--out FILE` | path | `nexus-<kind>-<8 hex>.<ext>` in the current folder | ends in `.png` (image) or `.wav` | Where to write. An existing file is never overwritten. |
+| `--endpoint URL` | URL | `http://127.0.0.1:11436` | https, or http to loopback | The runtime. |
+| `--size WxH` | text | `512x512` | multiples of 64, 64..768 | Image size. |
+| `--steps N` | number | the runtime's (1 for SD-Turbo, 25 for SD 2.1) | 1..100 | Image steps; above 8 uses SD 2.1. |
+| `--seconds S` | number | 10 | 1..30 | Music length. |
+| `--seed N` | number | random | whole number | Repeatable output. |
+| `--voice NAME` | text | `default` | letters, digits, `-_.` | Voice for `voice`. |
+| `--consent ID` | text | none | a consent record id | For outputs that need recorded consent (likeness). |
+
+Security: the runtime's own gates run first (prompt and output content gate with the locked child-safety rule,
+consent). The client writes only PNG or WAV bytes, checked by their first bytes, into a new file. The token comes
+from `NEXUS_MANAGEMENT_TOKEN` only. Output: one JSON line, for example
+`{"file":"nexus-image-1a2b3c4d.png","bytes":208113,"signature":"valid","madeByThisInstallation":true,"outputId":"out_…","seconds":95.2}`.
+Exit codes: 0 made, 1 the runtime refused or failed, 2 usage error. A signature other than `valid` is shown as a note.
+
 ## How it is secured
 
 See [features/nexus-agent-cli.md](../features/nexus-agent-cli.md#how-it-is-secure).
 
 ## Test evidence
 
-See [features/nexus-agent-cli.md](../features/nexus-agent-cli.md#test-evidence).
+One run (or more) per CLI piece (CLI-10). Feature-level notes are in
+[features/nexus-agent-cli.md](../features/nexus-agent-cli.md#test-evidence).
+
+| Piece | What the run shows | Run | Verdict |
+|---|---|---|---|
+| CLI-1 `nexus-develop` | The board over MCP (DEV-6) | `HistoryTest/runs/2026-12-05_143439Z_nexus-develop-mcp_721c61d` | pass |
+| CLI-2 agent loop | Qwen2.5-Coder 7B fixes a bug in ask, auto-edit and plan modes | `HistoryTest/runs/2026-12-07_122936Z_nexus-cli-agent_2de97f9` (1.5B attempts: `..._122000Z_..._2de97f9`, fail) | pass |
+| CLI-3 sandbox | Real bubblewrap: writes outside the folder, into `.git` and network refused | `HistoryTest/runs/2026-12-07_205241Z_nexus-cli-agent_6c67b3b` | pass |
+| CLI-4 `--live` and CLI-7 `--auto` | A typed line changes the file the model writes; auto pick + cache | `HistoryTest/runs/2026-12-07_211000Z_nexus-cli-agent_8be56f9` | pass |
+| CLI-8 sessions | Stopped after 2 steps, runtime restarted, `--resume` to DONE | `HistoryTest/runs/2026-12-07_210100Z_nexus-cli-agent_8be56f9` | pass |
+| CLI-2..8 unit tests | agent_* and work_loop tests | `HistoryTest/runs/2026-12-07_211723Z_nexus-cli-agent_8be56f9` | pass |
+| CLI-6 `--tools` | Unit tests; real read + held write through nexus-proxy and the MCP gateway | `HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1`, `..._8b0f7b1-2` | pass |
+| CLI-5 media | Unit tests; real SD 2.1 image and VITS voice with valid provenance | `HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533`, `..._ce38533-2` | pass |
+| CLI-9 packaging | deb installs `/usr/bin/nexus` + `/usr/bin/nexus-develop`, `--version` from PATH, removed on uninstall | `HistoryTest/runs/2026-12-07_223020Z_claude-rust-package_6a3c510` | pass |
+
+Still for the PC pass: NSIS/MSI install of the programs, CLI-3 Windows Job and macOS Seatbelt, CLI-5 music (MusicGen
+licence must be accepted by the owner), CLI-7 pick from the owner's model list.

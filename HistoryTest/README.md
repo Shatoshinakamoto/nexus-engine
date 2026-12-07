@@ -168,14 +168,48 @@ runs.
 | 2026-12-07 22:43:38 | runtime-direct-load | `3ba26a2` | pass | [runtime-direct-load](runs/2026-12-07_224338Z_runtime-direct-load_3ba26a2/RUN.md) |
 | 2026-12-07 22:41:23 | runtime-direct-identity | `3ba26a2` | pass | [runtime-direct-identity](runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md) |
 | 2026-12-07 22:41:22 | runtime-direct-identity | `3ba26a2` | pass | [runtime-direct-identity](runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md) |
+| 2026-12-07 22:36:36 | fourth-mode-caps | `fc372bf` | pass | [FM-V contract tests, all TEST_FILES (adds CAP-413, 414, 417)](runs/2026-12-07_223636Z_fourth-mode-caps_fc372bf/RUN.md) |
+| 2026-12-07 22:34:42 | runtime-recommend | `5eb6b2d` | pass | [RTM-3 + AR-19 predict-then-confirm recommender: unit tests + 7 real models + tamper cases](runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d/RUN.md) |
+| 2026-12-07 22:33:44 | fourth-mode-caps | `debe048` | pass | [Fourth mode Domains IX-X contract tests (typed output, traps, provenance, CAP-542/548, extended profiles)](runs/2026-12-07_223344Z_fourth-mode-caps_debe048/RUN.md) |
+| 2026-12-07 22:31:03 | fourth-mode-caps | `efada2b` | pass | [FM-V contract tests, all TEST_FILES (adds CAP-418..420, CAP-426)](runs/2026-12-07_223103Z_fourth-mode-caps_efada2b/RUN.md) |
 | 2026-12-07 22:30:48 | runtime-tool-bench | `3ba26a2` | pass | [runtime-tool-bench](runs/2026-12-07_223048Z_runtime-tool-bench_3ba26a2/RUN.md) |
+| 2026-12-07 22:30:20 | claude-rust-package | `6a3c510` | pass | [CLI-9 real deb: nexus and nexus-desktop installer puts nexus + nexus-develop on PATH](runs/2026-12-07_223020Z_claude-rust-package_6a3c510/RUN.md) |
+| 2026-12-07 22:28:06 | mesh-egress | `47c3648` | pass | [P2P C2: one wire-side secret check for outbound peer text (mesh delta, ledger export, public diagnostics)](runs/2026-12-07_222806Z_mesh-egress_47c3648/RUN.md) |
+| 2026-12-07 22:27:31 | qa03-conformance | `a8cfb94` | fail | [UNX-QA-03 conformance suites with real models (live reasoning/code/FIM checks added)](runs/2026-12-07_222731Z_qa03-conformance_a8cfb94/RUN.md) |
+| 2026-12-07 22:26:53 | qa03-conformance | `a8cfb94` | pass | [UNX-QA-03 conformance suites with real models loaded](runs/2026-12-07_222653Z_qa03-conformance_a8cfb94/RUN.md) |
+| 2026-12-07 22:23:48 | swarm | `049a478` | pass | [SWM-19 split LoRA training on real Qwen2.5-0.5B + synthetic (two lab nodes)](runs/2026-12-07_222348Z_swarm_049a478/RUN.md) |
+| 2026-12-07 22:23:03 | nxllm-n1-fidelity | `a8cfb94` | pass | [NXLLM N1 fidelity report: Qwen2.5-0.5B Q8_0 GGUF -> Q8_0 / Q4_0 / ternary-hybrid / ternary-all](runs/2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94/RUN.md) |
+| 2026-12-07 22:22:24 | claude-ui | `816982b` | pass | [claude-ui suite + CLI-9 cli-programs tests after num_predict/Think/CLI-9 change](runs/2026-12-07_222224Z_claude-ui_816982b/RUN.md) |
+| 2026-12-07 22:21:51 | develop-native-clickthrough | `816982b` | partial | [DEV-2/14/16 real-window checks after num_predict fix](runs/2026-12-07_222151Z_develop-native-clickthrough_816982b-2/RUN.md) |
+| 2026-12-07 22:21:51 | develop-native-clickthrough | `816982b` | fail | [DEV-2/14/16 real-window checks, first run (found 32-token reply cap)](runs/2026-12-07_222151Z_develop-native-clickthrough_816982b/RUN.md) |
+| 2026-12-07 22:20:48 | fourth-mode-caps | `dc259db` | pass | [FM-V contract tests in five crates (CAP-543, CAP-545 added)](runs/2026-12-07_222048Z_fourth-mode-caps_dc259db/RUN.md) |
+| 2026-12-07 22:20:06 | runtime-voice-cascade-unit | `a8cfb94` | pass | [UNX-RUN-07 cascade executor unit tests (default voice 'default')](runs/2026-12-07_222006Z_runtime-voice-cascade-unit_a8cfb94/RUN.md) |
+| 2026-12-07 22:19:33 | runtime-voice-cascade | `a8cfb94` | pass | [UNX-RUN-07 voice cascade live: Whisper-tiny -> Qwen2.5-0.5B Q8_0 -> VITS](runs/2026-12-07_221933Z_runtime-voice-cascade_a8cfb94/RUN.md) |
+| 2026-12-07 22:17:11 | fourth-mode-caps | `0ee4382` | pass | [FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests incl. SQLite-NX)](runs/2026-12-07_221711Z_fourth-mode-caps_0ee4382/RUN.md) |
+| 2026-12-07 22:16:03 | fourth-mode-caps | `5464f7d` | pass | [Fourth mode Domain VI knowledge mesh + mesh/skills API contract tests](runs/2026-12-07_221603Z_fourth-mode-caps_5464f7d/RUN.md) |
+| 2026-12-07 22:15:19 | fourth-mode-caps | `e26b244` | fail | [FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests)](runs/2026-12-07_221519Z_fourth-mode-caps_e26b244/RUN.md) |
+| 2026-12-07 22:13:22 | runtime-prefix-attn | `6021057` | pass | [RTM-10 shared-prefix attention lab: sessions 2/8/16 x prefix 1k/4k/8k](runs/2026-12-07_221322Z_runtime-prefix-attn_6021057/RUN.md) |
+| 2026-12-07 22:11:43 | fourth-mode-swarm-sweeps | `3b7fbf2` | pass | [Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)](runs/2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2/RUN.md) |
+| 2026-12-07 22:11:27 | fourth-mode-swarm-sweeps | `4fd803b` | fail | [Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)](runs/2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b/RUN.md) |
+| 2026-12-07 22:10:46 | runtime-voice-cascade-unit | `a8cfb94` | pass | [UNX-RUN-07 cascade executor + API surface unit tests (rerun)](runs/2026-12-07_221046Z_runtime-voice-cascade-unit_a8cfb94/RUN.md) |
+| 2026-12-07 22:10:05 | runtime-voice-cascade-unit | `a8cfb94` | fail | [UNX-RUN-07 cascade executor + API surface unit tests](runs/2026-12-07_221005Z_runtime-voice-cascade-unit_a8cfb94/RUN.md) |
+| 2026-12-07 22:07:32 | runtime-residency | `e24cdee` | pass | [RTM-9 residency budget: planner unit tests + server cache integration tests](runs/2026-12-07_220732Z_runtime-residency_e24cdee/RUN.md) |
+| 2026-12-07 22:06:22 | nexus-cli-agent | `ce38533` | pass | [CLI-5 real: nexus image/voice/music/video on the native runtime with provenance verification](runs/2026-12-07_220622Z_nexus-cli-agent_ce38533-2/RUN.md) |
+| 2026-12-07 22:06:22 | nexus-cli-agent | `ce38533` | pass | [CLI-5 agent_* unit tests](runs/2026-12-07_220622Z_nexus-cli-agent_ce38533/RUN.md) |
+| 2026-12-07 22:05:01 | fourth-mode-caps | `dcf920d` | pass | [Fourth mode contract tests: + Domain VII SQLite-NX (CAP-242..268, 539, 540) (evidence run)](runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d/RUN.md) |
+| 2026-12-07 22:03:25 | runtime-sweep-bench | `772f8d4` | partial | [SWP-B4: paraphrased and two-hop questions, sweep extras (Qwen2.5 1.5B q4_0, cloud CPU)](runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4/RUN.md) |
 | 2026-12-07 22:03:17 | runtime-tool-calls | `3ba26a2` | pass | [runtime-tool-calls](runs/2026-12-07_220317Z_runtime-tool-calls_3ba26a2-2/RUN.md) |
 | 2026-12-07 22:03:17 | runtime-tool-calls | `3ba26a2` | pass | [runtime-tool-calls](runs/2026-12-07_220317Z_runtime-tool-calls_3ba26a2/RUN.md) |
+| 2026-12-07 22:01:00 | runtime-eco | `4b9792b` | pass | [RTM-14 energy counters + Eco thread choice: unit tests and cloud smoke](runs/2026-12-07_220100Z_runtime-eco_4b9792b/RUN.md) |
+| 2026-12-07 21:54:34 | fourth-mode-caps | `23d808b` | pass | [Fourth mode contract tests: + cognitive workspace (evidence run)](runs/2026-12-07_215434Z_fourth-mode-caps_23d808b/RUN.md) |
 | 2026-12-07 21:52:32 | runtime-fetch-models | `9242d55` | pass | [runtime-fetch-models](runs/2026-12-07_215232Z_runtime-fetch-models_9242d55/RUN.md) |
 | 2026-12-07 21:49:41 | nexus-cli-agent | `8b0f7b1` | pass | [CLI-6 real: nexus --tools with Qwen2.5-Coder 7B, nexus-proxy and MCP gateway (filesystem server)](runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2/RUN.md) |
 | 2026-12-07 21:49:41 | nexus-cli-agent | `8b0f7b1` | pass | [CLI-6 tool client + DEV-18 think budget unit tests](runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1/RUN.md) |
 | 2026-12-07 21:45:41 | runtime-dedup | `a9de22c` | pass | [RTM-12 identical tensor bytes across the cloud model files (9 GGUF)](runs/2026-12-07_214541Z_runtime-dedup_a9de22c/RUN.md) |
+| 2026-12-07 21:44:56 | qa01-corpus | `b15044d` | pass | [UNX-QA-01 corpus check with per-file digests filled](runs/2026-12-07_214456Z_qa01-corpus_b15044d/RUN.md) |
 | 2026-12-07 21:44:09 | claude-rust | `7c5bd96` | pass | [Desktop core tests after merging main (RUNTIME_ACTIONS 107, parity fixtures regenerated)](runs/2026-12-07_214409Z_claude-rust_7c5bd96/RUN.md) |
+| 2026-12-07 21:43:18 | nxllm-n3-decode | `b15044d` | pass | [NXLLM N3: NEXUS vs llama.cpp b13055 decode tok/s on the same GGUF](runs/2026-12-07_214318Z_nxllm-n3-decode_b15044d/RUN.md) |
+| 2026-12-07 21:42:30 | qa05-sd-reference | `b15044d` | partial | [UNX-QA-05 NEXUS SD 2.1 DDIM vs diffusers reference from identical noise](runs/2026-12-07_214230Z_qa05-sd-reference_b15044d/RUN.md) |
 | 2026-12-07 21:40:24 | runtime-vision | `d5f8010` | pass | [runtime-vision](runs/2026-12-07_214024Z_runtime-vision_d5f8010/RUN.md) |
 | 2026-12-07 21:37:51 | fourth-mode-caps | `1e4cf3b` | pass | [Fourth mode contract tests: + CAP-441, CAP-323 (evidence run)](runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b/RUN.md) |
 | 2026-12-07 21:37:27 | runtime-ogec | `dc818f6` | fail | [fetch_models.py tests after adding the mimi lock entry](runs/2026-12-07_213727Z_runtime-ogec_dc818f6/RUN.md) |

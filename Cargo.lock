@@ -557,6 +557,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "blake3"
+version = "1.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "68fe79e887dd9b3d00ffb29973ff39df3d99b81e6fefbde49636989bd56264d6"
+dependencies = [
+ "arrayvec",
+ "cc",
+ "cfg-if",
+ "constant_time_eq",
+ "cpufeatures 0.3.1",
+]
+
+[[package]]
 name = "block"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3717,6 +3730,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-mesh"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "regex",
+ "ring",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "toml",
+]
+
+[[package]]
 name = "nexus-ollama"
 version = "0.1.0"
 dependencies = [
@@ -3825,20 +3853,24 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
+ "blake3",
  "bytemuck",
  "candle-core",
  "candle-nn",
  "candle-transformers",
+ "ciborium",
  "clap",
  "futures-util",
  "gemm",
  "getrandom 0.2.17",
+ "half",
  "hex",
  "hmac",
  "libc",
  "memmap2",
  "miniz_oxide",
  "nexus-detect",
+ "nexus-mesh",
  "nexus-ollama",
  "nexus-p2p-core",
  "nexus-p2p-profile",
@@ -3850,6 +3882,7 @@ dependencies = [
  "regex",
  "reqwest",
  "ring",
+ "rusqlite",
  "rustls",
  "serde",
  "serde_json",
@@ -3867,10 +3900,13 @@ name = "nexus-store"
 version = "0.1.0"
 dependencies = [
  "hex",
+ "proc-macro2",
+ "ring",
  "rusqlite",
  "serde",
  "serde_json",
  "sha2",
+ "syn 2.0.119",
  "thiserror 1.0.69",
 ]
 

@@ -34,6 +34,7 @@ def cases(tmp):
     yield ("master-roadmap-check.py", [py, "scripts/master-roadmap-check.py"], 0, 120)
     yield ("master-roadmap-check.py --help", [py, "scripts/master-roadmap-check.py", "--help"], 0, 30)
     yield ("master-roadmap-inventory.py --check", [py, "scripts/master-roadmap-inventory.py", "--check"], 0, 120)
+    yield ("unx-parity-status.py --check", [py, "scripts/unx-parity-status.py", "--check"], 0, 120)
     yield ("master-roadmap-evidence.py --check", [py, "scripts/master-roadmap-evidence.py", "--check"], 0, 120)
     yield ("coverage-audit.py --check", [py, "scripts/coverage-audit.py", "--check"], 0, 120)
     yield ("unx-plan-check.py", [py, "scripts/unx-plan-check.py"], 0, 120)

@@ -217,6 +217,10 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Answer confidence (top-1 probability signal)](../features/answer-confidence.md)
 - [CPU topology and measured memory bandwidth in the hardware profile](../features/cpu-topology-and-bandwidth.md)
 - [Fourth mode capability verification (FM-V)](../features/fourth-mode-verification.md)
+- [Fourth mode slice swarms, sweeps and grid rows (Domains I-II, 2026-12-07)](../features/fourth-mode-swarm-sweeps.md)
+- [Fourth mode Domains IX–X: typed output, compute traps, proof receipts and provenance](../features/fourth-mode-typed-output-provenance.md)
+- [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
+- [SQLite-NX fourth-mode embedded database engine (Domain VII)](../features/sqlite-nx.md)
 - [Compressed KV pages: FP16 and int8 with centered keys (opt-in, `RTM-8` / `AR-21`)](../features/kv-store.md)
 - [Local diagnostics log (DIAG-1, DIAG-4, DIAG-5)](../features/local-diagnostics.md)
 - [Model-load singleflight (`AR-01`)](../features/model-load-singleflight.md)
@@ -233,6 +237,13 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [NXWP exact weight packing (`nexus-weightpack`, opt-in)](../features/weightpack.md)
 - [Native K-quant and BF16 kernels (`NFL-2`, opt-in)](../features/native-kquant-kernels.md)
 - [Shared P2P-AI desktop core and owner-local P2P control routes](../features/nexus-p2p-core.md)
+- [Cognitive workspace: branchable database and KV anchors (fourth mode)](../features/cognitive-workspace.md)
+- [Latent thought bus (fourth mode CAP-543)](../features/latent-thought-bus.md)
+- [Per-request SLA contract envelope (fourth mode CAP-545)](../features/sla-contract-envelope.md)
+- [Multi-agent coordination on the task graph (fourth mode CAP-418..420)](../features/agent-coordination.md)
+- [.nxrepro replay capsule (fourth mode CAP-426)](../features/nxrepro-capsule.md)
+- [Mesh egress check (one secret check for every outbound peer text path)](../features/mesh-egress.md)
+- [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
 
 ## Command reference
 
@@ -431,6 +442,7 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [Windows validation follow-up: 20261121-050658](../reports/20261121-050658-validation-followup.md)
 - [Rubik's Cube runtime benchmarks (`RCR-14`, 2026-12-01)](../reports/20261201-rubiks-cube-benchmarks.md)
 - [N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware](../research/n10-feasibility-notebook.md)
+- [NXLLM N1 fidelity report: one GGUF converted four ways (2026-12-07)](../research/nxllm-n1-fidelity-report.md)
 - [Study: the lossless GGML-ternary to Nexus-ternary bridge (`UNX-FMT-13`)](../research/ggml-ternary-bridge-study.md)
 - [Study: low-bit quantisation of diffusion transformer blocks (`UNX-RSH-02`)](../research/lowbit-dit-study.md)
 - [Study: low-bit quantisation of a speech recogniser (`UNX-RSH-03`)](../research/lowbit-asr-study.md)
@@ -594,10 +606,14 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 
 ## Other linked documents (2026-12-07)
 
+- [Private knowledge mesh (fourth mode Domain VI)](../features/knowledge-mesh.md), its [config](../configuration/nexus-mesh-toml.md) and [command](../commands/nexus-mesh.md)
 - [P2PG stage worker test PKI (TEST ONLY)](../../crates/nexus-runtime/tests/fixtures/p2pg/README.md)
 - [Decentralized public diagnostics: design, threat model and user notice (DIAG-6)](../roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md)
 - [PC pass list: desktop, P2P porting, remediation and release rows](../qa/pc-pass-desktop-p2p-release.md)
 - [Single full PC pass: index of every thread's PC checks (December 2026)](../qa/single-pc-pass-2026-12.md)
+- [Real measurement scripts (2026-12-07)](../commands/real-measurement-scripts.md)
+- [tensor_dedup example tool (RTM-12)](../commands/tensor-dedup.md)
+- [Universal NXM parity map status (generated)](./universal-nxm/07-parity-status.md)
 
 ## How this index is kept true
 

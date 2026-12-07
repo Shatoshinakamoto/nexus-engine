@@ -1,0 +1,51 @@
+{
+  "format": "nexus-fit-card-v1",
+  "created_at": 1796682560,
+  "card": {
+    "kind": "measured",
+    "body": {
+      "machine_id": "b8cbc3bf367592fab2010d8ffcc249d2c47e358faf32794d68eda8b60217dda9",
+      "model_sha256": "ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e",
+      "runtime": {
+        "engine": "nexus-runtime",
+        "engine_version": "0.1.0",
+        "git_commit": null,
+        "settings": {},
+        "backend": "cpu",
+        "quant_policy": "q8_0"
+      },
+      "workload": {
+        "prompt_sha256": "aa6b25813f9dff36361e97ca5e072a067adf42c6290e09826d67236b3692d083",
+        "prompt_tokens": 15,
+        "generated_tokens": 48,
+        "sampler": "greedy"
+      },
+      "runs": [
+        {
+          "ttft_us": 116711,
+          "total_us": 1398610,
+          "generated_tokens": 48
+        },
+        {
+          "ttft_us": 117839,
+          "total_us": 1459594,
+          "generated_tokens": 48
+        },
+        {
+          "ttft_us": 119382,
+          "total_us": 1532742,
+          "generated_tokens": 48
+        }
+      ],
+      "tokens_sha256": "21a9e9f3b94e66947ba57765207316b0c13930bb57a1a71f0d279ba55d7750b9",
+      "rss_peak_bytes": null,
+      "quality_milli": null
+    }
+  },
+  "sig": {
+    "alg": "ed25519",
+    "key_id": "a0673324be400451",
+    "public_key": "1a04d7719ca6ebad5c9569d795d6c127c12657a0f54ebdb0b945f7d425794d9d",
+    "sig": "67696f0aa041de686c5790a7cb0253aa6b6faf29b551c66f23cd15ffbaa888a0e3c720dc18ad7150c6b9c78b7838f83d4d797d7ba272ed697e0eda4368c62f01"
+  }
+}

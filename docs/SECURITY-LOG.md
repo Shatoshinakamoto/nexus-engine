@@ -2,6 +2,178 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Fourth mode Domains IX–X: airlock invisible-character stripping, signed receipts, new routes
+- **Type:** hardening
+- **CVE / CWE / advisory:** CVE-2021-42574 class (Trojan Source), CWE-1007, CWE-347, CWE-306, CWE-400, CWE-502
+- **Severity:** no CVSS; new opt-in features, no known exploited issue
+- **Affected:** `crates/nexus-airlock/src/lib.rs`, `crates/nexus-runtime/src/{fourth_mode_typed_output,fourth_mode_traps,fourth_mode_provenance,fourth_mode_routes,fourth_mode_profiles,server}.rs`, `crates/nexus-runtime/Cargo.toml`
+- **What changed:** pass-through tool text loses Unicode tag characters, bidi controls, U+200B / U+200E / U+200F,
+  U+061C and U+FEFF (ZWJ / ZWNJ kept); proof receipts, approval receipts and lineage records are ECDSA P-256 signed
+  over length-prefixed canonical messages (`ring`); binary frames are length-, alignment- and SHA-256-checked before
+  CBOR decoding (1 MiB cap); `/v1/nexus/contracts/` and `/v1/nexus/verify/` POSTs are management routes; custom trap
+  registry and every trap input are size-bounded. New pinned dependencies: `blake3` =1.8.9 (pure Rust) and
+  `ciborium` =0.2.2 (already in Cargo.lock); OSV queries 2026-12-07 found no advisories for either.
+- **Why it is secure now:** hidden instructions cannot ride in on tool output (OWASP LLM01); receipts cannot be forged
+  or moved to another subject (NIST SC-13, AU-10); hostile frames are refused before parsing (CWE-20, CWE-502);
+  state-changing routes need authentication (NIST AC-3, ASVS V4).
+- **Accepted risk:** the oracle signing key is per process and not persisted (receipts from an earlier process cannot
+  be re-verified); custom traps are process-wide, not per user. Tracked as FM-PC-21 / TODO(security) in the feature page.
+- **Verification:** `HistoryTest/runs/2026-12-07_223344Z_fourth-mode-caps_debe048` (65 passed); gitleaks 8.30.1 (built from source) over the run: no leaks.
+
+## 2026-12-07 — Context packer: bounded working memory and scoped skill transfer (CAP-414, CAP-417)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-200
+- **Severity:** n/a
+- **Affected:** `crates/nexus-packer/src/lib.rs`
+- **What changed:** oversized turns go to the Airlock store instead of the prompt; cross-session recall is opt-in,
+  limited to 3 provenance-backed summary/decision episodes and still budgeted; `pack_prompt` stays session-filtered.
+- **Why it is secure now:** prompt size is bounded regardless of tool output (NIST SC-5); information crosses
+  sessions only on request and only with provenance (NIST AC-4).
+- **Verification:** `cargo test -p nexus-packer` (11 unit + 2 contract tests passed); evidence run in `docs/features/fourth-mode-verification.md`.
+
+## 2026-12-07 — Recommender only trusts verified fit cards and a frozen confirmation (RTM-3, AR-19)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-20, CWE-400, CWE-1284 addressed by design)
+- **Severity:** n/a (new opt-in command)
+- **Affected:** `crates/nexus-runtime/src/fit_recommend.rs`, `crates/nexus-runtime/src/bin/nexus-fit.rs`
+- **What changed:** `nexus-fit --recommend` reads only size-capped cards that pass `fit_card::parse_and_verify`
+  and stops on any bad card; inputs are bounded (256 candidates, 1,024 observations, 64 pairs, finite ranges).
+  `--confirm` decides only a plan whose canonical SHA-256 matches the hash printed before the runs, with the exact
+  pair count, no reused or discovery cards and cards for the plan's machine and models; otherwise it keeps the
+  baseline (fail safe).
+- **Why it is secure now:** integrity of evidence (NIST SI-7, AU-10) and input validation (ASVS V5); predictions
+  stay labelled as predictions (`RTM-D1`).
+- **Verification:** `cargo test --release -p nexus-runtime --lib fit_recommend` 4/4; real check with tamper cases
+  (short pair set, reused discovery card, edited plan, swapped models) all `keep-baseline` (`HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d`).
+## 2026-12-07 — Agent coordination: atomic CAS, deadlock-free leases, fix gate (CAP-418..420)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-362, CWE-367, CWE-833, CWE-89, CWE-22, CWE-400, CWE-532
+- **Severity:** n/a (new opt-in API hardened at introduction)
+- **Affected:** `crates/nexus-store/src/coordination.rs`
+- **What changed:** version checks and lease checks run inside one `BEGIN IMMEDIATE` transaction; leases are granted
+  all-or-nothing (no hold-and-wait) and expire; resource names are allow-listed with traversal segments refused;
+  counts, TTLs and text are capped; reproduction output is stored only as SHA-256.
+- **Why it is secure now:** concurrent agents cannot lose updates, deadlock, or obtain write leases for a fix
+  without a confirmed hypothesis (NIST SC-5, SI-10, SA-11; ASVS V5).
+- **Verification:** `cargo test -p nexus-store --test fourth_mode_coordination_caps` (3 passed); evidence run in `docs/features/fourth-mode-verification.md`.
+## 2026-12-07 — One wire-side secret check for every outbound peer text path
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-798, CWE-200, CWE-532 (none filed)
+- **Severity:** no CVSS; internal finding (p2p porting plan C2): the DPO negative and tags of mesh rows left unscrubbed
+- **Affected:** `crates/nexus-runtime/src/{mesh_egress,fourth_mode,dataset_ledger_export,diagnostics_public}.rs`
+- **What changed:** one module lists every outbound text path and checks each right before the send (scrub for mesh
+  rows, refuse for exports and public reports); one marker list with the word-boundary rule.
+- **Why it is secure now:** no text path leaves without the same check (NIST SC-7, SI-15); refusals never echo the
+  secret (CWE-209).
+- **Verification:** `HistoryTest/runs/2026-12-07_222806Z_mesh-egress_47c3648`.
+
+## 2026-12-07 — SWM-18: content gate on the swarm split routes
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-636 (fail closed), UNX-D10 locked child-safety rule, NIST SI-10, SC-24
+- **Severity:** n/a (internal finding; management-token routes)
+- **Affected:** `crates/nexus-runtime/src/swarm_node.rs`, `swarm_chat.rs` (routes `/v1/nexus/swarm/generate`, `/v1/nexus/swarm/chat/completions`)
+- **What changed:** the split routes skipped the content gate the local chat routes run. Prompts (each chat message) are now gated before any peer is dialed, whole answers before they are returned, and streamed text is released only after the stream gate's window checks, with `content_filter` on a block.
+- **Why it is secure now:** the locked rule applies on every generation route of the node, a refused prompt is never sent to peers as residuals, and classifier failure refuses (fail closed).
+- **Verification:** `swarm_node::tests::a_gated_prompt_is_refused_before_any_peer_is_asked` (labelled stand-in marker); run linked in the changelog.
+## 2026-12-07 — SWM-19: LoRA training stages across peers
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-190, CWE-400, CWE-664, CWE-754, NIST AC-3
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/stage.rs`, `manager.rs`, `discovery.rs`; `crates/nexus-runtime/src/swarm_stage.rs`, `lora_train.rs`, `swarm_node.rs`
+- **What changed:** new request type 43 for LoRA training on a peer's layer range. Training stages need the training switch and its scope (capability `train.lora.slice`), checked separately from inference; a training stage takes only training requests and an inference stage none; every field is range-checked before the runtime sees it (rank 1..64, alpha, lr, weight decay, known role bits, example index below 64, exact row lengths with checked arithmetic, finite values); non-finite losses and gradients stop a step; each stage's trainer lives on its own worker thread.
+- **Why it is secure now:** a peer without the owner's training opt-in is refused (AC-3); malformed or oversized training messages are refused before any allocation or compute (CWE-20, CWE-190, CWE-400); NaN or infinite values never reach the adapters (CWE-754). Residuals of training data are visible to the training peer: documented, default scope `trusted`.
+- **Verification:** `swarm_stage_lab` split training tests; run linked in the changelog.
+## 2026-12-07 — Latent thought bus and SLA contract envelope hardening (CAP-543, CAP-545)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-130, CWE-306, CWE-345, CWE-400, CWE-532
+- **Severity:** n/a (new features hardened at introduction)
+- **Affected:** `crates/nexus-runtime/src/latent_bus.rs`, `crates/nexus-runtime/src/sla_envelope.rs`, `crates/nexus-runtime/src/server.rs`
+- **What changed:** the latent bus is a management route (`/v1/nexus/latent/` prefix) with a strict bounded parser,
+  allow-listed ids, a SHA-256 trailer checked before use, and capped mailboxes that refuse rather than drop. The SLA
+  middleware is the innermost layer (auth and body caps run first), refuses unknown keys and out-of-range values,
+  buffers at most 64 MiB, fails closed when a clause cannot be measured, and puts only numbers in headers.
+- **Why it is secure now:** deny by default and bounded resources (NIST AC-3, SC-5, SI-10, SI-7; ASVS V5).
+- **Dependencies:** `half` 2.7.1 added directly; OSV query 2026-12-07 returned no advisories.
+- **Verification:** contract tests `cap543_latent_thought_bus_exchange_http`, `cap545_sla_contract_envelope`; evidence run in `docs/features/fourth-mode-verification.md`.
+## 2026-12-07 — Fourth mode sweep lifecycle, carve and migration routes
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-89, CWE-306, CWE-345, CWE-347, CWE-362, CWE-367, CWE-400, CWE-770
+- **Severity:** none (new opt-in routes; hardening of existing sweep routes)
+- **Affected:** `crates/nexus-runtime/src/{fourth_mode_core,fourth_mode_sweep_engine,fourth_mode_grid,fourth_mode_api,server}.rs`
+- **What changed:** new carve / merge-delta / sweep pause-resume-export-import / heatmap SSE routes behind the
+  management guard; `/v1/nexus/sweeps/` added to the POST and GET management lists (certificates now need the
+  token when one is set); sweep migration bundles are Ed25519-signed and import only from this runtime's key or
+  `NEXUS_SWEEP_TRUSTED_KEYS`; merge-delta is bound to the parent root it was carved from; checkpoints are written
+  atomically with a SHA-256 trailer and a 16 MB cap; SQLite access is parameterized; ids are allow-listed.
+- **Why it is secure now:** NIST AC-3, SC-13, SI-7, SI-10, CP-10; OWASP API4; ASVS V5.1 / V13.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps` 65 / 65 incl. 401 without the
+  token, tampered bundle refused, stale merge refused, torn checkpoint refused, hostile SQL text stored verbatim
+  (`HistoryTest/runs/2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2`). No dependency added.
+
+## 2026-12-07 — Model residency budget (RTM-9)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-362, CWE-400, CWE-770
+- **Severity:** none (new opt-in control)
+- **Affected:** crates/nexus-runtime/src/residency.rs, server.rs (`get_or_load_engine`, `load_engine_uncached`)
+- **What changed:** an optional total memory budget for loaded models; idle models are unloaded LRU first, models
+  held by a request or pinned never are, and a load that cannot fit is refused (fail closed). Env values range-checked
+  and allow-listed.
+- **Why it is secure now:** bounded memory across models (NIST SC-5) without unloading a model mid-answer.
+- **Verification:** 6 unit + 3 integration tests, `HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee`.
+## 2026-12-07 — `nexus` media commands verify provenance (CLI-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-73, CWE-319, CWE-400, CWE-434
+- **Severity:** n/a (new feature)
+- **Affected:** claude-rust/core/src/agent_media.rs, bin/nexus.rs
+- **What changed:** media files from the runtime are accepted only as PNG or WAV by their first bytes, size-capped,
+  written to a new file (an existing path is refused before generation), and their embedded AI-generated mark and
+  signature are verified by the runtime before the file is saved; the verdict is printed and kept in a sidecar. The
+  runtime's content gate (locked child-safety rule, fail closed without an image classifier) runs first; the client
+  cannot skip it. The management token comes from the environment only.
+- **Why it is secure now:** unrestricted upload/type confusion closed (CWE-434), no overwrite (CWE-73), provenance
+  verified (NIST SI-7, AU-10; EU AI Act Art. 50(2)).
+- **Verification:** unit tests `agent_media` (3); real cloud run: image (SD 2.1) and voice (VITS) signature `valid`,
+  image refused without the image classifier, overwrite refused; HistoryTest run listed on docs/features/nexus-agent-cli.md.
+## 2026-12-07 — SQLite-NX database engine controls (fourth mode Domain VII)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-89, CWE-22, CWE-73, CWE-209, CWE-306, CWE-345, CWE-352, CWE-400, CWE-835
+- **Severity:** n/a (no vulnerability fixed); KEV listed: no
+- **Affected:** `crates/nexus-store/src/sqlite_nx/*` (feature `sqlite-nx`), `crates/nexus-store/src/lib.rs`
+  (`insert_task_edge`), `crates/nexus-proxy/src/routes/db.rs`, `crates/nexus-proxy/src/server.rs`
+- **What changed:** model-written SQL runs only under `sqlite3_set_authorizer` (SELECT through tenant views, function
+  allow-list, no ATTACH/PRAGMA/writes/transactions/load_extension, VACUUM rejected) with a progress-handler step
+  budget; ledger rows carry chained HMAC-SHA256 seals; migrations dry-run on a copy and need a sign-off bound to the
+  SQL and database image; twin paths are allow-listed relative `.rs` paths and never opened; page codec uses
+  AES-256-GCM per page with CSPRNG nonces; `/v1/nexus/db` is off by default, refuses foreign Origins and needs the
+  management token when set; `depends_on` cycles are refused in NexusStore task graphs.
+- **Why it is secure now:** deny-by-default at the SQLite engine level (NIST AC-6, CM-7), integrity seals (SI-7,
+  AU-10), change control (CM-3), data at rest (SC-28, SC-13 via ring), input validation (SI-10).
+  Dependencies: no new crates (syn 2.0.119, proc-macro2 1.0.107, ring 0.17.14 and rusqlite 0.43.0 were already in
+  Cargo.lock); OSV/RustSec checked 2026-12-07, no advisories for these versions.
+- **Verification:** `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts`,
+  `cargo test -p nexus-proxy --test fourth_mode_cap_contracts`; run `HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d` (90 passed, 0 failed) for CAP-242/243/246/247/249/253/256/257/258/262/265/267/268/539/540.
+
+## 2026-12-07 — Read-only energy counters (RTM-14)
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-400; context: CVE-2020-8694 (RAPL energy side channel; kernels made
+  `energy_uj` root-only). NEXUS only reads the counter when the OS already allows it and never asks for privileges.
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/energy.rs, lib.rs (`matvec_threads`), main.rs (`bench`)
+- **What changed:** powercap files read with a 4 KiB cap, at most 64 zones, strict u64 parsing, wrap-around only with a
+  valid range (else no value); never writes power limits. `NEXUS_ECO` parsed against an allow-list.
+- **Why it is secure now:** read-only telemetry, bounded input (NIST SI-10, SC-5); unknown energy stays null (no estimate).
+- **Verification:** `cargo test --release -p nexus-runtime --lib energy` (3 pass), `HistoryTest/runs/2026-12-07_220100Z_runtime-eco_4b9792b`.
+## 2026-12-07 — Cognitive workspace SQL and snapshot hardening (CAP-527..529)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-89, CWE-73, CWE-400, CWE-345, CWE-285
+- **Severity:** n/a (new opt-in feature, hardened at introduction)
+- **Affected:** `crates/nexus-runtime/src/cognitive_workspace.rs`, `crates/nexus-runtime/src/server.rs`
+- **What changed:** SQL runs only on a private in-memory connection with bound parameters; `ATTACH`, `DETACH`,
+  `load_extension`, `VACUUM INTO` and `PRAGMA` are refused (no file access, CWE-73); statement 64 KiB, query 10,000
+  rows, image 16 MiB, all images 256 MiB, context 1M tokens (CWE-400); a snapshot is re-hashed against the commit's
+  SHA-256 before it is restored (CWE-345); every route needs the management token (CWE-285, NIST AC-3).
+- **Why it is secure now:** deny-by-default SQL surface and bounded resources (ASVS V5, NIST SC-5, SI-7).
+- **Verification:** `HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b` (contract tests + runtime lib, pass).
 ## 2026-12-07 — Tool-call parsing per family and OpenAI tool history (NRT-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** OWASP LLM07 / LLM01, CWE-20, CWE-74, CWE-400, CWE-1333 (none filed)
@@ -83,6 +255,49 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `HistoryTest/runs/2026-12-07_211643Z_runtime-ogec_dc818f6` (7/7, incl. bad decode 400, unknown
   field 422, missing TAESD refused), `2026-12-07_212141Z_claude-ui_dc818f6` (hostile base64 / SVG not shown),
   `2026-12-07_212144Z_claude-rust_dc818f6`.
+
+## 2026-12-07 — Voice cascade execution route and `nxn perplexity`
+- **Type:** hardening (new route and command over untrusted input)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-209, CWE-532, CWE-200
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/voice_cascade_run.rs`, `server.rs` (route), `api_surface.rs` (media body
+  limit), `main.rs` (`nxn perplexity`)
+- **What changed:** `POST /v1/nexus/voice/cascade/run` validates every field before any engine runs (strict
+  base64, 16 MiB audio cap, small character sets for names, ISO 639-1 language, 1..=256 tokens, unknown fields
+  refused) and runs the existing transcription, chat and speech handlers, so their content gates (locked
+  child-safety rule) and provenance marks apply unchanged; stage bodies are read with byte caps; errors carry the
+  stage's own named reason; nothing is logged or stored by the module, and its debug output shows sizes only.
+  `nxn perplexity` reads a size-capped regular text file, bounds the token count and prints the model file name only.
+- **Why it is secure now:** no new path around the media gates (UNX-D10); bounded memory and time (CWE-400); no
+  audio or transcript leaks into logs (CWE-532).
+- **Verification:** unit tests 14/14 (`2026-12-07_222006Z_runtime-voice-cascade-unit_a8cfb94`) and the live test with
+  five hostile requests (`2026-12-07_221933Z_runtime-voice-cascade_a8cfb94`, 9/9).
+
+## 2026-12-07 — Measurement scripts and the reference-image comparison
+- **Type:** hardening (new development tools) and accepted risk
+- **CVE / CWE / advisory:** none; CWE-78, CWE-20, CWE-400, CWE-73, CWE-200, CWE-22, CWE-59
+- **Severity:** n/a
+- **Affected:** `scripts/real/llamacpp_vs_nexus_decode.py`, `scripts/real/nxllm_fidelity_report.py`,
+  `scripts/real/sd_reference_compare.py`, `scripts/unx-parity-status.py`
+- **What changed:** child processes from argument lists with timeouts; range-checked options; reports never
+  overwrite files and carry file names only; the parity script reads only regular files in the repository.
+  Accepted risk: `sd_reference_compare.py` loads diffusers without its safety checker, only to compare pixels of a
+  prompt that already passed the NEXUS prompt and output gates; it is a lab tool, never shipped.
+- **Why it is secure now:** no shell injection path (CWE-78), bounded runs (CWE-400), no path or host leaks in
+  archived reports (CWE-200), no symlink escape (CWE-59).
+- **Verification:** runs `2026-12-07_214318Z_nxllm-n3-decode_b15044d`, `2026-12-07_214230Z_qa05-sd-reference_b15044d`;
+  dependency check: llama.cpp b13055 is a local build used only as a baseline; torch 2.9.1, diffusers 0.35.2,
+  transformers 4.57.3 live in a scratch virtual environment outside the repository (not shipped).
+## 2026-12-07 — Private knowledge mesh (fourth mode Domain VI)
+- **Type:** hardening (new opt-in feature, secure by default) and accepted risk (see last bullets)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-89, CWE-200, CWE-209, CWE-294, CWE-306, CWE-312, CWE-345, CWE-347, CWE-359, CWE-400, CWE-532, CWE-916, CWE-1007, CWE-1333
+- **Severity:** none known (new code). Dependencies ring 0.17.14, rusqlite 0.43.0, toml 1.2.3: OSV queried 2026-12-07, no advisories; all already in Cargo.lock.
+- **Affected:** `crates/nexus-mesh/*` (new), `crates/nexus-runtime/src/mesh_routes.rs` (new), `server.rs` (routes + management prefixes), `Cargo.toml`.
+- **What changed:** the mesh is off unless enabled; peers need CA-pinned certificates and namespace allow-listing; all signatures are domain separated (`NEXUS-MESH-V1`, separate from the swarm key); items are sealed per namespace with AES-256-GCM (AAD = namespace + id); egress passes a mandatory fail-closed scrubber and ingress is re-scrubbed, verified and quarantined; imports are single transactions; the audit log is hash-chained and protected by triggers; only this node or the CA can revoke or purge; every HTTP route needs the management token; `.nxbrain` uses PBKDF2-HMAC-SHA256 (600 000 iterations) + AES-256-GCM.
+- **Why it is secure now:** NIST AC-3/AC-4/AC-6 (deny by default, allow-lists), IA-3/IA-5(2) (device authentication with pinned CA), SC-8/SC-13/SC-28 (signed, encrypted at rest), SI-3/SI-4/SI-7 (quarantine, honey tokens, integrity), AU-9/AU-10 (protected, chained audit), SP 800-57 key separation.
+- **Accepted risks:** (1) `master.key` lives next to `mesh.db` (0600) until TPM / FIDO2 sealing (CAP-236) is built; (2) the CLI and HTTP row import accept rows on scrubber + receipt checks without re-running them; (3) audit truncation at the tail needs an external copy of the last hash; (4) PBKDF2 instead of Argon2id (FIPS-approved, no new crate). Owner may revisit each.
+- **Verification:** contract tests (26 mesh + 1 runtime API) in the fourth-mode-caps HistoryTest run `HistoryTest/runs/2026-12-07_221603Z_fourth-mode-caps_5464f7d` (pass).
+
 ## 2026-12-07 — SWM-17: profile gates on peer stages
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-367, CWE-400
