@@ -219,6 +219,8 @@ pub struct RuntimeAppState {
     pub(crate) load_flights: std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     /// AR-01 counters: loads actually started, and requests that waited for another request's load.
     pub(crate) load_flight_counts: (std::sync::atomic::AtomicU64, std::sync::atomic::AtomicU64),
+    /// RTM-9: one memory budget across loaded models (`NEXUS_RESIDENCY_BUDGET_MB`, off by default).
+    pub residency: crate::residency::ResidencyState,
     pub cognitive_git: RwLock<crate::fourth_mode::CognitiveGitRepo>,
     /// Fourth mode cognitive workspace (CAP-401/527..529): branchable SQLite database and KV
     /// anchors per commit. Off (`None`) until `POST /v1/nexus/state/workspace/enable`; while on,
@@ -495,6 +497,7 @@ impl RuntimeAppState {
             engines: RwLock::new(HashMap::new()),
             load_flights: std::sync::Mutex::new(HashMap::new()),
             load_flight_counts: (std::sync::atomic::AtomicU64::new(0), std::sync::atomic::AtomicU64::new(0)),
+            residency: crate::residency::ResidencyState::from_env(),
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             inject_sessions: crate::inject_routes::InjectRegistry::default(),
@@ -645,6 +648,7 @@ impl RuntimeAppState {
         {
             let guard = self.engines.read().await;
             if let Some(eng) = guard.get(&clean) {
+                self.residency.touch(&clean);
                 return Ok(Arc::clone(eng));
             }
         }
@@ -661,6 +665,7 @@ impl RuntimeAppState {
             let guard = self.engines.read().await;
             if let Some(eng) = guard.get(&clean) {
                 self.load_flight_counts.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                self.residency.touch(&clean);
                 return Ok(Arc::clone(eng));
             }
         }
@@ -729,6 +734,34 @@ impl RuntimeAppState {
         if let Some(existing) = guard.get(&clean) {
             return Ok(Arc::clone(existing));
         }
+        // RTM-9: keep every loaded model inside one memory budget. Idle (no request holds it), unpinned models are
+        // unloaded least recently used first; if that cannot make room the new model is refused, not loaded past
+        // the budget. SECURITY: CWE-400 / CWE-770; decided under the engines write lock (CWE-362).
+        let policy = self.residency.policy();
+        if policy.budget_bytes.is_some() {
+            let residents: Vec<crate::residency::Resident> = guard
+                .iter()
+                .map(|(n, e)| crate::residency::Resident {
+                    name: n.clone(),
+                    bytes: e.tier_plan().estimated_ram_footprint_bytes,
+                    last_used: self.residency.last_used(n),
+                    // The cache holds one handle; any other handle is a request in flight.
+                    in_use: Arc::strong_count(e) > 1,
+                })
+                .collect();
+            let need = arc.tier_plan().estimated_ram_footprint_bytes;
+            match policy.plan_evictions(&residents, &clean, need) {
+                Ok(evict) => {
+                    for n in evict {
+                        guard.remove(&n);
+                        self.residency.evicted(&n);
+                        // Names are validated model names (no paths, CWE-532).
+                        eprintln!("[nexus-runtime] residency budget: unloaded idle model {n} to load {clean}");
+                    }
+                }
+                Err(no_room) => return Err(RuntimeError::Security(no_room.to_string())),
+            }
+        }
         // Continuous batching (`NEXUS_BATCHING=1`): requests to this engine go through the KV-budgeted scheduler.
         let batching = crate::serving::BatchingConfig::from_env();
         // LC-40: chats re-send their whole history every turn; reuse the earlier turns' KV (bounded by entries,
@@ -742,6 +775,7 @@ impl RuntimeAppState {
         }
         guard.insert(clean.clone(), Arc::clone(&arc));
         drop(guard);
+        self.residency.touch(&clean);
         if let Some(p) = generation_base {
             self.apply_enabled_generation(&clean, p, &arc).await;
         }

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c cargo test --release -p nexus-runtime --lib residency && cargo test --release -p nexus-runtime --test residency_budget --test load_singleflight

@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-430 reachable local Markdown documents traced recursively from
+431 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -211,6 +211,7 @@ docs/features/mid-prompt-extensions.md | checkbox-only | total=0 | source-claime
 docs/features/mid-prompt-injection.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/model-growth.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/model-load-singleflight.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/model-residency-budget.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-audio-input.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-deepseek.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-embeddings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1464,7 +1465,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] RTM-8 | KV cache dtype: f16 (exact enough for default after tests) and Q8_0 (opt-in), page-compatible with prefix sharing, fork and rollback.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:54 | source-claims-done | independently-verified=no | status=**done (opt-in)** 2026-12-06: `NEXUS_KV_DTYPE=f16` same greedy tokens on 12 prompts, KV 50%; in-place kernel (AR-21b) brings long-prompt decode to 0.79-1.03x of
 [ ] RTM-9 | Multi-model residency manager: one page budget across loaded models via `memory_arbiter`; hot set pinned, cold weights mapped; fit arithmetic from `RTM-2` decides what can co-reside.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:55 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:55 | source-partial | independently-verified=no | status=partial (2026-12-07, cloud): `residency.rs` + server cache: `NEXUS_RESIDENCY_BUDGET_MB`, LRU idle unload, pins, in-use never unloaded; models that fit alternate
 [ ] RTM-10 | Shared-prefix attention (Hydragen-style): sessions forked from one prefix compute prefix attention once per step (stacked queries) and merge with their suffix by log-sum-exp.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:56 | source-unchecked | independently-verified=no | status=todo
 [ ] RTM-11 | 1-bit delta models over a shared base (BitDelta-style sign + per-matrix scale), loaded as a session overlay like adapters; converter in `nexus-runtime`.

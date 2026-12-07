@@ -171,7 +171,7 @@ No new crates were added to Cargo.lock.
 - Contract tests: [`crates/nexus-store/tests/fourth_mode_cap_contracts.rs`](../../crates/nexus-store/tests/fourth_mode_cap_contracts.rs)
   (14 tests) and `cap539_540_sqlite_nx_db_routes_over_http` in
   [`crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`](../../crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs).
-- Evidence run: see the `HistoryTest/runs/*_fourth-mode-caps_*` run named in
-  [`docs/track2/fourth-mode-cap-evidence.json`](../track2/fourth-mode-cap-evidence.json) for these CAP ids, and the
-  CHANGELOG entry of 2026-12-07 "Fourth mode Domain VII: SQLite-NX".
+- Evidence run: `HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d` (all fourth mode contract tests, 90 passed, 0 failed, cloud
+  container, debug build), recorded in [`docs/track2/fourth-mode-cap-evidence.json`](../track2/fourth-mode-cap-evidence.json).
+  CAP-247 on-save median printed by a separate `--nocapture` pass: about 4.8 ms (debug build).
 - PC checks: [`docs/qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md) (FM-PC-4..6).

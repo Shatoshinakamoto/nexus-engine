@@ -14,11 +14,22 @@
 - Contract tests: `crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs` (26) and the runtime API test; the evidence
   script reads the new test file. Evidence run
   [2026-12-07_221603Z_fourth-mode-caps_5464f7d](../HistoryTest/runs/2026-12-07_221603Z_fourth-mode-caps_5464f7d/RUN.md)
-  (pass): 32 CAP ids ticked, total verified 111 / 16,860.
+  (pass): 32 CAP ids ticked, total verified 126 / 16,860 after merging main.
 - PC checks FM-PC-7..9 in `docs/qa/single-pc-pass-2026-12.md`.
 
-### Evidence
-- See the HistoryTest run linked in the follow-up entry below this one's commit (fourth-mode-caps, 2026-12-07).
+## 2026-12-07 - Shared-prefix attention lab (RTM-10)
+
+### Added
+- `crates/nexus-runtime/examples/shared_prefix_attn_lab.rs`: per-session attention vs stacked queries over one
+  shared prefix merged by log-sum-exp. Cloud: 1.0-1.5x, below the 1.5x bar at 8 sessions, so no engine change yet
+  (`HistoryTest/runs/2026-12-07_221322Z_runtime-prefix-attn_6021057`).
+
+## 2026-12-07 - One memory budget across loaded models (RTM-9)
+
+### Added
+- `crates/nexus-runtime/src/residency.rs` and server wiring: `NEXUS_RESIDENCY_BUDGET_MB` (off by default) unloads the
+  least recently used idle, unpinned models (`NEXUS_RESIDENCY_PIN`) to fit a new one, or refuses it. Docs:
+  `features/model-residency-budget.md`. Evidence: `HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee`.
 
 ## 2026-12-07 - `nexus image|music|voice|video` on the native runtime (CLI-5)
 
@@ -43,7 +54,8 @@
 
 ### Evidence
 - Contract tests `crates/nexus-store/tests/fourth_mode_cap_contracts.rs` and the CAP-539/540 HTTP test in
-  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`; archived run listed in `docs/track2/fourth-mode-cap-evidence.json`.
+  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`: [`HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d`](../HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d/RUN.md)
+  (90 passed, 0 failed); 15 CAP ids ticked (94 / 16,860 total).
 
 ## 2026-12-07 - Eco threads and energy per token (RTM-14)
 

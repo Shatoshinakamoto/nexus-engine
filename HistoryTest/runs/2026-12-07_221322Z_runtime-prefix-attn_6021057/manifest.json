@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "df075d0dc675b427b23ba103a994eb07dd7dd98e2d660817d2220ff71662065e",
+   "size": 1729
+  },
+  "command.txt": {
+   "sha256": "8a7f8dbd7a8f7b1f8067d25a7ebadb1ef7d0b5f110dc6812c56ce9c5d4e25955",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "5979790f67839e060223712dc720ca98f395f65a636b31a3abf2979ced6f640a",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "2d184adeb7afb0391e675cbe35e6ed44abaefd8ea793c153238f7bf81b72b6ad",
+   "size": 1700
+  },
+  "results/summary.txt": {
+   "sha256": "dc03a4b21b19e98096594111fc0c31d6060c6a35c13659f62cb0e345f07d1084",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4f969ae4147d3e512480a1856187a504163461c4ad33a96fa3910d66c41d9968",
+  "run_id": "2026-12-07_220732Z_runtime-residency_e24cdee"
+ },
+ "run": {
+  "area": "runtime-prefix-attn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "602105757b33fe60919babd3864d03f18f05a8e5",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:13:22Z",
+  "dirty": true,
+  "duration_s": 18.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_221322Z_runtime-prefix-attn_6021057",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-10 shared-prefix attention lab: sessions 2/8/16 x prefix 1k/4k/8k",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
