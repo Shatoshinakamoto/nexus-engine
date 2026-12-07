@@ -1051,6 +1051,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/tasks/",
     // GPU adapter list (GPU safety, 2026-12-01): a read, but it describes this computer's hardware.
     "/v1/nexus/gpu/",
+    // SECURITY: knowledge mesh views describe namespaces, peers, trust and audit history (CAP-537, CWE-200).
+    "/v1/nexus/mesh/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1078,6 +1080,10 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: knowledge mesh config, revocation, sync and skill capsules change what this machine shares and
+    // mounts (CAP-537/538, CWE-306).
+    "/v1/nexus/mesh/",
+    "/v1/nexus/skills/",
     // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
     "/v1/nexus/p2p/control",
     // Starting and stopping helper processes is management (RRW1-09, `UNX-RUN-02`).
@@ -2190,6 +2196,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/sweeps/certificates",
             get(handle_v1_nexus_sweeps_certificates),
         )
+        // Fourth mode private knowledge mesh (Domain VI, CAP-537 / CAP-538; mesh_routes.rs). Opt-in.
+        .route(
+            "/v1/nexus/mesh/config",
+            get(crate::mesh_routes::handle_config_get).post(crate::mesh_routes::handle_config_post),
+        )
+        .route(
+            "/v1/nexus/mesh/peers",
+            get(crate::mesh_routes::handle_peers_get).post(crate::mesh_routes::handle_peers_post),
+        )
+        .route("/v1/nexus/mesh/sync", post(crate::mesh_routes::handle_sync_post))
+        .route(
+            "/v1/nexus/mesh/audit",
+            get(crate::mesh_routes::handle_audit_get).post(crate::mesh_routes::handle_audit_post),
+        )
+        .route("/v1/nexus/skills/export", post(crate::mesh_routes::handle_skills_export))
+        .route("/v1/nexus/skills/import", post(crate::mesh_routes::handle_skills_import))
+        .route("/v1/nexus/skills/inspect", post(crate::mesh_routes::handle_skills_inspect))
         .route("/v1/nexus/state/fork", post(handle_v1_nexus_state_fork))
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
         // CAP-528: checkout moves HEAD to a commit without recording a lesson.

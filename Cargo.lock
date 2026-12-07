@@ -3717,6 +3717,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-mesh"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "regex",
+ "ring",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "toml",
+]
+
+[[package]]
 name = "nexus-ollama"
 version = "0.1.0"
 dependencies = [
@@ -3839,6 +3854,7 @@ dependencies = [
  "memmap2",
  "miniz_oxide",
  "nexus-detect",
+ "nexus-mesh",
  "nexus-ollama",
  "nexus-p2p-core",
  "nexus-p2p-profile",

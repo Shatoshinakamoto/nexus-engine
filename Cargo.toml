@@ -34,6 +34,8 @@ members = [
     "crates/nexus-p2pg",
     # P2P-AI desktop core shared with NEXUS (p2p porting plan, Phase A): docs/features/nexus-p2p-core.md
     "crates/nexus-p2p-core",
+    # Opt-in fourth mode private knowledge mesh (Domain VI, CAP-201..240): docs/features/knowledge-mesh.md
+    "crates/nexus-mesh",
 ]
 
 [workspace.package]
@@ -56,6 +58,7 @@ nexus-ollama = { path = "crates/nexus-ollama" }
 nexus-p2p-profile = { path = "crates/nexus-p2p-profile" }
 nexus-detect = { path = "crates/nexus-detect" }
 nexus-swarm = { path = "crates/nexus-swarm" }
+nexus-mesh = { path = "crates/nexus-mesh" }
 nexus-router9 = { path = "crates/nexus-router9" }
 nexus-p2pg = { path = "crates/nexus-p2pg" }
 nexus-p2p-core = { path = "crates/nexus-p2p-core" }
