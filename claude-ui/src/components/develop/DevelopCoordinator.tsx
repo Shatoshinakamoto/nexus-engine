@@ -322,7 +322,24 @@ export default function DevelopCoordinator(props: DevPanelProps) {
             </li>
           ))}
         </ul>
-        <CodeBlock label="Export command" code={`nexus-develop coord export --project ${pj} --to <repo>/docs/project-memory --privacy private`} />
+        <div className="row">
+          {(["private", "public"] as const).map((privacy) => (
+            <Button
+              key={privacy}
+              size="sm"
+              variant={privacy === "private" ? "primary" : "ghost"}
+              onClick={async () => {
+                // The app asks in a native dialog before it writes anything (CWF-9).
+                const r = await bridge.coord.exportMemory(pj, privacy);
+                if (r.ok) toast("ok", "Project memory", `${r.files.length} files written to ${r.folder}`);
+                else if (!("declined" in r)) toast("danger", "Project memory", r.error);
+              }}
+            >
+              {privacy === "private" ? "Export to the project folder" : "Export public copy"}
+            </Button>
+          ))}
+        </div>
+        <CodeBlock label="Or from a terminal" code={`nexus-develop coord export --project ${pj} --to <repo>/docs/project-memory --privacy private`} />
       </Card>
     </div>
   );

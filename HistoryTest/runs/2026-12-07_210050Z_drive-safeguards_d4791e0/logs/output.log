@@ -1,0 +1,142 @@
+test storage_guard::tests::bad_values_fail_closed ... ok
+test storage_guard::tests::default_is_off_and_never_waits ... ok
+test storage_guard::tests::a_cached_start_does_not_inflate_the_baseline ... ok
+test storage_guard::tests::cooldowns_stop_after_the_cap_and_say_so ... ok
+test storage_guard::tests::diskutil_plist_is_parsed_by_allow_list ... ok
+test storage_guard::tests::drive_health_heat_pause_is_applied_and_reported ... ok
+test storage_guard::tests::guard_pauses_are_not_counted_as_slow_drive_time ... ok
+test storage_guard::tests::hdd_single_reader_only_on_rotational_drives ... ok
+test storage_guard::tests::drive_kind_never_panics ... ok
+test storage_guard::tests::sleep_returns_early_when_stopped ... ok
+test storage_guard::tests::rate_cap_asks_for_the_right_wait_and_bounds_it ... ok
+test storage_guard::tests::slowdown_triggers_a_bounded_cooldown_after_two_slow_windows ... ok
+test storage_guard::tests::slowdown_without_the_switch_only_reports ... ok
+test storage_guard::tests::volume_budget_warns_once ... ok
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 144 filtered out; finished in 0.00s
+test passive_scheduler::tests::idle_and_in_flight_are_tracked ... ok
+test passive_scheduler::tests::the_recent_ring_is_bounded ... ok
+test passive_scheduler::tests::tick_does_nothing_without_a_policy_and_fails_closed_on_bad_files ... ok
+test passive_train::tests::default_policy_trains_nothing_and_bad_files_fail_closed ... ok
+test passive_train::tests::a_stop_hook_preempts_the_run_keeps_nothing_and_still_charges_the_budget ... ok
+test passive_train::tests::gate_denies_by_default_and_fails_closed_on_unknown_power ... ok
+test passive_train::tests::keep_rule_needs_real_heldout_gain_over_base_and_best ... ok
+test passive_train::tests::caps_budget_and_limits_refuse_before_training ... ok
+test passive_train::tests::run_once_trains_keeps_a_verified_signed_generation_and_never_touches_the_base ... ok
+test passive_train::tests::auto_tune_sweeps_rates_records_every_run_and_keeps_improving ... ok
+test passive_train::tests::dp_runs_report_the_accountant_epsilon_and_sign_it_into_kept_generations ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 976 filtered out; finished in 2.46s
+test nxu::tests::canonical_json_sorts_keys_and_refuses_floats ... ok
+test nxu::tests::gram_trick_matches_the_naive_product_norm ... ok
+test nxu::tests::non_canonical_headers_and_manifests_are_refused ... ok
+test nxu::tests::a_delta_too_large_for_the_base_is_refused ... ok
+test nxu::tests::an_extra_or_missing_tensor_is_refused ... ok
+test nxu::tests::non_finite_and_oversized_values_are_refused ... ok
+test nxu::tests::signed_update_round_trips_and_verifies ... ok
+test nxu::tests::safetensors_base_and_files_on_disk_work_end_to_end ... ok
+test nxu::tests::structural_attacks_are_refused ... ok
+test nxu::tests::tampering_with_any_signed_byte_is_refused ... ok
+test nxu::tests::targets_outside_the_allow_list_are_refused ... ok
+test nxu::tests::verified_deltas_expand_scale_b_a_and_respect_the_element_cap ... ok
+test nxu::tests::unknown_missing_or_out_of_range_manifest_fields_are_refused ... ok
+test nxu::tests::wrong_base_and_base_shape_mismatch_are_refused ... ok
+test nxu::tests::validity_window_and_peer_policy_are_enforced ... ok
+test nxu::tests::an_update_with_max_targets_fits_the_header_cap ... ok
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 971 filtered out; finished in 0.11s
+test diagnostics_log_is_opt_in_numbers_only_and_management_guarded ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+ok   2026-11-20_120000Z_bench-windows-bundle_0000000
+ok   2026-11-21_050658Z_bench-windows-bundle_0000000
+ok   2026-11-28_131527Z_w2-roundtrip_2b59392
+ok   2026-11-28_133245Z_w2-roundtrip_f74ecca
+ok   2026-11-28_134857Z_w4-benchmarks_3534a17
+ok   2026-11-28_135600Z_bench-w1-q4-kernel_e9c1a7b
+ok   2026-11-28_141857Z_w1-runtime-integrity_9d2f42e
+ok   2026-11-28_152853Z_runtime-sharded-greedy_7787623
+ok   2026-11-28_154754Z_w1-ram-probe_48a8747
+ok   2026-11-28_163144Z_w1-batched-forward_7b864ac
+ok   2026-11-28_170826Z_w7-gpu_d74bd20
+ok   2026-11-28_200128Z_w4-live-model_b44c0dc
+ok   2026-11-28_201517Z_w4-live-model_53a11b1
+ok   2026-11-29_050000Z_ollama_df7b3cf
+ok   2026-11-29_053000Z_ollama_df7b3cf
+ok   2026-11-29_060000Z_ollama_df7b3cf
+ok   2026-11-29_100915Z_grow_269d251
+ok   2026-11-29_142851Z_grow_b2856d6
+ok   2026-11-29_144712Z_grow_b2856d6
+ok   2026-11-29_200000Z_ollama_df7b3cf
+ok   2026-11-30_033000Z_ollama_df7b3cf
+ok   2026-11-30_040000Z_ollama_df7b3cf
+ok   2026-11-30_092102Z_runtime_9cc115a
+ok   2026-11-30_092615Z_runtime-training_1f97185
+ok   2026-11-30_093455Z_runtime_9cc115a
+ok   2026-11-30_094931Z_runtime-training_1860ed7
+ok   2026-11-30_104224Z_local-models-pc_cea255c
+ok   2026-11-30_223428Z_runtime-cube_088ac04
+ok   2026-11-30_224743Z_runtime_9ca3e3d
+ok   2026-11-30_225412Z_runtime-cube_f12f56c
+ok   2026-11-30_225738Z_runtime_1189249
+ok   2026-11-30_233849Z_runtime_4693c38
+ok   2026-11-30_234358Z_runtime_4693c38
+ok   2026-12-01_001000Z_runtime-deepseek-671b_d7a2639
+ok   2026-12-01_002651Z_runtime_81f05db
+ok   2026-12-01_002930Z_runtime_81f05db
+ok   2026-12-01_014503Z_runtime-ogec_70c4366
+ok   2026-12-01_022832Z_runtime_12d05b9
+ok   2026-12-01_031251Z_runtime-ogec_c843874
+ok   2026-12-01_035954Z_runtime-ogec_b7a33ae
+ok   2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d
+ok   2026-12-01_065134Z_runtime-nns-moe-real_3f9161d
+ok   2026-12-01_065300Z_runtime-nns-moe-pc_be95632
+ok   2026-12-01_074500Z_runtime-nns-moe-pc_be95632
+ok   2026-12-01_082855Z_swarm_0694f1d
+ok   2026-12-01_085153Z_runtime-nns-moe-real_babcc61
+ok   2026-12-01_093359Z_runtime-cube_cb207cb
+ok   2026-12-01_094445Z_runtime-deepseek_aff73b8
+ok   2026-12-01_094709Z_runtime-ogec_eae11a7
+ok   2026-12-01_095500Z_runtime-deepseek-671b_aff73b8
+ok   2026-12-01_095915Z_runtime-deepseek_aff73b8
+ok   2026-12-01_100038Z_runtime-ogec_e0162b9
+ok   2026-12-01_101200Z_runtime-cube_de9d944
+ok   2026-12-01_101411Z_runtime-nns-pred-real_c494395
+ok   2026-12-01_101412Z_runtime-nns-pred-real_c494395
+ok   2026-12-01_101412Z_runtime-nns-pred-real_c494395-2
+ok   2026-12-01_101500Z_runtime-deepseek-671b_ebd4065
+ok   2026-12-01_101500Z_runtime-nns-moe-pc_babcc61
+ok   2026-12-01_103738Z_runtime-ogec_6496fdb
+ok   2026-12-01_104202Z_runtime-deepseek_abf0abd
+ok   2026-12-01_111818Z_runtime-cube_93bb610
+ok   2026-12-01_112700Z_runtime-nns-moe-pc_babcc61
+ok   2026-12-01_144858Z_runtime-deepseek-671b_169dfa6
+ok   2026-12-01_152501Z_desktop-e2e_90c2060
+ok   2026-12-01_153100Z_runtime-cube_a179ac3
+ok   2026-12-01_153845Z_runtime-cube_a179ac3
+ok   2026-12-01_160040Z_runtime-cube_2d137b9
+ok   2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11
+ok   2026-12-01_192117Z_runtime-ogec_5d8f232
+ok   2026-12-01_221048Z_runtime-ogec_f6a7b3b
+ok   2026-12-01_231734Z_runtime-ogec_36bf007
+ok   2026-12-01_232648Z_runtime-ogec_36bf007
+ok   2026-12-02_010959Z_runtime-nns-pool-real_d71fe0e
+ok   2026-12-02_011000Z_runtime-nns-pool-real_d71fe0e
+ok   2026-12-02_031536Z_runtime-nns-frames-real_9092b04
+ok   2026-12-02_031536Z_runtime-nns-frames-real_9092b04-2
+ok   2026-12-02_044650Z_runtime-nns-duplex-real_7e2eed8
+ok   2026-12-02_044930Z_runtime-nns-idle_7e2eed8
+ok   2026-12-02_050030Z_runtime-nns-elastic-real_c0c1910
+ok   2026-12-02_051230Z_runtime-nns-elastic-real_c0c1910
+ok   2026-12-02_052900Z_runtime-nns-elastic-real_c0c1910
+ok   2026-12-06_074610Z_runtime-latency_c6d322a
+ok   2026-12-06_080904Z_runtime-latency_fc5528c
+ok   2026-12-06_082000Z_runtime-latency_66397c0
+ok   2026-12-06_103500Z_runtime-latency_4b2c92c
+ok   2026-12-06_201500Z_runtime-latency_92d821f
+ok   2026-12-06_210000Z_runtime-latency_ffa8190
+ok   2026-12-06_210000Z_runtime-latency_ffa8190-2
+ok   2026-12-06_221000Z_runtime-latency_7cf0781
+ok   2026-12-07_033300Z_claude-ui_1524579
+ok   2026-12-07_035000Z_runtime-latency_52d55d2
+ok   2026-12-07_040500Z_runtime-latency_beccd10
+ok   2026-12-07_075000Z_runtime-prefix-flights_e2383b9
+ok   2026-12-07_080500Z_runtime-admission_6d02d02
+ok   2026-12-07_193650Z_runtime-pc-pass_975f1bb
+95 entries checked, 0 problem group(s)

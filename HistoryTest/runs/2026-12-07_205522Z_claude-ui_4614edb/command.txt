@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd claude-ui && npx tsc --noEmit -p . && npm test 2>&1 | grep -E "^# (tests|pass|fail)|not ok" | head -20

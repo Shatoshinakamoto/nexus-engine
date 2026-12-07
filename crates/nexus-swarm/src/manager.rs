@@ -190,6 +190,8 @@ struct Inner {
     /// Bytes this manager has downloaded and kept, counted against `max_disk_mb` (SWM-D10).
     downloaded: std::sync::atomic::AtomicU64,
     seq: SeqCounter,
+    /// Proof-of-work nonce for this node's key, minted once at start (NT-10).
+    work: Option<u64>,
     tasks: Mutex<Vec<tokio::task::JoinHandle<()>>>,
     /// The session to the relay this node is registered at, used to call peers it cannot reach directly (`SWM-12`).
     relay: Mutex<Option<Session>>,
@@ -320,6 +322,18 @@ impl SwarmManager {
         let endpoint = Arc::new(SwarmEndpoint::bind(std_sock, Arc::clone(&cfg.identity), &switches, options).map_err(|_| ManagerError::Transport)?);
         let lan_addr = if cfg.lab { Some(local) } else { lan_ip().map(|ip| SocketAddr::new(ip, local.port())) };
         let table = Arc::new(PeerTable::new(cfg.identity.public_key(), 10_000));
+        table.set_min_work_bits(cfg.settings.min_peer_work_bits);
+        // NT-10: mint the key's stamp once, off the async threads (bounded tries, see work::mint).
+        let work = match cfg.settings.advert_work_bits {
+            0 => None,
+            bits => {
+                let key = cfg.identity.public_key();
+                let n = tokio::task::spawn_blocking(move || crate::work::mint(&key, bits, crate::work::default_tries(bits)))
+                    .await
+                    .map_err(|_| ManagerError::Transport)?;
+                Some(n.ok_or(ManagerError::Transport)?)
+            }
+        };
         let slices = Arc::new(SliceServer::new(switches.clone(), cfg.settings.trusted_set(), cfg.settings.max_upload_kbps));
         let topics = Arc::new(topic::TopicServer::new(Arc::clone(&slices)).with_grants(Arc::clone(&cfg.grants)));
         let stages = cfg.stages.clone().map(|h| {
@@ -341,6 +355,7 @@ impl SwarmManager {
             strikes: Mutex::new(HashMap::new()),
             downloaded: std::sync::atomic::AtomicU64::new(0),
             seq,
+            work,
             tasks: Mutex::new(Vec::new()),
             relay: Mutex::new(None),
             stages,
@@ -989,7 +1004,7 @@ impl Inner {
                 .map(|(t, k)| ModelEntry { swarm: t, caps: vec![k.cap()] }),
         );
         let seq = self.seq.next().ok()?;
-        advert::build(&self.cfg.identity, seq, discovery::unix_now(), discovery::ADVERT_VALIDITY_SECS, &addrs, &models, &self.switches).ok()
+        advert::build_with_work(&self.cfg.identity, seq, discovery::unix_now(), discovery::ADVERT_VALIDITY_SECS, &addrs, &models, &self.switches, self.work).ok()
     }
 
     /// Register this node's advert with every pinned rendezvous and look up every joined swarm.

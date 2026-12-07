@@ -1,0 +1,31 @@
+    Finished `test` profile [unoptimized] target(s) in 0.16s
+     Running unittests src/lib.rs (target/debug/deps/claude_rust_core-698e083d9f4102cc)
+
+running 24 tests
+test agent_cli::tests::edit_without_markers_becomes_a_whole_file ... ok
+test agent_cli::tests::parses_actions_outside_fences ... ok
+test agent_cli::tests::paths_stay_inside_and_secrets_are_refused ... ok
+test agent_cli::tests::long_files_must_be_edited_and_transcript_is_bounded ... ok
+test agent_cli::tests::ask_mode_no_means_no_change_and_plan_mode_is_read_only ... ok
+test agent_cli::tests::shells_and_escapes_are_refused_without_asking ... ok
+test mcp_stdio::tests::capped_reader_splits_lines_and_refuses_endless_ones ... ok
+test mcp_stdio::tests::checks_refuse_shells_bad_ids_bad_env_and_relative_folders ... ok
+test mcp_stdio::tests::classify_sorts_replies_requests_and_noise ... ok
+test mcp_stdio::tests::environment_is_fixed_list_plus_mapped_keys ... ok
+test mcp_stdio::tests::real_reference_servers_run_inside_the_sandbox ... ok
+test mcp_stdio::tests::sandbox_shares_only_the_workdir_folders_and_tool_dirs ... ok
+test agent_cli::tests::plan_mode_todo_goes_on_the_board_as_the_model ... ok
+test mcp_stdio::tests::seatbelt_profile_takes_paths_only_as_parameters ... ok
+test mcp_stdio::tests::state_drops_entries_that_no_longer_pass ... ok
+test work_loop::tests::edits_parse_apply_once_and_refuse_ambiguity ... ok
+test work_loop::tests::file_blocks_parse_and_writes_stay_inside ... ok
+test work_loop::tests::long_files_show_outline_and_relevant_parts ... ok
+test work_loop::tests::paths_are_checked ... ok
+test work_loop::tests::plan_is_bounded_and_files_unique ... ok
+test work_loop::tests::project_map_ranks_budgets_and_skips ... ok
+test mcp_stdio::tests::talks_to_a_real_stdio_server ... ok
+test agent_cli::tests::auto_edit_fixes_a_file_and_runs_an_approved_test ... ok
+test agent_cli::tests::sandboxed_commands_cannot_write_outside_or_into_git_or_reach_the_network ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 317 filtered out; finished in 0.25s
+

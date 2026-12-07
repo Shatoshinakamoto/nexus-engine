@@ -66,7 +66,7 @@ which is checked). The router scale, per-expert output scale and the three extra
 | A shared layer reading the wrong or a missing cache | at load, a shared layer must have no K projection and its source must be an earlier layer of the same kind with its own K/V; at run time the source must not be after the current layer | CWE-125, CWE-664 |
 | Half-converted or malicious MoE files | every MoE vector checked against the hidden size or the router's expert count, and every expert's three projections required, at load; router choices checked again before indexing | CWE-125, CWE-129, CWE-754, NIST SI-10 |
 | A fused slab that does not split cleanly | odd row counts refused; the two halves must tile each expert exactly on block boundaries; duplicate roles refused | CWE-20, CWE-190, CWE-694 |
-| Paths not built for these models | batched forward and sliced (cube) passes are off for PLE / shared-KV / 26B-A4B layers; the token path is used instead, and cube refuses PLE models with a clear error | CWE-754 |
+| Paths not built for these models | sliced (cube) passes are off for PLE models (cube refuses them with a clear error); a compressed KV store keeps E2B / E4B on the token path; the batched pass checks every per-item vector length and the router's choices before indexing | CWE-754, CWE-125, CWE-129 |
 | Supply chain | test models pinned by Hub revision and SHA-256 in `scripts/real/models.lock.json`; the 26B is `large` (fetched only with `--allow-large`) | CWE-494, NIST SI-7 |
 
 ## 4. How to use it
@@ -99,8 +99,11 @@ No new dependency. Test models: `ggml-org/gemma-4-E2B-it-GGUF` Q4_0 at revision 
   its source layer, so no token sees a later one. Logits are bit-identical to the token path at every position
   ([`2026-12-07_080505Z_runtime-gemma4-batched_4a76a44`](../../HistoryTest/runs/2026-12-07_080505Z_runtime-gemma4-batched_4a76a44/RUN.md)). With the `Q4_0` multi-input kernel, a 146-token prompt runs in
   10.3 s instead of 19.3 s, and a 1,999-token sweep cycle in 144 s instead of 361 s ([`2026-12-07_085654Z_runtime-gemma4-batched_cfd17d0`](../../HistoryTest/runs/2026-12-07_085654Z_runtime-gemma4-batched_cfd17d0/RUN.md)) ([`2026-12-07_083516Z_runtime-q4-multi_1e5f2d5`](../../HistoryTest/runs/2026-12-07_083516Z_runtime-q4-multi_1e5f2d5/RUN.md)). A compressed KV store (`NEXUS_KV_STORE`
-  other than f32) keeps these models on the token path. The 26B-A4B layer (dense + experts) is still token by token,
-  and cube refuses PLE models.
+  other than f32) keeps these models on the token path. Since the same day the 26B-A4B layer (dense + experts) batches
+  too: the dense branch and router read their weights once for the whole prompt, and each chosen expert once for all
+  tokens routed to it; logits are bit-identical on the synthetic 26B layout
+  ([`2026-12-07_205929Z_runtime-gemma4-batched_d763703`](../../HistoryTest/runs/2026-12-07_205929Z_runtime-gemma4-batched_d763703/RUN.md)). Its real-model speed is still to be measured on the PC. Cube
+  refuses PLE models.
 - **The real 26B-A4B has run on CPU only so far** (owner's PC, 2026-12-06): about 2 s per token after a 3-minute load,
   36 GiB peak working set (K-quant tensors are widened to Q8_0 in RAM). There is no float64 reference for it, because
   the reference does not read K-quants. It is compared with llama.cpp on the same file instead, and the tokens matched.

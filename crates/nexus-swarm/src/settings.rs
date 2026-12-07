@@ -121,6 +121,12 @@ pub struct SwarmSettings {
     pub max_disk_mb: u64,
     /// Upload cap (kbit/s).
     pub max_upload_kbps: u32,
+    /// Proof-of-work bits this node mints once for its key and puts in its adverts (NT-10; 0 = none, at most 28).
+    /// Older NEXUS versions refuse adverts that carry a stamp, so leave it 0 unless the swarm asks for it.
+    pub advert_work_bits: u8,
+    /// Least proof-of-work a peer's advert must carry to be kept (NT-10; 0 = none, at most 28). Raises the cost of
+    /// flooding the swarm with throw-away keys; peers without a stamp are then not seen.
+    pub min_peer_work_bits: u8,
 }
 
 impl Default for SwarmSettings {
@@ -144,6 +150,8 @@ impl Default for SwarmSettings {
             port: 0,
             max_disk_mb: 50 * 1024,
             max_upload_kbps: 20_000,
+            advert_work_bits: 0,
+            min_peer_work_bits: 0,
         }
     }
 }
@@ -234,6 +242,10 @@ impl SwarmSettings {
         }
         if !self.grants.issuers.iter().all(|p| valid_node_id(p)) {
             return Err("swarm settings: a grant issuer is not a 64-character lowercase hex key".into());
+        }
+        // SECURITY: bounded so start-up minting and the requirement stay finite (CWE-400).
+        if self.advert_work_bits > crate::work::MAX_WORK_BITS || self.min_peer_work_bits > crate::work::MAX_WORK_BITS {
+            return Err(format!("swarm settings: proof-of-work bits must be 0..={}", crate::work::MAX_WORK_BITS));
         }
         if self.max_disk_mb > 100 * 1024 * 1024 {
             return Err("swarm settings: max_disk_mb is above 100 TiB".into());

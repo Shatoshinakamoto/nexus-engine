@@ -1,0 +1,11 @@
+id: 2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 121
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 60.6
+commit: d4791e0d1bed6334f26d3c1ca7ab930f8ab71322
+machine: cloud

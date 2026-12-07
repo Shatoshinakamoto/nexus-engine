@@ -11,6 +11,75 @@
   LAT-13 closed without a switch (`..._205445Z_runtime-latency_d4791e0-2`); quiet PC re-runs for LAT-8, LC-10 and
   LC-39 and the ARM timing added to section 6.
 
+## 2026-12-07 - Drive safeguards: last cloud rows (DRV-4b, DRV-15, DIAG-1, BENCH-5)
+
+### Added
+- DRV-4b: macOS drive type. `storage_guard::drive_kind` asks `diskutil info -plist` for the volume's mount point and
+  reads `SolidState`; unknown stays unknown.
+- DIAG-1: the diagnostics export carries the last slice-run's storage facts (`last_slice_run`).
+- BENCH-5: second benchmark review, `HistoryTest/benchmarks/REVIEW-2026-12-07.md`.
+
+### Changed
+- DRV-15: `train-lora` (CLI) and the passive training loop write their `.nxu` outputs inside a drive write-guard
+  scope (free-space floor, slowdown pause, throttle as switched). Passive training uses the Safeguards page switches;
+  the CLI uses the registry defaults.
+- Plan rows closed: BENCH-5, DRV-4b, DRV-7, DRV-8, DRV-12 (shortened), DRV-15, DIAG-1. Hot slices for sweeps (DRV-5)
+  dropped, because sweeps re-read on purpose. The PC-only checks stay in plan section 6.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_210050Z_drive-safeguards_d4791e0` (cloud, 42 tests pass, archive verify OK).
+## 2026-12-07 - Network training: relay exchange lab, proof-of-work on swarm adverts (NT-08, NT-10)
+
+### Added
+- `nexus_swarm::work`: key-bound proof-of-work stamps; adverts may carry an optional `work` nonce
+  (`advert::build_with_work`, `Advert::work_bits`); `PeerTable::set_min_work_bits` drops adverts below the bar.
+- `swarm.json` `advert_work_bits` and `min_peer_work_bits` (0-28, default 0); `nexus-runtime swarm set` accepts both.
+- `tests/network_training_relay_lab.rs`: relay-only nodes exchange a signed DP training update through a NEXUS
+  rendezvous and relay; the receiver verifies it; an unstamped node is ignored by nodes that require stamps.
+
+### Changed
+- Roadmap: NT-08 and NT-16 marked done; NT-10 left open only for the project directory entry (server deployment).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0` (nexus-swarm 76 unit tests and labs, network-training labs, swarm routes: all passed).
+## 2026-12-07 - Coordinator: Export project memory button (CWF-9); CWF rows closed
+
+### Added
+- Develop › Coordinator **Export to the project folder** / **Export public copy** buttons: bridge `coord.export
+  {projectId, privacy}` (86 bridge methods) writes the shared project-memory layout into
+  `<project's first folder>/docs/project-memory/` after a native dialog naming the folder, file count and privacy.
+
+### Changed
+- Coordinator plan: CWF-2, CWF-7, CWF-8, CWF-9 and CWF-11 marked done; their remaining parts were built as CWF-13,
+  CWF-14, CWF-16/17 or move to the PC pass (PC-CWF-7 queue use by real threads, PC-CWF-8 export button in the real
+  window). Unified roadmap CWF row now 18/18/0/0.
+
+### Evidence
+- [`2026-12-07_205418Z_claude-rust_4614edb`](../HistoryTest/runs/2026-12-07_205418Z_claude-rust_4614edb/RUN.md) (core 341, parity 13),
+  [`2026-12-07_205522Z_claude-ui_4614edb`](../HistoryTest/runs/2026-12-07_205522Z_claude-ui_4614edb/RUN.md) (UI 357/357).
+## 2026-12-07 - `nexus` command sandbox (CLI-3)
+
+### Added
+- `nexus --sandbox auto|on|off` and `--allow-net`. Commands and the check run in bubblewrap on Linux and Seatbelt
+  on macOS, reusing the local-connector sandbox (`mcp_stdio::spawn_argv`; the project's `.git` is read-only). On
+  Windows they run in a capped Job Object (`work_loop::run_command`). Test: `agent_cli` jail test, which checks that
+  writes outside the folder, writes into `.git` and network access all fail.
+## 2026-12-07 - Native runtime: Gemma 4 26B layer batches (NRT-4); adapter export closed (NRT-11)
+
+### Added
+- `NexusEngine::batch_gemma4_moe_ffn`: the Gemma 4 26B-A4B dense + expert layer (`pre_ffn_norm_2`) runs in the batched
+  pass (dense branch and router shared, experts expert-major, per-token sum in routing order). `batched_forward_supported`
+  no longer excludes it. Bit-identical to the token path on the synthetic 26B layout, same counters
+  (`HistoryTest/runs/2026-12-07_205929Z_runtime-gemma4-batched_d763703`).
+- `crates/nexus-runtime/tests/nrt11_adapter_export.rs`: signed `.nxu` export of a trained adapter (f32, bf16) loads back
+  bit-exact; `.nxz` codecs round-trip; measured sizes (`NEXUS_NRT11_OUT` JSON). Real Qwen 2.5 0.5B run
+  `HistoryTest/runs/2026-12-07_205935Z_runtime-adapter-export_d763703`.
+
+### Changed
+- `docs/architecture/network-training-design.md` 17.2: real-adapter compression sizes (bf16 + shuffle best; XOR round
+  delta not smaller two steps apart).
+- `docs/roadmap/NATIVE-RUNTIME-PLAN.md`: `NRT-4` part done (what is built), `NRT-11` done, PC check 5 (26B prefill speed).
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed

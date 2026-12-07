@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "89274db3823b99ba858679c6fcd4b150bfb14d882ddcbafdbfd35630ffd9f136",
+   "size": 1924
+  },
+  "command.txt": {
+   "sha256": "3739aab7065f670468f5f1a427960f5748f1b0cd6eda2236c4e82c7e91111ee3",
+   "size": 353
+  },
+  "environment.md": {
+   "sha256": "3966149b7abfa8399fa6eba653a864e9025b7b7e89aaf61b46aed32865479897",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "987fdcf9bfa853e2582c1597ce7af905217cc7720385c88f125848a3f5b6447c",
+   "size": 1693
+  },
+  "results/summary.txt": {
+   "sha256": "10d9c387c7879c33e512450c146116f7071a784d63f4cdbe483cbfc356a5ecb5",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06188a3334126900de006c39773041b38b038efe4762c2a29093d24de6f860b0",
+  "run_id": "2026-12-07_203000Z_runtime-latency_badffeb"
+ },
+ "run": {
+  "area": "nt08-nt10-relay-pow",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d4791e0d1bed6334f26d3c1ca7ab930f8ab71322",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T20:59:31Z",
+  "dirty": true,
+  "duration_s": 60.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 121,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-08 relay exchange + NT-10 proof-of-work on adverts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

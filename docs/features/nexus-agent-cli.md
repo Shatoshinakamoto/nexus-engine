@@ -53,6 +53,7 @@ command output may carry injected instructions. The model runs with the person's
 | Secret-looking files (`.env*`, private keys, `.pem/.key/.p12/.pfx/.jks`, `.npmrc`, `.netrc`, `.pypirc`) are never read, searched or written | `is_secret_path` | CWE-200, CWE-538, NIST SC-28 |
 | Commands are an argv list and never go through a shell. Shells, privilege raisers (`sudo`, `runas`, …) and inline code (`python -c`, `node -e`, …) are refused without asking | `do_run`, `develop::bypass_refusal` | CWE-78, NIST AC-6 |
 | Every other command needs the person's yes on a terminal. With no terminal the answer is no. A yes holds for this run only and is bound to the SHA-256 of argv and folder | `TerminalApprover`, `develop::check_digest` | NIST AC-3, deny by default |
+| CLI-3 sandbox (`--sandbox`, default auto): Linux bubblewrap (read-only system, hidden home, fresh /tmp, own namespaces, no network unless `--allow-net`, `.git` read-only), macOS Seatbelt, Windows capped Job Object (no file isolation) | `agent_cli::jail`, `mcp_stdio::spawn_argv`, `work_loop::run_command` | NIST SC-39, SC-7, AC-6, CWE-552 |
 | Commands run with a cleared environment (PATH, HOME, LANG and the Windows basics only), a time limit and an output cap | `work_loop::run_check` | CWE-400, CWE-526 |
 | On Windows, the program is resolved to an absolute `.exe` and batch files are refused; `npx`/`npm` run through `node.exe` | `win_sandbox::plan::resolve` | CVE-2024-24576 class, CWE-427 |
 | The files your `--check` names cannot be changed by the model | `work_loop::protected_files` | NIST SI-7 |
@@ -79,8 +80,10 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
 
 - **The model matters.** Qwen2.5-Coder 1.5B learned the action format after these fixes, but it did not find a
   one-line bug in 12 steps. The 7B fixed it in 5 steps. Use 7B or larger for real work.
-- **Approved commands run unsandboxed** with your rights; their effect is limited only by what you approve. A
-  sandbox for commands is CLI-3. Run `nexus` as a normal user, on a git tree.
+- **Sandbox coverage differs by OS.** Linux (bubblewrap) isolates files, network and processes. macOS Seatbelt is
+  untested on a real Mac, and `.git` stays writable there. Windows only caps and kills the process tree; files are not
+  isolated. Without bubblewrap, `--sandbox auto` runs commands unisolated, so use `--sandbox on` to refuse that.
+  Toolchains that write under your home (for example cargo's registry) cannot do so in the sandbox.
 - **`auto-edit` changes files without asking.** Secret files and the check's files are exempt. Review with
   `git diff`.
 - **No streaming yet.** Each step waits for the whole answer. Typing while the model answers (mid-prompt
@@ -107,6 +110,7 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
   - board TODO;
   - shells refused;
   - long files and conversation bounds;
-  - EDIT leniency.
+  - EDIT leniency;
+  - (CLI-3) the bubblewrap jail: writes outside the folder, writes into `.git` and network access all fail.
 - Real runs on the native runtime: see `HistoryTest/runs/*_nexus-cli-agent_*` (listed in the CHANGELOG entry for
   2026-12-07).
