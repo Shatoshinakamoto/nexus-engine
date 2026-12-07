@@ -94,6 +94,77 @@ export function swarmFetchProblem(swarm: string, names: string): string | null {
   return null;
 }
 
+/** What the person fills in to run a shared model split across peers (SWM-11). */
+export interface SwarmGenerateForm {
+  model: string;
+  prompt: string;
+  stages: number;
+  maxTokens: number;
+  /** 0 = greedy. */
+  temperature: number;
+  seed: number;
+}
+
+/**
+ * Checks a split-generation form against the runtime's own limits (`parse_stage_generate`): a plain `.gguf` file
+ * name in the models folder, 1 to 16 KiB of prompt, 1 to 4 peer stages, 1 to 256 tokens, temperature 0 to 2, a
+ * whole non-negative seed. Returns a plain sentence, or null when the form can be sent.
+ *
+ * Security: the same allow-list as the runtime (no folders, no leading dot: CWE-22); the runtime checks again.
+ */
+export function swarmGenerateProblem(f: SwarmGenerateForm): string | null {
+  const m = f.model.trim();
+  if (!m || m.length > 200 || /[\\/]/.test(m) || m.startsWith(".") || !m.endsWith(".gguf")) return "The model is a .gguf file name in your models folder (no folders).";
+  const bytes = new TextEncoder().encode(f.prompt).length;
+  if (bytes < 1 || bytes > 16 * 1024) return "Write a message of up to 16 KiB.";
+  if (!Number.isInteger(f.stages) || f.stages < 1 || f.stages > 4) return "Use 1 to 4 peer stages.";
+  if (!Number.isInteger(f.maxTokens) || f.maxTokens < 1 || f.maxTokens > 256) return "Ask for 1 to 256 tokens.";
+  if (!Number.isFinite(f.temperature) || f.temperature < 0 || f.temperature > 2) return "Temperature is 0 (most likely word) to 2.";
+  if (!Number.isSafeInteger(f.seed) || f.seed < 0) return "The seed is a whole number, 0 or more.";
+  return null;
+}
+
+/** The request body for `swarmGenerate`: the message goes through the model's chat template. */
+export function swarmGenerateBody(f: SwarmGenerateForm): Record<string, unknown> {
+  return {
+    model: f.model.trim(),
+    messages: [{ role: "user", content: f.prompt }],
+    stages: f.stages,
+    max_tokens: f.maxTokens,
+    temperature: f.temperature,
+    seed: f.seed,
+  };
+}
+
+/** The parts of a split-generation answer the window shows (plan rows never carry peer addresses). */
+export interface SwarmGenerateResult {
+  text: string;
+  seconds: number;
+  finish: string;
+  plan: { layers: [number, number]; where: "here" | "peer" }[];
+}
+
+/** Reads a `swarmGenerate` answer defensively (the runtime is trusted, the shape is still checked). */
+export function swarmGenerateResult(v: unknown): SwarmGenerateResult | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (o.ok !== true || typeof o.text !== "string") return null;
+  const plan = Array.isArray(o.plan)
+    ? o.plan
+        .filter((r): r is { layers: [number, number]; where: "here" | "peer" } => {
+          const x = r as { layers?: unknown; where?: unknown };
+          return Array.isArray(x.layers) && x.layers.length === 2 && x.layers.every((n) => Number.isInteger(n)) && (x.where === "here" || x.where === "peer");
+        })
+        .slice(0, 8)
+    : [];
+  return {
+    text: o.text.slice(0, 64 * 1024),
+    seconds: typeof o.seconds === "number" && Number.isFinite(o.seconds) ? o.seconds : 0,
+    finish: o.finish_reason === "length" ? "length" : "stop",
+    plan,
+  };
+}
+
 /** One row of the desktop peer list (SWM-10). */
 export interface PeerRow {
   /** First 16 hex characters of the node id, then an ellipsis. */

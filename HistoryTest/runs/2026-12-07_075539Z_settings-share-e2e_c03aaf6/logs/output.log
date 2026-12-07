@@ -1,0 +1,25 @@
+PASS share to open relay
+PASS code is 16 hex characters
+PASS import 1 shows the plan
+PASS import 2
+PASS third import refused (used up)
+PASS wrong revoke token refused
+PASS revoke
+PASS revoked share gone
+PASS share with passphrase
+PASS wrong passphrase refused
+PASS right passphrase opens
+PASS keys relay refuses without key
+PASS keys relay accepts key
+PASS keys relay import with key
+PASS single-use preview saved
+PASS single-use code gone after one fetch
+PASS apply from saved file
+PASS project is on the receiving board
+PASS standing rule arrived
+PASS disk relay: first fetch
+PASS share survives restart
+PASS use count kept across restart
+PASS relay disk holds no plaintext
+PASS unknown code refused
+passed=24 failed=0

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash scripts/real/settings_share_e2e.sh /tmp/e2e/gateway claude-rust/target/debug/nexus-settings claude-rust/target/debug/nexus-develop

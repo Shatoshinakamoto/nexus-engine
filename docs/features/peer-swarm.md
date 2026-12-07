@@ -652,6 +652,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 
 ## 8. Test evidence
 
+- [`2026-12-07_075503Z_swarm_35e957e`](../../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md): `SWM-11` desktop split-generation form in the real Tauri window (3 of 3; an earlier run with the same checks, [`2026-12-07_075420Z_swarm_caed411`](../../HistoryTest/runs/2026-12-07_075420Z_swarm_caed411/RUN.md), passed too but its screenshot showed the top of the card).
 - [`2026-12-07_073902Z_swarm_17cae8d`](../../HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d/RUN.md): `SWM-11` chat and sampling: 15 of 15; sampled split equals a local session for two seeds (synthetic); real Qwen3-0.6B chat messages sampled with a seed give the local tokens; greedy, three-way and long-prompt checks repeated with batching on and off.
 - [`2026-12-07_072240Z_swarm_726be87`](../../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md): `SWM-11` batched stage rows: 14 of 14; batched rows equal single rows bit for bit; real Qwen3-0.6B same tokens split 14/14, 9/9/10 and with a 225-token prompt; that prompt's split prefill + 4 tokens 2.66 s batched vs 6.88 s one row at a time.
 - [`2026-12-07_070607Z_swarm_8827081`](../../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md): `SWM-17` profile sharing: 114 of 114 (whole

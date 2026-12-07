@@ -21,7 +21,7 @@
  * Dependencies: React, the shared component kit, lib/bridge-context, lib/store (toast).
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SettingsSection } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Input, Segmented, Select, SettingRow, Switch, TextArea } from "./ui";
 import { useBridge } from "../lib/bridge-context";
@@ -56,8 +56,22 @@ export function SettingsShare() {
   const [expires, setExpires] = useState("604800");
   const [once, setOnce] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [file, setFile] = useState<{ text: string; code: string; codeChars: number; redactions: Record<string, number>; notes: string[] } | null>(null);
-  const [share, setShare] = useState<{ code: string; revokeToken: string; expiresAt: number; passphraseNeeded: boolean; stores: string[] } | null>(null);
+  const [file, setFile] = useState<{ text: string; code: string; codeChars: number; redactions: Record<string, number>; notes: string[]; qr?: string[] | null } | null>(null);
+  const [share, setShare] = useState<{ code: string; revokeToken: string; expiresAt: number; passphraseNeeded: boolean; stores: string[]; qr?: string[] | null } | null>(null);
+  const [qrFor, setQrFor] = useState<"file" | "share" | null>(null);
+  const [lanOn, setLanOn] = useState(false);
+  const [lanError, setLanError] = useState<string | null>(null);
+  useEffect(() => {
+    void bridge.settingsBundle.lanServe().then((r) => {
+      if (r.ok) setLanOn(r.on);
+    });
+  }, []);
+  const toggleLan = async (on: boolean) => {
+    setLanError(null);
+    const r = await bridge.settingsBundle.lanServe(on);
+    if (r.ok) setLanOn(r.on);
+    else setLanError(r.error);
+  };
   const [input, setInput] = useState("");
   const [importPass, setImportPass] = useState("");
   const [needPass, setNeedPass] = useState(false);
@@ -179,6 +193,13 @@ export function SettingsShare() {
             <SettingRow title="One use" description="The code stops working after one import.">
               <Switch label="One use" checked={once} onChange={setOnce} />
             </SettingRow>
+            <SettingRow
+              title="Offer my shares on this network"
+              description="Another computer on your home network can then import with the code alone. Only the encrypted copy is sent, only to local addresses. Off again after the app restarts."
+            >
+              <Switch label="Offer my shares on this network" checked={lanOn} onChange={(v) => void toggleLan(v)} />
+            </SettingRow>
+            {lanError ? <Callout tone="warn">{lanError}</Callout> : null}
             <Button variant="primary" icon="link" disabled={busy || !keysOk || sections.length === 0} onClick={() => void doShare()}>
               Make share code
             </Button>
@@ -196,6 +217,14 @@ export function SettingsShare() {
                 <Callout key={n} tone="warn">{n}</Callout>
               ))}
               <CodeBlock code={file.code} label="Offline code (works without a network; paste it into Import on the other computer)" />
+              {file.qr ? (
+                <Button icon="eye" onClick={() => setQrFor(qrFor === "file" ? null : "file")}>
+                  {qrFor === "file" ? "Hide QR code" : "Show QR code"}
+                </Button>
+              ) : (
+                <span className="small muted">This code is too long for a QR code; use the file or a share code.</span>
+              )}
+              {qrFor === "file" && file.qr ? <QrCode rows={file.qr} label="QR code of the offline settings code" /> : null}
             </div>
           ) : null}
           {share ? (
@@ -207,6 +236,12 @@ export function SettingsShare() {
               <p className="small">
                 Revoke token (keep it private; needed to cancel the share early): <code>{share.revokeToken}</code>
               </p>
+              {share.qr ? (
+                <Button icon="eye" onClick={() => setQrFor(qrFor === "share" ? null : "share")}>
+                  {qrFor === "share" ? "Hide QR code" : "Show QR code"}
+                </Button>
+              ) : null}
+              {qrFor === "share" && share.qr ? <QrCode rows={share.qr} label="QR code of the share code" /> : null}
               <p className="small muted">
                 A 16-character code is a key to an encrypted copy, not the settings themselves: it works where that copy is
                 stored (this computer, a shared folder or a P2P-AI gateway).
@@ -263,5 +298,29 @@ export function SettingsShare() {
         </div>
       </Card>
     </div>
+  );
+}
+
+/**
+ * Draws a QR matrix (rows of "1"/"0" from the native side, crate::settings_pack::qr_rows) as one SVG path.
+ *
+ * Security: the rows are checked to hold only "0"/"1" and to be square before drawing; the path is built from
+ * numbers only and set as an attribute by React, so nothing is ever parsed as markup (CWE-79).
+ * @param rows the matrix, quiet zone not included; label: the accessible name.
+ */
+function QrCode({ rows, label }: { rows: string[]; label: string }) {
+  const n = rows.length;
+  // SECURITY: refuse anything that is not a square 0/1 matrix of a real QR size (21..177).
+  if (n < 21 || n > 177 || !rows.every((r) => r.length === n && /^[01]+$/.test(r))) return null;
+  const quiet = 4;
+  let d = "";
+  rows.forEach((r, y) => {
+    for (let x = 0; x < n; x++) if (r[x] === "1") d += `M${x + quiet} ${y + quiet}h1v1h-1z`;
+  });
+  const size = n + quiet * 2;
+  return (
+    <svg role="img" aria-label={label} viewBox={`0 0 ${size} ${size}`} width={Math.min(360, size * 6)} height={Math.min(360, size * 6)} shapeRendering="crispEdges" style={{ background: "#fff", borderRadius: 8 }}>
+      <path d={d} fill="#000" />
+    </svg>
   );
 }

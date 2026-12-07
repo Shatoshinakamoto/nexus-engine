@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/qrv/bin/python -I /tmp/qrcheck/check.py claude-rust/target/release/nexus-settings /tmp/hin/S0.json /tmp/hin/S1.json

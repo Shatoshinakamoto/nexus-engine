@@ -8,6 +8,34 @@
 - Runtime `GET /v1/nexus/storage/reports` (`crates/nexus-runtime/src/storage_reports.rs`, management read); slice run
   and slice fuse tasks remember their drive reports in memory.
 - Evidence: `HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f`.
+## 2026-12-07 - Settings sharing extras: QR codes, dictionary v2, home network lookup
+
+### Added
+- QR codes for offline and share codes up to 1,500 characters: `settings_pack::qr_rows` (qrcodegen =1.8.0, medium
+  error correction), **Show QR code** in Settings › Backup (one SVG path), `nexus-settings code --qr` (terminal).
+- Frozen dictionary v2 (`claude-rust/core/src/settings_dict/v2.txt`, id 2); packing tries v1 and v2 and keeps the
+  smaller, so codes never grow. `nexus-settings bench --dict FILE` measures a candidate dictionary.
+- Home network lookup by code (`settings_lan.rs`, opt-in): `nexus-settings serve --lan [--port]`,
+  `import --lan [--lan-target ADDRESS:PORT]`; desktop switch **Offer my shares on this network** (bridge method
+  `settings.lanServe`, needs Connections on) and the import preview asks the home network when Connections are on.
+- `scripts/real/settings_share_e2e.sh` section 6: shares survive a P2P-AI gateway restart (`GATEWAY_SETTINGS_SHARES_DIR`).
+
+### Changed
+- Switching Connections off now also stops the home-network share listener.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538`, `2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`,
+  `2026-12-07_075534Z_settings-lan_c03aaf6` (6/6), `2026-12-07_075539Z_settings-share-e2e_c03aaf6` (24/24).
+
+## 2026-12-07 - Desktop: run a shared model split across peers (SWM-11 part 5)
+
+### Added
+- Swarm & Graph › Peer swarm: **Run a model split across peers** (model file, message, 1-4 peer stages, longest answer, temperature, seed); the answer shows as text with the layer plan (no addresses).
+- Runtime action `swarmGenerate` (`POST /v1/nexus/swarm/generate`) in both endpoint tables (TypeScript and Rust), marked sensitive (native confirmation) and long (120 s); parity fixtures regenerated; `claude-ui/src/lib/desktopTasks.ts` `swarmGenerateProblem` / `swarmGenerateBody` / `swarmGenerateResult` with tests.
+- Click-through: the Peer swarm check also checks the split form (disabled when empty, a model path with a folder refused before sending).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e`](../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md).
 
 ## 2026-12-07 - DRV-9: paging guard for optional weight copies
 
@@ -434,6 +462,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - Sweep real-docs fixture: question 1 also accepts "1500 ms" (the same value as "1.5 s"; seen in the stopped E2B run).
+
+### Added
+- Sweep benchmark on real documents with Gemma 4 E2B through the desktop's route: ranked till-answered 6/7 correct with 1,898 prompt tokens per question, ranked doubling 7/7 with 783 (about 9% of the corpus), 13 of 14 answered in the first cycle. [Run](../HistoryTest/runs/2026-12-07_070218Z_runtime-sweep-http_e158430/RUN.md).
 
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 

@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 84] = [
+pub const BRIDGE_METHODS: [&str; 85] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -89,6 +89,7 @@ pub const BRIDGE_METHODS: [&str; 84] = [
     "settings.bundlePreview",
     "settings.bundleApply",
     "settings.shareRevoke",
+    "settings.lanServe",
     "develop.get",
     "develop.act",
     // Coordinator workflows panel (plan CWF-9, 2026-12-07).
@@ -166,7 +167,7 @@ pub const PROXY_ACTIONS: [&str; 45] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 99] = [
+pub const RUNTIME_ACTIONS: [&str; 100] = [
     "health",
     "models",
     "safeguardsGet",
@@ -257,6 +258,8 @@ pub const RUNTIME_ACTIONS: [&str; 99] = [
     "swarmFetch",
     // SWM-10: the peer list (no addresses).
     "swarmPeers",
+    // SWM-11: a shared model split between this computer and peer stages.
+    "swarmGenerate",
     // Big-model slices (plan, run, fuse), GPU single-tensor offload, `.nxu` sign/pack/unpack, music and speech
     // streams; long work runs as runtime tasks the window polls and can cancel.
     "slicesPlan",
@@ -299,7 +302,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 35] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 36] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -332,6 +335,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 35] = [
     // a fetch downloads a model from peers into the models folder. Turning it off (swarmKill) needs no dialog.
     "swarmSettingsSet",
     "swarmFetch",
+    // SWM-11: a split run sends the prompt's residuals to the stage peers.
+    "swarmGenerate",
     // Long, heavy local work: a slice run fills RAM, a fuse writes a new model, a GPU benchmark loads a model twice,
     // signing uses this computer's key.
     "sliceRunStart",

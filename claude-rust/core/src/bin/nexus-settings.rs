@@ -32,7 +32,7 @@ use std::io::{self, BufRead, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use claude_rust_core::coord::CoordStore;
 use claude_rust_core::develop::DevelopStore;
@@ -57,12 +57,13 @@ fn usage() -> &'static str {
 usage:\n\
   nexus-settings export [--profile full|redacted] [--sections a,b] [--project NAME] [--include-secrets]\n\
                         [--memory-dir DIR] [--extra-terms FILE] [-o FILE] [--force]\n\
-  nexus-settings code [FILE] [--encrypt] [--layers N] [export options]\n\
+  nexus-settings code [FILE] [--encrypt] [--qr] [--layers N] [export options]\n\
   nexus-settings share [FILE] [--bits 64|128] [--expires 7d] [--uses N] [--store DIR] [--relay URL]\n\
                        [--passphrase] [export options]\n\
-  nexus-settings import FILE|CODE|SHARE-CODE [--apply] [-o FILE] [--store DIR] [--relay URL] [--memory-dir DIR]\n\
+  nexus-settings import FILE|CODE|SHARE-CODE [--apply] [-o FILE] [--store DIR] [--relay URL] [--lan] [--memory-dir DIR]\n\
+  nexus-settings serve --lan [--store DIR] [--port 47731]   (offer the share folder on the local network)\n\
   nexus-settings revoke SHARE-CODE [--store DIR] [--relay URL]   (revoke token on stdin)\n\
-  nexus-settings bench FILE...\n\
+  nexus-settings bench FILE... [--dict FILE]   (--dict: measure a candidate dictionary)\n\
   nexus-settings layers FILE [--max N]      (experimental)\n\
 \n\
 sections: desktopConfig, routing, projects, connections, localConnectors, memory, secrets\n\
@@ -78,7 +79,7 @@ struct Args {
 }
 
 /// Flags that take no value.
-const SWITCHES: [&str; 9] = [
+const SWITCHES: [&str; 11] = [
     "--include-secrets",
     "--force",
     "--apply",
@@ -88,6 +89,8 @@ const SWITCHES: [&str; 9] = [
     "--json",
     "--overwrite",
     "--once",
+    "--qr",
+    "--lan",
 ];
 
 fn parse(args: &[String]) -> Result<Args, String> {
@@ -427,7 +430,46 @@ fn cmd_code(root: &Path, a: &Args) -> Result<(), String> {
             "; longer than 1024: share it as a file or a share code"
         }
     );
+    if a.has("--qr") {
+        match sp::qr_rows(&code) {
+            // To stderr, so stdout stays the plain code for pipes and -o.
+            Some(rows) => eprint!("{}", terminal_qr(&rows)),
+            None => eprintln!(
+                "too long for a QR code (over {} characters)",
+                sp::MAX_QR_CHARS
+            ),
+        }
+    }
     write_out(a, &format!("{code}\n"))
+}
+
+/// Draws a QR matrix with Unicode half blocks (two rows per line), dark modules as spaces on a light quiet zone
+/// so it scans from a dark terminal too.
+fn terminal_qr(rows: &[String]) -> String {
+    let n = rows.len();
+    let dark = |x: isize, y: isize| -> bool {
+        x >= 0
+            && y >= 0
+            && (x as usize) < n
+            && (y as usize) < n
+            && rows[y as usize].as_bytes()[x as usize] == b'1'
+    };
+    let mut out = String::new();
+    let q = 2isize;
+    let mut y = -q;
+    while y < n as isize + q {
+        for x in -q..n as isize + q {
+            out.push(match (dark(x, y), dark(x, y + 1)) {
+                (false, false) => '\u{2588}',
+                (true, false) => '\u{2584}',
+                (false, true) => '\u{2580}',
+                (true, true) => ' ',
+            });
+        }
+        out.push('\n');
+        y += 2;
+    }
+    out
 }
 
 fn cmd_share(root: &Path, a: &Args) -> Result<(), String> {
@@ -526,8 +568,20 @@ fn load_incoming(root: &Path, a: &Args, what: &str) -> Result<Value, String> {
                 }
             }
         }
+        if env.is_none() && a.has("--lan") {
+            // Ask the local network (computers running `nexus-settings serve --lan` or offering from the desktop).
+            let target = match a.one("--lan-target") {
+                Some(t) => Some(t.parse().map_err(|_| "--lan-target is ADDRESS:PORT")?),
+                None => None,
+            };
+            env = runtime()?.block_on(claude_rust_core::settings_lan::find(
+                &id,
+                target,
+                Duration::from_millis(1500),
+            ))?;
+        }
         let env = env.ok_or(
-            "no share with that code in the share folder or the relays (expired, used up, revoked, or another store)",
+            "no share with that code in the share folder, the relays or (with --lan) the local network (expired, used up, revoked, or another store)",
         )?;
         let pass = match sp::envelope_kdf(&env) {
             Some(k) if k.needs_passphrase() => passphrase(a, true)?,
@@ -711,6 +765,16 @@ fn cmd_revoke(root: &Path, a: &Args) -> Result<(), String> {
 }
 
 fn cmd_bench(a: &Args) -> Result<(), String> {
+    // --dict FILE: also measure a candidate dictionary (to decide on a future v2; codes always use frozen ones).
+    let trial = match a.one("--dict") {
+        Some(f) => Some(
+            read_bytes_capped(Path::new(f), 1 << 20)
+                .ok()
+                .flatten()
+                .ok_or("cannot read the --dict file (max 1 MiB)")?,
+        ),
+        None => None,
+    };
     let mut rows = Vec::new();
     for f in a.pos.iter().skip(1) {
         let bytes = read_bytes_capped(Path::new(f), sb::MAX_BUNDLE_BYTES)
@@ -741,6 +805,10 @@ fn cmd_bench(a: &Args) -> Result<(), String> {
             "forcedLayers": { "1": pick(1), "2": pick(2), "3": pick(3), "4": pick(4), "8": pick(8), "16": pick(16), "32": pick(32), "64": pick(64) },
             "fits1024Chars": sp::to_code(&packed).len() <= 1024,
             "fits16Chars": sp::to_code(&packed).len() <= 16,
+            "trialDict": trial.as_ref().map(|d| {
+                let (deflate, cm, ok) = sp::dict_trial(&compact, d);
+                json!({ "dictBytes": d.len(), "deflateDictBytes": deflate, "contextMixBytes": cm, "byteExact": ok })
+            }),
         }));
     }
     println!(
@@ -788,6 +856,34 @@ fn cmd_layers(a: &Args) -> Result<(), String> {
     Ok(())
 }
 
+/// `serve --lan`: offers this computer's share folder on the local network until Ctrl-C.
+/// Security: only on explicit request; ciphertext only; local addresses only (crate::settings_lan).
+fn cmd_serve(root: &Path, a: &Args) -> Result<(), String> {
+    if !a.has("--lan") {
+        return Err("serve needs --lan (offer the share folder on the local network)".into());
+    }
+    let port: u16 = a
+        .one("--port")
+        .unwrap_or("47731")
+        .parse()
+        .map_err(|_| "--port is 1..65535")?;
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|_| "could not start the network runtime")?;
+    rt.block_on(async {
+        let srv = claude_rust_core::settings_lan::serve(folder(root, a), port, port == claude_rust_core::settings_lan::LAN_PORT).await?;
+        eprintln!(
+            "offering shares from the share folder on the local network (query port {}, fetch port {}); Ctrl-C stops",
+            srv.udp_port, srv.tcp_port
+        );
+        let _ = tokio::signal::ctrl_c().await;
+        srv.stop();
+        eprintln!("stopped");
+        Ok::<(), String>(())
+    })
+}
+
 fn run(root: &Path, a: &Args) -> Result<(), String> {
     match a.pos.first().map(String::as_str) {
         Some("export") => {
@@ -803,6 +899,7 @@ fn run(root: &Path, a: &Args) -> Result<(), String> {
         Some("share") => cmd_share(root, a),
         Some("import") => cmd_import(root, a),
         Some("revoke") => cmd_revoke(root, a),
+        Some("serve") => cmd_serve(root, a),
         Some("bench") => cmd_bench(a),
         Some("layers") => cmd_layers(a),
         _ => Err("unknown command".into()),

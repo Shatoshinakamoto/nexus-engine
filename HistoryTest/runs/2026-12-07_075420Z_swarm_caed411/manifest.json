@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "edff3fb6c7397d70429c1d5be0b054ca8c174243e633b40ef9ce8069e2002656",
+   "size": 2326
+  },
+  "artifacts/21b-swarm-split-form.png": {
+   "sha256": "8074b08365cda9039862457e441aa124bad0b3096bf8891604ef97005ca9a2bf",
+   "size": 167515
+  },
+  "command.txt": {
+   "sha256": "78f665de4d8c6b8449d62eeeef016d93f7d7740f5fce5688787b3c9cbdadce33",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "2c4a5ad9782dc505143757ba1471fe7bdbdd0d300e8975db94adc3ad5707a691",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "5e333d90a12b8e0f1ff71e514603da74bfab9da12d5a292e4b45e94d8a7d0e3c",
+   "size": 223
+  },
+  "results/results.json": {
+   "sha256": "dbbda478d07b34ef0f13b23babd2dfb65a543877b0f3c8ef5ca5af4d379d8d88",
+   "size": 1392
+  },
+  "results/summary.txt": {
+   "sha256": "d384292b3ab3a9a7baa7b0139843060c2f82eb0eb1a6ff8cf53e049744bf554e",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "552972d51101203a3b8d5903805e8c486d06698a6b03d3d6b7b345a06087a312",
+  "run_id": "2026-12-07_073904Z_claude-ui_9e11457-2"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "caed4114",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:54:20Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_075420Z_swarm_caed411",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "SWM-11 desktop click-through",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud real-window click-through: split-generation form on the Peer swarm screen (SWM-11)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

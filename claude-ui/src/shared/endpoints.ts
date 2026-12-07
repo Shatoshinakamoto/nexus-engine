@@ -334,6 +334,13 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   swarmFetch: (b) => ({ method: "POST", path: "/v1/nexus/swarm/fetch", body: pick(obj(b), ["swarm", "names"]) }),
   // SWM-10: peers this node knows about (node ids, swarms, capabilities; never addresses). Management token.
   swarmPeers: () => ({ method: "GET", path: "/v1/nexus/swarm/peers" }),
+  // SWM-11: run a shared model with its layers split between this computer and peer stages. Management token; the
+  // prompt's residuals go to the stage peers, so the window confirms first (sensitive action).
+  swarmGenerate: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/swarm/generate",
+    body: pick(obj(b), ["model", "prompt", "messages", "temperature", "top_p", "top_k", "seed", "max_tokens", "stages", "local_layers"]),
+  }),
   slicesPlan: (b) => ({ method: "POST", path: "/v1/nexus/slices/plan", body: pick(obj(b), ["model", "max_slice_mib"]) }),
   sliceRunStart: (b) => ({
     method: "POST",

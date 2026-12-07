@@ -88,6 +88,7 @@ export const BRIDGE_METHODS = [
   "settings.bundlePreview",
   "settings.bundleApply",
   "settings.shareRevoke",
+  "settings.lanServe",
   // The Develop tab (owner 2026-12-05, plan DEV-1..DEV-9): board read and allow-listed board actions.
   "develop.get",
   "develop.act",

@@ -203,6 +203,7 @@ export const RUNTIME_ACTIONS = [
   "swarmKill",
   "swarmFetch",
   "swarmPeers",
+  "swarmGenerate",
   "slicesPlan",
   "sliceRunStart",
   "sliceFuseStart",
@@ -288,6 +289,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // and signing are long, heavy or use this computer's key.
   "swarmSettingsSet",
   "swarmFetch",
+  // SWM-11: a split run sends the prompt's residuals to peers.
+  "swarmGenerate",
   "sliceRunStart",
   "sliceFuseStart",
   // GPU safety (2026-12-01): any GPU may be drawing the screen, so GPU work is confirmed first.
@@ -719,10 +722,10 @@ export interface SettingsExportRequest {
 }
 export type SettingsFail = { ok: false; error: string; code?: string; declined?: boolean; needsPassphrase?: boolean };
 export type SettingsExportResult =
-  | { ok: true; text: string; code: string; codeChars: number; packedBytes: number; redactions: Record<string, number>; notes: string[] }
+  | { ok: true; text: string; code: string; codeChars: number; packedBytes: number; redactions: Record<string, number>; notes: string[]; qr?: string[] | null }
   | SettingsFail;
 export type SettingsShareResult =
-  | { ok: true; code: string; bits: number; revokeToken: string; expiresAt: number; maxUses: number; passphraseNeeded: boolean; stores: string[] }
+  | { ok: true; code: string; bits: number; revokeToken: string; expiresAt: number; maxUses: number; passphraseNeeded: boolean; stores: string[]; qr?: string[] | null }
   | SettingsFail;
 export type SettingsPreviewResult = { ok: true; handle: string; plan: string[]; hasSecrets: boolean } | SettingsFail;
 export type SettingsApplyResult = { ok: true; done: string[] } | SettingsFail;
@@ -923,6 +926,8 @@ export interface Bridge {
     preview(input: string, passphrase?: string): Promise<SettingsPreviewResult>;
     apply(handle: string, passphrase?: string): Promise<SettingsApplyResult>;
     revoke(code: string, revokeToken: string): Promise<{ ok: true } | SettingsFail>;
+    /** Starts or stops offering this computer's share folder on the local network; no argument = state only. */
+    lanServe(on?: boolean): Promise<{ ok: true; on: boolean } | SettingsFail>;
   };
   develop: {
     get(projectId?: string): Promise<{ ok: true; board: DevBoard } | DevelopFail>;

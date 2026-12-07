@@ -1,0 +1,3 @@
+PASS /tmp/hin/S0.json: 200 chars, decoded same
+PASS /tmp/hin/S1.json: 531 chars, decoded same
+passed=2 failed=0

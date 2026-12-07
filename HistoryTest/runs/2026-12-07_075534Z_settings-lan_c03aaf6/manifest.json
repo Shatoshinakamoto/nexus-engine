@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "867c16c3244c5907395c9c9d0351d017c265d8a354a1d77edd36119f3df5c9a0",
+   "size": 1767
+  },
+  "artifacts/lan_loopback_check.sh": {
+   "sha256": "94a5bd1a7bf5956dbd7bf222076a12473aea5f6e8adf14d1d4037a5ec8987347",
+   "size": 1784
+  },
+  "command.txt": {
+   "sha256": "910b7e9b1c895aed158c24700a2f0bb8b5bb15eddd1742a1ec03a65d8477a607",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "c84ae51838e1a9fbe2f84e4116adfbb0a7ca054a46811fc69819e1637145a8ce",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "539823a06b201d33434e2a6479fa0ed8824fcb6d67eda10bd94f0b911e8bc001",
+   "size": 193
+  },
+  "results/summary.txt": {
+   "sha256": "46122a5c977394f635ab24e4d8f6e6b64109ccaf81271f6b13ce3bab08cb2f2d",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f8fc3acc5fe89766edba79edc751101fbc821041140d75cac391697fdb3a134",
+  "run_id": "2026-12-07_074626Z_settings-dict-v2-bench_0a06c74"
+ },
+ "run": {
+  "area": "settings-lan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c03aaf6a9a7759897cb794971fe25abb92e8f6cb",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:55:34Z",
+  "dirty": false,
+  "duration_s": 5.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_075534Z_settings-lan_c03aaf6",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Settings share lookup by code over the LAN protocol (loopback)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
