@@ -1787,10 +1787,10 @@ Domain XIV (CAP-521–CAP-560): Built-In Developer API Services (/v1/nexus/*), F
 554. [ ] CAP-554 — GET /v1/nexus/atlas/map — Interactive 3D Cortical Atlas & Micro-Cell Topology API:
      - *Gap Today*: Model internals are opaque binary blobs with no introspectable architecture map.
      - *NEXUS API Contract*: Returns the hierarchical Cortical Atlas of all 600 #B slices, their 64-D Concept Centroids, domain specialization tags, parameter counts, and .nxdelta growth history for visual rendering in the Desktop Command Center.
-555. [ ] CAP-555 — POST /v1/nexus/context/pack — Direct Access to the Deterministic 6-Section KV-Prefix Stabilizer & Working-Memory Packer:
+555. [x] CAP-555 — POST /v1/nexus/context/pack — Direct Access to the Deterministic 6-Section KV-Prefix Stabilizer & Working-Memory Packer:
      - *Gap Today*: External agent frameworks using NEXUS as a state backend cannot call ContextPacker::pack (../../crates/nexus-packer/src/lib.rs) directly over HTTP.
      - *NEXUS API Contract*: Exposes the ~500-word deterministic context packer, returning the 6-section prompt, prefix_hash (SHA-256), active ToolCard list, and token budget breakdown.
-556. [ ] CAP-556 — POST /v1/nexus/airlock/ingest — Direct Lossless Payload Archival & ~30-Token Concept Map Generator API:
+556. [x] CAP-556 — POST /v1/nexus/airlock/ingest — Direct Lossless Payload Archival & ~30-Token Concept Map Generator API:
      - *Gap Today*: Applications outside MCP cannot use the Airlock interceptor directly to compress huge logs, files, or images into queryable Concept Maps.
      - *NEXUS API Contract*: Accepts arbitrary text or binary payloads (multipart/form-data or raw bytes), archives them in NexusStore by SHA-256 (art_<hash12>), and returns the ~30-token Concept Map + structural headers (mime:..., dimensions:...).
 557. [ ] CAP-557 — POST /v1/nexus/engrams/{mount,unmount,query} — Hot-Swappable Non-Parametric Domain Knowledge Pack API (SEG 4):
