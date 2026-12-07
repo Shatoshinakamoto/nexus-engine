@@ -109,9 +109,9 @@ becomes a default.
 | Allocation-light matvec dispatch | ch.37 P1 | **CONCRETE**, measured: allocations are ~50 ns of a ~1.2 us dispatch (0.1% of a decode step); not built | AR-12 |
 | Prefix instrumentation (cold same-key overlap, time-to-ready) | ch.53 A | **DONE** (2026-12-07) | AR-20 counters in `/api/ps` |
 | Frontend prefix preparation | ch.53 C | **DONE as prefix flights** (ch.53 D, 2026-12-07) | AR-20: 8-request cold burst 6.3-6.7x faster, no client change needed |
-| Scan-resistant pinned cache for out-of-core sweeps | ch.42 C | **CONCRETE** | AR-14 |
+| Scan-resistant pinned cache for out-of-core sweeps | ch.42 C | **CONCRETE**, needs the PC pass | AR-14: only matters when weights exceed RAM (repeated sweeps re-read evicted pages); the cloud host cannot hold a realistic out-of-core model. Measure read amplification against plain mmap on the owner's PC (A:) in the full PC pass before any build. |
 | Einsum planner (runtime picks order from named dims) | EXP-M6, einsum-core 06 | **CONCRETE** (small) | as an internal dispatcher only, never a user flag |
-| Shared-prefix attention tiles (several queries per page read) | NX-15 (compute half), ch.10 | **DONE** (on by default, bit-identical) | Engine A/B 2026-12-07: prompt processing 2-6% faster, 8-request shared-prompt batch ~7% faster (run `070005Z`); kernel lab 1.4-1.5x at 1.4K, 2.1-2.2x at 4K (run `065105Z`). The +10% served gate is met only for long shared prompts; kept because it is exact and never slower in the runs. |
+| Shared-prefix attention tiles (several queries per page read) | NX-15 (compute half), ch.10 | **DONE** (on by default, bit-identical) | Engine A/B 2026-12-07: prompt processing 2-6% faster, 8-request shared-prompt batch ~7% faster (run `070005Z`); kernel lab 1.4-1.5x at 1.4K, 2.1-2.2x at 4K (run `065105Z`). The +10% served gate is met only for long shared prompts; kept because it is exact and never slower in the runs. Sliding-window layers still fall back (2026-12-07, not extended): a windowed layer reads at most its window (512 on Gemma) instead of the whole prompt, so at 1.4K the attention the tiles could save is about 512/1,400 of the full-attention case, a bound of roughly 2% of prompt time from the 2-6% measured above: below the +10% gate. |
 | Attention-state paging (monoid merge of partial softmax states) | EXP-M1 | **CONCRETE (opt-in)** | same numerics caveat as L7 |
 | In-flight prefix dependency (followers wait for a producer) | ch.53 D, NX-16 | **POSSIBLE** | only with evidence after ch.53 C |
 | Sparse V reads with known omitted mass | NX-19, EXP-M4 | **POSSIBLE** | L2: modest at 1K tokens; needs long-context test |
@@ -157,9 +157,9 @@ becomes a default.
 | KV-budgeted batching scheduler | | **DONE** | |
 | Thermal safeguards (fourth mode), GPU safety rules | NX-14 | **DONE** (partly) | |
 | Tokenwise default for big models (prefetch opt-in) | ch.37 | **DONE** | |
-| Global prefill budget per tick + fairness debt | ch.51, AR-18 | **CONCRETE** | |
-| Thermal-aware admission queue | NX-14 | **CONCRETE** | |
-| Backpressure + service discipline | R9 | **CONCRETE** | |
+| Global prefill budget per tick + fairness debt | ch.51, AR-18 | **DONE** (opt-in) | `NEXUS_BATCH_PREFILL_BUDGET`: streamed answer 71 s -> 41 s during a 4-prompt burst (2026-12-06) |
+| Thermal-aware admission queue | NX-14 | **CONCRETE**, needs the PC pass | The cloud host exposes no CPU/GPU temperature; fourth-mode thermal safeguards and DRV-8 drive temperature already pause work. Measure sustained p95 under heat on the owner's PC before building an admission hook. |
+| Backpressure + service discipline | R9 | **DONE** (2026-12-07) | Bounded queue (`NEXUS_BATCH_MAX_QUEUED`, refuses when full) already existed; added shortest-prompt-first admission with an 8-skip starvation bound, default on (`NEXUS_BATCH_ADMIT=fifo` restores FIFO). Short requests behind long prompts: mean 73-78 s -> 11 s, long ones and total time unchanged (run `080500Z`). |
 | Credit-based lookahead prefetch | ch.37 P1 | **CONCRETE**, needs the PC pass | AR-13: only matters for out-of-core models (weights bigger than RAM), which the cloud host cannot run at a realistic size; measure on the owner's PC (A:) in the full PC pass before any build. |
 | Completion fences, all-pool reservation | ch.50 | **CONCRETE** when GPU overlap lands | AR-17 |
 | Phase-dense cohorts vs whole/pipeline | NX-26, ch.26 | **POSSIBLE** | toy trace only |
@@ -177,7 +177,7 @@ becomes a default.
 | Detection -> capability vectors | brainstorm 04 | **DONE** | `nexus-detect` |
 | Evidence sidecar (portable record, NX-Probe 0.1) | ch.06, ch.47 | **CONCRETE** | AR-08 |
 | Paired calibration with frozen confirmation | ch.52 | **CONCRETE** | AR-19 |
-| One benchmark schema with simulated/imported labels | ch.37 P0 | **CONCRETE** | AR-11 |
+| One benchmark schema with simulated/imported labels | ch.37 P0 | **DONE** (2026-12-07) | AR-11: `provenance` in every benchmark archive entry |
 | `nexus-probe` probe suite subcommand | UPS, EXP-N6 | **CONCRETE** | k=16 probe budget from twin evidence |
 | Uncertainty-aware Auto (pessimistic bound, abstain) | R1, NX-22 | **CONCRETE** | L9 shows cheap signals are informative |
 | Auto memory/codec/admission policy | NX-29 | **POSSIBLE** | after AR-06 |

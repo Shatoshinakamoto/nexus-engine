@@ -187,6 +187,8 @@ budget).
 | `NEXUS_BATCH_PREFILL_CHUNK` | 32 | prompt tokens prefilled per request per tick (1..=4096) |
 | `NEXUS_BATCH_PREFILL_BUDGET` | 0 (off) | AR-18, opt-in: prompt tokens prefilled per tick across ALL requests, first come first served (0..=65536; 0 = only the per-request chunk). Measured with 4 long prompts arriving while one answer streams (Qwen2.5-0.5B, 4 vCPU), budget 32: the streaming answer took 41 s instead of 71 s, its longest stall fell from 51 s to 15 s, and the 4 prompts finished one after another (19/37/53/68 s, mean 44 s) instead of all at 67 s ([before](../../HistoryTest/runs/2026-12-06_111822Z_runtime-ar18-probe_bfe25cd/RUN.md), [after](../../HistoryTest/runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md)). Outputs unchanged (test `global_prefill_budget_keeps_outputs`). Security: bounds work per tick (CWE-400). |
 
+| `NEXUS_BATCH_ADMIT` | shortest | R9 (2026-12-07): which waiting request gets the next free slot. `shortest` (default): the shortest prompt, except that a preempted request, or one passed over 8 times, goes first in queue order (no starvation). `fifo`: arrival order (the old behaviour). Measured with 2 running slots, 4 long prompts then 8 short ones (Qwen2.5-0.5B, 4 vCPU): short requests finished in 11.3-11.5 s on average instead of 73-78 s (p95 20-21 s instead of 75-79 s); long requests and total time unchanged ([A/B](../../HistoryTest/runs/2026-12-07_080500Z_runtime-admission_6d02d02/RUN.md); confirmed on the default build: 14.6 s against 89.4 s, [run](../../HistoryTest/runs/2026-12-07_082800Z_runtime-admission_777042b/RUN.md)). |
+
 Invalid values keep the defaults. `GET /api/ps` shows per model `nexus_serving`: `batching` counters (`admitted`,
 `preempted`, `finished`, `refused`, `peak_running`; `null` when off), `sharded_matvecs`, `matvec_threads`.
 
@@ -195,7 +197,9 @@ Hard KV page budget, bounded running set and queue (CWE-400, NIST SC-5); a promp
 submit time with a clear error instead of waiting forever; request ids are generated, not taken from request text
 (CWE-20); all accounting happens on one thread (CWE-362); an error in one request is reported to that request only
 (CWE-754); the thread holds the engine only while busy, so unloading the engine stops it (CWE-404). While two requests
-race to load the same model, only one engine (one budget, one scheduler) is kept.
+race to load the same model, only one engine (one budget, one scheduler) is kept. Shortest-first admission cannot
+starve a request: one passed over `ADMIT_MAX_SKIPS` (8) times, or one that was preempted, is admitted next in queue
+order (CWE-400); a short prompt can still delay a long one by at most 8 admissions.
 
 ### Limitations - read this
 This is **iteration-level** continuous batching; since section 6 every decoding request of a tick shares one weight
@@ -211,6 +215,9 @@ with low `peak_running`: the budget is too small for the load.
 `serving_batching` (synthetic model; 6 concurrent requests equal serial, a tight budget forces preemption and output is
 still identical, oversized prompt refused, cancel works). Real model: `tests/real/runtime/test_batching_real.py` (8
 concurrent chat requests against a 192-token budget, replies equal the plain server's replies, preemption observed).
+R9 admission: `batch::tests::shortest_first_admission_is_bounded` and the whole suite
+[`2026-12-07_081245Z_runtime-admission_777042b`](../../HistoryTest/runs/2026-12-07_081245Z_runtime-admission_777042b/RUN.md)
+(lib batch 13 + decode_loop 4 + runtime_integration 65 passed, 0 failed); probe `scripts/real/admission_order_probe.py`.
 
 Runs: [`2026-11-28_155610Z_runtime-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md), [`2026-11-28_155801Z_runtime-batching-real_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md), [`2026-11-28_155945Z_runtime-server-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md), [`2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9`](../../HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md) (cargo 631 passed; real batching 4 passed; W1 real-server suite with batching on 11 passed; HF greedy and speculative 11 passed).
 

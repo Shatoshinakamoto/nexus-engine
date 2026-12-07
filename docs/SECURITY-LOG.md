@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Shortest-first admission without starvation (R9)
+- **Type:** hardening (scheduling policy change, default on)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20
+- **Severity:** n/a; KEV no
+- **Affected:** `crates/nexus-runtime/src/batch.rs` (`next_admit`, `skips`, `ADMIT_MAX_SKIPS`, `NEXUS_BATCH_ADMIT`); `scripts/bench_archive.py` (`--provenance`)
+- **What changed:** the batching scheduler admits the shortest waiting prompt first. A request passed over 8 times, or a preempted one, is admitted first in queue order, so a stream of short requests cannot starve a long one and a preemption victim cannot loop until it is failed. The benchmark archive gained an allow-listed provenance label.
+- **Why it is secure now:** bounded delay per request (NIST SC-5, CWE-400); `NEXUS_BATCH_ADMIT` is matched against a fixed value and `--provenance` against an allow-list (CWE-20). The bypass counters are bounded by the queue cap and removed on admission.
+- **Verification:** `shortest_first_admission_is_bounded`, `serving_batching::tight_kv_budget_preempts_and_still_matches_serial` (it caught the preemption loop before the fix) and the whole suite: [`2026-12-07_081245Z_runtime-admission_777042b`](../HistoryTest/runs/2026-12-07_081245Z_runtime-admission_777042b/RUN.md) (82 passed, 0 failed); `bench_archive.py verify` 93 entries, 0 problems.
+
 ## 2026-12-07 — Prefix flights: bounded, acyclic waits (AR-20)
 - **Type:** hardening (new default-on behaviour inside the opt-in prefix cache)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-833, CWE-532, CWE-208 (accepted, unchanged)

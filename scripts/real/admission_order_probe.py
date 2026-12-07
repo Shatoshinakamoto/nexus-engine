@@ -93,7 +93,7 @@ def main() -> None:
             for t in threads:
                 t.join()
             wall = time.time() - t0
-            out = {"model": mdir.name, "admit": os.environ.get("NEXUS_BATCH_ADMIT", "fifo"), "wall_s": round(wall, 2),
+            out = {"model": mdir.name, "admit": os.environ.get("NEXUS_BATCH_ADMIT", "default (shortest)"), "wall_s": round(wall, 2),
                    "refused": sum(1 for v in res.values() if v[1] != 200)}
             for kind in ("short", "long"):
                 xs = [v[0] for k, v in res.items() if k[0] == kind]

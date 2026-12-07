@@ -1,3 +1,20 @@
+## 2026-12-07 - R9 shortest-first admission, AR-11 benchmark provenance labels
+
+### Changed
+- Batching scheduler admission is now shortest-prompt-first (arena R9): a preempted request, or one passed over 8
+  times, is admitted first in queue order, so nothing starves. `NEXUS_BATCH_ADMIT=fifo` restores arrival order.
+  Short requests queued behind long prompts: mean 73-78 s -> 11.3-11.5 s, long ones and total time unchanged.
+- `scripts/bench_archive.py add --provenance measured|simulated|imported` (AR-11): label in REPORT.md, metrics.json
+  and a new `provenance` index column; older entries show `unlabelled`.
+
+### Added
+- `scripts/real/admission_order_probe.py` (FIFO versus shortest-first A/B).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_080500Z_runtime-admission_6d02d02` (A/B),
+  `HistoryTest/runs/2026-12-07_081245Z_runtime-admission_777042b` (82 passed, 0 failed). Two earlier suite runs are
+  marked invalid: one hit the 16 GiB drive-write floor (host disk), one found the preemption bug fixed in 777042b.
+
 ## 2026-12-07 - AR-20: prefix flights for cold bursts of the same prompt
 
 ### Added
