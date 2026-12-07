@@ -376,6 +376,7 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.develop.act("itemAdd", { projectId: "pj_0123456789abcdef", title: "x" }, "model"),
     bridge.coord.get(),
     bridge.coord.act("personSay", { projectId: "pj_0123456789abcdef", text: "x" }),
+    bridge.coord.exportMemory("pj_0123456789abcdef", "private"),
     bridge.docs.get("ws_0123456789abcdef"),
     bridge.docs.act("ws_0123456789abcdef", "pj_0123456789abcdef", "index"),
     bridge.quality.plan("ws_0123456789abcdef"),
