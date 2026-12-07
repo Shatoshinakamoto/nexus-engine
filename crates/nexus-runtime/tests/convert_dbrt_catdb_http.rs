@@ -1,0 +1,314 @@
+// =============================================================================
+// File: crates/nexus-runtime/tests/convert_dbrt_catdb_http.rs
+// Purpose: Proves the runtime side of the desktop work in thread "Add .dbrt database model format to desktop"
+//          (2026-12-07), over real HTTP on loopback:
+//          1. `POST /v1/nexus/jobs/convert` with `format: "dbrt"` turns a GGUF source into a verified `.dbrt` model
+//             (compiled like `.nexus`, then packed), leaves no staging file, and the engine loads it.
+//          2. Repack jobs between NEXUS containers keep every tensor byte: `.dbrt` -> `.nexus` -> `.nxm`; repacking a
+//             container into its own kind is refused.
+//          3. The opt-in category database (`/v1/nexus/catdb/*`) is off by default (409), and once on it creates a
+//             database, teaches categories, routes prompts, and adds routed context to a chat through
+//             `nexus_catdb` (the prompt grows) or through a bound model with `auto_bound`.
+// Inputs/Outputs: synthetic models built in a scratch folder under CARGO_TARGET_TMPDIR (removed on drop), a server
+//                 on 127.0.0.1 with an OS-assigned port. No network beyond loopback, no real weights, CPU only.
+// Security controls exercised: deny by default (catdb off, CWE-306 / NIST AC-3), name allow-list (CWE-22), weights
+//   verified before repack (CWE-345), staging removed (CWE-459), unknown database in a chat refused (CWE-754).
+// Dependencies: nexus_runtime, nexus_ollama fixture builders, reqwest + tokio (existing dev-dependencies).
+// =============================================================================
+
+use nexus_ollama::{build_synthetic_transformer_gguf, open_dbrt, NexusFile, UniversalContainer};
+use nexus_runtime::{build_router, RuntimeAppState};
+use serde_json::{json, Value};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+struct Scratch(PathBuf);
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn scratch(tag: &str) -> Scratch {
+    let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("convert_dbrt_{tag}_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&p);
+    fs::create_dir_all(&p).unwrap();
+    Scratch(p)
+}
+
+async fn serve(models: &Path) -> String {
+    let state = Arc::new(RuntimeAppState::new(models, Some(512)));
+    // DRV-15: these tests check conversions, not the drive floor (tested elsewhere).
+    state
+        .safeguards
+        .write()
+        .await
+        .toggle_safeguard("storage_write_free_floor", false, None, None, None)
+        .unwrap();
+    let app = build_router(state);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    format!("http://{addr}")
+}
+
+async fn post(base: &str, path: &str, body: Value) -> (u16, Value) {
+    let r = reqwest::Client::new()
+        .post(format!("{base}{path}"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    let st = r.status().as_u16();
+    (st, r.json().await.unwrap_or(Value::Null))
+}
+
+async fn get(base: &str, path: &str) -> (u16, Value) {
+    let r = reqwest::Client::new()
+        .get(format!("{base}{path}"))
+        .send()
+        .await
+        .unwrap();
+    let st = r.status().as_u16();
+    (st, r.json().await.unwrap_or(Value::Null))
+}
+
+async fn convert(base: &str, body: Value) -> Value {
+    let (st, v) = post(base, "/v1/nexus/jobs/convert", body).await;
+    assert_eq!(st, 202, "{v}");
+    let id = v["job"]["id"].as_str().unwrap().to_string();
+    for _ in 0..400 {
+        let (_, j) = get(base, &format!("/v1/nexus/jobs/{id}")).await;
+        if matches!(
+            j["state"].as_str(),
+            Some("completed" | "failed" | "cancelled")
+        ) {
+            return j;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    panic!("job {id} did not finish");
+}
+
+/// Every tensor's bytes, by name.
+fn tensors(f: &NexusFile) -> Vec<(String, Vec<u8>)> {
+    f.manifest()
+        .tensors
+        .iter()
+        .map(|t| (t.name.clone(), f.tensor_bytes(t).unwrap().to_vec()))
+        .collect()
+}
+
+#[tokio::test]
+async fn desktop_convert_to_dbrt_and_repack_between_nexus_containers() {
+    let s = scratch("conv");
+    let models = s.0.join("models");
+    fs::create_dir_all(&models).unwrap();
+    build_synthetic_transformer_gguf(&models.join("src.gguf")).unwrap();
+    let base = serve(&models).await;
+
+    // 1. GGUF -> .dbrt (compiled, gated, packed).
+    let j = convert(&base, json!({"source": "src.gguf", "output_name": "tiny.dbrt", "policy": "q8_0", "format": "dbrt", "accept_low_fidelity": true})).await;
+    assert_eq!(j["state"], "completed", "{j}");
+    let dbrt = models.join("tiny.dbrt");
+    let m = open_dbrt(&dbrt).unwrap();
+    m.verify_tensors().unwrap();
+    let from_dbrt = tensors(m.file());
+    assert!(!from_dbrt.is_empty());
+    let staging = models.join(".convert-staging");
+    assert_eq!(
+        fs::read_dir(&staging).map(|d| d.count()).unwrap_or(0),
+        0,
+        "no staging file left"
+    );
+    let lineage = fs::read_dir(&models)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().contains("lineage"))
+        .count();
+    assert!(lineage > 0, "a lineage ledger was written");
+
+    // 2. .dbrt -> .nexus -> .nxm, tensors unchanged.
+    let j = convert(
+        &base,
+        json!({"source": "tiny.dbrt", "output_name": "back", "format": "nexus-v1"}),
+    )
+    .await;
+    assert_eq!(j["state"], "completed", "{j}");
+    let back = NexusFile::open(models.join("back.nexus")).unwrap();
+    assert_eq!(tensors(&back), from_dbrt, "repack keeps every tensor byte");
+    let j = convert(
+        &base,
+        json!({"source": "back.nexus", "output_name": "wrapped", "format": "nxm-v2"}),
+    )
+    .await;
+    assert_eq!(j["state"], "completed", "{j}");
+    match UniversalContainer::open(models.join("wrapped.nxm")).unwrap() {
+        UniversalContainer::NxmV2(n) => {
+            assert_eq!(tensors(n.embedded_nexus.as_ref().unwrap()), from_dbrt)
+        }
+        _ => panic!("expected .nxm v2"),
+    }
+    // Same kind in and out is refused.
+    let j = convert(
+        &base,
+        json!({"source": "tiny.dbrt", "output_name": "again", "format": "dbrt"}),
+    )
+    .await;
+    assert_eq!(j["state"], "failed", "{j}");
+    assert!(!models.join("again.dbrt").exists());
+
+    // The engine runs the converted .dbrt model.
+    let (st, v) = post(&base, "/v1/chat/completions", json!({"model": "tiny.dbrt", "messages": [{"role": "user", "content": "hello"}], "max_tokens": 2, "temperature": 0.0})).await;
+    assert_eq!(st, 200, "{v}");
+}
+
+#[tokio::test]
+async fn catdb_is_opt_in_and_adds_routed_context_to_chats() {
+    let s = scratch("catdb");
+    let models = s.0.join("models");
+    fs::create_dir_all(&models).unwrap();
+    build_synthetic_transformer_gguf(&s.0.join("src.gguf")).unwrap();
+    nexus_ollama::compile_gguf(
+        &s.0.join("src.gguf"),
+        &models.join("tiny.nexus"),
+        &nexus_ollama::CompileOptions {
+            policy: nexus_ollama::QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let base = serve(&models).await;
+
+    // Off by default.
+    let (st, v) = get(&base, "/v1/nexus/catdb/config").await;
+    assert_eq!((st, v["enabled"].clone()), (200, json!(false)));
+    let (st, v) = post(
+        &base,
+        "/v1/nexus/catdb/op",
+        json!({"op": "create", "db": "notes"}),
+    )
+    .await;
+    assert_eq!((st, v["error"].clone()), (409, json!("catdb_disabled")));
+    let (st, _) = post(&base, "/v1/chat/completions", json!({"model": "tiny", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 1, "nexus_catdb": "notes"})).await;
+    assert_eq!(
+        st, 400,
+        "an explicit database is refused while the feature is off"
+    );
+
+    // On.
+    let (st, _) = post(
+        &base,
+        "/v1/nexus/catdb/config",
+        json!({"enabled": true, "auto_bound": false}),
+    )
+    .await;
+    assert_eq!(st, 200);
+    let (st, v) = post(
+        &base,
+        "/v1/nexus/catdb/op",
+        json!({"op": "create", "db": "../x"}),
+    )
+    .await;
+    assert_eq!((st, v["error"].clone()), (400, json!("bad_name")));
+    let (st, _) = post(
+        &base,
+        "/v1/nexus/catdb/op",
+        json!({"op": "create", "db": "notes", "model": "tiny"}),
+    )
+    .await;
+    assert_eq!(st, 200);
+    for (cat, text) in [
+        (
+            "science/space",
+            "The rocket launch put three satellites into low earth orbit for nasa.",
+        ),
+        (
+            "science/space",
+            "Orbit insertion burns need precise timing and enough fuel in the rocket stage.",
+        ),
+        (
+            "rec/motorcycles",
+            "A motorcycle helmet must be rated for highway speed; gloves protect the hands.",
+        ),
+    ] {
+        let (st, v) = post(
+            &base,
+            "/v1/nexus/catdb/op",
+            json!({"op": "teach", "db": "notes", "category": cat, "text": text, "source": "test"}),
+        )
+        .await;
+        assert_eq!(st, 200, "{v}");
+    }
+    let (_, v) = post(
+        &base,
+        "/v1/nexus/catdb/op",
+        json!({"op": "classify", "db": "notes", "prompt": "rocket orbit timing"}),
+    )
+    .await;
+    assert_eq!(v["paths"][0]["category"], "science/space", "{v}");
+    let (_, v) = post(
+        &base,
+        "/v1/nexus/catdb/op",
+        json!({"op": "context", "db": "notes", "prompt": "rocket orbit timing", "k": 2}),
+    )
+    .await;
+    assert_eq!(v["passages"][0]["scope"], "category", "{v}");
+    let (_, v) = post(&base, "/v1/nexus/catdb/op", json!({"op": "research_remember", "db": "notes", "url": "https://example.org/a#x", "category": "science/space", "text": "A new launch pad opened near the coast."})).await;
+    assert!(v["passage_id"].as_i64().is_some(), "{v}");
+    let (_, v) = post(
+        &base,
+        "/v1/nexus/catdb/op",
+        json!({"op": "research_lookup", "db": "notes", "url": "https://EXAMPLE.org/a"}),
+    )
+    .await;
+    assert_eq!(v["status"], "fresh", "{v}");
+    let (_, v) = get(&base, "/v1/nexus/catdb/list").await;
+    assert_eq!(v["databases"][0]["name"], "notes");
+
+    // Chat: context makes the prompt longer; unknown databases are refused.
+    let chat = |extra: Value| {
+        let mut b = json!({"model": "tiny", "messages": [{"role": "user", "content": "when is the rocket orbit timing"}], "max_tokens": 1, "temperature": 0.0});
+        if let (Some(o), Some(e)) = (b.as_object_mut(), extra.as_object()) {
+            o.extend(e.clone());
+        }
+        b
+    };
+    let (st, plain) = post(&base, "/v1/chat/completions", chat(json!({}))).await;
+    assert_eq!(st, 200, "{plain}");
+    let (st, routed) = post(
+        &base,
+        "/v1/chat/completions",
+        chat(json!({"nexus_catdb": "notes"})),
+    )
+    .await;
+    assert_eq!(st, 200, "{routed}");
+    let p0 = plain["usage"]["prompt_tokens"].as_u64().unwrap();
+    let p1 = routed["usage"]["prompt_tokens"].as_u64().unwrap();
+    assert!(
+        p1 > p0 + 10,
+        "routed context reached the prompt ({p0} -> {p1})"
+    );
+    let (st, _) = post(
+        &base,
+        "/v1/chat/completions",
+        chat(json!({"nexus_catdb": "missing"})),
+    )
+    .await;
+    assert_eq!(st, 400);
+    // auto_bound: the database bound to `tiny` is used without the field.
+    let (st, _) = post(
+        &base,
+        "/v1/nexus/catdb/config",
+        json!({"enabled": true, "auto_bound": true}),
+    )
+    .await;
+    assert_eq!(st, 200);
+    let (_, auto) = post(&base, "/v1/chat/completions", chat(json!({}))).await;
+    assert_eq!(auto["usage"]["prompt_tokens"].as_u64().unwrap(), p1);
+}

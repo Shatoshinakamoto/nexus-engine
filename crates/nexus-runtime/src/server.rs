@@ -1107,6 +1107,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/gpu/",
     // SECURITY: knowledge mesh views describe namespaces, peers, trust and audit history (CAP-537, CWE-200).
     "/v1/nexus/mesh/",
+    // SECURITY: category database listings show taught categories and passage counts (catdb, CWE-200).
+    "/v1/nexus/catdb/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1142,6 +1144,9 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     // mounts (CAP-537/538, CWE-306).
     "/v1/nexus/mesh/",
     "/v1/nexus/skills/",
+    // SECURITY: category database config, teach/forget and research cache writes change what chats are given
+    // as context (catdb, CWE-306).
+    "/v1/nexus/catdb/",
     // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
     "/v1/nexus/p2p/control",
     // Starting and stopping helper processes is management (RRW1-09, `UNX-RUN-02`).
@@ -2288,6 +2293,13 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/skills/export", post(crate::mesh_routes::handle_skills_export))
         .route("/v1/nexus/skills/import", post(crate::mesh_routes::handle_skills_import))
         .route("/v1/nexus/skills/inspect", post(crate::mesh_routes::handle_skills_inspect))
+        // Opt-in category database for .dbrt / NEXUS models (catdb_routes.rs, docs/features/catdb-context.md).
+        .route(
+            "/v1/nexus/catdb/config",
+            get(crate::catdb_routes::handle_config_get).post(crate::catdb_routes::handle_config_post),
+        )
+        .route("/v1/nexus/catdb/list", get(crate::catdb_routes::handle_list))
+        .route("/v1/nexus/catdb/op", post(crate::catdb_routes::handle_op))
         // Fourth-mode Domain XIV (2026-12-07): carve / merge-delta (CAP-522/523), sweep lifecycle
         // pause/resume/export/import (CAP-525) and the coverage heatmap SSE (CAP-526). Management routes.
         .route("/v1/nexus/models/carve", post(crate::fourth_mode_api::handle_models_carve))
@@ -2828,6 +2840,10 @@ pub(crate) struct OpenAiChatRequest {
     /// RCR-5 part 2: run this request with a library adapter of the model (its update digest).
     #[serde(default)]
     nexus_adapter: Option<String>,
+    /// catdb (opt-in, docs/features/catdb-context.md): name of a category database whose routed context for the
+    /// last user message is added as its own system message. Refused when the feature is off or the name is unknown.
+    #[serde(default)]
+    nexus_catdb: Option<String>,
     /// Unknown fields beyond the stated subset, captured by `serde(flatten)`
     /// and validated against the neutral schema's named reasons (`UNX-API-13`).
     #[serde(flatten)]
@@ -2902,6 +2918,26 @@ pub(crate) async fn handle_v1_chat_completions(
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     for m in &messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
+    }
+    // catdb: routed, category-related context from the local category database (explicit `nexus_catdb`, or a
+    // database bound to this model when `auto_bound` is on). Off by default; added as its own system message after
+    // the caller's system prompt and gated like the prompt (OWASP LLM01).
+    {
+        let last_user = messages.iter().rev().find(|m| m.role == "user").map(|m| m.content.clone()).unwrap_or_default();
+        let models_dir = state.models_dir.clone();
+        let explicit = req.nexus_catdb.clone();
+        let model_name = clean_model.clone();
+        let block = tokio::task::spawn_blocking(move || {
+            crate::catdb_routes::chat_context(&models_dir, explicit.as_deref(), &model_name, &last_user)
+        })
+        .await
+        .map_err(|_| ApiError(RuntimeError::InvalidInput("catdb: internal".into())))?
+        .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("catdb: {}", e.0))))?;
+        if let Some(block) = block {
+            gate_chat_text(&state, &block, crate::media_content_gate::Stage::Prompt).await?;
+            let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
+            messages.insert(at, ChatMessageInput { role: "system".to_string(), content: block });
+        }
     }
     // LIC-10b: a licence pool is checked against the model before it loads (fail closed, CWE-863).
     licence_pool_check(&state, &clean_model, req.nexus_licence_pool.as_ref()).await?;

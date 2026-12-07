@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "13539c9ea5bb403508ea331a846a5955e36f61926c41f6ab2f47d3bbf1111d0f",
+   "size": 1947
+  },
+  "command.txt": {
+   "sha256": "1e06262aace7a911143dda29c06e01f4cce0798722c1b0a3eb330901883957be",
+   "size": 346
+  },
+  "environment.md": {
+   "sha256": "855670fe96c77fe07c2bbde621e0143bbaa273c831fa130697c6a3bfe6bbeaf3",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "7cfa6e261b2dc118e961a69bc7c09ded35810d1a99d76ac4af6fc96467313a66",
+   "size": 990
+  },
+  "results/summary.txt": {
+   "sha256": "82d382a9e8844b0fda5129d1f32a089ce88b36683ad540d614f137fb2aae4579",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4bf0475015c88e0fa024b8697b0d40a692b71a86fe281f0ebb26be5823a4f465",
+  "run_id": "2026-12-07_230747Z_catdb_b98b2dd"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b98b2ddce5090089caa76710dd214f1206a0bc40",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T23:07:59Z",
+  "dirty": false,
+  "duration_s": 74.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_230759Z_claude-ui_b98b2dd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 375,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add .dbrt database model format to desktop",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop: claude-ui typecheck + tests, i18n check, claude-rust-core tests incl. parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

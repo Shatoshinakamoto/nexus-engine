@@ -2530,3 +2530,101 @@ fn cap423_ram_ceiling_scales_slice_plans() {
         let _ = std::fs::remove_dir_all(&dir);
     });
 }
+
+/// CAP-411: preemptive user interrupt at token granularity that keeps the exact model state, rolls back an uncommitted tool savepoint and accepts a mid-thought correction.
+/// (Related, NOT verified by this test: wiring to the desktop Stop button and CLI Ctrl+C, which is PC check FM-PC-XI-8.)
+/// A real compiled `.nexus` model generates in a session while another thread raises the interrupt
+/// after a few tokens. Generation stops before the next token; the tool's uncommitted SQLite write is
+/// rolled back while an earlier committed write stays; the snapshot, resumed with no correction, gives
+/// exactly the tokens of an uninterrupted run; and a correction injected into the same session is
+/// read into the same session (the original prompt is not re-read) and generation goes on.
+#[test]
+fn cap411_user_interrupt_keeps_state_and_accepts_correction() {
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::interrupt::*;
+    use nexus_runtime::{GenParams, NexusEngine, SpecOptions};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_interrupt_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    let p = GenParams { max_tokens: 40, temperature: 0.0, ..GenParams::default() };
+    let prompt = engine.prompt_token_ids("explain the bug in the parser").unwrap();
+
+    // Uninterrupted reference.
+    let mut s = engine.begin_session(prompt.clone(), &p, SpecOptions::off()).unwrap();
+    let h = InterruptHandle::new();
+    assert!(matches!(run_until_interrupt(&mut s, &h, None, &mut |_, _| true).unwrap(), RunOutcome::Finished));
+    let reference = s.finish(&mut |_, _| true).token_ids;
+    assert!(reference.len() >= 10);
+
+    // Tool database: one committed row, then an open savepoint with a half-done write.
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE edits(id INTEGER PRIMARY KEY, what TEXT); INSERT INTO edits(what) VALUES ('committed before');").unwrap();
+    let mut tool = ToolSavepoint::begin(&db, 7).unwrap();
+    db.execute("INSERT INTO edits(what) VALUES (?1)", ["half-done tool write"]).unwrap();
+
+    // Interrupt from another thread after 5 tokens.
+    let handle = InterruptHandle::new();
+    let seen = Arc::new(AtomicUsize::new(0));
+    let (h2, s2) = (handle.clone(), Arc::clone(&seen));
+    let ui = std::thread::spawn(move || {
+        while s2.load(Ordering::SeqCst) < 5 {
+            std::thread::yield_now();
+        }
+        h2.request();
+    });
+    let mut s = engine.begin_session(prompt.clone(), &p, SpecOptions::off()).unwrap();
+    let mut got = Vec::new();
+    let outcome = run_until_interrupt(&mut s, &handle, Some(&mut tool), &mut |id, _| {
+        got.push(id);
+        seen.fetch_add(1, Ordering::SeqCst);
+        // Slow the "model" down a little so the UI thread's interrupt lands mid-generation.
+        std::thread::sleep(std::time::Duration::from_millis(2));
+        true
+    })
+    .unwrap();
+    ui.join().unwrap();
+    let point = match outcome {
+        RunOutcome::Interrupted(p) => p,
+        RunOutcome::Finished => panic!("generation was not interrupted"),
+    };
+    assert!(point.generated >= 5 && point.generated < reference.len(), "stopped at {}", point.generated);
+    assert_eq!(got.len(), point.generated, "no token after the interrupt");
+    assert_eq!(&got[..], &reference[..got.len()], "tokens before the interrupt equal the reference");
+    assert!(point.tool_rolled_back && !tool.is_open());
+    let rows: Vec<String> = db.prepare("SELECT what FROM edits ORDER BY id").unwrap().query_map([], |r| r.get(0)).unwrap().map(|r| r.unwrap()).collect();
+    assert_eq!(rows, vec!["committed before".to_string()], "the uncommitted tool write must be gone");
+    assert!(!handle.is_requested(), "the interrupt was consumed");
+
+    // Resume the snapshot with no correction: exactly the uninterrupted tokens.
+    let mut resumed = s.fork();
+    resumed.rollback(point.checkpoint).unwrap();
+    let mut rest = Vec::new();
+    let h = InterruptHandle::new();
+    assert!(matches!(run_until_interrupt(&mut resumed, &h, None, &mut |id, _| { rest.push(id); true }).unwrap(), RunOutcome::Finished));
+    let full = resumed.finish(&mut |_, _| true).token_ids;
+    assert_eq!(full, reference, "resuming the snapshot must equal never stopping");
+
+    // Correction injected into the same live session: no re-read of the prompt, generation continues.
+    let before_prompt = s.prompt_ids().to_vec();
+    let before_gen = s.generated();
+    let before_injected = s.injected_tokens();
+    resume_with_correction(&mut s, "Actually, focus on the tokenizer, not the parser.").unwrap();
+    assert!(s.pending_injection() > 0, "the correction is queued in the live session");
+    assert!(resume_with_correction(&mut s, "   ").is_err());
+    let h = InterruptHandle::new();
+    let mut after = Vec::new();
+    assert!(matches!(run_until_interrupt(&mut s, &h, None, &mut |id, _| { after.push(id); true }).unwrap(), RunOutcome::Finished));
+    assert!(s.generated() > before_gen, "generation continued after the correction");
+    assert!(s.injected_tokens() > before_injected && s.pending_injection() == 0, "the correction was read into the same session");
+    assert_eq!(s.prompt_ids(), &before_prompt[..], "the original prompt was not re-read");
+    let _ = s.finish(&mut |_, _| true);
+    let _ = std::fs::remove_dir_all(&dir);
+}

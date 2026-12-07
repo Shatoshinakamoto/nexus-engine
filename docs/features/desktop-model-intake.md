@@ -21,7 +21,9 @@ Other changes in the same step:
   slider; Fuse takes two to eight models with a weight each. Both run the runtime's real fuse job.
 - **Convert** keeps a queue: drop a folder of models and press *Convert N models*; the runtime converts them one
   after another (it runs one conversion at a time). It can now write a **`.nexus`** model, the format the native
-  NEXUS runtime runs in chat, vision, embeddings and LoRA training, as well as the `.nxm` v2.1 bundle.
+  NEXUS runtime runs in chat, vision, embeddings and LoRA training, as well as the `.nxm` v2.1 bundle and (2026-12-07)
+  the **`.dbrt`** database-runtime container. A `.nexus`, `.nxm` or `.dbrt` model dropped here is repacked into the
+  chosen other format with its weights unchanged ([`dbrt-container.md`](dbrt-container.md) section 4).
 - **Ollama models are found.** Ollama keeps weights as extensionless `sha256-…` blobs, which the scan used to skip.
   A blob that starts with the GGUF magic is now listed, named from Ollama's manifests (`ollama · qwen2.5:0.5b`),
   and vision projector blobs are marked so they are not merged by mistake.
@@ -58,9 +60,9 @@ flowchart LR
 | `core/chat.rs` | Accepts `images` on user messages only: at most 8, strict base64, PNG signature, 6 MiB in all. |
 | `nexus-proxy` | `/api/chat` and `/v1/chat/completions` accept bodies up to 24 MiB (other routes keep axum's 2 MB default). |
 
-Allowed model types: `.gguf`, `.safetensors`, `.safetensors.index.json`, `.nxm`, `.nexus`, `.onnx`, `.pt`, `.pth`,
+Allowed model types: `.gguf`, `.safetensors`, `.safetensors.index.json`, `.nxm`, `.nexus`, `.dbrt`, `.onnx`, `.pt`, `.pth`,
 `pytorch_model*.bin`, `.npy`, `.npz`, and Ollama blobs (`sha256-<64 hex>`) that start with `GGUF`. Per page:
-Convert takes GGUF, SafeTensors and PyTorch; Merge and Fuse take GGUF and SafeTensors (the runtime's fuse engine).
+Convert takes GGUF, SafeTensors and PyTorch, and repacks `.nexus` / `.nxm` / `.dbrt`; Merge and Fuse take GGUF and SafeTensors (the runtime's fuse engine).
 
 ## 3. How it is secure
 
@@ -84,7 +86,7 @@ compromised page could try to use the new paths. Pictures are untrusted bytes.
 2. Open **Models › Model Workshop** and pick **Convert**, **Merge** or **Fuse**.
 3. Drop files or folders anywhere on the window (the zone highlights), or press **Browse files…** / **Browse
    folder…**. The zone reports how many models were added and lists what was left out and why.
-4. Convert: choose **Output** (`.nexus` to run the model in NEXUS chat, `.nxm v2.1 bundle`) and **Quantisation**,
+4. Convert: choose **Output** (`.nexus` to run the model in NEXUS chat, `.nxm v2.1 bundle`, `.dbrt database runtime`) and **Quantisation**,
    then **Convert N models**. Each job asks for confirmation; the queue shows each model's state.
 5. Merge: tick two models, set the mix slider (SLERP or linear), or pick a base for TIES / DARE; **Merge models**.
    Fuse: tick 2-8 models and set their weights; **Fuse models**. A finished result can be converted to `.nexus`

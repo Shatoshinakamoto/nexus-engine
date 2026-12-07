@@ -581,6 +581,35 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             }
             EndpointCall::post("/v1/nexus/adapters/generations", Value::Object(pick_keys(&o, &["model", "action", "update_id"])))
         }
+        // Category database (docs/features/catdb-context.md). SECURITY: documented keys only (CWE-20, CWE-915) and an
+        // allow-list of operations (the same list as CATDB_OPS in endpoints.ts); the runtime is off until the person
+        // turns it on (catdbConfigSet is sensitive) and validates every name, size and link again (no fetch, CWE-918).
+        "catdbConfig" => EndpointCall::get("/v1/nexus/catdb/config"),
+        "catdbConfigSet" => {
+            EndpointCall::post("/v1/nexus/catdb/config", Value::Object(pick_keys(&o, &["enabled", "auto_bound"])))
+        }
+        "catdbList" => EndpointCall::get("/v1/nexus/catdb/list"),
+        "catdbOp" => {
+            if !matches!(
+                o.get("op").and_then(Value::as_str),
+                Some(
+                    "create" | "stats" | "categories" | "add_category" | "teach" | "forget" | "passages" | "classify"
+                        | "context" | "research_lookup" | "research_remember" | "bind"
+                )
+            ) {
+                return Err("Invalid catdb operation".to_string());
+            }
+            EndpointCall::post(
+                "/v1/nexus/catdb/op",
+                Value::Object(pick_keys(
+                    &o,
+                    &[
+                        "op", "db", "category", "text", "source", "passage_id", "prompt", "beam", "k", "max_chars", "limit",
+                        "offset", "url", "title", "ttl_days", "model",
+                    ],
+                )),
+            )
+        }
         "taskGet" | "taskCancel" => {
             let id = units_lossy(&param(o.get("task_id"), ""));
             // SECURITY: a task id is one path segment of the runtime's own shape; anything else is refused (CWE-22).

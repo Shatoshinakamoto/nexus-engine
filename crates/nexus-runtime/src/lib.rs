@@ -73,6 +73,7 @@ pub mod cognitive_workspace;
 pub mod latent_bus;
 /// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
 pub mod idle_suspend;
+pub mod interrupt;
 pub mod qos;
 pub mod ram_ceiling;
 pub mod repro_capsule;
@@ -91,6 +92,11 @@ pub mod fourth_mode_traps;
 pub mod fourth_mode_provenance;
 pub mod fourth_mode_routes;
 pub mod fourth_mode_profiles;
+// Fourth mode Domains III-V (2026-12-07, opt-in): beyond-transformer backbone primitives,
+// self-growth and cross-model assimilation. Nothing in the default runtime calls these modules.
+pub mod fourth_mode_backbones;
+pub mod fourth_mode_growth;
+pub mod fourth_mode_assimilation;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
@@ -273,6 +279,10 @@ pub mod video_audio_backend;
 pub mod swarm_api;
 // Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
 pub mod mesh_routes;
+/// Thread "Add .dbrt database model format to desktop" (2026-12-07): `.dbrt` output and repacking between NEXUS containers in conversion jobs.
+pub mod convert_repack;
+/// Opt-in category database routes (`/v1/nexus/catdb/*`) and the chat context hook (crate nexus-catdb).
+pub mod catdb_routes;
 pub mod swarm_grants;
 pub mod swarm_node;
 pub mod swarm_chat;

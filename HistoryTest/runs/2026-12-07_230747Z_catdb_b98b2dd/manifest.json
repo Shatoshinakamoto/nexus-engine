@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "680cf2f3da73f6c411152978d10c65188e772b7d64f009310718a8cc74b3d183",
+   "size": 1772
+  },
+  "command.txt": {
+   "sha256": "b2654d03c5b179c3b32d24cd2a90d7c8267782165fcd0d3b64e3405b90e7665c",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "bd9109661817e5abe7a4aa1c2af8588d85836820ff5efd0467d9142561afa5cf",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "5fbc0c9c0f8ed663105e3dff10edfcc8ea140de0b1a3778789270f9b43462cc2",
+   "size": 1668
+  },
+  "results/summary.txt": {
+   "sha256": "355defc5b63daba1bd0d15504c7321109469cc5cfa501b0978970efb69d8f892",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5601c39c92811bd6124e0fac8a32677970d04c55298b65da776f4c9bfc982960",
+  "run_id": "2026-12-07_224448Z_docs-tests_5b303da"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b98b2ddce5090089caa76710dd214f1206a0bc40",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T23:07:47Z",
+  "dirty": false,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_230747Z_catdb_b98b2dd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add .dbrt database model format to desktop",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-catdb crate: routing, context, teach/forget, research cache, hostile input",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -62,6 +62,25 @@ nexus-runtime ... (load "qwen.dbrt" like any model in the models folder)
 nexus-ollama dbrt-unpack models/qwen.dbrt -o qwen.nexus          # and back
 ```
 
+**NEXUS Desktop and the runtime's conversion job** (2026-12-07, `crates/nexus-runtime/src/convert_repack.rs`):
+Model Workshop › Convert › Output **".dbrt database runtime"** sends `format: "dbrt"` to
+`POST /v1/nexus/jobs/convert`. A GGUF / SafeTensors / PyTorch / Ollama source is compiled to a staged `.nexus`
+(same quantisation policy, fidelity report, gate and lineage entry as `.nexus` output) in the private
+`<models_dir>/.convert-staging/` folder and then written as `.dbrt`; the staging file is removed on every path. A
+`.nexus`, compiled `.nxm` or `.dbrt` source is **repacked** into the chosen container (`.nexus` ↔ `.nxm` ↔ `.dbrt`)
+with every tensor byte unchanged; its lineage entry records `repack, tensors unchanged` and gate verdict
+`not-applicable`. Repacking into the same kind is refused. The desktop lists `.dbrt` files in model scans, drop /
+Browse intake and the Browse dialog filter.
+
+```
+curl -s -X POST "$RT/v1/nexus/jobs/convert" -H 'Content-Type: application/json' \
+  -d '{"source": "qwen.gguf", "output_name": "qwen", "policy": "q8_0", "format": "dbrt"}'
+curl -s -X POST "$RT/v1/nexus/jobs/convert" -H 'Content-Type: application/json' \
+  -d '{"source": "qwen.dbrt", "output_name": "qwen-back", "format": "nexus-v1"}'
+```
+
+Category-routed context for a `.dbrt` (or any) model: [`catdb-context.md`](catdb-context.md).
+
 From Rust: `nexus_ollama::open_dbrt(path)?` then `verify_tensors()?` and `into_file()`; or simply
 `NexusEngine::load(path, None)`. All commands and flags: [`commands/nexus-ollama-dbrt.md`](../commands/nexus-ollama-dbrt.md).
 
@@ -91,3 +110,5 @@ advisory scan in `docs/SECURITY-LOG.md`).
 | `digest mismatch for dbrt tensor '...'` | the file was modified or corrupted | re-pack from the source model |
 | `file extension .nexus does not match its dbrt content` | a `.dbrt` file was renamed | rename it to `.dbrt` |
 | `input source and output path must not be the same file` | `-o` names the input | choose another output path |
+| desktop / job: `the model is already a .dbrt file` | repack into the same container kind | choose `.nexus` or `.nxm` as Output |
+| desktop / job: `records no payload digest` | a `.nexus` / `.nxm` source without a payload digest; the job refuses to repack unverified weights (the CLI only warns) | re-convert it from its original source, or use `dbrt-pack` after checking it yourself |

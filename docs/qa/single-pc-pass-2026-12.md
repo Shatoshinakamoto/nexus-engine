@@ -72,6 +72,8 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-XI-7: CAP-423 on the PC: with a large model, post a 64 x 8B plan to `/v1/nexus/slices/configure` and
       check the `x-nexus-ram-ceiling` header against Task Manager's available memory; then start a real sweep
       while another program holds most of the RAM and confirm no out-of-memory crash.
+- [ ] FM-PC-XI-8: CAP-411 wiring: once the desktop Stop button / CLI Ctrl+C call `interrupt::run_until_interrupt`,
+      stop an answer mid-way, add a correction and check the answer continues without re-reading the prompt.
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 
@@ -120,6 +122,36 @@ Numbered from 20 so parallel fourth mode threads do not collide.
   `/contracts/trap/invoke`, `/verify/proof` and `GET /v1/nexus/verify/key` from PowerShell (`Invoke-RestMethod`);
   confirm 401 without the token. Note for later: the oracle signing key is per process (not persisted yet).
 
+## Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+
+CPU only, no GPU. Page: `docs/features/fourth-mode-backbones-growth-assimilation.md`.
+
+- [ ] FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
+  archive the run and compare with `HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b` (102 pass). Checks f32 numerics of NSA, MLA,
+  mLSTM, YaRN and the DFA masks on MSVC x86-64.
+- [ ] FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
+  promotion test (CAP-150, 4 reader threads) pass on Windows; run CAP-150 10 times
+  (`cargo test ... cap150 -- --test-threads=1` in a loop) to check it is not flaky under the Windows scheduler.
+- [ ] FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
+  small `cargo test -- --ignored` harness or a scratch binary) and record how many manifests verify and how long
+  hashing takes; write nothing outside `A:\nexus-tests\fmv\`.
+
+## Desktop `.dbrt` conversion and category database (added 2026-12-07)
+
+Thread "Add .dbrt database model format to desktop"; feature pages `features/catdb-context.md` and
+`features/dbrt-container.md` section 4. No GPU.
+
+- [ ] DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
+  convert_dbrt_catdb_http --test dbrt_load`; archive the run. Checks bundled SQLite FTS5/JSON1, the 0600/0700
+  mode code paths being skipped cleanly on Windows, and staging + rename on NTFS (A: drive).
+- [ ] DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
+  Model Workshop › Convert with a real GGUF on A:: Output ".dbrt database runtime", then repack the `.dbrt` to
+  `.nexus` and to `.nxm`; chat with the `.dbrt` model; Browse files shows `*.dbrt`.
+- [ ] DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
+  database bound to a real model, teach 3+ categories, "Try a prompt", forget a passage, then chat with the bound
+  model with "Use with bound models automatically" on and confirm the answer uses the taught facts.
+- [ ] DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
+  with a different spelling (`HTTPS://`, `utm_` parameters, `#fragment`) and confirm `fresh`.
 ## P2P-AI restructure (NR) checks (added 2026-12-07)
 
 Run in the P2P-AI repository (Go gateway, Go node, directory); source of truth: P2P-AI

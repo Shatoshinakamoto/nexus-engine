@@ -37,6 +37,7 @@ import { BigModelTools } from "../components/BigModelTools";
 import { AdapterGenerations } from "../components/NetworkTraining";
 import { dpLabel, loraDpFields } from "../lib/networkTraining";
 import { UpdatePackaging } from "../components/UpdatePackaging";
+import { CategoryDatabase } from "../components/CategoryDatabase";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch, TextArea, fmtBytes } from "../components/ui";
 import { depthLayers, depthUpscale, growPlan, growProblem, type GrowForm, type GrowMethod, type GrowSegment } from "../lib/growPlan";
@@ -49,6 +50,8 @@ import {
   FUSE_ALGORITHMS,
   composeSpec,
   convertRequest,
+  isNexusContainerFormat,
+  type ConvertContainer,
   fuseRequest,
   jobIsTerminal,
   normalizeWeights,
@@ -114,9 +117,9 @@ function submittedJobId(data: Record<string, unknown>): string | null {
   return typeof job?.id === "string" ? job.id : null;
 }
 
-/** Output container of a conversion: `.nexus` v1 runs in the native NEXUS runtime (chat, vision, training);
- *  `.nxm` v2.1 is the composite bundle (signed directory, linked components). */
-type ConvertContainer = "nexus-v1" | "nxm-v2";
+/* Output container of a conversion (lib/unxModels.ts ConvertContainer): `.nexus` v1 runs in the native NEXUS runtime
+ * (chat, vision, training); `.nxm` v2.1 is the composite bundle (signed directory, linked components); `.dbrt` is the
+ * database-runtime container (per-tensor extents and digests, readable by the dbrt tools; 2026-12-07). */
 
 /** One model in the conversion queue and how far it got. */
 interface QueueItem {
@@ -129,7 +132,7 @@ interface QueueItem {
 /** A safe output base name from a model name: letters, digits, . _ - only, at most 48 characters. */
 function outputBase(name: string): string {
   const leaf = name.replace(/^ollama · /, "").split(/[\\/]/).pop() ?? name;
-  return leaf.replace(/\.(gguf|safetensors|index\.json|bin|pt|pth)$/i, "").replace(/\.safetensors$/i, "").replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+/, "").slice(0, 48) || "model";
+  return leaf.replace(/\.(gguf|safetensors|index\.json|bin|pt|pth|nexus|nxm|dbrt)$/i, "").replace(/\.safetensors$/i, "").replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+/, "").slice(0, 48) || "model";
 }
 
 /** Adds models to a list without duplicates (same path). */
@@ -164,7 +167,8 @@ function Convert({ models }: { models: LocalModel[] }) {
     const k = items.findIndex((i) => i.state === "waiting");
     if (k < 0) return false;
     const item = items[k];
-    const out = `${outputBase(item.model.name)}-${policy}`;
+    // A NEXUS container is repacked with its tensors unchanged, so the policy does not apply to it.
+    const out = isNexusContainerFormat(item.model.format) ? outputBase(item.model.name) : `${outputBase(item.model.name)}-${policy}`;
     let body: Record<string, unknown>;
     try {
       body = convertRequest(item.model.path, out, policy, container);
@@ -206,16 +210,16 @@ function Convert({ models }: { models: LocalModel[] }) {
   const tone = (s: QueueItem["state"]) => (s === "completed" ? "ok" : s === "running" ? "info" : s === "waiting" ? "neutral" : "danger");
 
   return (
-    <Card title="Convert" subtitle="GGUF, SafeTensors, PyTorch and Ollama models into native NEXUS models (runs in the runtime)">
+    <Card title="Convert" subtitle="GGUF, SafeTensors, PyTorch and Ollama models into native NEXUS models, or one NEXUS format into another (runs in the runtime)">
       <ModelIntake step="Convert" accept={acceptConvertInput} onAdd={add} />
       <Field label="Or add a detected model" htmlFor="ws-model">
         <Select id="ws-model" value="" onChange={(e) => { const m = usable.find((x) => x.path === e.target.value); if (m) add([m]); }} options={[{ value: "", label: usable.length ? "Choose a model…" : "No local models found" }, ...usable.map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
       </Field>
       <div className="grid cols-2">
-        <Field label="Output" htmlFor="ws-container" hint=".nexus runs in the native NEXUS runtime (chat, vision, embeddings, LoRA training); .nxm v2.1 is the signed bundle format.">
-          <Select id="ws-container" value={container} onChange={(e) => setContainer(e.target.value as ConvertContainer)} options={[{ value: "nexus-v1", label: ".nexus (native runtime)" }, { value: "nxm-v2", label: ".nxm v2.1 bundle" }]} />
+        <Field label="Output" htmlFor="ws-container" hint=".nexus runs in the native NEXUS runtime (chat, vision, embeddings, LoRA training); .nxm v2.1 is the signed bundle format; .dbrt is the database-runtime container (one hashed extent per tensor) and runs in the runtime like .nexus. A .nexus, .nxm or .dbrt model is repacked into the other format with its weights unchanged.">
+          <Select id="ws-container" value={container} onChange={(e) => setContainer(e.target.value as ConvertContainer)} options={[{ value: "nexus-v1", label: ".nexus (native runtime)" }, { value: "nxm-v2", label: ".nxm v2.1 bundle" }, { value: "dbrt", label: ".dbrt database runtime" }]} />
         </Field>
-        <Field label="Quantisation" htmlFor="ws-policy">
+        <Field label="Quantisation" htmlFor="ws-policy" hint="Used for GGUF, SafeTensors, PyTorch and Ollama sources. Repacking a NEXUS model keeps its weights as they are.">
           <Select id="ws-policy" value={policy} onChange={(e) => setPolicy(e.target.value as ConvertPolicy)} options={CONVERT_POLICIES.map((p) => ({ value: p, label: p }))} />
         </Field>
       </div>
@@ -1355,7 +1359,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
 
 export function ModelWorkshop() {
   const list = useLocalModels();
-  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits" | "retrieval">("convert");
+  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits" | "retrieval" | "catdb">("convert");
   const models = useMemo(() => (list.data as LocalModel[] | undefined) ?? [], [list.data]);
   if (list.loading && !list.data) return <Skeleton lines={6} />;
   return (
@@ -1378,6 +1382,8 @@ export function ModelWorkshop() {
           { value: "limits", label: "Growth limits" },
           // SWP-C6: per-model retrieval (sweep) defaults, written into a new model file.
           { value: "retrieval", label: "Retrieval defaults" },
+          // Category database for .dbrt / NEXUS models (2026-12-07): routed context, teach/forget, research cache.
+          { value: "catdb", label: "Category database" },
         ]}
       />
       {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "big" ? <BigModelTools models={models} /> : step === "grow" ? <Grow models={models} /> : step === "train" ? <TrainLora models={models} /> : step === "passive" ? (
@@ -1390,7 +1396,7 @@ export function ModelWorkshop() {
           <UpdateTools models={models} />
           <UpdatePackaging />
         </>
-      ) : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : step === "retrieval" ? <ModelDefaultsCard /> : <Provenance />}
+      ) : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : step === "retrieval" ? <ModelDefaultsCard /> : step === "catdb" ? <CategoryDatabase models={models} /> : <Provenance />}
     </div>
   );
 }

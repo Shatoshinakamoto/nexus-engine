@@ -51,6 +51,9 @@ TEST_FILES = [
     ROOT / "crates/nexus-store/tests/fourth_mode_coordination_caps.rs",
     # Domain XI working memory and skill transfer in the context packer (CAP-414, CAP-417).
     ROOT / "crates/nexus-packer/tests/fourth_mode_cap_contracts.rs",
+    # Domains III-V backbones, self-growth, assimilation + their grid rows (2026-12-07):
+    # docs/features/fourth-mode-backbones-growth-assimilation.md
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs",
     # Domain VIII MCP-NX tool layer (crates/nexus-proxy/src/mcp_nx/, thread "Build fourth-mode MCP-NX tool layer").
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs",
 ]
