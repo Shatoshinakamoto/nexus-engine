@@ -983,6 +983,22 @@ pub struct NexusEngine {
     /// call, which is once per decode step and ~44k tensors on the 671B). The manifest and RAM size never change
     /// for a loaded engine, so the cached answer is the same answer.
     batched_fit: std::sync::OnceLock<bool>,
+    /// DRV-6 (opt-in, `NEXUS_ORDERED_READER`): one background reader that pages the next layer's weights in, in
+    /// file order. Started on first use; `None` inside = off. Shut down in `Drop` before `file` is unmapped.
+    ordered_reader: std::sync::OnceLock<Option<crate::ordered_reader::OrderedReader>>,
+}
+
+impl Drop for NexusEngine {
+    /// Stops the DRV-6 ordered reader before the fields (and with them the weight mapping) are dropped.
+    ///
+    /// # Security
+    /// The reader thread holds raw addresses into `file`'s mapping; joining it here, before field drop, is what keeps
+    /// those addresses valid for its whole life (CWE-416).
+    fn drop(&mut self) {
+        if let Some(Some(r)) = self.ordered_reader.get_mut() {
+            r.shutdown();
+        }
+    }
 }
 
 /// Upper bound on the dequantised MLA `kv_b_proj` cache (NRT-3). DeepSeek-V2-Lite needs about 216 MiB for all 27
@@ -1562,6 +1578,7 @@ impl NexusEngine {
                 crate::reuse_cache::enabled_from_env(),
             ),
             batched_fit: std::sync::OnceLock::new(),
+            ordered_reader: std::sync::OnceLock::new(),
         })
     }
 
@@ -4961,9 +4978,53 @@ impl NexusEngine {
         });
     }
 
+    /// DRV-6: the ordered reader, started on first use when `NEXUS_ORDERED_READER=1|on|true`; `None` = off (default).
+    fn ordered_reader(&self) -> Option<&crate::ordered_reader::OrderedReader> {
+        self.ordered_reader
+            .get_or_init(|| crate::ordered_reader::ReaderConfig::from_env().and_then(crate::ordered_reader::OrderedReader::start))
+            .as_ref()
+    }
+
+    /// DRV-6: turns the ordered reader on with `cfg` for this engine, as `NEXUS_ORDERED_READER` would. Returns
+    /// `false` when the reader was already decided (on or off) for this engine; the first decision stands, so a
+    /// running reader is never replaced under the compute.
+    pub fn enable_ordered_reader(&self, cfg: crate::ordered_reader::ReaderConfig) -> bool {
+        self.ordered_reader.set(crate::ordered_reader::OrderedReader::start(cfg)).is_ok()
+    }
+
+    /// DRV-6: counters of the ordered reader, or `None` when it is off.
+    pub fn ordered_reader_stats(&self) -> Option<crate::ordered_reader::ReaderSnapshot> {
+        self.ordered_reader.get().and_then(|r| r.as_ref()).map(|r| r.stats())
+    }
+
+    /// DRV-6: `(address, length)` of each named tensor inside this engine's own weight mapping.
+    ///
+    /// # Security
+    /// Only slices returned by `tensor_bytes` (bounds-checked against the mapping, CWE-125) are used; unknown names
+    /// are skipped. The addresses stay valid until `Drop` shuts the reader down (CWE-416).
+    fn tensor_ranges<S: AsRef<str>>(&self, names: &[S]) -> Vec<(usize, usize)> {
+        names
+            .iter()
+            .filter_map(|n| self.file.tensor_entry(n.as_ref()))
+            .filter_map(|e| self.file.tensor_bytes(e).ok())
+            .map(|b| (b.as_ptr() as usize, b.len()))
+            .collect()
+    }
+
     /// NRT-4: pages in every non-expert weight of `layer` (attention, norms, router, shared expert) when
     /// [`Self::prefetch_on`].
     fn prefetch_layer_dense(&self, layer: &LayerDescriptor) {
+        if let Some(reader) = self.ordered_reader() {
+            // DRV-6: the single ordered reader replaces the many-thread prefetch (they would compete). While this
+            // layer runs, it reads the NEXT layer's non-expert weights in file order.
+            let layers = &self.file.manifest().layers;
+            if let Some(next) = layers.iter().position(|l| l.index == layer.index).and_then(|p| layers.get(p + 1)) {
+                let names: Vec<&str> =
+                    next.tensors.iter().filter(|(role, _)| !role.starts_with("expert.")).map(|(_, n)| n.as_str()).collect();
+                reader.submit(self.tensor_ranges(&names));
+            }
+            return;
+        }
         if self.prefetch_on() {
             let names: Vec<&str> =
                 layer.tensors.iter().filter(|(role, _)| !role.starts_with("expert.")).map(|(_, n)| n.as_str()).collect();
@@ -4973,7 +5034,8 @@ impl NexusEngine {
 
     /// NRT-4: pages in the gate / up / down weights of the chosen `experts` of `layer` when [`Self::prefetch_on`].
     fn prefetch_experts(&self, layer: &LayerDescriptor, experts: impl Iterator<Item = usize>) {
-        if self.prefetch_on() {
+        let reader = self.ordered_reader();
+        if reader.is_some() || self.prefetch_on() {
             let mut names: Vec<&str> = Vec::new();
             for e in experts {
                 for p in ["gate_proj", "up_proj", "down_proj"] {
@@ -4982,7 +5044,12 @@ impl NexusEngine {
                     }
                 }
             }
-            self.prefetch_tensors(&names);
+            match reader {
+                // DRV-6: the chosen experts, merged and in file order, read by the one reader while the
+                // compute works through them in turn.
+                Some(r) => r.submit(self.tensor_ranges(&names)),
+                None => self.prefetch_tensors(&names),
+            }
         }
     }
 

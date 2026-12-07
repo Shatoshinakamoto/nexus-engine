@@ -1,3 +1,13 @@
+## 2026-12-07 - DRV-6: one ordered reader for models larger than RAM (opt-in)
+
+### Added
+- `crates/nexus-runtime/src/ordered_reader.rs`: one background reader per engine that pages in the next layer's
+  non-expert weights and the chosen experts in file order (merged ranges, 4 MiB pieces, `MADV_WILLNEED` on Linux),
+  with a 2-job queue that never blocks compute, stale-job skipping and an optional rate cap. Off by default; turn on
+  with `NEXUS_ORDERED_READER=1` (`NEXUS_ORDERED_READER_MAX_MIBS=N` caps it) or `NexusEngine::enable_ordered_reader`.
+  When on, it replaces the many-thread `NEXUS_EXPERT_PREFETCH`. Counters: `NexusEngine::ordered_reader_stats()`.
+- Evidence: `HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3` (15 passed). Speed on a 671B model is checked in the later full PC pass.
+
 ## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
 
 ### Added

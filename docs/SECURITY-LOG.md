@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — DRV-6: ordered background reader over the weight mapping
+- **Type:** hardening (new opt-in feature with `unsafe` reads)
+- **CVE / CWE / advisory:** none; controls for CWE-416, CWE-125, CWE-190, CWE-400, CWE-20
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/ordered_reader.rs` (new), `crates/nexus-runtime/src/engine.rs` (`ordered_reader` field, `Drop for NexusEngine`, `tensor_ranges`, `prefetch_layer_dense`, `prefetch_experts`)
+- **What changed:** a background thread pages weights in ahead of use from raw addresses of the engine's own memory map.
+- **Why it is secure now:** the thread holds only addresses taken from bounds-checked `tensor_bytes` slices (CWE-125); `Drop for NexusEngine` joins it before any field (the mapping) is released, and `OrderedReader`'s own `Drop` joins too (CWE-416); the reader only does volatile loads and `MADV_WILLNEED` advice, never writes; range ends use checked addition (CWE-190); queue (2 jobs), job size (4,096 ranges) and stop latency (one 4 MiB piece) are bounded, and a full queue drops work instead of blocking (CWE-400, NIST SC-5); the switch is an allow-list and off by default (CWE-20, fail safe).
+- **Verification:** [`2026-12-07_070305Z_drive-safeguards_f0504e3`](../HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md): 15 passed, 0 failed (unit tests incl. shutdown and never-blocking queue; engine test shows bit-identical logits and a clean drop).
+
 ## 2026-12-07 — SWM-11: inference stages across peers
 - **Type:** hardening (new network-facing feature, off by default)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-190, CWE-330, CWE-400, CWE-639, CWE-664, CWE-770

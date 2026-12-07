@@ -1,0 +1,441 @@
+// ordered_reader.rs — DRV-6: one ordered reader for memory-mapped models larger than RAM (opt-in).
+//
+// Purpose
+//   Models larger than RAM run from a memory map: every weight a matvec touches that is not resident is a page fault,
+//   and the drive sees small, scattered reads. The older NRT-4 prefetch (`NEXUS_EXPERT_PREFETCH`) touched the same
+//   pages from 32 threads at once; on the owner's PC (DeepSeek 671B, 2026-12-01) that competed with the demand faults
+//   and was slower (472 s vs 346 s to the first token). This module is the replacement the storage plan asks for
+//   (docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md, DRV-6): a SINGLE background reader that walks the weights the
+//   engine will need next in ascending file order, so the drive sees one steady sequential stream that stays ahead
+//   of the compute instead of fighting it.
+//
+//   The engine submits jobs (lists of byte ranges inside its own mapping): the next layer's non-expert weights while
+//   the current layer runs, and the chosen experts of a layer before they are multiplied. Ranges are sorted by
+//   address (the mapping is the file, so address order is file order) and adjacent ranges merged
+//   ([`plan_ranges`]). The reader pages each range in by touching one byte per 4 KiB page; on Linux it first sends
+//   `madvise(MADV_WILLNEED)` for the piece so the kernel can queue the read in one request.
+//
+// Inputs / outputs / trust boundaries
+//   Input: byte ranges the engine took from `NexusFile::tensor_bytes`, which bounds-checks each tensor against the
+//   mapping (CWE-125). Output: nothing but resident pages and counters ([`ReaderStats`]). No file is opened or
+//   written, no data leaves the process. Results of the computation are unchanged (reads only).
+//
+// Security controls
+//   - CWE-416 / CWE-825: the reader thread only holds addresses, never references. The owner (the engine) MUST call
+//     [`OrderedReader::shutdown`] (it does, in `Drop for NexusEngine`) before the mapping is unmapped; `shutdown`
+//     joins the thread, and `Drop for OrderedReader` does the same as a second line of defence.
+//   - CWE-400: bounded queue ([`QUEUE_DEPTH`] jobs, extra jobs are dropped and counted, never block compute), bounded
+//     job size ([`MAX_RANGES_PER_JOB`]), stale jobs skipped, optional read-rate cap (`NEXUS_ORDERED_READER_MAX_MIBS`).
+//   - Fail safe: off by default (`NEXUS_ORDERED_READER`); any failure to start leaves the engine on plain demand
+//     paging, which is the measured-good default. `madvise` errors are ignored (it is advice only).
+//   - NIST SP 800-53 SC-5 (resource availability): one reader per engine, so a model cannot flood the drive queue.
+//
+// Dependencies: std only, plus `libc` (already a dependency of this crate) for `madvise` on Linux.
+
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+/// Jobs that may wait for the reader. Two keeps the reader at most about one layer ahead plus one expert set, so the
+/// look-ahead cannot evict pages the current layer still needs on a machine with little free RAM.
+pub const QUEUE_DEPTH: usize = 2;
+/// Upper bound on ranges in one job after merging (CWE-400). A layer of a 671B MoE has a few dozen tensors.
+pub const MAX_RANGES_PER_JOB: usize = 4096;
+/// Size of one read step: the reader checks for shutdown and staleness and applies the rate cap between pieces.
+pub const PIECE_BYTES: usize = 4 << 20;
+/// A job submitted this many jobs before the newest one is stale (the compute has moved past it) and is skipped.
+pub const STALE_AFTER: u64 = 4;
+/// Page stride used to touch memory. 4 KiB is the smallest page on every supported OS; touching more often than the
+/// real page size only costs a few extra loads.
+const PAGE: usize = 4096;
+
+/// Counters of what the reader did, for `/v1/nexus` diagnostics and the CLI. All monotonic.
+#[derive(Debug, Default)]
+pub struct ReaderStats {
+    /// Jobs accepted into the queue.
+    pub jobs_submitted: AtomicU64,
+    /// Jobs refused because the queue was full (compute never waits for the reader).
+    pub jobs_dropped_full: AtomicU64,
+    /// Jobs skipped because they were stale by the time the reader reached them.
+    pub jobs_stale: AtomicU64,
+    /// Jobs read to the end.
+    pub jobs_done: AtomicU64,
+    /// Bytes paged in (touched) by the reader.
+    pub bytes_read: AtomicU64,
+    /// Total time the reader spent reading, in microseconds.
+    pub busy_us: AtomicU64,
+    /// Total time the reader slept to respect the rate cap, in microseconds.
+    pub paced_us: AtomicU64,
+}
+
+/// A plain copy of [`ReaderStats`] for reports.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+pub struct ReaderSnapshot {
+    pub jobs_submitted: u64,
+    pub jobs_dropped_full: u64,
+    pub jobs_stale: u64,
+    pub jobs_done: u64,
+    pub bytes_read: u64,
+    pub busy_us: u64,
+    pub paced_us: u64,
+}
+
+impl ReaderStats {
+    /// Reads every counter once.
+    pub fn snapshot(&self) -> ReaderSnapshot {
+        ReaderSnapshot {
+            jobs_submitted: self.jobs_submitted.load(Ordering::Relaxed),
+            jobs_dropped_full: self.jobs_dropped_full.load(Ordering::Relaxed),
+            jobs_stale: self.jobs_stale.load(Ordering::Relaxed),
+            jobs_done: self.jobs_done.load(Ordering::Relaxed),
+            bytes_read: self.bytes_read.load(Ordering::Relaxed),
+            busy_us: self.busy_us.load(Ordering::Relaxed),
+            paced_us: self.paced_us.load(Ordering::Relaxed),
+        }
+    }
+}
+
+/// Settings of the reader.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReaderConfig {
+    /// Read-rate cap in MiB/s; `0` = no cap. Leaves room for the demand faults of the running layer.
+    pub max_mib_s: u64,
+}
+
+impl ReaderConfig {
+    /// Reads `NEXUS_ORDERED_READER` / `NEXUS_ORDERED_READER_MAX_MIBS`. Returns `None` (reader off) unless the switch
+    /// is `1`, `on` or `true`, so the measured-good demand paging stays the default.
+    ///
+    /// # Security
+    /// Allow-list parse: anything else means off; the rate cap is a bounded integer (values above 1,000,000 MiB/s
+    /// are clamped, garbage means no cap). CWE-20.
+    pub fn from_env() -> Option<Self> {
+        Self::parse(
+            std::env::var("NEXUS_ORDERED_READER").ok().as_deref(),
+            std::env::var("NEXUS_ORDERED_READER_MAX_MIBS")
+                .ok()
+                .as_deref(),
+        )
+    }
+
+    /// Pure form of [`Self::from_env`] for tests.
+    pub fn parse(switch: Option<&str>, max_mib_s: Option<&str>) -> Option<Self> {
+        let on = matches!(switch.map(str::trim), Some("1") | Some("on") | Some("true"));
+        if !on {
+            return None;
+        }
+        let max_mib_s = max_mib_s
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .unwrap_or(0)
+            .min(1_000_000);
+        Some(Self { max_mib_s })
+    }
+}
+
+/// One unit of work: address ranges inside the owner's mapping, in the order they will be read.
+struct Job {
+    seq: u64,
+    ranges: Vec<(usize, usize)>,
+}
+
+/// Sorts `(address, length)` ranges, drops empty ones, merges overlapping or touching ones, and caps the count at
+/// [`MAX_RANGES_PER_JOB`]. Address order equals file order because each range lies inside one file mapping.
+///
+/// # Security
+/// Uses checked addition so a corrupt length cannot wrap (CWE-190); ranges that would overflow are dropped.
+pub fn plan_ranges(mut ranges: Vec<(usize, usize)>) -> Vec<(usize, usize)> {
+    ranges.retain(|&(a, l)| l > 0 && a.checked_add(l).is_some());
+    ranges.sort_unstable_by_key(|&(a, _)| a);
+    let mut out: Vec<(usize, usize)> = Vec::with_capacity(ranges.len());
+    for (a, l) in ranges {
+        let end = a + l;
+        if let Some(last) = out.last_mut() {
+            let last_end = last.0 + last.1;
+            if a <= last_end {
+                if end > last_end {
+                    last.1 = end - last.0;
+                }
+                continue;
+            }
+        }
+        out.push((a, l));
+    }
+    out.truncate(MAX_RANGES_PER_JOB);
+    out
+}
+
+/// The background reader. Create with [`OrderedReader::start`], feed with [`OrderedReader::submit`], stop with
+/// [`OrderedReader::shutdown`] before the memory the ranges point into goes away.
+pub struct OrderedReader {
+    tx: Option<SyncSender<Job>>,
+    handle: Option<std::thread::JoinHandle<()>>,
+    stop: Arc<AtomicBool>,
+    newest: Arc<AtomicU64>,
+    stats: Arc<ReaderStats>,
+}
+
+impl OrderedReader {
+    /// Starts the reader thread. Returns `None` when the OS refuses a thread (the engine then just runs on demand
+    /// paging, which is correct and the default).
+    pub fn start(cfg: ReaderConfig) -> Option<Self> {
+        let (tx, rx) = sync_channel::<Job>(QUEUE_DEPTH);
+        let stop = Arc::new(AtomicBool::new(false));
+        let newest = Arc::new(AtomicU64::new(0));
+        let stats = Arc::new(ReaderStats::default());
+        let (s2, n2, st2) = (stop.clone(), newest.clone(), stats.clone());
+        let handle = std::thread::Builder::new()
+            .name("nexus-ordered-reader".into())
+            .spawn(move || run(rx, cfg, &s2, &n2, &st2))
+            .ok()?;
+        Some(Self {
+            tx: Some(tx),
+            handle: Some(handle),
+            stop,
+            newest,
+            stats,
+        })
+    }
+
+    /// Queues `ranges` (address, length) for reading in file order. Never blocks: when the queue is full the job is
+    /// dropped and counted, so the compute never waits for the reader.
+    ///
+    /// # Safety contract (checked by the owner, not here)
+    /// Every range must lie inside memory that stays mapped until [`Self::shutdown`] returns. The engine only passes
+    /// slices of its own mapping, and shuts the reader down in its `Drop` before the mapping is released.
+    pub fn submit(&self, ranges: Vec<(usize, usize)>) {
+        let ranges = plan_ranges(ranges);
+        if ranges.is_empty() {
+            return;
+        }
+        let Some(tx) = &self.tx else { return };
+        let seq = self.newest.fetch_add(1, Ordering::AcqRel) + 1;
+        match tx.try_send(Job { seq, ranges }) {
+            Ok(()) => {
+                self.stats.jobs_submitted.fetch_add(1, Ordering::Relaxed);
+            }
+            Err(TrySendError::Full(_)) | Err(TrySendError::Disconnected(_)) => {
+                self.stats.jobs_dropped_full.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+    }
+
+    /// Counters so far.
+    pub fn stats(&self) -> ReaderSnapshot {
+        self.stats.snapshot()
+    }
+
+    /// Stops the reader and waits for its thread. After this returns the reader holds no address any more, so the
+    /// owner may release the mapping. Safe to call twice.
+    ///
+    /// # Security
+    /// This join is what makes the raw addresses safe (CWE-416): the thread checks `stop` between 4 MiB pieces, so
+    /// the wait is bounded by one piece.
+    pub fn shutdown(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        // Dropping the sender wakes a reader blocked on an empty queue.
+        self.tx.take();
+        if let Some(h) = self.handle.take() {
+            let _ = h.join();
+        }
+    }
+}
+
+impl Drop for OrderedReader {
+    fn drop(&mut self) {
+        // SECURITY: second line of defence; the engine calls shutdown first (CWE-416).
+        self.shutdown();
+    }
+}
+
+/// Reader thread body: one job at a time, ranges in order, pieces of [`PIECE_BYTES`].
+fn run(
+    rx: Receiver<Job>,
+    cfg: ReaderConfig,
+    stop: &AtomicBool,
+    newest: &AtomicU64,
+    stats: &ReaderStats,
+) {
+    let rate_bytes_s = cfg.max_mib_s.saturating_mul(1 << 20);
+    while let Ok(job) = rx.recv() {
+        if stop.load(Ordering::Acquire) {
+            break;
+        }
+        if newest.load(Ordering::Acquire).saturating_sub(job.seq) >= STALE_AFTER {
+            stats.jobs_stale.fetch_add(1, Ordering::Relaxed);
+            continue;
+        }
+        let mut finished = true;
+        'job: for &(addr, len) in &job.ranges {
+            let mut off = 0usize;
+            while off < len {
+                if stop.load(Ordering::Acquire) {
+                    return;
+                }
+                if newest.load(Ordering::Acquire).saturating_sub(job.seq) >= STALE_AFTER {
+                    stats.jobs_stale.fetch_add(1, Ordering::Relaxed);
+                    finished = false;
+                    break 'job;
+                }
+                let n = PIECE_BYTES.min(len - off);
+                let t0 = Instant::now();
+                touch(addr + off, n);
+                let took = t0.elapsed();
+                stats.bytes_read.fetch_add(n as u64, Ordering::Relaxed);
+                stats
+                    .busy_us
+                    .fetch_add(took.as_micros() as u64, Ordering::Relaxed);
+                if rate_bytes_s > 0 {
+                    // Keep the average at or below the cap: a piece of n bytes may take n / rate seconds.
+                    let want = Duration::from_secs_f64(n as f64 / rate_bytes_s as f64);
+                    if want > took {
+                        let wait = (want - took).min(Duration::from_secs(1));
+                        std::thread::sleep(wait);
+                        stats
+                            .paced_us
+                            .fetch_add(wait.as_micros() as u64, Ordering::Relaxed);
+                    }
+                }
+                off += n;
+            }
+        }
+        if finished {
+            stats.jobs_done.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+}
+
+/// Pages in `[addr, addr + len)` with one load per 4 KiB page, after a `MADV_WILLNEED` hint on Linux.
+fn touch(addr: usize, len: usize) {
+    #[cfg(target_os = "linux")]
+    {
+        // Advice needs a page-aligned start; round down (the extra bytes before `addr` are in the same mapping page).
+        let start = addr & !(PAGE - 1);
+        let span = len + (addr - start);
+        // SECURITY: advice only, never changes contents; errors are ignored (fail safe). The range lies in the
+        // owner's live mapping per the `submit` contract.
+        unsafe {
+            libc::madvise(start as *mut libc::c_void, span, libc::MADV_WILLNEED);
+        }
+    }
+    let mut acc = 0u8;
+    let mut k = 0usize;
+    while k < len {
+        // SECURITY: read-only volatile load inside the owner's live mapping (submit contract, joined on shutdown,
+        // CWE-416 / CWE-125). Volatile so the compiler cannot elide the load that triggers the page-in.
+        acc ^= unsafe { std::ptr::read_volatile((addr + k) as *const u8) };
+        k += PAGE;
+    }
+    if len > 0 {
+        // Touch the last byte too, so a range ending mid-page is fully resident.
+        acc ^= unsafe { std::ptr::read_volatile((addr + len - 1) as *const u8) };
+    }
+    std::hint::black_box(acc);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_is_off_by_default_and_allow_listed() {
+        assert_eq!(ReaderConfig::parse(None, None), None);
+        assert_eq!(ReaderConfig::parse(Some("yes"), None), None);
+        assert_eq!(ReaderConfig::parse(Some("0"), Some("100")), None);
+        assert_eq!(
+            ReaderConfig::parse(Some("on"), None),
+            Some(ReaderConfig { max_mib_s: 0 })
+        );
+        assert_eq!(
+            ReaderConfig::parse(Some("1"), Some("300")),
+            Some(ReaderConfig { max_mib_s: 300 })
+        );
+        assert_eq!(
+            ReaderConfig::parse(Some("true"), Some("junk")),
+            Some(ReaderConfig { max_mib_s: 0 })
+        );
+        assert_eq!(
+            ReaderConfig::parse(Some("true"), Some("99999999")),
+            Some(ReaderConfig {
+                max_mib_s: 1_000_000
+            })
+        );
+    }
+
+    #[test]
+    fn plan_sorts_merges_and_drops_bad_ranges() {
+        let got = plan_ranges(vec![
+            (300, 50),
+            (100, 100),
+            (150, 100),
+            (0, 0),
+            (250, 10),
+            (usize::MAX - 2, 10),
+        ]);
+        // 100..200 and 150..250 merge to 100..250; 250..260 touches it and merges; 300..350 stays apart.
+        assert_eq!(got, vec![(100, 160), (300, 50)]);
+        let contained = plan_ranges(vec![(10, 100), (20, 5)]);
+        assert_eq!(contained, vec![(10, 100)]);
+        let many: Vec<(usize, usize)> = (0..10_000).map(|i| (i * 10, 1)).collect();
+        assert_eq!(plan_ranges(many).len(), MAX_RANGES_PER_JOB);
+    }
+
+    #[test]
+    fn reader_touches_ranges_in_order_and_shuts_down() {
+        let buf = vec![7u8; 9 << 20];
+        let base = buf.as_ptr() as usize;
+        let mut r = OrderedReader::start(ReaderConfig { max_mib_s: 0 }).expect("thread");
+        r.submit(vec![(base + (5 << 20), 4 << 20), (base, 5 << 20)]);
+        // Wait (bounded) for the job; this is a unit test of the reader itself, not a poll of other work.
+        let t0 = Instant::now();
+        while r.stats().jobs_done < 1 && t0.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        r.shutdown();
+        let s = r.stats();
+        assert_eq!(s.jobs_done, 1);
+        // The two ranges touch and merge into one 9 MiB range.
+        assert_eq!(s.bytes_read, 9 << 20);
+        r.shutdown(); // second call is harmless
+        drop(buf); // released only after the reader stopped
+    }
+
+    #[test]
+    fn full_queue_drops_instead_of_blocking() {
+        let buf = vec![1u8; 64 << 20];
+        let base = buf.as_ptr() as usize;
+        // A tight cap keeps the first job busy so later ones pile up.
+        let mut r = OrderedReader::start(ReaderConfig { max_mib_s: 8 }).expect("thread");
+        let t0 = Instant::now();
+        for _ in 0..20 {
+            r.submit(vec![(base, 64 << 20)]);
+        }
+        assert!(
+            t0.elapsed() < Duration::from_secs(1),
+            "submit must never wait for the reader"
+        );
+        r.shutdown();
+        let s = r.stats();
+        assert!(s.jobs_dropped_full > 0, "{s:?}");
+        assert_eq!(s.jobs_submitted + s.jobs_dropped_full, 20);
+        drop(buf);
+    }
+
+    #[test]
+    fn rate_cap_paces_reads() {
+        let buf = vec![3u8; 8 << 20];
+        let base = buf.as_ptr() as usize;
+        let mut r = OrderedReader::start(ReaderConfig { max_mib_s: 64 }).expect("thread");
+        r.submit(vec![(base, 8 << 20)]);
+        let t0 = Instant::now();
+        while r.stats().jobs_done < 1 && t0.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let elapsed = t0.elapsed();
+        r.shutdown();
+        // 8 MiB at 64 MiB/s needs about 125 ms; allow slack for a busy machine but require real pacing.
+        assert!(elapsed >= Duration::from_millis(100), "{elapsed:?}");
+        assert!(r.stats().paced_us > 0);
+        drop(buf);
+    }
+}
