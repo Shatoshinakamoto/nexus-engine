@@ -2929,6 +2929,29 @@ impl NexusEngine {
         }
     }
 
+    /// Sets patch-level reuse inside the SigLIP vision encoder (NNS-11, `neuro_token_reuse.rs`): `Some(relative
+    /// tolerance)` in `0.001..=1` or `None` for off (drops the stored frame). Builds the encoder if needed.
+    ///
+    /// # Errors
+    /// No vision encoder, a dynamic-resolution (Qwen2-VL) encoder, which this does not cover, or a tolerance out of
+    /// range (CWE-20).
+    pub fn set_token_reuse(&self, tolerance: Option<f32>) -> Result<()> {
+        match self.vision_tower()? {
+            VisionTower::Siglip(v) => v.set_token_reuse(tolerance),
+            VisionTower::Qwen2Vl(_) => {
+                Err(RuntimeError::InvalidInput("patch-level reuse covers SigLIP encoders only".into()))
+            }
+        }
+    }
+
+    /// Counters of patch-level reuse (NNS-11); zero when there is no SigLIP encoder yet.
+    pub fn token_reuse_stats(&self) -> crate::neuro_token_reuse::TokenReuseStats {
+        match self.vision.get() {
+            Some(Ok(VisionTower::Siglip(v))) => v.token_reuse_stats(),
+            _ => Default::default(),
+        }
+    }
+
     /// Counters of the frame reuse (NNS-11): frames reused and frames encoded while it was on.
     pub fn frame_reuse_stats(&self) -> crate::neuro_frame_reuse::FrameReuseStats {
         self.nns_frames.lock().map(|f| f.stats()).unwrap_or_default()
