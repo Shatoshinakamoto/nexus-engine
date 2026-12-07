@@ -160,4 +160,5 @@ saved P2P-AI connection as a relay when Connections are on.
 - Codec bench: [`2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5`](../../HistoryTest/runs/2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5/RUN.md)
 - Compression lab (arena, passes, primed codecs): [`2026-12-07_053102Z_settings-compression-lab_e9565f4`](../../HistoryTest/runs/2026-12-07_053102Z_settings-compression-lab_e9565f4/RUN.md)
 - End to end through a real P2P-AI relay, 20/20: [`2026-12-07_053048Z_settings-share-e2e_e9565f4`](../../HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4/RUN.md)
+- Desktop preview click-through 13/13 (Settings › Backup): [`2026-12-07_065222Z_claude-ui-settings-preview_e787f55`](../../HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md)
 - Core suite: [`2026-12-07_052414Z_claude-rust_6b7d4a5`](../../HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md); UI suite: [`2026-12-07_052511Z_claude-ui_6b7d4a5`](../../HistoryTest/runs/2026-12-07_052511Z_claude-ui_6b7d4a5/RUN.md)

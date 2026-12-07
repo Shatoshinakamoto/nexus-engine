@@ -1255,7 +1255,12 @@ export function createMockBridge(): Bridge {
         const streamId = `stream_${hex(6)}`;
         const last = request.messages.at(-1)?.content ?? "";
         const reply = `Here is what NEXUS did with your message.\n\n**Context packing** kept the prompt small: only the tools relevant to *"${last.slice(0, 60)}"* were routed, and large tool output stays in the Airlock as a bookmark instead of in the prompt.\n\n\`\`\`bash\ncurl -s http://127.0.0.1:11435/api/chat -d '{"model":"${request.model}","messages":[{"role":"user","content":"hello"}]}'\n\`\`\`\n\n- Point any Ollama or OpenAI client at \`http://127.0.0.1:11435\`\n- Open **Tools → Route** to see why each tool was chosen`;
-        const words = reply.split(/(?<=\s)/);
+        // DEV-19 preview: asked to edit the README with a folder attached, the demo model proposes a file change.
+        const sys = request.messages[0]?.role === "system" ? request.messages[0].content : "";
+        const fileDemo = /edit the readme/i.test(last) && sys.includes("nexus-file")
+          ? `\n\nHere is the change:\n\n\`\`\`nexus-file path="README.md"\n# Demo project\n\nA tiny project used by the NEXUS Desktop preview.\n\n## Build\n\nRun \`cargo build\`.\n\`\`\`\n`
+          : "";
+        const words = (reply + fileDemo).split(/(?<=\s)/);
         let i = 0;
         setTimeout(() => emit({ type: "chat", event: { streamId, type: "meta", headers: { "x-nexus-original-tokens": "4812", "x-nexus-packed-tokens": "412", "x-nexus-tokens-saved": "4400", "x-nexus-prefix-hash": "9f3c2a71b0e44d1c", "x-nexus-execution-mode": "mock" } } }), 60);
         const timer = setInterval(() => {

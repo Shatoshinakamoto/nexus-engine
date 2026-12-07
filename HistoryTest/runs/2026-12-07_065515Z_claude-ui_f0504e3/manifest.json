@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8c8e5603263ea3bd987fdc95a5afefc1b7591ed73428e5b77544a35c0aeb3e52",
+   "size": 1467
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "1f2e59de24689919fc9c61cb1b145a1fff2d02248a41b0a140cad46ec5f4edf6",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "fb6fb785b473deed851236e096350ea451d9ae19771ecb28cc847a221dc829e2",
+   "size": 68625
+  },
+  "results/summary.txt": {
+   "sha256": "6770e92237e3b4362b268466ed4ac69c8bc5e16bcd4cf38949559ea9c5c4f2b0",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b072ce6e4b9579c66c2985c3bd371040ba9892817fb83a84fbe929de12665a6b",
+  "run_id": "2026-12-07_064815Z_claude-ui_a80489d"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f0504e3f84aad388ed15649f443bb71d9987a3e1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:55:15Z",
+  "dirty": true,
+  "duration_s": 12.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065515Z_claude-ui_f0504e3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 330,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UI tests with Develop task cards with diffs (DEV-19)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

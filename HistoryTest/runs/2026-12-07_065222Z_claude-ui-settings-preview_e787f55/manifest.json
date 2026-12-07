@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8119884780282ff81b8cc11bbbdaec24185b3228f60edc12155f46b3e99baa14",
+   "size": 1765
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "33d5cd46a35056f6b75dbbfe407e733966db025dd82f6ee8496414f65a627503",
+   "size": 4295
+  },
+  "command.txt": {
+   "sha256": "c8029210ad29a52d6e6fb33cd6d67da988ea2af7bd6c179cb067420f8426e323",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "9b296eaf97a670a64bf0726f69cce24c00535b611a049797e64a0c777d62686c",
+   "size": 216
+  },
+  "logs/output.log": {
+   "sha256": "c6b5d8de51896edde5fe2fdccb36ec6a4b9594f3ec856b35f8c6453300fc1d93",
+   "size": 374
+  },
+  "results/summary.txt": {
+   "sha256": "47b4aca3f57dc7ab6074a77512832aa1d57e42afce422c1ec488dfcdde52e385",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b072ce6e4b9579c66c2985c3bd371040ba9892817fb83a84fbe929de12665a6b",
+  "run_id": "2026-12-07_064815Z_claude-ui_a80489d"
+ },
+ "run": {
+  "area": "claude-ui-settings-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e787f55505b0b27efca830a039128f29ac2e7054",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:52:22Z",
+  "dirty": false,
+  "duration_s": 8.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065222Z_claude-ui-settings-preview_e787f55",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add project settings export and share codes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Settings \u203a Backup export/share/import click-through (browser preview), 13 checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
