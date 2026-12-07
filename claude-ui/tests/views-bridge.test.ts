@@ -379,6 +379,8 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.docs.act("ws_0123456789abcdef", "pj_0123456789abcdef", "index"),
     bridge.quality.plan("ws_0123456789abcdef"),
     bridge.quality.findings("ws_0123456789abcdef"),
+    bridge.quality.head("ws_0123456789abcdef"),
+    bridge.quality.gitignore("ws_0123456789abcdef"),
   ]);
   assert.deepEqual([...sent].sort(), [...BRIDGE_METHODS].sort(), "each method is used once and only allow-listed names are sent");
 

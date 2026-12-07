@@ -10,7 +10,7 @@
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
-import { markDemoRun, mockAuditFindings, mockAuditPlan } from "./mockAudit";
+import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
@@ -1764,6 +1764,12 @@ export function createMockBridge(): Bridge {
       async findings(id) {
         return delay(mockAuditFindings(id));
       },
+      async head(id) {
+        return delay(mockAuditHead(id));
+      },
+      async gitignore(id) {
+        return delay(mockAuditGitignore(id));
+      },
     },
     events: {
       on(handler) {
@@ -1778,6 +1784,8 @@ export function createMockBridge(): Bridge {
       emit({ type: "drag", over: false });
       emit({ type: "drop", result: demoIntake("folder") });
     };
+    // Preview only: pretend a new commit landed in the demo folder (Develop › Quality after-commit re-audit).
+    (window as unknown as { __nexusMockCommit?: () => void }).__nexusMockCommit = advanceDemoHead;
   }
   return bridge;
 }
