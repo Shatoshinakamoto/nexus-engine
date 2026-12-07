@@ -1,0 +1,32 @@
+1 nomap fail - 734.5 2 14
+    def total_line(values): |     total = sum(values) |     return f"Total: EUR {total:.2f}" | 
+   log: threads: coordinator th_4c60a1f1b04c932d, workers th_8762b001749ee996 | plan: 6 item(s) | round 1: check failed (exit Some(1)) | round 2: check failed (exit Some(1)) | warm: 788 prompt tokens resumed instead of prefilled | 
+1 map fail helper 190.2 2 3
+    from pkg.util_17 import fmt_amount |  | def total_line(values): |     return f"Total: EUR {fmt_amount(sum(values))}" | 
+   log: ds: coordinator th_82c31b8571251846, workers th_f105d6e23345889d | plan: check files taken out of 1 item(s) | plan: 1 item(s) | round 1: check failed (exit Some(1)) | round 2: check failed (exit Some(1)) | warm: 2193 prompt tokens resumed instead of prefilled | 
+2 nomap fail - 787.2 2 14
+    def total_line(values): |     total = sum(values) |     return f"Total: EUR {total:.2f}" | 
+   log: threads: coordinator th_2f613ebf12008162, workers th_4a801f4caab940c8 | plan: 6 item(s) | round 1: check failed (exit Some(1)) | round 2: check failed (exit Some(1)) | warm: 788 prompt tokens resumed instead of prefilled | 
+2 map fail helper 203.6 2 3
+    from pkg.util_17 import fmt_amount |  | def total_line(values): |     return f"Total: EUR {fmt_amount(sum(values))}" | 
+   log: ds: coordinator th_ef313dae93b262e4, workers th_327feb9db4a3caa6 | plan: check files taken out of 1 item(s) | plan: 1 item(s) | round 1: check failed (exit Some(1)) | round 2: check failed (exit Some(1)) | warm: 2189 prompt tokens resumed instead of prefilled | 
+{
+"model": "coder15",
+"map_chars": "6000",
+"summary": {
+"no_map": {
+"runs": 2,
+"passed": 0,
+"used_helper": 0,
+"mean_seconds": 760.9
+},
+"map": {
+"runs": 2,
+"passed": 0,
+"used_helper": 2,
+"mean_seconds": 196.9
+}
+}
+}
+
+[exited with code 0]

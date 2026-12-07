@@ -6,6 +6,22 @@
   LC-68 closed with the reason. LC-39 sub-chunk sweep (16/32/64/128): no consistent winner, default 64 kept
   (`HistoryTest/runs/2026-12-07_093906Z_runtime-latency_ce583c6`); LC-15 and LC-25 closed. Evidence: `HistoryTest/runs/2026-12-07_093512Z_runtime-latency_ce583c6`.
 
+## 2026-12-07 - Develop work loop: projects larger than the model's context (DEV-10)
+
+### Added
+- `nexus-develop work --map-chars N`: project map (signatures of the other source files, most relevant first) for the
+  planner and each worker (`work_loop::project_map`).
+
+### Changed
+- The planner prompt asks for paths exactly as the goal and check name them; items naming the check's own files lose
+  those files (an item left empty is dropped) instead of the whole plan being refused.
+
+### Fixed
+- The coordinator's file listing now stops at 200 entries across folders (it stopped only the current folder).
+
+### Evidence
+- [`2026-12-07_093514Z_dev10-project-map_8884b84`](../HistoryTest/runs/2026-12-07_093514Z_dev10-project-map_8884b84/RUN.md) (partial),
+  [`2026-12-07_093520Z_work-loop_8884b84`](../HistoryTest/runs/2026-12-07_093520Z_work-loop_8884b84/RUN.md).
 ## 2026-12-07 - Faster ternary matvec, same bits (LC-29)
 
 ### Changed

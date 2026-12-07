@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — DEV-10 project map reads the project bounded and without following links
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-59, CWE-400, OWASP LLM01)
+- **Severity:** n/a (opt-in `work --map-chars`)
+- **Affected:** `claude-rust/core/src/work_loop.rs` (`project_map`, `source_files`, `listing`)
+- **What changed:** the map walks at most 4,000 source files, depth 8, reading at most 512 KiB of each, skips hidden
+  and build folders and never follows links (`file_type()` without following), so a link in the project cannot pull
+  outside files into a model prompt. Output is capped at 32 KiB and shown as data. The coordinator listing cap
+  (200) now holds across folders.
+- **Why it is secure now:** bounded resource use (CWE-400) and no link traversal (CWE-59).
+- **Verification:** `cargo test work_loop` (project map test includes a link to /etc that must not appear):
+  HistoryTest/runs/2026-12-07_093520Z_work-loop_8884b84.
 ## 2026-12-07 — Patch-level reuse in the vision encoder: off by default, bounded state
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-208, CWE-400

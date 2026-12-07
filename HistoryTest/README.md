@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 09:39:06 | runtime-latency | `ce583c6` | pass | [LC-39 NEXUS_PREFILL_SUBCHUNK sweep 16/32/64/128 (no change, default 64 kept)](runs/2026-12-07_093906Z_runtime-latency_ce583c6/RUN.md) |
+| 2026-12-07 09:35:20 | work-loop | `8884b84` | pass | [DEV-10 work loop: unit tests (project map, plan merge) + scripted e2e](runs/2026-12-07_093520Z_work-loop_8884b84/RUN.md) |
+| 2026-12-07 09:35:14 | dev10-project-map | `8884b84` | partial | [DEV-10 project map on a 40-module project (Qwen2.5-Coder 1.5B): --map-chars 6000 vs off](runs/2026-12-07_093514Z_dev10-project-map_8884b84/RUN.md) |
 | 2026-12-07 09:35:12 | runtime-latency | `ce583c6` | pass | [LC-71 x86-64-v3 build vs normal release build, interleaved A/B (rejected)](runs/2026-12-07_093512Z_runtime-latency_ce583c6/RUN.md) |
 | 2026-12-07 09:20:48 | ternary-kernels | `55df329` | pass | [LC-29 ternary AVX2 matvec decodes 16 weights per load: 1.24x, bit-identical](runs/2026-12-07_092048Z_ternary-kernels_55df329/RUN.md) |
 | 2026-12-07 09:09:52 | runtime-latency | `a0b97e2` | pass | [LC-72 PGO build vs normal release build, interleaved A/B (rejected)](runs/2026-12-07_090952Z_runtime-latency_a0b97e2/RUN.md) |

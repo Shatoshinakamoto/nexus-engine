@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1686b5ae8537a6980b63281e3302a73c36779632067c3435ff12f3efb23d4902",
+   "size": 2000
+  },
+  "command.txt": {
+   "sha256": "4076ad8fcd54fb97a83bec8fcf159e25198411787f280a0cef55f9fa3a28e870",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "3df1aa4368b61468c664d9936bad3e790a80e776ba65d4e37e1928103c09ae84",
+   "size": 136
+  },
+  "logs/dev10_map_out.txt": {
+   "sha256": "2336f8d08e35d57ae6aae8b28f16caa615b2053e3a31e99d25d63d4881c89375",
+   "size": 1790
+  },
+  "results/summary.txt": {
+   "sha256": "c2b71cee1723e7eef003df0b25ff3d1278f5c7e4bd9bff36f19a9eeb6f3755d2",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cfce77e3758d4d8e67f495d907cec28e5b28112dc00861b82d99daf096c84315",
+  "run_id": "2026-12-07_083656Z_claude-ui_8115f24"
+ },
+ "run": {
+  "area": "dev10-project-map",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T09:35:14Z",
+  "commit": "8884b8432e7c303623fd07006270d6982ec2a5f4",
+  "count_unit": "",
+  "date_utc": "2026-12-07T09:35:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093514Z_dev10-project-map_8884b84",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DEV-10 project map on a 40-module project (Qwen2.5-Coder 1.5B): --map-chars 6000 vs off",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
