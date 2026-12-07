@@ -1,0 +1,136 @@
+// =============================================================================
+// File: crates/nexus-proxy/src/mcp_nx/mod.rs
+// Purpose: MCP-NX, the fourth-mode MCP tool layer (Domain VIII of the fourth-mode
+//          encyclopedia, docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md,
+//          CAP-281..CAP-320 and the Domain VIII profile rows CAP-1323..CAP-1399).
+//          It is a library of opt-in building blocks that sit between a model's tool
+//          calls and MCP servers:
+//            frame       `nexus-binary-v1` binary frames + capability negotiation
+//            pipe        content-addressed `art_<hash12>` artifacts, `$ref` pipes
+//                        between tools, data-plane taint guard, quarantine wrapping
+//            catalog     polymorphic tool adapters, `server:tool` namespacing,
+//                        two-phase lazy schema expansion, allow-list, paginated
+//                        discovery with atomic commit
+//            pinning     canonical SHA-256 schema pins and rug-pull drift blocking
+//            governor    per-tool token buckets, circuit breaker, stdio supervisor
+//            units       `x-nexus-unit` dimensional checks on tool arguments
+//            schema_infer output-schema inference, versioning, jsonpath key checks
+//            elicit      ask-instead-of-guess gate for ambiguous write arguments
+//            saga        compensating rollback, atomic batches, dry-run overlay
+//            proc        sanitized child env, process-group kill, streaming output
+//            sse         pre-parser SSE byte cap and pending-POST limiter
+//            admission   zero-trust HTTP admission checks
+//            audit       JSON-pointer redaction, cost ledger, record/replay, diffs
+//            approval    side-effect classification and signed approval requests
+//            gate        deterministic pre-execution gate over all of the above
+//            receipts    Ed25519-signed provenance receipts (ring)
+//            savepoint   checksummed state savepoints for crash recovery
+//          Nothing here is wired into the default request path: the existing
+//          executor, cache, verifier and routes behave exactly as before. Callers
+//          (tests, opt-in routes, future gateway wiring) use these types directly.
+// Inputs:  tool specs, tool arguments and tool outputs, all treated as untrusted.
+// Outputs: verdicts, transformed arguments, signed receipts, audit records.
+// Security controls (details in each file):
+//   - CWE-20 / OWASP ASVS V5: allow-list validation of every identifier and argument.
+//   - CWE-400 / CWE-770: every map, buffer, frame and loop has a hard cap.
+//   - CWE-74 / OWASP LLM01: untrusted tool output is quarantined and tainted.
+//   - CWE-345 / NIST SI-7: SHA-256 content addressing, schema pins, signed receipts.
+//   - CWE-532 / NIST AU-9: secrets are redacted from audit copies.
+//   - NIST AC-3 / AC-6: deny-by-default allow-lists and approval gates.
+// Dependencies: serde_json, sha2, hex, regex, ring (Ed25519 + HMAC, already in the
+//               workspace), rusqlite (already in the workspace), nexus-store.
+// =============================================================================
+
+pub mod admission;
+pub mod approval;
+pub mod audit;
+pub mod catalog;
+pub mod elicit;
+pub mod frame;
+pub mod gate;
+pub mod governor;
+pub mod pinning;
+pub mod pipe;
+pub mod proc;
+pub mod receipts;
+pub mod saga;
+pub mod savepoint;
+pub mod schema_infer;
+pub mod sse;
+pub mod units;
+
+use sha2::{Digest, Sha256};
+
+/// Errors from the MCP-NX layer.
+///
+/// # Security
+/// Messages are short and fixed in shape: they name the rule that refused the call and,
+/// at most, a validated identifier. They never echo argument values, which may hold
+/// secrets (CWE-209, CWE-532).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum McpNxError {
+    /// Malformed input (bad identifier, bad frame, bad reference syntax).
+    #[error("invalid input: {0}")]
+    Invalid(String),
+    /// A policy refused the call (allow-list, taint guard, approval, pin drift).
+    #[error("refused: {0}")]
+    Refused(String),
+    /// A hard resource cap was hit (CWE-400).
+    #[error("limit exceeded: {0}")]
+    Limit(String),
+    /// The named thing does not exist.
+    #[error("not found: {0}")]
+    NotFound(String),
+    /// An integrity check failed (digest, signature, checksum).
+    #[error("integrity check failed: {0}")]
+    Integrity(String),
+    /// An I/O or process operation failed.
+    #[error("io error: {0}")]
+    Io(String),
+}
+
+/// Result alias for this module.
+pub type Result<T> = std::result::Result<T, McpNxError>;
+
+/// Lower-case hex SHA-256 of `bytes` (FIPS 180-4).
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    hex::encode(Sha256::digest(bytes))
+}
+
+/// Rough token estimate used for budget comparisons: one token per four bytes, rounded up.
+///
+/// This is the usual rule of thumb for English and JSON with BPE tokenizers; the tests only
+/// compare ratios between two texts measured the same way, never absolute counts.
+pub fn estimate_tokens(text: &str) -> usize {
+    text.len().div_ceil(4)
+}
+
+/// Checks an identifier (server id, tool name) against a strict allow-list:
+/// 1..=64 bytes of `[A-Za-z0-9_.-]`, not starting with `.` or `-`.
+///
+/// # Security
+/// Identifiers end up in log lines, map keys and namespaced ids such as `github:search`; a
+/// strict alphabet keeps `:`/`/`/control characters out (CWE-20, CWE-117 log injection).
+pub fn valid_ident(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 64
+        && !s.starts_with('.')
+        && !s.starts_with('-')
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.' || b == b'-')
+}
+
+/// Constant-time equality for secrets of possibly different length (CWE-208).
+///
+/// The loop always walks the longer input so the time depends on lengths only, never on
+/// where the first differing byte is.
+pub fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    let n = a.len().max(b.len());
+    let mut diff: u8 = (a.len() != b.len()) as u8;
+    for i in 0..n {
+        let x = a.get(i).copied().unwrap_or(0);
+        let y = b.get(i).copied().unwrap_or(0);
+        diff |= x ^ y;
+    }
+    diff == 0
+}

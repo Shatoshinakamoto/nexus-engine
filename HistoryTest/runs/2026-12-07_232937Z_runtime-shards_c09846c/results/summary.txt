@@ -1,0 +1,11 @@
+id: 2026-12-07_232937Z_runtime-shards_c09846c
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c09846ccb552e66dfa73edb42518d6ea3493fe4e
+machine: cloud

@@ -166,7 +166,11 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 23:30:21 | fourth-mode-caps | `b106261` | pass | [FM-V evidence: every TEST_FILES contract test incl. Domains XII-XIII base + extended rows](runs/2026-12-07_233021Z_fourth-mode-caps_b106261/RUN.md) |
+| 2026-12-07 23:30:00 | fourth-mode-caps | `f2dcc1d` | pass | [Fourth mode CAP contracts, all TEST_FILES incl. Domain VIII MCP-NX and Domain XI profile rows](runs/2026-12-07_233000Z_fourth-mode-caps_f2dcc1d/RUN.md) |
+| 2026-12-07 23:29:37 | runtime-shards | `c09846c` | pass | [Decode barrier-wait follow-up: matvec row shards per thread 2/8/16/32 on 4 models](runs/2026-12-07_232937Z_runtime-shards_c09846c/RUN.md) |
+| 2026-12-07 23:28:30 | fourth-mode-caps | `33b1fcf` | pass | [Fourth mode CAP contracts incl. Domain XI profile rows](runs/2026-12-07_232830Z_fourth-mode-caps_33b1fcf/RUN.md) |
 | 2026-12-07 23:25:58 | fourth-mode-caps | `392836c` | fail | [FM-V evidence: every TEST_FILES contract test incl. Domains XII-XIII base + extended rows](runs/2026-12-07_232558Z_fourth-mode-caps_392836c/RUN.md) |
+| 2026-12-07 23:22:42 | fourth-mode-caps | `a39c5cb` | pass | [FM-V contract tests, all TEST_FILES (adds Domain VIII MCP-NX ids)](runs/2026-12-07_232242Z_fourth-mode-caps_a39c5cb/RUN.md) |
 | 2026-12-07 23:21:52 | fourth-mode-caps | `ba08e39` | pass | [Fourth mode CAP contracts incl. CAP-411 user interrupt](runs/2026-12-07_232152Z_fourth-mode-caps_ba08e39/RUN.md) |
 | 2026-12-07 23:15:48 | runtime-auto | `eb32c5b` | pass | [RTM-16 nexus-fit --auto: unit tests + A/B vs defaults on 3 models](runs/2026-12-07_231548Z_runtime-auto_eb32c5b/RUN.md) |
 | 2026-12-07 23:15:21 | fourth-mode-caps | `ed27f62` | pass | [Fourth mode CAP contracts incl. CAP-423 RAM ceiling](runs/2026-12-07_231521Z_fourth-mode-caps_ed27f62/RUN.md) |

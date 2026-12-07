@@ -20,6 +20,23 @@ This log records every security control, hardening change, vulnerability check, 
   hostile-input cases in `crates/nexus-runtime/tests/fourth_mode_xii_xiii_{contracts,profiles}.rs` (forged records,
   bit flips, oversize inputs, cross-artifact ROI, entity/script SVG, regressed canaries).
 
+## 2026-12-07 — MCP-NX tool layer controls (fourth mode Domain VIII)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-74, CWE-208, CWE-294, CWE-345, CWE-347, CWE-352,
+  CWE-400, CWE-526, CWE-532, CWE-770, CWE-1333; OWASP LLM01 / LLM08
+- **Severity:** new opt-in library, no CVSS
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/*`, `crates/nexus-proxy/Cargo.toml`
+- **What changed:** MCP tool calls can go through a deterministic gate (namespace, allow-list, lazy expansion, schema
+  pin, artifact integrity, `$ref` resolution, depth-16 schema validation, taint); untrusted output is quarantined;
+  destructive calls need HMAC-signed one-shot approvals; child processes get a sanitized env and are killed as a
+  process group; SSE events and pending POSTs are capped; the HTTP admission check needs a constant-time bearer token
+  and refuses foreign Host/Origin; audit copies redact secrets; receipts are Ed25519-signed (ring).
+- **Why it is secure now:** deny by default (NIST AC-3, AC-6), integrity (SI-7, AU-10), audit protection (AU-9), DoS
+  limits (SC-5), boundary protection (SC-7).
+- **Dependencies:** no new crates. ring 0.17.14, rusqlite 0.43.0 (libsqlite3-sys 0.40.0) and libc 0.2.191 checked on
+  OSV.dev 2026-12-07: no advisories.
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps` 35 pass; FM-V evidence run listed in
+  `docs/features/fourth-mode-verification.md`.
 ## 2026-12-07 — Category database (catdb) and `.dbrt` conversion jobs
 - **Type:** hardening (new opt-in feature) and accepted risk
 - **CVE / CWE / advisory:** none; controls for CWE-89, CWE-74, CWE-22, CWE-20, CWE-400, CWE-918, CWE-522, CWE-436,

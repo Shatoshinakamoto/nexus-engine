@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "db3756d03312b71ca7c157a69e690501191a4fa346e8d4f835641ad45bd60b5a",
+   "size": 2288
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a2faa0ff2bc5e282fcb236a83abc950e07bbfa3ffc45a412e79724f2845fb19d",
+   "size": 133
+  },
+  "results/spt2.txt": {
+   "sha256": "75f047701499eea58e132d7a3bdf1673e52e3204de6a533b389531aed6533ebc",
+   "size": 2863
+  },
+  "results/summary.txt": {
+   "sha256": "4cbf9d764f0e325f0326fad77a11ab963216360cfc244c9f4250399e814837f8",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b43ebb1c679f086b7c6c81971fac6b7b2290c79457b20c67beaabd5097f3ad7b",
+  "run_id": "2026-12-07_231548Z_runtime-auto_eb32c5b"
+ },
+ "run": {
+  "area": "runtime-shards",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T23:29:37Z",
+  "commit": "c09846ccb552e66dfa73edb42518d6ea3493fe4e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T23:29:37Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_232937Z_runtime-shards_c09846c",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Decode barrier-wait follow-up: matvec row shards per thread 2/8/16/32 on 4 models",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

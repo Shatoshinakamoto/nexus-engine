@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f58b7abee4d58854e578e8a54a6983becb63b515763ad004eb56caeed3a8247a",
+   "size": 1698
+  },
+  "command.txt": {
+   "sha256": "beaae9ca335d7712b5dc2df3498f0045c82e87851416fdc2150bbadb065c7a1e",
+   "size": 940
+  },
+  "environment.md": {
+   "sha256": "329fe730c64eb8fb50e918e0389221502fc3575a972c50d65ee3656f4b2f32ef",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "5568eaedc053d9e1b9190fd3085740edee10aede282158b6144249888f300b19",
+   "size": 23739
+  },
+  "results/summary.txt": {
+   "sha256": "ea518623622bab7b3ea791f2e130d97c752d24a684aab6f4708f90c7af79608e",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b43ebb1c679f086b7c6c81971fac6b7b2290c79457b20c67beaabd5097f3ad7b",
+  "run_id": "2026-12-07_231548Z_runtime-auto_eb32c5b"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a39c5cb191f002f1507a94f9ce6decdd5f86e8fb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T23:22:42Z",
+  "dirty": false,
+  "duration_s": 187.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_232242Z_fourth-mode-caps_a39c5cb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 301,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build fourth-mode MCP-NX tool layer",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-V contract tests, all TEST_FILES (adds Domain VIII MCP-NX ids)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

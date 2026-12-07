@@ -13,6 +13,35 @@
   re-deriving pre-execution gate, provenance, SLA, savepoints, canary) for 10 built topics (60 CAP ids).
 - Tests `tests/fourth_mode_xii_xiii_contracts.rs` (56) and `tests/fourth_mode_xii_xiii_profiles.rs` (6), both in the
   FM-V evidence TEST_FILES. FM-V total 825 / 16,860. Page: `docs/features/fourth-mode-world-state-and-software-agents.md`.
+## 2026-12-07 - Matvec shard sweep range raised
+
+### Changed
+- `NEXUS_MATVEC_SHARDS_PER_THREAD` accepts 1..64 (was 1..8); default stays 2. Cloud sweep after the decode profile's
+  17 % worker-wait finding: 8 shards per thread = 1.13-1.21x on three 0.5-1B models, 0.95x on SmolLM2 135M, same
+  tokens (`HistoryTest/runs/2026-12-07_232937Z_runtime-shards_c09846c`). The PC pass decides the default.
+
+## 2026-12-07 - Fourth mode Domain XI profile rows
+
+### Added
+- `grid_xi_*` contract tests: six qualities (wire, gate, provenance, SLA, savepoint, canary) on the real state of
+  cognitive fork, revert, merge/diff, the latent packet bus and speculative self-drafting (30 rows of
+  CAP-1554..1617). Page: `docs/features/fourth-mode-domain-xi-profiles.md`.
+## 2026-12-07 - Fourth mode Domain VIII: MCP-NX tool layer
+
+### Added
+- `crates/nexus-proxy/src/mcp_nx/` (opt-in library, not on the default request path): `nexus-binary-v1` frames,
+  `art_<hash12>` `$ref` pipes, DATA_UNTRUSTED quarantine + taint guard, MCP/OpenAI/Ollama/native tool adapters with
+  `server:tool` namespacing, two-phase lazy schema expansion, fail-closed allow-list, atomic paginated discovery,
+  SHA-256 schema pins, token buckets, circuit breaker, stdio supervisor, `x-nexus-unit` checks, output-schema
+  inference, elicitation cards, sagas, copy-on-write overlay with dry-run diff, sanitized child env, process-group
+  kill, streaming output with sentinel abort, SSE byte caps, HTTP admission middleware, output diffs, redaction,
+  SQLite cost ledger, record/replay bundles, HMAC approval cards, deterministic pre-execution gate, Ed25519
+  receipts and savepoints. Page: `docs/features/mcp-nx.md`.
+- `crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs` (35 FM-V contract tests), added to the evidence
+  `TEST_FILES`; PC checks FM-PC-VIII-1..3.
+
+### Changed
+- `nexus-proxy` names `ring`, `rusqlite` and (Unix) `libc` directly; all were already workspace pins in Cargo.lock.
 
 ## 2026-12-07 - Fourth mode CAP-411: user interrupt that keeps the model state
 
