@@ -261,20 +261,42 @@ impl<'e> StagedGeneration<'e> {
     /// # Errors
     /// As [`Self::feed`].
     pub async fn generate_greedy(&mut self, prompt: &[u32], max_tokens: usize, inject: Option<(usize, Vec<u32>)>) -> Result<Vec<u32>> {
+        let params = crate::GenParams { max_tokens, temperature: 0.0, repetition_penalty: 1.0, ..Default::default() };
+        self.generate(prompt, &params, inject).await
+    }
+
+    /// Generation with the runtime's sampler: feed `prompt`, then emit up to `params.max_tokens` tokens with
+    /// `params` (temperature, top-k, top-p, repetition penalty, seed), stopping at the model's end token. With the
+    /// same `params` the tokens equal a local run that samples the same logits with `Sampler::new(params.seed)` and
+    /// the prompt + output as history. `inject` works as in [`Self::generate_greedy`]. Stop sequences are not
+    /// applied here (the caller trims text).
+    ///
+    /// # Errors
+    /// `InvalidInput` / `Security` for parameters `GenParams::validate` refuses; otherwise as [`Self::feed`].
+    ///
+    /// # Security
+    /// Parameters are validated before any compute (CWE-20); output length is bounded by `max_tokens`, which
+    /// `validate` caps (CWE-400).
+    pub async fn generate(&mut self, prompt: &[u32], params: &crate::GenParams, inject: Option<(usize, Vec<u32>)>) -> Result<Vec<u32>> {
+        params.validate()?;
         let eos = self.engine.tokenizer().eos_token_id();
+        let mut sampler = crate::sampler::Sampler::new(params.seed);
+        let mut history: Vec<u32> = prompt.to_vec();
         self.feed(prompt).await?;
         let mut out = Vec::new();
-        while out.len() < max_tokens {
+        while out.len() < params.max_tokens {
             if let Some((k, delta)) = &inject {
                 if out.len() == *k && *k > 0 {
                     self.feed(delta).await?;
+                    history.extend_from_slice(delta);
                 }
             }
-            let tok = argmax(&self.last_logits);
+            let tok = sampler.sample(&self.last_logits, &history, params)?;
             if Some(tok) == eos {
                 break;
             }
             out.push(tok);
+            history.push(tok);
             self.feed(&[tok]).await?;
         }
         Ok(out)
@@ -290,13 +312,3 @@ impl<'e> StagedGeneration<'e> {
     }
 }
 
-/// Index of the largest logit (first one on ties), like greedy sampling.
-fn argmax(v: &[f32]) -> u32 {
-    let mut best = 0usize;
-    for (i, x) in v.iter().enumerate() {
-        if *x > v[best] {
-            best = i;
-        }
-    }
-    best as u32
-}

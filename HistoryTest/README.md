@@ -166,6 +166,9 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 07:39:31 | passive-max-steps | `5ecfc13` | pass | [Steps-per-round cap for passive training (train_native + passive)](runs/2026-12-07_073931Z_passive-max-steps_5ecfc13/RUN.md) |
+| 2026-12-07 07:39:04 | claude-ui | `9e11457` | pass | [claude-ui unit tests with LC-64 deferred stream updates](runs/2026-12-07_073904Z_claude-ui_9e11457-2/RUN.md) |
+| 2026-12-07 07:39:04 | claude-ui | `9e11457` | pass | [LC-64 chat: streamed text re-rendered at most once per frame, A/B](runs/2026-12-07_073904Z_claude-ui_9e11457/RUN.md) |
+| 2026-12-07 07:39:02 | swarm | `17cae8d` | pass | [SWM-11: chat messages and seeded sampling on split generation](runs/2026-12-07_073902Z_swarm_17cae8d/RUN.md) |
 | 2026-12-07 07:37:46 | claude-ui-develop-preview | `9e11457` | pass | [DEV-12 Credits compare click-through (browser preview)](runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457/RUN.md) |
 | 2026-12-07 07:37:27 | claude-ui | `9e11457` | pass | [DEV-12 credit comparison: UI tests](runs/2026-12-07_073727Z_claude-ui_9e11457/RUN.md) |
 | 2026-12-07 07:36:56 | claude-rust | `9e11457` | pass | [DEV-12 credit comparison: core lib tests](runs/2026-12-07_073656Z_claude-rust_9e11457/RUN.md) |
