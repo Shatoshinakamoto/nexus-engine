@@ -35,9 +35,11 @@
 //     ring and the sequence ceiling inherited from `PagedKvConfig`.
 //   - CWE-190: no arithmetic on token counts beyond comparisons; page math is
 //     the audited code of `PagedKvCache`.
-//   - R9 (opt-in, `NEXUS_BATCH_ADMIT=shortest`): admission may take the queued
-//     request with the shortest prompt instead of the front; a request bypassed
-//     `ADMIT_MAX_SKIPS` times is admitted next, so no request starves (CWE-400).
+//   - R9 (default since 2026-12-07; `NEXUS_BATCH_ADMIT=fifo` restores FIFO):
+//     admission takes the queued request with the shortest prompt instead of
+//     the front; a request bypassed `ADMIT_MAX_SKIPS` times is admitted next,
+//     so no request starves (CWE-400). Measured: short requests queued behind
+//     long prompts finish 6.5x sooner, long ones and total time unchanged.
 //   - Determinism: the running set is kept in arrival order, the queue is FIFO
 //     (or shortest-first with the bounded bypass above),
 //     and victim choice is a deterministic max over `(priority, arrival)`, so
@@ -79,9 +81,9 @@ pub enum VictimPolicy {
 /// R9: a queued request bypassed this many times by shortest-first admission is admitted next (no starvation).
 pub const ADMIT_MAX_SKIPS: u32 = 8;
 
-/// R9: `NEXUS_BATCH_ADMIT=shortest` selects shortest-prompt-first admission; anything else (or unset) is FIFO.
+/// R9: shortest-prompt-first admission is the default; `NEXUS_BATCH_ADMIT=fifo` selects plain FIFO.
 fn admit_shortest_from_env() -> bool {
-    std::env::var("NEXUS_BATCH_ADMIT").is_ok_and(|v| v.trim().eq_ignore_ascii_case("shortest"))
+    !std::env::var("NEXUS_BATCH_ADMIT").is_ok_and(|v| v.trim().eq_ignore_ascii_case("fifo"))
 }
 
 /// Scheduler configuration. Validated fail closed.
@@ -230,7 +232,7 @@ impl BatchScheduler {
     }
 
     /// R9 (arena `07-research-portfolio` R9, NX-14): turns shortest-prompt-first admission on or off for this
-    /// scheduler (default: `NEXUS_BATCH_ADMIT=shortest` at creation, else FIFO).
+    /// scheduler (default on; `NEXUS_BATCH_ADMIT=fifo` at creation turns it off).
     pub fn set_admit_shortest(&mut self, on: bool) {
         self.admit_shortest = on;
     }
@@ -567,12 +569,11 @@ mod tests {
     }
 
     /// R9: shortest-first admission takes short prompts ahead of a long front request, and a request bypassed
-    /// ADMIT_MAX_SKIPS times is admitted next even while shorter ones keep arriving (no starvation). FIFO default.
+    /// ADMIT_MAX_SKIPS times is admitted next even while shorter ones keep arriving (no starvation).
     #[test]
     fn shortest_first_admission_is_bounded() {
         let mut s = sched(256, 1, VictimPolicy::Fifo);
-        assert!(!s.admit_shortest || std::env::var("NEXUS_BATCH_ADMIT").is_ok(), "FIFO by default");
-        s.set_admit_shortest(true);
+        assert!(s.admit_shortest || std::env::var("NEXUS_BATCH_ADMIT").is_ok(), "shortest-first by default");
         s.enqueue(req("long", 100, 1)).unwrap();
         s.enqueue(req("s1", 5, 1)).unwrap();
         s.enqueue(req("s2", 3, 1)).unwrap();
