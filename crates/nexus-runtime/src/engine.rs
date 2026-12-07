@@ -3451,7 +3451,7 @@ impl NexusEngine {
     /// bytes, but in a bursty order with near-idle stretches, and a page-in prefetch made it worse. So such models prefill token by
     /// token unless `NEXUS_BATCHED_FORWARD=1|on|true` asks for the batched pass. Results are identical either way;
     /// this only picks the faster order. Models that fit in RAM are unaffected.
-    fn batched_prefill_fits_ram(&self) -> bool {
+    pub(crate) fn batched_prefill_fits_ram(&self) -> bool {
         // LAT-A9: decided once per engine (environment, RAM and manifest are fixed once loaded).
         *self.batched_fit.get_or_init(|| {
             if matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("1") | Ok("on") | Ok("true")) {

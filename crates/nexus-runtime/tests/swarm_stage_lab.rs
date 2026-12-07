@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
-use nexus_runtime::swarm_stage::{EngineStageBackend, Segment, StagedGeneration};
+use nexus_runtime::swarm_stage::{run_rows, EngineStageBackend, Segment, StagedGeneration};
 use nexus_runtime::{GenParams, NexusEngine, SpecOptions};
 use nexus_swarm::capability::{CapabilitySwitches, PeerScope};
 use nexus_swarm::discovery;
@@ -191,6 +191,18 @@ async fn real_gguf_split_across_two_nodes_matches_local() {
     g.close().await;
     assert_eq!(three, want, "the real model gives different tokens split three ways");
     eprintln!("RESULT three_way={a}/{}/{} split3_s={:.2}", b - a, total - b, t.elapsed().as_secs_f64());
+    // Prefill of a long prompt split across two nodes: rows of one call run batched inside each stage (compare a
+    // run with NEXUS_BATCHED_FORWARD=0, which forces one row at a time on both sides).
+    let long = engine.tokenizer().encode(&"The quick brown fox jumps over the lazy dog near the river bank. ".repeat(16), true);
+    let key: [u8; 32] = hex::decode(p.node_id()).unwrap().try_into().unwrap();
+    let s = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+    let remote = RemoteStage::open(s, &SWARM, (total / 2) as u32..total as u32, dim).await.unwrap();
+    let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..total / 2), Segment::Remote(remote)]).unwrap();
+    let t = Instant::now();
+    let got = g.generate_greedy(&long, 4, None).await.unwrap();
+    eprintln!("RESULT prefill_tokens={} split_prefill_plus_4_s={:.2}", long.len(), t.elapsed().as_secs_f64());
+    g.close().await;
+    assert_eq!(got, reference(&engine, &long, 4, None), "long prompt split across two nodes gives different tokens");
 }
 
 /// Through the swarm managers: B shares the model with inference on (scope all) and advertises `run.cube.stage`;
@@ -303,4 +315,31 @@ async fn split_across_two_peers_gives_the_local_tokens() {
     let s3 = open(p1, b as u32..total as u32).await;
     assert!(StagedGeneration::new(&engine, vec![Segment::Remote(s3)]).is_err());
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Batched stage rows (one call, `forward_batch_layers`) equal the same rows run one at a time, bit for bit, over a
+/// layer slice; positions past the context length are refused before any compute (CWE-400).
+#[test]
+fn batched_stage_rows_equal_rows_one_at_a_time() {
+    let dir = tmp("rows");
+    let engine = NexusEngine::load(&synthetic(&dir), None).unwrap();
+    assert!(engine.batched_forward_supported(), "synthetic dense model takes the batched path");
+    let layers = 1..engine.manifest().layers.len();
+    let tokens = [3u32, 17, 42, 5, 99, 64, 8];
+    let positions: Vec<usize> = (0..tokens.len()).collect();
+    let mut rows: Vec<f32> = tokens.iter().flat_map(|&t| engine.token_embedding(t).unwrap()).collect();
+    let mut one_by_one = rows.clone();
+    let mut st = engine.new_state().unwrap();
+    run_rows(&engine, &mut st, &positions, &mut rows, layers.clone()).unwrap();
+    let dim = engine.embedding_dim();
+    let mut st2 = engine.new_state().unwrap();
+    for (i, row) in one_by_one.chunks_exact_mut(dim).enumerate() {
+        run_rows(&engine, &mut st2, &[i], row, layers.clone()).unwrap();
+    }
+    assert!(rows.iter().zip(&one_by_one).all(|(a, b)| a.to_bits() == b.to_bits()), "batched rows differ from single rows");
+    let max = engine.manifest().architecture.max_seq_len;
+    let mut row = engine.token_embedding(1).unwrap();
+    assert!(run_rows(&engine, &mut st2, &[max], &mut row, layers.clone()).is_err());
+    assert!(run_rows(&engine, &mut st2, &[7, 8], &mut row, layers).is_err(), "row count must match positions");
+    let _ = std::fs::remove_dir_all(&dir);
 }
