@@ -123,6 +123,10 @@ def main():
         _, whole, _ = C.tool("develop_read", {})
         check("coordinator gets the handoff note", "released Owner PC" in whole, whole[-200:])
 
+        # CWF-12: the coordinator's context carries one digest of recent thread changes.
+        cctx, _, _ = C.tool("coord_read", {})
+        check("coordinator context has the digest", "[digest of the last 2 hours" in cctx, cctx[-300:])
+
         # B tells A it is done (thread-to-thread, no coordinator needed); A receives it.
         B.act("send", {"to": w1, "text": "Desktop check finished; PC free soon."})
         B.act("release", {"resourceId": rs})
