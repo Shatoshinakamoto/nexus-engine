@@ -61,7 +61,7 @@ parallelism, then memory, then Auto on top of measured numbers.
 | `RTM-15` | Workflow stations (assembly line): planner model, writer model and test runner as stations with work-in-progress limits sized by Little's law; one item flows while the next is written. | End-to-end tasks per hour beat the sequential loop on the `RTM-17` task set. | research |
 | `RTM-16` | Auto surface: desktop "Auto" switch and CLI `--auto` read the fit profile and the three knobs; every chosen setting is shown with its reason. Coordinate with the desktop thread. | Click-through on cloud and PC. | todo |
 | `RTM-17` | Rewind-and-inject repair and best-of-N forks: checkpoint before an edit, tests after the answer, rollback + inject failure, N forks from one checkpoint batched. | On 20 small repository tasks with tests, a 1 to 4B model passes more tasks per hour than plain re-prompting on the same machine. | todo |
-| `RTM-18` | Re-measure the speculation rows (`RCR-8` early exit, prompt lookup) after `RTM-5`, with `RTM-6` choosing `k`. | Archived runs; rows updated with the new numbers either way. | todo |
+| `RTM-18` | Re-measure the speculation rows (`RCR-8` early exit, prompt lookup) after `RTM-5`, with `RTM-6` choosing `k`. | Archived runs; rows updated with the new numbers either way. | done (2026-12-07, cloud): same tokens in all 56 cases. Prompt lookup never slower: SmolLM2 copy/summary 1.13-1.36x (k=4-8), Qwen2.5 0.5B 1.04-1.08x; early exit still 0.19-0.22x (3-6 % acceptance), stays off. Candidate: lookup on by default with `k` from `RTM-6`. |
 | `RTM-19` | Fit cards in swarm and P2P-AI adverts so gateways route heavy jobs to nodes whose fit card says the big model fits and is fast, light jobs to small brute-force models (see `arena-nexus-engine/P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`). Coordinate with the P2P-AI restructure thread. | A signed fit card appears in the node advert and the gateway's routing score uses it in a test. | todo |
 
 ## 4. Rules
@@ -74,7 +74,19 @@ parallelism, then memory, then Auto on top of measured numbers.
 | `RTM-SR-4` | Lossy speed switches are off by default and show their measured quality cost. | NIST SA-11 (evidence), `NNS-SR-1` |
 | `RTM-SR-5` | GPU work in any row follows the GPU safety rules (`docs/security/gpu-safety-rules.md`): no device creation without the owner's yes. | owner rule 2026-12-01 |
 
-## 5. Progress log
+## 5. PC checks for the later full local pass
+
+PC runs are paused (owner, 2026-12-07); these go into the one full local test pass on the owner's PC (A: drive, CPU
+only, no GPU work). Each must archive a `HistoryTest/runs/...` folder with `--machine pc`.
+
+| Check | Command (from the repository root, release build) | Pass condition |
+|---|---|---|
+| Kernel modes on real models (`RTM-5`, `RTM-7`) | `python3 -I tests/real/runtime/cpu_kernels_real.py --models <models> --runtime <target>/release/nexus-runtime --out r.json` | `exact` tokens equal `classic` on every model; speeds recorded |
+| Auto exact pick (`RTM-2` part) | `nexus-fit --kernel-pick --json` three times, then `python3 -I tests/real/runtime/exact_hsum_ab.py --models <models> --runtime ... --out r.json --settings 0,1,auto --no-prefill` | pick is stable 3 of 3 and `auto` decode is within 3 % of the fastest fixed setting; if so, make `auto` the default |
+| Speculation (`RTM-18`) | `python3 -I tests/real/runtime/spec_remeasure.py --models <models> --runtime ... --out r.json --reps 3 --modes lookup-k2,lookup-k4,lookup-k8` | same tokens; lookup never slower than plain (decides default-on) |
+| Fit predictor (`RTM-1`..`RTM-3`) | `python3 -I tests/real/runtime/fit_predict_real.py ...` (see `docs/commands/nexus-fit.md`) | prediction error recorded per model |
+
+## 6. Progress log
 
 | Date | Rows | What happened | Evidence |
 |---|---|---|---|
@@ -82,3 +94,4 @@ parallelism, then memory, then Auto on top of measured numbers.
 | 2026-12-05 | `RTM-5`, `RTM-6`, `RTM-7` | `NEXUS_CPU_KERNELS` (classic/exact/fast/int8, default exact) in `fast_kernels.rs`; batched Q8_0 multi kernel in `matvec_tensor_batch`; 6 real models; runtime suite 1248 passed, 3 pre-existing failures (same with classic). | [runtime-cpu-kernels](../../HistoryTest/runs/2026-12-05_201459Z_runtime-cpu-kernels_03f4022/RUN.md), [runtime suite](../../HistoryTest/runs/2026-12-05_203546Z_runtime_03f4022/RUN.md), [classic re-run](../../HistoryTest/runs/2026-12-05_204149Z_runtime_03f4022/RUN.md) |
 | 2026-12-06 | `RTM-5`, `RTM-6` | Transposed 8-way horizontal sums in the `exact` Q8_0 kernels (single and batched), bit-identical, `NEXUS_EXACT_TRANSPOSED_HSUM=0` A/B switch; 5 real models same tokens. | [hsum A/B](../../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [runtime suite](../../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) |
 | 2026-12-07 | `RTM-2` part, `RTM-5` | Per-machine exact decode kernel pick: `calibrate_exact_hsum`, `NEXUS_EXACT_TRANSPOSED_HSUM=auto`, `nexus-fit --kernel-pick`; cloud picks `rows`, matching real decode, same tokens. | [auto pick](../../HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md) |
+| 2026-12-07 | `RTM-18` | Speculation re-measured on GGUF Q8_0 after RTM-5/6: prompt lookup 1.04-1.36x and never slower, early exit 0.19-0.22x; harness `tests/real/runtime/spec_remeasure.py`. | [single pass](../../HistoryTest/runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md), [3 repetitions](../../HistoryTest/runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md) |

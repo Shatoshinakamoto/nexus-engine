@@ -6,6 +6,31 @@
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56`](../HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md).
+# Changelog
+
+All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## 2026-12-07 - Studio speech: fast voice, speed, Stop and barge-in (OGEC-14)
+
+### Added
+- Studio speech: engine choice (**Fast voice (VITS)**, default, with speed 0.5..=2; **Describe a voice (Parler)**), **Stop** (cancels the task and silences queued audio), **Stop when I start talking** (off by default; microphone through the shell's `voice.arm` window, `claude-ui/src/lib/bargeIn.ts` onset detector).
+- `speechStart` passes `engine` and `speed` (`claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`); `speechProblem` / `speechBody` in `lib/desktopTasks.ts`.
+
+### Evidence
+- [`2026-12-07_065300Z_claude-ui_cc629db`](../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md): typecheck, 23 UI tests (incl. `tests/barge-in.test.ts`), 13 Rust parity tests.
+
+## 2026-12-07 - Latency: MoE expert grouping measured and rejected; stream gate cadence kept (LAT-9, LAT-17)
+
+### Changed
+- `docs/roadmap/LATENCY-PLAN.md`: `LAT-9` done. Grouping all routed experts of a DeepSeek MoE layer into one pool
+  dispatch gave the same tokens but no measurable gain on DeepSeek-V2-Lite (3.61 vs 3.55 tok/s), so no code shipped.
+  `LAT-17` closed: the media stream gate keeps `CHECK_EVERY` 160 bytes (`LAT-SR-4`: no safety gate is weakened for
+  latency).
+- Evidence: `HistoryTest/runs/2026-12-07_065145Z_runtime-latency_6688bd9`.
 
 ## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
 
@@ -29,14 +54,13 @@
   the coordinator's resource queues across machines, with wake-on-turn waits and foreman grants tied to a turn.
   Evidence in P2P-AI `HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323`. Roadmap row counts now 14/10/2/2.
 
-# Changelog
+## 2026-12-07 - Speculative decoding re-measured after the faster kernels (RTM-18)
 
-All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documented in this file.
+### Added
+- `tests/real/runtime/spec_remeasure.py`: plain vs prompt lookup (k = 2, 4, 8) vs early exit on real GGUF models, alternating repetitions, token-equality check.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
----
-
+### Evidence
+- [`062920Z`](../HistoryTest/runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md), [`063944Z`](../HistoryTest/runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md): same tokens everywhere; prompt lookup 1.04-1.36x and never slower; early exit 0.19-0.22x (stays off). No default changed.
 ## 2026-12-07 - Swarm: inference stages across peers (SWM-11)
 
 ### Added
@@ -106,6 +130,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Core suite with the folding test: [`2026-12-07_051849Z_claude-rust-docs-kit_514d698`](../HistoryTest/runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md)
+## 2026-12-07 - Settings › Backup: export section switches show their names
+
+### Fixed
+- The section switches in **Export & share project settings** rendered without names; each now sits in a labelled
+  row. Evidence: preview click-through 13/13 [`2026-12-07_065222Z_claude-ui-settings-preview_e787f55`](../HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md).
+
 ## 2026-12-07 - Settings export, import and share codes
 
 ### Added
@@ -381,6 +411,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
+## 2026-12-07 - Develop task cards with diffs (DEV-19)
+
+### Added
+- Develop answers that propose files (```nexus-file path="…"``` blocks, taught in the system prompt when a folder is
+  attached) show a **Changes** card: diff per file, Keep / Discard / Undo through `workspace.apply`, Run checks for
+  the chat's linked checks. `claude-ui/src/lib/fileChanges.ts`, `components/develop/DevelopChanges.tsx`.
+- Plan §3b: checklist for the later full PC pass (this thread's checks plus those other threads asked to fold in).
+
+Tests: [UI](../HistoryTest/runs/2026-12-07_065515Z_claude-ui_f0504e3/RUN.md), [click-through 9/9](../HistoryTest/runs/2026-12-07_065528Z_claude-ui-develop-preview_f0504e3/RUN.md).
+
 ## 2026-12-07 - Develop compare models (DEV-17)
 
 ### Added

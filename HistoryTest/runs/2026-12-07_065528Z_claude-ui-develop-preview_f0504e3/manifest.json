@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ec01a1e3fa2fb5c5dcd65410f52ad0558ad5dd5b908f5fad0c1b704da90dc7fb",
+   "size": 1854
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "67557d5226d6ba4dda4e1a41d712c673b2dbeb9ff0567b672f1f9aef87e552ba",
+   "size": 3755
+  },
+  "command.txt": {
+   "sha256": "4cfa12678160893d24fbe1c36938071deb98841cb048fbb6ed45b88eb7c5d241",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "63a14e69e1dc20cde7d9add2139b6705722236b4f1e5dd660581f21a85e07c4d",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "7c279be105c0665913dca034d4622f730c6651a6ad6862f91d3da6d31d1e13fd",
+   "size": 18
+  },
+  "results/run/01-review.png": {
+   "sha256": "4c8e7355a57e4317812acf1944c616f90b18aa267e02c9ad723ab94c41a940d9",
+   "size": 324042
+  },
+  "results/run/02-kept.png": {
+   "sha256": "4885ade3cf3aa85e3a6cfe78f5923227e24a59c20a29e81d9a7e05815b73904d",
+   "size": 333247
+  },
+  "results/run/results.json": {
+   "sha256": "d40328bc196f71c94f151d037d67aa959d4ccb8c93bdc1f0d05e27b53c9d3ef4",
+   "size": 670
+  },
+  "results/summary.txt": {
+   "sha256": "72c07f7f03d6afd5536a0ee3ebe638a1a8d62842523583dd454802ac5f7044ce",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "49092d5b36f5875754e68013e1b65b9011143298dc53d29bdbdfc314313abc89",
+  "run_id": "2026-12-07_065515Z_claude-ui_f0504e3"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f0504e3f84aad388ed15649f443bb71d9987a3e1",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:55:28Z",
+  "dirty": true,
+  "duration_s": 15.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065528Z_claude-ui-develop-preview_f0504e3",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/shoot.mjs": {
+    "username": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop task cards with diffs click-through (DEV-19)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
