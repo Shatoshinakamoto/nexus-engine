@@ -48,6 +48,9 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       (release build) and record pages per second. No GPU.
 - [ ] FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
       release medians in the run's NOTES).
+- [ ] FM-PC-4: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
+      `cap545_sla_contract_envelope` test (part of FM-PC-1) must see the 16 MiB cap refused (503) there too. CAP-543:
+      record the latent exchange median the same test prints in a release build (`--nocapture` in a separate pass).
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 

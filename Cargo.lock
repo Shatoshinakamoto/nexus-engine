@@ -3833,6 +3833,7 @@ dependencies = [
  "futures-util",
  "gemm",
  "getrandom 0.2.17",
+ "half",
  "hex",
  "hmac",
  "libc",

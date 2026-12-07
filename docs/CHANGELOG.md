@@ -1,3 +1,21 @@
+## 2026-12-07 - Fourth mode: latent thought bus (CAP-543) and per-request SLA contract (CAP-545)
+
+### Added
+- `crates/nexus-runtime/src/latent_bus.rs` (opt-in) and `POST /v1/nexus/latent/exchange`: binary
+  `application/x-nexus-latent-v1` packets (`NXLP\0\x02`: f16 anchors, epistemic estimate, provenance and task ids,
+  SHA-256 trailer) delivered between agent mailboxes; management route. Median exchange 1.1 ms over 200 loopback
+  round trips in the cloud.
+- `crates/nexus-runtime/src/sla_envelope.rs`: a top-level `"sla_contract"` on any JSON POST is stripped and enforced
+  (`max_latency_ms` 504, `max_ram_mb` 503 with `battery_saver` halving, `min_epistemic_confidence` 422 abstain,
+  `target_tok_per_sec` measured, `require_proof_receipt` `nxsla_` SHA-256 receipt); `x-nexus-sla-verdict` and
+  `x-nexus-sla-report` headers.
+- `half` 2.7.1 is now a direct dependency of nexus-runtime (already in the lock).
+- Feature pages `docs/features/latent-thought-bus.md`, `docs/features/sla-contract-envelope.md`; FM-PC-4 in the
+  single PC pass list.
+
+### Fixed
+- `mpx_follow_up` boundary test built its model twice in one folder; the converter now refuses to overwrite, so the
+  test failed. It builds once and loads twice.
 ## 2026-12-07 - Fourth mode slice swarms, sweeps and grid rows (Domains I-II)
 
 ### Added

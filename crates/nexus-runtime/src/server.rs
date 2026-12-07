@@ -226,6 +226,8 @@ pub struct RuntimeAppState {
     /// anchors per commit. Off (`None`) until `POST /v1/nexus/state/workspace/enable`; while on,
     /// the state routes go through it and `cognitive_git` mirrors its commit graph.
     pub cognitive_workspace: tokio::sync::Mutex<Option<crate::cognitive_workspace::CognitiveWorkspace>>,
+    /// Binary latent thought bus (CAP-543): in-memory mailboxes for `POST /v1/nexus/latent/exchange`.
+    pub latent_bus: std::sync::Mutex<crate::latent_bus::LatentBus>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
     /// Exported ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`);
     /// bounded, in memory only, with the withdraw / output registry.
@@ -527,6 +529,7 @@ impl RuntimeAppState {
             memory_arbiter: RwLock::new(crate::memory_arbiter::MemoryArbiter::new()),
             cognitive_git: RwLock::new(cognitive_git),
             cognitive_workspace: tokio::sync::Mutex::new(None),
+            latent_bus: std::sync::Mutex::new(crate::latent_bus::LatentBus::new()),
             dataset_ledger: RwLock::new(dataset_ledger),
             ledger_exports: RwLock::new(crate::dataset_ledger_export::LedgerExportRegistry::new()),
             produced_components: RwLock::new(
@@ -1175,6 +1178,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/diagnostics/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
+    // SECURITY: the latent bus carries agents' internal state between slices (CAP-543, CWE-306).
+    "/v1/nexus/latent/",
     "/v1/nexus/sweeps/step",
     // SECURITY: fourth-mode sweep lifecycle and carve routes change runtime state (CAP-522/523/525, CWE-306).
     "/v1/nexus/sweeps/",
@@ -2253,6 +2258,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/state/context", post(handle_v1_nexus_state_context))
         .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
         .route("/v1/nexus/state/merge", post(handle_v1_nexus_state_merge))
+        .route("/v1/nexus/latent/exchange", post(handle_v1_nexus_latent_exchange))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),
@@ -2467,6 +2473,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/isolation",
             get(crate::unx_routes::handle_v1_nexus_isolation),
         )
+        // CAP-545: per-request `sla_contract` envelope; innermost, so auth, CORS and body caps run first.
+        .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
         // The transport backstop must admit the largest declared class;
         // the per-route middleware below enforces the declared caps.
         .layer(DefaultBodyLimit::max(
@@ -9318,6 +9326,63 @@ async fn handle_v1_nexus_ports_evaluate(
         req.abstain_threshold,
     )?;
     Ok(Json(ports))
+}
+
+/// `POST /v1/nexus/latent/exchange` (CAP-543): takes one binary `application/x-nexus-latent-v1`
+/// packet, queues it for its recipient and answers with the oldest packet waiting for the sender
+/// (`200`, same MIME type) or `204 No Content`. No tokenizer or decoder runs on this path.
+///
+/// Management route (`/v1/nexus/latent/` prefix): the bearer token is required.
+///
+/// SECURITY: the content type is checked first (415 otherwise) and the body is capped at
+/// 64 KiB before decoding (CWE-400); the packet parser refuses malformed input (CWE-20); the
+/// response carries `x-nexus-latent-backlog` (a count only, no packet data in logs, CWE-532).
+async fn handle_v1_nexus_latent_exchange(
+    State(state): State<Arc<RuntimeAppState>>,
+    headers: axum::http::HeaderMap,
+    body: axum::body::Bytes,
+) -> Response {
+    let ct_ok = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .map(|v| v.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case(crate::latent_bus::LATENT_MIME))
+        .unwrap_or(false);
+    if !ct_ok {
+        return (StatusCode::UNSUPPORTED_MEDIA_TYPE, "content type must be application/x-nexus-latent-v1").into_response();
+    }
+    if body.len() > crate::latent_bus::MAX_PACKET_BYTES {
+        return (StatusCode::PAYLOAD_TOO_LARGE, "latent packet exceeds 64 KiB").into_response();
+    }
+    let outcome = {
+        // SECURITY: a poisoned lock fails closed with 500 rather than panicking the worker.
+        let Ok(mut bus) = state.latent_bus.lock() else {
+            return (StatusCode::INTERNAL_SERVER_ERROR, "latent bus unavailable").into_response();
+        };
+        bus.exchange(&body)
+    };
+    match outcome {
+        Err(e) => ApiError(e).into_response(),
+        Ok(o) => {
+            let backlog = HeaderValue::from(o.sender_backlog as u64);
+            let delivered = HeaderValue::from_static(if o.delivered { "true" } else { "false" });
+            match o.reply {
+                Some(bytes) => {
+                    let mut r = (StatusCode::OK, bytes).into_response();
+                    r.headers_mut()
+                        .insert(header::CONTENT_TYPE, HeaderValue::from_static(crate::latent_bus::LATENT_MIME));
+                    r.headers_mut().insert("x-nexus-latent-backlog", backlog);
+                    r.headers_mut().insert("x-nexus-latent-delivered", delivered);
+                    r
+                }
+                None => {
+                    let mut r = StatusCode::NO_CONTENT.into_response();
+                    r.headers_mut().insert("x-nexus-latent-backlog", backlog);
+                    r.headers_mut().insert("x-nexus-latent-delivered", delivered);
+                    r
+                }
+            }
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
