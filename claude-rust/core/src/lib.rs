@@ -64,7 +64,11 @@ pub mod connections;
 pub mod crypto;
 // Develop tab board (owner 2026-12-05, plan DEV-1..DEV-9); remove this line to drop the feature.
 pub mod coord;
+pub mod coord_runner;
+pub mod credit_match;
 pub mod develop;
+pub mod develop_channel;
+pub mod work_loop;
 pub mod docs_cli;
 pub mod audit_kit;
 pub mod docs_kit;

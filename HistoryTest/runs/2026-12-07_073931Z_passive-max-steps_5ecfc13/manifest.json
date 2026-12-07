@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8431b2459b3bf0142b52dc30f821d74a641dc13576e2c6001f99f7ca6d7534eb",
+   "size": 1606
+  },
+  "command.txt": {
+   "sha256": "717347928e1a69d6959c5bcad08e91fd640f0a84655c3ce9e39c1ebad6a01e60",
+   "size": 213
+  },
+  "environment.md": {
+   "sha256": "56f1a03b542b247e4b6acfd22e76300cd29ae965f08c85a01c9184bbbfa4b4b6",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "6b62483506d32e1b0b5a9341ac80747c0c04de95e160fdd86eae2cd809228739",
+   "size": 558
+  },
+  "results/summary.txt": {
+   "sha256": "662a88bddf06e34419d736be6d87c59c76c1ad344f31b3e217b2bb535296340d",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b2150aae069d5e41c9770f84a5772df565375e320b5d5b888b7ee0dd6fb5504b",
+  "run_id": "2026-12-07_072332Z_work-loop-real_b1f13d3"
+ },
+ "run": {
+  "area": "passive-max-steps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5ecfc13100198b33702a12253b663af00f8c5d67",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:39:31Z",
+  "dirty": true,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073931Z_passive-max-steps_5ecfc13",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Steps-per-round cap for passive training (train_native + passive)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

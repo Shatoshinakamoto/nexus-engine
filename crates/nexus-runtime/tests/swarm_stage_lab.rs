@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
-use nexus_runtime::swarm_stage::{EngineStageBackend, Segment, StagedGeneration};
+use nexus_runtime::swarm_stage::{run_rows, EngineStageBackend, Segment, StagedGeneration};
 use nexus_runtime::{GenParams, NexusEngine, SpecOptions};
 use nexus_swarm::capability::{CapabilitySwitches, PeerScope};
 use nexus_swarm::discovery;
@@ -191,6 +191,44 @@ async fn real_gguf_split_across_two_nodes_matches_local() {
     g.close().await;
     assert_eq!(three, want, "the real model gives different tokens split three ways");
     eprintln!("RESULT three_way={a}/{}/{} split3_s={:.2}", b - a, total - b, t.elapsed().as_secs_f64());
+    // Prefill of a long prompt split across two nodes: rows of one call run batched inside each stage (compare a
+    // run with NEXUS_BATCHED_FORWARD=0, which forces one row at a time on both sides).
+    let long = engine.tokenizer().encode(&"The quick brown fox jumps over the lazy dog near the river bank. ".repeat(16), true);
+    let key: [u8; 32] = hex::decode(p.node_id()).unwrap().try_into().unwrap();
+    let s = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+    let remote = RemoteStage::open(s, &SWARM, (total / 2) as u32..total as u32, dim).await.unwrap();
+    let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..total / 2), Segment::Remote(remote)]).unwrap();
+    let t = Instant::now();
+    let got = g.generate_greedy(&long, 4, None).await.unwrap();
+    eprintln!("RESULT prefill_tokens={} split_prefill_plus_4_s={:.2}", long.len(), t.elapsed().as_secs_f64());
+    g.close().await;
+    assert_eq!(got, reference(&engine, &long, 4, None), "long prompt split across two nodes gives different tokens");
+    // Chat messages through the model's own template, sampled with a seed: same tokens as a local session.
+    let msgs = vec![
+        nexus_runtime::tokenizer::ChatMessageInput { role: "system".into(), content: "Answer briefly.".into() },
+        nexus_runtime::tokenizer::ChatMessageInput { role: "user".into(), content: "Name a planet.".into() },
+    ];
+    let chat_ids = engine.chat_prompt_token_ids(&msgs).unwrap();
+    let params = GenParams { max_tokens: 12, temperature: 0.8, top_k: 40, top_p: 0.9, repetition_penalty: 1.0, seed: 1234, ..GenParams::default() };
+    let mut s = engine.begin_session(chat_ids.clone(), &params, SpecOptions::off()).unwrap();
+    while s.needs_prefill() {
+        s.prefill(64).unwrap();
+    }
+    let mut want_chat = Vec::new();
+    while !s.is_done() && want_chat.len() < params.max_tokens {
+        let mut cb = |t: u32, _: &str| {
+            want_chat.push(t);
+            true
+        };
+        s.step(&mut cb).unwrap();
+    }
+    let sess = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+    let remote = RemoteStage::open(sess, &SWARM, (total / 2) as u32..total as u32, dim).await.unwrap();
+    let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..total / 2), Segment::Remote(remote)]).unwrap();
+    let got_chat = g.generate(&chat_ids, &params, None).await.unwrap();
+    g.close().await;
+    assert_eq!(got_chat, want_chat, "sampled chat split across two nodes differs from local");
+    eprintln!("RESULT chat_sampled_tokens={} text={:?}", got_chat.len(), engine.tokenizer().decode(&got_chat, true));
 }
 
 /// Through the swarm managers: B shares the model with inference on (scope all) and advertises `run.cube.stage`;
@@ -303,4 +341,70 @@ async fn split_across_two_peers_gives_the_local_tokens() {
     let s3 = open(p1, b as u32..total as u32).await;
     assert!(StagedGeneration::new(&engine, vec![Segment::Remote(s3)]).is_err());
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Batched stage rows (one call, `forward_batch_layers`) equal the same rows run one at a time, bit for bit, over a
+/// layer slice; positions past the context length are refused before any compute (CWE-400).
+#[test]
+fn batched_stage_rows_equal_rows_one_at_a_time() {
+    let dir = tmp("rows");
+    let engine = NexusEngine::load(&synthetic(&dir), None).unwrap();
+    assert!(engine.batched_forward_supported(), "synthetic dense model takes the batched path");
+    let layers = 1..engine.manifest().layers.len();
+    let tokens = [3u32, 17, 42, 5, 99, 64, 8];
+    let positions: Vec<usize> = (0..tokens.len()).collect();
+    let mut rows: Vec<f32> = tokens.iter().flat_map(|&t| engine.token_embedding(t).unwrap()).collect();
+    let mut one_by_one = rows.clone();
+    let mut st = engine.new_state().unwrap();
+    run_rows(&engine, &mut st, &positions, &mut rows, layers.clone()).unwrap();
+    let dim = engine.embedding_dim();
+    let mut st2 = engine.new_state().unwrap();
+    for (i, row) in one_by_one.chunks_exact_mut(dim).enumerate() {
+        run_rows(&engine, &mut st2, &[i], row, layers.clone()).unwrap();
+    }
+    assert!(rows.iter().zip(&one_by_one).all(|(a, b)| a.to_bits() == b.to_bits()), "batched rows differ from single rows");
+    let max = engine.manifest().architecture.max_seq_len;
+    let mut row = engine.token_embedding(1).unwrap();
+    assert!(run_rows(&engine, &mut st2, &[max], &mut row, layers.clone()).is_err());
+    assert!(run_rows(&engine, &mut st2, &[7, 8], &mut row, layers).is_err(), "row count must match positions");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Sampled generation split across two nodes gives the tokens of a local session with the same parameters and seed
+/// (temperature, top-k, top-p, repetition penalty), and a different seed gives a different run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sampled_generation_split_across_two_nodes_matches_local() {
+    let dir = tmp("sampled");
+    let engine = Arc::new(NexusEngine::load(&synthetic(&dir), None).unwrap());
+    let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
+    let me = endpoint(Arc::clone(&me_id));
+    let (p, _) = peer(Arc::clone(&engine), PeerScope::Trusted, [me_id.public_key()].into_iter().collect());
+    let prompt = [1u32, 17, 42, 5, 99];
+    let total = engine.manifest().layers.len();
+    let mut runs = Vec::new();
+    for seed in [7u64, 8] {
+        let params = GenParams { max_tokens: 24, temperature: 1.3, top_k: 50, top_p: 0.95, repetition_penalty: 1.1, seed, ..GenParams::default() };
+        let mut s = engine.begin_session(prompt.to_vec(), &params, SpecOptions::off()).unwrap();
+        while s.needs_prefill() {
+            s.prefill(64).unwrap();
+        }
+        let mut want = Vec::new();
+        while !s.is_done() && want.len() < params.max_tokens {
+            let mut cb = |t: u32, _: &str| {
+                want.push(t);
+                true
+            };
+            s.step(&mut cb).unwrap();
+        }
+        let key: [u8; 32] = hex::decode(p.node_id()).unwrap().try_into().unwrap();
+        let sess = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+        let remote = RemoteStage::open(sess, &SWARM, 1..total as u32, engine.embedding_dim() as u32).await.unwrap();
+        let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..1), Segment::Remote(remote)]).unwrap();
+        let got = g.generate(&prompt, &params, None).await.unwrap();
+        g.close().await;
+        assert_eq!(got, want, "sampled split differs from the local session (seed {seed})");
+        runs.push(got);
+    }
+    assert_ne!(runs[0], runs[1], "different seeds should sample different tokens");
+    let _ = std::fs::remove_dir_all(&dir);
 }

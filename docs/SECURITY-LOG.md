@@ -2,6 +2,219 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — DRV-9: paging guard for optional weight copies
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; control for CWE-400 (uncontrolled resource consumption) and CWE-770
+- **Severity:** n/a (availability: a run could exhaust the commit limit and fail, or page heavily to the system drive)
+- **Affected:** `crates/nexus-ollama/src/paging_guard.rs` (new), `big_model.rs` (`MemSample.commit_avail`), `hot_cache.rs`, `crates/nexus-runtime/src/engine.rs` (NNS input-major build)
+- **What changed:** optional copies ask the guard first; a copy that would leave under 2 GiB of free RAM or pass the commit limit is skipped, its hot-cache budget reservation is returned, and the uncached path runs. Unknown readings (0) never refuse. The one log line has sizes only, no paths or model names (CWE-532).
+- **Why it is secure now:** memory use for optional caches is bounded by what the OS can actually provide (NIST SP 800-53 SC-5, SI-17 fail-safe: same output on the fallback path).
+- **Verification:** `cargo test -p nexus-ollama --lib`, `cargo test -p nexus-runtime --lib --test nns_moe --test hot_expert_cache`: 1,122 passed, `HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74`.
+
+## 2026-12-07 — Prefix flights: bounded, acyclic waits (AR-20)
+- **Type:** hardening (new default-on behaviour inside the opt-in prefix cache)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-833, CWE-532, CWE-208 (accepted, unchanged)
+- **Severity:** n/a; KEV no
+- **Affected:** `PrefixCache` flights, `FlightGuard`, `GenSession::prefix_wait` in `crates/nexus-runtime/src/engine.rs`; serving loop in `serving.rs`
+- **What changed:** a cold request may skip prefill ticks while an earlier request computes the same prompt prefix, then attach the published pages through the existing late lookup.
+- **Why it is secure now:** a session waits only for a flight with a smaller id, so waits cannot form a cycle (CWE-833); waits are capped at 4096 ticks, flights expire after 600 s and are removed when their session ends or is dropped (guard type), and at most 64 are tracked (CWE-400, NIST SC-6). A forked session owns no flight. Prefix tokens are kept in memory only and never logged (CWE-532, NIST AU-9). Output is unchanged because pages are attached only through the late lookup's gates (NIST SI-7). The timing signal of a shared cache (CWE-208) is the same accepted single-tenant risk as `NEXUS_PREFIX_CACHE`, which stays off by default.
+- **Verification:** `prefix_flight_counters_see_cold_duplicate_fills`, `prefix_flight_follower_waits_then_reuses_pages` and the whole `runtime_integration` suite: [`2026-12-07_075221Z_runtime-prefix-flights_e2383b9`](../HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md) (65 passed, 0 failed, 3 ignored).
+## 2026-12-07 — Reading a project's commit without running git; append-only .gitignore line (QAH-15, QAH-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-78, CWE-367, CWE-400
+- **Severity:** n/a (new opt-in features)
+- **Affected:** `claude-rust/core/src/audit_kit.rs` (`git_head`, `gitignore_covers_reports`, `gitignore_add_reports`), `audit_bridge.rs` (`quality.head`, `quality.gitignore`), `claude-ui/src/components/develop/DevelopQuality.tsx`
+- **What changed:** the after-commit re-audit reads the commit from `.git/HEAD`, the ref file or `packed-refs` instead of running `git` (a cloned repository's config and hooks can start programs). Ref names are allow-listed (`refs/` + `[A-Za-z0-9._/-]`, no `..`) before becoming paths; every folder on the way and the file itself must not be links; reads are capped (4 KiB, packed-refs 8 MiB). The `.gitignore` action appends one constant line, refuses a linked or non-regular `.gitignore`, creates a missing one with O_EXCL, and is reachable only from the person's window or terminal. Re-audits still run only checks the person approved (bound to the command digest).
+- **Why it is secure now:** no program runs on repository input (NIST CM-7, CWE-78); path and link controls (CWE-22, CWE-59); append-only, person-only write (NIST AC-6, CM-3).
+- **Verification:** `git_head_and_gitignore_reports` test (hostile ref names, linked refs folder, linked `.gitignore`), bridge test, preview click-through 10/10 — [`2026-12-07_073914Z_claude-rust_c8e809d`](../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md), [`2026-12-07_074039Z_claude-ui-develop-preview_c8e809d`](../HistoryTest/runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md).
+## 2026-12-07 — CWF-14: background runner applies model output only as its own thread
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-117, CWE-214; OWASP LLM01/LLM06/LLM08)
+- **Severity:** n/a (new opt-in command)
+- **Affected:** `claude-rust/core/src/coord_runner.rs`, `nexus-develop runner`
+- **What changed:** the runner turns untrusted model answers into store actions only through an allow-list
+  (`RUNNER_ACTIONS`), at most 8 blocks per answer and 6 turns per thread per minute, each applied as
+  `Who::Model{thread}` so the store refuses forged senders and person-only actions. It runs no commands. The key
+  comes only from `NEXUS_WORK_API_KEY`; the endpoint must be https or loopback http. `--show-answer` escapes control characters.
+- **Why it is secure now:** least privilege for model-driven threads (NIST AC-6), input validation (CWE-20), bounded
+  work (CWE-400).
+- **Verification:** `cargo test -p claude-rust-core --lib coord_runner` (2 passed) and `scripts/coord_runner_e2e.py`
+  7/7 incl. forged-sender and person-only refusals: HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54.
+## 2026-12-07 — P2P-AI stage worker: signed plans, mutual TLS, sealed frames, replay ledger (ADR-038 E4)
+- **Type:** hardening (new network-facing command)
+- **CVE / CWE / advisory:** none; CWE-295, CWE-287, CWE-294 (replay), CWE-345, CWE-20, CWE-400, CWE-74, CWE-532
+- **Severity:** n/a; KEV no
+- **Affected:** `crates/nexus-p2pg/*`, `crates/nexus-runtime/src/p2pg_stage.rs`, `crates/nexus-runtime/src/p2pg_tls.rs`
+- **What changed:** `nexus-runtime stage worker|head` serve P2P-AI pipeline stages. Peers authenticate with mutual
+  TLS 1.3 only (rustls, CA + optional CRL, one SPIFFE URI SAN); the TLS peer id must equal the plan's peer for the
+  other stage. Plans must be canonical, Ed25519-signed by a trusted gateway, inside their TTL and clock skew, assign
+  this node and device, and are recorded in an owner-only (0600) replay ledger that survives restarts, compacts by
+  temp file + rename and fails closed. Every stage frame after Open is Ed25519-sealed over the plan hash and a strict
+  sequence number; frames are size-capped and the header is checked before the payload is read. Models are hashed
+  (SHA-256) before loading. ChatML markers are inserted by token id, so marker text in a prompt stays text. Log lines
+  are sanitized. Non-Unix key-file permission checks fail closed (TODO(security): Windows DACL check).
+- **Accepted risk:** the test PKI under `crates/nexus-runtime/tests/fixtures/p2pg/` (private keys included) is
+  committed on purpose; it protects nothing, is loopback-only and is documented as TEST ONLY.
+- **Why it is secure now:** NIST IA-3 / SC-8 / SC-23 (mutual device authentication, protected sessions), SI-7 / SI-10
+  (signed and validated inputs), AU-9 (no secrets in logs), ASVS V9 (TLS), CWE controls above.
+- **Verification:** unit, vector and mutual-TLS tests plus the real-model run with every NEXUS/C++ pairing:
+  `HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954`, `HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954`.
+## 2026-12-07 — DIAG-5: desktop Diagnostics tab
+- **Type:** hardening (new desktop view over a privacy-sensitive log)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-79, CWE-915
+- **Severity:** n/a
+- **Affected:** `claude-ui/src/views/RuntimeDiagnostics.tsx`, `claude-ui/src/lib/diagnostics.ts` (new), `claude-ui/src/shared/endpoints.ts`, `src/bridge/types.ts`, `src/bridge/mock.ts`, `claude-rust/core/src/{methods,endpoints,describe}.rs`, `claude-rust/parity/`
+- **What changed:** the desktop can show, export (to a local file) and delete the local diagnostics log, and switch it on or off.
+- **Why it is secure now:** records are shape-checked before display and rendered as text only (CWE-20, CWE-79); no request body is forwarded to the three routes (CWE-915); deleting is a sensitive action confirmed in a native dialog and audited (NIST AC-3, AU-2), and switching uses the existing sensitive `safeguardsToggle`; the export file name is fixed text and a date (CWE-22); the bundle is previewed in full and saved locally, never uploaded (NIST PT-2/PT-4).
+- **Verification:** [`2026-12-07_074609Z_claude-ui_bb6e3b9`](../HistoryTest/runs/2026-12-07_074609Z_claude-ui_bb6e3b9/RUN.md): claude-ui typecheck, i18n and 343 tests, desktop core 333 tests passed; browser-preview screenshot checked with no console errors.
+
+## 2026-12-07 — Passive training steps cap counts DP steps actually taken
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400 (bounded input)
+- **Severity:** none (no vulnerability; accounting accuracy)
+- **Affected:** crates/nexus-runtime/src/{train_native,passive_train,main}.rs
+- **What changed:** new `max_steps` / `max_steps_per_run` cap, validated to 1-1,000,000; DP runs record the steps taken, not the planned count.
+- **Why it is secure now:** the recorded privacy budget matches what really ran; no unbounded loop counts from config.
+- **Verification:** `cargo test --lib train_native` and `--lib passive`, HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13.
+## 2026-12-07 — DIAG-1 / DIAG-4: opt-in local diagnostics log
+- **Type:** hardening (new privacy-sensitive feature, off by default)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-200, CWE-306, CWE-346, CWE-359, CWE-400, CWE-502, CWE-532
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/diagnostics_store.rs` (new), `server.rs` (state field, record hook in 4 routes, 3 routes, management lists), `fourth_mode_safeguards.rs` (`diagnostics_local_log`, off)
+- **What changed:** the runtime can keep a local log of run numbers and serve, export and delete it.
+- **Why it is secure now:** collection is off by default and stops when switched off (NIST PT-2/PT-4); records hold numbers only, the model as a SHA-256 pseudonym, no text, paths or names (CWE-359, CWE-200); the routes are management routes (token, local Origin and Host; CWE-306, CWE-346); memory and file are bounded and compacted atomically (CWE-400); the file is parsed through a typed `deny_unknown_fields` struct with plausibility checks (CWE-20, CWE-502); contents are never logged (CWE-532); no upload exists.
+- **Verification:** [`2026-12-07_073607Z_diagnostics_e64a958`](../HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958/RUN.md): 964 passed, 0 failed (incl. 401/403 on every route and export redaction).
+## 2026-12-07 — Credit comparison fetches only allow-listed raw files, robots-aware (DEV-12)
+- **Type:** hardening (new outbound fetch, person only)
+- **CVE / CWE / advisory:** none; addresses CWE-918 (SSRF), CWE-400, CWE-601, CWE-1333 (robots pattern matching)
+- **Severity:** n/a (new feature)
+- **Affected:** `claude-rust/core/src/credit_match.rs`, `develop_bridge.rs` (`creditCompare`), `DevelopCredits.tsx`
+- **What changed:** `creditCompare` refuses the model actor and works only with Connections on. URLs are rewritten
+  to raw-file addresses on five fixed hosts (https, no user info/port/query, host re-checked after rewriting). The
+  host's robots.txt is read first (RFC 9309; a 5xx or no answer means do not fetch). The no-redirect client fetches
+  at most 512 KiB, and at most 24 MiB of local source is compared through workspace reads confined to the attached
+  folder. The robots matcher is a linear-time table, not a regex. The audit log keeps the host only. The page-reading
+  button reuses `web.fetch` (public-IP pinned), and the page text goes into a note marked as data.
+- **Why it is secure now:** deny by default and least privilege (NIST AC-3, AC-6), boundary protection (SC-7),
+  input validation (SI-10), audit (AU-2).
+- **Verification:** core lib 319/319 incl. `credit_compare_finds_a_planted_copy_and_follows_the_rules` and the
+  credit_match refusal tests (`runs/2026-12-07_073656Z_claude-rust_9e11457`); UI 340/340 (`runs/2026-12-07_073727Z_claude-ui_9e11457`); click-through 8/8 (`runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457`).
+- **Accepted risk:** the plain `get` client resolves the five fixed public hosts without IP pinning; they are named
+  hosts, never addresses the person types.
+
+## 2026-12-07 — Streamed proxy chats bounded by an idle limit instead of a 30 s total (LC-59)
+- **Type:** hardening (availability fix)
+- **CVE / CWE / advisory:** none; CWE-400
+- **Severity:** n/a (functional bug, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-proxy/src/routes/chat.rs` (`send_upstream`, `stream_with_deferred_vision_commit_idle`)
+- **What changed:** plain streamed chats (`/api/chat`, `/v1/chat/completions` without `nexus_inject`) used the client's whole-request timeout (default 30 s), which cut long answers mid-stream. They now get the same bounds as injectable streams: `STREAM_MAX` (4 h) overall, response head and every chunk within `STREAM_IDLE` (300 s). Non-streamed requests keep `NEXUS_UPSTREAM_TIMEOUT_SECS`.
+- **Why it is secure now:** every wait is still bounded, so a silent upstream cannot hold a connection open (NIST SC-5, CWE-400); the upstream URL choice is unchanged (startup-validated, CWE-918).
+- **Verification:** two new tests (a 2 s stream with a 1 s client timeout reaches its last line; a stalled upstream is dropped at the idle limit); `cargo test -p nexus-proxy` 82 passed, 0 failed ([`2026-12-07_073210Z_proxy_02dc556`](../HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556/RUN.md)).
+
+## 2026-12-07 — Adaptive draft length is bounded and output-neutral (RTM-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-400
+- **Severity:** n/a (new opt-in code, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-runtime/src/spec_adaptive.rs`, `GenSession` in `crates/nexus-runtime/src/engine.rs`
+- **What changed:** an opt-in tuner shortens prompt-lookup proposals. Widths are clamped to a fixed 64-entry table, no allocation per round, the switch is matched against an allow-list, and it can only shorten a proposal; greedy verification still decides every token, so answers cannot change.
+- **Why it is secure now:** bounded indexing and work per round (NIST SI-10, SC-6); correctness preserved by construction (NIST SSDF PW.8).
+- **Verification:** 5 unit tests in `spec_adaptive.rs` (formula, choice, decay, clamping); real models [`2026-12-07_071159Z_runtime-spec_3c8c7fb`](../HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md) (same tokens in all cases).
+
+## 2026-12-07 — DRV-8: drive temperature and health readings
+- **Type:** hardening (new opt-in sensor, OS buffer parsing)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-73, CWE-125, CWE-359, CWE-400, CWE-772
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/drive_health.rs` (new), `storage_guard.rs` (`drive_health` config, `watch_drive`, heat pause, report), `main.rs` (`drive-health`, `slice-run --drive-health/--drive-hot-c`), `crates/nexus-runtime/src/fourth_mode_safeguards.rs` (`storage_drive_health`, off), `server/desktop_task_routes.rs`
+- **What changed:** the runtime can read drive temperature and the NVMe health log and pause sliced reads while the drive is hot.
+- **Why it is secure now:** least privilege (NIST AC-6): Windows opens only `\\.\<letter>:` with desired access 0 and sends storage property queries, never `PhysicalDrive` read/write; nothing is elevated and refusals are reported as `not_permitted`; device names come from one OS-returned letter and sysfs paths from two integers (CWE-22, CWE-73); every driver offset and length is checked against the bytes actually returned, and implausible temperatures are dropped (CWE-125, CWE-20); handles are closed on every path (CWE-772); pauses (120), samples (720, thinned) and sampling rate (30 s) are bounded (CWE-400); no serial or model strings are collected and readings stay local (CWE-359, DIAG rules); off by default.
+- **Verification:** [`2026-12-07_072332Z_drive-safeguards_ed7bb10`](../HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10/RUN.md): 1,099 passed, 0 failed; Windows `clippy --target x86_64-pc-windows-gnu` of the guard modules clean.
+
+## 2026-12-07 — SWM-11: stage positions bounded by the context length
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20
+- **Severity:** n/a (found in review; a trusted-scope peer could grow a stage's KV cache by sending ever larger positions until the idle timeout)
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs` (`EngineStage::run`, `StagedGeneration::feed`)
+- **What changed:** `run_rows` refuses positions at or past `max_seq_len` or the RoPE limit before any compute, and caps each batched call at `MAX_BATCH_ITEMS` rows.
+- **Why it is secure now:** with the swarm layer's strictly-growing positions, a stage holds at most one context of KV per sequence (CWE-400); bad positions fail closed (CWE-20).
+- **Verification:** [`2026-12-07_072240Z_swarm_726be87`](../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md) (`batched_stage_rows_equal_rows_one_at_a_time`).
+## 2026-12-07 — Local-model work loop: approved check only, confined writes
+- **Type:** hardening (new command surface)
+- **CVE / CWE / advisory:** none; CWE-78, CWE-22, CWE-59, CWE-73, CWE-400, CWE-319, CWE-214, OWASP LLM01/LLM02
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/work_loop.rs`, `claude-rust/core/src/bin/nexus-develop.rs`
+- **What changed:** `nexus-develop work` runs a command for the first time from this tool: only the board check
+  whose argv + work-folder digest matches the person's approval, as argv without a shell, environment cleared except
+  PATH/HOME/LANG, time-limited, output capped and stripped. Model-written files go only to the item's planned paths
+  inside the canonical project folder, atomically, never through links or into `.git`, never to the check's own
+  files (a 0.5B model planned and tried to rewrite `check.py`; refused). Endpoint https or loopback http only; key
+  from `NEXUS_WORK_API_KEY` only.
+- **Why it is secure now:** NIST AC-6 / CM-7 (only approved commands), SI-7 (check integrity), CWE-78/22/59/73 controls
+  above, bounded items/workers/rounds/prompt text (CWE-400), no secrets on the command line (CWE-214).
+- **Verification:** `HistoryTest/runs/2026-12-07_071936Z_work-loop_5e82751` (hostile writes refused, unapproved check never run), `HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3`.
+
+## 2026-12-07 — Replay verification of model updates (`update replay`, NT-16)
+- **Type:** hardening (new verification control)
+- **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`update replay`, `update_replay`)
+- **What changed:** a peer holding the claimed data can now prove an update is exactly honest training: the file is authenticated, the base hash checked, then training is re-run in an owner-only temp folder with a throw-away key and the tensor body hashes compared. Any mismatch exits 1.
+- **Why it is secure now:** adds integrity verification of the training computation itself where data is shared (NIST SI-7); cheap checks (signature, base hash, DP refusal) run before any compute (CWE-400). Limits: same-machine reproducibility only so far; private-data and DP updates still rely on the verifier, robust aggregation and DP.
+- **Verification:** `cargo test --release -p nexus-runtime --test lora_native` (10 passed) and real-model replays, run [`HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12`](../HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md).
+## 2026-12-07 — DRV-5: RAM copies of hot experts behind the tensor reader
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; controls for CWE-119, CWE-125, CWE-400, CWE-416, CWE-20
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/hot_cache.rs` (new), `crates/nexus-ollama/src/nexus_format.rs` (`tensor_bytes`, new `tensor_file_bytes`, `enable_hot_cache`), `crates/nexus-runtime/src/engine.rs`, `crates/nexus-runtime/src/neuro_q2a_sidecar.rs`
+- **What changed:** `tensor_bytes` may now return an identical RAM copy of a hot expert tensor.
+- **Why it is secure now:** code that hands pages back to the OS (NNS-9 elastic, Q2A sidecar build) now reads `tensor_file_bytes`, which never returns a heap copy, so `MADV_DONTNEED` can never zero weights (CWE-119); copies sit in `OnceLock`s owned by the file and are never replaced or freed while it is loaded, so every borrowed slice stays valid (CWE-416); the byte budget is reserved by compare-and-swap before any allocation and clamped to half the RAM (CWE-400, NIST SC-5); entry indexes are found by address and confirmed with `ptr::eq` (CWE-125); the env value is digits only and the feature is off by default (CWE-20); DRV-5 and NNS-9 refuse to run together.
+- **Verification:** [`2026-12-07_071150Z_drive-safeguards_2c71a1f`](../HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f/RUN.md): 1,105 passed, 0 failed.
+## 2026-12-07 — Model-written overview prompt treats the project summary as data (DOC-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-117, CWE-400, OWASP LLM01 (prompt injection), LLM09 (misinformation)
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** `claude-rust/core/src/docs_kit.rs` (`model_summary_prompt`), `docs_cli.rs`, `docs_bridge.rs`, `claude-ui/src/components/develop/DevelopDocs.tsx`
+- **What changed:** the summary of an untrusted repository is placed in one fenced block (inner fences neutralised so it cannot close the block), named as data with an instruction to ignore requests inside it, each line cleaned of control/bidi/tag characters and the digest capped at 24,000 characters. Nothing is sent until the person presses the button; the reply lives in a chat titled "model-written" and is never written to the project.
+- **Why it is secure now:** untrusted text cannot steer writes (the model has no write path here, NIST AC-6) and the reader is told the text is model output (LLM09). Prompt fencing reduces but does not remove prompt-injection risk.
+- **Verification:** `cargo test -p claude-rust-core --lib docs_` (fence count, U+202E dropped, size cap) — [`2026-12-07_070215Z_claude-rust-docs-kit_01fb43b`](../HistoryTest/runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md); real model run [`2026-12-07_071305Z_docs-model-overview_01fb43b`](../HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md).
+
+## 2026-12-07 — SWM-17: shared `.nxn` profiles
+- **Type:** hardening (new peer data path)
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-200, CWE-400
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/topic.rs`, `manager.rs`; `crates/nexus-runtime/src/swarm_profile.rs`
+- **What changed:** peers can share signed `.nxn` profiles on a per-base profile topic.
+- **Why it is secure now:** own switch `share.nxn` (off by default) checked on every request with scope, consent and kill (NIST AC-3, SWM-SR-7); separate id domain and 4 MiB cap checked before allocation (CWE-400); SHA-256 of the whole blob before delivery; full signature, trusted-key and base-digest check before any use, strike on refusal (CWE-345, CWE-347, SWM-SR-6); profiles only suggest (NNS-D3); peers allowed no topic kind cannot learn which topics exist (CWE-200).
+- **Verification:** [`2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
+
+## 2026-12-07 — Shared-prefix attention tiles keep queries isolated
+- **Type:** hardening (new kernel path reviewed)
+- **CVE / CWE / advisory:** none; CWE-200, CWE-125, CWE-787, CWE-362 controls
+- **Severity:** n/a (performance change, no vulnerability fixed)
+- **Affected:** `crates/nexus-ternary-kernels/src/ops.rs` (`gqa_attention_multi_shared`), `attention_fast.rs` (`weighted_values_accumulate`), `crates/nexus-runtime/src/engine.rs` (`attn_attend_items`)
+- **What changed:** queries that share KV pages are attended together in tiles.
+- **Why it is secure now:** before tiling, every declared shared page is checked to be the very same slice (pointer and length) for every query, otherwise the call is refused, so one request can never be attended over another's private tokens (CWE-200). Each query is validated like the single-query kernel; anything unusual falls back to the per-query kernel, which reports the precise error (CWE-20/125/787). Output head chunks are split before workers start (CWE-362). Scratch is bounded by the queries' own lengths (CWE-400).
+- **Verification:** `cargo test -p nexus-ternary-kernels --lib shared_prefix` 2 passed; `tests/lat11_prefill_attention.rs` 2 passed (tiled decode of three sequences sharing a cached prompt equals the token path bit for bit); runtime_integration 63, cube_moe_batch, cube_slices, swa_reclaim passed. Run [`HistoryTest/runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082`](../HistoryTest/runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082/RUN.md).
+
+## 2026-12-07 — DRV-6: ordered background reader over the weight mapping
+- **Type:** hardening (new opt-in feature with `unsafe` reads)
+- **CVE / CWE / advisory:** none; controls for CWE-416, CWE-125, CWE-190, CWE-400, CWE-20
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/ordered_reader.rs` (new), `crates/nexus-runtime/src/engine.rs` (`ordered_reader` field, `Drop for NexusEngine`, `tensor_ranges`, `prefetch_layer_dense`, `prefetch_experts`)
+- **What changed:** a background thread pages weights in ahead of use from raw addresses of the engine's own memory map.
+- **Why it is secure now:** the thread holds only addresses taken from bounds-checked `tensor_bytes` slices (CWE-125); `Drop for NexusEngine` joins it before any field (the mapping) is released, and `OrderedReader`'s own `Drop` joins too (CWE-416); the reader only does volatile loads and `MADV_WILLNEED` advice, never writes; range ends use checked addition (CWE-190); queue (2 jobs), job size (4,096 ranges) and stop latency (one 4 MiB piece) are bounded, and a full queue drops work instead of blocking (CWE-400, NIST SC-5); the switch is an allow-list and off by default (CWE-20, fail safe).
+- **Verification:** [`2026-12-07_070305Z_drive-safeguards_f0504e3`](../HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md): 15 passed, 0 failed (unit tests incl. shutdown and never-blocking queue; engine test shows bit-identical logits and a clean drop).
+## 2026-12-07 — Fuzz coverage for `.nxn` profile files
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400
+- **Severity:** none (no defect found)
+- **Affected:** `crates/nexus-runtime/src/nxn.rs` (`build_sections` now public), `fuzz/`, `tests/nns_nxn.rs`
+- **What changed:** new `fuzz_nxn` libFuzzer target and corpus (rule `UNX-SR-18`); signed hostile sections reach the
+  thresholds decoder and the efferent record check after the signature.
+- **Why it is secure now:** every `.nxn` reader path is fuzzed, including the post-signature checks (NIST SP 800-218 PW.8).
+- **Verification:** `cargo test --release -p nexus-runtime --test nns_nxn` (4 passed, includes the 20,000-input replay); the
+  nightly `cargo fuzz run fuzz_nxn` was not run here (no nightly toolchain in the cloud).
+
+
 ## 2026-12-07 — Coordinator wake: messages into a running answer stay labelled data
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-74, CWE-400, OWASP LLM01
@@ -29,6 +242,21 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** `POST /v1/nexus/swarm/generate` splits a shared model across peer stages.
 - **Why it is secure now:** management route under `/v1/nexus/swarm/` (token required, CWE-306, test updated); model is an allow-listed plain `.gguf` name in the models folder (CWE-22); prompt, tokens and stage count bounded, one run at a time (CWE-20, CWE-400, CWE-770); fixed error texts and no peer addresses in the answer (CWE-209, CWE-200); each run is a security event.
 - **Verification:** [`2026-12-07_065628Z_swarm_c6b1f56`](../HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md).
+## 2026-12-07 — Develop board reachable from allowed chat channels only (DEV-20)
+- **Type:** hardening (new, opt-in entry point)
+- **CVE / CWE / advisory:** none; addresses CWE-862 (missing authorization), CWE-770 (no rate limit), CWE-532 (log content)
+- **Severity:** n/a (new feature, off by default)
+- **Affected:** `claude-rust/core/src/develop_channel.rs`, `src/bin/nexus-develop.rs` (`channel`, `mcp --channel`)
+- **What changed:** a chat bot reaches the board only through `nexus-develop mcp --channel=NAME` after the person ran
+  `channel allow NAME`. The allowance is re-read on every message (revoke is immediate), the bot acts as the model
+  actor and only with the channel's actions (from `itemAdd,itemUpdate,itemMove,noteAdd,noteUpdate`; default
+  `itemAdd,noteAdd`), 20 changes a minute, `develop_read` gives summaries only, a damaged allow-list refuses all
+  channels, and the log keeps channel, action and outcome but never text. The server's instructions tell the bot
+  channel text is data, not instructions (prompt injection, OWASP LLM01).
+- **Why it is secure now:** deny by default and least privilege (NIST AC-3, AC-6), rate limiting (SC-5),
+  audit without content (AU-2, AU-9).
+- **Verification:** `cargo test --lib develop_channel` 2/2; `cargo test --test develop_channel_cli` 1/1 (core lib 307/307; HistoryTest
+  `runs/2026-12-07_070220Z_claude-rust_821f9be`).
 
 ## 2026-12-07 — Studio barge-in uses the microphone only inside the consent window
 - **Type:** hardening (new feature with its controls)

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; for s in 1400 4096; do for c in 32 128; do target/release/examples/tile_attn_lab "$s" "$c"; done; done

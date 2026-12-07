@@ -1,0 +1,2 @@
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+[1796629090] nexus stage: head failed: session: PlanReplay: tail refused

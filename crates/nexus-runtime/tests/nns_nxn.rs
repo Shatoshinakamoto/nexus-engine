@@ -129,3 +129,85 @@ fn sidecar_autoload_installs_a_trusted_profile_and_skips_a_tampered_one() {
     assert_eq!(loaded.gate_profile(), None, "untrusted signer refused");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Stable-toolchain stand-in for `fuzz/fuzz_targets/fuzz_nxn.rs` (cargo-fuzz needs nightly): replays the committed
+/// `fuzz_nxn` corpus, then 20,000 deterministic pseudo-random inputs through the same two modes (raw bytes, and
+/// fuzzer-chosen sections signed with a throwaway key). Every reader call must return, never panic.
+///
+/// Security: CWE-20 / CWE-400 / CWE-345: hostile flags, kinds, lengths and bodies after a valid signature.
+#[test]
+fn nxn_fuzz_corpus_and_random_inputs_never_panic() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nxn_fuzz_{}", std::process::id()));
+    let key = SigningKey::load_or_create_at(&dir.join("key/ed25519.pk8")).unwrap();
+    let trusted = BTreeSet::from([key.key_id()]);
+    let base = [0xabu8; 32];
+    let read_all = |b: &[u8], t: &BTreeSet<String>| {
+        let _ = nxn::parse_and_verify(b, &base, t);
+        let _ = nxn::parse_efferent(b, &base, t);
+        let _ = nxn::parse_and_verify(b, &[0u8; 32], t);
+    };
+    let mut accepted = 0usize;
+    let mut one = |data: &[u8]| {
+        let Some((&mode, rest)) = data.split_first() else { return };
+        if mode & 1 == 0 {
+            read_all(rest, &BTreeSet::new());
+            read_all(rest, &trusted);
+            return;
+        }
+        if rest.len() < 2 {
+            return;
+        }
+        let (flags, count) = (rest[0] as u32 & 0x0f, (rest[1] as usize % 4) + 1);
+        let mut cur = &rest[2..];
+        let mut sections = Vec::new();
+        for _ in 0..count {
+            if cur.len() < 3 {
+                break;
+            }
+            let len = (u16::from_le_bytes([cur[1], cur[2]]) as usize).min(cur.len() - 3);
+            sections.push(((cur[0] % 9) as u32, cur[3..3 + len].to_vec()));
+            cur = &cur[3 + len..];
+        }
+        if let Ok(file) = nxn::build_sections(base, flags, &sections, &key) {
+            if nxn::parse_and_verify(&file, &base, &trusted).is_ok() || nxn::parse_efferent(&file, &base, &trusted).is_ok() {
+                accepted += 1;
+            }
+            read_all(&file, &trusted);
+        }
+    };
+    let corpus = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/corpus/fuzz_nxn");
+    let mut seeds: Vec<Vec<u8>> = std::fs::read_dir(&corpus).unwrap().map(|e| std::fs::read(e.unwrap().path()).unwrap()).collect();
+    assert!(seeds.len() >= 10, "corpus missing: {}", corpus.display());
+    seeds.sort();
+    for s in &seeds {
+        one(s);
+    }
+    // Deterministic mutations of the seeds (xorshift; no external crate).
+    let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut rnd = || {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        x
+    };
+    for _ in 0..20_000 {
+        let mut d = seeds[(rnd() as usize) % seeds.len()].clone();
+        for _ in 0..(rnd() % 6 + 1) {
+            match rnd() % 4 {
+                0 if !d.is_empty() => {
+                    let i = (rnd() as usize) % d.len();
+                    d[i] = rnd() as u8;
+                }
+                1 if !d.is_empty() => d.truncate((rnd() as usize) % d.len()),
+                2 => d.push(rnd() as u8),
+                _ if d.len() > 1 => {
+                    let i = 1 + (rnd() as usize) % (d.len() - 1);
+                    d[i] = d[i].wrapping_add(1);
+                }
+                _ => {}
+            }
+        }
+        one(&d);
+    }
+    assert!(accepted > 0, "no mutated file was ever accepted, so the post-signature checks were not reached");
+}

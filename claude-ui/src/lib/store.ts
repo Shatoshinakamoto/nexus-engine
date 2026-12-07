@@ -135,10 +135,39 @@ export function getState(): AppState {
 export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)): void {
   const next = typeof patch === "function" ? patch(state) : patch;
   state = { ...state, ...next };
+  // Any immediate update also delivers a pending deferred one (they share the one state object).
+  if (deferredTimer !== null) {
+    clearTimeout(deferredTimer);
+    deferredTimer = null;
+  }
   for (const l of listeners) l();
 }
 
-function subscribe(listener: () => void): () => void {
+/** One frame at 60 Hz: deferred updates reach the views at most this often. */
+export const DEFERRED_NOTIFY_MS = 16;
+let deferredTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * LC-64 (latency list): like {@link setState}, but the views are told at most once per frame. The state itself is
+ * updated at once, so every reader (`getState`, the next render, the save path) sees the latest value; only the
+ * re-render is batched. Used for streamed reply text, which can arrive several times per frame on fast models,
+ * where one render per piece made long chats stutter. Any {@link setState} in between delivers it immediately.
+ *
+ * Security: no new input; the patch comes from the same code paths as before. The timer is bounded to one
+ * pending notification (CWE-400).
+ */
+export function setStateDeferred(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)): void {
+  const next = typeof patch === "function" ? patch(state) : patch;
+  state = { ...state, ...next };
+  if (deferredTimer !== null) return;
+  deferredTimer = setTimeout(() => {
+    deferredTimer = null;
+    for (const l of listeners) l();
+  }, DEFERRED_NOTIFY_MS);
+}
+
+/** Adds a store listener (React views use it through `useApp`; tests use it directly). Returns the remover. */
+export function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

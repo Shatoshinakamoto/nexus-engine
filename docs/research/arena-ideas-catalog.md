@@ -107,11 +107,11 @@ becomes a default.
 | KV-group/head sharding across the pool | NX-03 | **DONE** (LAT-1, LAT-11, compressed split) | AR-04 |
 | Online softmax as an opt-in mode | NX-04, E3, EXP-O1, F1 | **CONCRETE (opt-in only)** | L7: not bit-identical |
 | Allocation-light matvec dispatch | ch.37 P1 | **CONCRETE**, measured: allocations are ~50 ns of a ~1.2 us dispatch (0.1% of a decode step); not built | AR-12 |
-| Prefix instrumentation (cold same-key overlap, time-to-ready) | ch.53 A | **CONCRETE** | |
-| Frontend prefix preparation | ch.53 C | **CONCRETE** | AR-20 |
+| Prefix instrumentation (cold same-key overlap, time-to-ready) | ch.53 A | **DONE** (2026-12-07) | AR-20 counters in `/api/ps` |
+| Frontend prefix preparation | ch.53 C | **DONE as prefix flights** (ch.53 D, 2026-12-07) | AR-20: 8-request cold burst 6.3-6.7x faster, no client change needed |
 | Scan-resistant pinned cache for out-of-core sweeps | ch.42 C | **CONCRETE** | AR-14 |
 | Einsum planner (runtime picks order from named dims) | EXP-M6, einsum-core 06 | **CONCRETE** (small) | as an internal dispatcher only, never a user flag |
-| Shared-prefix attention tiles (several queries per page read) | NX-15 (compute half), ch.10 | **CONCRETE**, measured upper bound: below the gate at 1.4K context, possible at 4K+ | gate: at least 10% served throughput at the SLO. 2026-12-07 (run `063209Z`, `examples/shared_prefix_attn_bench.rs`): kernel floor ~135 ns per context token per query; a shared-prompt batch today costs 204 ns at 1.4K and 330 ns at 4K (pages already cache-hot), so tiles could cut attention by at most 34% / 59%. Attention is ~25% of a 1.4K decode step, so at most ~8.5% served gain there (below gate); worth a tiled-kernel prototype only for 4K+ shared prompts. |
+| Shared-prefix attention tiles (several queries per page read) | NX-15 (compute half), ch.10 | **DONE** (on by default, bit-identical) | Engine A/B 2026-12-07: prompt processing 2-6% faster, 8-request shared-prompt batch ~7% faster (run `070005Z`); kernel lab 1.4-1.5x at 1.4K, 2.1-2.2x at 4K (run `065105Z`). The +10% served gate is met only for long shared prompts; kept because it is exact and never slower in the runs. |
 | Attention-state paging (monoid merge of partial softmax states) | EXP-M1 | **CONCRETE (opt-in)** | same numerics caveat as L7 |
 | In-flight prefix dependency (followers wait for a producer) | ch.53 D, NX-16 | **POSSIBLE** | only with evidence after ch.53 C |
 | Sparse V reads with known omitted mass | NX-19, EXP-M4 | **POSSIBLE** | L2: modest at 1K tokens; needs long-context test |
@@ -144,7 +144,7 @@ becomes a default.
 | int8 KV with centered keys | NX-18 | **DONE** (opt-in, L5c) | AR-21, `NEXUS_KV_DTYPE=int8c`; AR-21b in-place kernel done |
 | Unique byte ledger across owners | NX-06, A5 | **CONCRETE**, measured: gain only when the KV budget binds; not built | AR-06 |
 | SWA page reclamation (with undo support) | NX-07, EXP-O8 | **DONE** (opt-in; -41% KV on Gemma 4 E2B at 1.4K tokens, bit-identical) | AR-07 |
-| COW-aware admission (predict copy-on-write) | ch.49 | **CONCRETE** | AR-16 |
+| COW-aware admission (predict copy-on-write) | ch.49 | **CONCRETE**, measured: no copies happen in today's flows; not built | AR-16. The prefix cache shares whole pages only, so a continuing session's first append opens a new page and never copies a shared one. Run `2026-12-06_210321Z_ar06-ledger_de4fe59`: 8 sessions kept all 86 shared pages after 32 decode tokens each. Only forks of a mid-page state (rare) copy one page. |
 | Encoded-RAM cache-fit crossing | NX-24, NX-28 | **POSSIBLE** | cost gate in [weightpack](../features/weightpack.md): only for disks slower than about 130 MB/s |
 | Allocator posture (`MALLOC_ARENA_MAX`, huge pages) | EXP-O10 | **POSSIBLE** | needs a decode benchmark on the PC |
 | Fibonacci page sizes | EXP-M6, R6 | **REJECTED** (L10) | |
@@ -160,7 +160,7 @@ becomes a default.
 | Global prefill budget per tick + fairness debt | ch.51, AR-18 | **CONCRETE** | |
 | Thermal-aware admission queue | NX-14 | **CONCRETE** | |
 | Backpressure + service discipline | R9 | **CONCRETE** | |
-| Credit-based lookahead prefetch | ch.37 P1 | **CONCRETE** | AR-13 |
+| Credit-based lookahead prefetch | ch.37 P1 | **CONCRETE**, needs the PC pass | AR-13: only matters for out-of-core models (weights bigger than RAM), which the cloud host cannot run at a realistic size; measure on the owner's PC (A:) in the full PC pass before any build. |
 | Completion fences, all-pool reservation | ch.50 | **CONCRETE** when GPU overlap lands | AR-17 |
 | Phase-dense cohorts vs whole/pipeline | NX-26, ch.26 | **POSSIBLE** | toy trace only |
 | Decode once, serve a cohort (sliced big models) | ch.24 §2 | **POSSIBLE** | |

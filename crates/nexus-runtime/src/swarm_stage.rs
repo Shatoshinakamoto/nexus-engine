@@ -32,8 +32,54 @@ use std::sync::{Arc, Mutex};
 use nexus_swarm::exchange::Status;
 use nexus_swarm::stage::{RemoteStage, StageBackend, StageRun};
 
-use crate::engine::{InferenceState, NexusEngine};
+use crate::engine::{batched_forward_enabled, BatchToken, InferenceState, NexusEngine};
 use crate::error::{Result, RuntimeError};
+
+/// Run `positions.len()` residual rows (`hidden`, row-major, `embedding_dim` each) through `layers` of one sequence.
+///
+/// Several rows take the batched layer pass (`forward_batch_layers`, one weight read per layer for the whole chunk)
+/// when the model supports it and its weights fit in RAM (NRT-4: larger models read from disk faster token by
+/// token); otherwise rows run one by one. Both orders give bit-identical results (`forward_batch` contract).
+///
+/// # Errors
+/// `InvalidInput` for a shape mismatch, a position at or past the model's context length or RoPE limit, or any
+/// engine error.
+///
+/// # Security
+/// Positions are checked against `max_seq_len` and the RoPE limit before any weight is read. Together with the
+/// swarm layer's "positions grow strictly" rule this bounds a stage's KV cache to one context length, whatever a
+/// peer sends (CWE-400, CWE-20).
+pub fn run_rows(engine: &NexusEngine, state: &mut InferenceState, positions: &[usize], hidden: &mut [f32], layers: Range<usize>) -> Result<()> {
+    let dim = engine.embedding_dim();
+    if positions.is_empty() || hidden.len() != positions.len() * dim {
+        return Err(RuntimeError::InvalidInput("stage rows do not match positions".into()));
+    }
+    let max = engine.manifest().architecture.max_seq_len;
+    for &p in positions {
+        // SECURITY: bounded context per stage (CWE-400) and valid RoPE positions (CWE-20).
+        if p >= max {
+            return Err(RuntimeError::InvalidInput("stage position past the context length".into()));
+        }
+        engine.check_rope_limit(p)?;
+    }
+    if positions.len() > 1 && batched_forward_enabled() && engine.batched_forward_supported() && engine.batched_prefill_fits_ram() {
+        // SECURITY: at most `MAX_BATCH_ITEMS` rows per batched call (the engine's own cap, CWE-400); chunks run in
+        // position order on the same state, as consecutive prompt chunks do in `forward_batch`.
+        for (pos_chunk, hid_chunk) in positions.chunks(crate::MAX_BATCH_ITEMS).zip(hidden.chunks_mut(crate::MAX_BATCH_ITEMS * dim)) {
+            let items: Vec<BatchToken> = pos_chunk.iter().map(|&pos| BatchToken { state: 0, token: 0, pos, want_logits: false }).collect();
+            let mut rows: Vec<Vec<f32>> = hid_chunk.chunks_exact(dim).map(<[f32]>::to_vec).collect();
+            engine.forward_batch_layers(&mut [&mut *state], &items, &mut rows, layers.clone())?;
+            for (dst, src) in hid_chunk.chunks_exact_mut(dim).zip(rows) {
+                dst.copy_from_slice(&src);
+            }
+        }
+        return Ok(());
+    }
+    for (p, row) in positions.iter().zip(hidden.chunks_exact_mut(dim)) {
+        engine.forward_token_layers(*p, state, row, layers.clone())?;
+    }
+    Ok(())
+}
 
 /// Serving side: stages of models this node can run, by swarm id.
 ///
@@ -126,15 +172,9 @@ struct EngineStage {
 
 impl StageRun for EngineStage {
     fn run(&mut self, positions: &[u32], hidden: &mut [f32]) -> std::result::Result<(), Status> {
-        let dim = self.engine.embedding_dim();
-        if hidden.len() != positions.len() * dim {
-            return Err(Status::BadRequest);
-        }
-        for (p, row) in positions.iter().zip(hidden.chunks_exact_mut(dim)) {
-            // Token by token, layer range only: exactly the computation a whole local pass does for these layers.
-            self.engine.forward_token_layers(*p as usize, &mut self.state, row, self.layers.clone()).map_err(|_| Status::BadRequest)?;
-        }
-        Ok(())
+        let pos: Vec<usize> = positions.iter().map(|&p| p as usize).collect();
+        // Batched when exact and faster, else token by token: the computation a whole local pass does for these layers.
+        run_rows(&self.engine, &mut self.state, &pos, hidden, self.layers.clone()).map_err(|_| Status::BadRequest)
     }
 }
 
@@ -198,9 +238,8 @@ impl<'e> StagedGeneration<'e> {
             for seg in &self.plan {
                 match seg {
                     Segment::Local(r) => {
-                        for (p, row) in positions.iter().zip(hidden.chunks_exact_mut(dim)) {
-                            self.engine.forward_token_layers(*p as usize, &mut self.state, row, r.clone())?;
-                        }
+                        let pos: Vec<usize> = positions.iter().map(|&p| p as usize).collect();
+                        run_rows(&self.engine, &mut self.state, &pos, &mut hidden, r.clone())?;
                     }
                     Segment::Remote(s) => {
                         s.run(&positions, &mut hidden).await.map_err(|e| RuntimeError::InvalidInput(format!("stage peer: {e}")))?;
@@ -222,20 +261,42 @@ impl<'e> StagedGeneration<'e> {
     /// # Errors
     /// As [`Self::feed`].
     pub async fn generate_greedy(&mut self, prompt: &[u32], max_tokens: usize, inject: Option<(usize, Vec<u32>)>) -> Result<Vec<u32>> {
+        let params = crate::GenParams { max_tokens, temperature: 0.0, repetition_penalty: 1.0, ..Default::default() };
+        self.generate(prompt, &params, inject).await
+    }
+
+    /// Generation with the runtime's sampler: feed `prompt`, then emit up to `params.max_tokens` tokens with
+    /// `params` (temperature, top-k, top-p, repetition penalty, seed), stopping at the model's end token. With the
+    /// same `params` the tokens equal a local run that samples the same logits with `Sampler::new(params.seed)` and
+    /// the prompt + output as history. `inject` works as in [`Self::generate_greedy`]. Stop sequences are not
+    /// applied here (the caller trims text).
+    ///
+    /// # Errors
+    /// `InvalidInput` / `Security` for parameters `GenParams::validate` refuses; otherwise as [`Self::feed`].
+    ///
+    /// # Security
+    /// Parameters are validated before any compute (CWE-20); output length is bounded by `max_tokens`, which
+    /// `validate` caps (CWE-400).
+    pub async fn generate(&mut self, prompt: &[u32], params: &crate::GenParams, inject: Option<(usize, Vec<u32>)>) -> Result<Vec<u32>> {
+        params.validate()?;
         let eos = self.engine.tokenizer().eos_token_id();
+        let mut sampler = crate::sampler::Sampler::new(params.seed);
+        let mut history: Vec<u32> = prompt.to_vec();
         self.feed(prompt).await?;
         let mut out = Vec::new();
-        while out.len() < max_tokens {
+        while out.len() < params.max_tokens {
             if let Some((k, delta)) = &inject {
                 if out.len() == *k && *k > 0 {
                     self.feed(delta).await?;
+                    history.extend_from_slice(delta);
                 }
             }
-            let tok = argmax(&self.last_logits);
+            let tok = sampler.sample(&self.last_logits, &history, params)?;
             if Some(tok) == eos {
                 break;
             }
             out.push(tok);
+            history.push(tok);
             self.feed(&[tok]).await?;
         }
         Ok(out)
@@ -251,13 +312,3 @@ impl<'e> StagedGeneration<'e> {
     }
 }
 
-/// Index of the largest logit (first one on ties), like greedy sampling.
-fn argmax(v: &[f32]) -> u32 {
-    let mut best = 0usize;
-    for (i, x) in v.iter().enumerate() {
-        if *x > v[best] {
-            best = i;
-        }
-    }
-    best as u32
-}

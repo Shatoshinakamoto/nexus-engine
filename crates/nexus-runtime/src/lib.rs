@@ -122,6 +122,8 @@ pub mod kv_attention;
 pub mod confidence;
 // AR-10 speculation auto-off; delete this line, the file and one engine.rs call to remove.
 pub mod spec_auto_off;
+// RTM-6 adaptive draft length (opt-in, NEXUS_SPEC_ADAPTIVE=1); remove this line and its uses in engine.rs.
+pub mod spec_adaptive;
 pub mod linger;
 // MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).
 pub mod authors;
@@ -134,7 +136,9 @@ pub mod neuro_step_cache;
 pub mod matvec_pool;
 /// LAT-5: spinning worker pool behind `NEXUS_MATVEC_POOL=spin` (remove this line and its use in `matvec_pool.rs`).
 mod spin_pool;
+pub mod diagnostics_store;
 pub mod neuro_elastic;
+pub mod ordered_reader;
 pub mod neuro_q2a_sidecar;
 pub mod neuro_frame_reuse;
 pub mod neuro_thalamus;
@@ -153,6 +157,9 @@ pub mod ogec_speech;
 pub mod ogec_tts;
 pub mod ogec_vae;
 pub mod ogec_vits;
+// ADR-038 E4: P2P-AI split-model stage worker and head over mutual TLS (docs/features/p2pg-stage-worker.md).
+pub mod p2pg_stage;
+pub mod p2pg_tls;
 pub mod paged_attention;
 pub mod paged_attention_kernel;
 pub mod paged_kv;
@@ -212,6 +219,7 @@ pub mod unx_routes;
 pub mod video_audio_backend;
 pub mod swarm_api;
 pub mod swarm_node;
+pub mod swarm_profile;
 pub mod swarm_stage;
 pub mod swarm_manifest;
 pub mod vision;

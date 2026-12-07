@@ -1,0 +1,11 @@
+id: 2026-12-07_070829Z_nt12-replay-determinism_821f9be
+verdict: pass
+verdict_reason: Roadmap NT-12 verifiable training: can a verifier replay a peer's training and get the same bytes?
+passed: 11
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 821f9be239d3076182e0903012a6dc1da444b6df
+machine: cloud

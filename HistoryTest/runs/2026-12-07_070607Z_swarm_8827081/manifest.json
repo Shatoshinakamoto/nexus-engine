@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aa47d657fc2805db2a91bf98125e44c98c0926cd52037dc3af377d021ec0ec82",
+   "size": 1676
+  },
+  "command.txt": {
+   "sha256": "7a1e82c304c02eeef9898d829c8795a59039e7cc1bb6be166f0c230efeae92b5",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "da7dbb2de5ede1fc4ad405c4e0273e010f7abd187b76fdaf5a756c6992635bc0",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "29666325f55d331d4141f8b0511dc232527ad1acd518e79ba54dcb0c3e608bd9",
+   "size": 10917
+  },
+  "results/summary.txt": {
+   "sha256": "addab07c72ded7e2b34a86b9b33c7c1825eb354c366e9d0f4c7ae4c0b54fa7b2",
+   "size": 216
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0a17702b38c88d5ff459c2e0a904267439654c29f4037007ffb584a43412574c",
+  "run_id": "2026-12-07_065628Z_swarm_c6b1f56"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8827081d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:06:07Z",
+  "dirty": false,
+  "duration_s": 22.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070607Z_swarm_8827081",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 114,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-17: .nxn profile sharing over swarm topics",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

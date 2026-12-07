@@ -71,3 +71,29 @@ that date load unchanged. Requested by the owner (Develop tab thread) for the Cl
 - A world-readable copy (for example a backup) exposes plans and check output; keep it in owner-only folders.
 - Hand-setting `approvedDigest` bypasses the dialog for that exact command only; treat the file like a credential
   store for approvals.
+
+## Channel allow-list (`develop/channels.json`) and log (`develop/channel-log.jsonl`)
+
+**What:** the person's list of chat channels allowed to reach the board through `nexus-develop mcp --channel=NAME`
+(`DEV-20`), and an append-only log of what those channels did. **Read and written by:**
+`claude-rust/core/src/develop_channel.rs` (via `nexus-develop channel …` and the channel MCP server) only. The app
+does not read either file. **Added:** 2026-12-07, owner's Develop plan row DEV-20 (OpenClaw-style channel access).
+
+`channels.json`:
+
+```json
+{ "version": 1, "channels": [ { "name": "phone", "actions": ["itemAdd", "noteAdd"], "added": 1765090000 } ] }
+```
+
+| Key | Type | Allowed values | Meaning | Security impact |
+|---|---|---|---|---|
+| `name` | string | 1-32 of `a-z 0-9 _ -`, first a letter or digit | The name the bot passes as `--channel=` | Unknown names are refused (deny by default, NIST AC-3). |
+| `actions` | array | subset of `itemAdd`, `itemUpdate`, `itemMove`, `noteAdd`, `noteUpdate` | What the bot may do | Any other name makes the whole file invalid and every channel refused (fail closed). Removing, approving and routing are never on the list (AC-6). |
+| `added` | number | Unix seconds | When it was allowed | Informational. |
+
+At most 16 channels. `channel-log.jsonl` holds one line per call: `{"t", "channel", "action", "ok"}`; it never
+stores message or payload text (CWE-532), so it can be shared to show what a bot did.
+
+**Changing it safely:** use `nexus-develop channel allow|revoke`; a hand edit is checked the same way.
+**Risk:** a channel bot is reachable by whoever can message that chat. Keep the action list to `itemAdd,noteAdd`
+unless the chat is private to you, and revoke a channel you no longer use.

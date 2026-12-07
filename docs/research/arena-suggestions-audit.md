@@ -65,9 +65,9 @@ Each gap that this pass built has an `AR-` id; the remaining gaps have `AR-` ids
 | 50 | Completion fences, multi-pool reservation | **gap** (`AR-17`) | GPU path is one synchronous tensor at a time, so not urgent. |
 | 51 | Global prefill budget per scheduler tick | **done, opt-in** (`AR-18`, `NEXUS_BATCH_PREFILL_BUDGET`; streamed answer 71 s -> 41 s during a 4-prompt burst) | `serving.rs` gives every prefilling session its own `prefill_chunk` per tick; no global budget or fairness debt. |
 | 52 | Paired calibration with frozen confirmation | **gap** (`AR-19`) | Bench discipline for Auto; ties into RTM-D1. |
-| 53 A | Prefix instrumentation | **partial** (`AR-02` adds `late_hits`) | Cold same-key overlap and time-to-ready not yet counted. |
+| 53 A | Prefix instrumentation | **done** (`AR-02`, `AR-20`) | Cold overlaps, duplicate fills, time-to-ready and flight waits in `/api/ps`. |
 | 53 B | Late lookup for an untouched session | **done** (`AR-02`) | |
-| 53 C/D | Frontend prefix preparation; in-flight prefix dependency | **gap** (`AR-20`) | Arena recommends C before D and only with evidence. |
+| 53 C/D | Frontend prefix preparation; in-flight prefix dependency | **done** as D (`AR-20`, 2026-12-07) | Patch A counters showed 7 of 8 burst requests duplicating the prefix; flights (followers wait for an earlier fill, bounded) made the 8-request burst 6.3-6.7x faster (85-88 s -> 13-14 s), equal to a warm cache. C (frontend hint) not needed: D needs no client change. |
 
 ## 4. Compression chapters (11-41)
 

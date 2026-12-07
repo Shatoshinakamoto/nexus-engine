@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2dfa29bdd22199fb3329d3b4aa1ca97f0adecc6ef46b6a652572e19264be07f3",
+   "size": 1810
+  },
+  "command.txt": {
+   "sha256": "57cb8a803581d832b706acd31cc8243b340627cdc273b8f5167e24d623be272e",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "bd31d0c3dff9a7971c25b0adfebf611c7e4edcaed6fce54255982af8feb2fa9a",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "0cf0e9464ee10e9bbe9945c823056af5ffe7c7d0e04e824a52611099c7bdad85",
+   "size": 8138
+  },
+  "results/summary.txt": {
+   "sha256": "e7a720cd52f766e5bb0b90c1f108391a6653c60c0bfa38231256d3967ddc505b",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b2150aae069d5e41c9770f84a5772df565375e320b5d5b888b7ee0dd6fb5504b",
+  "run_id": "2026-12-07_072332Z_work-loop-real_b1f13d3"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "02dc5562bc23d7fb2b8801050f05e8a22d1c0012",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:32:10Z",
+  "dirty": true,
+  "duration_s": 22.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073210Z_proxy_02dc556",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 82,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LC-59)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LC-59: plain streamed chats no longer cut at the 30 s client timeout; nexus-proxy suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

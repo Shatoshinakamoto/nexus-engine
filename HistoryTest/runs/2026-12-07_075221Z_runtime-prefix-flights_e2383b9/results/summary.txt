@@ -1,0 +1,11 @@
+id: 2026-12-07_075221Z_runtime-prefix-flights_e2383b9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 65
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 5.5
+commit: e2383b96b940b74f8870ce8a6edc57cd3ae6d3f8
+machine: cloud
