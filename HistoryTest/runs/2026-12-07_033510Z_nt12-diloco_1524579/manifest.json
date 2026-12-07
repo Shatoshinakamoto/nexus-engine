@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5cf081e51b237a70655a86f47ef0418c07a98a1db34c370c5944ee37cdb006e6",
+   "size": 1747
+  },
+  "command.txt": {
+   "sha256": "c4c6a7ff938936c87a8a3d5d5d486d2011556ba44509b1f9f6c44190f19ea2ed",
+   "size": 162
+  },
+  "environment.md": {
+   "sha256": "60090bf7bbcf44b04ab5777d307953fb2fab729fa19f6068bc4f3747503e7efd",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "b5b79d486ffcfb8f93274f8f8335694e7914ef1c2077945fcd79a684a2f1c661",
+   "size": 2180
+  },
+  "results/summary.txt": {
+   "sha256": "eb3276d6b4f6b695a93908fec4dd1278e4fd71eeef8bc4481fbb6ced8f5230cf",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed7b39c4051dae03e1681a6106be6abdfd39639bba33c7736d543cef5f8637de",
+  "run_id": "2026-12-06_225301Z_runtime-ogec_6c0d66c"
+ },
+ "run": {
+  "area": "nt12-diloco",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "1524579958809b3dc7822b5647d24843638b4962",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:35:10Z",
+  "dirty": true,
+  "duration_s": 3202.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033510Z_nt12-diloco_1524579",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-12 research: DiLoCo-style rare sharing vs every-step sharing, Qwen 2.5 0.5B, 4 workers with separate facts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

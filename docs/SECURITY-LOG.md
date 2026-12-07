@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Checked adapter import into the LoRA trainer
+- **Type:** hardening (new input path)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-130, CWE-754
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`LoraTrainer::set_adapter_tensors`)
+- **What changed:** new method to load adapter tensors into a trainer. Every tensor must name a known target, match its shape and byte length, and hold only finite values; duplicates and missing targets are refused, and nothing is written unless all pass.
+- **Why it is secure now:** tensors from another trainer or a verified update cannot resize, partially overwrite or poison the trainer with NaN (ASVS V5.1, NIST SI-10).
+- **Verification:** `cargo test --release -p nexus-runtime --test lora_native` (new test passes); lab run [`HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579`](../HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579/RUN.md).
 ## 2026-12-07 — Coordinator workflows: actor binding, provenance and person-only steering (CWF-1..7)
 - **Type:** hardening (new opt-in feature)
 - **CVE / CWE / advisory:** none; CWE-639, CWE-285, CWE-345, CWE-400, CWE-770, CWE-799, CWE-117, CWE-150, CWE-1007, CWE-362, CWE-367, CWE-22, CWE-59, CWE-73; OWASP LLM01, LLM06

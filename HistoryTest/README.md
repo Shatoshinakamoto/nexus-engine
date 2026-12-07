@@ -168,6 +168,7 @@ runs.
 | 2026-12-07 04:35:21 | claude-rust | `7ea9af9` | pass | [coord + develop unit tests incl. coord::portable](runs/2026-12-07_043521Z_claude-rust_7ea9af9/RUN.md) |
 | 2026-12-07 04:32:56 | claude-rust-coord-e2e | `f682042` | pass | [two-thread MCP end-to-end of coordinator workflows](runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md) |
 | 2026-12-07 04:32:53 | claude-rust | `f682042` | pass | [coord + develop unit tests after CWF-1..7](runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md) |
+| 2026-12-07 04:32:10 | lora-set-adapter | `1524579` | pass | [lora_native tests incl. set_adapter_tensors (NT-12 lab helper)](runs/2026-12-07_043210Z_lora-set-adapter_1524579/RUN.md) |
 | 2026-12-07 04:05:00 | runtime-latency | `beccd10` | pass | [LAT-9 real DeepSeek-V2-Lite decode: MLA heads on pool vs scoped threads](runs/2026-12-07_040500Z_runtime-latency_beccd10/RUN.md) |
 | 2026-12-07 04:02:42 | runtime-ogec | `90d925d` | pass | [OGEC-9b box strength 0.2 on the still and pan clips, 8 frames](runs/2026-12-07_040242Z_runtime-ogec_90d925d/RUN.md) |
 | 2026-12-07 04:02:26 | runtime-ogec | `90d925d` | pass | [OGEC-9b trail score: box strength 0.5 / 0.3 / 0.2 and 384 px boxes](runs/2026-12-07_040226Z_runtime-ogec_90d925d/RUN.md) |
@@ -184,6 +185,7 @@ runs.
 | 2026-12-07 03:38:39 | claude-rust-winsandbox-check | `74be271` | pass | [Windows type-check of win_sandbox.rs and a replica of the Session low-integrity branch (x86_64-pc-windows-msvc)](runs/2026-12-07_033839Z_claude-rust-winsandbox-check_74be271/RUN.md) |
 | 2026-12-07 03:38:39 | claude-rust-local-mcp-real | `74be271` | invalid | [INVALID (NEXUS_REAL_LOCAL_MCP was given with --env, which the recorder does not pass to the test; the test printed its skip line and finished in 0.00 s. Rerun with the variable exported.): Real refere](runs/2026-12-07_033839Z_claude-rust-local-mcp-real_74be271/RUN.md) |
 | 2026-12-07 03:38:26 | claude-rust | `74be271` | pass | [Core tests with Windows low-integrity planning (DEV-36c)](runs/2026-12-07_033826Z_claude-rust_74be271/RUN.md) |
+| 2026-12-07 03:35:10 | nt12-diloco | `1524579` | pass | [NT-12 research: DiLoCo-style rare sharing vs every-step sharing, Qwen 2.5 0.5B, 4 workers with separate facts](runs/2026-12-07_033510Z_nt12-diloco_1524579/RUN.md) |
 | 2026-12-07 03:33:00 | claude-ui | `1524579` | pass | [LAT-D1 chat render benchmark: 50-turn chat, memoised messages vs before](runs/2026-12-07_033300Z_claude-ui_1524579/RUN.md) |
 | 2026-12-07 03:32:53 | drive-safeguards | `1524579` | pass | [DRV-14: Windows type-check of resource_monitor.rs with the drive guards](runs/2026-12-07_033253Z_drive-safeguards_1524579/RUN.md) |
 | 2026-12-07 03:31:47 | swarm | `6f7ea5e` | pass | [nexus-swarm suite after the STUN address-family fix](runs/2026-12-07_033147Z_swarm_6f7ea5e/RUN.md) |

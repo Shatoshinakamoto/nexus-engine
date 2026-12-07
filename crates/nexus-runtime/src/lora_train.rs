@@ -1661,6 +1661,63 @@ impl<'e> LoraTrainer<'e> {
         var.set(&t).map_err(ce)
     }
 
+    /// Replaces every adapter matrix with `tensors` (the layout [`Self::adapter_tensors`] writes), keeping the
+    /// optimiser state. Used to start a worker from a combined round (network training; NT-12 DiLoCo lab) or to
+    /// resume from a verified `.nxu`'s tensors.
+    ///
+    /// All-or-nothing: every target must be present exactly once with the trainer's own shapes, and nothing is
+    /// written unless all of them check out.
+    ///
+    /// # Errors
+    /// A missing, unknown or duplicate tensor, a shape or byte-length mismatch, or a non-finite value.
+    ///
+    /// # Security
+    /// Names, shapes and lengths are checked against the trainer's own adapters before any write (CWE-20,
+    /// CWE-130); NaN or infinity is refused because it would spread into every later step (CWE-754).
+    pub fn set_adapter_tensors(&mut self, tensors: &[AdapterTensor]) -> Result<()> {
+        let mut staged: BTreeMap<String, Tensor> = BTreeMap::new();
+        for t in tensors {
+            let bad = || RuntimeError::InvalidInput(format!("adapter tensor '{}' does not match the trainer", t.name));
+            let (stem, is_b) = if let Some(s) = t.name.strip_suffix(".lora_A.weight") {
+                (s, false)
+            } else if let Some(s) = t.name.strip_suffix(".lora_B.weight") {
+                (s, true)
+            } else {
+                return Err(bad());
+            };
+            let p = self.lora.get(&format!("{stem}.weight")).ok_or_else(bad)?;
+            let var = if is_b { &p.b } else { &p.a };
+            // SECURITY: the declared shape must equal the trainer's, and the bytes must match the shape (CWE-130).
+            let n: usize = var.dims().iter().product();
+            if t.shape != var.dims() || n.checked_mul(t.dtype.bytes()) != Some(t.data.len()) {
+                return Err(bad());
+            }
+            let vals = crate::native_io::decode(t.dtype, &t.data);
+            if vals.iter().any(|v| !v.is_finite()) {
+                return Err(RuntimeError::InvalidInput("adapter holds non-finite values".into()));
+            }
+            let tensor = Tensor::from_vec(vals, var.shape(), &Device::Cpu)
+                .and_then(|x| x.to_dtype(self.cfg.dtype))
+                .map_err(ce)?;
+            if staged.insert(t.name.clone(), tensor).is_some() {
+                return Err(bad());
+            }
+        }
+        if staged.len() != self.lora.len() * 2 {
+            return Err(RuntimeError::InvalidInput("adapter tensors do not cover every target".into()));
+        }
+        for (name, p) in &self.lora {
+            let stem = name.strip_suffix(".weight").unwrap_or(name);
+            for (suffix, var) in [("lora_A", &p.a), ("lora_B", &p.b)] {
+                let t = staged
+                    .get(&format!("{stem}.{suffix}.weight"))
+                    .ok_or_else(|| RuntimeError::InvalidInput("adapter tensors do not cover every target".into()))?;
+                var.set(t).map_err(ce)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Names of the adapted base tensors.
     pub fn targets(&self) -> Vec<String> {
         self.lora.keys().cloned().collect()

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c342d1e4ba24b0e56af8c4b672a440cddc89520b3f06e6e3507a286c82488343",
+   "size": 1473
+  },
+  "command.txt": {
+   "sha256": "44f55b9fb223aede88b589d53533f74c3a48f2614fbd1ceba5803219297fded7",
+   "size": 120
+  },
+  "environment.md": {
+   "sha256": "7df4a3ab6003644063b1221c440010c96b0140589a787308c7c9e9255336aeaf",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "c85242691e0b973ec298248bed09961629599da8f05062a6592c8df041b4896c",
+   "size": 745
+  },
+  "results/summary.txt": {
+   "sha256": "96f15ab44b2818a4b425b07d808f8d7602a0619e38abb99ba3dda3e98ada7600",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d33b722a4dd5c7335ee54da09ea8d261b2c8a4f7150902e548724704a8786f5",
+  "run_id": "2026-12-07_033510Z_nt12-diloco_1524579"
+ },
+ "run": {
+  "area": "lora-set-adapter",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "1524579958809b3dc7822b5647d24843638b4962",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T04:32:10Z",
+  "dirty": true,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_043210Z_lora-set-adapter_1524579",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "lora_native tests incl. set_adapter_tensors (NT-12 lab helper)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

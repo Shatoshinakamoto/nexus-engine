@@ -333,3 +333,34 @@ fn update_verify_cli_accepts_a_nexus_base() {
     assert!(!wrong.status.success());
     assert!(String::from_utf8_lossy(&wrong.stdout).contains("wrong_base"));
 }
+
+/// NT-12 (2026-12-07): `set_adapter_tensors` copies one trainer's adapters into another exactly (same logits), and
+/// refuses missing, mis-shaped or non-finite tensors without writing anything.
+#[test]
+fn set_adapter_tensors_round_trips_and_refuses_bad_input() {
+    let (engine, _path) = synthetic("setadapter", false);
+    let cfg = LoraConfig { rank: 4, lr: 2e-2, ..LoraConfig::default() };
+    let mut a = LoraTrainer::new(&engine, cfg.clone()).unwrap();
+    let ex = TrainExample::prompt_answer(&SEQ[..5], &SEQ[5..]);
+    for _ in 0..5 {
+        a.step(std::slice::from_ref(&ex)).unwrap();
+    }
+    let tensors = a.adapter_tensors().unwrap();
+    let mut b = LoraTrainer::new(&engine, LoraConfig { seed: 99, ..cfg }).unwrap();
+    let before = trainer_logits(&b, &SEQ);
+    // Missing one tensor: refused, nothing written.
+    assert!(b.set_adapter_tensors(&tensors[1..]).is_err());
+    assert_eq!(trainer_logits(&b, &SEQ), before);
+    // Wrong shape: refused.
+    let mut bad = tensors.clone();
+    bad[0].shape.reverse();
+    assert!(b.set_adapter_tensors(&bad).is_err());
+    // Non-finite: refused.
+    let mut nan = tensors.clone();
+    nan[0].data[..4].copy_from_slice(&f32::NAN.to_le_bytes());
+    assert!(b.set_adapter_tensors(&nan).is_err());
+    assert_eq!(trainer_logits(&b, &SEQ), before);
+    // Good: same logits as the source trainer.
+    b.set_adapter_tensors(&tensors).unwrap();
+    assert!(max_diff(&trainer_logits(&b, &SEQ), &trainer_logits(&a, &SEQ)) < 1e-6);
+}
