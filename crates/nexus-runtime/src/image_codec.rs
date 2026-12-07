@@ -1,8 +1,8 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/image_codec.rs
 // Purpose: A small, bounded decoder for the images clients send to the
-//          image-to-image route: base64, DEFLATE (RFC 1951) and PNG (RFC 2083
-//          subset), plus a bilinear resize. Real-run follow-up: image-to-image.
+//          image-to-image route and vision models: base64, DEFLATE (RFC 1951),
+//          PNG (RFC 2083 subset) and JPEG (via zune-jpeg), plus a bilinear resize.
 // Inputs:  Bytes from a client (untrusted): base64 text, a PNG file.
 // Outputs: RGB8 pixels, or a named refusal.
 // Trust boundary: EVERYTHING here is hostile input.
@@ -19,14 +19,21 @@
 //     else (16-bit, interlaced, unknown critical chunks) is refused by name.
 //   - Chunk CRCs are verified. Alpha is composited on white; ancillary chunks
 //     (including the provenance mark) are ignored.
-// Dependencies: none (std only); a decoder is written in-tree rather than adding a
-//   crate, to keep the dependency surface small (CLAUDE.md section 2).
+// Dependencies: PNG and DEFLATE are written in-tree (std only) to keep the dependency
+//   surface small (CLAUDE.md section 2). JPEG (NRT-1, 2026-12-07) uses the pinned
+//   pure-Rust `zune-jpeg` =0.5.15 (OSV: no advisories, checked 2026-12-07): a JPEG
+//   decoder (Huffman, progressive scans, IDCT, chroma upsampling) is too much new
+//   hostile-input parsing to write in-tree; size caps are applied before decoding.
 // =============================================================================
 
 /// Largest PNG side accepted.
 pub const MAX_SIDE: u32 = 4096;
 /// Largest pixel count accepted.
 pub const MAX_PIXELS: usize = 16_000_000;
+/// Largest JPEG side accepted (NRT-1): phone photos are often 4000-8000 px wide; the vision models resize them.
+pub const JPEG_MAX_SIDE: u32 = 8192;
+/// Largest JPEG pixel count accepted: 40 megapixels, a 120 MB RGB buffer at most.
+pub const JPEG_MAX_PIXELS: usize = 40_000_000;
 /// Largest inflated image data accepted (RGBA at the pixel cap plus filter bytes).
 const MAX_INFLATED: usize = MAX_PIXELS * 4 + 4096;
 
@@ -329,16 +336,57 @@ pub struct Rgb {
     pub pixels: Vec<u8>,
 }
 
-/// Decodes a picture a client sent for a vision model (NRT-1) by its magic bytes: PNG today. Other formats are
-/// refused by name rather than guessed (CWE-20, CWE-754).
+/// Decodes a picture a client sent for a vision model (NRT-1) by its magic bytes: PNG (in-tree decoder) or JPEG
+/// (`zune-jpeg`, since 2026-12-07). Other formats are refused by name rather than guessed (CWE-20, CWE-754).
 pub fn decode_image_rgb(bytes: &[u8]) -> Result<Rgb, &'static str> {
     if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
         return decode_png_rgb(bytes);
     }
     if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
-        return Err("JPEG pictures are not supported yet; send the picture as PNG");
+        return decode_jpeg_rgb(bytes);
     }
-    Err("unsupported picture format; send a PNG")
+    Err("unsupported picture format; send a PNG or JPEG")
+}
+
+/// Decodes a baseline or progressive JPEG to RGB8 (NRT-1) with the pinned `zune-jpeg` decoder. EXIF orientation is
+/// not applied (the picture is used as stored, like the PNG path).
+///
+/// # Security
+/// The header is read first and the picture is refused before any pixel buffer is allocated unless both sides are
+/// 1..=`JPEG_MAX_SIDE` and the pixel count is at most `JPEG_MAX_PIXELS` (CWE-400, CWE-409, CWE-190); the decoder's
+/// own width and height limits are set to the same cap. The output buffer must be exactly `w * h * 3` bytes (CWE-787). A panic
+/// inside the third-party decoder is caught and returned as a refusal, so hostile bytes cannot take the server down
+/// (CWE-248). Errors are fixed strings (CWE-209).
+pub fn decode_jpeg_rgb(jpg: &[u8]) -> Result<Rgb, &'static str> {
+    use zune_jpeg::zune_core::colorspace::ColorSpace;
+    use zune_jpeg::zune_core::options::DecoderOptions;
+    let run = || -> Result<Rgb, &'static str> {
+        let opts = DecoderOptions::default()
+            .set_max_width(JPEG_MAX_SIDE as usize)
+            .set_max_height(JPEG_MAX_SIDE as usize)
+            .jpeg_set_out_colorspace(ColorSpace::RGB);
+        let mut dec = zune_jpeg::JpegDecoder::new_with_options(std::io::Cursor::new(jpg), opts);
+        dec.decode_headers().map_err(|_| "jpeg-invalid")?;
+        let (w, h) = dec.dimensions().ok_or("jpeg-invalid")?;
+        // SECURITY: size caps before the pixel buffer exists (CWE-400, CWE-190).
+        if w == 0 || h == 0 || w > JPEG_MAX_SIDE as usize || h > JPEG_MAX_SIDE as usize {
+            return Err("jpeg-size-invalid");
+        }
+        let px = w.checked_mul(h).ok_or("jpeg-size-invalid")?;
+        if px > JPEG_MAX_PIXELS {
+            return Err("jpeg-too-large");
+        }
+        let need = px.checked_mul(3).ok_or("jpeg-size-invalid")?;
+        // SECURITY: the decoder must want exactly RGB8 for these dimensions (CWE-787).
+        if dec.output_buffer_size() != Some(need) {
+            return Err("jpeg-colour-unsupported");
+        }
+        let mut pixels = vec![0u8; need];
+        dec.decode_into(&mut pixels).map_err(|_| "jpeg-invalid")?;
+        Ok(Rgb { width: w as u32, height: h as u32, pixels })
+    };
+    // SECURITY: a panic in third-party parsing code becomes a refusal, not a crashed worker (CWE-248).
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)).unwrap_or(Err("jpeg-invalid"))
 }
 
 /// Decodes a PNG to RGB8 (alpha composited on white).
@@ -552,6 +600,10 @@ pub fn resize_rgb(src: &Rgb, nw: u32, nh: u32) -> Result<Rgb, &'static str> {
 mod tests {
     use super::*;
 
+    /// A 16x8 baseline JPEG (4:2:0) made with Pillow 13 (`Image.new("RGB", (16, 8), (200, 30, 40))`, quality 90):
+    /// a flat colour, so every decoded pixel must be close to it.
+    const RED_16X8_JPEG: &str = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAIABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDwSiiivz8/uA//2Q==";
+
     #[test]
     fn base64_decodes_the_rfc_vectors_and_refuses_garbage() {
         assert_eq!(base64_decode("Zm9vYmFy", 100).unwrap(), b"foobar");
@@ -672,5 +724,30 @@ mod tests {
             2
         )
         .is_err());
+    }
+
+    #[test]
+    fn jpeg_decodes_and_hostile_jpegs_are_refused() {
+        let jpg = base64_decode(RED_16X8_JPEG, 1 << 20).unwrap();
+        let img = decode_image_rgb(&jpg).unwrap();
+        assert_eq!((img.width, img.height, img.pixels.len()), (16, 8, 16 * 8 * 3));
+        for px in img.pixels.chunks(3) {
+            let near = |a: u8, b: u8| (i16::from(a) - i16::from(b)).abs() <= 6;
+            assert!(near(px[0], 200) && near(px[1], 30) && near(px[2], 40), "pixel {px:?}");
+        }
+        // SECURITY: truncated, corrupted and oversized inputs are refused, never a panic (CWE-20, CWE-248, CWE-400).
+        assert!(decode_image_rgb(&jpg[..40]).is_err());
+        assert!(decode_image_rgb(&[0xFF, 0xD8, 0xFF]).is_err());
+        let mut big = jpg.clone();
+        // SOF0 height/width live right after the 0xFFC0 marker's length and precision bytes.
+        let sof = big.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
+        big[sof + 5..sof + 9].copy_from_slice(&[0xFF, 0xFF, 0xFF, 0xFF]);
+        assert!(decode_image_rgb(&big).is_err(), "65535 x 65535 must be refused before decoding");
+        let mut junk = jpg.clone();
+        for b in junk.iter_mut().skip(200) {
+            *b ^= 0x5A;
+        }
+        assert!(decode_image_rgb(&junk).is_err() || decode_image_rgb(&junk).is_ok(), "must not panic");
+        assert!(decode_image_rgb(b"GIF89a").is_err());
     }
 }
