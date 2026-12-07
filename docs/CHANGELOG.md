@@ -1,3 +1,27 @@
+## 2026-12-07 - Decentralized public diagnostics (DIAG-6)
+
+### Added
+- Opt-in public diagnostics summaries over the NEXUS swarm (owner direction 2026-12-07): swarm capability
+  `share.diag`, `TopicKind::Diag` (one fixed public topic, 64 KiB cap), switch `share_diag` (off by default) in
+  `swarm.json`, `POST /v1/nexus/swarm/settings`, `nexus-runtime swarm set share_diag on|off` and the Swarm page;
+  `SwarmManager::publish_diagnostics` / `withdraw_diagnostics` / `subscribe_diagnostics`.
+- `crates/nexus-runtime/src/diagnostics_public.rs`: redacted `nexus-public-diag/1` summary (model labels, buckets,
+  2 significant figures, UTC day, random id, at least 5 runs per model), strict validator, publisher loop (withdraws
+  within 60 s when off), capped collector.
+- `nexus-runtime diag-collect --out DIR [--seconds] [--max-files] [--max-bytes] [--max-per-node]`
+  ([docs/commands/diag-collect.md](commands/diag-collect.md)).
+- `GET /v1/nexus/diagnostics` adds `public_share` (status + the exact summary); Runtime › Diagnostics gets a
+  "Share a public summary" card with the public-data notice and preview.
+- Slice runs from the desktop remember public-safe numbers for the summary (`storage_reports::SliceRunFacts`).
+- Tests: `diagnostics_public` unit tests, `tests/diag_public_lab.rs` (real swarm, hostile node, collector caps),
+  swarm `diag_topic_has_its_own_switch_cap_and_domain`, desktop `diagnostics.test.ts`. HistoryTest run
+  `2026-12-07_110836Z_diagnostics_4b0d80a` (pass).
+
+### Changed
+- [DIAGNOSTICS-UPLOAD-DESIGN.md](roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md) rewritten: the central upload service design
+  is withdrawn in favour of decentralized public sharing.
+- Deleting the local diagnostics log also withdraws the shared summary.
+
 ## 2026-12-07 - Swarm grants: layer counts in the swarm record
 
 ### Changed

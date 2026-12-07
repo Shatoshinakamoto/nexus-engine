@@ -58,6 +58,8 @@ const MAX_FETCH_NAMES: usize = 16;
 struct Node {
     manager: SwarmManager,
     shared: HashSet<PathBuf>,
+    /// `share_diag` when the manager started (its switches are fixed at start; DIAG-6).
+    diag: bool,
 }
 
 /// The running node. Held only for short, non-blocking steps (never across STUN, hashing or downloads), so the
@@ -193,6 +195,17 @@ pub async fn reconcile(models_dir: PathBuf) {
     }
     let settings = settings.unwrap_or_default();
     let swarm_dir = crate::swarm_api::identity_path(&path).parent().map(Path::to_path_buf).unwrap_or_default();
+    // DIAG-6: a manager started with `share_diag` off cannot serve the diagnostics topic; restart it when the person
+    // turns sharing on. Turning it off needs no restart: the publisher withdraws the report at once.
+    {
+        let mut g = slot();
+        if g.as_ref().is_some_and(|n| !n.diag && settings.share_diag) {
+            if let Some(n) = g.take() {
+                n.manager.stop();
+                record("swarm-restarted-share-diag");
+            }
+        }
+    }
     let running = slot().is_some();
     if !running {
         let id_path = crate::swarm_api::identity_path(&path);
@@ -223,7 +236,7 @@ pub async fn reconcile(models_dir: PathBuf) {
                     return;
                 }
                 record("swarm-started");
-                *slot() = Some(Node { manager, shared: HashSet::new() });
+                *slot() = Some(Node { manager, shared: HashSet::new(), diag: settings.share_diag });
             }
             Err(e) => {
                 set_last(&e.to_string());

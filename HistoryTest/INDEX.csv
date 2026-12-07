@@ -1584,9 +1584,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b,2026-12-07T10:52:41Z,runtime-swarm-grants-lab,1c6b40b,claude/project-thread-hkmdqq,cloud container,pass,12,0,0,ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --test p2p_profile --test swarm_stage_lab
 2026-12-07_105627Z_merge-check_0089c13,2026-12-07T10:56:27Z,merge-check,0089c13,,cloud container,pass,1826,0,,Post-merge check of latency work on current main before the PC pass
 2026-12-07_110441Z_runtime-swarm-grants-lab_3a3a184,2026-12-07T11:04:41Z,runtime-swarm-grants-lab,3a3a184,claude/project-thread-hkmdqq,cloud container,pass,12,0,0,Swarm grant layer counts: lab + profile routes + lib
+2026-12-07_110730Z_workspace_af8d6ef,2026-12-07T11:07:30Z,workspace,af8d6ef,,cloud container,partial,2175,2,18,main verification: cargo test --workspace after merging 20 newer commits
+2026-12-07_110836Z_diagnostics_4b0d80a,2026-12-07T11:08:36Z,diagnostics,4b0d80a,,cloud container,pass,356,0,0,"DIAG-6: decentralized public diagnostics (share.diag, publisher, validator, diag-collect)"
 2026-12-07_110859Z_claude-ui_0089c13,2026-12-07T11:08:59Z,claude-ui,0089c13,,cloud container,pass,355,0,1,main verification: claude-ui npm test
 2026-12-07_110913Z_claude-rust_0089c13,2026-12-07T11:09:13Z,claude-rust,0089c13,,cloud container,pass,36,0,0,main verification: claude-rust npm test
 2026-12-07_110920Z_packages_0089c13,2026-12-07T11:09:20Z,packages,0089c13,,cloud container,invalid,33,1,0,"INVALID (Run without npm run build first: mcp-gateway test imports dist/host/mcp-host-pool.js, so 1 failure was a missing build output, not a product fault. Re-run after build: 2026-12-07_110948Z_pack"
 2026-12-07_110948Z_packages_0089c13,2026-12-07T11:09:48Z,packages,0089c13,,cloud container,pass,34,0,0,"main verification: npm run build, then npm test (all workspaces)"
 2026-12-07_111511Z_work-loop_c0f3a95,2026-12-07T11:15:11Z,work-loop,c0f3a95,,cloud container,pass,6,0,0,Work loop unit + e2e after long-file rewrite guard
+2026-12-07_112338Z_develop-native-clickthrough_b5d224e,2026-12-07T11:23:38Z,develop-native-clickthrough,b5d224e,,cloud container,partial,9,1,,"DEV-11 Develop real-window click-through (cloud, Linux WebKitGTK)"
 2026-12-07_114619Z_dev10-delta-repair_c0f3a95,2026-12-07T11:46:19Z,dev10-delta-repair,c0f3a95,,cloud container,pass,,,,DEV-10 delta repair with Qwen2.5-Coder 1.5B on a 30 KB module (edits mode)

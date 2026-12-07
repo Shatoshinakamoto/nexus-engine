@@ -792,6 +792,7 @@ export function createMockBridge(): Bridge {
             seed: true,
             share_nxn: true,
             share_nxu: false,
+            share_diag: false,
             inference: { enabled: false, peers: "trusted" },
             training: { enabled: false, peers: "trusted" },
             stun_servers: [],

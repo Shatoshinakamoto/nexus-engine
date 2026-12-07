@@ -19,6 +19,10 @@
 //   - Bounds: fixed-length requests, at most 256 have-list entries, blobs at most 256 MiB, chunks at most 4 MiB,
 //     checked arithmetic on offsets (CWE-20, CWE-190, CWE-400); held blobs capped per topic and in total (CWE-770);
 //     uploads share the slice server's upload cap.
+//   - DIAG-6 (2026-12-07): a third kind, `Diag`, carries redacted public diagnostics reports on ONE fixed topic for
+//     all nodes, switch `share.diag` (off by default), at most 64 KiB per report. These reports are public on
+//     purpose (owner direction): any authenticated peer may read them; redaction happens in the runtime before
+//     publishing, and the collector validates every report as untrusted input.
 //   - Topic ids are domain-separated (`NEXUS-SWARM-V1\nnxu-topic\n`, `NEXUS-SWARM-V1\nnxn-topic\n`) so they never
 //     collide with model swarm ids or with each other; a profile topic caps blobs at 4 MiB (the `.nxn` file cap).
 // Dependencies: sha2 (SHA-256), crate modules.
@@ -47,6 +51,14 @@ pub const MAX_HELD_BYTES: u64 = 1 << 30;
 /// Largest profile blob (4 MiB, the `.nxn` whole-file cap in `nexus-runtime`).
 pub const MAX_PROFILE_BYTES: u64 = 4 << 20;
 
+/// Largest public diagnostics report (64 KiB; the runtime's reports are a few KiB). Small on purpose: anyone may
+/// ask for it, so a node never serves much to strangers (CWE-400).
+pub const MAX_DIAG_BYTES: u64 = 64 << 10;
+
+/// Base of the one public diagnostics topic every node shares (DIAG-6). Diagnostics are not tied to a model, so
+/// the topic is fixed: `TopicKind::Diag.id(&DIAG_BASE)`.
+pub const DIAG_BASE: [u8; 32] = [0; 32];
+
 /// What a topic carries; each kind has its own id domain, switch and size cap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TopicKind {
@@ -54,6 +66,8 @@ pub enum TopicKind {
     Nxu,
     /// Neuro-Synaptic profiles (`.nxn`), switch `share.nxn` (SWM-17).
     Nxn,
+    /// Redacted public diagnostics reports, switch `share.diag` (DIAG-6).
+    Diag,
 }
 
 impl TopicKind {
@@ -62,6 +76,7 @@ impl TopicKind {
         match self {
             TopicKind::Nxu => Capability::ShareNxu,
             TopicKind::Nxn => Capability::ShareNxn,
+            TopicKind::Diag => Capability::ShareDiag,
         }
     }
 
@@ -70,6 +85,7 @@ impl TopicKind {
         match self {
             TopicKind::Nxu => MAX_BLOB_BYTES,
             TopicKind::Nxn => MAX_PROFILE_BYTES,
+            TopicKind::Diag => MAX_DIAG_BYTES,
         }
     }
 
@@ -78,8 +94,17 @@ impl TopicKind {
         match self {
             TopicKind::Nxu => topic_id(base_sha256),
             TopicKind::Nxn => profile_topic_id(base_sha256),
+            TopicKind::Diag => diag_topic_id(base_sha256),
         }
     }
+}
+
+/// The diagnostics topic: `SHA-256("NEXUS-SWARM-V1\ndiag-topic\n" || base)`, with `base` = [`DIAG_BASE`] (DIAG-6).
+pub fn diag_topic_id(base: &[u8; 32]) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update(b"NEXUS-SWARM-V1\ndiag-topic\n");
+    h.update(base);
+    h.finalize().into()
 }
 
 /// The update topic of a base model: `SHA-256("NEXUS-SWARM-V1\nnxu-topic\n" || base_sha256)`.
@@ -284,7 +309,7 @@ impl TopicServer {
         let held = self.held.read().unwrap_or_else(|p| p.into_inner());
         let Some(h) = held.get(&topic) else {
             // SECURITY: a peer allowed no topic kind is told "denied", never whether the topic exists (CWE-200).
-            let any = [TopicKind::Nxu, TopicKind::Nxn].iter().any(|k| self.slices.allows(&k.cap(), peer));
+            let any = [TopicKind::Nxu, TopicKind::Nxn, TopicKind::Diag].iter().any(|k| self.slices.allows(&k.cap(), peer));
             return err(if any { Status::UnknownSwarm } else { Status::Denied });
         };
         // SECURITY: the topic kind's own switch (`share.nxu` or `share.nxn`), scope, consent and kill checked on
@@ -498,6 +523,32 @@ mod tests {
         s.publish_kind(TopicKind::Nxn, tn, vec![1; 10]).unwrap();
         assert_eq!(s.publish(tn, vec![2; 10]).unwrap_err(), TopicError::WrongKind);
         assert_eq!(s.topics(), vec![(tn, TopicKind::Nxn)]);
+    }
+
+    /// DIAG-6: the diagnostics topic answers any authenticated peer only while `share.diag` is on, is denied
+    /// otherwise (even with the other share switches on), has its own id domain and a 64 KiB cap.
+    #[test]
+    fn diag_topic_has_its_own_switch_cap_and_domain() {
+        let td = TopicKind::Diag.id(&DIAG_BASE);
+        assert_eq!(td, diag_topic_id(&DIAG_BASE));
+        assert_ne!(td, topic_id(&DIAG_BASE));
+        assert_ne!(td, profile_topic_id(&DIAG_BASE));
+        let peer = [9; 32];
+        let on = |share_diag: bool| {
+            let sw = CapabilitySwitches { enabled: true, share_nxu: true, share_nxn: true, share_diag, ..Default::default() };
+            TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)))
+        };
+        let s = on(true);
+        s.publish_kind(TopicKind::Diag, td, vec![1; 100]).unwrap();
+        assert_eq!(parse_have(decode_answer(&s.handle(&peer, &have_request(&td))).unwrap()).unwrap().len(), 1);
+        assert_eq!(s.publish_kind(TopicKind::Diag, td, vec![0; MAX_DIAG_BYTES as usize + 1]).unwrap_err(), TopicError::TooLarge);
+        let s = on(false);
+        s.publish_kind(TopicKind::Diag, td, vec![1; 100]).unwrap();
+        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&td))).unwrap_err(), Status::Denied);
+        // A node sharing only diagnostics says "unknown" for other topics, not "denied".
+        let sw = CapabilitySwitches { enabled: true, share_diag: true, ..Default::default() };
+        let s = TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)));
+        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&[3; 32]))).unwrap_err(), Status::UnknownSwarm);
     }
 
     #[test]
