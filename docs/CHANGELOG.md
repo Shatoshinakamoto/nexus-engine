@@ -1,3 +1,11 @@
+## 2026-12-07 - Swarm: stage failover when a peer leaves (SWM-16 first step)
+
+### Added
+- `StagedGeneration::set_reopen` / `failovers` (`swarm_stage::Reopen`, `MAX_REPLAY_BYTES` 256 MiB, `MAX_REOPEN_ATTEMPTS` 2, `MAX_FAILOVERS` 4): a failed peer stage is opened again on another peer, the kept inputs are replayed to rebuild its KV cache, and the failed call runs there; tokens equal an uninterrupted run.
+- `RemoteStage::peer_key`; `SwarmManager::open_stage_excluding` / `FetchHandle::open_stage_excluding` (peers in the list are never dialed).
+- `POST /v1/nexus/swarm/generate` turns failover on and answers `failovers`.
+- Test `a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change` (peer failing mid-prompt, after the prompt and mid-answer; greedy with an injection and sampled).
+
 ## 2026-12-07 - Swarm: activation gate carried to peer stages (SWM-17 part 2)
 
 ### Added
