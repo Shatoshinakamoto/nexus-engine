@@ -1,0 +1,13 @@
+CWF8-STEPS inject=true after_tokens=4 done=true
+CWF8-STEPS inject=false after_tokens=30 done=false
+CWF8-REAL model=qwen2.5-0.5b-instruct-q8_0.gguf followed=true before="1, 2, 3, 4, 5, 6" after="STARTING PC RUN" control=", 7, 8, 9, 10, 11, 12, 13, 14,"
+CWF8-STEPS inject=false after_tokens=0 done=true
+CWF8-REAL model=qwen2.5-0.5b-instruct-q4_k_m.gguf SKIPPED (answer ended before the message) before="I'm sorry, but I can't assist with that."
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.66s
+== comparison: MPX-3 context update (CWF8_CARRY=1) ==
+CWF8-STEPS inject=true after_tokens=0 done=true
+CWF8-STEPS inject=false after_tokens=30 done=false
+CWF8-REAL model=qwen2.5-0.5b-instruct-q8_0.gguf followed=false before="1, 2, 3, 4, 5, 6" after="" control=", 7, 8, 9, 10, 11, 12, 13, 14,"
+CWF8-STEPS inject=false after_tokens=0 done=true
+CWF8-REAL model=qwen2.5-0.5b-instruct-q4_k_m.gguf SKIPPED (answer ended before the message) before="I'm sorry, but I can't assist with that."
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.56s

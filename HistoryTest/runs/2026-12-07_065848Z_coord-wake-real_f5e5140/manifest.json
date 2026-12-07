@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "957034104f1f38d8f0cfe5f614d015250810e706228d2516227ca745a39f118c",
+   "size": 1840
+  },
+  "command.txt": {
+   "sha256": "6230491e94f78ae6a114ad453bd6ddeca4f424ede9ab8197e58f8479780c3bd7",
+   "size": 434
+  },
+  "environment.md": {
+   "sha256": "8d1c2440deecf36b83977c5148d0cdd0ff33c96b35d30004121dc046a418e727",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "1034b9a195c6bd71b86f179d066244232d52687d29c816c8c64cb0ef4ee7a850",
+   "size": 1120
+  },
+  "results/summary.txt": {
+   "sha256": "92c7b2060397aeb2aa14de577e866f3864cd2ede2fca46cc3bd3824e1a60c48d",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "165b7ab0145191f5913d23cc116c51dccaf8f95467f656209434cadb3216ad99",
+  "run_id": "2026-12-07_065736Z_coord-wake-real_f5e5140"
+ },
+ "run": {
+  "area": "coord-wake-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f5e514051a072259eb844e9880c1e7f1a1d35934",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:58:48Z",
+  "dirty": true,
+  "duration_s": 23.9,
+  "exit_code": 0,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065848Z_coord-wake-real_f5e5140",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B), re-run",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

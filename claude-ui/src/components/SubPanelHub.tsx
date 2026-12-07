@@ -71,6 +71,7 @@ export function SubPanelHub<T extends string>({
   const shown = ids.includes(local) ? local : ids[0]!;
   const main = panels.find((p) => p.id === shown)!;
   const second = beside && beside !== shown ? panels.find((p) => p.id === beside) : undefined;
+  const besideId = `${label.replace(/[^A-Za-z0-9]+/g, "-")}-beside`;
   const pick = (v: T) => {
     setLocal(v);
     onChange?.(v);
@@ -81,11 +82,11 @@ export function SubPanelHub<T extends string>({
         <div style={{ flex: 1, minWidth: 0 }}>
           <Tabs<T> label={label} value={shown} onChange={pick} tabs={panels.map((p) => ({ value: p.id, label: p.label, count: p.count }))} />
         </div>
-        <label className="small muted" htmlFor={`${label}-beside`}>
+        <label className="small muted" htmlFor={besideId}>
           Show beside
         </label>
         <Select
-          id={`${label}-beside`}
+          id={besideId}
           aria-label={`${label}: panel shown beside`}
           value={beside}
           onChange={(e) => {

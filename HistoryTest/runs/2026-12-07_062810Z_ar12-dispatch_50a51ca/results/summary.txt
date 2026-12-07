@@ -1,0 +1,11 @@
+id: 2026-12-07_062810Z_ar12-dispatch_50a51ca
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.6
+commit: 50a51ca31cf27400d5e5997e91b13917b59983c2
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-12-07_065736Z_coord-wake-real_f5e5140
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 0
+failed: 2
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 24.8
+commit: f5e514051a072259eb844e9880c1e7f1a1d35934
+machine: cloud

@@ -207,6 +207,12 @@ pub async fn reconcile(models_dir: PathBuf) {
             cfg.private_servers = true;
             record("private-servers-on");
         }
+        // SWM-11: serve inference stages of shared models only when the user turned inference sharing on; the
+        // peer scope (trusted / all) is checked per request by the swarm layer.
+        if settings.inference.enabled {
+            let audit: nexus_swarm::stage::StageAudit = Arc::new(|_peer: &[u8; 32]| record("stage-served-untrusted-peer"));
+            cfg.stages = Some(nexus_swarm::stage::StageHooks { backend: crate::swarm_stage::shared_backend(), audit: Some(audit) });
+        }
         match SwarmManager::start(cfg).await {
             Ok(manager) => {
                 // SECURITY: the kill switch may have been engaged while STUN ran; never keep a manager then (SWM-D3).
@@ -247,7 +253,10 @@ pub async fn reconcile(models_dir: PathBuf) {
         let mut g = slot();
         let Some(node) = g.as_mut() else { return };
         if let Some((m, files)) = built {
-            let _ = node.manager.share(m, files);
+            let swarm = m.swarm_id();
+            if node.manager.share(m, files).is_ok() && settings.inference.enabled {
+                crate::swarm_stage::shared_backend().register_path(swarm, f.clone());
+            }
         }
         // Shared, or not shareable (not a GGUF model, too many slices): either way not retried this run.
         node.shared.insert(f);
@@ -406,9 +415,168 @@ pub async fn handle_fetch(State(state): State<Arc<RuntimeAppState>>, Json(req): 
     (StatusCode::ACCEPTED, Json(json!({"ok": true, "started": true}))).into_response()
 }
 
+/// Body of `POST /v1/nexus/swarm/generate` (`SWM-11`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StageGenerateRequest {
+    /// A GGUF file directly in the models folder that this node shares (plain file name).
+    pub model: String,
+    /// The prompt text (plain text, tokenized with a start token).
+    pub prompt: String,
+    /// Tokens to generate (1..=256, greedy).
+    #[serde(default = "default_stage_tokens")]
+    pub max_tokens: usize,
+    /// Peer stages to split the layers across (1..=4).
+    #[serde(default = "default_stage_peers")]
+    pub stages: usize,
+    /// Layers kept on this node (default: an equal share; 0 = every layer on peers).
+    #[serde(default)]
+    pub local_layers: Option<usize>,
+}
+
+fn default_stage_tokens() -> usize {
+    32
+}
+
+fn default_stage_peers() -> usize {
+    1
+}
+
+/// Most generated tokens per staged request.
+const MAX_STAGE_TOKENS: usize = 256;
+/// Most peer stages per request.
+const MAX_STAGE_PEERS: usize = 4;
+/// Largest prompt in bytes.
+const MAX_STAGE_PROMPT: usize = 16 * 1024;
+
+/// Check a staged-generation request's shape.
+///
+/// # Security
+/// Allow-listed plain file name ending in `.gguf` (CWE-22), bounded prompt, tokens and stages (CWE-20, CWE-400).
+pub fn parse_stage_generate(r: &StageGenerateRequest) -> Result<(), String> {
+    if r.model.is_empty() || r.model.len() > 200 || r.model.contains(['/', '\\']) || r.model.starts_with('.') || !r.model.ends_with(".gguf") {
+        return Err("model must be a plain .gguf file name in the models folder".into());
+    }
+    if r.prompt.is_empty() || r.prompt.len() > MAX_STAGE_PROMPT {
+        return Err(format!("prompt must be 1 to {MAX_STAGE_PROMPT} bytes"));
+    }
+    if r.max_tokens == 0 || r.max_tokens > MAX_STAGE_TOKENS {
+        return Err(format!("max_tokens must be 1 to {MAX_STAGE_TOKENS}"));
+    }
+    if r.stages == 0 || r.stages > MAX_STAGE_PEERS {
+        return Err(format!("stages must be 1 to {MAX_STAGE_PEERS}"));
+    }
+    Ok(())
+}
+
+/// Cut `0..total` into `local` layers here and `stages` near-equal peer ranges.
+pub fn stage_plan(total: usize, stages: usize, local: Option<usize>) -> Result<(usize, Vec<std::ops::Range<usize>>), String> {
+    let local = local.unwrap_or(total / (stages + 1));
+    if stages == 0 || total < stages || local > total - stages {
+        return Err("not enough layers for that many stages".into());
+    }
+    let rest = total - local;
+    let mut ranges = Vec::with_capacity(stages);
+    let mut at = local;
+    for i in 0..stages {
+        let len = rest / stages + usize::from(i < rest % stages);
+        ranges.push(at..at + len);
+        at += len;
+    }
+    Ok((local, ranges))
+}
+
+/// `POST /v1/nexus/swarm/generate` (management token): greedy generation with the model's layers split between this
+/// node and peers that offer `run.cube.stage` for it (`SWM-11`). One request at a time.
+///
+/// # Security
+/// Management route (CWE-306). The model must be a file this node shares; the prompt's residuals go to the stage
+/// peers the swarm finds (who may compute is the peers' own scope; this node's user chose to send). Errors are fixed
+/// texts (CWE-209). Each run is a security event.
+pub async fn handle_stage_generate(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<StageGenerateRequest>) -> Response {
+    let bad = |code: StatusCode, e: &str| (code, Json(json!({"ok": false, "error": e}))).into_response();
+    if let Err(e) = parse_stage_generate(&req) {
+        return bad(StatusCode::UNPROCESSABLE_ENTITY, &e);
+    }
+    let Some(handle) = slot().as_ref().map(|n| n.manager.fetch_handle()) else {
+        return bad(StatusCode::CONFLICT, "swarm is not running");
+    };
+    // SECURITY: one staged generation at a time (CWE-770).
+    static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return bad(StatusCode::TOO_MANY_REQUESTS, "a staged generation is already running");
+    }
+    let out = stage_generate(&state.models_dir, req, handle).await;
+    BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
+    match out {
+        Ok(v) => {
+            record("swarm-stage-generate");
+            Json(v).into_response()
+        }
+        Err(e) => {
+            record("swarm-stage-generate-failed");
+            bad(StatusCode::BAD_GATEWAY, &e)
+        }
+    }
+}
+
+async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: nexus_swarm::manager::FetchHandle) -> Result<Value, String> {
+    let path = models_dir.join(&req.model);
+    if !path.is_file() {
+        return Err("model not found in the models folder".into());
+    }
+    let Some(settings_path) = crate::swarm_api::default_settings_path() else { return Err("no swarm settings".into()) };
+    let cache = crate::swarm_api::identity_path(&settings_path).parent().map(|d| d.join("manifests")).unwrap_or_default();
+    let p2 = path.clone();
+    let (manifest, _) = tokio::task::spawn_blocking(move || cached_manifest(&cache, &p2)).await.map_err(|_| "manifest".to_string())??;
+    let swarm = manifest.swarm_id();
+    let p3 = path.clone();
+    let engine = tokio::task::spawn_blocking(move || crate::NexusEngine::load(&p3, None)).await.map_err(|_| "load".to_string())?.map_err(|_| "the model could not be loaded".to_string())?;
+    let total = engine.manifest().layers.len();
+    let (local, ranges) = stage_plan(total, req.stages, req.local_layers)?;
+    let dim = engine.embedding_dim() as u32;
+    let mut plan = Vec::new();
+    let mut shown = Vec::new();
+    if local > 0 {
+        plan.push(crate::swarm_stage::Segment::Local(0..local));
+        shown.push(json!({"layers": [0, local], "where": "here"}));
+    }
+    for r in ranges {
+        let st = handle.open_stage(swarm, r.start as u32..r.end as u32, dim, Duration::from_secs(10)).await.map_err(|e| format!("no stage peer for layers {}..{}: {e}", r.start, r.end))?;
+        shown.push(json!({"layers": [r.start, r.end], "where": "peer"}));
+        plan.push(crate::swarm_stage::Segment::Remote(st));
+    }
+    let t = std::time::Instant::now();
+    let ids = engine.tokenizer().encode(&req.prompt, true);
+    let mut g = crate::swarm_stage::StagedGeneration::new(&engine, plan).map_err(|_| "bad plan".to_string())?;
+    let toks = g.generate_greedy(&ids, req.max_tokens, None).await.map_err(|_| "a stage peer failed".to_string())?;
+    g.close().await;
+    Ok(json!({
+        "ok": true,
+        "text": engine.tokenizer().decode(&toks, true),
+        "token_ids": toks,
+        "plan": shown,
+        "seconds": t.elapsed().as_secs_f64(),
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stage_requests_and_plans_are_checked() {
+        let ok = |m: &str, p: &str, t: usize, st: usize| StageGenerateRequest { model: m.into(), prompt: p.into(), max_tokens: t, stages: st, local_layers: None };
+        assert!(parse_stage_generate(&ok("m.gguf", "hi", 8, 2)).is_ok());
+        for r in [ok("../m.gguf", "hi", 8, 1), ok("m.nexus", "hi", 8, 1), ok(".m.gguf", "hi", 8, 1), ok("m.gguf", "", 8, 1), ok("m.gguf", "hi", 0, 1), ok("m.gguf", "hi", 257, 1), ok("m.gguf", "hi", 8, 0), ok("m.gguf", "hi", 8, 5)] {
+            assert!(parse_stage_generate(&r).is_err());
+        }
+        assert_eq!(stage_plan(28, 1, None).unwrap(), (14, vec![14..28]));
+        assert_eq!(stage_plan(10, 3, None).unwrap(), (2, vec![2..5, 5..8, 8..10]));
+        assert_eq!(stage_plan(4, 2, Some(0)).unwrap(), (0, vec![0..2, 2..4]));
+        assert!(stage_plan(2, 3, None).is_err());
+        assert!(stage_plan(4, 2, Some(3)).is_err());
+    }
 
     #[test]
     fn fetch_requests_are_checked() {

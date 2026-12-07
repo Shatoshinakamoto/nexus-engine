@@ -10,7 +10,8 @@
  *            out, and Compact (Claude Code's /compact): the model writes a summary, the chat continues from it in a
  *            fresh conversation, and the summary rides in the system prompt;
  *          - while a reply streams, the composer adds to it (NEXUS mid-prompt injection: interrupt now, add as
- *            context, or after the answer), and every message has Copy, Read aloud (answers, DEV-29b), Retry (last reply) and Edit & resend
+ *            context, or after the answer), and every message has Copy, Read aloud (answers, DEV-29b), Retry and Compare
+ *            (last reply; Compare = DEV-17, DevelopCompare.tsx) and Edit & resend
  *            (ChatGPT's edit-and-branch, kept linear).
  *          - (2026-12-06, Claude desktop parity) side panels that can be open together, stacked or side by side
  *            (DevelopSidePanels: context window, subthreads, artifacts, progress, environment); response styles;
@@ -80,6 +81,7 @@ import {
   type ParsedAction,
   type ThreadFocus,
 } from "../../lib/develop";
+import { wakeThread } from "../../lib/coordWake";
 import { activeStream, conversationMarkdown, injectMessage, persist, sendMessage, sendRemote, setConversationModel, type AddKind } from "../../lib/chat";
 import { Markdown } from "../../lib/markdown";
 import { getState, navigate, setState, toast, useApp, useAsync, type ChatTurn } from "../../lib/store";
@@ -90,6 +92,10 @@ import type { DevPanelProps } from "../../views/Develop";
 import { ensureConversation } from "../../views/developConversation";
 import { ArtifactTile } from "./DevelopHome";
 import { KIND_LABEL } from "./DevelopRail";
+import { ComparePane } from "./DevelopCompare";
+import { ChangesCard } from "./DevelopChanges";
+import { FILE_PROMPT, parseFileChanges, stripFileBlocks } from "../../lib/fileChanges";
+import { endCompare } from "../../lib/compare";
 import { canRecord, speakPieces, speechPieces, startRecording, toBase64, type Recording, type Speaking } from "../../lib/voice";
 
 const STATUS_TONE = { active: "ok", waiting: "warn", done: "neutral", archived: "neutral" } as const;
@@ -103,6 +109,10 @@ const modeOf = new Map<string, ChatMode>();
 const tempOf = new Map<string, number>();
 const styleOf = new Map<string, ResponseStyle>();
 const thinkOf = new Map<string, boolean>();
+/** CWF-8: threads whose idle state may be woken by coordinator messages (the person's switch, per thread). */
+const wakeOf = new Map<string, boolean>();
+/** CWF-8: how often an open thread that has a coordinator role checks the local coordinator file for mail. */
+const WAKE_CHECK_MS = 4000;
 const webOf = new Map<string, boolean>();
 const researchOf = new Map<string, boolean>();
 /** Connector ids switched on per chat (session only; each tool call is still asked in the shell). */
@@ -166,6 +176,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const [voice, setVoice] = useState<"idle" | "recording" | "transcribing">("idle");
   // Read aloud (plan DEV-29b): the turn being read and its player.
   const speaking = useRef<Speaking | null>(null);
+  // Compare (plan DEV-17): whether the pane is open, and the running comparison conversation.
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareId, setCompareId] = useState<string | null>(null);
   const [speakingTurn, setSpeakingTurn] = useState<string | null>(null);
   const [lastApplied, setLastApplied] = useState<{ applied: string[]; skipped: string[] } | null>(null);
   const [proposals, setProposals] = useState<{ turn: string; actions: ParsedAction[] } | null>(null);
@@ -331,8 +344,13 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const remote = parseRemoteModel(currentModel);
 
   const sys = useMemo(
-    () => (thread ? chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research, tools: toolsPrompt(ctools.connectors) }) : null),
-    [thread, effMode, board, projectId, style, thinking, research, ctools.connectors],
+    () => {
+      if (!thread) return null;
+      const base = chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research, tools: toolsPrompt(ctools.connectors) });
+      // DEV-19: with a folder attached the model may propose whole files for review (nothing is written until kept).
+      return workspaces.length ? { ...base, prompt: `${base.prompt}\n\n${FILE_PROMPT}` } : base;
+    },
+    [thread, effMode, board, projectId, style, thinking, research, ctools.connectors, workspaces.length],
   );
   const breakdown = useMemo(() => {
     if (!thread || !sys) return null;
@@ -448,8 +466,10 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     if (blocks.length) await send("Tool results", { toolResults: blocks });
   };
 
-  const send = async (message: string, opts: { compact?: boolean; toolResults?: string[] } = {}) => {
+  const send = async (message: string, opts: { compact?: boolean; toolResults?: string[]; wake?: boolean } = {}) => {
     if (!thread || !sys) return;
+    // CWF-8: a coordinator wake is its own turn; it never takes the person's draft, files or pictures.
+    if (opts.wake) opts = { ...opts, toolResults: [] };
     // A message the person sends starts a new budget of tool rounds.
     if (!opts.toolResults) toolRounds.current = 0;
     let convId = thread.conversationId;
@@ -461,7 +481,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       truncateTurns(convId, editFrom);
       setEditFrom(null);
     }
-    setText("");
+    if (!opts.wake) setText("");
     setLastApplied(null);
     setProposals(null);
     if (opts.compact) setCompacting(true);
@@ -534,6 +554,52 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       const c = getState().conversations.find((x) => x.id === convId);
       compactingTurn.current = c?.turns[c.turns.length - 1]?.id ?? null;
     }
+  };
+
+  // CWF-8: wake this thread when coordinator messages arrive for it (lib/coordWake). The check reads the local
+  // coordinator file only while this thread is open and has a coordinator role; the model is called only when there
+  // is mail, so no thread ever polls another (owner rule 2026-12-06).
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  const [coordRole, setCoordRole] = useState(false);
+  const [wakeIdle, setWakeIdleState] = useState(false);
+  useEffect(() => {
+    if (!thread) return;
+    setWakeIdleState(wakeOf.get(thread.id) ?? false);
+    let stop = false;
+    let busy = false;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const tick = async () => {
+      if (busy || stop) return;
+      busy = true;
+      try {
+        const r = await bridge.coord.get(projectId);
+        if (!r.ok || stop) return;
+        const has = r.coord.roles.some((x) => x.threadId === thread.id);
+        setCoordRole(has);
+        if (has && !timer) timer = setInterval(() => void tick(), WAKE_CHECK_MS);
+        if (!has || (r.coord.unread?.[thread.id] ?? 0) === 0) return;
+        const res = await wakeThread(bridge, {
+          threadId: thread.id,
+          convId: thread.conversationId,
+          wakeIdle: wakeOf.get(thread.id) ?? false,
+          startTurn: (t) => sendRef.current(t, { wake: true }),
+        });
+        if (res.how === "answer") toast("info", "Coordinator", `${res.delivered} message(s) added to the running answer.`);
+        else if (res.how === "turn") toast("info", "Coordinator", `${res.delivered} message(s) started this thread's next turn.`);
+      } finally {
+        busy = false;
+      }
+    };
+    void tick();
+    return () => {
+      stop = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [bridge, projectId, thread?.id, thread?.conversationId]);
+  const setWakeIdle = (v: boolean) => {
+    setWakeIdleState(v);
+    if (thread) wakeOf.set(thread.id, v);
   };
 
   const addToAnswer = async (message: string) => {
@@ -680,6 +746,19 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       if (!r.ok) toast("info", "Read aloud did not work", r.error);
     });
   };
+  // A comparison left open when the chat changes or closes is stopped and removed (no stray conversation).
+  const compareRef = useRef<{ conv: string; id: string } | null>(null);
+  compareRef.current = compareId && conv ? { conv: conv.id, id: compareId } : null;
+  useEffect(
+    () => () => {
+      const c = compareRef.current;
+      if (c) endCompare(bridge, c.conv, c.id, false);
+      setCompareId(null);
+      setCompareOpen(false);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [thread?.id],
+  );
   useEffect(
     () => () => {
       speaking.current?.stop();
@@ -850,6 +929,17 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             <Button size="sm" variant="ghost" icon="users" onClick={() => void startThread("subagent", `Subagent of ${thread.title}`.slice(0, 200), thread.id)}>
               Subthread
             </Button>
+            {coordRole ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-pressed={wakeIdle}
+                title="When coordinator messages arrive and this chat is idle, start its next turn with them. While it answers, they always go into the answer."
+                onClick={() => setWakeIdle(!wakeIdle)}
+              >
+                {wakeIdle ? "Wake on messages: on" : "Wake on messages: off"}
+              </Button>
+            ) : null}
             <Select
               aria-label="Chat status"
               value={thread.status}
@@ -932,6 +1022,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                         <Button size="sm" variant="ghost" icon="copy" label="Copy" onClick={() => void navigator.clipboard?.writeText(parts.answer)} />
                         {t.role === "user" && !streaming ? <Button size="sm" variant="ghost" icon="edit" label="Edit and resend" onClick={() => editTurn(t, i)} /> : null}
                         {t.role === "assistant" && t.id === lastAssistant?.id && !streaming ? <Button size="sm" variant="ghost" icon="refresh" label="Retry" onClick={() => void retry()} /> : null}
+                        {t.role === "assistant" && t.id === lastAssistant?.id && !streaming && !remote && !t.error ? (
+                          <Button size="sm" variant="ghost" icon="layers" label="Compare" aria-expanded={compareOpen} onClick={() => setCompareOpen((v) => !v)} />
+                        ) : null}
                         {t.role === "assistant" && parts.answer ? (
                           <Button
                             size="sm"
@@ -963,7 +1056,16 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                       <Markdown text={parts.thinking} />
                     </details>
                   ) : null}
-                  {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={parts.answer || (t.streaming ? "…" : "")} />}
+                  {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={(t.role === "assistant" ? stripFileBlocks(parts.answer) : parts.answer) || (t.streaming ? "…" : "")} />}
+                  {t.role === "assistant" && !t.streaming && !t.error && workspaces[0] && thread
+                    ? (() => {
+                        // DEV-19: proposed file changes in this answer become a reviewable task card.
+                        const fc = parseFileChanges(parts.answer);
+                        return fc.changes.length || fc.skipped.length ? (
+                          <ChangesCard changes={fc.changes} skipped={fc.skipped} workspaceId={workspaces[0].id} threadId={thread.id} board={board} act={(a, p) => act(a, p)} />
+                        ) : null;
+                      })()
+                    : null}
                   {att?.attachments ? (
                     <details className="dev-attached">
                       <summary className="small muted">
@@ -1000,6 +1102,19 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             </div>
           ) : null}
         </div>
+        {(compareOpen || compareId) && conv ? (
+          <ComparePane
+            convId={conv.id}
+            current={currentModel}
+            answer={lastAssistant}
+            models={models.data ?? []}
+            compareId={compareId}
+            onChange={setCompareId}
+            onClose={() => setCompareOpen(false)}
+            systemPrompt={sys?.prompt}
+            temperature={temp}
+          />
+        ) : null}
         {proposals ? (
           <Card className="dev-proposals" title={`Proposed board changes (${proposals.actions.length})`} subtitle="Plan mode: nothing changed yet. Applied changes keep the model's limited rights.">
             <ul className="plain-list">

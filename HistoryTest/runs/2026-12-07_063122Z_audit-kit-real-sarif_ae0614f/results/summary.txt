@@ -1,0 +1,11 @@
+id: 2026-12-07_063122Z_audit-kit-real-sarif_ae0614f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 3.8
+commit: ae0614fa71e4d2b7a6fa3c3699123f42fb9fb974
+machine: cloud

@@ -1,0 +1,263 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/swarm_stage.rs
+// Purpose: Distributed sliced inference across peers, runtime half (`SWM-11`, docs/roadmap/PEER-SWARM-PLAN.md;
+//          network half in `nexus_swarm::stage`). Two pieces:
+//            - `EngineStageBackend`: what a serving node runs for a peer. It opens a stage (a contiguous layer range
+//              of a model this node has loaded) and runs residuals through those layers with the engine's own
+//              `forward_token_layers`, keeping the stage's KV cache for that sequence between calls.
+//            - `StagedGeneration`: the requesting node's driver. It keeps the embedding, the output head, the
+//              sampler and the session; the layers are a plan of local ranges and remote stages. A mid-answer
+//              injection (`MPI`) is a delta prefill: the injected tokens go through the same stages as prompt
+//              positions at the next step boundary. The injection never leaves this node as an id; peers only see
+//              more positions.
+// Inputs / trust boundaries: residuals and positions from authenticated peers (untrusted values, checked by the
+//          swarm layer and again here: width, range, finite values), token ids from the local caller.
+// Outputs: residuals (serving side), token ids (requesting side).
+// Security controls:
+//   - CWE-20 / CWE-125: layer ranges and widths checked against the loaded model before a stage opens; every
+//     residual row checked for width before it reaches a weight (the engine checks again).
+//   - CWE-400: one stage keeps one sequence's state; the swarm layer caps open stages per peer and in total, items
+//     per call and idle time. Positions are bounded by the model's `max_seq_len` (engine check).
+//   - CWE-664: positions must grow strictly (swarm layer), so a peer cannot rewrite cache rows.
+//   - Privacy (`SWM-D7`): a stage peer sees residuals of the prompt; who may compute is the user's scope switch.
+// Dependencies: crate::engine, nexus-swarm (workspace). No new crates.
+// =============================================================================
+
+//! Distributed sliced inference across peers: stage backend and requesting driver (`SWM-11`).
+
+use std::collections::HashMap;
+use std::ops::Range;
+use std::sync::{Arc, Mutex};
+
+use nexus_swarm::exchange::Status;
+use nexus_swarm::stage::{RemoteStage, StageBackend, StageRun};
+
+use crate::engine::{InferenceState, NexusEngine};
+use crate::error::{Result, RuntimeError};
+
+/// Serving side: stages of models this node can run, by swarm id.
+///
+/// Models are either inserted loaded ([`Self::insert`]) or registered by path ([`Self::register_path`]) and loaded
+/// on the first stage request. At most one path-registered model stays loaded at a time (`CWE-400`), so a peer
+/// cannot make this node hold several large models in memory.
+#[derive(Default)]
+pub struct EngineStageBackend {
+    models: Mutex<HashMap<[u8; 32], Arc<NexusEngine>>>,
+    paths: Mutex<HashMap<[u8; 32], std::path::PathBuf>>,
+    lazy: Mutex<Option<([u8; 32], Arc<NexusEngine>)>>,
+}
+
+impl EngineStageBackend {
+    /// An empty backend.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Offer stages of `engine` under `swarm` (the swarm id of its files, `swarm_manifest::gguf_manifest`).
+    pub fn insert(&self, swarm: [u8; 32], engine: Arc<NexusEngine>) {
+        self.models.lock().unwrap_or_else(|p| p.into_inner()).insert(swarm, engine);
+    }
+
+    /// Offer stages of the model file at `path` under `swarm`; it is loaded when a peer first opens a stage.
+    ///
+    /// # Security
+    /// Only files the swarm node already shares are registered (GGUF files directly in the models folder); the
+    /// path never comes from the network (CWE-22).
+    pub fn register_path(&self, swarm: [u8; 32], path: std::path::PathBuf) {
+        self.paths.lock().unwrap_or_else(|p| p.into_inner()).insert(swarm, path);
+    }
+
+    /// Stop offering `swarm`. Stages already open keep their engine until they close.
+    pub fn remove(&self, swarm: &[u8; 32]) {
+        self.models.lock().unwrap_or_else(|p| p.into_inner()).remove(swarm);
+        self.paths.lock().unwrap_or_else(|p| p.into_inner()).remove(swarm);
+        let mut l = self.lazy.lock().unwrap_or_else(|p| p.into_inner());
+        if l.as_ref().is_some_and(|(s, _)| s == swarm) {
+            *l = None;
+        }
+    }
+
+    /// The engine for `swarm`: an inserted one, the loaded lazy one, or the registered file loaded now (replacing
+    /// the previous lazy model).
+    fn engine(&self, swarm: &[u8; 32]) -> std::result::Result<Arc<NexusEngine>, Status> {
+        if let Some(e) = self.models.lock().unwrap_or_else(|p| p.into_inner()).get(swarm) {
+            return Ok(Arc::clone(e));
+        }
+        let mut lazy = self.lazy.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((s, e)) = lazy.as_ref() {
+            if s == swarm {
+                return Ok(Arc::clone(e));
+            }
+        }
+        let path = self.paths.lock().unwrap_or_else(|p| p.into_inner()).get(swarm).cloned().ok_or(Status::UnknownSwarm)?;
+        // Drop the previous model before loading the next one, so two never sit in memory together.
+        *lazy = None;
+        let e = Arc::new(NexusEngine::load(&path, None).map_err(|_| Status::Busy)?);
+        *lazy = Some((*swarm, Arc::clone(&e)));
+        Ok(e)
+    }
+}
+
+/// The process-wide backend the swarm node hands its manager when `swarm.inference.enabled` is on.
+pub fn shared_backend() -> Arc<EngineStageBackend> {
+    static B: std::sync::OnceLock<Arc<EngineStageBackend>> = std::sync::OnceLock::new();
+    Arc::clone(B.get_or_init(|| Arc::new(EngineStageBackend::new())))
+}
+
+impl StageBackend for EngineStageBackend {
+    fn open(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> std::result::Result<Box<dyn StageRun>, Status> {
+        let engine = self.engine(swarm)?;
+        let total = engine.manifest().layers.len();
+        // SECURITY: range and width against the loaded model before any state is built (CWE-20, CWE-125).
+        if layers.start >= layers.end || layers.end as usize > total || dim as usize != engine.embedding_dim() {
+            return Err(Status::BadRequest);
+        }
+        let state = engine.new_state().map_err(|_| Status::Busy)?;
+        Ok(Box::new(EngineStage { engine, state, layers: layers.start as usize..layers.end as usize }))
+    }
+}
+
+/// One open stage: a layer range of one model for one sequence.
+struct EngineStage {
+    engine: Arc<NexusEngine>,
+    state: InferenceState,
+    layers: Range<usize>,
+}
+
+impl StageRun for EngineStage {
+    fn run(&mut self, positions: &[u32], hidden: &mut [f32]) -> std::result::Result<(), Status> {
+        let dim = self.engine.embedding_dim();
+        if hidden.len() != positions.len() * dim {
+            return Err(Status::BadRequest);
+        }
+        for (p, row) in positions.iter().zip(hidden.chunks_exact_mut(dim)) {
+            // Token by token, layer range only: exactly the computation a whole local pass does for these layers.
+            self.engine.forward_token_layers(*p as usize, &mut self.state, row, self.layers.clone()).map_err(|_| Status::BadRequest)?;
+        }
+        Ok(())
+    }
+}
+
+/// One part of the requesting node's layer plan.
+pub enum Segment {
+    /// Layers run here.
+    Local(Range<usize>),
+    /// Layers run by a peer.
+    Remote(RemoteStage),
+}
+
+/// Requesting side: greedy generation with the layers split into local ranges and peer stages.
+pub struct StagedGeneration<'e> {
+    engine: &'e NexusEngine,
+    plan: Vec<Segment>,
+    state: InferenceState,
+    next_pos: usize,
+    last_logits: Vec<f32>,
+}
+
+impl<'e> StagedGeneration<'e> {
+    /// Check that `plan` covers every layer of `engine` exactly once, in order.
+    ///
+    /// # Errors
+    /// `InvalidInput` for a gap, an overlap or a range outside the model.
+    pub fn new(engine: &'e NexusEngine, plan: Vec<Segment>) -> Result<Self> {
+        let total = engine.manifest().layers.len();
+        let mut next = 0usize;
+        for seg in &plan {
+            let r = match seg {
+                Segment::Local(r) => r.clone(),
+                Segment::Remote(s) => s.layers.start as usize..s.layers.end as usize,
+            };
+            // SECURITY: each layer exactly once, in order (CWE-664).
+            if r.start != next || r.end <= r.start {
+                return Err(RuntimeError::InvalidInput("stage plan must cover the layers in order without gaps".into()));
+            }
+            next = r.end;
+        }
+        if next != total {
+            return Err(RuntimeError::InvalidInput("stage plan does not cover every layer".into()));
+        }
+        Ok(Self { engine, plan, state: engine.new_state()?, next_pos: 0, last_logits: Vec::new() })
+    }
+
+    /// Run `tokens` at the next positions through every segment; keeps the logits of the last one.
+    ///
+    /// # Errors
+    /// Engine errors, or `InvalidInput("stage peer: ...")` when a peer refused or answered badly.
+    pub async fn feed(&mut self, tokens: &[u32]) -> Result<()> {
+        if tokens.is_empty() {
+            return Ok(());
+        }
+        let dim = self.engine.embedding_dim();
+        for chunk in tokens.chunks(nexus_swarm::stage::MAX_STAGE_ITEMS) {
+            let positions: Vec<u32> = (0..chunk.len()).map(|i| (self.next_pos + i) as u32).collect();
+            let mut hidden = Vec::with_capacity(chunk.len() * dim);
+            for &t in chunk {
+                hidden.extend(self.engine.token_embedding(t)?);
+            }
+            for seg in &self.plan {
+                match seg {
+                    Segment::Local(r) => {
+                        for (p, row) in positions.iter().zip(hidden.chunks_exact_mut(dim)) {
+                            self.engine.forward_token_layers(*p as usize, &mut self.state, row, r.clone())?;
+                        }
+                    }
+                    Segment::Remote(s) => {
+                        s.run(&positions, &mut hidden).await.map_err(|e| RuntimeError::InvalidInput(format!("stage peer: {e}")))?;
+                    }
+                }
+            }
+            let last = &hidden[(chunk.len() - 1) * dim..];
+            self.last_logits = self.engine.logits_from_hidden(last, &mut self.state)?;
+            self.state.tokens_processed += chunk.len();
+            self.next_pos += chunk.len();
+        }
+        Ok(())
+    }
+
+    /// Greedy generation: feed `prompt`, then emit up to `max_tokens` tokens (stopping at the model's end token).
+    /// When `inject` is `Some((k, delta))`, `delta` is prefilled through the same stages after the `k`-th emitted
+    /// token, as a mid-answer injection (`MPI`), exactly where `GenSession::inject_tokens` puts it.
+    ///
+    /// # Errors
+    /// As [`Self::feed`].
+    pub async fn generate_greedy(&mut self, prompt: &[u32], max_tokens: usize, inject: Option<(usize, Vec<u32>)>) -> Result<Vec<u32>> {
+        let eos = self.engine.tokenizer().eos_token_id();
+        self.feed(prompt).await?;
+        let mut out = Vec::new();
+        while out.len() < max_tokens {
+            if let Some((k, delta)) = &inject {
+                if out.len() == *k && *k > 0 {
+                    self.feed(delta).await?;
+                }
+            }
+            let tok = argmax(&self.last_logits);
+            if Some(tok) == eos {
+                break;
+            }
+            out.push(tok);
+            self.feed(&[tok]).await?;
+        }
+        Ok(out)
+    }
+
+    /// Close every remote stage (best effort).
+    pub async fn close(self) {
+        for seg in self.plan {
+            if let Segment::Remote(s) = seg {
+                s.close().await;
+            }
+        }
+    }
+}
+
+/// Index of the largest logit (first one on ties), like greedy sampling.
+fn argmax(v: &[f32]) -> u32 {
+    let mut best = 0usize;
+    for (i, x) in v.iter().enumerate() {
+        if *x > v[best] {
+            best = i;
+        }
+    }
+    best as u32
+}

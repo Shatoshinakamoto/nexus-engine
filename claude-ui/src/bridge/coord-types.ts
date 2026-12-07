@@ -26,7 +26,7 @@ export interface CoordMessage {
   projectId: string;
   from: string;
   to: string;
-  kind: "note" | "relay" | "turn" | "handoff" | "directive" | "decision" | "lease-expired";
+  kind: "note" | "relay" | "turn" | "handoff" | "directive" | "decision" | "lease-expired" | "progress" | "result" | "blocker" | "question";
   trust: CoordTrust;
   text: string;
   cites: { messageId: string; text: string; at: number }[];
@@ -88,6 +88,8 @@ export interface CoordSettings {
   projectId: string;
   autoDecide: boolean;
   copyCoordinator: boolean;
+  /** CWF-12: progress replies a thread may send the person before it writes again (0 = off, default 2). */
+  replyBudget?: number;
 }
 
 export interface CoordView {
@@ -101,6 +103,15 @@ export interface CoordView {
   memory: CoordMemoryDoc[];
   settings: CoordSettings[];
   log: { at: number; who: string; text: string }[];
+  /** CWF-8: undelivered messages per thread of the project (counts only). */
+  unread?: Record<string, number>;
+}
+
+/** CWF-8: what `inbox` returns: the messages, the trust-labelled text for the model, and how many are left. */
+export interface CoordInbox {
+  messages: CoordMessage[];
+  rendered: string;
+  more: number;
 }
 
 export type CoordAction =

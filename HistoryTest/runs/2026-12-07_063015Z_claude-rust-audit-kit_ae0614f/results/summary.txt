@@ -1,0 +1,11 @@
+id: 2026-12-07_063015Z_claude-rust-audit-kit_ae0614f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 303
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 26.3
+commit: ae0614fa71e4d2b7a6fa3c3699123f42fb9fb974
+machine: cloud

@@ -2,6 +2,79 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Coordinator wake: messages into a running answer stay labelled data
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74, CWE-400, OWASP LLM01
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord.rs`, `claude-ui/src/lib/coordWake.ts`, `claude-ui/src/components/develop/DevelopThreads.tsx`
+- **What changed:** coordinator messages can now enter a running local-model answer or start a turn.
+- **Why it is secure now:** texts arrive as coord.rs renders them (trust label first, person quotes copied by id, `<`
+  escaped) behind a fixed header saying only trust="person" is the person (CWE-74, OWASP LLM01); the window takes only
+  that thread's inbox; at most 8 messages and 32 KiB per wake (CWE-400); idle threads start a turn only with the
+  person's per-thread switch; nothing is taken from the inbox when it cannot be delivered.
+- **Verification:** `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140` (real model), `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e, UI).
+## 2026-12-07 — LoRA trainer: automatic memory guard and signing-key folder permissions
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770 (memory exhaustion), CWE-732 (permissions)
+- **Severity:** low (local availability; local permission change on a folder the user named)
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`auto_resident_budget_bytes`), `main.rs` and `lora_job.rs` mode choice, `media_signing.rs` (`load_or_create_at`)
+- **What changed:** without a memory budget the trainer now sweeps when the resident base would exceed 3/4 of available memory, before any weight is dequantised. The key loader no longer chmods an existing parent folder to 0700 (it did so for any folder the user passed, including the working folder); it still creates new folders 0700 and the key file 0600, atomically and never replaced. A bare file name resolves to the current folder.
+- **Why it is secure now:** memory use is bounded by mode choice (NIST SC-5); the private key keeps owner-only file permissions (NIST SC-12, CWE-732) without side effects on the user's folders.
+- **Verification:** `cargo test --release -p nexus-runtime --lib media_signing` (4 passed) and `--test lora_native` (9 passed), run [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md); Voxtral swept at 8.6 GB in [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](../HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md).
+## 2026-12-07 — SWM-11: staged generation route
+- **Type:** hardening (new management route)
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-306, CWE-20, CWE-400, CWE-770, CWE-209
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_node.rs` (`handle_stage_generate`), `server.rs` route
+- **What changed:** `POST /v1/nexus/swarm/generate` splits a shared model across peer stages.
+- **Why it is secure now:** management route under `/v1/nexus/swarm/` (token required, CWE-306, test updated); model is an allow-listed plain `.gguf` name in the models folder (CWE-22); prompt, tokens and stage count bounded, one run at a time (CWE-20, CWE-400, CWE-770); fixed error texts and no peer addresses in the answer (CWE-209, CWE-200); each run is a security event.
+- **Verification:** [`2026-12-07_065628Z_swarm_c6b1f56`](../HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md).
+
+## 2026-12-07 — Studio barge-in uses the microphone only inside the consent window
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-359, CWE-915
+- **Severity:** n/a
+- **Affected:** `claude-ui/src/views/Studio.tsx`, `claude-ui/src/lib/bargeIn.ts`, `claude-ui/src/lib/desktopTasks.ts`, `claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`
+- **What changed:** optional "Stop when I start talking" listens to the microphone while generated speech plays; `speechStart` forwards `engine` and `speed`.
+- **Why it is secure now:** off by default; the microphone opens only after the shell's `voice.arm` (native consent, audited, time-limited window, NIST AC-3/AU-2); audio is reduced to one level number per frame and dropped, nothing is recorded, stored or sent (CWE-359); all tracks stop when listening ends; `engine` is an allow-list and `speed` is range-checked in the page and again in the runtime, and the shell forwards documented keys only (CWE-20, CWE-915).
+- **Verification:** [`2026-12-07_065300Z_claude-ui_cc629db`](../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md) (onset detector ignores NaN/negative/Infinity levels; speed refusals; endpoint parity).
+## 2026-12-07 — SWM-11: inference stages across peers
+- **Type:** hardening (new network-facing feature, off by default)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-190, CWE-330, CWE-400, CWE-639, CWE-664, CWE-770
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/stage.rs` (new), `discovery.rs` (`serve_node_session_full`), `manager.rs` (`ManagerConfig::stages`, `open_stage`, `run.cube.stage` advert), `crates/nexus-runtime/src/swarm_stage.rs` (new), `swarm_node.rs`
+- **What changed:** peers can run a layer range of a shared model for another node (residuals in, residuals out over the encrypted, compressed swarm session).
+- **Why it is secure now:** served only with `swarm.inference.enabled`, and every request is authorized against `run.cube.stage` with the current switches and peer scope (`trusted` by default; `all` writes one `stage-served-untrusted-peer` security event per peer, NIST AC-3 / AU-2, `SWM-D7`); the kill switch denies; stage ids come from the CSPRNG and are bound to the peer that opened them (CWE-330, CWE-639); positions must grow so cache rows cannot be rewritten (CWE-664); lengths are checked with checked arithmetic and values must be finite in both directions (CWE-20, CWE-190, CWE-125); stages per peer (4) and in total (32), items per call (512), width (16,384) and idle time are capped (CWE-400, CWE-770); models are loaded only from files the node already shares, one at a time, on the blocking pool. **Accepted risk:** a stage peer sees residuals from which prompt text can be inferred; this is the owner's decision for scope `all` (`SWM-D7`).
+- **Verification:** [`2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed (incl. `stage` unit tests for scope, refusals, caps and audit; `swarm_stage_lab` same tokens with injection in both scopes and via the manager).
+## 2026-12-07 — External allow-list widened to 33 reference hosts (QAH-11)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-601 considered
+- **Severity:** low (no CVSS; design change)
+- **Affected:** `claude-ui/src/shared/links.ts`, `claude-rust/core/src/links.rs`, `docs/files/claude-desktop-allowlists.md`
+- **What changed:** the owner chose to let Develop › Quality's reference links open in the browser. 33 exact hosts were added (OWASP, MITRE CWE, NIST, CISA, OSV, FIRST, SLSA, RustSec, language documentation and performance guides).
+- **Why it is acceptable:** the rules stay the same (https only, exact host, no credentials or port, length and control-character checks, rate limit in the shell), so look-alikes and subdomains are refused. The residual risk is that a model reply could open any page on these documentation hosts; three are `*.github.io` project pages owned by their authors. None hosts arbitrary user uploads at the listed host.
+- **Verification:** `cargo test -p claude-rust-core --lib` (test `every_reference_opens_and_look_alikes_do_not`), `--test parity`, `npm test` in claude-ui (`audit-diff-links.test.ts` pins the list and look-alikes); see the HistoryTest runs linked from the changelog.
+
+## 2026-12-07 — Coordinator reply budget: bounded setting, person-only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-770
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord.rs`, `claude-ui/src/components/develop/DevelopCoordinator.tsx`
+- **What changed:** `replyBudget` (0..20) limits progress messages a model thread sends the person; `reason` is an
+  allow-listed word. Only the person changes the setting (`settingsSet` is person-only); `validate` refuses a stored
+  budget above 20.
+- **Why it is secure now:** bounded, allow-listed input (CWE-20); limits model-driven message volume to the person
+  (CWE-770, NIST SC-5 spirit); results, blockers and questions are never suppressed, so safety-relevant asks still arrive.
+- **Verification:** `HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d` (unit + e2e 20/20).
+
+## 2026-12-07 — Auditor reads tool reports as untrusted data (QAH-9, QAH-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-400, CWE-502, CWE-117 addressed by design
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/audit_kit.rs` (`sarif_findings`, `collect_findings`), `audit_bridge.rs` (`quality.findings`), `DevelopQuality.tsx`
+- **What changed:** SARIF reports are read only at the catalog's fixed names under planned work folders via `docs_kit::confined` (no `..`, no link components), refused if not a plain file or over 8 MiB, parsed as JSON only, capped at 1,000 findings, every text cleaned. Findings go to the review prompt labelled as data. Scheduled re-audits run only approved checks (same digest rule) and only while the page is open; interval values are allow-listed. gitleaks runs with `--redact`, so its report holds no secret values (checked in the evidence run).
+- **Why it is secure now:** a hostile folder or tool cannot make NEXUS read outside the folder or exhaust memory, and cannot gain execution through the schedule (NIST AC-6, CM-7; OWASP LLM01 for the prompt).
+- **Verification:** [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md), [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md); tests `sarif_reports_become_findings_with_cwe`, `collect_reads_only_catalog_reports_inside_the_folder`, `audit_plan_reads_only_attached_folders`; gitleaks on the new runs: no leaks.
 ## 2026-12-07 — Gemma 4 chat prompt opens the reply as the model's template does
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-74 context (control tokens in prompts)
@@ -131,6 +204,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** outside lab mode the nodes refused every rendezvous/relay entry at a non-public address, so two nodes behind different NATs of one PC (Windows host and its WSL/Podman VM) could not meet at a server on the LAN. `NEXUS_SWARM_PRIVATE_SERVERS=1` now admits private LAN addresses (RFC 1918, link-local, unique-local) for those key-pinned servers only.
 - **Why it is secure now:** off by default and read from the process environment only, never from `swarm.json` or an HTTP route, so a settings writer cannot widen what the node dials (CWE-918); loopback and reserved ranges stay refused; addresses from peer adverts still go through the public-only `connect`/`punch_connect`; the server must still prove its pinned key in TLS 1.3 (CWE-295); each start with it on is a security event (`private-servers-on`, NIST AU-2) and the status shows `private_servers: true`. **SECURITY-WARNING: INSECURE — DEV ONLY**; keep it unset in real use.
 - **Verification:** `cargo test -p nexus-swarm` 95 passed, 0 failed, incl. new `tests/private_servers.rs` (switch off: LAN refused; switch on: loopback and 192.0.2.0/24 refused, LAN dialed; plain `connect` unchanged).
+
+## 2026-12-07 — SD-Turbo tiny-preview decoder loading
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-400, CWE-502
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/image_diffusion_candle.rs`
+- **What changed:** `NEXUS_SD_DECODE=tiny` loads the TAESD decoder at engine load.
+- **Why it is secure now:** the file path is built from the models folder layout only, never from a request (CWE-22); the existing `TinyDecoder::load` caps the file at 64 MiB and reads safetensors from a buffer (CWE-400, CWE-502); a missing file is a named refusal, not a silent fallback (fail closed); latents keep the shape and size checks of `ogec_decode` (CWE-20).
+- **Verification:** [`2026-12-07_064249Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_064249Z_runtime-ogec_2604da3/RUN.md) (unit tests incl. finder refusal), [`2026-12-07_063404Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md).
 
 ## 2026-12-06 — OGEC-9b video loop: new settings stay bounded
 - **Type:** hardening

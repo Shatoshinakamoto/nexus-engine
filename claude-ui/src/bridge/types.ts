@@ -13,7 +13,7 @@
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
-import type { AuditFail, AuditPlan } from "./audit-types";
+import type { AuditFail, AuditFindings, AuditPlan } from "./audit-types";
 
 /** Services the desktop app can supervise or detect. */
 export type ServiceId = "proxy" | "runtime" | "gateway" | "ollama";
@@ -943,6 +943,8 @@ export interface Bridge {
    */
   quality: {
     plan(id: string): Promise<AuditPlan | AuditFail>;
+    /** SARIF reports written by the catalog tools in the folder, as findings (plan QAH-9). Read-only. */
+    findings(id: string): Promise<AuditFindings | AuditFail>;
   };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }

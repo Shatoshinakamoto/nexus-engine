@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; for n in 4 8; do target/release/examples/ar12_dispatch_bench "$n" 200000; done
