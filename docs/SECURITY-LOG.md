@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-17: gate settings on stage open
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/stage.rs`, `manager.rs`; `crates/nexus-runtime/src/swarm_stage.rs`, `engine.rs` (per-state gate), `swarm_node.rs`
+- **What changed:** a peer may ask a stage to run an activation gate.
+- **Why it is secure now:** exact-length wire format and an ASCII allow-list of at most 32 bytes, then the runtime's range-checked parser and a stage allow-list (CWE-20); the gate applies to that stage's own state only, never to the shared engine or other sessions; the per-state setter is crate-internal so no prefix-cache state can carry one. **Accepted risk:** the read-saving gates build input-major weight copies on the stage peer, bounded by the engine's existing cap (CWE-400); only peers allowed to use stages (`swarm.inference.enabled`, scope) can cause it.
+- **Verification:** [`2026-12-07_080717Z_swarm_0b9d1c2`](../HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md).
+
 ## 2026-12-07 — SWM-11: desktop split runs are a confirmed action
 - **Type:** hardening (new desktop action)
 - **CVE / CWE / advisory:** none; CWE-22, CWE-79, CWE-200, CWE-915

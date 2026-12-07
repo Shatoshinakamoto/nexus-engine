@@ -1523,3 +1523,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_075359Z_drive-safeguards_9f0ba74,2026-12-07T07:53:59Z,drive-safeguards,9f0ba74,,cloud container,pass,1122,0,4,"DRV-9 paging guard: nexus-ollama lib + nexus-runtime lib, nns_moe, hot_expert_cache"
 2026-12-07_075420Z_swarm_caed411,2026-12-07T07:54:20Z,swarm,caed411,main,cloud container,pass,3,0,0,Cloud real-window click-through: split-generation form on the Peer swarm screen (SWM-11)
 2026-12-07_075503Z_swarm_35e957e,2026-12-07T07:55:03Z,swarm,35e957e,main,cloud container,pass,3,0,0,"Cloud real-window click-through: split-generation form, screenshot in view (SWM-11)"
+2026-12-07_080717Z_swarm_0b9d1c2,2026-12-07T08:07:17Z,swarm,0b9d1c2,,cloud container,pass,173,0,1,SWM-17: activation gate carried to peer stages
