@@ -97,6 +97,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Core suite with the folding test: [`2026-12-07_051849Z_claude-rust-docs-kit_514d698`](../HistoryTest/runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md)
+## 2026-12-07 - Settings › Backup: export section switches show their names
+
+### Fixed
+- The section switches in **Export & share project settings** rendered without names; each now sits in a labelled
+  row. Evidence: preview click-through 13/13 [`2026-12-07_065222Z_claude-ui-settings-preview_e787f55`](../HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md).
+
 ## 2026-12-07 - Settings export, import and share codes
 
 ### Added
