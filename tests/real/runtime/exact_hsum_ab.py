@@ -51,7 +51,7 @@ def main() -> int:
     ap.add_argument("--long-words", type=int, default=400)
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--timeout", type=int, default=1800)
-    ap.add_argument("--settings", default="0,1,rows", help="comma list from 0, 1, rows; the first is the baseline")
+    ap.add_argument("--settings", default="0,1,rows", help="comma list from 0, 1, rows, auto; the first is the baseline")
     ap.add_argument("--no-prefill", action="store_true", help="skip the long-prompt timing")
     a = ap.parse_args()
     # SECURITY: range checks on every numeric argument (CWE-20).
@@ -60,8 +60,8 @@ def main() -> int:
         return 2
     settings = [x.strip() for x in a.settings.split(",")]
     # SECURITY: allow-list of setting values (CWE-20).
-    if not settings or any(x not in ("0", "1", "rows") for x in settings):
-        print("--settings must be a comma list of 0, 1, rows", file=sys.stderr)
+    if not settings or any(x not in ("0", "1", "rows", "auto") for x in settings):
+        print("--settings must be a comma list of 0, 1, rows, auto", file=sys.stderr)
         return 2
     skip = ("smollm2-135m-instruct-q4_k_m", "qwen2.5-0.5b-instruct-q4_k_m", "granite-4.0-h-tiny", "-f16")
     models = sorted(p for p in a.models.rglob("*.gguf")

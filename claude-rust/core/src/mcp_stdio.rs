@@ -259,13 +259,16 @@ pub enum Isolation {
     /// [`JOB_MAX_PROCESSES`] processes and [`JOB_MAX_MEMORY`] bytes). It does NOT limit which files the program
     /// reads or writes; the dialogs say so.
     WindowsJob,
+    /// Windows, opt-in (`NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1`, DEV-36c): the Job Object plus a restricted,
+    /// low-integrity token, started suspended. The program can write only to its own connector folder (labelled
+    /// low); it can still READ the person's files and use the network. See crate::win_sandbox.
+    WindowsLowIntegrity,
     /// No isolation available (Linux without bubblewrap, macOS without sandbox-exec).
     None,
 }
 
-/// Windows Job Object caps for one local connector (CWE-400).
-pub const JOB_MAX_PROCESSES: u32 = 64;
-pub const JOB_MAX_MEMORY: usize = 4 << 30;
+/// Windows Job Object caps for one local connector (CWE-400); defined with the job in crate::win_sandbox.
+pub use crate::win_sandbox::{JOB_MAX_MEMORY, JOB_MAX_PROCESSES};
 
 /// The Seatbelt (SBPL) profile for macOS. Paths never appear in the text: they arrive as `-D` parameters, so a
 /// folder name cannot change the profile (CWE-94). Later rules win over earlier ones.
@@ -303,6 +306,10 @@ impl Isolation {
             return Isolation::Seatbelt(PathBuf::from("/usr/bin/sandbox-exec"));
         }
         if cfg!(windows) {
+            // Opt-in until it has been checked on a real Windows PC (DEV-11).
+            if std::env::var(crate::win_sandbox::LOW_INTEGRITY_ENV).is_ok_and(|v| v == "1") {
+                return Isolation::WindowsLowIntegrity;
+            }
             return Isolation::WindowsJob;
         }
         Isolation::None
@@ -313,6 +320,7 @@ impl Isolation {
             Isolation::Bubblewrap(_) => "bubblewrap",
             Isolation::Seatbelt(_) => "seatbelt",
             Isolation::WindowsJob => "windows-job",
+            Isolation::WindowsLowIntegrity => "windows-low-integrity",
             Isolation::None => "none",
         }
     }
@@ -363,8 +371,9 @@ pub fn spawn_argv(c: &LocalConnector, iso: &Isolation, workdir: &Path, home: &Pa
     let bwrap = match iso {
         Isolation::Bubblewrap(b) => b,
         Isolation::Seatbelt(sb) => return seatbelt_argv(c, sb, workdir, home, path_var, ca),
-        // The Job Object is applied after the start (Session::start); the program itself runs as typed.
-        Isolation::WindowsJob | Isolation::None => return c.argv.clone(),
+        // Windows: the Job Object (and, opt-in, the low-integrity token) are applied by Session::start; the
+        // program itself runs as typed.
+        Isolation::WindowsJob | Isolation::WindowsLowIntegrity | Isolation::None => return c.argv.clone(),
     };
     let s = |p: &Path| p.to_string_lossy().into_owned();
     let mut a: Vec<String> = vec![s(bwrap)];
@@ -518,20 +527,47 @@ pub fn classify(line: &[u8], want_id: u64) -> Incoming {
 pub struct Session {
     pub digest: String,
     pub last_used: Instant,
-    child: tokio::process::Child,
-    stdin: tokio::process::ChildStdin,
-    stdout: tokio::io::BufReader<tokio::process::ChildStdout>,
+    child: Proc,
+    stdin: Box<dyn tokio::io::AsyncWrite + Send + Unpin>,
+    stdout: tokio::io::BufReader<Box<dyn tokio::io::AsyncRead + Send + Unpin>>,
     stderr: std::sync::Arc<std::sync::Mutex<String>>,
     next_id: u64,
     /// Windows: the connector's own Job Object; closing it ends the whole process tree.
     #[cfg(windows)]
-    job: Option<win_job::Job>,
+    job: Option<crate::win_sandbox::job::Job>,
+}
+
+/// The running program: started by tokio, or (Windows low integrity) by crate::win_sandbox::spawn.
+enum Proc {
+    Tokio(tokio::process::Child),
+    #[cfg(windows)]
+    Raw(crate::win_sandbox::spawn::RawChild),
 }
 
 impl Session {
     /// Starts the program (argv and env already built and approved) and runs the MCP handshake.
     pub async fn start(argv: &[String], env: &[(String, String)], workdir: &Path, digest: String, client_version: &str, iso: &Isolation) -> Result<Session, String> {
-        use tokio::io::AsyncReadExt;
+        type Reader = Box<dyn tokio::io::AsyncRead + Send + Unpin>;
+        #[cfg(windows)]
+        if *iso == Isolation::WindowsLowIntegrity {
+            let path_var = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.as_str()).unwrap_or("");
+            let prog = crate::win_sandbox::plan::resolve(argv, path_var, &|p| Path::new(p).is_file())?;
+            let sp = crate::win_sandbox::spawn::start(&prog, env, workdir)?;
+            let stderr: Reader = Box::new(tokio::fs::File::from_std(sp.stderr));
+            let tail = Self::read_stderr(stderr);
+            let out: Reader = Box::new(tokio::fs::File::from_std(sp.stdout));
+            let s = Session {
+                digest,
+                last_used: Instant::now(),
+                child: Proc::Raw(sp.child),
+                stdin: Box::new(tokio::fs::File::from_std(sp.stdin)),
+                stdout: tokio::io::BufReader::with_capacity(64 * 1024, out),
+                stderr: tail,
+                next_id: 1,
+                job: Some(sp.job),
+            };
+            return s.handshake(client_version).await;
+        }
         let mut cmd = tokio::process::Command::new(&argv[0]);
         cmd.args(&argv[1..])
             .current_dir(workdir)
@@ -557,8 +593,8 @@ impl Session {
         let job = match iso {
             // SECURITY: the tree is capped and ends with the connector (CWE-400, CWE-404). The child is assigned
             // right after it starts; anything it started in those first microseconds is outside the job, an
-            // accepted gap until the start uses CREATE_SUSPENDED (TODO(security)).
-            Isolation::WindowsJob => match child.id().and_then(win_job::Job::for_pid) {
+            // accepted gap in this default mode; the opt-in low-integrity mode starts suspended and has no gap.
+            Isolation::WindowsJob => match child.id().and_then(crate::win_sandbox::job::Job::for_pid) {
                 Some(j) => Some(j),
                 None => return Err("The program could not be put in its job (Windows).".into()),
             },
@@ -567,9 +603,31 @@ impl Session {
         #[cfg(not(windows))]
         let _ = iso;
         let stdin = child.stdin.take().ok_or("The program has no input.")?;
-        let stdout = tokio::io::BufReader::with_capacity(64 * 1024, child.stdout.take().ok_or("The program has no output.")?);
+        let out: Reader = Box::new(child.stdout.take().ok_or("The program has no output.")?);
+        let stdout = tokio::io::BufReader::with_capacity(64 * 1024, out);
+        let tail = match child.stderr.take() {
+            Some(err) => Self::read_stderr(Box::new(err)),
+            None => std::sync::Arc::new(std::sync::Mutex::new(String::new())),
+        };
+        let s = Session {
+            digest,
+            last_used: Instant::now(),
+            child: Proc::Tokio(child),
+            stdin: Box::new(stdin),
+            stdout,
+            stderr: tail,
+            next_id: 1,
+            #[cfg(windows)]
+            job,
+        };
+        s.handshake(client_version).await
+    }
+
+    /// Keeps the last STDERR_TAIL bytes of the program's error output (read in the background).
+    fn read_stderr(mut err: Box<dyn tokio::io::AsyncRead + Send + Unpin>) -> std::sync::Arc<std::sync::Mutex<String>> {
+        use tokio::io::AsyncReadExt;
         let tail = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
-        if let Some(mut err) = child.stderr.take() {
+        {
             let tail = std::sync::Arc::clone(&tail);
             tokio::spawn(async move {
                 let mut buf = vec![0u8; 8192];
@@ -587,22 +645,17 @@ impl Session {
                 }
             });
         }
-        let mut s = Session {
-            digest,
-            last_used: Instant::now(),
-            child,
-            stdin,
-            stdout,
-            stderr: tail,
-            next_id: 1,
-            #[cfg(windows)]
-            job,
-        };
+        tail
+    }
+
+    /// The MCP handshake (initialize, then initialized).
+    async fn handshake(mut self, client_version: &str) -> Result<Session, String> {
+        let s = &mut self;
         let init = s.request_raw(1, crate::mcp_client::initialize(1, client_version), START_TIMEOUT).await?;
         crate::mcp_client::result_of(&init)?;
         s.next_id = 2;
         s.send_line(&crate::mcp_client::initialized()).await?;
-        Ok(s)
+        Ok(self)
     }
 
     /// The last lines the program wrote to its error output, without control characters.
@@ -616,7 +669,11 @@ impl Session {
 
     /// True while the program has not ended.
     pub fn alive(&mut self) -> bool {
-        matches!(self.child.try_wait(), Ok(None))
+        match &mut self.child {
+            Proc::Tokio(c) => matches!(c.try_wait(), Ok(None)),
+            #[cfg(windows)]
+            Proc::Raw(c) => c.alive(),
+        }
     }
 
     async fn send_line(&mut self, body: &str) -> Result<(), String> {
@@ -671,79 +728,23 @@ impl Session {
 
 impl Drop for Session {
     fn drop(&mut self) {
-        #[cfg(unix)]
-        if let Some(pid) = self.child.id() {
-            // SECURITY: stop the whole group the server started (no orphaned helpers keep running).
-            // SAFETY: killpg only sends a signal; the pid is our own child's group id.
-            unsafe {
-                libc::killpg(pid as libc::pid_t, libc::SIGKILL);
+        match &mut self.child {
+            Proc::Tokio(child) => {
+                #[cfg(unix)]
+                if let Some(pid) = child.id() {
+                    // SECURITY: stop the whole group the server started (no orphaned helpers keep running).
+                    // SAFETY: killpg only sends a signal; the pid is our own child's group id.
+                    unsafe {
+                        libc::killpg(pid as libc::pid_t, libc::SIGKILL);
+                    }
+                }
+                let _ = child.start_kill();
             }
+            #[cfg(windows)]
+            Proc::Raw(child) => child.kill(),
         }
-        let _ = self.child.start_kill();
         #[cfg(windows)]
         drop(self.job.take());
-    }
-}
-
-/// Windows Job Object for one local connector.
-#[cfg(windows)]
-mod win_job {
-    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
-    use windows_sys::Win32::System::JobObjects::{
-        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION,
-        JOB_OBJECT_LIMIT_JOB_MEMORY, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-    };
-    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE};
-
-    /// Owns the job handle; dropping it closes the handle and KILL_ON_JOB_CLOSE ends every process in it.
-    pub struct Job(usize);
-
-    impl Job {
-        /// Creates a capped job and puts process `pid` (just started by this app) in it.
-        pub fn for_pid(pid: u32) -> Option<Job> {
-            // SAFETY: plain Win32 calls; the limit structure is zeroed, filled and passed with its size; every
-            // handle is closed on every path (the job's by Drop).
-            unsafe {
-                let h = CreateJobObjectW(std::ptr::null(), std::ptr::null());
-                if h.is_null() {
-                    return None;
-                }
-                let job = Job(h as usize);
-                let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
-                info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-                    | JOB_OBJECT_LIMIT_ACTIVE_PROCESS
-                    | JOB_OBJECT_LIMIT_JOB_MEMORY
-                    | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
-                info.BasicLimitInformation.ActiveProcessLimit = super::JOB_MAX_PROCESSES;
-                info.JobMemoryLimit = super::JOB_MAX_MEMORY;
-                if SetInformationJobObject(
-                    h,
-                    JobObjectExtendedLimitInformation,
-                    (&info as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
-                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
-                ) == 0
-                {
-                    return None;
-                }
-                let p = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, 0, pid);
-                if p.is_null() {
-                    return None;
-                }
-                let ok = AssignProcessToJobObject(h, p) != 0;
-                CloseHandle(p);
-                ok.then_some(job)
-            }
-        }
-    }
-
-    impl Drop for Job {
-        fn drop(&mut self) {
-            // SAFETY: the handle was created by CreateJobObjectW and is closed exactly once.
-            unsafe {
-                CloseHandle(self.0 as HANDLE);
-            }
-        }
     }
 }
 

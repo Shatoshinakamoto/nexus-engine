@@ -254,6 +254,7 @@ fn storage_config(
             enabled: reg.is_enabled("storage_auto_throttle"),
             ..Default::default()
         },
+        resource: reg.resource_guard_config(),
         ..Default::default()
     }
 }

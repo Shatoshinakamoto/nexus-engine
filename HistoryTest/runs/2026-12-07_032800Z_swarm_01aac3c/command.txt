@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python -I -c import sys; print(open(sys.argv[1]).read()) A:\nexus-tests\swarm13\nat2\archive\results\summary.txt

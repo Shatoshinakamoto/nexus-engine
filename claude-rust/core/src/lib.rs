@@ -81,6 +81,7 @@ pub mod supervisor;
 pub mod updates;
 pub mod vault;
 pub mod voice;
+pub mod win_sandbox;
 pub mod web;
 pub mod window_rules;
 pub mod workspace;

@@ -182,6 +182,13 @@ pub fn prefill_attn_items_runs() -> u64 {
     PREFILL_ATTN_ITEMS_RUNS.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// LAT-9: `NEXUS_MLA_POOL=0` runs DeepSeek MLA attention heads on scoped OS threads as before (A/B switch);
+/// by default they run on the persistent matvec pool. Read once.
+pub fn mla_pool_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_MLA_POOL").as_deref(), Ok("0") | Ok("off")))
+}
+
 pub fn parallel_attention_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| !matches!(std::env::var("NEXUS_PARALLEL_ATTENTION").as_deref(), Ok("0") | Ok("off")))
@@ -4854,24 +4861,31 @@ impl NexusEngine {
             1
         };
         let per = n_h.div_ceil(threads);
+        let one_head = |h: usize, out_h: &mut [f32]| -> Result<()> {
+            let wh = &w[h * (dn + dv) * r..(h + 1) * (dn + dv) * r];
+            mla_attend_head(&q[h * hd..h * hd + dn], &q_pe[h * dr..(h + 1) * dr], wh, &pages, seq, &geo, scale, out_h)
+        };
+        if threads > 1 && mla_pool_enabled() {
+            // LAT-9: head ranges on the persistent matvec pool instead of new OS threads for every layer of every
+            // token (a thread spawn costs tens of microseconds; DeepSeek has 27-61 MLA layers). Each head runs the
+            // same arithmetic as before, so the output is bit-identical.
+            // SECURITY: disjoint output chunks per head range, so workers never alias (CWE-362).
+            let items: Vec<(usize, &mut [f32])> = attn_out.chunks_mut(per * dv).enumerate().collect();
+            crate::matvec_pool::run_shards(items, |(chunk_idx, out_chunk)| {
+                for (i, out_h) in out_chunk.chunks_mut(dv).enumerate() {
+                    one_head(chunk_idx * per + i, out_h)?;
+                }
+                Ok(())
+            })?;
+            return Ok(attn_out);
+        }
         std::thread::scope(|sc| -> Result<()> {
             let mut handles = Vec::new();
             for (chunk_idx, out_chunk) in attn_out.chunks_mut(per * dv).enumerate() {
-                let (q, q_pe, w, pages) = (&q, &q_pe, &w, &pages);
+                let one_head = &one_head;
                 let mut run = move || -> Result<()> {
                     for (i, out_h) in out_chunk.chunks_mut(dv).enumerate() {
-                        let h = chunk_idx * per + i;
-                        let wh = &w[h * (dn + dv) * r..(h + 1) * (dn + dv) * r];
-                        mla_attend_head(
-                            &q[h * hd..h * hd + dn],
-                            &q_pe[h * dr..(h + 1) * dr],
-                            wh,
-                            pages,
-                            seq,
-                            &geo,
-                            scale,
-                            out_h,
-                        )?;
+                        one_head(chunk_idx * per + i, out_h)?;
                     }
                     Ok(())
                 };

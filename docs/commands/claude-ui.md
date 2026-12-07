@@ -68,6 +68,26 @@ fresh install):
 With `--shots` the wizard steps are saved as `<theme>-setup-<step>.png` and the narrow window as
 `<theme>-setup-narrow.png`.
 
+## Chat render benchmark (`LAT-D1`)
+
+`npm run build && node tests/chat-render-bench.mjs [--turns 50] [--replies 5] [--out result.json]`
+
+Measures how much main-thread work the Chat view spends per streamed reply once a conversation is long. It builds a
+chat of `--turns` turns against the demo bridge, then streams `--replies` more replies and reads Chromium's own
+counters through the DevTools protocol (`ScriptDuration`, `TaskDuration`, `LayoutDuration`, `RecalcStyleDuration`)
+around each one. Compare the medians between two builds; run them interleaved.
+
+| Option | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `--turns N` | integer | 50 | 2..200 (clamped) | Turns in the chat before measuring |
+| `--replies N` | integer | 5 | 1..20 (clamped) | Measured replies |
+| `--out FILE` | path | none | any writable path | Also write the JSON result there |
+
+Output: one JSON line (`median_script_ms`, `median_task_ms`, `median_layout_ms`, `median_style_ms`, `samples`); exit
+code 0, or 1 when a reply did not arrive. Security: the preview binds to 127.0.0.1, the page keeps its real CSP,
+arguments are bounded integers, nothing leaves the machine. Result 2026-12-07: script time per reply in a 50-turn
+chat 159 to 40 ms after memoising finished messages ([run](../../HistoryTest/runs/2026-12-07_033300Z_claude-ui_1524579/RUN.md)).
+
 ## Third-party commands used
 
 | Command and flags | What the flags do | Link |

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "enabled": true,
+  "consent_version": 1,
+  "lan_listen": false,
+  "seed": true,
+  "rendezvous": [
+    "2ee7fccbb1f3c731cbfbb02c5da83f9fc95633101c2cfbf5cb28efa9850b0ec9@<wsl-vm-ip>:3479"
+  ],
+  "relays": [
+    "2ee7fccbb1f3c731cbfbb02c5da83f9fc95633101c2cfbf5cb28efa9850b0ec9@<wsl-vm-ip>:3480"
+  ],
+  "stun_servers": [
+    "162.159.207.0:3478",
+    "74.125.250.129:19302"
+  ]
+}

@@ -32,6 +32,8 @@ nexus-ollama compile <SOURCE> -o <OUTPUT> [--models-dir DIR] [--policy P] [--for
 | `--auto-throttle` | flag | off | — | DRV-15: automatic throttle for long constant writes (80 % stepping toward 50 % of the learned top speed, with full-speed bursts) | Only lowers a rate; never changes bytes |
 | `--throttle-high-pct` | integer | `80` | 10..=95 | Highest throttled level | Out of range is refused |
 | `--throttle-low-pct` | integer | `50` | 10..=95, ≤ high | Lowest throttled level | Out of range is refused |
+| `--resource-guard` | flag | off | — | DRV-14: pauses 2 s at a time while the machine's free RAM stays under the floor or its CPU stays over 95 % busy | Only delays work; pauses bounded (CWE-400) |
+| `--min-free-ram-pct` | integer | `10` | 1..=50 | Free-RAM floor for `--resource-guard`, percent of installed RAM | Out of range is refused |
 
 Without any of the last five flags the conversion behaves exactly as before. From NEXUS Desktop and the runtime's
 `/v1/nexus/convert` routes, the same safeguards come from the Safeguards page switches instead (free-space floor

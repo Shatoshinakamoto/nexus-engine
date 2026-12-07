@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "614a5ba801e5caf313cb147fbaf5008a7bbd3aa98c6148149b464a8c163ee530",
+   "size": 1733
+  },
+  "command.txt": {
+   "sha256": "0930f4b99d25d80f30adad0ab1d2331057416271a4e16837fba9100feca9b10a",
+   "size": 343
+  },
+  "environment.md": {
+   "sha256": "cf7f8f36fb2dd3f34d79413b0c448da6384af6f66b5ae8eb5e511c07808e5560",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "3961f1f0a998357c8d3db7e0b623c821c399960f8c996d77d25e53b6e0853899",
+   "size": 916
+  },
+  "results/summary.txt": {
+   "sha256": "83631bd0cb373c7b7987144a33333074b3dace9399aa95d872197a4d09277896",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed7b39c4051dae03e1681a6106be6abdfd39639bba33c7736d543cef5f8637de",
+  "run_id": "2026-12-06_225301Z_runtime-ogec_6c0d66c"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1524579958809b3dc7822b5647d24843638b4962",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T03:30:32Z",
+  "dirty": true,
+  "duration_s": 131.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033032Z_drive-safeguards_1524579",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1097,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-14 resource guard (RAM/CPU monitor) and its wiring",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

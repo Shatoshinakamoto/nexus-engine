@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4e1c86bffd6b269dc95a1672e37552dfe5ab6c76c57ac5234555492c37fbdb77",
+   "size": 1651
+  },
+  "command.txt": {
+   "sha256": "4b1bbf7da2d5d297b469f15b4407bca44493d70a634d0550557094589823d444",
+   "size": 269
+  },
+  "environment.md": {
+   "sha256": "823bd344d3cbf845dc649f37588d97100ae86571bd5e9868ddc617b511ac48e7",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "94a5715fe448b179758ba31855b237dcfae3af423901a34426b7372d3bdb5c9c",
+   "size": 477
+  },
+  "results/summary.txt": {
+   "sha256": "d9f4b9201fd08655cfcd5793591d9e9afdd1336ef6a5784a9c803ec49e94b107",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bb73b801b52da10301a14c975812139a4622c93e2966852d53c2698fc809248a",
+  "run_id": "2026-12-07_033032Z_drive-safeguards_1524579"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1524579958809b3dc7822b5647d24843638b4962",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:32:53Z",
+  "dirty": true,
+  "duration_s": 8.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033253Z_drive-safeguards_1524579",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-14: Windows type-check of resource_monitor.rs with the drive guards",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

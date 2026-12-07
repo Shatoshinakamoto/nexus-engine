@@ -1,0 +1,11 @@
+id: 2026-12-07_034406Z_router9-bench_2c7dc1b
+verdict: pass
+verdict_reason: Main goal met: the planned pool stayed loaded on the GPU with no reloads and the swarm answered correctly.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 300.0
+commit: 2c7dc1b2f42bb0432d01b984d074599d4fe4e08e
+machine: pc

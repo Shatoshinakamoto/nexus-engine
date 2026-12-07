@@ -89,7 +89,54 @@ fn u32_at(b: &[u8], i: usize) -> Option<u32> {
 /// fits the file and lasts at most MAX_SECONDS. Chunks are walked with bounds checks (CWE-125).
 /// @returns the facts, or a message for the person.
 pub fn check_wav(b: &[u8]) -> Result<WavInfo, String> {
-    if b.len() > MAX_WAV_BYTES {
+    check_wav_within(b, MAX_WAV_BYTES, MAX_SECONDS)
+}
+
+/// Read aloud (DEV-29b): at most this many characters per `voice.speak` call (the UI splits longer answers at
+/// sentence ends). Well below the runtime's 4096 so one call stays short.
+pub const MAX_SPEAK_CHARS: usize = 1000;
+/// Cap on one synthesised reply from the runtime (about two minutes of 22 kHz mono PCM16); base64 of it stays under
+/// the 8 MiB bridge reply budget.
+pub const MAX_SPEECH_WAV_BYTES: usize = 5 * 1024 * 1024;
+/// Longest synthesised audio accepted from the runtime.
+pub const MAX_SPEECH_SECONDS: f64 = 300.0;
+
+/// Cleans text to read aloud: control characters other than newlines become spaces, Markdown code fences and
+/// runs of whitespace are collapsed. Refuses empty text and text over MAX_SPEAK_CHARS (CWE-20, CWE-400).
+pub fn speak_text(t: &str) -> Result<String, String> {
+    let mut out = String::with_capacity(t.len().min(MAX_SPEAK_CHARS * 4));
+    let mut space = false;
+    for c in t.replace("```", " ").chars() {
+        let c = if c.is_control() || c.is_whitespace() { ' ' } else { c };
+        if c == ' ' {
+            if !space && !out.is_empty() {
+                out.push(' ');
+            }
+            space = true;
+        } else {
+            out.push(c);
+            space = false;
+        }
+    }
+    let out = out.trim().to_string();
+    if out.is_empty() {
+        return Err("There is no text to read aloud.".into());
+    }
+    if out.chars().count() > MAX_SPEAK_CHARS {
+        return Err(format!("Read aloud takes at most {MAX_SPEAK_CHARS} characters at a time."));
+    }
+    Ok(out)
+}
+
+/// Checks the audio the runtime synthesised (same walk as check_wav, larger limits).
+pub fn check_speech_wav(b: &[u8]) -> Result<WavInfo, String> {
+    check_wav_within(b, MAX_SPEECH_WAV_BYTES, MAX_SPEECH_SECONDS)
+        .map_err(|_| "The runtime's audio is not a playable 16-bit WAV.".to_string())
+}
+
+/// check_wav with explicit size and length limits.
+fn check_wav_within(b: &[u8], max_bytes: usize, max_seconds: f64) -> Result<WavInfo, String> {
+    if b.len() > max_bytes {
         return Err("The recording is too long. Keep it under two minutes.".into());
     }
     if b.len() < 44 || &b[0..4] != b"RIFF" || &b[8..12] != b"WAVE" {
@@ -121,7 +168,7 @@ pub fn check_wav(b: &[u8]) -> Result<WavInfo, String> {
                 return Err("The recording is damaged.".into());
             }
             let seconds = size as f64 / (rate as f64 * channels as f64 * 2.0);
-            if seconds > MAX_SECONDS {
+            if seconds > max_seconds {
                 return Err("The recording is too long. Keep it under two minutes.".into());
             }
             if seconds < 0.2 {
@@ -178,6 +225,26 @@ pub(crate) fn test_wav(rate: u32, channels: u16, seconds: f64) -> Vec<u8> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn read_aloud_text_is_cleaned_and_capped() {
+        assert_eq!(speak_text("  Hello\n\n```rust\nfn x()```\tthere\u{7}! ").unwrap(), "Hello rust fn x() there !");
+        assert!(speak_text(" \n\t ").is_err());
+        assert!(speak_text(&"a".repeat(MAX_SPEAK_CHARS)).is_ok());
+        assert!(speak_text(&"a".repeat(MAX_SPEAK_CHARS + 1)).is_err());
+    }
+
+    #[test]
+    fn synthesised_audio_gets_larger_limits_but_the_same_format_checks() {
+        // 3 minutes at 8 kHz mono is too long to dictate but fine to play.
+        let long = test_wav(8_000, 1, 180.0);
+        assert!(check_wav(&long).is_err());
+        assert_eq!(check_speech_wav(&long).unwrap().seconds, 180.0);
+        // Over the time cap, over the size cap, and not a WAV.
+        assert!(check_speech_wav(&test_wav(8_000, 1, MAX_SPEECH_SECONDS + 10.0)).is_err());
+        assert!(check_speech_wav(&vec![0u8; MAX_SPEECH_WAV_BYTES + 1]).is_err());
+        assert!(check_speech_wav(b"RIFF....WAVEjunk").is_err());
+    }
 
     #[test]
     fn wav_checks_accept_dictation_and_refuse_everything_else() {

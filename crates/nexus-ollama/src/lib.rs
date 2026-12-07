@@ -27,6 +27,7 @@ pub mod big_model;
 pub mod auto_throttle;
 pub mod storage_guard;
 pub mod write_guard;
+pub mod resource_monitor;
 pub mod compile_nxm_v2;
 pub mod compiler;
 pub mod composite_sbom;

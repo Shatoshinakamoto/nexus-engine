@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "88a94ef1a9d387106090bb0061ab8039fdfbab11b9a658c808d80a182b7e2b8f",
+   "size": 1379
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "dc59773d3a39aa8351ed285bc09d1671942a0edc7978aee70c99ee939432ea7d",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "d412505729a47b8346d236058ca25fc8bd60dead984f89fe4740113c857a0e43",
+   "size": 65646
+  },
+  "results/summary.txt": {
+   "sha256": "fb9b415430adecd0de23686d671b94ee10e3032f20693c82f99fed8218e42fe5",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "73be062d17ba0a88e6a346e878531d167d9749504f71c3b12b919237f4957510",
+  "run_id": "2026-12-07_033839Z_claude-rust-winsandbox-check_74be271"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "74be271973a9e43f4efe304d22782fd57b9df8a8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T03:38:43Z",
+  "dirty": true,
+  "duration_s": 12.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033843Z_claude-ui_74be271",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 315,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UI tests with the low-integrity isolation label (DEV-36c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

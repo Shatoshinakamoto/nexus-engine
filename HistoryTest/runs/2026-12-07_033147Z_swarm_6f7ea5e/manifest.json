@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6986f1786434b8e675a7952080be263c5c59eaee806c9926a8fe16102034ebac",
+   "size": 1475
+  },
+  "command.txt": {
+   "sha256": "0792a0711fd3e155f92979b52b1feadf7fa8dfc82e703d289723226fa61c29ef",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "4a0b795e12756934c0f71b8cc92a564127d1d5eb027b2fdbf9fd637f1d79bcd7",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "b282d8311a1341d818574598fc6e2d17126cd1cb2b3e2dec538aa5b0efe786fa",
+   "size": 1317
+  },
+  "results/summary.txt": {
+   "sha256": "a0cf540f06438cfd02ea5becb70fcb165cc0fd6b863209294e142c9191900513",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bc6f0929980e1113ada752ef3a3224678ee0b3417c971ac78e0c67e72164b7b4",
+  "run_id": "2026-12-07_032800Z_swarm_01aac3c"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6f7ea5ea0b9b67a1966c29c35de5903c10ad82a9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T03:31:47Z",
+  "dirty": false,
+  "duration_s": 19.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033147Z_swarm_6f7ea5e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 96,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "SWM-13 STUN family fix",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-swarm suite after the STUN address-family fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

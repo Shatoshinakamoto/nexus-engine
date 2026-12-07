@@ -74,6 +74,39 @@ fn median(v: &[f64]) -> f64 {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    // LAT_ONLY=sampler: cost of one sampling step over a Qwen-sized vocabulary (151,936 logits; no model needed),
+    // greedy and with temperature 0.8 / top-k 40 / top-p 0.95 / repetition penalty 1.1, median of 200 calls each.
+    if std::env::var("LAT_ONLY").as_deref() == Ok("sampler") {
+        use nexus_runtime::{GenParams, Sampler};
+        let vocab = 151_936usize;
+        // Deterministic pseudo-logits (no RNG dependency): a smooth hash spread over about -10..10.
+        let logits: Vec<f32> = (0..vocab)
+            .map(|i| (((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40) as f32 / 16_777_216.0) * 20.0 - 10.0)
+            .collect();
+        let history: Vec<u32> = (0..512u32).map(|i| (i * 2654435761u32) % vocab as u32).collect();
+        let mut out = serde_json::Map::new();
+        for (name, temp, rp) in [("greedy", 0.0f32, 1.0f32), ("sampled", 0.8, 1.1)] {
+            let params = GenParams {
+                temperature: temp,
+                top_k: 40,
+                top_p: 0.95,
+                repetition_penalty: rp,
+                ..GenParams::default()
+            };
+            let mut s = Sampler::new(7);
+            let mut times = Vec::with_capacity(200);
+            let mut ids = Vec::with_capacity(200);
+            for _ in 0..200 {
+                let t = Instant::now();
+                ids.push(s.sample(&logits, &history, &params).expect("sample"));
+                times.push(t.elapsed().as_secs_f64() * 1e6);
+            }
+            out.insert(format!("{name}_us"), serde_json::json!(median(&times)));
+            out.insert(format!("{name}_ids_fnv1a"), serde_json::json!(format!("{:016x}", ids.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &id| (h ^ u64::from(id)).wrapping_mul(0x100_0000_01b3)))));
+        }
+        println!("{}", serde_json::Value::Object(out));
+        return;
+    }
     // LAT_ONLY=pool: cost of one dispatch of four tiny jobs on the matvec pool (no model needed).
     if std::env::var("LAT_ONLY").as_deref() == Ok("pool") {
         for (inside, gap_us) in [

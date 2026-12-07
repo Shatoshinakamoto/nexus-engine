@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8092709d3b4cc9756834ba911bd636fd92618bc3253de6be435885fec9eeee94",
+   "size": 1657
+  },
+  "command.txt": {
+   "sha256": "70fca96e8a7d9c9a0442fcbc90b0f0a9e86ce621552cc1d4f5e88271cd04c8c0",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "12d94478507af8147c994791f9b2077f7352e7279e589e8aff6d86990253332f",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "86bfd51ce87894a0b371524f634c1a063956b5b32385fcb537f7cafc68f21986",
+   "size": 17746
+  },
+  "results/summary.txt": {
+   "sha256": "016543d768f3049c2a2ab0765ce9b3b1268eb99462fbf6df7dc7bbd7a2144567",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "01eb21da26067f6aa5543d2d98654baac8b4b399a61099338ff4940f32e80e12",
+  "run_id": "2026-12-07_033134Z_claude-ui-develop-preview_1524579"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "74be271973a9e43f4efe304d22782fd57b9df8a8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T03:38:26Z",
+  "dirty": true,
+  "duration_s": 12.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033826Z_claude-rust_74be271",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 246,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Core tests with Windows low-integrity planning (DEV-36c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

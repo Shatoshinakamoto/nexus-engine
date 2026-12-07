@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-12-07_033300Z_claude-ui_1524579",
+ "files": {
+  "REPORT.md": {
+   "bytes": 2749,
+   "sha256": "b0057f13bba961cbc265ef184596528ef17b15c8f29bd50e7c7ac9db9be1f09a"
+  },
+  "metrics.json": {
+   "bytes": 571,
+   "sha256": "c1c68e9141833a0ea29da728cac9b838dcb62f95d0e28d713545ca7b767a1e4c"
+  },
+  "raw.zip": {
+   "bytes": 2935,
+   "sha256": "14038dca2f3a5f78ca4ac599989ef7bb89b45eff529670d5696141c0e9a40a87"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "a5cf5cfd5c5279a00d4a8ce19f3c965362221d77e9c0ae75a2e6c65f67e92ee9"
+}
