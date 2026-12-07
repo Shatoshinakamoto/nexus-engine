@@ -1,0 +1,11 @@
+id: 2026-12-07_075539Z_settings-share-e2e_c03aaf6
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 17.8
+commit: c03aaf6a9a7759897cb794971fe25abb92e8f6cb
+machine: cloud

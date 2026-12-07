@@ -2,6 +2,34 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Settings shares on the home network (opt-in listener)
+- **Type:** hardening (new opt-in network listener) + accepted risk
+- **CVE / CWE / advisory:** none; CWE-306, CWE-400, CWE-406, CWE-770, CWE-311
+- **Severity:** n/a (new opt-in code, no known vulnerability); KEV no
+- **Affected:** `claude-rust/core/src/settings_lan.rs`, `settings_bridge.rs` (`settings.lanServe`), `bridge.rs`
+  (`connections.setEnabled`), `bin/nexus-settings.rs` (`serve --lan`, `import --lan`), `claude-ui` SettingsShare.
+- **What changed:** a listener (UDP 47731, multicast 239.255.73.88, plus one TCP port) answers lookup-id queries and
+  hands out the AES-256-GCM envelope. Off by default; the desktop needs Connections on and stops it when they go
+  off. Senders other than private, loopback or link-local IPv4 are dropped; fixed-size messages; 15-byte answer to a
+  29-byte query; 30 answers per sender per minute; at most 8 fetches at once; 2 s timeouts; multicast TTL 1.
+- **Accepted risk:** anyone on the same network can learn whether a lookup id exists and can fetch the ciphertext
+  (each fetch uses one use). Without the code the ciphertext cannot be opened (64- or 128-bit token, HKDF, AES-GCM).
+- **Why it is secure now:** deny by default and boundary filtering (NIST AC-4, SC-7), resource limits (SC-5,
+  CWE-770), confidentiality unchanged (SC-8, SC-28).
+- **Verification:** unit tests `settings_lan::tests::*`, `bridge::tests::lan_share_listener_follows_the_connections_switch`;
+  loopback check [`2026-12-07_075534Z_settings-lan_c03aaf6`](../HistoryTest/runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md) (6/6).
+  Real multicast between two computers is on the PC/LAN pass list.
+
+## 2026-12-07 — New dependency qrcodegen 1.8.0 (QR codes for settings codes)
+- **Type:** hardening (supply chain review)
+- **CVE / CWE / advisory:** none found (OSV.dev and RustSec checked 2026-12-07); CWE-79 considered
+- **Severity:** n/a; KEV no
+- **Affected:** workspace `Cargo.toml` (`qrcodegen = "=1.8.0"`), `settings_pack.rs`, `SettingsShare.tsx`
+- **What changed:** exact-pinned, dependency-free MIT crate; input capped at 1,500 characters; the window validates
+  the matrix (square, 21..177, only 0/1) and draws it as an SVG path, never as HTML.
+- **Why it is secure now:** pinned and reviewed dependency (SSDF PW.4, SP 800-161); output encoding (CWE-79).
+- **Verification:** decode check [`2026-12-07_073600Z_settings-qr-scan_30f9538`](../HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538/RUN.md).
+
 ## 2026-12-07 — Prefix flights: bounded, acyclic waits (AR-20)
 - **Type:** hardening (new default-on behaviour inside the opt-in prefix cache)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-833, CWE-532, CWE-208 (accepted, unchanged)

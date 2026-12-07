@@ -1,3 +1,22 @@
+## 2026-12-07 - Settings sharing extras: QR codes, dictionary v2, home network lookup
+
+### Added
+- QR codes for offline and share codes up to 1,500 characters: `settings_pack::qr_rows` (qrcodegen =1.8.0, medium
+  error correction), **Show QR code** in Settings › Backup (one SVG path), `nexus-settings code --qr` (terminal).
+- Frozen dictionary v2 (`claude-rust/core/src/settings_dict/v2.txt`, id 2); packing tries v1 and v2 and keeps the
+  smaller, so codes never grow. `nexus-settings bench --dict FILE` measures a candidate dictionary.
+- Home network lookup by code (`settings_lan.rs`, opt-in): `nexus-settings serve --lan [--port]`,
+  `import --lan [--lan-target ADDRESS:PORT]`; desktop switch **Offer my shares on this network** (bridge method
+  `settings.lanServe`, needs Connections on) and the import preview asks the home network when Connections are on.
+- `scripts/real/settings_share_e2e.sh` section 6: shares survive a P2P-AI gateway restart (`GATEWAY_SETTINGS_SHARES_DIR`).
+
+### Changed
+- Switching Connections off now also stops the home-network share listener.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538`, `2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`,
+  `2026-12-07_075534Z_settings-lan_c03aaf6` (6/6), `2026-12-07_075539Z_settings-share-e2e_c03aaf6` (24/24).
+
 ## 2026-12-07 - AR-20: prefix flights for cold bursts of the same prompt
 
 ### Added
