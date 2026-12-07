@@ -1611,3 +1611,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_202800Z_arena-pc-pass_59b3b11,2026-12-07T20:28:00Z,arena-pc-pass,59b3b11,,user PC (Windows),partial,3,1,1,"Arena PC pass: prefix flights, shortest-first admission, compressed KV, shared tiles, AR-C4 disk gate (5900X)"
 2026-12-07_203000Z_runtime-latency_badffeb,2026-12-07T20:30:00Z,runtime-latency,badffeb,,user PC (Windows),partial,1043,0,,"PC latency check pass pc6 (LATENCY-PLAN section 6): LC-29, LAT-11, LC-39, LAT-8, LC-10, regression"
 2026-12-07_204400Z_runtime-ogec-pc_d4791e0,2026-12-07T20:44:00Z,runtime-ogec-pc,d4791e0,,user PC (Windows),partial,17,0,2,OGEC PC pass: VITS voice + idle release pass; video loop skipped (no ffmpeg)
+2026-12-07_205241Z_nexus-cli-agent_6c67b3b,2026-12-07T20:52:41Z,nexus-cli-agent,6c67b3b,,cloud container,pass,24,0,,CLI-3 sandbox unit tests (real bubblewrap)
