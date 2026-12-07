@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c2db21313ed4c8eea7c927e29a6cb61e83c0fd2f1c10d1463576eff0b4c267d7",
+   "size": 2998
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "fd56d49cd483ae8c44f606cd968ba3f601bf4f780dbcfac86aa4fb5f4eaf6444",
+   "size": 137
+  },
+  "results/summary.txt": {
+   "sha256": "30cefe91de31242be522f1ae01638f81311fd7579617aabae0053f8cc6273240",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fb13d54b28f118a95ee8545ffd09714d5273efa4c41dd9cb19104b05258a87c",
+  "run_id": "2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T10:49:53Z",
+  "commit": "a87466f0",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:50:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065000Z_drive-safeguards_a87466f",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 237,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Archive benchmarks and protect drives",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-16: slice-run 4 workers x 3 sweeps with per-worker file handles (671B on A:)",
+  "verdict": "fail",
+  "verdict_reason": "owner asked for the PC pass; DRV-16 is the top drive check"
+ },
+ "schema": 1
+}

@@ -1463,6 +1463,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_064400Z_claude-ui_4d9966d,2026-12-07T06:44:00Z,claude-ui,4d9966d,,cloud container,pass,326,0,0,claude-ui full unit suite after CWF-12 reply-budget switch
 2026-12-07_064739Z_claude-rust-links_a80489d,2026-12-07T06:47:39Z,claude-rust-links,a80489d,,cloud container,pass,318,0,0,claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)
 2026-12-07_064815Z_claude-ui_a80489d,2026-12-07T06:48:15Z,claude-ui,a80489d,,cloud container,pass,326,0,0,claude-ui tests after the allow-list change (QAH-11)
+2026-12-07_065000Z_drive-safeguards_a87466f,2026-12-07T06:50:00Z,drive-safeguards,a87466f,,user PC (Windows),fail,237,5,,DRV-16: slice-run 4 workers x 3 sweeps with per-worker file handles (671B on A:)
 2026-12-07_065105Z_shared-prefix-tiles_c4b598c,2026-12-07T06:51:05Z,shared-prefix-tiles,c4b598c,,cloud container,pass,,,,Tiles lab: per-query loop vs chunked multi-query loop over shared pages
 2026-12-07_065145Z_runtime-latency_6688bd9,2026-12-07T06:51:45Z,runtime-latency,6688bd9,,cloud container,pass,6,0,,LAT-9 MoE grouped expert dispatch A/B on DeepSeek-V2-Lite Q4_0 (rejected)
 2026-12-07_065222Z_claude-ui-settings-preview_e787f55,2026-12-07T06:52:22Z,claude-ui-settings-preview,e787f55,,cloud container,pass,,,,"Settings › Backup export/share/import click-through (browser preview), 13 checks"
@@ -1567,13 +1568,16 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_093514Z_dev10-project-map_8884b84,2026-12-07T09:35:14Z,dev10-project-map,8884b84,,cloud container,partial,,,,DEV-10 project map on a 40-module project (Qwen2.5-Coder 1.5B): --map-chars 6000 vs off
 2026-12-07_093520Z_work-loop_8884b84,2026-12-07T09:35:20Z,work-loop,8884b84,,cloud container,pass,4,0,0,"DEV-10 work loop: unit tests (project map, plan merge) + scripted e2e"
 2026-12-07_093906Z_runtime-latency_ce583c6,2026-12-07T09:39:06Z,runtime-latency,ce583c6,,cloud container,pass,24,0,,"LC-39 NEXUS_PREFILL_SUBCHUNK sweep 16/32/64/128 (no change, default 64 kept)"
+2026-12-07_095145Z_work-loop_43bc1e0,2026-12-07T09:51:45Z,work-loop,43bc1e0,,cloud container,pass,6,0,0,"Work loop: unit tests + scripted e2e (AR-15 replay, DEV-10 EDIT on a long file)"
 2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e,2026-12-07T10:09:05Z,nt17-voxtral-tones-real,7fb7f1e,,cloud container,pass,2,0,,"NT-17 c: Voxtral Mini 3B LoRA on audio rows, 30 steps with a speech row mixed in"
 2026-12-07_104147Z_runtime-merge-check_0089c13,2026-12-07T10:41:47Z,runtime-merge-check,0089c13,,cloud container,pass,1039,0,5,Post-merge check of today's native-runtime changes on main
 2026-12-07_104217Z_swarm_0089c13,2026-12-07T10:42:17Z,swarm,0089c13,,cloud container,pass,119,0,0,Post-merge check of the peer swarm on main
+2026-12-07_104219Z_merge-check_0089c13,2026-12-07T10:42:19Z,merge-check,0089c13,,cloud container,pass,355,0,0,Post-merge check of main before the PC pass (drive safeguards + diagnostics areas)
 2026-12-07_104316Z_runtime-merge-check_0089c13,2026-12-07T10:43:16Z,runtime-merge-check,0089c13,,cloud container,pass,91,0,3,Post-merge check of main: arena/runtime suites
 2026-12-07_104551Z_runtime_0089c13,2026-12-07T10:45:51Z,runtime,0089c13,,cloud container,pass,48,0,0,OGEC post-merge check on main 0089c137
 2026-12-07_104557Z_claude-ui_0089c13,2026-12-07T10:45:57Z,claude-ui,0089c13,,cloud container,pass,15,0,0,OGEC-14 UI tests post-merge on main 0089c137
 2026-12-07_105027Z_merge-check-nt_0089c13,2026-12-07T10:50:27Z,merge-check-nt,0089c13,,cloud container,pass,988,0,4,Post-merge check of latest main (network-training thread)
 2026-12-07_105137Z_swarm-grants_1c6b40b,2026-12-07T10:51:37Z,swarm-grants,1c6b40b,claude/project-thread-hkmdqq,cloud container,pass,109,0,0,ADR-038 E10/E9d swarm grants: cargo test -p nexus-swarm
 2026-12-07_105216Z_runtime-swarm-grants_1c6b40b,2026-12-07T10:52:16Z,runtime-swarm-grants,1c6b40b,claude/project-thread-hkmdqq,cloud container,pass,8,0,0,ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --lib swarm
+2026-12-07_105236Z_drive-safeguards_0089c13,2026-12-07T10:52:36Z,drive-safeguards,0089c13,,cloud container,pass,156,0,0,DRV-16: slice-run re-reads disagreeing ranges
 2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b,2026-12-07T10:52:41Z,runtime-swarm-grants-lab,1c6b40b,claude/project-thread-hkmdqq,cloud container,pass,12,0,0,ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --test p2p_profile --test swarm_stage_lab

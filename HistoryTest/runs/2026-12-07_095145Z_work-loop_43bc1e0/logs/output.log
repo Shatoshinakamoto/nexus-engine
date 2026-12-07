@@ -1,0 +1,182 @@
+
+running 6 tests
+......
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 326 filtered out; finished in 0.02s
+
+{
+  "passed": 11,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "unapproved check: refused, nothing run",
+      "ok": true,
+      "detail": "nexus-develop: The check is not approved (approve it in Develop first; the command must match).\n"
+    },
+    {
+      "name": "loop passes on round 2 after the failure goes back",
+      "ok": true,
+      "detail": [
+        0,
+        {
+          "passed": true,
+          "rounds": 2,
+          "modelCalls": 5,
+          "filesWritten": 4,
+          "editsApplied": 0,
+          "checksReplayed": 0,
+          "refusedWrites": [
+            "../escape.py: not a safe relative path",
+            "check.py: the approved check's own file",
+            "../escape.py: not a safe relative path",
+            "check.py: the approved check's own file"
+          ],
+          "coordinator": "th_ffce861e47a6be69",
+          "workers": [
+            "th_fb304924b955bbaf",
+            "th_6cd56a9eb69de4f1"
+          ],
+          "itemIds": [
+            "it_66efcdb1d022de61",
+            "it_a143dee4d9d14d49"
+          ],
+          "items": [
+            {
+              "title": "Arithmetic helpers",
+              "files": [
+                "calc.py"
+              ]
+            },
+            {
+              "title": "String helpers",
+              "files": [
+                "strutil.py"
+              ]
+            }
+          ],
+          "lastCheckOutput": "all good\n"
+        },
+        "threads: coordinator th_ffce861e47a6be69, workers th_fb304924b955bbaf, th_6cd56a9eb69de4f1\nplan: 2 item(s)\nround 1: check failed (exit Some(1))\nround 2: check passed (exit Some(0))\n"
+      ]
+    },
+    {
+      "name": "5 model calls: plan + 2 workers x 2 rounds",
+      "ok": true,
+      "detail": "5"
+    },
+    {
+      "name": "hostile writes refused (outside, another file)",
+      "ok": true,
+      "detail": [
+        "../escape.py: not a safe relative path",
+        "check.py: the approved check's own file",
+        "../escape.py: not a safe relative path",
+        "check.py: the approved check's own file"
+      ]
+    },
+    {
+      "name": "worker prompts carry the coordinator's message with its trust label",
+      "ok": true,
+      "detail": "Your item: Arithmetic helpers\nFiles you may write: calc.py\nInstructions: add(a, b) and mul(a, b).\n\nThe project's check, which your files must pass (read-only):\nFILE: check.py\n```\nfrom calc import add, mul\nfrom strutil import reverse\nassert add(2, 3) == 5\nassert mul(4, 5) == 20\nassert reverse('abc') == 'cba', 'reverse is wrong'\nprint('all good')\n\n```\n\n[coordination] You are thread th_fb304924b955bb"
+    },
+    {
+      "name": "fresh context: a worker sees only its own item's files",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "round 2 prompt carries the check failure as data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "board items done on check evidence",
+      "ok": true,
+      "detail": [
+        "done",
+        "done"
+      ]
+    },
+    {
+      "name": "three threads: one coordinator, two workers done",
+      "ok": true,
+      "detail": [
+        [
+          "coordinator",
+          "working"
+        ],
+        [
+          "worker",
+          "done"
+        ],
+        [
+          "worker",
+          "done"
+        ]
+      ]
+    },
+    {
+      "name": "AR-15: an unchanged tree replays the check receipt, the worker is told, round 3 passes",
+      "ok": true,
+      "detail": [
+        {
+          "passed": true,
+          "rounds": 3,
+          "modelCalls": 4,
+          "filesWritten": 3,
+          "editsApplied": 0,
+          "checksReplayed": 1,
+          "refusedWrites": [],
+          "coordinator": "th_5ee1a5e51269ec8e",
+          "workers": [
+            "th_f132410367618c23"
+          ],
+          "itemIds": [
+            "it_b6d04083586e8b75"
+          ],
+          "items": [
+            {
+              "title": "Stuck helper",
+              "files": [
+                "stuck.py"
+              ]
+            }
+          ],
+          "lastCheckOutput": ""
+        },
+        "threads: coordinator th_5ee1a5e51269ec8e, workers th_f132410367618c23\nplan: 1 item(s)\nround 1: check failed (exit Some(1))\nround 2: files unchanged since round 1; check result replayed\nround 2: check failed (exit Some(1))\nround 3: check passed (exit Some(0))\n"
+      ]
+    },
+    {
+      "name": "DEV-10 delta repair: a long file is shown as outline + relevant part and fixed by one EDIT, the rest kept",
+      "ok": true,
+      "detail": [
+        {
+          "passed": true,
+          "rounds": 1,
+          "modelCalls": 2,
+          "filesWritten": 1,
+          "editsApplied": 1,
+          "checksReplayed": 0,
+          "refusedWrites": [],
+          "coordinator": "th_0ad0a1870c10a59f",
+          "workers": [
+            "th_6880e44cc6fd11c3"
+          ],
+          "itemIds": [
+            "it_69951bb646fc2f84"
+          ],
+          "items": [
+            {
+              "title": "Long file fix",
+              "files": [
+                "long.py"
+              ]
+            }
+          ],
+          "lastCheckOutput": ""
+        },
+        "threads: coordinator th_0ad0a1870c10a59f, workers th_6880e44cc6fd11c3\nplan: 1 item(s)\nround 1: check passed (exit Some(0))\n"
+      ]
+    }
+  ]
+}

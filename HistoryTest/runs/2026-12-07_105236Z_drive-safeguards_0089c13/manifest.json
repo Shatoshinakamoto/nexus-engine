@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "daee439a41df1f4fb876ede28d5761d1062a89c37b2d0beeb8b047886770fb58",
+   "size": 1547
+  },
+  "command.txt": {
+   "sha256": "1718757e6d907d30eeeaa6577c170721c69f2367794d773d9fdbf9241d290eba",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "b2a240aec60c6d4b74011abc9493f948bb601b188911ff258e09eca6ed90f05c",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "b918ca90d0fee533eb9c53da4f4d49e1f8fbdb0863f1100d14252f7a8ff1bd1c",
+   "size": 170
+  },
+  "results/summary.txt": {
+   "sha256": "f79a62eb80a978d161c083fb62d2edd030dac6ff8932a8752ef5ee232fd99341",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "15796367fa1856107f564711275b0b9c07b7abc0183d173339c1019d82ff288a",
+  "run_id": "2026-12-07_104219Z_merge-check_0089c13"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0089c137521f3e62d66028f257af36ab3dd536b9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T10:52:36Z",
+  "dirty": true,
+  "duration_s": 4.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_105236Z_drive-safeguards_0089c13",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 156,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-16: slice-run re-reads disagreeing ranges",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

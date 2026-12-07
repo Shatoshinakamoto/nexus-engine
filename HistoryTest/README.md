@@ -166,15 +166,18 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 10:52:41 | runtime-swarm-grants-lab | `1c6b40b` | pass | [ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --test p2p_profile --test swarm_stage_lab](runs/2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b/RUN.md) |
+| 2026-12-07 10:52:36 | drive-safeguards | `0089c13` | pass | [DRV-16: slice-run re-reads disagreeing ranges](runs/2026-12-07_105236Z_drive-safeguards_0089c13/RUN.md) |
 | 2026-12-07 10:52:16 | runtime-swarm-grants | `1c6b40b` | pass | [ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --lib swarm](runs/2026-12-07_105216Z_runtime-swarm-grants_1c6b40b/RUN.md) |
 | 2026-12-07 10:51:37 | swarm-grants | `1c6b40b` | pass | [ADR-038 E10/E9d swarm grants: cargo test -p nexus-swarm](runs/2026-12-07_105137Z_swarm-grants_1c6b40b/RUN.md) |
 | 2026-12-07 10:50:27 | merge-check-nt | `0089c13` | pass | [Post-merge check of latest main (network-training thread)](runs/2026-12-07_105027Z_merge-check-nt_0089c13/RUN.md) |
 | 2026-12-07 10:45:57 | claude-ui | `0089c13` | pass | [OGEC-14 UI tests post-merge on main 0089c137](runs/2026-12-07_104557Z_claude-ui_0089c13/RUN.md) |
 | 2026-12-07 10:45:51 | runtime | `0089c13` | pass | [OGEC post-merge check on main 0089c137](runs/2026-12-07_104551Z_runtime_0089c13/RUN.md) |
 | 2026-12-07 10:43:16 | runtime-merge-check | `0089c13` | pass | [Post-merge check of main: arena/runtime suites](runs/2026-12-07_104316Z_runtime-merge-check_0089c13/RUN.md) |
+| 2026-12-07 10:42:19 | merge-check | `0089c13` | pass | [Post-merge check of main before the PC pass (drive safeguards + diagnostics areas)](runs/2026-12-07_104219Z_merge-check_0089c13/RUN.md) |
 | 2026-12-07 10:42:17 | swarm | `0089c13` | pass | [Post-merge check of the peer swarm on main](runs/2026-12-07_104217Z_swarm_0089c13/RUN.md) |
 | 2026-12-07 10:41:47 | runtime-merge-check | `0089c13` | pass | [Post-merge check of today's native-runtime changes on main](runs/2026-12-07_104147Z_runtime-merge-check_0089c13/RUN.md) |
 | 2026-12-07 10:09:05 | nt17-voxtral-tones-real | `7fb7f1e` | pass | [NT-17 c: Voxtral Mini 3B LoRA on audio rows, 30 steps with a speech row mixed in](runs/2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e/RUN.md) |
+| 2026-12-07 09:51:45 | work-loop | `43bc1e0` | pass | [Work loop: unit tests + scripted e2e (AR-15 replay, DEV-10 EDIT on a long file)](runs/2026-12-07_095145Z_work-loop_43bc1e0/RUN.md) |
 | 2026-12-07 09:39:06 | runtime-latency | `ce583c6` | pass | [LC-39 NEXUS_PREFILL_SUBCHUNK sweep 16/32/64/128 (no change, default 64 kept)](runs/2026-12-07_093906Z_runtime-latency_ce583c6/RUN.md) |
 | 2026-12-07 09:35:20 | work-loop | `8884b84` | pass | [DEV-10 work loop: unit tests (project map, plan merge) + scripted e2e](runs/2026-12-07_093520Z_work-loop_8884b84/RUN.md) |
 | 2026-12-07 09:35:14 | dev10-project-map | `8884b84` | partial | [DEV-10 project map on a 40-module project (Qwen2.5-Coder 1.5B): --map-chars 6000 vs off](runs/2026-12-07_093514Z_dev10-project-map_8884b84/RUN.md) |
@@ -279,6 +282,7 @@ runs.
 | 2026-12-07 06:52:22 | claude-ui-settings-preview | `e787f55` | pass | [Settings › Backup export/share/import click-through (browser preview), 13 checks](runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md) |
 | 2026-12-07 06:51:45 | runtime-latency | `6688bd9` | pass | [LAT-9 MoE grouped expert dispatch A/B on DeepSeek-V2-Lite Q4_0 (rejected)](runs/2026-12-07_065145Z_runtime-latency_6688bd9/RUN.md) |
 | 2026-12-07 06:51:05 | shared-prefix-tiles | `c4b598c` | pass | [Tiles lab: per-query loop vs chunked multi-query loop over shared pages](runs/2026-12-07_065105Z_shared-prefix-tiles_c4b598c/RUN.md) |
+| 2026-12-07 06:50:00 | drive-safeguards | `a87466f` | fail | [DRV-16: slice-run 4 workers x 3 sweeps with per-worker file handles (671B on A:)](runs/2026-12-07_065000Z_drive-safeguards_a87466f/RUN.md) |
 | 2026-12-07 06:48:15 | claude-ui | `a80489d` | pass | [claude-ui tests after the allow-list change (QAH-11)](runs/2026-12-07_064815Z_claude-ui_a80489d/RUN.md) |
 | 2026-12-07 06:47:39 | claude-rust-links | `a80489d` | pass | [claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)](runs/2026-12-07_064739Z_claude-rust-links_a80489d/RUN.md) |
 | 2026-12-07 06:44:00 | claude-ui | `4d9966d` | pass | [claude-ui full unit suite after CWF-12 reply-budget switch](runs/2026-12-07_064400Z_claude-ui_4d9966d/RUN.md) |
