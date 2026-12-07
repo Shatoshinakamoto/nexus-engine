@@ -85,7 +85,9 @@ sequenceDiagram
   memory index and the unread count.
 - **Export**: `nexus-develop coord export` writes `README.md`, `PROJECT-INSTRUCTIONS.md`, `STANDING-RULES.md`,
   `memory/MEMORY.md`, `memory/<name>.md` and `manifest.json` (`nexus-project-memory/v1`, SHA-256 per file): the
-  layout agreed with the thread that copies Claude's project memory into each repository.
+  layout agreed with the thread that copies Claude's project memory into each repository. In the desktop, the
+  Coordinator tab's **Export to the project folder** / **Export public copy** buttons (bridge `coord.export`) write the
+  same files into `<project's first folder>/docs/project-memory/` after a native dialog names the folder.
 
 ## 3. How it is secure
 
@@ -105,7 +107,7 @@ Formal compliance needs an assessment; these controls do not by themselves make 
 ## 4. How to use it
 
 In NEXUS Desktop: open **Develop**, pick the project, then the **Coordinator** tab. Everything below can also be done
-there except picking the coordinator thread and exporting (terminal for now).
+there except picking the coordinator thread (terminal for now).
 
 1. Build: `cd claude-rust && cargo build -p claude-rust-core --bin nexus-develop`.
 2. Create a Develop project and set its instructions (person): `nexus-develop act projectCreate '{"name":"My project"}'`,
@@ -161,6 +163,8 @@ lookup was needed on 2026-12-07.
 | `Only the coordinator or the person can order the queue.` | Ask the coordinator thread (send to `coordinator`). |
 | `Too many messages this minute; wait a moment.` | The 30/min limit; batch updates into one message. |
 | `The export folder must be a directory (not a link).` | Create the folder and pass its absolute real path. |
+| `Attach a folder to this project first: ...` (desktop export) | Add a folder to the Develop project; the button writes into its `docs/project-memory/`. |
+| `project-memory exists and is not a folder.` / `... is missing or is a link.` | The desktop export refuses links and files in the way; remove them or export from the terminal to a real folder. |
 
 ## 8. Test evidence
 

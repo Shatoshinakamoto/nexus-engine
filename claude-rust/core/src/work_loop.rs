@@ -868,6 +868,12 @@ pub fn project_map(root: &Path, query: &str, skip: &[String], budget: usize) -> 
 /// Returns (passed, exit code, output tail).
 /// Security: CWE-78 (argv only, no shell), CWE-400 (time limit, output cap), CWE-214/CWE-526 (environment cleared).
 pub fn run_check(root: &Path, c: &CheckSpec) -> Result<(bool, Option<i32>, String), String> {
+    run_command(root, c, false)
+}
+
+/// Like [`run_check`]; with `job` on Windows the process is put in a capped Job Object right after it starts
+/// (kill on close, process and memory caps; CLI-3). Elsewhere `job` changes nothing (the caller wraps argv).
+pub fn run_command(root: &Path, c: &CheckSpec, job: bool) -> Result<(bool, Option<i32>, String), String> {
     let dir = if c.workdir.is_empty() {
         root.to_path_buf()
     } else {
@@ -894,6 +900,23 @@ pub fn run_check(root: &Path, c: &CheckSpec) -> Result<(bool, Option<i32>, Strin
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("The check did not start: {e}"))?;
+    // SECURITY (CLI-3, Windows): the whole process tree stops with the run and is capped (CWE-400). A child started
+    // in the instant before the assignment is not in the job (accepted, documented).
+    #[cfg(windows)]
+    let _job = if job {
+        match crate::win_sandbox::job::Job::for_pid(child.id()) {
+            Some(j) => Some(j),
+            None => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("Windows could not put the command in a job; it was stopped.".into());
+            }
+        }
+    } else {
+        None
+    };
+    #[cfg(not(windows))]
+    let _ = job;
     let (mut so, mut se) = (child.stdout.take(), child.stderr.take());
     let t_out = std::thread::spawn(move || {
         let mut b = Vec::new();

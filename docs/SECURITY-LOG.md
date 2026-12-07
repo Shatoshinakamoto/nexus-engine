@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — `nexus` agent commands sandboxed (CLI-3)
+- **Type:** hardening; accepted risk (Windows file access, macOS untested)
+- **CVE / CWE / advisory:** CWE-552, CWE-400; NIST SC-39, SC-7, AC-6
+- **Severity:** none (closes the accepted risk logged for CLI-2 on Linux)
+- **Affected:** claude-rust/core/src/agent_cli.rs (`jail`), work_loop.rs (`run_command`), bin/nexus.rs
+- **What changed:** model commands and the person's check run inside bubblewrap (Linux) or Seatbelt (macOS), with no
+  network unless `--allow-net` and the project's `.git` read-only. On Windows they run in a Job Object that kills
+  the process tree with the run and caps processes and memory. `--sandbox on` refuses commands when no sandbox exists.
+- **Why it is secure now:** an approved command can change only the project folder (Linux/macOS) and cannot plant
+  git hooks or reach the network by default.
+- **Verification:** `cargo test -p claude-rust-core --lib -- agent_cli` (the jail test runs real bubblewrap).
+- **Accepted risk:** Windows has no file isolation for these commands, and the low-integrity start is not used
+  because it needs a labelled data folder (DEV-36c). Children started before the job assignment escape it. macOS
+  needs a check on a real Mac.
 ## 2026-12-07 — Batched Gemma 4 26B layer and adapter export checks (NRT-4, NRT-11)
 - **Type:** hardening (new code path and tests)
 - **CVE / CWE / advisory:** CWE-125, CWE-129, CWE-20, CWE-345, CWE-362, CWE-400, CWE-409, CWE-73
@@ -102,6 +116,20 @@ This log records every security control, hardening change, vulnerability check, 
   privilege per swarm (CWE-269), audit events for accepted, refused and revoked grants (NIST AU-2).
 - **Verification:** `cargo test -p nexus-swarm` (grant, stage, topic tests), `cargo test -p nexus-runtime --lib swarm`,
   `cargo test -p nexus-runtime --test p2p_profile`; HistoryTest runs listed in `docs/CHANGELOG.md`.
+## 2026-12-07 — Desktop memory export writes only into the project's own folder after a dialog
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-1021 (none filed)
+- **Severity:** none (new feature, controls applied from the start)
+- **Affected:** `claude-rust/core/src/coord_bridge.rs` (`coord.export`), `DevelopCoordinator.tsx`
+- **What changed:** the window cannot name a destination: the folder is the Develop project's first workspace +
+  `docs/project-memory/`; a native dialog (Cancel default) shows it, the file count and the privacy before any write;
+  the workspace, `docs/` and `project-memory/` must be real directories (links refused, created one level at a time);
+  `coord::write_export` writes only its generated names.
+- **Why it is secure now:** person consent before a write outside the data folder (NIST AC-3, AC-6); no traversal or
+  link redirection (ASVS V12.3).
+- **Verification:** bridge test `coord_export_asks_and_writes_into_the_projects_folder` (decline writes nothing, link
+  refused, nothing written to the link target); `HistoryTest/runs/2026-12-07_205418Z_claude-rust_4614edb`.
+
 ## 2026-12-07 — Work loop EDIT blocks and receipt replay stay inside the item's files
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-400, CWE-345 (none filed)
