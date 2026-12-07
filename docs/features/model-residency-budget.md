@@ -15,7 +15,7 @@ a new model that would not fit first unloads the least recently used model that 
 flowchart LR
   R[request for model X] --> C{X loaded?}
   C -- yes --> T[mark X used] --> A[answer]
-  C -- no --> L[load X once (AR-01 singleflight)] --> P[plan: sum of loaded estimates + X vs budget]
+  C -- no --> L[load X once, AR-01 singleflight] --> P[plan: sum of loaded estimates + X vs budget]
   P -- fits --> I[keep X] --> A
   P -- over --> E[unload LRU idle, unpinned models] --> Q{fits now?}
   Q -- yes --> I

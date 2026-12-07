@@ -1,3 +1,10 @@
+## 2026-12-07 - Shared-prefix attention lab (RTM-10)
+
+### Added
+- `crates/nexus-runtime/examples/shared_prefix_attn_lab.rs`: per-session attention vs stacked queries over one
+  shared prefix merged by log-sum-exp. Cloud: 1.0-1.5x, below the 1.5x bar at 8 sessions, so no engine change yet
+  (`HistoryTest/runs/2026-12-07_221322Z_runtime-prefix-attn_6021057`).
+
 ## 2026-12-07 - One memory budget across loaded models (RTM-9)
 
 ### Added
