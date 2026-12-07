@@ -1,3 +1,15 @@
+## 2026-12-07 - Swarm: batched compute inside inference stages (SWM-11 part 3)
+
+### Changed
+- `swarm_stage::run_rows` (public): the rows of one stage call run through the batched layer pass in chunks of `MAX_BATCH_ITEMS` when the model supports it and fits in RAM, else one at a time; used by stage peers and local segments. A 225-token prompt split across two nodes (real Qwen3-0.6B) prefills 2.6x faster, same tokens.
+- `NexusEngine::batched_prefill_fits_ram` is now `pub(crate)`.
+
+### Security
+- Stage positions at or past the model's context length or RoPE limit are refused before compute, bounding a stage's KV cache.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_072240Z_swarm_726be87`](../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md).
+
 ## 2026-12-07 - Swarm: shared `.nxn` profiles (SWM-17 part 1)
 
 ### Added

@@ -1485,3 +1485,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070415Z_runtime-nns_7f8dd79,2026-12-07T07:04:15Z,runtime-nns,7f8dd79,main,cloud container,pass,4,,,"nns_nxn tests incl. .nxn fuzz corpus replay + 20,000 mutations"
 2026-12-07_070607Z_swarm_8827081,2026-12-07T07:06:07Z,swarm,8827081,,cloud container,pass,114,0,0,SWM-17: .nxn profile sharing over swarm topics
 2026-12-07_070829Z_nt12-replay-determinism_821f9be,2026-12-07T07:08:29Z,nt12-replay-determinism,821f9be,main,cloud container,pass,11,0,,"NT-12 research: native LoRA training is bit-reproducible (runs, thread counts, resident vs swept)"
+2026-12-07_072240Z_swarm_726be87,2026-12-07T07:22:40Z,swarm,726be87,,cloud container,pass,14,0,0,SWM-11: batched compute inside swarm stages

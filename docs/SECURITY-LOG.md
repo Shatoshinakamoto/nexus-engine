@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-11: stage positions bounded by the context length
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20
+- **Severity:** n/a (found in review; a trusted-scope peer could grow a stage's KV cache by sending ever larger positions until the idle timeout)
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs` (`EngineStage::run`, `StagedGeneration::feed`)
+- **What changed:** `run_rows` refuses positions at or past `max_seq_len` or the RoPE limit before any compute, and caps each batched call at `MAX_BATCH_ITEMS` rows.
+- **Why it is secure now:** with the swarm layer's strictly-growing positions, a stage holds at most one context of KV per sequence (CWE-400); bad positions fail closed (CWE-20).
+- **Verification:** [`2026-12-07_072240Z_swarm_726be87`](../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md) (`batched_stage_rows_equal_rows_one_at_a_time`).
+
 ## 2026-12-07 — SWM-17: shared `.nxn` profiles
 - **Type:** hardening (new peer data path)
 - **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-200, CWE-400

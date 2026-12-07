@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bd701e5167381d24c541984f00b352ad0588b97d5b07a789b3f445a1364133cb",
+   "size": 1711
+  },
+  "command.txt": {
+   "sha256": "7daa664ea427d9a0968acca491d90153574479c12e77a55ffb13adbe46cb2da2",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "947ff8300ada93cc4ebaacd32db6663e86175a251920c515778bbbdc11ae8980",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "2397ad63a18048abbb312753b80c0e83e17e09f7f399afc94862b280b7a4be68",
+   "size": 2915
+  },
+  "results/summary.txt": {
+   "sha256": "e7470c0f8848e04c6cf0a7ebcd49aa28492ba698fb7f9b3612fa8fd289746070",
+   "size": 216
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f3e1b11dee94f63b01c4ceb63476b3aadcfe3201f75b0cb71b77c65ceba2fa41",
+  "run_id": "2026-12-07_070829Z_nt12-replay-determinism_821f9be"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "726be874",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:22:40Z",
+  "dirty": false,
+  "duration_s": 213.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_072240Z_swarm_726be87",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-11: batched compute inside swarm stages",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
