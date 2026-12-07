@@ -17,7 +17,7 @@ use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use claude_rust_core::agent_cli::{self, AgentSpec, Mode, Sandbox, TerminalApprover};
+use claude_rust_core::agent_cli::{self, AgentSpec, AgentState, Mode, Sandbox, SessionMeta, SessionStore, TerminalApprover};
 use claude_rust_core::develop::{self, DevelopStore};
 use claude_rust_core::work_loop::HttpModel;
 
@@ -40,10 +40,14 @@ fn usage() -> &'static str {
     "nexus: a coding agent in the terminal on your local models\n\
      \n\
      usage:\n  nexus --endpoint URL --model NAME [options] \"TASK\"\n\
+     \x20 nexus --resume ID [options] [\"MORE INSTRUCTIONS\"]   continue a saved session\n\
+     \x20 nexus sessions [list | show ID | compact ID | rm ID]\n\
      \n\
      options:\n\
      \x20 --endpoint URL          OpenAI-compatible server: https, or http on this computer (e.g. http://127.0.0.1:PORT)\n\
      \x20 --model NAME            model name the server knows\n\
+     \x20 --auto                  pick the model for this computer from the endpoint's list (fits free memory, coder first,\n\
+     \x20                         measured once and cached); --auto-refresh measures again\n\
      \x20 --mode ask|auto-edit|plan   ask: every change and command asks (default); auto-edit: changes applied, commands ask;\n\
      \x20                         plan: read-only, plan items only\n\
      \x20 --root DIR              project folder (default: the current folder)\n\
@@ -57,11 +61,65 @@ fn usage() -> &'static str {
      \x20                         Windows job; on: refuse commands without a sandbox; off: no isolation)\n\
      \x20 --allow-net             let sandboxed commands use the network (default: no network)\n\
      \x20 --show-answers          print each model answer (control characters removed)\n\
+     \x20 --live                  stream answers and type into them: text = add context, !text = interrupt now,\n\
+     \x20                         >text = after this answer (mid-prompt injection; nexus-runtime or the NEXUS proxy)\n\
      \x20 --warm                  keep the model's KV between steps (nexus-runtime only; same answers, less prefill)\n\
+     \x20 --resume ID             continue session ID (task, folder, endpoint, model, mode and check come from it unless given)\n\
+     \x20 --no-save               do not save this run as a session\n\
      \x20 --nexus-data-dir=PATH   NEXUS Desktop data folder (absolute; default: this user's)\n\
      \x20 -h, --help              this text\n\
      \n\
      environment: NEXUS_API_KEY  bearer key for the endpoint, if it needs one\n"
+}
+
+fn sessions_cmd(store: &SessionStore, rest: &[String]) -> ExitCode {
+    let fail = |m: &str| {
+        eprintln!("nexus: {m}");
+        ExitCode::from(2)
+    };
+    match rest.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        [] | ["list"] => {
+            for (m, done, steps) in store.list() {
+                let task: String = m.task.chars().take(70).collect::<String>().replace(['\n', '\r'], " ");
+                println!("{}  {:>3} steps  {}  {}  {task}", m.id, steps, if done { "done " } else { "open " }, m.mode);
+            }
+            ExitCode::SUCCESS
+        }
+        ["show", id] => match store.load(id) {
+            Ok((m, st)) => {
+                println!("{}", serde_json::json!({"id": m.id, "task": m.task, "root": m.root, "mode": m.mode, "endpoint": m.endpoint,
+                    "model": m.model, "check": m.check, "created": m.created, "updated": m.updated, "summary": st.summary,
+                    "stepsKept": st.steps.len(), "report": st.report.to_json()}));
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e),
+        },
+        ["rm", id] => match store.remove(id) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => fail(&e),
+        },
+        ["compact", id] => {
+            let (m, mut st) = match store.load(id) {
+                Ok(x) => x,
+                Err(e) => return fail(&e),
+            };
+            let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
+            let mut model = match HttpModel::new(&m.endpoint, &m.model, key, 1024) {
+                Ok(x) => x,
+                Err(e) => return fail(&e),
+            };
+            if agent_cli::compact(&mut model, &mut st, 2) {
+                if let Err(e) = store.save(&m, &st) {
+                    return fail(&e);
+                }
+                println!("compacted; summary:\n{}", st.summary);
+            } else {
+                println!("nothing to compact");
+            }
+            ExitCode::SUCCESS
+        }
+        _ => fail("sessions takes list, show ID, compact ID or rm ID"),
+    }
 }
 
 fn main() -> ExitCode {
@@ -74,11 +132,22 @@ fn main() -> ExitCode {
         eprintln!("nexus: {m}");
         ExitCode::from(2)
     };
+    let data_dir = args.iter().rev().find_map(|a| a.strip_prefix("--nexus-data-dir=")).map(PathBuf::from).or_else(default_data_dir);
+    if data_dir.as_ref().is_some_and(|d| !d.is_absolute()) {
+        return fail("--nexus-data-dir must be an absolute folder");
+    }
+    // CLI-8: sessions live in the NEXUS data folder (owner-only), never in the project folder.
+    let sessions = data_dir.as_ref().map(|d| SessionStore::new(d.join("cli").join("sessions")));
+    if args.first().map(String::as_str) == Some("sessions") {
+        let Some(st) = &sessions else { return fail("cannot tell where the NEXUS Desktop data folder is; pass --nexus-data-dir=PATH") };
+        let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
+        return sessions_cmd(st, &rest);
+    }
     // Flags with a value; the one argument left over is the task.
-    let valued = ["--sandbox", "--check", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout"];
+    let valued = ["--resume", "--sandbox", "--check", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout"];
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
-    let (mut warm, mut show, mut net, mut data_dir) = (false, false, false, None::<PathBuf>);
+    let (mut warm, mut show, mut net, mut no_save, mut auto, mut auto_refresh, mut live) = (false, false, false, false, false, false, false);
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -94,8 +163,16 @@ fn main() -> ExitCode {
             show = true;
         } else if a == "--allow-net" {
             net = true;
-        } else if let Some(p) = a.strip_prefix("--nexus-data-dir=") {
-            data_dir = Some(PathBuf::from(p));
+        } else if a == "--no-save" {
+            no_save = true;
+        } else if a == "--live" {
+            live = true;
+        } else if a == "--auto" {
+            auto = true;
+        } else if a == "--auto-refresh" {
+            auto = true;
+            auto_refresh = true;
+        } else if a.starts_with("--nexus-data-dir=") {
         } else if a.starts_with("--") {
             return fail(&format!("unknown option {a} (see --help)"));
         } else if task.is_some() {
@@ -105,47 +182,85 @@ fn main() -> ExitCode {
         }
         i += 1;
     }
-    let (Some(endpoint), Some(model), Some(task)) = (opts.get("--endpoint"), opts.get("--model"), task) else {
-        return fail("needs --endpoint, --model and a task (see --help)");
+    // CLI-8 --resume: settings come from the session unless given again; approvals are never carried over.
+    let (meta, mut state) = match opts.get("--resume") {
+        None => (None, AgentState::default()),
+        Some(id) => {
+            let Some(st) = &sessions else { return fail("cannot tell where the sessions are; pass --nexus-data-dir=PATH") };
+            match st.load(id) {
+                Ok((m, s)) => (Some(m), s),
+                Err(e) => return fail(&e),
+            }
+        }
     };
-    let Some(mode) = Mode::parse(opts.get("--mode").map_or("ask", String::as_str)) else {
+    let from = |k: &str, f: fn(&SessionMeta) -> String| opts.get(k).cloned().or_else(|| meta.as_ref().map(f).filter(|v| !v.is_empty()));
+    let endpoint = from("--endpoint", |m| m.endpoint.clone());
+    let mut model = from("--model", |m| m.model.clone());
+    // CLI-7 --auto: pick the model (and answer length, warm KV) that fits this computer; measured once, cached.
+    let mut auto_max_tokens = None;
+    if auto && opts.get("--model").is_none() {
+        let Some(ep) = &endpoint else { return fail("--auto needs --endpoint (the server whose models to choose from)") };
+        let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
+        let cache = data_dir.as_ref().map(|d| claude_rust_core::agent_auto::cache_path(d));
+        match claude_rust_core::agent_auto::pick(ep, key, cache.as_deref(), auto_refresh, &mut io::stderr()) {
+            Ok(p) => {
+                eprintln!("auto: using {} ({})", p.model, p.to_json());
+                model = Some(p.model.clone());
+                auto_max_tokens = Some(p.max_tokens as u64);
+                warm |= p.warm;
+            }
+            Err(e) => return fail(&e),
+        }
+    }
+    let task = match (&meta, task) {
+        // More instructions on resume are added to the task, so the model sees them first.
+        (Some(m), Some(more)) => Some(format!("{}\n\nMORE FROM THE PERSON:\n{more}", m.task)),
+        (Some(m), None) => Some(m.task.clone()),
+        (None, t) => t,
+    };
+    let (Some(endpoint), Some(model), Some(task)) = (endpoint, model, task) else {
+        return fail("needs --endpoint, --model and a task, or --resume ID (see --help)");
+    };
+    let mode_s = from("--mode", |m| m.mode.clone()).unwrap_or_else(|| "ask".into());
+    let Some(mode) = Mode::parse(&mode_s) else {
         return fail("--mode is ask, auto-edit or plan");
     };
     let num = |k: &str, def: u64, lo: u64, hi: u64| -> Option<u64> {
         opts.get(k).map_or(Some(def), |v| v.parse::<u64>().ok()).filter(|n| (lo..=hi).contains(n))
     };
     let (Some(max_steps), Some(max_tokens), Some(timeout)) =
-        (num("--max-steps", 30, 1, 60), num("--max-tokens", 2048, 64, 8192), num("--command-timeout", 300, 1, 3600))
+        (num("--max-steps", 30, 1, 60), num("--max-tokens", auto_max_tokens.unwrap_or(2048), 64, 8192), num("--command-timeout", 300, 1, 3600))
     else {
         return fail("--max-steps is 1..60, --max-tokens 64..8192, --command-timeout 1..3600");
     };
-    let root = match opts.get("--root") {
+    let root = match from("--root", |m| m.root.clone()) {
         Some(r) => PathBuf::from(r),
         None => match std::env::current_dir() {
             Ok(d) => d,
             Err(_) => return fail("cannot tell the current folder; pass --root"),
         },
     };
+    let Ok(root) = root.canonicalize() else { return fail("the project folder does not exist") };
     let project_id = opts.get("--project").cloned();
     if project_id.as_deref().is_some_and(|p| !develop::is_id(p)) {
         return fail("--project needs a board project id");
     }
-    // The board is opened only when a project is named (TODO items); its folder must be absolute.
-    let store = match (&project_id, data_dir.or_else(default_data_dir)) {
-        (Some(_), Some(d)) if d.is_absolute() => Some(DevelopStore::new(d.join("develop"))),
-        (Some(_), _) => return fail("cannot tell where the NEXUS Desktop data folder is; pass --nexus-data-dir=PATH"),
+    // The board is opened only when a project is named (TODO items).
+    let store = match (&project_id, &data_dir) {
+        (Some(_), Some(d)) => Some(DevelopStore::new(d.join("develop"))),
+        (Some(_), None) => return fail("cannot tell where the NEXUS Desktop data folder is; pass --nexus-data-dir=PATH"),
         (None, _) => None,
     };
-    // SECURITY: the key only from the environment (CWE-214); never printed.
+    // SECURITY: the key only from the environment (CWE-214); never printed or saved in a session.
     let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
-    let mut m = match HttpModel::new(endpoint, model, key, max_tokens as u32) {
+    let mut m = match HttpModel::new(&endpoint, &model, key, max_tokens as u32) {
         Ok(m) => m,
         Err(e) => return fail(&e),
     };
     m.warm = warm;
     // --check takes a JSON array (argv, no shell), e.g. '["python3","-m","pytest","-q"]'.
     let check: Vec<String> = match opts.get("--check") {
-        None => Vec::new(),
+        None => meta.as_ref().map(|m| m.check.clone()).unwrap_or_default(),
         Some(j) => match serde_json::from_str::<Vec<String>>(j) {
             Ok(v) if !v.is_empty() && v.len() <= 64 => v,
             _ => return fail("--check takes a JSON array such as '[\"python3\",\"-m\",\"pytest\"]'"),
@@ -155,21 +270,73 @@ fn main() -> ExitCode {
         return fail("--sandbox is auto, on or off");
     };
     let spec = AgentSpec {
-        task,
-        root,
+        task: task.clone(),
+        root: root.clone(),
         mode,
         max_steps: max_steps as usize,
         project_id,
         command_timeout_secs: timeout,
-        check,
+        check: check.clone(),
         show_answers: show,
         sandbox,
         allow_net: net,
     };
-    match agent_cli::run(&spec, &mut m, &mut TerminalApprover, store.as_ref(), &mut io::stderr()) {
-        Ok(rep) => {
-            println!("{}", rep.to_json());
-            if rep.finished {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let session = if no_save {
+        None
+    } else {
+        match (&sessions, meta) {
+            (Some(st), Some(m)) => Some((st, SessionMeta { task: task.clone(), root: root.to_string_lossy().into(), mode: mode_s.clone(), endpoint: endpoint.clone(), model: model.clone(), check: check.clone(), ..m })),
+            (Some(st), None) => match SessionStore::new_id() {
+                Ok(id) => Some((st, SessionMeta { id, task: task.clone(), root: root.to_string_lossy().into(), mode: mode_s.clone(), endpoint: endpoint.clone(), model: model.clone(), check: check.clone(), created: now, updated: now })),
+                Err(e) => return fail(&e),
+            },
+            (None, _) => {
+                eprintln!("nexus: no data folder, so this run is not saved as a session");
+                None
+            }
+        }
+    };
+    if let Some((_, m)) = &session {
+        eprintln!("session {} (resume with: nexus --resume {})", m.id, m.id);
+    }
+    let mut save_err = false;
+    let mut save = |st: &AgentState| {
+        if let Some((store, m)) = &session {
+            if let Err(e) = store.save(m, st) {
+                if !save_err {
+                    eprintln!("nexus: {e}");
+                    save_err = true;
+                }
+            }
+        }
+    };
+    // CLI-4 --live: the answer streams and typed lines go into it; one stdin reader serves both the typed lines and
+    // the yes/no questions. Needs a terminal (piped input would be sent to the model unseen).
+    let outcome = if live {
+        use std::io::IsTerminal;
+        if !std::io::stdin().is_terminal() {
+            return fail("--live needs a terminal");
+        }
+        let lines = claude_rust_core::agent_stream::Lines::stdin();
+        let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
+        let mut sm = match claude_rust_core::agent_stream::StreamModel::new(&endpoint, &model, key, max_tokens as u32, &lines) {
+            Ok(x) => x,
+            Err(e) => return fail(&e),
+        };
+        let mut ap = claude_rust_core::agent_stream::LineApprover { lines: &lines };
+        agent_cli::run_state(&spec, &mut sm, &mut ap, store.as_ref(), &mut io::stderr(), &mut state, &mut save)
+    } else {
+        agent_cli::run_state(&spec, &mut m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save)
+    };
+    match outcome {
+        Ok(()) => {
+            let mut out = state.report.to_json();
+            if let Some((_, m)) = &session {
+                out["session"] = serde_json::json!(m.id);
+            }
+            println!("{out}");
+            if state.report.finished {
                 ExitCode::SUCCESS
             } else {
                 ExitCode::from(1)

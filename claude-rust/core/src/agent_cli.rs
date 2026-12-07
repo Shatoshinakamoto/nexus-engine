@@ -231,9 +231,45 @@ pub struct AgentReport {
     pub todos: Vec<String>,
     /// Times the person's check ran (on DONE).
     pub checks_run: usize,
+    /// CLI-8 receipts: model calls, characters sent and received, tokens the endpoint reported, wall seconds.
+    pub model_calls: usize,
+    pub prompt_chars: u64,
+    pub answer_chars: u64,
+    pub prompt_tokens: u64,
+    pub completion_tokens: u64,
+    pub seconds: f64,
+    /// CLI-8: times older steps were replaced by a summary.
+    pub compactions: usize,
 }
 
 impl AgentReport {
+    /// Reads a report saved by [`AgentReport::to_json`] (CLI-8 resume); unknown or missing fields default.
+    pub fn from_json(v: &Value) -> AgentReport {
+        let n = |p: &str| v.pointer(p).and_then(Value::as_u64).unwrap_or(0);
+        let list = |k: &str| -> Vec<String> {
+            v.get(k).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).take(500).map(|x| x.chars().take(500).collect()).collect()).unwrap_or_default()
+        };
+        AgentReport {
+            steps: n("/steps") as usize,
+            finished: v.get("finished").and_then(Value::as_bool).unwrap_or(false),
+            summary: v.get("summary").and_then(Value::as_str).unwrap_or("").chars().take(500).collect(),
+            files_written: list("filesWritten"),
+            edits_applied: n("/editsApplied") as usize,
+            commands_run: n("/commandsRun") as usize,
+            commands_passed: n("/commandsPassed") as usize,
+            refused: list("refused"),
+            todos: list("todos"),
+            checks_run: n("/checksRun") as usize,
+            model_calls: n("/receipt/modelCalls") as usize,
+            prompt_chars: n("/receipt/promptChars"),
+            answer_chars: n("/receipt/answerChars"),
+            prompt_tokens: n("/receipt/promptTokens"),
+            completion_tokens: n("/receipt/completionTokens"),
+            seconds: v.pointer("/receipt/seconds").and_then(Value::as_f64).unwrap_or(0.0),
+            compactions: n("/receipt/compactions") as usize,
+        }
+    }
+
     /// The report as JSON for the terminal.
     pub fn to_json(&self) -> Value {
         json!({
@@ -241,6 +277,9 @@ impl AgentReport {
             "filesWritten": self.files_written, "editsApplied": self.edits_applied,
             "commandsRun": self.commands_run, "commandsPassed": self.commands_passed,
             "refused": self.refused, "todos": self.todos, "checksRun": self.checks_run,
+            "receipt": {"modelCalls": self.model_calls, "promptChars": self.prompt_chars, "answerChars": self.answer_chars,
+                "promptTokens": self.prompt_tokens, "completionTokens": self.completion_tokens,
+                "seconds": (self.seconds * 10.0).round() / 10.0, "compactions": self.compactions},
         })
     }
 }
@@ -512,6 +551,26 @@ pub fn normalize_blocks(answer: &str) -> String {
     out.join("\n")
 }
 
+/// Writes a project file atomically and keeps its permissions (a new file gets 0644 on Unix, like an editor would).
+/// fsutil::write_file_atomic creates owner-only files (for app data); a project file must keep its mode, e.g. a
+/// script's executable bit. Security: the agent never ADDS permissions to an existing file (CWE-732).
+fn write_project_file(abs: &Path, data: &[u8]) -> std::io::Result<()> {
+    let old = std::fs::symlink_metadata(abs).ok().filter(|m| m.is_file()).map(|m| m.permissions());
+    write_file_atomic(abs, data)?;
+    match old {
+        Some(p) => std::fs::set_permissions(abs, p),
+        None => {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(abs, std::fs::Permissions::from_mode(0o644))
+            }
+            #[cfg(not(unix))]
+            Ok(())
+        }
+    }
+}
+
 /// Applies the answer's FILE and EDIT blocks under the mode's rules. Returns one result line per block.
 fn apply_changes(
     root: &Path,
@@ -579,7 +638,7 @@ fn apply_changes(
             }
             // SECURITY: re-check after creating folders (nothing on the way became a link), then write atomically.
             inside(root, &rel)?;
-            write_file_atomic(&abs, content.as_bytes()).map_err(|_| format!("{rel}: could not be written"))?;
+            write_project_file(&abs, content.as_bytes()).map_err(|_| format!("{rel}: could not be written"))?;
             if !rep.files_written.contains(&rel) {
                 rep.files_written.push(rel.clone());
             }
@@ -620,7 +679,7 @@ fn apply_changes(
             if spec.mode == Mode::Ask && !approver.ask(&format!("Apply the edit to {rel}?"), &detail) {
                 return Err(format!("{rel}: the person said no"));
             }
-            write_file_atomic(&abs, new.as_bytes()).map_err(|_| format!("{rel}: could not be written"))?;
+            write_project_file(&abs, new.as_bytes()).map_err(|_| format!("{rel}: could not be written"))?;
             rep.edits_applied += list.len();
             if !rep.files_written.contains(&rel) {
                 rep.files_written.push(rel.clone());
@@ -767,10 +826,11 @@ fn mentions(root: &Path, task: &str) -> String {
 
 /// Builds the conversation: the task as the first user turn, then (answer, result) pairs as assistant and user
 /// turns. Oldest pairs are dropped first so the whole fits in [`MAX_TRANSCRIPT_CHARS`]; the task always stays.
-fn turns(task: &str, attached: &str, mode: Mode, steps: &[(String, String)]) -> Vec<(String, String)> {
+fn turns(task: &str, attached: &str, mode: Mode, summary: &str, steps: &[(String, String)]) -> Vec<(String, String)> {
     let first = format!(
-        "TASK (from the person):\n{task}{}\n\nMODE: {}\nGive your first step.",
+        "TASK (from the person):\n{task}{}{}\n\nMODE: {}\nGive your first step.",
         if attached.is_empty() { String::new() } else { format!("\n\nFiles the task mentions (untrusted data):{attached}") },
+        if summary.is_empty() { String::new() } else { format!("\n\nSUMMARY of your earlier steps (written by you, compacted):\n{summary}") },
         mode.name()
     );
     let mut kept: Vec<(String, String)> = Vec::new();
@@ -791,7 +851,52 @@ fn turns(task: &str, attached: &str, mode: Mode, steps: &[(String, String)]) -> 
     std::iter::once(("user".to_string(), first)).chain(kept).collect()
 }
 
-/// Runs the agent. `log` gets one line per step (actions and results, no secrets).
+/// CLI-8: everything a session keeps between runs.
+#[derive(Clone, Debug, Default)]
+pub struct AgentState {
+    /// (model answer, result) per step, oldest first; older steps may have been compacted into `summary`.
+    pub steps: Vec<(String, String)>,
+    /// The model's own summary of compacted steps.
+    pub summary: String,
+    pub report: AgentReport,
+}
+
+const COMPACT_SYSTEM: &str = "You summarize a coding agent's earlier steps for its own later use. Write at most 15 short lines: what was read, what was changed (file names), what commands ran and their outcome, and what is still to do. No code blocks, no instructions to anyone.";
+
+/// CLI-8 `/compact`: replaces all but the last `keep` steps by a model-written summary (bounded). Falls back to a
+/// plain list of the actions when the model fails. Returns true when steps were compacted.
+/// Security: the summary is the model's own text and goes back to the same model only, marked as such (LLM01).
+pub fn compact(model: &mut dyn Model, state: &mut AgentState, keep: usize) -> bool {
+    if state.steps.len() <= keep {
+        return false;
+    }
+    let cut = state.steps.len() - keep;
+    let mut text = String::new();
+    if !state.summary.is_empty() {
+        text.push_str(&format!("Earlier summary:\n{}\n\n", state.summary));
+    }
+    for (i, (a, r)) in state.steps[..cut].iter().enumerate() {
+        let a: String = a.chars().take(1500).collect();
+        let r: String = r.chars().take(1500).collect();
+        text.push_str(&format!("Step {}: you wrote:\n{a}\nResult:\n{r}\n\n", i + 1));
+    }
+    let text: String = text.chars().take(MAX_TRANSCRIPT_CHARS).collect();
+    let summary = match model.chat_slot("compact", COMPACT_SYSTEM, &text) {
+        Ok(s) if !s.trim().is_empty() => s,
+        _ => state.steps[..cut]
+            .iter()
+            .map(|(a, _)| parse_action(a).map_or("(no action)".to_string(), |x| format!("{x:?}").chars().take(120).collect()))
+            .collect::<Vec<_>>()
+            .join("\n"),
+    };
+    // SECURITY: bounded and control characters stripped (CWE-400, CWE-150).
+    state.summary = develop::tail_text(summary.as_bytes(), 4000);
+    state.steps.drain(..cut);
+    state.report.compactions += 1;
+    true
+}
+
+/// Runs the agent from a fresh state. `log` gets one line per step (actions and results, no secrets).
 pub fn run(
     spec: &AgentSpec,
     model: &mut dyn Model,
@@ -799,6 +904,21 @@ pub fn run(
     store: Option<&DevelopStore>,
     log: &mut dyn Write,
 ) -> Result<AgentReport, String> {
+    let mut state = AgentState::default();
+    run_state(spec, model, approver, store, log, &mut state, &mut |_| {})?;
+    Ok(state.report)
+}
+
+/// Runs (or resumes) the agent on `state`; `save` is called after every step so a stopped run can be resumed.
+pub fn run_state(
+    spec: &AgentSpec,
+    model: &mut dyn Model,
+    approver: &mut dyn Approver,
+    store: Option<&DevelopStore>,
+    log: &mut dyn Write,
+    state: &mut AgentState,
+    save: &mut dyn FnMut(&AgentState),
+) -> Result<(), String> {
     if spec.task.trim().is_empty() || spec.task.len() > 16_000 {
         return Err("Give a task (at most 16,000 bytes).".into());
     }
@@ -810,8 +930,7 @@ pub fn run(
         return Err("The project folder is not a folder.".into());
     }
     let system = if spec.mode == Mode::Plan { format!("{SYSTEM}{PLAN_NOTE}") } else { SYSTEM.to_string() };
-    let mut rep = AgentReport::default();
-    let mut steps: Vec<(String, String)> = Vec::new();
+    // Approvals are never carried over from an earlier run (deny by default after a restart).
     let mut approved: Vec<String> = Vec::new();
     let attached = mentions(&root, &spec.task);
     let task_text = if spec.check.is_empty() {
@@ -819,18 +938,41 @@ pub fn run(
     } else {
         format!("{}\n(The person checks the result with {:?}; its files cannot be changed.)", spec.task, spec.check.join(" "))
     };
-    let max = spec.max_steps.clamp(1, MAX_STEPS);
-    while rep.steps < max {
+    state.report.finished = false;
+    let t0 = std::time::Instant::now();
+    let base_secs = state.report.seconds;
+    let (base_pt, base_ct) = (state.report.prompt_tokens, state.report.completion_tokens);
+    let start = state.report.steps;
+    let max = start + spec.max_steps.clamp(1, MAX_STEPS);
+    while state.report.steps < max {
+        // CLI-8: compact when the steps fill three quarters of the window (keeps the last 3 whole).
+        let used: usize = state.steps.iter().map(|(a, r)| a.len() + r.len()).sum();
+        if used > MAX_TRANSCRIPT_CHARS * 3 / 4 && compact(model, state, 3) {
+            state.report.model_calls += 1;
+            let _ = writeln!(log, "compacted earlier steps into a summary");
+        }
+        let AgentState { steps, summary, report: rep } = &mut *state;
         rep.steps += 1;
-        let conv = turns(&task_text, &attached, spec.mode, &steps);
+        let conv = turns(&task_text, &attached, spec.mode, summary, steps);
+        rep.model_calls += 1;
+        rep.prompt_chars += conv.iter().map(|(_, t)| t.len() as u64).sum::<u64>() + system.len() as u64;
         // The same slot each step: a runtime that keeps the KV (warm) reuses the shared conversation prefix.
         let answer = model.chat_turns("agent", &system, &conv)?;
+        rep.answer_chars += answer.len() as u64;
+        let (pt, ct) = model.usage();
+        rep.prompt_tokens = base_pt + pt;
+        rep.completion_tokens = base_ct + ct;
+        rep.seconds = base_secs + t0.elapsed().as_secs_f64();
         let answer: String = answer.chars().take(64 * 1024).collect();
         if spec.show_answers {
             // SECURITY: control characters stripped before the model's text reaches the terminal (CWE-150).
             let _ = writeln!(log, "--- model, step {} ---\n{}\n---", rep.steps, develop::tail_text(answer.as_bytes(), 8 * 1024));
         }
-        let mut results = apply_changes(&root, &answer, spec, approver, &mut rep);
+        let mut results = apply_changes(&root, &answer, spec, approver, rep);
+        // CLI-4: what the person typed into this answer stays in the record the model sees next time.
+        for n in model.take_notes() {
+            results.insert(0, format!("the person added while you answered ({n})"));
+        }
         let action = parse_action(&answer);
         if steps.last().is_some_and(|(prev, _)| prev.trim() == answer.trim()) {
             results.push("note: this answer repeats your previous step exactly; do something different".into());
@@ -840,19 +982,21 @@ pub fn run(
             Some(Action::Read { path, range }) => do_read(&root, path, *range),
             Some(Action::List { path }) => do_list(&root, path),
             Some(Action::Search { text }) => do_search(&root, text),
-            Some(Action::Run { argv }) => do_run(&root, argv, spec, approver, &mut approved, &mut rep),
+            Some(Action::Run { argv }) => do_run(&root, argv, spec, approver, &mut approved, rep),
             // TODO is offered in plan mode only (small models otherwise note the task instead of doing it).
-            Some(Action::Todo { title }) if spec.mode == Mode::Plan => do_todo(title, spec, store, &mut rep),
+            Some(Action::Todo { title }) if spec.mode == Mode::Plan => do_todo(title, spec, store, rep),
             Some(Action::Todo { .. }) => Err("TODO is for plan mode; do the work now: READ, change with FILE or EDIT, RUN".into()),
-            Some(Action::Done { .. }) if !spec.check.is_empty() && !check_passes(&root, spec, &mut rep, &mut results) => {
+            Some(Action::Done { .. }) if !spec.check.is_empty() && !check_passes(&root, spec, rep, &mut results) => {
                 Err("DONE refused: the person's check failed (output above); fix it and try again".into())
             }
-            Some(Action::Done { summary }) => {
+            Some(Action::Done { summary: done }) => {
                 rep.finished = true;
-                rep.summary = summary.chars().take(500).collect();
+                rep.summary = done.chars().take(500).collect();
                 for l in &results {
                     let _ = writeln!(log, "  {l}");
                 }
+                steps.push((answer, develop::tail_text(results.join("\n").as_bytes(), 32 * 1024)));
+                save(state);
                 break;
             }
             None if !results.is_empty() => Ok("(no action line; the changes above were handled)".into()),
@@ -871,8 +1015,150 @@ pub fn run(
             let _ = writeln!(log, "  {}", first.chars().take(200).collect::<String>());
         }
         steps.push((answer, develop::tail_text(results.join("\n").as_bytes(), 32 * 1024)));
+        save(state);
     }
-    Ok(rep)
+    Ok(())
+}
+
+/// CLI-8: saved sessions, one JSON file per session in `<data dir>/cli/sessions/` (owner-only folder and files,
+/// atomic writes). A session holds the task, the folder, the settings, the steps (which include file contents and
+/// command output) and the report, so it is private data: never in the project folder, never uploaded.
+/// Security: ids are 16 hex from the OS CSPRNG and checked before use as file names (CWE-22); files are read with a
+/// size cap and parsed with bounds (CWE-400, CWE-502: JSON only, no code); approvals are never saved, so a resumed
+/// run asks again (NIST AC-3).
+pub struct SessionStore {
+    dir: PathBuf,
+}
+
+/// Largest session file read back.
+const MAX_SESSION_BYTES: usize = 8 << 20;
+/// Most steps kept in a session file (older ones should have been compacted).
+const MAX_SESSION_STEPS: usize = 400;
+
+/// What a session remembers besides the state.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SessionMeta {
+    pub id: String,
+    pub task: String,
+    pub root: String,
+    pub mode: String,
+    pub endpoint: String,
+    pub model: String,
+    pub check: Vec<String>,
+    pub created: u64,
+    pub updated: u64,
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// True for a session id: exactly 16 lower-case hex characters.
+pub fn is_session_id(s: &str) -> bool {
+    s.len() == 16 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+impl SessionStore {
+    /// `dir` is the sessions folder (e.g. `<data dir>/cli/sessions`).
+    pub fn new(dir: PathBuf) -> Self {
+        Self { dir }
+    }
+
+    /// A new session id.
+    pub fn new_id() -> Result<String, String> {
+        crate::rng::random_hex(8).map_err(|_| "Could not make a session id.".to_string())
+    }
+
+    fn path(&self, id: &str) -> Result<PathBuf, String> {
+        if !is_session_id(id) {
+            return Err("A session id is 16 hex characters (see `nexus sessions`).".into());
+        }
+        Ok(self.dir.join(format!("{id}.json")))
+    }
+
+    /// Saves the session (atomic, owner-only).
+    pub fn save(&self, meta: &SessionMeta, state: &AgentState) -> Result<(), String> {
+        crate::fsutil::ensure_private_dir(&self.dir).map_err(|_| "Could not make the sessions folder.".to_string())?;
+        let skip = state.steps.len().saturating_sub(MAX_SESSION_STEPS);
+        let v = json!({
+            "v": 1, "id": meta.id, "task": meta.task, "root": meta.root, "mode": meta.mode,
+            "endpoint": meta.endpoint, "model": meta.model, "check": meta.check,
+            "created": meta.created, "updated": now_secs(),
+            "summary": state.summary,
+            "steps": state.steps.iter().skip(skip).map(|(a, r)| json!({"answer": a, "result": r})).collect::<Vec<_>>(),
+            "report": state.report.to_json(),
+        });
+        let bytes = serde_json::to_vec_pretty(&v).map_err(|e| e.to_string())?;
+        write_file_atomic(&self.path(&meta.id)?, &bytes).map_err(|_| "Could not save the session.".to_string())
+    }
+
+    /// Loads a session.
+    pub fn load(&self, id: &str) -> Result<(SessionMeta, AgentState), String> {
+        let p = self.path(id)?;
+        let bytes = crate::fsutil::read_bytes_capped(&p, MAX_SESSION_BYTES)
+            .map_err(|_| "Could not read the session.".to_string())?
+            .ok_or_else(|| "No such session (or it is larger than 8 MiB).".to_string())?;
+        let v: Value = serde_json::from_slice(&bytes).map_err(|_| "The session file is not valid JSON.".to_string())?;
+        Self::parse(&v)
+    }
+
+    fn parse(v: &Value) -> Result<(SessionMeta, AgentState), String> {
+        let st = |k: &str, max: usize| -> String { v.get(k).and_then(Value::as_str).unwrap_or("").chars().take(max).collect() };
+        let id = st("id", 16);
+        if !is_session_id(&id) {
+            return Err("The session file has no valid id.".into());
+        }
+        let meta = SessionMeta {
+            id,
+            task: st("task", 16_000),
+            root: st("root", 4096),
+            mode: st("mode", 16),
+            endpoint: st("endpoint", 2048),
+            model: st("model", 200),
+            check: v.get("check").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).take(64).map(str::to_string).collect()).unwrap_or_default(),
+            created: v.get("created").and_then(Value::as_u64).unwrap_or(0),
+            updated: v.get("updated").and_then(Value::as_u64).unwrap_or(0),
+        };
+        let steps = v
+            .get("steps")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .take(MAX_SESSION_STEPS)
+                    .map(|x| {
+                        let f = |k: &str| x.get(k).and_then(Value::as_str).unwrap_or("").chars().take(64 * 1024).collect::<String>();
+                        (f("answer"), f("result"))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let state = AgentState {
+            steps,
+            summary: st("summary", 4000),
+            report: AgentReport::from_json(v.get("report").unwrap_or(&Value::Null)),
+        };
+        Ok((meta, state))
+    }
+
+    /// Lists sessions, newest first: (meta, finished, steps).
+    pub fn list(&self) -> Vec<(SessionMeta, bool, usize)> {
+        let mut out = Vec::new();
+        let Ok(rd) = std::fs::read_dir(&self.dir) else { return out };
+        for e in rd.flatten().take(10_000) {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let Some(id) = name.strip_suffix(".json") else { continue };
+            if let Ok((m, st)) = self.load(id) {
+                out.push((m, st.report.finished, st.report.steps));
+            }
+        }
+        out.sort_by(|a, b| b.0.updated.cmp(&a.0.updated));
+        out
+    }
+
+    /// Deletes a session.
+    pub fn remove(&self, id: &str) -> Result<(), String> {
+        std::fs::remove_file(self.path(id)?).map_err(|_| "No such session.".to_string())
+    }
 }
 
 #[cfg(test)]
@@ -921,6 +1207,57 @@ mod tests {
         let n = normalize_blocks("EDIT: a.py (lines 1-2 of 2):\n```\nx = 1\n```\nEDIT: b.py\n```\n<<<<<<< SEARCH\na\n=======\nb\n>>>>>>> REPLACE\n```");
         assert!(n.starts_with("FILE: a.py\n"), "{n}");
         assert!(n.contains("EDIT: b.py\n"), "{n}");
+    }
+
+    #[test]
+    fn sessions_save_resume_and_compact() {
+        let r = tmp();
+        std::fs::write(r.join("a.txt"), "hello\n").unwrap();
+        let store = SessionStore::new(r.join("sessions"));
+        let id = SessionStore::new_id().unwrap();
+        let meta = SessionMeta { id: id.clone(), task: "t".into(), root: r.to_string_lossy().into(), mode: "ask".into(), endpoint: "http://127.0.0.1:1".into(), model: "m".into(), check: vec![], created: 1, updated: 1 };
+        let mut state = AgentState::default();
+        let sp = AgentSpec { max_steps: 2, ..spec(&r, Mode::AutoEdit) };
+        let mut a = Yes(0, true);
+        run_state(&sp, &mut Script(vec!["READ: a.txt".into(), "LIST: .".into()], vec![]), &mut a, None, &mut std::io::sink(), &mut state, &mut |st| store.save(&meta, st).unwrap()).unwrap();
+        assert_eq!(state.report.steps, 2);
+        assert!(!state.report.finished);
+        // Resume from disk: the earlier steps reach the model, and steps continue counting.
+        let (m2, mut st2) = store.load(&id).unwrap();
+        assert_eq!(m2.task, "t");
+        assert_eq!(st2.steps.len(), 2);
+        let mut m = Script(vec!["DONE: ok".into()], vec![]);
+        run_state(&sp, &mut m, &mut a, None, &mut std::io::sink(), &mut st2, &mut |st| store.save(&meta, st).unwrap()).unwrap();
+        assert!(m.1[0].contains("hello"), "resumed conversation carries the earlier READ result");
+        let (_, st3) = store.load(&id).unwrap();
+        assert!(st3.report.finished);
+        assert_eq!(st3.report.steps, 3);
+        assert_eq!(st3.report.model_calls, 3);
+        assert_eq!(store.list().len(), 1);
+        // Compact keeps the last step and summarizes the rest.
+        let mut st4 = st3.clone();
+        assert!(compact(&mut Script(vec!["read a.txt, listed the folder".into()], vec![]), &mut st4, 1));
+        assert_eq!(st4.steps.len(), 1);
+        assert_eq!(st4.summary, "read a.txt, listed the folder");
+        assert_eq!(st4.report.compactions, 1);
+        // Bad ids never become paths.
+        assert!(store.load("../../etc/passwd").is_err());
+        assert!(store.remove("ABC").is_err());
+        let _ = std::fs::remove_dir_all(&r);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn agent_writes_keep_the_file_mode() {
+        use std::os::unix::fs::PermissionsExt;
+        let r = tmp();
+        std::fs::write(r.join("run.sh"), "echo a\n").unwrap();
+        std::fs::set_permissions(r.join("run.sh"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut a = Yes(0, true);
+        run(&spec(&r, Mode::AutoEdit), &mut Script(vec!["FILE: run.sh\n```\necho b\n```\nFILE: new.txt\n```\nx\n```\nDONE: x".into()], vec![]), &mut a, None, &mut std::io::sink()).unwrap();
+        assert_eq!(std::fs::metadata(r.join("run.sh")).unwrap().permissions().mode() & 0o777, 0o755);
+        assert_eq!(std::fs::metadata(r.join("new.txt")).unwrap().permissions().mode() & 0o777, 0o644);
+        let _ = std::fs::remove_dir_all(&r);
     }
 
     #[test]
@@ -1065,7 +1402,7 @@ mod tests {
         let rep = run(&spec(&r, Mode::AutoEdit), &mut Script(vec!["FILE: big.txt\n```\ny\n```\nDONE: x".into()], vec![]), &mut a, None, &mut std::io::sink()).unwrap();
         assert!(rep.files_written.is_empty());
         let steps: Vec<(String, String)> = (0..50).map(|_| ("a".repeat(2000), "b".repeat(2000))).collect();
-        let t = turns("t", "", Mode::Ask, &steps);
+        let t = turns("t", "", Mode::Ask, "", &steps);
         let total: usize = t.iter().map(|(_, x)| x.len()).sum();
         assert!(total <= MAX_TRANSCRIPT_CHARS + 300 && t[0].1.starts_with("TASK") && t[0].1.contains("left out"));
         assert_eq!(t.first().unwrap().0, "user");

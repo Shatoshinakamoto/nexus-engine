@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "27860d4ce3c00c8b81b2ee7860c9765fc07f49b20650f9dc07d9da1327b91b54",
+   "size": 1648
+  },
+  "command.txt": {
+   "sha256": "1a951250dfffa447907c17874114e05253b3d389340f305a9771dfd8b4d2be8e",
+   "size": 233
+  },
+  "environment.md": {
+   "sha256": "2c33d0824fd977877da1469ac5a5da507f06782997ec8e089087cdd13bc3bf5f",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "38fb350db868fa9ba2d33e0642e0e087b1ba27e0f64c0355f01d0891282f064d",
+   "size": 405
+  },
+  "results/r.json": {
+   "sha256": "e35990849a28799361e153a214a1b19ad8f499c83489e31b70bb92cf1319a0ad",
+   "size": 1033
+  },
+  "results/summary.txt": {
+   "sha256": "b9a431d20f48bae8cb134e7cde4a5f5f74e3892941a8f22e10aa149471166efe",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f01989fbb846b58067b8c61c8fafd9ed1eef809a897f26c05e093b2d644ff36d",
+  "run_id": "2026-12-07_210913Z_ternary-kernels_bd51ab3"
+ },
+ "run": {
+  "area": "runtime-threads",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4d154e75d17b5ea74dd8e862362fb6514ffb396e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:19:26Z",
+  "dirty": false,
+  "duration_s": 227.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_211926Z_runtime-threads_4d154e7",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-2 matvec thread curve (1,2,4,8,topology) on Qwen 0.5B and SmolLM2 Q8_0",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

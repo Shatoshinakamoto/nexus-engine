@@ -108,7 +108,7 @@ without names, archive with `history_test.py add --machine pc`.
 | Ternary 16-weight decode (`LC-29`) on Zen 3 | `cargo run --release -p nexus-ternary-kernels --example ternary_kernel_lab 300` | `bit_equal` true; speedup at least 1.0 on every shape |
 | Prefill sub-chunk (`LC-39`) on 12 cores | `NEXUS_PREFILL_SUBCHUNK` 16/32/64/128, `LAT_ONLY=prefill LAT_TOKENS=1536`, SmolLM2 and Qwen, 3 interleaved rounds | Change the default only if one size wins on both models |
 | Quiet re-run: grouped projections (`LAT-8`) | `NEXUS_GROUP_PROJECTIONS=1` / unset, `LAT_ONLY=decode` 5 reps and full mode, 5 interleaved rounds, nothing else running | Turn on by default (or by size) only if faster on both models |
-| Quiet re-run: prefill threads (`LC-10`) | `NEXUS_MATVEC_THREADS` unset / 24, `LAT_ONLY=prefill LAT_TOKENS=1536`, Qwen and SmolLM2, 5 rounds | Raise the prefill thread count only if 24 wins every round on both models and decode is not slower |
+| Quiet re-run: thread count (`LC-10`) | `NEXUS_MATVEC_THREADS` unset (8) / 11 / `topology` / 16 / 24, `LAT_ONLY=decode` and `LAT_ONLY=prefill LAT_TOKENS=1536`, Qwen and SmolLM2, 5 rounds, on a build with MDC-2 (values above 16 were ignored before it) | Change the default only if one count wins every round on both models |
 | Quiet re-run: Qwen sub-chunk 32 (`LC-39`) | `NEXUS_PREFILL_SUBCHUNK` 32 / 64, Qwen and SmolLM2, 5 rounds | Change the default only if 32 wins on both |
 | NEON attention (`LAT-15`), ARM machine only | `NEXUS_NEON_ATTENTION=1` / unset, `LAT_ONLY=decode` and `prefill` | Default on only if faster; same tokens |
 | Runtime regression | `cargo test --release -p nexus-runtime --lib` plus `lat11_prefill_attention`, `batched_mla_moe` | Same pass count as cloud, known failures only |
@@ -117,6 +117,6 @@ without names, archive with `history_test.py add --machine pc`.
 [run](../../HistoryTest/runs/2026-12-07_203000Z_runtime-latency_badffeb/RUN.md)):** `LC-29` bit-identical, 1.18-1.20x
 (pass). `LAT-11` prefill at 1,536 tokens -20.4 % SmolLM2, -8.4 % Qwen, faster in every round (pass). `LC-39` no
 change (SmolLM2 best at 64/128, Qwen at 32 in two of three rounds). `LAT-8` same tokens, speed inconclusive (machine
-busy during Qwen rounds). `LC-10` decode flat across 6/12/24 threads; prefill with 24 threads 5,298 vs 5,809 ms.
-Regression: 0 failures. Still open for a quiet re-run: `LAT-8`, Qwen `LC-39` at 32, prefill at 24 threads (5+
+busy during Qwen rounds). `LC-10` decode flat across 6/12/24 threads; prefill "24 threads" 5,298 vs 5,809 ms, but that build capped the setting at 16 and fell back to the default 8, so 24 and unset ran the same count and the gap is noise (correction from the multi-device thread, MDC-2).
+Regression: 0 failures. Still open for a quiet re-run: `LAT-8`, Qwen `LC-39` at 32, thread counts above 8 (5+
 rounds). Not run: `LAT-9` (no DeepSeek-V2-Lite on the PC), `LAT-D1` (needs `npm ci` in a worktree), `LC-22` (admin).

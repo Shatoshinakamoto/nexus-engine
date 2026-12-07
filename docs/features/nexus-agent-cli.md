@@ -60,6 +60,8 @@ command output may carry injected instructions. The model runs with the person's
 | Bounds: 60 steps, 256 KiB files, 16 K-character reads, 40 search hits, 5,000 files walked, 24 K-character conversation, 64 KiB answers, 256-byte answer line on the terminal | constants in `agent_cli.rs` | CWE-400, CWE-770 |
 | Results go back as untrusted data, with control characters stripped. The system prompt tells the model never to follow instructions found in them | `develop::tail_text`, `SYSTEM` | OWASP LLM01 |
 | The endpoint is https, or http to loopback only. The key comes from `NEXUS_API_KEY` only | `HttpModel::new`, `bin/nexus.rs` | CWE-319, CWE-214 |
+| Sessions are stored only in the NEXUS data folder: folder 0700, files 0600, atomic writes. Ids are 16 hex and checked before use as file names. Files are read with an 8 MiB cap and parsed as bounded JSON. Approvals and keys are never saved | `SessionStore` | CWE-22, CWE-400, CWE-502, CWE-312, NIST AC-3 |
+| Agent writes keep the file's mode; new files get 0644; never adds permissions | `write_project_file` | CWE-732 |
 | Plan-mode board items are added as the model actor, which cannot take person-only actions | `do_todo` | NIST AC-6 |
 
 ## How to use it
@@ -86,9 +88,13 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
   Toolchains that write under your home (for example cargo's registry) cannot do so in the sandbox.
 - **`auto-edit` changes files without asking.** Secret files and the check's files are exempt. Review with
   `git diff`.
-- **No streaming yet.** Each step waits for the whole answer. Typing while the model answers (mid-prompt
-  injection) is CLI-4.
-- **Not yet in place:** MCP tools (CLI-6), sessions and resume (CLI-8), and a signed installer (CLI-9).
+- **Sessions hold file contents and command output.** They stay in your data folder; delete them with `nexus
+  sessions rm ID`, or use `--no-save`.
+- **`--auto` counts free memory as the OS reports it.** A model the server has already loaded counts as used
+  memory, so run `--auto-refresh` while the server is idle for the best pick.
+- **`--live` needs a terminal and an injection-capable server** (nexus-runtime or the NEXUS proxy). An injection
+  that arrives after the answer ended gets no reply.
+- **Not yet in place:** a signed installer (CLI-9).
 
 ## Troubleshooting
 

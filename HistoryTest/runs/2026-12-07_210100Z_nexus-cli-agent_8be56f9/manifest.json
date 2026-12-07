@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "99d8c39c37ce7f5d5d6c3dd7773b9f274b435107964438086eb443314fdd46d2",
+   "size": 2075
+  },
+  "artifacts/agdrive.py": {
+   "sha256": "1d0867d9bef0859928bee324f98c512aea35a24d0941a840a6f598ac4249b999",
+   "size": 800
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "daa8c0ab5f381ca7826c433e317c9dd4600e5572f02e17784bc0b406a663debf",
+   "size": 208
+  },
+  "logs/console.txt": {
+   "sha256": "9aeec36684bdd72464e4b772f2c4ab01b77c91b35f2159646aaa4dfa7ac6ce75",
+   "size": 1670
+  },
+  "logs/part1.log.txt": {
+   "sha256": "87fbd6db54ae560862ab3ab4270a3e143090cc645a516dd16b62a4fc2ef17e88",
+   "size": 569
+  },
+  "logs/part2.log.txt": {
+   "sha256": "37b03158e6a045e1c81796c273a387f71341311af6216b5c069a81c0605dc805",
+   "size": 963
+  },
+  "results/list1.txt": {
+   "sha256": "3ca9994293226de6c9e57cf10437f089ec57ecaa4d898084408eb95a2b1db994",
+   "size": 118
+  },
+  "results/list2.txt": {
+   "sha256": "5c8aeff795c0d9a81f36c818102af8c2f5fa139f60daef30816082a95c9273dd",
+   "size": 118
+  },
+  "results/summary.txt": {
+   "sha256": "4385be6202f8bdaf45a8e44957c4b87fb8eeb18296077526b8b02c038a795f96",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "04731cc2d755a7da7f87c4de9d0404868349c563a8b0dfc141c2165368aa6431",
+  "run_id": "2026-12-07_211723Z_nexus-cli-agent_8be56f9"
+ },
+ "run": {
+  "area": "nexus-cli-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T21:17:23Z",
+  "commit": "8be56f9afaa39cbf41e79868d852e7c9118c21d3",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:01:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_210100Z_nexus-cli-agent_8be56f9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build Develop tab and NEXUS CLI (CLI-8)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CLI-8 resume after restart (Qwen2.5-Coder 7B)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

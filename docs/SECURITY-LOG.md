@@ -10,6 +10,34 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the one-run lock became a counter capped at 4 runs, released by a drop guard even when a client disconnects mid-run; slow-peer moves share the 4-per-generation cap with failovers and must cover the same layer range. Accepted risk: up to 4 runs each load the model (memory-mapped GGUF, shared pages) and hold their own KV state; a moved stage's new peer sees the run's residuals so far, as the first peer did (SWM-D7).
 - **Why it is secure now:** bounded concurrency and moves (CWE-770, CWE-400); each layer still once, in order (CWE-664).
 - **Verification:** `swarm_stage_lab` slow-peer and sessions tests; run linked in the changelog.
+## 2026-12-07 — Matvec thread cap raised to 64 (MDC-2)
+- **Type:** hardening (bounded limit change)
+- **CVE / CWE / advisory:** CWE-20, CWE-400
+- **Severity:** none
+- **Affected:** crates/nexus-runtime/src/lib.rs (`MATVEC_MAX_THREADS`, `matvec_threads`)
+- **What changed:** the hard cap on row-shard threads rose from 16 to 64; `NEXUS_MATVEC_THREADS` is parsed against an
+  allow-list (number in 1..=64 or `topology`), anything else falls back to the default. The default is unchanged.
+- **Why it is secure now:** still a fixed upper bound on threads per process pool (NIST SC-5); only the operator's
+  environment can raise it.
+- **Verification:** thread curve on two real models, tokens equal for 1/2/4/8/topology
+  (`HistoryTest/runs/2026-12-07_211926Z_runtime-threads_4d154e7`).
+## 2026-12-07 — `nexus` sessions, live typing and auto pick (CLI-8, CLI-4, CLI-7)
+- **Type:** hardening (new features)
+- **CVE / CWE / advisory:** CWE-22, CWE-150, CWE-312, CWE-400, CWE-502, CWE-639, CWE-732; NIST AC-3
+- **Severity:** none (new code)
+- **Affected:** claude-rust/core/src/agent_cli.rs, agent_stream.rs, agent_auto.rs, bin/nexus.rs
+- **What changed:**
+  - Sessions are kept only in the owner-only data folder. Ids are checked before they become file names, files are
+    read with a size cap, and keys and approvals are never saved, so a resumed run asks again.
+  - Live mode uses one terminal reader for typed lines and questions, and drops early lines before a question.
+    Stream lines are capped at 1 MiB and control characters are stripped. The stream id is checked before it goes
+    into a URL and is never printed.
+  - The auto pick reads a bounded model list and keeps its cache owner-only.
+  - Agent writes keep file modes and never add permissions.
+- **Why it is secure now:** deny by default on resume and on questions (AC-3), least exposure of private session
+  data (SC-28), and bounded untrusted input (SI-10).
+- **Verification:** `cargo test -p claude-rust-core --lib -- agent_` (15 tests); real runs archived (resume
+  across a runtime restart, live context injection, auto pick plus cache).
 
 ## 2026-12-07 — SWM-11: OpenAI-style chat route on peer splits
 - **Type:** hardening
