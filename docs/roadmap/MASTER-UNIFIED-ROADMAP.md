@@ -242,6 +242,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Per-request SLA contract envelope (fourth mode CAP-545)](../features/sla-contract-envelope.md)
 - [Multi-agent coordination on the task graph (fourth mode CAP-418..420)](../features/agent-coordination.md)
 - [.nxrepro replay capsule (fourth mode CAP-426)](../features/nxrepro-capsule.md)
+- [Mesh egress check (one secret check for every outbound peer text path)](../features/mesh-egress.md)
 - [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
 
 ## Command reference
