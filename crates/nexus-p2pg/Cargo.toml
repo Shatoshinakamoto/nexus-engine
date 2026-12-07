@@ -1,0 +1,27 @@
+# =============================================================================
+# File: crates/nexus-p2pg/Cargo.toml
+# Purpose: P2P-AI split-model stage protocol for NEXUS (ADR-038 phase E4): the `P2PG` v0.1 frame codec, the
+#          gateway-signed `P2PGPU-PLAN-V1` execution plan, the `P2PGPU-STAGE-V1` sealed messages, the persistent
+#          plan ledger and the SPIFFE peer-id rules, byte-compatible with the C++ runtime in the P2P-AI repository
+#          (P2P-AI-Distributed/CPP). Pure protocol code: no sockets, no TLS, no model.
+# Inputs/Outputs: library only; consumed by nexus-runtime (`nexus-runtime stage worker|head`) and the fuzz crate.
+# Security controls:
+#   - NIST SP 800-218 PW.4 / SP 800-161: no new third-party crate. ring, crc32fast and base64 are already in
+#     Cargo.lock at the versions pinned below (checked 2026-12-07); ring is the workspace's vetted crypto library.
+#   - CWE-327: Ed25519 and SHA-256 come from ring only (no home-made cryptography).
+# =============================================================================
+
+[package]
+name = "nexus-p2pg"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# SECURITY: Ed25519 sign/verify, SHA-256 and the OS CSPRNG (CWE-327, NIST SC-13). Workspace pin =0.17.14.
+ring.workspace = true
+# CRC-32 (zlib polynomial) of frame payloads. Accidental-corruption check only, never a security control.
+# Already in Cargo.lock (1.5.6, via flate2/candle); exact pin, no new download.
+crc32fast = "=1.5.6"
+# Strict RFC 4648 base64 for plan files (the gateway's plan_b64). Already in Cargo.lock (0.22.1); exact pin.
+base64 = "=0.22.1"

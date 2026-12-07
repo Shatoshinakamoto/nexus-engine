@@ -3745,6 +3745,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-p2pg"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "crc32fast",
+ "ring",
+]
+
+[[package]]
 name = "nexus-packer"
 version = "0.1.0"
 dependencies = [
@@ -3800,6 +3809,7 @@ name = "nexus-runtime"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "bytemuck",
  "candle-core",
  "candle-nn",
@@ -3816,6 +3826,7 @@ dependencies = [
  "nexus-detect",
  "nexus-ollama",
  "nexus-p2p-profile",
+ "nexus-p2pg",
  "nexus-swarm",
  "nexus-ternary-kernels",
  "pollster",
@@ -3823,6 +3834,7 @@ dependencies = [
  "regex",
  "reqwest",
  "ring",
+ "rustls",
  "serde",
  "serde_json",
  "sha2",
