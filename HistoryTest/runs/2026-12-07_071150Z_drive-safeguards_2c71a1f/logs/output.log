@@ -1,0 +1,52 @@
+
+running 133 tests
+....................................................................................... 87/133
+..............................................
+test result: ok. 133 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+
+running 963 tests
+....................................i.................................................. 87/963
+....................................................................................... 174/963
+....................................................................................... 261/963
+.........................i.............i............................................... 348/963
+....................................................................................... 435/963
+...................................i................................................... 522/963
+....................................................................................... 609/963
+....................................................................................... 696/963
+....................................................................................... 783/963
+....................................................................................... 870/963
+....................................................................................... 957/963
+......
+test result: ok. 959 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 22.51s
+
+
+running 3 tests
+.after run 1: HotCacheStats { budget_bytes: 67108864, cached_bytes: 91392, tensors_cached: 21, hits: 54, hit_bytes: 235008, misses: 42, miss_bytes: 182784, refused_budget: 0 }
+after run 2: HotCacheStats { budget_bytes: 67108864, cached_bytes: 91392, tensors_cached: 21, hits: 150, hit_bytes: 652800, misses: 42, miss_bytes: 182784, refused_budget: 0 }
+..
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+
+running 9 tests
+elastic 64 KiB: ElasticStats { budget_bytes: 65536, hot_runs: 12, cold_runs: 20, copies_built: 6, copies_evicted: 2, copy_bytes: 27648, hot_experts: 2, released_bytes: 12288, bits: 4, sidecar_runs: 0 }, rel diff 0.0421
+..SKIPPED: NEXUS_NNS_ELASTIC_MODEL is not set
+.SKIPPED: NEXUS_NNS_MOE_MODEL is not set
+.Q8_0: bits=4 ElasticStats { budget_bytes: 65536, hot_runs: 12, cold_runs: 20, copies_built: 6, copies_evicted: 2, copy_bytes: 27648, hot_experts: 2, released_bytes: 12288, bits: 4, sidecar_runs: 0 } diff 0.0421; bits=2 ElasticStats { budget_bytes: 65536, hot_runs: 12, cold_runs: 20, copies_built: 5, copies_evicted: 0, copy_bytes: 23040, hot_experts: 2, released_bytes: 12288, bits: 2, sidecar_runs: 0 } diff 0.1819
+moe-safetensors SparseFfn(0.5): rel diff 0.2548, copies 91392 bytes
+experts evaluated: all 32, mass 0.5 16; rel diff 0.4800
+moe-safetensors SparseDown(0.5): rel diff 0.0591, copies 91392 bytes
+.Q4_0: bits=4 ElasticStats { budget_bytes: 65536, hot_runs: 27, cold_runs: 5, copies_built: 3, copies_evicted: 0, copy_bytes: 13824, hot_experts: 4, released_bytes: 0, bits: 4, sidecar_runs: 0 } diff 0.1094; bits=2 ElasticStats { budget_bytes: 65536, hot_runs: 27, cold_runs: 5, copies_built: 3, copies_evicted: 0, copy_bytes: 13824, hot_experts: 4, released_bytes: 0, bits: 2, sidecar_runs: 0 } diff 0.1094
+./home/user/nexus-engine/target/tmp/nns_moe_sidecar_10138/q8.nexus: BuildReport { experts: 8, source_bytes: 104448, sidecar_bytes: 36864, seconds: 0.015532869 } ElasticStats { budget_bytes: 65536, hot_runs: 0, cold_runs: 32, copies_built: 0, copies_evicted: 0, copy_bytes: 0, hot_experts: 0, released_bytes: 8192, bits: 2, sidecar_runs: 32 }
+.packed-moe SparseFfn(0.5): rel diff 0.4752, copies 156672 bytes
+packed-moe SparseDown(0.5): rel diff 0.3095, copies 156672 bytes
+/home/user/nexus-engine/target/tmp/nns_moe_sidecar_10138/q4.nexus: BuildReport { experts: 8, source_bytes: 55296, sidecar_bytes: 36864, seconds: 0.013212454 } ElasticStats { budget_bytes: 65536, hot_runs: 0, cold_runs: 32, copies_built: 0, copies_evicted: 0, copy_bytes: 0, hot_experts: 0, released_bytes: 0, bits: 2, sidecar_runs: 32 }
+..
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+
+running 1 test
+ordered reader: ReaderSnapshot { jobs_submitted: 24, jobs_dropped_full: 0, jobs_stale: 0, jobs_done: 24, bytes_read: 528512, busy_us: 61, paced_us: 0 }
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+

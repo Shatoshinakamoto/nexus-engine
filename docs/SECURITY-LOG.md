@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — DRV-5: RAM copies of hot experts behind the tensor reader
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; controls for CWE-119, CWE-125, CWE-400, CWE-416, CWE-20
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/hot_cache.rs` (new), `crates/nexus-ollama/src/nexus_format.rs` (`tensor_bytes`, new `tensor_file_bytes`, `enable_hot_cache`), `crates/nexus-runtime/src/engine.rs`, `crates/nexus-runtime/src/neuro_q2a_sidecar.rs`
+- **What changed:** `tensor_bytes` may now return an identical RAM copy of a hot expert tensor.
+- **Why it is secure now:** code that hands pages back to the OS (NNS-9 elastic, Q2A sidecar build) now reads `tensor_file_bytes`, which never returns a heap copy, so `MADV_DONTNEED` can never zero weights (CWE-119); copies sit in `OnceLock`s owned by the file and are never replaced or freed while it is loaded, so every borrowed slice stays valid (CWE-416); the byte budget is reserved by compare-and-swap before any allocation and clamped to half the RAM (CWE-400, NIST SC-5); entry indexes are found by address and confirmed with `ptr::eq` (CWE-125); the env value is digits only and the feature is off by default (CWE-20); DRV-5 and NNS-9 refuse to run together.
+- **Verification:** [`2026-12-07_071150Z_drive-safeguards_2c71a1f`](../HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f/RUN.md): 1,105 passed, 0 failed.
+
 ## 2026-12-07 — DRV-6: ordered background reader over the weight mapping
 - **Type:** hardening (new opt-in feature with `unsafe` reads)
 - **CVE / CWE / advisory:** none; controls for CWE-416, CWE-125, CWE-190, CWE-400, CWE-20

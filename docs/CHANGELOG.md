@@ -1,3 +1,16 @@
+## 2026-12-07 - DRV-5: RAM copies of hot MoE experts (opt-in)
+
+### Added
+- `crates/nexus-ollama/src/hot_cache.rs` and `NexusFile::enable_hot_cache`: a routed-expert tensor read at least 3
+  times is copied into RAM once, within a byte budget, and later reads use the copy. `NexusEngine::enable_hot_expert_cache`,
+  env `NEXUS_HOT_EXPERT_CACHE=<GiB>` (budget clamped to half the RAM) and `NEXUS_HOT_EXPERT_CACHE_MIN_HITS`; counters in
+  `hot_expert_cache_stats()`. Off by default; refused together with NNS-9 elastic precision.
+
+### Changed
+- `NexusFile::tensor_file_bytes` returns the mapped bytes only; NNS-9 page release and the Q2A sidecar builder use it, so
+  RAM copies are never advised away.
+- Evidence: `HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f` (1,105 passed).
+
 ## 2026-12-07 - DRV-6: one ordered reader for models larger than RAM (opt-in)
 
 ### Added

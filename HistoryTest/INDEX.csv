@@ -1481,3 +1481,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070220Z_claude-rust_821f9be,2026-12-07T07:02:20Z,claude-rust,821f9be,,cloud container,pass,308,0,0,DEV-20 channels: core lib + channel CLI tests
 2026-12-07_070305Z_drive-safeguards_f0504e3,2026-12-07T07:03:05Z,drive-safeguards,f0504e3,,cloud container,pass,15,0,0,"DRV-6 ordered reader: unit tests, engine bit-identity, MoE regression"
 2026-12-07_070415Z_runtime-nns_7f8dd79,2026-12-07T07:04:15Z,runtime-nns,7f8dd79,main,cloud container,pass,4,,,"nns_nxn tests incl. .nxn fuzz corpus replay + 20,000 mutations"
+2026-12-07_071150Z_drive-safeguards_2c71a1f,2026-12-07T07:11:50Z,drive-safeguards,2c71a1f,,cloud container,pass,1105,0,4,"DRV-5 hot expert RAM cache: unit, engine and regression tests"
