@@ -1,0 +1,25 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running tests/p2p_profile.rs (target/debug/deps/p2p_profile-8bd0e53d1bf76f37)
+
+running 2 tests
+test p2p_swarm_grant_routes_fail_closed ... ok
+test p2p_profile_conformance ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/swarm_stage_lab.rs (target/debug/deps/swarm_stage_lab-ee410c8e5e477cb5)
+
+running 10 tests
+test batched_stage_rows_equal_rows_one_at_a_time ... ok
+test manager_finds_a_stage_peer_by_swarm_id ... ok
+test real_gguf_gated_split_matches_one_gated_node ... ok
+test real_gguf_split_across_two_nodes_matches_local ... ok
+test grant_fixes_the_stage_peer_and_refuses_outsiders ... ok
+test a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+test gated_split_across_two_nodes_matches_one_gated_node ... ok
+test sampled_generation_split_across_two_nodes_matches_local ... ok
+test split_across_two_peers_gives_the_local_tokens ... ok
+test split_layers_across_two_nodes_give_the_local_tokens_in_both_scopes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+

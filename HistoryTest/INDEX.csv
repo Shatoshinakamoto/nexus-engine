@@ -1581,3 +1581,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_105216Z_runtime-swarm-grants_1c6b40b,2026-12-07T10:52:16Z,runtime-swarm-grants,1c6b40b,claude/project-thread-hkmdqq,cloud container,pass,8,0,0,ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --lib swarm
 2026-12-07_105236Z_drive-safeguards_0089c13,2026-12-07T10:52:36Z,drive-safeguards,0089c13,,cloud container,pass,156,0,0,DRV-16: slice-run re-reads disagreeing ranges
 2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b,2026-12-07T10:52:41Z,runtime-swarm-grants-lab,1c6b40b,claude/project-thread-hkmdqq,cloud container,pass,12,0,0,ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --test p2p_profile --test swarm_stage_lab
+2026-12-07_110441Z_runtime-swarm-grants-lab_3a3a184,2026-12-07T11:04:41Z,runtime-swarm-grants-lab,3a3a184,claude/project-thread-hkmdqq,cloud container,pass,12,0,0,Swarm grant layer counts: lab + profile routes + lib
