@@ -12,6 +12,7 @@
 //!   nexus-develop docs runs      [--root=DIR] [--since=DATE]    HistoryTest run digest (JSON)
 //!   nexus-develop docs roadmap   [--root=DIR] [--json|--totals] roadmap census, ids and goals
 //!   nexus-develop docs memory-verify DIR                        check a docs/project-memory/ copy
+//!   nexus-develop docs threads --project=ID [--hours=N] [--json]  folded thread summary (coordinator store)
 //!   nexus-develop docs settings show --project=ID                documenter settings (JSON)
 //!   nexus-develop docs settings set  --project=ID 'JSON'         as the person (schema nexus-docs-settings/1)
 //! Shared options: --docs=NAME (default docs), --history=NAME (default HistoryTest).
@@ -35,7 +36,7 @@ use serde_json::{json, Value};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-pub const USAGE: &str = "  nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n  nexus-develop docs changes --base=REV [--write]\n  nexus-develop docs memory-verify DIR\n  nexus-develop docs settings show|set --project=ID ['JSON']\n";
+pub const USAGE: &str = "  nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n  nexus-develop docs changes --base=REV [--write]\n  nexus-develop docs memory-verify DIR\n  nexus-develop docs threads --project=ID [--hours=N] [--json]\n  nexus-develop docs settings show|set --project=ID ['JSON']\n";
 
 fn opt<'a>(args: &[&'a str], name: &str) -> Option<&'a str> {
     args.iter()
@@ -253,6 +254,31 @@ fn go(args: &[&str], data_dir: Option<PathBuf>, out: &mut dyn Write) -> Result<u
             let r = docs_kit::verify_memory_folder(&dir);
             w(out, pretty(&r))?;
             Ok(if r["ok"] == true { 0 } else { 1 })
+        }
+        Some("threads") => {
+            // DOC-13: one folded summary of the project's coordinated threads (read-only).
+            let data = data_dir.ok_or(
+                "cannot tell where the NEXUS Desktop data folder is; pass --nexus-data-dir=PATH",
+            )?;
+            let project = opt(args, "--project")
+                .filter(|p| crate::develop::is_id(p))
+                .ok_or("usage: docs threads --project=ID [--hours=N] [--json]")?;
+            let hours = opt(args, "--hours")
+                .and_then(|h| h.parse::<f64>().ok())
+                .unwrap_or(24.0)
+                .clamp(0.0, 24.0 * 365.0);
+            let c = crate::coord::CoordStore::new(data.join("develop")).load()?;
+            let since = crate::develop::now_ms() - hours * 3_600_000.0;
+            let v = docs_kit::thread_summary(&c, project, since);
+            w(
+                out,
+                if json_out {
+                    pretty(&v)
+                } else {
+                    v["markdown"].as_str().unwrap_or("").to_string()
+                },
+            )?;
+            Ok(0)
         }
         Some("settings") => {
             let data = data_dir.ok_or(

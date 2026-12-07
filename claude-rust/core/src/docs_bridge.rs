@@ -50,7 +50,8 @@ impl Bridge {
             Some(id) => self.docs_store().get(id).map_err(bad)?,
             None => DocsSettings::default(),
         };
-        let proj = Project::open(&w.root, &settings.docs_dir, &settings.history_dir).map_err(bad)?;
+        let proj =
+            Project::open(&w.root, &settings.docs_dir, &settings.history_dir).map_err(bad)?;
         Ok((proj, project, settings))
     }
 
@@ -92,7 +93,10 @@ impl Bridge {
         let Some(project) = project else {
             return Ok(bad("Pick a project first."));
         };
-        let action = field(p, "action").and_then(Value::as_str).unwrap_or("").to_string();
+        let action = field(p, "action")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
         let payload = field(p, "payload").cloned().unwrap_or(Value::Null);
         let store = self.docs_store();
         // SECURITY: every write needs the documenter switched on for this project (opt-in, NIST CM-7);
@@ -107,8 +111,13 @@ impl Bridge {
                     .and_then(|s| store.set_as_person(&project, s))
                     .map(|()| json!({ "saved": true })),
                 "scaffold" => {
-                    let name = payload.get("name").and_then(Value::as_str).unwrap_or("").to_string();
-                    docs_kit::scaffold(&proj, &name, true).map(|(made, kept)| json!({ "created": made, "kept": kept }))
+                    let name = payload
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string();
+                    docs_kit::scaffold(&proj, &name, true)
+                        .map(|(made, kept)| json!({ "created": made, "kept": kept }))
                 }
                 "index" => docs_kit::index_write(&proj).map(|n| json!({ "listed": n })),
                 "changesPreview" | "changesWrite" => {

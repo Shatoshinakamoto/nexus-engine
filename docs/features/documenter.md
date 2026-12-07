@@ -61,6 +61,10 @@ flowchart LR
 - **Memory verify** reads `manifest.json` (`nexus-project-memory/v1`, written by `scripts/sync_project_memory.py`
   and `nexus-develop coord export`), hashes every listed file, flags unlisted files, links and bad names, and lists
   the topic notes (name, description) for an import preview.
+- **Thread summary** (`docs threads`, `docs_kit::thread_summary`) folds a project's coordinator store into one
+  summary: each thread once with its latest status (ten status changes give one line per thread), hand-offs, turns,
+  expired leases, open decisions with the recommended option, and resource queues. It is the read-only helper for
+  the coordinator digest (CWF-12).
 - **Settings** (`enabled`, `docsDir`, `historyDir`, `privacy`, `autoDraft`, `summaryDays`) are stored per Develop
   project in [`develop/docs.json`](../files/docs-settings-store.md) and travel in nexus-settings/1 bundles as
   `nexus-docs-settings/1`.
