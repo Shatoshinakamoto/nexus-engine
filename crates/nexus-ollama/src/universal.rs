@@ -24,6 +24,7 @@
 // =============================================================================
 
 use crate::error::{fmt_err, Error, Result};
+use crate::dbrt::{open_dbrt_from_handle, DbrtModel, DBRT_MAGIC};
 use crate::nexus_format::{NexusFile, NexusManifest, NEXUS_HEADER_SIZE, NEXUS_MAGIC};
 use crate::safetensors::SafetensorsModel;
 use crate::safetensors_nx::{
@@ -112,6 +113,8 @@ pub enum UniversalContainerKind {
     NexusV1,
     NxmV2,
     SafetensorsNx,
+    /// `.dbrt` database-runtime container carrying a NEXUS model (`DBRT-NX-1`).
+    Dbrt,
 }
 
 /// Sniffs the first bytes (up to `8192` bytes) of a candidate file to identify its native
@@ -128,6 +131,9 @@ pub fn sniff_universal_container_magic(prefix: &[u8]) -> Result<UniversalContain
     }
     if prefix[0..8] == NXM_V2_MAGIC {
         return Ok(UniversalContainerKind::NxmV2);
+    }
+    if prefix[0..8] == DBRT_MAGIC {
+        return Ok(UniversalContainerKind::Dbrt);
     }
 
     // Explicitly name common non-native / unsafe formats in refusal messages (`UNX-SR-02`).
@@ -200,6 +206,9 @@ pub enum UniversalContainer {
         header_json_len: u64,
         model: SafetensorsModel,
     },
+    /// A `.dbrt` file (kind `dbrt-nexus-v1`): header, extents and manifest digest checked; the weights' SHA-256
+    /// are checked by [`DbrtModel::verify_tensors`] (the runtime does so unless weight verification is off).
+    Dbrt(Box<DbrtModel>),
 }
 
 impl UniversalContainer {
@@ -270,6 +279,15 @@ impl UniversalContainer {
                 let opened = open_nxm_v2_from_handle(path_buf, file, file_len, &ext_lower)?;
                 Ok(Self::NxmV2(Box::new(opened)))
             }
+            UniversalContainerKind::Dbrt => {
+                // SECURITY: a `.nexus` / `.nxm` name on `.dbrt` bytes is an interpretation conflict (CWE-436).
+                if ext_lower == "nexus" || ext_lower == "nxm" {
+                    return Err(Error::Security(format!(
+                        "file extension `.{ext_lower}` does not match its `dbrt` content; refusing the file"
+                    )));
+                }
+                Ok(Self::Dbrt(Box::new(open_dbrt_from_handle(path_buf, file)?)))
+            }
             UniversalContainerKind::SafetensorsNx => {
                 // SECURITY: the SafeTensors reader opens by path; a caller that
                 // confined a handle must not get a second path lookup (CWE-367).
@@ -296,6 +314,7 @@ impl UniversalContainer {
             Self::NexusV1 { file, .. } => Some(file.manifest()),
             Self::NxmV2(o) => o.embedded_nexus.as_ref().map(NexusFile::manifest),
             Self::SafetensorsNx { .. } => None,
+            Self::Dbrt(m) => Some(m.file().manifest()),
         }
     }
 
@@ -305,6 +324,7 @@ impl UniversalContainer {
             Self::NexusV1 { .. } => UniversalContainerKind::NexusV1,
             Self::NxmV2(_) => UniversalContainerKind::NxmV2,
             Self::SafetensorsNx { .. } => UniversalContainerKind::SafetensorsNx,
+            Self::Dbrt(_) => UniversalContainerKind::Dbrt,
         }
     }
 }

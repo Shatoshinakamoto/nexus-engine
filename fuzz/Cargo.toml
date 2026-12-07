@@ -44,6 +44,8 @@ nexus-runtime = { path = "../crates/nexus-runtime" }
 nexus-swarm = { path = "../crates/nexus-swarm" }
 # P2P-AI stage protocol: frames, plans, activations, SPIFFE ids (ADR-038 E4).
 nexus-p2pg = { path = "../crates/nexus-p2pg" }
+# `.dbrt` container header parser (DBRT-NX-1, fuzz_dbrt_header).
+nexus-ollama = { path = "../crates/nexus-ollama" }
 # JSON values for the canonical-encoding property of fuzz_swarm_advert.
 serde_json = "1.0"
 
@@ -187,5 +189,11 @@ doc = false
 [[bin]]
 name = "fuzz_p2pg_plan"
 path = "fuzz_targets/fuzz_p2pg_plan.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_dbrt_header"
+path = "fuzz_targets/fuzz_dbrt_header.rs"
 test = false
 doc = false

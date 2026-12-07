@@ -670,6 +670,8 @@ pub fn verify_written_container(path: &Path) -> Result<()> {
             None => return Ok(()),
         },
         crate::universal::UniversalContainer::SafetensorsNx { .. } => return Ok(()),
+        // A `.dbrt` file has no payload digest; it records SHA-256 per tensor instead (DBRT-NX-1).
+        crate::universal::UniversalContainer::Dbrt(m) => return m.verify_tensors(),
     };
     match file.verify_payload_digest()? {
         crate::nexus_format::PayloadVerification::Verified => Ok(()),

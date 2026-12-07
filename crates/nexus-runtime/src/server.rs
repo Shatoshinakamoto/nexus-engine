@@ -801,7 +801,7 @@ impl RuntimeAppState {
         }
     }
 
-    /// Discovers all `.nexus` v1 and `.nxm` v2 files directly inside `self.models_dir` (non-recursive).
+    /// Discovers all `.nexus` v1, `.nxm` v2 and `.dbrt` files directly inside `self.models_dir` (non-recursive).
     pub fn discover_models(&self) -> Vec<(String, PathBuf)> {
         let mut found = Vec::new();
         let Ok(entries) = fs::read_dir(&self.models_dir) else {
@@ -811,7 +811,10 @@ impl RuntimeAppState {
             let path = entry.path();
             if path.is_file() {
                 if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-                    if ext.eq_ignore_ascii_case("nexus") || ext.eq_ignore_ascii_case("nxm") {
+                    if ext.eq_ignore_ascii_case("nexus")
+                        || ext.eq_ignore_ascii_case("nxm")
+                        || ext.eq_ignore_ascii_case("dbrt")
+                    {
                         if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
                             if validate_model_name(stem).is_ok() {
                                 found.push((stem.to_string(), path));
@@ -856,6 +859,7 @@ pub fn validate_model_name(raw: &str) -> Result<String> {
     let clean = trimmed
         .strip_suffix(".nexus")
         .or_else(|| trimmed.strip_suffix(".nxm"))
+        .or_else(|| trimmed.strip_suffix(".dbrt"))
         .unwrap_or(trimmed);
     if clean.is_empty()
         || clean.starts_with('.')
@@ -940,12 +944,18 @@ pub fn resolve_model_path(models_dir: &Path, clean_name: &str) -> Result<PathBuf
         models_dir.join(format!("{validated}.nxm"))
     } else if trimmed.ends_with(".nexus") {
         models_dir.join(format!("{validated}.nexus"))
+    } else if trimmed.ends_with(".dbrt") {
+        models_dir.join(format!("{validated}.dbrt"))
     } else {
+        // Bare name: `.nexus` first, then `.nxm`, then `.dbrt` (DBRT-NX-1); each joined from the validated name only.
         let nexus_candidate = models_dir.join(format!("{validated}.nexus"));
+        let nxm_candidate = models_dir.join(format!("{validated}.nxm"));
         if nexus_candidate.is_file() {
             nexus_candidate
+        } else if nxm_candidate.is_file() {
+            nxm_candidate
         } else {
-            models_dir.join(format!("{validated}.nxm"))
+            models_dir.join(format!("{validated}.dbrt"))
         }
     };
     if !candidate.is_file() {
@@ -3689,6 +3699,14 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
                 String::new(),
                 default_display,
             ),
+            // DBRT-NX-1: `.dbrt` database-runtime container; identity = SHA-256 of its embedded manifest.
+            Ok(UniversalContainer::Dbrt(m)) => (
+                "dbrt",
+                m.file().manifest().architecture.family.clone(),
+                m.file().manifest().source.quant_policy.clone(),
+                hex::encode(m.manifest_sha256()),
+                format!("{name}.dbrt"),
+            ),
             Err(_) => (
                 if is_nxm { "nxm-v2" } else { "nexus-v1" },
                 "unknown".into(),
@@ -4593,6 +4611,9 @@ fn read_bounded_nxm_container(path: &Path) -> Result<(u64, NxmV2Container)> {
         OpenedContainer::NexusV1(_) => Err(RuntimeError::Format(
             "expected a `.nxm` v2 container, found `.nexus` v1".into(),
         )),
+        OpenedContainer::Dbrt(_) => Err(RuntimeError::Format(
+            "expected a `.nxm` v2 container, found `.dbrt`".into(),
+        )),
     }
 }
 
@@ -4728,6 +4749,25 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                     tag_summary,
                 });
             }
+            Ok(UniversalContainer::Dbrt(dm)) => {
+                let m = dm.file().manifest();
+                let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
+                items.push(NexusModelSummary {
+                    name: format!("{name}.dbrt"),
+                    format: "dbrt".to_string(),
+                    file_size_bytes: dm.file_size(),
+                    architecture_kind: format!("{:?}", m.architecture.kind),
+                    family: m.architecture.family.clone(),
+                    quant_policy: m.source.quant_policy.clone(),
+                    compression_ratio: m.conversion_report.compression_ratio,
+                    mean_cosine_similarity: m.conversion_report.mean_cosine_similarity,
+                    num_layers: m.layers.len(),
+                    vocab_size: m.architecture.vocab_size,
+                    hidden_size: m.architecture.hidden_size,
+                    active_param_ratio: tier.active_param_ratio,
+                    tag_summary,
+                });
+            }
             Err(_) => {}
         }
     }
@@ -4809,6 +4849,19 @@ async fn handle_nexus_models_inspect(
                     serde_json::to_value(tier_plan).unwrap_or(serde_json::Value::Null);
             }
             Ok(Json(body))
+        }
+        UniversalContainer::Dbrt(dm) => {
+            let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, dm.file().manifest());
+            Ok(Json(serde_json::json!({
+                "model": clean,
+                "format": "dbrt",
+                "file_size_bytes": dm.file_size(),
+                "dbrt_format": dm.header().format,
+                "dbrt_meta": dm.header().meta,
+                "manifest": dm.file().manifest(),
+                "tier_plan": tier_plan,
+                "tag_record": tag_record,
+            })))
         }
         UniversalContainer::NexusV1 {
             file: nf,
