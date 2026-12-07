@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Fuzz coverage for `.nxn` profile files
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400
+- **Severity:** none (no defect found)
+- **Affected:** `crates/nexus-runtime/src/nxn.rs` (`build_sections` now public), `fuzz/`, `tests/nns_nxn.rs`
+- **What changed:** new `fuzz_nxn` libFuzzer target and corpus (rule `UNX-SR-18`); signed hostile sections reach the
+  thresholds decoder and the efferent record check after the signature.
+- **Why it is secure now:** every `.nxn` reader path is fuzzed, including the post-signature checks (NIST SP 800-218 PW.8).
+- **Verification:** `cargo test --release -p nexus-runtime --test nns_nxn` (4 passed, includes the 20,000-input replay); the
+  nightly `cargo fuzz run fuzz_nxn` was not run here (no nightly toolchain in the cloud).
+
 ## 2026-12-07 — SWM-11: inference stages across peers
 - **Type:** hardening (new network-facing feature, off by default)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-190, CWE-330, CWE-400, CWE-639, CWE-664, CWE-770
