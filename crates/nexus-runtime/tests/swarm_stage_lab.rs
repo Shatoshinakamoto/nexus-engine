@@ -881,3 +881,143 @@ async fn real_gguf_profile_gated_split_matches_one_profiled_node() {
     };
     profile_split_matches_one_profiled_node(&src, 14, 12).await;
 }
+
+/// SWM-19 split LoRA training: the requester holds the embedding, the head and layers `0..cut`; a peer trains the
+/// adapters of `cut..L` on the residuals it is sent and returns the gradient at its input. Per step the loss equals a
+/// one-node `LoraTrainer::step` on the same batch (same seed, same AdamW), the loss falls over the steps, and the
+/// peer's saved adapters equal the one-node adapters of its layers. A peer whose training switch is off refuses;
+/// an inference stage refuses training requests.
+async fn split_training_matches_one_node(path: &Path, cut: usize, steps: usize, lr: f64) {
+    use nexus_runtime::lora_train::{LoraConfig, LoraTrainer, SplitGrads, TrainExample, LORA_ROLES};
+    use nexus_swarm::stage::{TrainConfig, TrainOp};
+    let engine = Arc::new(NexusEngine::load(path, None).unwrap());
+    let total = engine.manifest().layers.len();
+    let dim = engine.embedding_dim() as u32;
+    let tok = engine.tokenizer();
+    let batch: Vec<TrainExample> = [("The capital of France is", " Paris."), ("Two plus two is", " four.")]
+        .iter()
+        .map(|(p, a)| TrainExample::prompt_answer(&tok.encode(p, true), &tok.encode(a, false)))
+        .collect();
+    let roles: u16 = 0b101; // q_proj and v_proj
+    let cfg = LoraConfig { rank: 4, alpha: 8.0, roles: vec![LORA_ROLES[0].to_string(), LORA_ROLES[2].to_string()], lr, weight_decay: 0.0, seed: 7, ..LoraConfig::default() };
+    let wire = TrainConfig { rank: 4, alpha: 8.0, lr, weight_decay: 0.0, seed: 7, roles };
+
+    // One-node reference.
+    let mut one = LoraTrainer::new(&engine, cfg.clone()).unwrap();
+    let want: Vec<f64> = (0..steps).map(|i| one.step(&batch).unwrap_or_else(|e| panic!("one-node step {i}: {e}"))).collect();
+    let ref_tensors = one.adapter_tensors_for(cut..total).unwrap();
+    drop(one); // keep at most two trainers in memory at a time (real models)
+
+    let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
+    let me = endpoint(Arc::clone(&me_id));
+    let trusted: HashSet<[u8; 32]> = [me_id.public_key()].into_iter().collect();
+    let key = |p: &SwarmEndpoint| -> [u8; 32] { hex::decode(p.node_id()).unwrap().try_into().unwrap() };
+    let backend = Arc::new(EngineStageBackend::new());
+    backend.insert(SWARM, Arc::clone(&engine));
+
+    // A peer with inference on but training off refuses a training stage.
+    let off = peer_with(backend.clone(), trusted.clone());
+    let s = me.connect(off.local_addr().unwrap(), key(&off)).await.unwrap();
+    assert_eq!(RemoteStage::open_train(s, &SWARM, cut as u32..total as u32, dim).await.err(), Some(Status::Denied), "training switch off must refuse");
+
+    // The training peer.
+    let ep = endpoint(Arc::new(NodeIdentity::ephemeral().unwrap()));
+    let mut sw = CapabilitySwitches { enabled: true, ..Default::default() };
+    sw.inference = Some(PeerScope::Trusted);
+    sw.training = Some(PeerScope::Trusted);
+    let server = Arc::new(StageServer::new(backend.clone(), sw, trusted, None));
+    let ep2 = Arc::clone(&ep);
+    tokio::spawn(async move {
+        while let Some(s) = ep2.accept().await {
+            tokio::spawn(discovery::serve_node_session_full(s, None, None, None, Some(Arc::clone(&server))));
+        }
+    });
+    // An inference stage takes no training request.
+    let s = me.connect(ep.local_addr().unwrap(), key(&ep)).await.unwrap();
+    let inf = RemoteStage::open(s, &SWARM, cut as u32..total as u32, dim).await.unwrap();
+    assert!(inf.train(&TrainOp::Apply).await.is_err(), "an inference stage must refuse training");
+    let s = me.connect(ep.local_addr().unwrap(), key(&ep)).await.unwrap();
+    let remote = RemoteStage::open_train(s, &SWARM, cut as u32..total as u32, dim).await.unwrap();
+    assert_eq!(remote.train(&TrainOp::Apply).await.err(), Some(Status::BadRequest), "config must come first");
+    remote.train(&TrainOp::Config(wire)).await.unwrap();
+
+    let mut local = LoraTrainer::new(&engine, cfg).unwrap();
+    let w = 1.0 / batch.len() as f64;
+    let t0 = Instant::now();
+    let mut got = Vec::new();
+    for _ in 0..steps {
+        let mut acc = SplitGrads::default();
+        let mut loss = 0.0;
+        for (i, ex) in batch.iter().enumerate() {
+            let t = ex.ids.len();
+            let x0 = local.split_embed(&ex.ids).unwrap();
+            let x1 = if cut > 0 { local.split_forward(0..cut, t, &x0).unwrap() } else { x0.clone() };
+            let top = remote.train(&TrainOp::Forward { example: i as u16, t, rows: x1 }).await.unwrap();
+            let (l, g) = local.split_head(ex, &top, w).unwrap();
+            loss += l * w;
+            let g1 = remote.train(&TrainOp::Backward { example: i as u16, t, grad: g }).await.unwrap();
+            if cut > 0 {
+                local.split_backward(0..cut, t, &x0, &g1, &mut acc).unwrap();
+            }
+        }
+        remote.train(&TrainOp::Apply).await.unwrap();
+        local.split_apply(&acc).unwrap();
+        got.push(loss);
+    }
+    let took = t0.elapsed();
+    remote.train(&TrainOp::Save).await.unwrap();
+    remote.close().await;
+    for (a, b) in got.iter().zip(&want) {
+        assert!((a - b).abs() <= 1e-3 * b.abs().max(1.0), "split loss {a} vs one-node {b}");
+    }
+    assert!(got.last().unwrap() < got.first().unwrap(), "loss did not fall: {got:?}");
+    // The peer's slice equals the one-node adapters of its layers.
+    let (range, peer_tensors) = backend.trained_adapters(&SWARM).expect("peer saved its adapters");
+    assert_eq!(range, cut..total);
+    assert_eq!(peer_tensors.len(), ref_tensors.len());
+    assert!(!peer_tensors.is_empty());
+    let mut max_diff = 0f32;
+    for (p, r) in peer_tensors.iter().zip(&ref_tensors) {
+        assert_eq!(p.name, r.name);
+        assert_eq!(p.dtype, r.dtype);
+        let f = |b: &[u8]| -> Vec<f32> { b.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect() };
+        let (pv, rv) = (f(&p.data), f(&r.data));
+        for (x, y) in pv.iter().zip(&rv) {
+            max_diff = max_diff.max((x - y).abs());
+        }
+    }
+    assert!(max_diff <= 1e-3, "peer adapters differ from one node by {max_diff}");
+    eprintln!("RESULT split_train cut={cut}/{total} steps={steps} loss_first={:.4} loss_last={:.4} one_node_last={:.4} max_adapter_diff={max_diff:.2e} time={:.2}s", got[0], got[steps - 1], want[steps - 1], took.as_secs_f64());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn split_lora_training_matches_one_node() {
+    let dir = tmp("splittrain");
+    let path = synthetic(&dir);
+    split_training_matches_one_node(&path, 1, 4, 1e-2).await;
+    split_training_matches_one_node(&path, 0, 3, 1e-2).await;
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn real_model_split_lora_training_matches_one_node() {
+    // A real model the one-node trainer handles: the trainer is verified on Qwen2.5-0.5B `.nexus`; on Qwen3-0.6B the
+    // one-node `LoraTrainer::step` itself gives a non-finite loss after its first step (measured 2026-12-07, GGUF and
+    // compiled `.nexus`, lr 1e-2 and 1e-4), so it cannot be the reference there.
+    let Some(src) = std::env::var_os("NEXUS_SWARM_REAL_TRAIN_MODEL").map(PathBuf::from).filter(|p| p.is_file()) else {
+        eprintln!("skipped: set NEXUS_SWARM_REAL_TRAIN_MODEL to a .nexus or .gguf model the LoRA trainer supports");
+        return;
+    };
+    // A GGUF is compiled to `.nexus` first (Q8_0), as `nexus-ollama compile` does for the trainer's docs.
+    let dir = tmp("splittrain_real");
+    let path = if src.extension().is_some_and(|e| e == "gguf") {
+        let out = dir.join("real.nexus");
+        compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+        out
+    } else {
+        src
+    };
+    let total = NexusEngine::load(&path, None).unwrap().manifest().layers.len();
+    split_training_matches_one_node(&path, total / 2, 3, 5e-4).await;
+    let _ = std::fs::remove_dir_all(&dir);
+}

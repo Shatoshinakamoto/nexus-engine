@@ -17,6 +17,22 @@
   (pass): 32 CAP ids ticked, total verified 413 / 16,860 after merging main.
 - PC checks FM-PC-10..12 in `docs/qa/single-pc-pass-2026-12.md`.
 
+## 2026-12-07 - Swarm: LoRA training split across peers (SWM-19) and content gate on split routes (SWM-18 first step)
+
+### Added
+- Training stages: a stage opened with gate setting `train` (request type 43, capability `train.lora.slice`, governed by the training switch) trains the LoRA adapters of its layer range on the residuals the requesting node sends (`nexus_swarm::stage::TrainOp` config / forward / backward / apply / save, `RemoteStage::open_train` / `train`, `SwarmManager::open_stage` with the `train` gate).
+- Runtime: `LoraTrainer::split_embed`, `split_forward`, `split_head`, `split_backward`, `split_apply`, `adapter_tensors_for`; `EngineStageBackend` training stages on a worker thread and `trained_adapters(swarm)` for the saved slice.
+- Nodes serve stages when inference or training sharing is on.
+- Tests: `swarm_stage_lab::split_lora_training_matches_one_node` (split loss and peer adapters equal one node exactly; training switch off refuses; an inference stage refuses training) and an opt-in real-model variant.
+
+- SWM-18 first step: the split routes run the content gate on the requesting node, on the prompt before any peer is dialed and on the answer before it is shown (streaming: window checks, `content_filter` on a block). Test `a_gated_prompt_is_refused_before_any_peer_is_asked`.
+
+### Fixed
+- The swarm split routes did not run the content gate that the local chat routes run (prompt and answer).
+- Session routing sent only stage types 40-42 to the stage server; type 43 now reaches it.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_222348Z_swarm_049a478`](../HistoryTest/runs/2026-12-07_222348Z_swarm_049a478/RUN.md) (real Qwen2.5-0.5B split training equals one node; attached suite log 151 passed).
 ## 2026-12-07 - Fourth mode: latent thought bus (CAP-543) and per-request SLA contract (CAP-545)
 
 ### Added

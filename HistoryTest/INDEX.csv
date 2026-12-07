@@ -1689,3 +1689,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_222151Z_develop-native-clickthrough_816982b,2026-12-07T22:21:51Z,develop-native-clickthrough,816982b,,cloud container,fail,4,3,,"DEV-2/14/16 real-window checks, first run (found 32-token reply cap)"
 2026-12-07_222151Z_develop-native-clickthrough_816982b-2,2026-12-07T22:21:51Z,develop-native-clickthrough,816982b,,cloud container,partial,6,1,,DEV-2/14/16 real-window checks after num_predict fix
 2026-12-07_222224Z_claude-ui_816982b,2026-12-07T22:22:24Z,claude-ui,816982b,,cloud container,pass,376,0,,claude-ui suite + CLI-9 cli-programs tests after num_predict/Think/CLI-9 change
+2026-12-07_222348Z_swarm_049a478,2026-12-07T22:23:48Z,swarm,049a478,,cloud container,pass,2,0,0,SWM-19 split LoRA training on real Qwen2.5-0.5B + synthetic (two lab nodes)

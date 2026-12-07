@@ -75,7 +75,7 @@ Only these keys can be changed here; other keys (limits, port, rendezvous list) 
 | `share_nxu` | `on` / `off` | `off` | Shares signed `.nxu` training updates. |
 | `share_diag` | `on` / `off` | `off` | DIAG-6: shares this computer's redacted public diagnostics summary and lets it collect others'. **Public**: any authenticated NEXUS peer can read it. See [public-diagnostics.md](../features/public-diagnostics.md). |
 | `inference` | `on` / `off` | `off` | Lets peers run inference stages on this machine and lets you use theirs. **Peers see the prompts involved.** |
-| `training` | `on` / `off` | `off` | Lets swarm training use this machine. **Peers see the training data involved.** |
+| `training` | `on` / `off` | `off` | Lets swarm training use this machine, including LoRA training stages of shared models (`SWM-19`: peers train the adapters of a layer range on residuals this node sends, or this node does for them). **Peers see the training data involved.** |
 | `inference_peers` | `trusted` / `all` | `trusted` | `all` lets any authenticated NEXUS peer compute for you or with you. Prints a warning and writes an audit event. |
 | `training_peers` | `trusted` / `all` | `trusted` | Same, for training. |
 | `advert_work_bits` | 0-28 | 0 | Proof-of-work bits for this node's key, carried in its adverts (NT-10). |
