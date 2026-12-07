@@ -233,7 +233,29 @@ struct PrefixEntry {
     tokens: Vec<u32>,
     kv: Vec<Option<KvLayerCache>>,
     used: u64,
+    /// LC-40: upper bound of this entry's KV bytes (f32 keys and values of every cached token), for the byte cap.
+    bytes: usize,
 }
+
+/// LC-40: whether the prefix cache is on when `NEXUS_PREFIX_CACHE` is not set. On for the local runtime (a chat
+/// re-sends its whole history every turn, so turn 2 onwards re-used about 0.9 s instead of re-running a 10 s
+/// prefill on Qwen2.5 0.5B). `main` turns it off for the `p2p-ai` profile, where requests from different people
+/// share one runtime: a cache hit is visible in the time to first token, which would tell one user that another
+/// sent the same prompt prefix (timing side channel, CWE-208).
+static PREFIX_CACHE_DEFAULT_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Sets the prefix cache's default for engines loaded after this call (an explicit `NEXUS_PREFIX_CACHE` wins).
+///
+/// # Security
+/// Call with `false` before loading models whenever the runtime serves more than one person (CWE-208).
+pub fn set_prefix_cache_default(on: bool) {
+    PREFIX_CACHE_DEFAULT_ON.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Entries of the default-on prefix cache (LC-40).
+const PREFIX_CACHE_DEFAULT_ENTRIES: usize = 8;
+/// Default byte cap of all cached prefixes, in MiB (`NEXUS_PREFIX_CACHE_MIB`, 16..=65536).
+const PREFIX_CACHE_DEFAULT_MIB: usize = 512;
 
 /// Counters of the prefix cache (`/api/ps` -> `nexus_serving.prefix_cache`).
 #[derive(Debug, Clone, Copy, Default, serde::Serialize)]
@@ -248,13 +270,16 @@ pub struct PrefixCacheStats {
     pub late_hits: u64,
 }
 
-/// Cache of prompt-prefix KV pages (prefix sharing). Off unless `NEXUS_PREFIX_CACHE=<entries>` (1..=64) or
-/// `enable_prefix_cache` is used. Only whole pages of an attention-only model are shared; the last prompt token is
+/// Cache of prompt-prefix KV pages (prefix sharing). Since LC-40 (2026-12-07) on by default with 8 entries and a
+/// 512 MiB cap (`NEXUS_PREFIX_CACHE=<entries>` 0..=64, `NEXUS_PREFIX_CACHE_MIB`), off by default in the `p2p-ai`
+/// profile ([`set_prefix_cache_default`]); `enable_prefix_cache` sets it at run time. Only whole pages of an attention-only model are shared; the last prompt token is
 /// always recomputed so a session has logits to start from.
 #[derive(Default)]
 pub(crate) struct PrefixCache {
     max_entries: usize,
     max_tokens: usize,
+    /// LC-40: cap on the summed `PrefixEntry::bytes` (0 = no byte cap, only the token cap).
+    max_bytes: usize,
     entries: Vec<PrefixEntry>,
     tick: u64,
     hits: u64,
@@ -279,13 +304,22 @@ impl PrefixCache {
                 .ok()
                 .and_then(|v| v.trim().parse::<usize>().ok())
         };
-        let entries = num("NEXUS_PREFIX_CACHE").unwrap_or(0).min(64);
+        let default_entries = if PREFIX_CACHE_DEFAULT_ON.load(std::sync::atomic::Ordering::Relaxed) {
+            PREFIX_CACHE_DEFAULT_ENTRIES
+        } else {
+            0
+        };
+        // An explicit value wins; an unparsable one falls back to the default (it is a tuning switch only).
+        let entries = num("NEXUS_PREFIX_CACHE").unwrap_or(default_entries).min(64);
         let tokens = num("NEXUS_PREFIX_CACHE_TOKENS")
             .unwrap_or(16_384)
             .clamp(KV_PAGE_TOKENS, 1_048_576);
+        // SECURITY: the byte cap bounds memory held by finished prompts on any model size (CWE-400, CWE-770).
+        let mib = num("NEXUS_PREFIX_CACHE_MIB").unwrap_or(PREFIX_CACHE_DEFAULT_MIB).clamp(16, 65_536);
         Self {
             max_entries: entries,
             max_tokens: tokens,
+            max_bytes: mib * 1024 * 1024,
             ..Self::default()
         }
     }
@@ -340,6 +374,12 @@ impl PrefixCache {
         if state.kv_caches.iter().flatten().any(|c| c.reclaimed_tokens() > 0) {
             return;
         }
+        // f32 keys and values of every attention layer: an upper bound (compressed pages are smaller).
+        let per_token: usize = state.kv_caches.iter().flatten().map(|c| c.kv_stride.saturating_mul(8)).sum();
+        let bytes = per_token.saturating_mul(n);
+        if self.max_bytes > 0 && bytes > self.max_bytes {
+            return;
+        }
         let tokens = &prompt[..n];
         self.tick += 1;
         if let Some(e) = self
@@ -360,10 +400,12 @@ impl PrefixCache {
             tokens: tokens.to_vec(),
             kv,
             used: self.tick,
+            bytes,
         });
-        // Bounded by entry count and total cached tokens (CWE-400): evict least recently used.
+        // Bounded by entry count, total cached tokens and total bytes (CWE-400): evict least recently used.
         while self.entries.len() > self.max_entries
             || self.entries.iter().map(|e| e.tokens.len()).sum::<usize>() > self.max_tokens
+            || (self.max_bytes > 0 && self.entries.iter().map(|e| e.bytes).sum::<usize>() > self.max_bytes)
         {
             let Some(old) = self
                 .entries
