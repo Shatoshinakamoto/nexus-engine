@@ -627,6 +627,7 @@ impl Bridge {
             "mcp.call" => self.mcp_call(&p).await,
             "voice.arm" => self.voice_arm(&p).await,
             "voice.transcribe" => self.voice_transcribe(&p).await,
+            "voice.speak" => self.voice_speak(&p).await,
             "localMcp.list" => self.local_mcp_list().await,
             "localMcp.save" => self.local_mcp_save(field(&p, "connector")).await,
             "localMcp.remove" => self.local_mcp_remove(field(&p, "id")).await,
@@ -3701,6 +3702,43 @@ mod tests {
         assert!(r["error"].as_str().unwrap().contains("no speech backend"), "{r}");
         let log: String = s.audit.list(20).await.unwrap().iter().map(|e| e.to_value().to_string()).collect();
         assert!(log.contains("voice.arm") && log.contains("voice.transcribe") && !log.contains("hello from the mic"), "{log}");
+    }
+
+    /// Read aloud (DEV-29b): cleaned text goes to the runtime's /v1/audio/speech as voice default + WAV; the reply
+    /// audio is checked before the page gets it; a non-WAV reply and runtime errors are reported; no text in the log.
+    #[tokio::test]
+    async fn read_aloud_sends_clean_text_and_returns_only_checked_wav() {
+        use base64::Engine as _;
+        let wav: &'static str =
+            Box::leak(base64::engine::general_purpose::STANDARD.encode(crate::voice::test_wav(22_050, 1, 2.0)).into_boxed_str());
+        let s = setup(
+            "bridge-speak",
+            vec![
+                (200, "audio/wav", wav, vec![]),
+                (200, "audio/wav", "bm90IGF1ZGlv", vec![]),
+                (503, "application/json", "{\"error\":{\"message\":\"no speech backend is installed\"}}", vec![]),
+            ],
+        );
+        let r = s.ok("voice.speak", json!({"text": "  "})).await;
+        assert_eq!(code(&r), "E_BAD_REQUEST");
+        let r = s.ok("voice.speak", json!({"text": "x".repeat(crate::voice::MAX_SPEAK_CHARS + 1)})).await;
+        assert_eq!(code(&r), "E_BAD_REQUEST");
+        assert!(s.http.sent.lock().unwrap().is_empty(), "refused before any request");
+        let r = s.ok("voice.speak", json!({"text": "Secret plan:\n\n```\nrun it\n```"})).await;
+        assert_eq!((r["ok"].clone(), r["audio"].as_str()), (json!(true), Some(wav)), "{r}");
+        assert_eq!(r["seconds"], 2.0);
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!((sent[0].path.as_str(), sent[0].port, sent[0].binary_reply), ("/v1/audio/speech", 21436, true));
+            let b = sent[0].body.as_ref().unwrap();
+            assert_eq!((b["input"].as_str(), b["voice"].as_str(), b["response_format"].as_str()), (Some("Secret plan: run it"), Some("default"), Some("wav")));
+        }
+        let r = s.ok("voice.speak", json!({"text": "hi"})).await;
+        assert_eq!(code(&r), "E_UPSTREAM", "not a WAV: {r}");
+        let r = s.ok("voice.speak", json!({"text": "hi"})).await;
+        assert!(r["error"].as_str().unwrap().contains("no speech backend"), "{r}");
+        let log: String = s.audit.list(20).await.unwrap().iter().map(|e| e.to_value().to_string()).collect();
+        assert!(log.contains("voice.speak") && !log.contains("Secret plan"), "{log}");
     }
 
     /// Local connectors (DEV-36): only an allowed command line is saved, nothing starts while Connections are

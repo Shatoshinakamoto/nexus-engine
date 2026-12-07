@@ -64,6 +64,20 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new `unsafe` AVX2 code reads 8 rows or 8 items per step. It runs only behind the existing exact length checks of the entry points (weights, inputs, outputs, block alignment); rows beyond the last full group of 8 go to the old per-row kernel, so no read passes `rows * row_bytes`. The new switch `NEXUS_EXACT_TRANSPOSED_HSUM` is only compared with `0`.
 - **Why it is secure now:** a malformed model still cannot make the kernels read or write outside their slices (ASVS V5.1, NIST SI-10); the output is bit-identical, so answers cannot change silently (NIST SSDF PW.8).
 - **Verification:** `transposed_hsum_is_bit_identical` (row tails, 1-8 items, wide-range inputs) and the suite [`2026-12-06_204815Z_runtime_c2d67a3`](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md); real models [`2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3`](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md).
+## 2026-12-07 — Read aloud output checks (DEV-29b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-532 controls
+- **Severity:** n/a
+- **Affected:** claude-rust/core/src/voice.rs, voice_bridge.rs, http.rs, limits.rs; claude-ui lib/voice.ts, DevelopThreads.tsx
+- **What changed:** `voice.speak` cleans text (control characters out, at most 1000 characters, own 16 KiB payload
+  cap), sends it only to the loopback runtime, reads at most 5 MiB back and accepts only a 16-bit PCM WAV of at most
+  300 s. The page decodes PCM itself with bounds checks and plays it through Web Audio, so the CSP is unchanged (no
+  `media-src`, no blob: URLs). The activity log keeps the character count only. No microphone or approval is
+  involved: the text is already on screen and stays on this computer.
+- **Why it is secure now:** input validation at both trust boundaries (ASVS V5.1), bounded resources (CWE-400),
+  no sensitive data in logs (NIST AU-9).
+- **Verification:** HistoryTest/runs/2026-12-07_033056Z_claude-rust_1524579 (243 pass), HistoryTest/runs/2026-12-07_033122Z_claude-ui_1524579 (315 pass), HistoryTest/runs/2026-12-07_033134Z_claude-ui-develop-preview_1524579 (5/5).
+
 ## 2026-12-06 — Microphone for Develop dictation (DEV-29)
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-250, CWE-359, CWE-20, CWE-400, CWE-532 controls
@@ -192,6 +206,20 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the batching scheduler queues token callbacks and can finish a request before the caller's callback asks for a branch (MPX-11). That waiter was never answered and its receiver blocked for ever (a caller thread hang; seen in `tests/mpx_rewind_branch.rs` once LAT-21 made small-model decode faster). Now each scheduler tick waits at most 20 ms for callers inside `wait()` to handle the tokens already sent (lock-step, the serial path's semantics; the same race also made a batched undo land one token late), the scheduler answers branch waiters from the final point, closes any waiter left and marks the mailbox, so a later `request_branch` returns a closed channel at once. Separately, small matvecs are now split over the spin pool; when the pool is busy they run inline (panics still become errors, outputs stay disjoint).
 - **Why it is secure now:** every branch receiver ends (answer or closed channel); the catch-up wait is bounded (NIST SC-5, CWE-400); new thresholds are clamped environment values and never change results (NIST SA-11).
 - **Verification:** `tests/mpx_rewind_branch.rs` 10 of 10 and 15 of 15 runs pass (2 of 3 hung before), new test `a_branch_asked_after_a_batched_request_ended_does_not_block`, `matvec_pool` busy-pool test, grouped-matvec bit-identity test for four dtypes, full suite (HistoryTest runs `2026-12-06_085236Z_runtime-latency_66397c0` with the hang analysed, and the re-run on the fix `2026-12-06_092421Z_runtime-latency_2198145`: 1,313 passed, 2 known pre-existing failures).
+
+## 2026-12-07 — Resource guard keeps room for the rest of the computer (DRV-14)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-190
+- **Severity:** none (off by default; protects the person's own computer)
+- **Affected:** `crates/nexus-ollama/src/resource_monitor.rs` (new), `storage_guard.rs`, `write_guard.rs`, `main.rs`;
+  `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `server/desktop_task_routes.rs`
+- **What changed:** long runs can pause briefly while the machine's free RAM or CPU is short. Pauses are bounded
+  (2 s default, 30 s max, 200 per run), samples at most once a second, timeline and events bounded; settings
+  range-checked and refused when out of range; only the audited registry or CLI flags switch it on. OS counters
+  are read-only; unreadable or malformed counters count as unknown and never trigger a pause. Two read-only
+  kernel32 calls on Windows write only into correctly sized local structs.
+- **Why it is secure now:** NIST SP 800-53 SC-5, SC-6 (resource availability), SI-10 (input validation), CM-5.
+- **Verification:** [`2026-12-07_033032Z_drive-safeguards_1524579`](../HistoryTest/runs/2026-12-07_033032Z_drive-safeguards_1524579/RUN.md), [`2026-12-07_033253Z_drive-safeguards_1524579`](../HistoryTest/runs/2026-12-07_033253Z_drive-safeguards_1524579/RUN.md). No new dependency.
 
 ## 2026-12-06 — Composite store copies and .nxu files stop before the disk fills (DRV-15 part 2)
 - **Type:** hardening

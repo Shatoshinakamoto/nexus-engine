@@ -868,6 +868,8 @@ export interface Bridge {
   voice: {
     arm(on: boolean): Promise<{ ok: true; armed: boolean; seconds?: number } | WorkspaceFail>;
     transcribe(audio: string): Promise<{ ok: true; text: string; seconds: number } | WorkspaceFail>;
+    /** Read aloud (DEV-29b): at most 1000 characters to the local runtime's text-to-speech; a checked WAV back. */
+    speak(text: string): Promise<{ ok: true; audio: string; seconds: number } | WorkspaceFail>;
   };
   /** GitHub repositories, read-only (plan DEV-25); behind the Connections switch; GITHUB_TOKEN key optional. */
   github: {

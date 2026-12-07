@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd /tmp/claude-0/-home-user/5ecabd0d-4937-5c96-bcfb-ad2ae14a56de/scratchpad/sgcheck && touch src/lib.rs && cargo clippy --target x86_64-pc-windows-gnu 2>&1 | grep -E '^(warning|error)|Finished' -A4
