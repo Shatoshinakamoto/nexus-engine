@@ -1,4 +1,4 @@
-# Fit predictor and Q8 kernel lab (experimental, `RTM-1`..`RTM-3`, `RTM-5`, `RTM-6`)
+# Fit predictor, recommender and Q8 kernel lab (experimental, `RTM-1`..`RTM-3`, `RTM-5`, `RTM-6`, arena `AR-19`)
 
 ## 1. Overview
 
@@ -35,6 +35,36 @@ flowchart LR
 * **Recommendation (normative, stated).** Among models that fit and reach the speed floor (default 8 tok/s), the
   one with the most parameters. A quality probe replaces "most parameters" in `RTM-3`.
 
+### 2b. Predict-then-confirm recommender (`RTM-3`, arena `AR-19`)
+
+`crates/nexus-runtime/src/fit_recommend.rs`, driven by `nexus-fit --recommend` and `nexus-fit --confirm`. It works
+only on verified [fit cards](../files/fit-cards.md), never on loose numbers.
+
+```mermaid
+flowchart LR
+  MC[machine card] --> O[observe: eta = measured / roofline]
+  MD[model cards = candidates] --> O
+  ME[measured cards = evidence] --> O
+  O --> PO[Gaussian posterior on ln eta: group -> machine -> prior]
+  PO --> PR[prediction + 80 % interval + P speed >= floor]
+  PR --> SL[eligible: fits RAM and P >= 0.9; rank by distance to knobs; shortlist 3]
+  SL --> FP[frozen plan: baseline, nominee, discovery card hashes, pairs, margins; SHA-256 recorded]
+  FP --> CF[confirm: fresh paired measured cards -> promote or keep baseline]
+```
+
+* **Posterior.** Prior ln(eta) ~ N(ln 0.45, 0.75^2). Each measured card gives one ln(eta) observation (sd 0.15). The
+  group is (machine, architecture, main dtype); a group with no runs borrows the machine's pooled posterior widened
+  by 0.25; a machine with no runs uses the prior. The `eta.level` field says which was used.
+* **Eligibility.** Fits the RAM budget (`--ram-gb`, default half the card's RAM) and P(decode >= `--floor-tps`) >= 0.9.
+* **Ranking.** Euclidean distance between the user's knobs (`--quality`, `--speed`, `--memory`, each 0..1) and each
+  candidate's normalised (log parameters as the quality proxy, log predicted speed, memory headroom).
+* **Frozen confirmation (`AR-19`).** `--plan-baseline SHA` writes a plan naming the baseline (today's model) and the
+  nominee, the SHA-256 of every discovery card, an exact pair count, a 5 % median-gain margin and a 10 % worst-pair
+  slowdown limit, and prints the plan's canonical SHA-256 *before* any confirmation run. `--confirm` promotes only if
+  the plan hash matches, the pair count is exact, no card is reused (from discovery or twice), every card is a valid
+  measured card for the plan's machine and models, the median ratio beats the margin and no pair breaks the slowdown
+  limit. Anything else keeps the baseline.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -44,6 +74,10 @@ flowchart LR
 | Paths or user names leaking into output | Reports name files by base name only | CWE-200, CWE-532 |
 | Command injection in the real-run harness | `subprocess.run` with argument lists, no shell, timeouts | CWE-78, CWE-400 |
 | Bad numeric flags | Allow-list ranges for every numeric flag | CWE-20 |
+| Tampered or forged fit cards steering the recommendation | Every card size-capped (64 KiB) and passed through `fit_card::parse_and_verify` (schema allow-list + Ed25519 signature when signed); a bad card stops the command instead of being skipped | CWE-345, CWE-20, NIST SI-7 |
+| Cherry-picking or peeking during confirmation | Plan hash fixed before the runs; exact pair count; discovery cards and duplicates refused; any refusal keeps the baseline | NIST SI-7, AU-10; arena ch.52 |
+| Oversized inputs | At most 256 candidates, 1,024 observations, 64 pairs; non-finite numbers refused | CWE-400, CWE-1284 |
+| Predictions mistaken for measurements | Output carries a `note` and intervals; predictions are never written into measured cards (`RTM-D1`) | SA-11 |
 | Unsafe SIMD in the lab | Buffer sizes asserted before loops; features detected at runtime | CWE-119 |
 
 ## 4. How to use it
@@ -56,6 +90,18 @@ target/release/nexus-fit --bw-gbs 60 --layout as-stored m.gguf   # skip the prob
 cargo run --release -p nexus-ternary-kernels --example q8_kernel_lab -- 1024   # kernel lab, 1 GiB
 python3 -I tests/real/runtime/fit_predict_real.py --models DIR \
   --runtime target/release/nexus-runtime --fit target/release/nexus-fit --out results.json
+```
+
+Recommender (cards from `nexus-fit --card ... --sign`, see [fit cards](../files/fit-cards.md)):
+
+```sh
+nexus-fit --recommend --with-card machine.json --with-card model_a.json --with-card model_b.json \
+  --with-card measured_a.json --speed 0.8 --quality 0.6 --memory 0.3 --floor-tps 20 \
+  --plan-baseline <sha of today's model> --pairs 3 > rec.json     # prints plan + plan_sha256
+# run 3 fresh benches of each model, make measured cards, then:
+nexus-fit --confirm plan.json --plan-sha <plan_sha256> --pair base1.json,nom1.json --pair base2.json,nom2.json --pair base3.json,nom3.json
+python3 -I tests/real/runtime/fit_recommend_real.py --bin target/release --work out \
+  --model a=PATH --model b=PATH ... --discovery a,b --discovery a     # whole check, with tamper cases
 ```
 
 All flags: [command page](../commands/nexus-fit.md). To get `--eta` for a machine: run
@@ -72,6 +118,10 @@ No new third-party crates. `nexus-detect` (workspace, bounded GGUF reader), `ser
 
 * Measured on one 4 vCPU cloud VM: one `eta` predicts other models with median error 16 to 18 % but up to 2.1x off
   (hybrid Mamba and MoE models, very small models with high fixed per-token cost). Use it to screen, then measure.
+* Recommender (cloud, 7 small models): 19 of 21 measurements fell inside the 80 % interval; held-out point error
+  mean 15.5 to 28 %, worst 51 % (SmolLM2-135M F16, a tiny model that is not memory-bound, is underpredicted). The
+  quality axis is a parameter-count proxy until a quality probe exists. The `RTM-3` bar (pick equals the best
+  measured pick on 8 models under three knob settings) still needs the PC pass.
 * GGUF only; `.nexus`, `.nxm` and safetensors are `RTM-2` follow-ups.
 * MLA (DeepSeek) KV is not modelled; KV for those models is overstated or missed.
 * Prefill speed is not predicted (compute-bound; needs a FLOP probe).
@@ -90,4 +140,5 @@ No new third-party crates. `nexus-detect` (workspace, bounded GGUF reader), `ser
 ## 8. Test evidence
 
 * [`2026-12-05_142513Z_runtime-fit_66f341b`](../../HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md): 9 model files, predictions vs native decode, leave-one-out, width curve.
+* [`RUNID`](../../HistoryTest/runs/RUNID/RUN.md): recommender on 7 real models (3 discovery sets), frozen confirmation honest run plus 4 tamper cases (all kept the baseline).
 * [`2026-12-05_143156Z_kernels-q8lab_66f341b`](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md): kernel GB/s and error for the shipped kernel and variants A and B.

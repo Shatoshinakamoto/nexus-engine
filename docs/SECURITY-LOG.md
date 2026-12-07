@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Recommender only trusts verified fit cards and a frozen confirmation (RTM-3, AR-19)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-20, CWE-400, CWE-1284 addressed by design)
+- **Severity:** n/a (new opt-in command)
+- **Affected:** `crates/nexus-runtime/src/fit_recommend.rs`, `crates/nexus-runtime/src/bin/nexus-fit.rs`
+- **What changed:** `nexus-fit --recommend` reads only size-capped cards that pass `fit_card::parse_and_verify`
+  and stops on any bad card; inputs are bounded (256 candidates, 1,024 observations, 64 pairs, finite ranges).
+  `--confirm` decides only a plan whose canonical SHA-256 matches the hash printed before the runs, with the exact
+  pair count, no reused or discovery cards and cards for the plan's machine and models; otherwise it keeps the
+  baseline (fail safe).
+- **Why it is secure now:** integrity of evidence (NIST SI-7, AU-10) and input validation (ASVS V5); predictions
+  stay labelled as predictions (`RTM-D1`).
+- **Verification:** `cargo test --release -p nexus-runtime --lib fit_recommend` 4/4; real check with tamper cases
+  (short pair set, reused discovery card, edited plan, swapped models) all `keep-baseline` (`HistoryTest/runs/RUNID`).
+
 ## 2026-12-07 — Model residency budget (RTM-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-362, CWE-400, CWE-770

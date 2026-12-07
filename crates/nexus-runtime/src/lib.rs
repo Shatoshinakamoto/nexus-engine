@@ -124,6 +124,8 @@ pub mod media_safety_models;
 pub mod media_signing;
 // RTM-4 signed fit cards (machine / model / measured). Remove with src/fit_card.rs.
 pub mod fit_card;
+// RTM-3 + AR-19 predict-then-confirm recommender over fit cards. Remove with src/fit_recommend.rs.
+pub mod fit_recommend;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod merge_backend;
