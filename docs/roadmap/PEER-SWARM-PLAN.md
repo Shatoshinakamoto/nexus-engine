@@ -194,6 +194,22 @@ codec is stable) → `SWM-12` → `SWM-10` → `SWM-14` → `SWM-13` → `SWM-11
 - Distributed inference shows prompts to the peers that run the stages. With `swarm.inference.peers = all` that can be any stranger who joins the swarm; a malicious stage can also return wrong activations (results can be spot-checked against a local run, planned in `SWM-11`).
 - Formal compliance with NIST / STIG needs an assessment; this plan only follows those controls.
 
+## 8a. Checks for the later full PC pass (owner 2026-12-07: one full local PC test pass later)
+
+Run on the owner's PC from `A:` with the commit then on `main`; archive each with `scripts/history_test.py`.
+
+1. `cargo test -p nexus-swarm` and `-p nexus-runtime --lib swarm` on Windows (88+ tests; `stuns_bin.rs` and
+   `swarm_routes.rs` are Unix-only).
+2. `swarm_real_model.rs` with `NEXUS_SWARM_REAL_GGUF` (direct + relay, byte-identical, same tokens).
+3. `swarm_stage_lab.rs` with `NEXUS_SWARM_REAL_GGUF` (SWM-11 splits 14/14 and 9/9/10 with an injection).
+4. Default STUN list from Windows: the node now learns its public address (IPv6-first fix, 2026-12-07).
+5. Two-NAT run on one PC (Windows node + Podman VM node, `NEXUS_SWARM_PRIVATE_SERVERS=1`), plus
+   `POST /v1/nexus/swarm/generate` from the Windows node with the VM node as stage peer.
+6. Desktop click-through `--only "Peer swarm:"` in the Windows app.
+7. `nexus-stuns` image build in Podman machine `nexus-a` (needs a Rust 1.99 builder if the image ever builds the
+   runtime; the current Containerfile builds only `nexus-stuns`).
+8. Still needs a second site: two machines behind different routers (real hole punching).
+
 ## 9. Related plans
 
 - [`NETWORK-TRAINING-ROADMAP.md`](NETWORK-TRAINING-ROADMAP.md) (`NT-08`, `NT-11` change as described in section 1.1)
