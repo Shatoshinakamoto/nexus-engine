@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd [REDACTED:hostname]/nexus-engine
+O=/tmp/claude-0/-home-user/e43670bc-39d4-5fd0-b6b2-f6ec5b83b849/scratchpad/tok
+M=[REDACTED:hostname]/nnsmodels/dl/smolvlm-256m-gguf/SmolVLM-256M-Instruct-Q8_0.gguf
+NEXUS_NNS_FRAME_MODELS=$M NEXUS_NNS_FRAMES=[REDACTED:hostname]/nnsmodels/clip/static NEXUS_NNS_TOKEN_TOLS=0.02,0.05,0.1,0.2 cargo test -q --release -p nexus-runtime --test nns_token_reuse_real -- --nocapture > $O/static2.out 2> $O/static2.log
+NEXUS_NNS_FRAME_MODELS=$M NEXUS_NNS_FRAMES=[REDACTED:hostname]/nnsmodels/clip/bbb10 NEXUS_NNS_TOKEN_TOLS=0.05,0.1,0.2 cargo test -q --release -p nexus-runtime --test nns_token_reuse_real -- --nocapture > $O/bbb10b.out 2> $O/bbb10b.log
+grep -h "tol\|frames, all\|panicked" $O/static2.log $O/bbb10b.log

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2cb5a72a9e18a75d4c44748576b16335516482b76f8e72683da1eb181712a35e",
+   "size": 1885
+  },
+  "artifacts/sweep.sh": {
+   "sha256": "4115b16bb9207499176d6e12245fd91f168c15e10959032cf33d6ef096df0520",
+   "size": 638
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bae6753e1a7b75a48fc4ec177d78c85ae710b2e68b3fe0da6662424ca95b8aad",
+   "size": 134
+  },
+  "logs/sweep.log": {
+   "sha256": "488b366e9fb7eccfd7cdf3c3531ced2f67e249b28bce0e70c1c8524ed804183e",
+   "size": 1871
+  },
+  "results/summary.txt": {
+   "sha256": "318fcada6af9fd3193dc34f01571fe4d2a67e05adcb5c6be18829001f55bfaa0",
+   "size": 339
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0cd2c9964b9f56058b87c07ea290a314b28396c0f0f116704871fccfe81be7ba",
+  "run_id": "2026-12-07_093512Z_runtime-latency_ce583c6"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T09:39:06Z",
+  "commit": "ce583c67",
+  "count_unit": "",
+  "date_utc": "2026-12-07T09:39:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093906Z_runtime-latency_ce583c6",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "latency audit LC-39",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LC-39 NEXUS_PREFILL_SUBCHUNK sweep 16/32/64/128 (no change, default 64 kept)",
+  "verdict": "pass",
+  "verdict_reason": "No consistent winner, default 64 stays. Re-check on the 12-core PC in the full pass (larger L2/L3 may shift it)."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-07_085654Z_runtime-gemma4-batched_cfd17d0
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: cfd17d0da4abe4fe5202303b64dfc42ba9374f38
+machine: cloud

@@ -1,3 +1,51 @@
+## 2026-12-07 - Latency candidates: x86-64-v3 build measured and dropped (LC-71)
+
+### Changed
+- `docs/research/latency-candidates.md`: LC-71 (`-Ctarget-cpu=x86-64-v3`) gave no consistent gain over the normal
+  build (same tokens), so release builds keep the portable baseline with runtime AVX2 dispatch. LC-42, LC-67 and
+  LC-68 closed with the reason. LC-39 sub-chunk sweep (16/32/64/128): no consistent winner, default 64 kept
+  (`HistoryTest/runs/2026-12-07_093906Z_runtime-latency_ce583c6`); LC-15 and LC-25 closed. Evidence: `HistoryTest/runs/2026-12-07_093512Z_runtime-latency_ce583c6`.
+
+## 2026-12-07 - Develop work loop: projects larger than the model's context (DEV-10)
+
+### Added
+- `nexus-develop work --map-chars N`: project map (signatures of the other source files, most relevant first) for the
+  planner and each worker (`work_loop::project_map`).
+
+### Changed
+- The planner prompt asks for paths exactly as the goal and check name them; items naming the check's own files lose
+  those files (an item left empty is dropped) instead of the whole plan being refused.
+
+### Fixed
+- The coordinator's file listing now stops at 200 entries across folders (it stopped only the current folder).
+
+### Evidence
+- [`2026-12-07_093514Z_dev10-project-map_8884b84`](../HistoryTest/runs/2026-12-07_093514Z_dev10-project-map_8884b84/RUN.md) (partial),
+  [`2026-12-07_093520Z_work-loop_8884b84`](../HistoryTest/runs/2026-12-07_093520Z_work-loop_8884b84/RUN.md).
+## 2026-12-07 - Faster ternary matvec, same bits (LC-29)
+
+### Changed
+- `nexus-ternary-kernels`: the AVX2 grouped ternary matvec decodes 16 weights from one 4-byte load and one broadcast
+  (two variable shifts) instead of two byte loads and a broadcast per 8. Same add/sub sequence, so outputs are
+  bit-identical; 1.24x on Qwen-0.5B FFN shapes in the cloud. The 4-byte read only runs while `c % 4 == 0` and
+  `c + 16 <= group end <= cols`, so it stays inside the row (CWE-125). New unit test
+  `grouped_avx2_16_wide_matches_scalar_bits` checks the bits against the previous loop on random bytes (reserved
+  0b11 codes, odd groups, tails). NEON path unchanged.
+
+### Added
+- `crates/nexus-ternary-kernels/examples/ternary_kernel_lab.rs` (shipped vs previous loop, bit check). Rejected on
+  the way: one-add sign-flip form and four accumulators (both 0.85x), 32 weights per 8-byte load (1.06x).
+- Evidence: `HistoryTest/runs/2026-12-07_092048Z_ternary-kernels_55df329`.
+
+## 2026-12-07 - Latency candidates: PGO measured and dropped, small items closed
+
+### Changed
+- `docs/research/latency-candidates.md`: LC-72 (PGO build) measured against a normal release build, 3 interleaved
+  rounds on SmolLM2-135M and Qwen2.5-0.5B Q8_0: same token ids, no gain beyond cloud noise, so not adopted. Closed
+  LC-23/24/31-38/47/48/52/55/60/61/73 with the measurement or estimate that shows each is under 1 % (several were
+  already done in the code). No code change.
+- Evidence: `HistoryTest/runs/2026-12-07_090952Z_runtime-latency_a0b97e2`.
+
 ## 2026-12-07 - Network training extras: replay receipts, DP replay test, picture/audio training rows (NT-17)
 
 ### Added
@@ -173,6 +221,11 @@
 ### Evidence
 - `HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538`, `2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`,
   `2026-12-07_075534Z_settings-lan_c03aaf6` (6/6), `2026-12-07_075539Z_settings-share-e2e_c03aaf6` (24/24).
+## 2026-12-07 - Gemma 4 E2B/E4B prompts read in batches; Q4_0 multi-input kernel
+
+### Changed
+- Gemma 4 E2B/E4B prompts take the batched pass (per-layer embeddings and KV-shared layers batched). Logits are bit-identical to the token path ([test](../HistoryTest/runs/2026-12-07_080505Z_runtime-gemma4-batched_4a76a44/RUN.md)).
+- `Q4_0` weights in the batched pass are decoded once for up to 8 tokens (`ops::try_matmul_q4_0_multi`, AVX2), bit-identical to the single-input kernel. Gemma 4 E2B (Q4_0): a 146-token prompt 19.3 s to 10.3 s. Every `Q4_0` model's batched prefill benefits. A real 1,999-token sweep cycle through the desktop's route: 361 s token by token, 144 s batched ([A/B](../HistoryTest/runs/2026-12-07_085654Z_runtime-gemma4-batched_cfd17d0/RUN.md)). [Tests](../HistoryTest/runs/2026-12-07_083516Z_runtime-q4-multi_1e5f2d5/RUN.md) (kernels 58, runtime library 968, real E2B 2 passed); [profile before the kernel](../HistoryTest/runs/2026-12-07_082811Z_runtime-gemma4-batched_aab3da4/RUN.md).
 
 ## 2026-12-07 - Desktop: run a shared model split across peers (SWM-11 part 5)
 
@@ -416,6 +469,14 @@
 - `crates/nexus-runtime/tests/coord_wake_real.rs` (`NEXUS_REAL_WAKE_MODELS`): a counting model gets a "your turn"
   message mid-answer. Qwen2.5 0.5B changed course as a user turn; as an MPX-3 context update it ended empty, so the
   desktop uses the user turn. Evidence `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140`, `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e 20/20, UI 330 passed).
+## 2026-12-07 - Patch-level reuse inside the vision encoder (NNS-11, opt-in, negative)
+
+### Added
+- `neuro_token_reuse.rs`, `NEXUS_NNS_TOKEN_REUSE`, `NexusEngine::set_token_reuse` / `token_reuse_stats`: SigLIP encoders
+  recompute Q/K/V and the MLP only for patches that changed since the last frame. Off by default; measured negative
+  on SmolVLM-256M (plan 7.21, [`2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c`](../HistoryTest/runs/2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c/RUN.md)).
+- `tests/nns_token_reuse_real.rs` (skipped without model and frame folder).
+
 ## 2026-12-07 - Swarm: staged generation route (SWM-11 part 2)
 
 ### Added

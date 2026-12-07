@@ -61,3 +61,20 @@ cargo run --release -p nexus-runtime --example latency_lab -- MODEL 3 > spin.jso
 # Advanced: where prefill time goes at 3,000 tokens.
 LAT_ONLY=prefill LAT_TOKENS=3000 NEXUS_LAYER_PROFILE=1 cargo run --release -p nexus-runtime --example latency_lab -- MODEL
 ```
+
+## Related lab: `ternary_kernel_lab` (LC-29)
+
+`crates/nexus-ternary-kernels/examples/ternary_kernel_lab.rs` times the shipped grouped 2-bit ternary matvec against
+its previous AVX2 loop on fixed-seed data (group size 128; shapes 4864x896, 896x4864, 1000x1003) and checks the
+outputs are bit-identical. No files, no network, no privileges; x86_64 with AVX2 only.
+
+| Argument | Type | Default | Allowed | Meaning |
+|---|---|---|---|---|
+| 1st (positional) | integer | 200 | 5-10,000 (clamped, CWE-400) | Interleaved repetitions per kernel; the median is reported |
+
+Output: a table (`shipped_us`, `prev_us`, `speedup`, `bit_equal`) and one JSON line. Exit code 0, or a panic if
+AVX2 is missing.
+
+```bash
+cargo run --release -p nexus-ternary-kernels --example ternary_kernel_lab -- 300
+```

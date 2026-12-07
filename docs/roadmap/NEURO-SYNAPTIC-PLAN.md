@@ -219,7 +219,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | partial: mux and duplex test done (section 7.16); route wiring waits for the realtime socket |
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | partial: 4-bit and 2-bit (`Q2A`) copies, the `.q2a` sidecar, the faster 2-bit kernel and opt-in cold start built and measured (sections 7.17 to 7.19); the 671B timing on its new `.nexus` file waits for the full PC pass (7.20) |
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); fused hot-layer kernels open |
-| `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | partial 2026-12-02: near-duplicate frame reuse (tolerance per 32 px patch) and exact streaming audio window reuse built and measured (section 7.14); patch-level reuse inside the encoder open |
+| `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | partial 2026-12-02: near-duplicate frame reuse (tolerance per 32 px patch) and exact streaming audio window reuse built and measured (section 7.14); patch-level reuse inside the encoder built and measured 2026-12-07, negative (section 7.21) |
 | `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | done: not adopted (section 7.15) |
 | `NNS-13` | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice. | `claude-ui` model settings | `NNS-1`, `NNS-6` | Desktop click-through run. | runtime routes and Speed tab done (section 7.10); click-through on a real desktop open |
 
@@ -788,6 +788,30 @@ another process held ~16.5 GB and committed memory started at 51-58 GB (25 GB on
 ~230 GB instead of ~66 GB. Cold start cut the first token by 42 s but slowed decoding 2.4x. Open: a clean re-run
 with nothing else loaded, and printing the elastic counters from the CLI.
 Run: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md).
+
+### 7.21 `NNS-11` part 2: patch-level reuse inside the vision encoder (2026-12-07, cloud, negative)
+
+`NEXUS_NNS_TOKEN_REUSE=<relative tolerance>` (or `set_token_reuse`), SigLIP encoders only (Gemma 3, SmolVLM),
+off by default. The encoder keeps the last frame's per-layer state. In the next frame of the same size, each layer
+recomputes Q/K/V only for patches whose block input moved by more than the tolerance, runs attention and the output
+projection for every patch, and recomputes the MLP only for patches whose MLP input moved. A first version that also
+skipped attention for unchanged patches was 18x faster on a still picture, but changes could not spread: once a small
+box moved, cosine fell to 0.96 and 28 of 30 captions changed. It was replaced.
+
+SmolVLM-256M, captions of 16 greedy tokens:
+
+| Clip | Tolerance | Rows recomputed | Speed-up | Token cosine (min) | Captions unchanged |
+|---|---|---|---|---|---|
+| Still frame, 40 px box moving (30 frames) | 0.02 | 58.7 % | 1.18x | 0.9992 | 23 / 30 |
+| | 0.05 | 34.9 % | 1.49x | 0.9973 | 22 / 30 |
+| | 0.1 | 17.4 % | 1.74x | 0.9869 | 10 / 30 |
+| | 0.2 | 7.4 % | 1.85x | 0.9721 | 1 / 30 |
+| Big Buck Bunny, 10 frames/s (100) | 0.05 | 97.3 % | 0.94x | 0.9980 | 92 / 100 |
+| | 0.1 | 84.3 % | 1.08x | 0.9925 | 66 / 100 |
+
+Negative: a change anywhere moves every patch's activations through attention, so even a small moving object makes
+most rows recompute, and the small model's greedy captions react to cosine changes of 0.001. Whole-frame reuse
+(7.14) stays the better trade. Kept as an opt-in tool; not recommended. Run: [`2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c`](../../HistoryTest/runs/2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c/RUN.md).
 
 ### 7.20 Checks for the later full PC test pass (listed 2026-12-07)
 

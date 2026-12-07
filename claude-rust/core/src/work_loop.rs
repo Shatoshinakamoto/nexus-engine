@@ -51,6 +51,11 @@ pub const MAX_FILE_BYTES: usize = 256 * 1024;
 pub const MAX_PROMPT_FILE_CHARS: usize = 48 * 1024;
 /// Most check output handed back to the models.
 pub const MAX_CHECK_TAIL: usize = 4 * 1024;
+/// Largest project map (characters) a prompt may carry.
+pub const MAX_MAP_CHARS: usize = 32 * 1024;
+/// Source files the project map reads at most (and bytes per file), so a huge tree stays bounded (CWE-400).
+const MAP_MAX_FILES: usize = 4000;
+const MAP_MAX_FILE_BYTES: u64 = 512 * 1024;
 
 /// A chat model: one system + one user message in, the answer text out.
 pub trait Model {
@@ -82,6 +87,9 @@ pub struct WorkSpec {
     pub check: CheckSpec,
     pub workers: usize,
     pub max_rounds: usize,
+    /// DEV-10 (projects larger than the model's context): characters of "project map" (signatures of the other
+    /// source files, most relevant first) shown to the planner and to each worker; 0 = off. At most [`MAX_MAP_CHARS`].
+    pub map_chars: usize,
 }
 
 /// One planned item.
@@ -120,7 +128,7 @@ impl WorkReport {
     }
 }
 
-const PLAN_SYSTEM: &str = "You are the coordinator of a small software project. Split the goal into at most 6 independent work items. Each item names the files it creates or changes (relative paths, at most 4 per item; one file belongs to one item). Answer with JSON only, in this shape: {\"items\": [{\"title\": \"...\", \"files\": [\"path\"], \"instructions\": \"...\"}]}";
+const PLAN_SYSTEM: &str = "You are the coordinator of a small software project. Split the goal into at most 6 independent work items. Each item names the files it creates or changes (relative paths, at most 4 per item; one file belongs to one item). Use file paths exactly as the goal and the check name them (a check that does `from report import x` needs report.py at the top level). Never plan the check's own files. Answer with JSON only, in this shape: {\"items\": [{\"title\": \"...\", \"files\": [\"path\"], \"instructions\": \"...\"}]}";
 
 const WORK_SYSTEM: &str = "You are a worker thread in a small software project. Do only your item. For every file you write, give its full new content as a line `FILE: <path>` followed by one fenced code block. Write only the files your item names. No other text is needed.";
 
@@ -368,7 +376,12 @@ fn files_block(root: &Path, files: &[String]) -> String {
 fn listing(root: &Path) -> String {
     let mut out = Vec::new();
     let mut stack = vec![root.to_path_buf()];
+    let mut more = false;
     while let Some(dir) = stack.pop() {
+        if out.len() >= 200 {
+            more = true; // the cap holds across folders too (it used to stop only the current folder)
+            break;
+        }
         let Ok(rd) = std::fs::read_dir(&dir) else {
             continue;
         };
@@ -391,7 +404,166 @@ fn listing(root: &Path) -> String {
         }
     }
     out.sort();
-    out.join("\n")
+    let mut s = out.join("\n");
+    if more {
+        s.push_str("\n(more files not listed; see the project map)");
+    }
+    s
+}
+
+/// Source files under `root` (relative paths), skipping VCS/build folders, links and hidden entries; bounded.
+fn source_files(root: &Path) -> Vec<String> {
+    const EXT: [&str; 12] = [
+        "py", "rs", "ts", "tsx", "js", "jsx", "go", "java", "kt", "c", "h", "cpp",
+    ];
+    let mut out = Vec::new();
+    let mut stack = vec![(root.to_path_buf(), 0usize)];
+    while let Some((dir, depth)) = stack.pop() {
+        let Ok(rd) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for e in rd.flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with('.')
+                || [
+                    "target",
+                    "node_modules",
+                    "__pycache__",
+                    "dist",
+                    "build",
+                    "vendor",
+                ]
+                .contains(&name.as_str())
+            {
+                continue;
+            }
+            // SECURITY: file_type() does not follow links, so a link cannot pull files from outside root (CWE-59).
+            let Ok(ft) = e.file_type() else { continue };
+            if ft.is_dir() && depth < 8 {
+                stack.push((e.path(), depth + 1));
+            } else if ft.is_file()
+                && Path::new(&name)
+                    .extension()
+                    .and_then(|x| x.to_str())
+                    .is_some_and(|x| EXT.contains(&x))
+            {
+                if let Ok(rel) = e.path().strip_prefix(root) {
+                    out.push(rel.to_string_lossy().replace('\\', "/"));
+                }
+            }
+            if out.len() >= MAP_MAX_FILES {
+                return out;
+            }
+        }
+    }
+    out
+}
+
+/// The signature lines of one source file: definitions with their first doc/comment line, each at most 200 chars.
+fn signatures(text: &str) -> Vec<String> {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out = Vec::new();
+    for (i, l) in lines.iter().enumerate() {
+        let t = l.trim_start();
+        let def = [
+            "def ",
+            "class ",
+            "async def ",
+            "pub fn ",
+            "fn ",
+            "pub struct ",
+            "pub enum ",
+            "pub trait ",
+            "struct ",
+            "enum ",
+            "trait ",
+            "function ",
+            "export function ",
+            "export class ",
+            "export const ",
+            "func ",
+            "type ",
+            "interface ",
+            "export interface ",
+        ]
+        .iter()
+        .any(|p| t.starts_with(p));
+        if !def || (l.len() - t.len()) > 4 {
+            continue; // top level and one level in (methods); deeper bodies are left out
+        }
+        let mut sig: String = t
+            .trim_end_matches(['{', ':', ' '])
+            .chars()
+            .take(200)
+            .collect();
+        // The first line of a docstring or comment right below says what it does.
+        if let Some(next) = lines.get(i + 1).map(|n| n.trim()) {
+            let doc = next
+                .trim_start_matches(['"', '\'', '/', '#', '*', ' '])
+                .trim_end_matches(['"', '\'']);
+            if (next.starts_with("\"\"\"")
+                || next.starts_with("///")
+                || next.starts_with('#')
+                || next.starts_with("//"))
+                && !doc.is_empty()
+            {
+                sig.push_str("  # ");
+                sig.extend(doc.chars().take(120));
+            }
+        }
+        out.push(sig);
+    }
+    out
+}
+
+/// DEV-10: a "project map" for prompts that cannot hold the project: the signatures of source files, most
+/// relevant to `query` first (shared words with the path and signatures), until `budget` characters. Files in
+/// `skip` (the worker's own, shown whole) and the check's protected files are left out. File text is data.
+/// Security: bounded walk and reads (CWE-400); no links followed (CWE-59); output is plain text for a prompt.
+pub fn project_map(root: &Path, query: &str, skip: &[String], budget: usize) -> String {
+    let budget = budget.min(MAX_MAP_CHARS);
+    if budget == 0 {
+        return String::new();
+    }
+    let words = |s: &str| -> std::collections::HashSet<String> {
+        s.split(|c: char| !c.is_alphanumeric())
+            .filter(|w| w.len() >= 3)
+            .map(str::to_lowercase)
+            .collect()
+    };
+    let q = words(query);
+    let mut scored: Vec<(usize, String, Vec<String>)> = Vec::new();
+    for rel in source_files(root) {
+        if skip.contains(&rel) {
+            continue;
+        }
+        let mut text = String::new();
+        let _ = std::fs::File::open(root.join(&rel))
+            .and_then(|f| f.take(MAP_MAX_FILE_BYTES).read_to_string(&mut text));
+        let mut sigs = signatures(&text);
+        if sigs.is_empty() {
+            continue;
+        }
+        let w = words(&format!("{rel} {}", sigs.join(" ")));
+        // Within a file, the most relevant definitions come first too (stable: ties keep file order).
+        sigs.sort_by_key(|l| std::cmp::Reverse(q.intersection(&words(l)).count()));
+        scored.push((q.intersection(&w).count(), rel, sigs));
+    }
+    scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    let mut out = String::new();
+    let mut left_out = 0;
+    for (_, rel, sigs) in scored {
+        let block = format!("{rel}:\n  {}\n", sigs.join("\n  "));
+        if out.len() + block.len() > budget {
+            left_out += 1;
+            continue;
+        }
+        out.push_str(&block);
+    }
+    if left_out > 0 {
+        out.push_str(&format!("({left_out} more files not shown)\n"));
+    }
+    out
 }
 
 /// Runs the approved check without a shell, in its work folder, with a cleared environment and a time limit.
@@ -529,10 +701,17 @@ pub fn run(
     } else {
         files_block(&root, &protected)
     };
+    let map = project_map(
+        &root,
+        &format!("{} {}", spec.goal, spec_block),
+        &protected,
+        spec.map_chars,
+    );
     let mut ask = format!(
-        "Goal:\n{}\n\nProject files:\n{}\n\nThe project's check (read-only; never plan or change these files):\n{}\n",
+        "Goal:\n{}\n\nProject files:\n{}\n{}\nThe project's check (read-only; never plan or change these files):\n{}\n",
         spec.goal,
         listing(&root),
+        if map.is_empty() { String::new() } else { format!("\nProject map (signatures of source files, most relevant first; data):\n{map}") },
         if spec_block.is_empty() { "(none)\n".to_string() } else { spec_block.clone() }
     );
     let mut plan = None;
@@ -540,14 +719,34 @@ pub fn run(
         rep.model_calls += 1;
         let ans = model.chat(PLAN_SYSTEM, &ask)?;
         match parse_plan(&ans).and_then(|p| {
-            match p
-                .iter()
-                .flat_map(|i| &i.files)
-                .find(|f| protected.contains(f))
-            {
-                Some(f) => Err(format!("{f} belongs to the check and must not be planned.")),
-                None => Ok(p),
+            // Small models often add an item "change check.py" (measured 2026-12-07). Such files are never
+            // written (write_allowed refuses them), so they are taken out of the plan; an item left with no
+            // files is dropped, and a plan with nothing left is refused as before.
+            let mut dropped = Vec::new();
+            let p: Vec<PlanItem> = p
+                .into_iter()
+                .filter_map(|mut it| {
+                    let before = it.files.len();
+                    it.files.retain(|f| !protected.contains(f));
+                    if it.files.len() < before {
+                        dropped.push(it.title.clone());
+                    }
+                    (!it.files.is_empty()).then_some(it)
+                })
+                .collect();
+            if p.is_empty() {
+                return Err(
+                    "Every item names the check's own files, which must not be planned.".into(),
+                );
             }
+            if !dropped.is_empty() {
+                let _ = writeln!(
+                    log,
+                    "plan: check files taken out of {} item(s)",
+                    dropped.len()
+                );
+            }
+            Ok(p)
         }) {
             Ok(p) => {
                 plan = Some(p);
@@ -614,8 +813,23 @@ pub fn run(
             let (inbox, _) = cstore.act(&me, "inbox", &json!({}))?;
             let ctx = coord::context_for(&cstore.load()?, &w, 4000);
             // Parts that stay the same between rounds come first, so a warm resume (CWF-15) reuses the longest prefix.
+            // DEV-10: the rest of the project as signatures (most relevant to this item first), so a worker can
+            // use code it does not see in full; its own files are shown whole below.
+            let mut skip = it.files.clone();
+            skip.extend(protected.iter().cloned());
+            let map = project_map(
+                &root,
+                &format!("{} {} {}", it.title, it.instructions, spec_block),
+                &skip,
+                spec.map_chars,
+            );
+            let map = if map.is_empty() {
+                String::new()
+            } else {
+                format!("Project map (other files' signatures; use them, do not rewrite them):\n{map}\n")
+            };
             let mut user = format!(
-                "Your item: {}\nFiles you may write: {}\nInstructions: {}\n\nThe project's check, which your files must pass (read-only):\n{}\n{ctx}\n{}\nCurrent files:\n{}",
+                "Your item: {}\nFiles you may write: {}\nInstructions: {}\n\nThe project's check, which your files must pass (read-only):\n{}\n{map}{ctx}\n{}\nCurrent files:\n{}",
                 it.title,
                 it.files.join(", "),
                 it.instructions,
@@ -918,5 +1132,56 @@ mod tests {
             );
         }
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn project_map_ranks_budgets_and_skips() {
+        let dir = std::env::temp_dir().join(format!("nexus-map-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("pkg")).unwrap();
+        std::fs::write(dir.join("pkg/money.py"), "def fmt_money(x):\n    \"\"\"Format as EUR 1.234,50.\"\"\"\n    return x\n\n\ndef _inner():\n        def deep():\n            pass\n").unwrap();
+        std::fs::write(
+            dir.join("pkg/other.py"),
+            "class Thing:\n    def run(self):\n        pass\n",
+        )
+        .unwrap();
+        std::fs::write(dir.join("mine.py"), "def mine():\n    pass\n").unwrap();
+        std::fs::write(dir.join("notes.txt"), "def not_code(): pass\n").unwrap();
+        let m = project_map(
+            &dir,
+            "total line in EUR money",
+            &["mine.py".to_string()],
+            4000,
+        );
+        let money = m.find("pkg/money.py").unwrap();
+        let other = m.find("pkg/other.py").unwrap();
+        assert!(money < other, "most relevant first: {m}");
+        assert!(
+            m.contains("def fmt_money(x)  # Format as EUR 1.234,50."),
+            "{m}"
+        );
+        assert!(
+            m.contains("def run(self)")
+                && !m.contains("deep")
+                && !m.contains("mine.py")
+                && !m.contains("not_code"),
+            "{m}"
+        );
+        // Budget: only what fits, and a note says how many files were left out.
+        let small = project_map(&dir, "money", &[], 60);
+        assert!(
+            small.len() < 120 && small.contains("more files not shown"),
+            "{small}"
+        );
+        assert_eq!(project_map(&dir, "x", &[], 0), "");
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink("/etc", dir.join("pkg/etc")).unwrap();
+            assert!(
+                !project_map(&dir, "passwd", &[], 4000).contains("etc/"),
+                "links are not followed"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -331,6 +331,8 @@ unsafe fn matmul_grouped_ternary_avx2(
 ) {
     use std::arch::x86_64::*;
     let shifts = _mm256_setr_epi32(0, 2, 4, 6, 8, 10, 12, 14);
+    // LC-29: shifts for the upper 8 weights of a 4-byte word (16 weights per load and broadcast).
+    let shifts_hi = _mm256_setr_epi32(16, 18, 20, 22, 24, 26, 28, 30);
     let mask3 = _mm256_set1_epi32(0b11);
     let ones = _mm256_set1_epi32(0b01);
     let twos = _mm256_set1_epi32(0b10);
@@ -363,6 +365,27 @@ unsafe fn matmul_grouped_ternary_avx2(
 
             // Vectorized 8-weight (2-byte) branchless masked add/sub (zero float muls in loop!).
             let mut vacc = _mm256_setzero_ps();
+            // LC-29 (latency audit): decode 16 weights from ONE 4-byte load and ONE broadcast (two variable
+            // shifts) instead of two byte loads plus a broadcast per 8. The loop is bound by that decode, not by
+            // the accumulator chain; the add/sub sequence and its order are unchanged, so results are
+            // bit-identical to the 8-wide loop below (unit test `grouped_avx2_16_wide_matches_scalar_bits`).
+            // 1.3-1.5x on Qwen-0.5B FFN shapes (examples/ternary_kernel_lab.rs).
+            while c + 16 <= c_end {
+                // SECURITY: c % 4 == 0 here and c + 16 <= c_end <= cols, so bytes (c>>2)..(c>>2)+3 are inside
+                // this row's `row_packed_bytes = ceil(cols/4)` bytes (validated upfront; CWE-125).
+                let word = u32::from_le(std::ptr::read_unaligned(row_packed.as_ptr().add(c >> 2) as *const u32));
+                let vword = _mm256_set1_epi32(word as i32);
+                for (k, sh) in [(0usize, shifts), (8usize, shifts_hi)] {
+                    let codes = _mm256_and_si256(_mm256_srlv_epi32(vword, sh), mask3);
+                    // SECURITY: Reserved 0b11 fails both cmpeq(1) and cmpeq(2), safely yielding 0 (CWE-20).
+                    let pos_mask = _mm256_castsi256_ps(_mm256_cmpeq_epi32(codes, ones));
+                    let neg_mask = _mm256_castsi256_ps(_mm256_cmpeq_epi32(codes, twos));
+                    let vx = _mm256_loadu_ps(x.as_ptr().add(c + k));
+                    vacc = _mm256_add_ps(vacc, _mm256_and_ps(vx, pos_mask));
+                    vacc = _mm256_sub_ps(vacc, _mm256_and_ps(vx, neg_mask));
+                }
+                c += 16;
+            }
             while c + 8 <= c_end {
                 let b_idx = c >> 2;
                 let b0 = *row_packed.get_unchecked(b_idx) as u16;
@@ -670,6 +693,58 @@ pub unsafe fn matvec_q4_0_avx2(
     }
 }
 
+/// NRT-4 (2026-12-07): [`matvec_q4_0_avx2`] for up to 8 inputs at once. Each block is decoded once and then used
+/// for every input, which is what makes a batched prompt pass faster on `Q4_0` files (the single-input kernel
+/// re-decoded each row per input). For every input the multiplies, adds, horizontal sum and accumulation run in the
+/// same order as [`matvec_q4_0_avx2`], so each output is bit-identical to calling it on that input alone.
+///
+/// # Safety
+/// The caller must have detected AVX2; `1 <= xs.len() <= 8`, `xs.len() == outs.len()`; `data` holds
+/// `rows * row_bytes` bytes with `row_bytes == blocks_per_row * 18`; every `x.len() == blocks_per_row * 32` and every
+/// `out.len() >= rows` (`CWE-125`).
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+pub unsafe fn matvec_q4_0_avx2_multi(
+    rows: usize,
+    blocks_per_row: usize,
+    row_bytes: usize,
+    data: &[u8],
+    xs: &[&[f32]],
+    outs: &mut [&mut [f32]],
+) {
+    use std::arch::x86_64::*;
+
+    let k = xs.len();
+    let mask = _mm_set1_epi8(0x0f);
+    let eight = _mm_set1_epi8(8);
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut acc = [0.0f32; 8];
+        for b in 0..blocks_per_row {
+            let blk_ptr = row_ptr.add(b * 18);
+            let d = f16_to_f32(u16::from_le_bytes([*blk_ptr, *blk_ptr.add(1)]));
+            let packed = _mm_loadu_si128(blk_ptr.add(2) as *const __m128i);
+            let lo = _mm_sub_epi8(_mm_and_si128(packed, mask), eight);
+            let hi = _mm_sub_epi8(_mm_and_si128(_mm_srli_epi16(packed, 4), mask), eight);
+            let lo0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(lo));
+            let lo1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8)));
+            let hi0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(hi));
+            let hi1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(hi, 8)));
+            for i in 0..k {
+                let x_ptr = xs.get_unchecked(i).as_ptr().add(b * 32);
+                let mut vacc = _mm256_mul_ps(lo0, _mm256_loadu_ps(x_ptr));
+                vacc = _mm256_add_ps(vacc, _mm256_mul_ps(lo1, _mm256_loadu_ps(x_ptr.add(8))));
+                vacc = _mm256_add_ps(vacc, _mm256_mul_ps(hi0, _mm256_loadu_ps(x_ptr.add(16))));
+                vacc = _mm256_add_ps(vacc, _mm256_mul_ps(hi1, _mm256_loadu_ps(x_ptr.add(24))));
+                *acc.get_unchecked_mut(i) += hsum256_ps(vacc) * d;
+            }
+        }
+        for i in 0..k {
+            *outs.get_unchecked_mut(i).get_unchecked_mut(r) = *acc.get_unchecked(i);
+        }
+    }
+}
+
 #[cfg(target_arch = "aarch64")]
 #[target_feature(enable = "neon")]
 unsafe fn matvec_q8_0_neon(
@@ -945,6 +1020,89 @@ mod tests {
                     out_scalar[r],
                     out_simd[r]
                 );
+            }
+        }
+    }
+
+    /// LC-29: the 16-weight decode must give the SAME BITS as the previous 8-weight-only AVX2 loop, on random
+    /// packed bytes (reserved 0b11 codes included), odd group sizes (unaligned group starts), tails and the
+    /// last bytes of the buffer (the 4-byte read must never cross the row; Miri-free guard: exact-size Vecs).
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn grouped_avx2_16_wide_matches_scalar_bits() {
+        if !std::arch::is_x86_feature_detected!("avx2") {
+            return;
+        }
+        /// The kernel as it was before LC-29 (8 weights per step only), kept here as the bit reference.
+        #[target_feature(enable = "avx2")]
+        unsafe fn prev_8_wide(rows: usize, cols: usize, gs: usize, scales: &[f32], packed: &[u8], x: &[f32], out: &mut [f32]) {
+            use std::arch::x86_64::*;
+            let (gpr, rb) = (cols.div_ceil(gs), cols.div_ceil(4));
+            let shifts = _mm256_setr_epi32(0, 2, 4, 6, 8, 10, 12, 14);
+            let (mask3, ones, twos) = (_mm256_set1_epi32(3), _mm256_set1_epi32(1), _mm256_set1_epi32(2));
+            let step = |rp: &[u8], c: usize, acc: &mut f32| {
+                let code = (rp[c >> 2] >> ((c & 3) * 2)) & 0b11;
+                if code == 0b01 {
+                    *acc += x[c];
+                } else if code == 0b10 {
+                    *acc -= x[c];
+                }
+            };
+            for r in 0..rows {
+                let rp = &packed[r * rb..(r + 1) * rb];
+                let mut row_acc = 0.0f32;
+                for g in 0..gpr {
+                    let alpha = scales[r * gpr + g];
+                    if alpha == 0.0 {
+                        continue;
+                    }
+                    let (cs, ce) = (g * gs, (g * gs + gs).min(cols));
+                    let (mut c, mut sacc) = (cs, 0.0f32);
+                    while c < ce && (c & 3) != 0 {
+                        step(rp, c, &mut sacc);
+                        c += 1;
+                    }
+                    let mut v = _mm256_setzero_ps();
+                    while c + 8 <= ce {
+                        let w = (rp[c >> 2] as u16 | ((rp[(c >> 2) + 1] as u16) << 8)) as i32;
+                        let codes = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32(w), shifts), mask3);
+                        let pm = _mm256_castsi256_ps(_mm256_cmpeq_epi32(codes, ones));
+                        let nm = _mm256_castsi256_ps(_mm256_cmpeq_epi32(codes, twos));
+                        let vx = _mm256_loadu_ps(x.as_ptr().add(c));
+                        v = _mm256_add_ps(v, _mm256_and_ps(vx, pm));
+                        v = _mm256_sub_ps(v, _mm256_and_ps(vx, nm));
+                        c += 8;
+                    }
+                    let mut gacc = sacc + hsum256_ps(v);
+                    while c < ce {
+                        step(rp, c, &mut gacc);
+                        c += 1;
+                    }
+                    row_acc += gacc * alpha;
+                }
+                out[r] = row_acc;
+            }
+        }
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        for &(rows, cols, gs) in &[(3usize, 16usize, 16usize), (5, 17, 5), (4, 33, 13), (7, 64, 128), (9, 131, 32), (6, 1003, 128), (2, 4864, 128), (3, 896, 64)] {
+            let gpr = cols.div_ceil(gs);
+            // SECURITY/test: exact-size buffers, so a read past the end would hit the allocation edge.
+            let packed: Vec<u8> = (0..rows * cols.div_ceil(4)).map(|_| next() as u8).collect();
+            let scales: Vec<f32> = (0..rows * gpr).map(|i| if i % 7 == 3 { 0.0 } else { (next() % 1000) as f32 * 1e-3 + 0.01 }).collect();
+            let x: Vec<f32> = (0..cols).map(|_| (next() % 20_001) as f32 * 1e-4 - 1.0).collect();
+            let mut got = vec![0f32; rows];
+            let mut want = vec![0f32; rows];
+            matmul_grouped_ternary_dispatch(rows, cols, gs, &scales, &packed, &x, &mut got).unwrap();
+            // SAFETY: AVX2 detected above; all slices sized exactly as the kernel expects.
+            unsafe { prev_8_wide(rows, cols, gs, &scales, &packed, &x, &mut want) };
+            for r in 0..rows {
+                assert_eq!(got[r].to_bits(), want[r].to_bits(), "shape=({rows},{cols},g={gs}) row={r}: {} vs {}", got[r], want[r]);
             }
         }
     }
