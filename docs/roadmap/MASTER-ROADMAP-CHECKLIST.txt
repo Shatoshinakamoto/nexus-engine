@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 623.
+      field: only 3 item(s) are marked independently verified, not 624.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -352,7 +352,7 @@ docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=7 | needs review=7 | independently verified=0 | not independently verified=14
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=23 | needs review=24 | independently verified=0 | not independently verified=47
-docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=9 | needs review=5 | independently verified=0 | not independently verified=14
+docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=10 | needs review=4 | independently verified=0 | not independently verified=14
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=27 | source-claimed complete=16 | needs review=11 | independently verified=0 | not independently verified=27
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -809,7 +809,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=366 | source-claimed complete=161 | needs review=205 | independently verified=0 | not independently verified=366 =====
+===== Feature-plan task rows | total=366 | source-claimed complete=162 | needs review=204 | independently verified=0 | not independently verified=366 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -984,8 +984,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:98 | source-claims-done | independently-verified=no | status=done 2026-12-07: "Add to plan" in the Docs panel adds a goal/roadmap board item once per id (preview click-through)
 [ ] DOC-12 | Model-written summaries (opt-in extra): send the extractive digest to a chosen local model or connection and show the result labelled as model text.
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:99 | source-unmarked | independently-verified=no | status=open
-[ ] DOC-13 | Thread summary from the coordinator store for CWF-12 (read-only helper).
-    source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:100 | source-unmarked | independently-verified=no | status=open
+[x] DOC-13 | Thread summary from the coordinator store for CWF-12 (read-only helper).
+    source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:100 | source-claims-done | independently-verified=no | status=done 2026-12-07: `docs_kit::thread_summary` + `nexus-develop docs threads`; test folds 10 status changes into one line per thread
 [x] LAT-0 | This plan, the [`latency_lab`](../commands/latency-lab.md) harness ([fast paths feature page](../features/latency-fast-paths.md)), registered in the master roadmap.
     source=docs/roadmap/LATENCY-PLAN.md:45 | source-claims-done | independently-verified=no | status=done
 [x] LAT-1 | Attention split by query head over the worker pool for long spans (`gqa_attention_step_paged_heads`).

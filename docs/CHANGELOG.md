@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Folded thread summary for the coordinator digest (DOC-13)
+
+### Added
+- `nexus-develop docs threads --project=ID [--hours=N] [--json]` and `docs_kit::thread_summary`: one summary of a
+  project's coordinated threads (latest status per thread, hand-offs, open decisions, resource queues), the
+  read-only helper for CWF-12 ([`features/documenter.md`](features/documenter.md)).
+
+### Evidence
+- Core suite with the folding test: [`2026-12-07_051849Z_claude-rust-docs-kit_514d698`](../HistoryTest/runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md)
+
 ## 2026-12-07 - Develop › Docs & summaries panel (DOC-10, DOC-11)
 
 ### Added

@@ -1428,3 +1428,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_051407Z_claude-ui_9f8d6d6,2026-12-07T05:14:07Z,claude-ui,9f8d6d6,,cloud container,pass,320,0,0,claude-ui suite + typecheck with the Docs panel
 2026-12-07_051420Z_claude-rust_9f8d6d6,2026-12-07T05:14:20Z,claude-rust,9f8d6d6,,cloud container,pass,277,0,0,claude-rust-core suite + parity with docs bridge (DOC-10)
 2026-12-07_051622Z_claude-rust_4385149,2026-12-07T05:16:22Z,claude-rust,4385149,,cloud container,pass,278,0,0,claude-rust-core suite after merging main (docs panel + CWF-13)
+2026-12-07_051849Z_claude-rust-docs-kit_514d698,2026-12-07T05:18:49Z,claude-rust-docs-kit,514d698,,cloud container,pass,279,0,0,claude-rust-core suite with thread summary (DOC-13)
