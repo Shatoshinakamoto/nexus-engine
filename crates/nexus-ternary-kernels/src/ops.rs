@@ -1384,7 +1384,7 @@ pub fn matvec_q4_0(
     Ok(())
 }
 
-/// NRT-11 (2026-12-07): `Q4_0` matrix times several vectors, each block decoded once for up to 8 of them
+/// NRT-4 (2026-12-07): `Q4_0` matrix times several vectors, each block decoded once for up to 8 of them
 /// (`outs[i] = W * xs[i]`). Bit-identical to [`matvec_q4_0`] on each input (same AVX2 arithmetic per input).
 ///
 /// Returns `None` when there is no AVX2 (the caller then runs [`matvec_q4_0`] per input, whose scalar fallback

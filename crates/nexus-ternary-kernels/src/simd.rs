@@ -670,7 +670,7 @@ pub unsafe fn matvec_q4_0_avx2(
     }
 }
 
-/// NRT-11 (2026-12-07): [`matvec_q4_0_avx2`] for up to 8 inputs at once. Each block is decoded once and then used
+/// NRT-4 (2026-12-07): [`matvec_q4_0_avx2`] for up to 8 inputs at once. Each block is decoded once and then used
 /// for every input, which is what makes a batched prompt pass faster on `Q4_0` files (the single-input kernel
 /// re-decoded each row per input). For every input the multiplies, adds, horizontal sum and accumulation run in the
 /// same order as [`matvec_q4_0_avx2`], so each output is bit-identical to calling it on that input alone.

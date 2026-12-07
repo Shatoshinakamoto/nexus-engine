@@ -3589,7 +3589,7 @@ impl NexusEngine {
     }
 
     /// The token-dependent half of [`Self::prepare_ple`]: turns `proj = per_layer_model_proj * hidden` into the
-    /// per-layer inputs of `token_id` in place. Shared by the token path and the batched pass (NRT-11, 2026-12-07),
+    /// per-layer inputs of `token_id` in place. Shared by the token path and the batched pass (NRT-4, 2026-12-07),
     /// so both run the same arithmetic.
     ///
     /// # Security
@@ -3668,7 +3668,7 @@ impl NexusEngine {
         Ok(())
     }
 
-    /// NRT-11 (2026-12-07): the per-layer embedding step of the batched pass, the same arithmetic as
+    /// NRT-4 (2026-12-07): the per-layer embedding step of the batched pass, the same arithmetic as
     /// [`Self::apply_ple`] per item (gate and projection weights read once for the whole batch).
     ///
     /// # Security
@@ -3751,7 +3751,7 @@ impl NexusEngine {
         // expert routing and activation) and MLA attention (NRT-4).
         // NRT-4: MLA attention (DeepSeek) batches too: projections shared, each token then appended and attended
         // in order (`mla_project` + `mla_attend_token`).
-        // NRT-11 (2026-12-07): Gemma 4 per-layer embeddings and KV-shared layers batch too (`batch_apply_ple`, and
+        // NRT-4 (2026-12-07): Gemma 4 per-layer embeddings and KV-shared layers batch too (`batch_apply_ple`, and
         // shared layers attend with the cache lengths their source layer recorded for each item).
         self.gpu_q8.is_none()
             && self.file.manifest().layers.iter().all(|l| {
@@ -3848,7 +3848,7 @@ impl NexusEngine {
                 ));
             }
         }
-        // NRT-11: KV-shared layers attend through `attn_attend_items`, which reads exact F32 pages only; a compressed
+        // NRT-4: KV-shared layers attend through `attn_attend_items`, which reads exact F32 pages only; a compressed
         // KV store keeps such models on the token path (same results, just not batched).
         let shared_kv_needs_f32 = arch.variant.kv_shared_from.is_some()
             && states.iter().any(|st| {
@@ -3985,7 +3985,7 @@ impl NexusEngine {
         }
         // RCR-5: each item's own adapter, in item order (the order of every per-item vector below).
         let ads: Vec<_> = items.iter().map(|it| states[it.state].adapter.clone()).collect();
-        // NRT-11 Gemma 4 E2B/E4B: each item's per-layer inputs, from its id and its scaled embedding, exactly as
+        // NRT-4 Gemma 4 E2B/E4B: each item's per-layer inputs, from its id and its scaled embedding, exactly as
         // `prepare_ple` builds them on the token path. They need the embedding, so a PLE batch must start at layer 0.
         let ple_inputs: Option<Vec<Vec<f32>>> = match arch.variant.ple_dim {
             Some(p) => {
@@ -4008,7 +4008,7 @@ impl NexusEngine {
             }
             None => None,
         };
-        // NRT-11 Gemma 4 KV-shared layers: the cache length each item saw right after its own append in a source
+        // NRT-4 Gemma 4 KV-shared layers: the cache length each item saw right after its own append in a source
         // layer, so a later shared layer attends over exactly the keys the token path would have (no item sees a
         // later item of its sequence). Keyed by the source layer's absolute position.
         let shared_kv = arch.variant.kv_shared_from.is_some();
@@ -4051,7 +4051,7 @@ impl NexusEngine {
                     }
                 }
             } else if shared_kv && arch.variant.kv_source_layer(layer.index) != Some(layer.index) {
-                // NRT-11: KV-shared layer. Only the query is projected and rotated (no append, as on the token path);
+                // NRT-4: KV-shared layer. Only the query is projected and rotated (no append, as on the token path);
                 // each item attends with the length its source layer recorded for it.
                 let src = arch
                     .variant
@@ -8937,7 +8937,7 @@ pub fn matvec_tensor_batch(
                     continue;
                 }
             }
-            // NRT-11: Q4_0 rows are decoded once for up to 8 items (bit-identical to the per-item AVX2 kernel).
+            // NRT-4: Q4_0 rows are decoded once for up to 8 items (bit-identical to the per-item AVX2 kernel).
             // `None` = no AVX2: per-item loop below.
             if dtype == NexusTensorDtype::Q4_0 && xs.len() > 1 {
                 let mut dsts: Vec<&mut [f32]> =

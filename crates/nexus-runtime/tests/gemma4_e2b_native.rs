@@ -100,7 +100,7 @@ fn gemma4_e2b_answers_natively() {
     assert!(c.text.contains("Paris"), "{:?}", c.text);
 }
 
-/// NRT-11 (2026-12-07): the batched prompt pass (per-layer embeddings and KV-shared layers batched) gives the same
+/// NRT-4 (2026-12-07): the batched prompt pass (per-layer embeddings and KV-shared layers batched) gives the same
 /// logits at every position as running the tokens one by one. Two prompts are checked, one longer than a batch
 /// chunk, so KV-shared layers attend over a cache that already holds earlier chunks.
 #[test]
