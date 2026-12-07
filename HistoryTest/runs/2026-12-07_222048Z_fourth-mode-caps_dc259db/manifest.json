@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d208208b4f2d4346a27ff6de15c0c18f14b79d12ac9662b06b40453dd26dcfc4",
+   "size": 1374
+  },
+  "command.txt": {
+   "sha256": "98e8c5ad3e010778fac27982c3976bf12b88b5231ef82b6776cf1f9ebfedd7de",
+   "size": 471
+  },
+  "environment.md": {
+   "sha256": "bd3726c79d30125f58b49955ea5a69713426c234a30451efd458cc28b9934bb9",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "2eabc9d2f87d2e8ead390583e584d6c61fa4dfd0f63428dd355b94b6490b974d",
+   "size": 7283
+  },
+  "results/summary.txt": {
+   "sha256": "a4dcd34399d3455cebd0ec5c8b58146bcf4257385beb20b4f7053a02d7c0ffa3",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ffcd52c059e60957a88738bff987b8194a33fa9049acde981741850c2428e83e",
+  "run_id": "2026-12-07_221711Z_fourth-mode-caps_0ee4382"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dc259db50247d4d78af05ffde0b8cf92ebe4e070",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:20:48Z",
+  "dirty": false,
+  "duration_s": 57.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_222048Z_fourth-mode-caps_dc259db",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 92,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-V contract tests in five crates (CAP-543, CAP-545 added)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

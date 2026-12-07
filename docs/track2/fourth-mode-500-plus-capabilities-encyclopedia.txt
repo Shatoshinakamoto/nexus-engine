@@ -1751,13 +1751,13 @@ Domain XIV (CAP-521–CAP-560): Built-In Developer API Services (/v1/nexus/*), F
 542. [ ] CAP-542 — POST /v1/nexus/contracts/trap — Custom Neuro-Symbolic <COMPUTE_TRAP> Registration API:
      - *Gap Today*: Developers cannot plug custom deterministic domain solvers directly into the middle of an LLM's forward pass.
      - *NEXUS API Contract*: Registers a sandboxed WASI module or native deterministic callback tied to a SEG 5 trigger schema so H_compute_trap invokes it synchronously mid-inference (< 200 µs).
-543. [ ] CAP-543 — POST /v1/nexus/latent/exchange — Binary Latent Thought Bus Endpoint (100× Faster Agent-to-Agent Telepathy):
+543. [x] CAP-543 — POST /v1/nexus/latent/exchange — Binary Latent Thought Bus Endpoint (100× Faster Agent-to-Agent Telepathy):
      - *Gap Today*: Multi-agent microservices communicate over slow verbose JSON text prompts.
      - *NEXUS API Contract*: Accepts and returns binary application/x-nexus-latent-v1 Latent Thought Packets (512-D Anchor Vectors + Epistemic Covariance + Provenance IDs), bypassing text tokenization and decoding completely between agent services!
 544. [ ] CAP-544 — POST /v1/nexus/stream/state-patch — Live Schema-Synchronized RFC 6902 JSON-Patch & SQLite State Stream:
      - *Gap Today*: Frontend apps have to parse half-finished JSON strings from streaming text tokens.
      - *NEXUS API Contract*: Streams atomic, schema-validated RFC 6902 JSON Patch operations (add, replace, remove, test) and provenance citations directly from H_state_delta to reactive UI state stores.
-545. [ ] CAP-545 — Per-Request Programmable sla_contract Envelope Across All Inference & Audit Endpoints:
+545. [x] CAP-545 — Per-Request Programmable sla_contract Envelope Across All Inference & Audit Endpoints:
      - *Gap Today*: OpenAI/Ollama requests have no hardware or quality SLA contract parameters.
      - *NEXUS API Contract*: Every request can include "sla_contract": {"max_ram_mb": 512, "target_tok_per_sec": 45, "max_latency_ms": 2000, "min_epistemic_confidence": 0.85, "require_proof_receipt": true, "power_profile": "battery_saver"} enforced by the Hardware Proprioception governor.
 546. [ ] CAP-546 — POST /v1/nexus/workspaces/create — Cryptographically Isolated Multi-Tenant Neural Workspace API:

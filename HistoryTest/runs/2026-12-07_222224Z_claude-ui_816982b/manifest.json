@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "16b2e593ab449b7198fe9bcdb92ead945cd5c111a736e95219ca8038eb3f908a",
+   "size": 1709
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b45cc5e5b24dc8f765e85e9500fae33916bd0467e3c5869d5a029782fd91bcaa",
+   "size": 128
+  },
+  "logs/cliprog.log": {
+   "sha256": "264d675d9d28b41100856c8be906c068c7a06e9331eb18951a8d4f6358239472",
+   "size": 430
+  },
+  "logs/uitest.log": {
+   "sha256": "fa4abd2ae8a50b15e5a7eaf99dc7705499aff43d2652ffb2ee9b7ad75b87306c",
+   "size": 76786
+  },
+  "results/summary.txt": {
+   "sha256": "682ae0f8f1bd0f9b47bf90754aab4dd70a61d8e56883fc32136083af5d7556d4",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "508b404a32ced502c5b80081f3e4782a7dc34e5eb32f67c477aa218d99d1b8a9",
+  "run_id": "2026-12-07_222151Z_develop-native-clickthrough_816982b-2"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:22:24Z",
+  "commit": "816982b46cdaeeb4d090209ee70281b510cf59ae",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:22:24Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_222224Z_claude-ui_816982b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 376,
+  "record": "imported",
+  "redactions": {
+   "logs/uitest.log": {
+    "hostname": 4
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui suite + CLI-9 cli-programs tests after num_predict/Think/CLI-9 change",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Latent thought bus and SLA contract envelope hardening (CAP-543, CAP-545)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-130, CWE-306, CWE-345, CWE-400, CWE-532
+- **Severity:** n/a (new features hardened at introduction)
+- **Affected:** `crates/nexus-runtime/src/latent_bus.rs`, `crates/nexus-runtime/src/sla_envelope.rs`, `crates/nexus-runtime/src/server.rs`
+- **What changed:** the latent bus is a management route (`/v1/nexus/latent/` prefix) with a strict bounded parser,
+  allow-listed ids, a SHA-256 trailer checked before use, and capped mailboxes that refuse rather than drop. The SLA
+  middleware is the innermost layer (auth and body caps run first), refuses unknown keys and out-of-range values,
+  buffers at most 64 MiB, fails closed when a clause cannot be measured, and puts only numbers in headers.
+- **Why it is secure now:** deny by default and bounded resources (NIST AC-3, SC-5, SI-10, SI-7; ASVS V5).
+- **Dependencies:** `half` 2.7.1 added directly; OSV query 2026-12-07 returned no advisories.
+- **Verification:** contract tests `cap543_latent_thought_bus_exchange_http`, `cap545_sla_contract_envelope`; evidence run in `docs/features/fourth-mode-verification.md`.
 ## 2026-12-07 — Fourth mode sweep lifecycle, carve and migration routes
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-89, CWE-306, CWE-345, CWE-347, CWE-362, CWE-367, CWE-400, CWE-770

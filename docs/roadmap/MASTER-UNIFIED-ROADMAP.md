@@ -237,6 +237,9 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Native K-quant and BF16 kernels (`NFL-2`, opt-in)](../features/native-kquant-kernels.md)
 - [Shared P2P-AI desktop core and owner-local P2P control routes](../features/nexus-p2p-core.md)
 - [Cognitive workspace: branchable database and KV anchors (fourth mode)](../features/cognitive-workspace.md)
+- [Latent thought bus (fourth mode CAP-543)](../features/latent-thought-bus.md)
+- [Per-request SLA contract envelope (fourth mode CAP-545)](../features/sla-contract-envelope.md)
+- [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
 
 ## Command reference
 

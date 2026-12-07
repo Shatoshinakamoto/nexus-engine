@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c07bdad72941e1bf26f01203e9fd8fd836ec030e727bf682b5f1a0817e3c1b32",
+   "size": 1432
+  },
+  "command.txt": {
+   "sha256": "d6a0ff62f7e7373e23964444637efc03e4d398141cd695a85757726ae6f59ea0",
+   "size": 457
+  },
+  "environment.md": {
+   "sha256": "2a1304c1270ac47f7d278853d459d31fce4a915a0428e8385ff7bb9e61c5bf5b",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "8b91d378a7d76512154d2610220ba9e100f55b9ad69478b029d4db4be0287cc9",
+   "size": 9234
+  },
+  "results/summary.txt": {
+   "sha256": "97ae6a0d3c38a5131cfbec1d5e7c8c68b1c6a31c0f684c1095695127f8b52f0e",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a3111f187e9ec626df90097e095f39eecd09172a4286ff59dab91a7a78233a72",
+  "run_id": "2026-12-07_215434Z_fourth-mode-caps_23d808b"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e26b244755ad897ef8084eea19a5d3eaa895946b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:15:19Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_221519Z_fourth-mode-caps_e26b244",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 52,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}
