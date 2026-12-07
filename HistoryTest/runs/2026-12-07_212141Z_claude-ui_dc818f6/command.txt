@@ -1,0 +1,2 @@
+# run in repository folder `claude-ui`, as an argument list (no shell)
+bash -c npx tsc --noEmit -p . && npx tsx --import ./tests/support/register.mjs --test tests/desktop-tasks.test.ts tests/barge-in.test.ts

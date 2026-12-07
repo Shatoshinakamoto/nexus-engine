@@ -140,14 +140,16 @@ This is the first phase in which many models are combined into one file. It cove
 
 `UNX-P3` (isolated backends, embeddings, vision input), then `UNX-P4` speech and `UNX-P5` image generation (speech first under `UNX-D8`), `UNX-P6` video and realtime voice, `UNX-P7` native-encoding research, `UNX-P8` workflows and distribution, and `UNX-P9` model production (text after the P3 gate; image and video, then speech, under `UNX-D12`). The dependency diagram is on page 09, section 2.
 
-### Owner items still open
+### Owner items (both answered)
 
-- The locked set of content rules for generated media (`UNX-D10`), before `UNX-P4`.
-- How much of the existing roadmap's open validation work must close first (page 09, section 5, the risk from review F-G09). Passthrough work in P1 to P5 may proceed while it is open; only `UNX-P7` waits.
+- [x] The locked set of content rules for generated media (`UNX-D10`), before `UNX-P4`. **Answered by the owner on 2026-11-28** ([PR #248](https://github.com/Shatoshinakamoto/nexus-engine/pull/248)): only the child-safety rule is locked; the other media rules are switchable safe defaults with legal warnings (page 09, section 4).
+- [x] How much of the existing roadmap's open validation work must close first (page 09, section 5, the risk from review F-G09). Passthrough work in P1 to P5 may proceed while it is open; only `UNX-P7` waits. **Settled on 2026-12-07:** the owner's standing rule of 2026-11-28 is to take the recommended option, which is the sentence above (passthrough proceeds, only `UNX-P7` waits). The open validation work it named has since closed: the single loader (`UNX-FMT-02`) and the real text model compiled into `.nxm` (`UNX-CON-13`) are done, and the full 234-test end-to-end suite passed 234/234 on the owner's PC ([`2026-12-03_091557Z_e2e_05d9bff`](../../../HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md)).
 
 ---
 
 ## 6. How to get work merged
+
+**Update on 2026-12-05 and 2026-12-07 (owner's standing rules):** new work is committed **directly to `main`**, with unstable code kept in separate opt-in files, and threads push to `main` as they go without a pull request per change. The steps below are the earlier pull-request procedure; steps 2 and 3 (the code standards and the checks) still apply to every push, and step 6's last sentence (mark the tasks on page 09 and update the totals) still applies after each push. This section is a procedure, not a list of roadmap tasks, so the master roadmap census does not count it (`scripts/master-roadmap-inventory.py`, `PLAN_SECTIONS`).
 
 1. Branch from a fresh `main`, one task or a small group of related tasks per branch.
 2. Follow the code standards in `CLAUDE.md`: a threat model, comments with `SECURITY:` tags, docs updated in the same change, and dependencies checked live.

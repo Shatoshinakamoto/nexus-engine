@@ -66,6 +66,7 @@ experts are not gated yet (`NNS-2`).
 |---|---|---|
 | Silent quality change | Off by default; turning it off restores the dense logits bit for bit (tested); changing the gate clears the prompt prefix cache. | `NNS-D3`, `NNS-SR-1` |
 | Hostile profile file | `GateProfile::from_json`: 1 MiB cap, `deny_unknown_fields`, version 1 only, at most 4096 layers, keeps in `0.05..=1`, no repeated layer; a profile only holds numbers, never names or paths. | CWE-20, CWE-400, CWE-915 |
+| Activation capture for `tpred` training (NNS-5) | `set_ffn_capture` is off by default, records only while an operator or test turns it on, holds FFN inputs in RAM only (never written), and stops at 2 GiB; training uses at most 65,536 rows per layer, rank <= 1024, <= 200 epochs, all predictors under 1 GiB; a diverged fit is dropped (layer runs dense). Run captures only on chosen calibration text, never while serving others' requests. | CWE-200, CWE-400, CWE-754 |
 | RAM exhaustion by NNS-5 predictors | `lpred` predictors are built only when that mode is on, with checked sizes, at most 2^31 weights per matrix, and all of one model's predictors under 1 GiB; past the cap the layer runs dense. Non-finite weights are refused. | CWE-400, CWE-190, CWE-20 |
 | RAM exhaustion by input-major copies | Built only when `sdown` / `sffn` is on; each copy is capped at 2^31 elements with checked size arithmetic. | CWE-400, CWE-190 |
 | Bad settings | Allow-list grammar, range checks, 32-byte input cap; `parse_mode` returns a named error; an invalid `NEXUS_NNS_GATE` leaves the gate off with one warning. | CWE-20, CWE-400, `NNS-SR-2`, NIST SI-10 |
@@ -95,7 +96,7 @@ Environment variables (read once when a model loads):
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|
-| `NEXUS_NNS_GATE` | `off`, `profile`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>`, `pred=<f>`, `lpred=<f>` | `off` | Gate mode; invalid values leave it off. `pred` (NNS-5): the gate projection picks the neurons that run; `lpred`: a low-rank predictor picks them (research, measured worse). Dense FFN layers only; with an adapter active they run dense. |
+| `NEXUS_NNS_GATE` | `off`, `profile`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>`, `pred=<f>`, `lpred=<f>`, `tpred=<f>` | `off` | Gate mode; invalid values leave it off. `pred` (NNS-5): the gate projection picks the neurons that run; `lpred`: a low-rank predictor picks them (research, measured worse); `tpred`: a predictor trained in this process with `NexusEngine::train_ffn_predictors` picks them (research, measured worse; layers without one run dense, so from the environment alone it is a no-op). Dense FFN layers only; with an adapter active they run dense. |
 | `NEXUS_NNS_PROFILE` | `1` | unset | Records the block energy histogram on every dense FFN call. |
 
 Over HTTP and in the desktop (`NNS-13`): `GET /v1/nexus/neuro` returns `{"models":[{"model","gate","expert_mass",

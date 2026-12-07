@@ -49,8 +49,8 @@ fn tpred_is_a_no_op_until_trained_and_capture_is_off_by_default() {
     let reports = engine
         .train_ffn_predictors(&cap, TrainOptions { rank: 8, epochs: 3, batch: 16, ..Default::default() })
         .unwrap();
-    // The synthetic model may store its FFN in a type the trainer cannot read; when it trained, tpred must run.
-    if !reports.is_empty() {
+    assert!(!reports.is_empty(), "no layer was trained");
+    {
         assert_eq!(engine.trained_predictor_layers(), reports.len());
         // keep=1 runs every neuron, so tpred must equal pred=1 (same row kernels and input-major down projection;
         // both differ from dense only by the input-major copy's rounding).
@@ -109,6 +109,7 @@ fn real_model_trained_predictor() {
         }
     }
     let cap = engine.take_ffn_capture();
+    assert!(!cap.is_empty(), "the batched pass recorded no FFN inputs");
     let capture_s = t0.elapsed().as_secs_f64();
     let t1 = std::time::Instant::now();
     let opts = TrainOptions { rank, epochs, ..Default::default() };

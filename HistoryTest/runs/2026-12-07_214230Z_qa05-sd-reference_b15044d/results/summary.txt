@@ -1,0 +1,11 @@
+id: 2026-12-07_214230Z_qa05-sd-reference_b15044d
+verdict: partial
+verdict_reason: not recorded
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b15044d98b9527add108c3c2a4bbb88d2c149574
+machine: cloud

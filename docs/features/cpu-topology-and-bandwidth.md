@@ -79,6 +79,18 @@ let plan = hw.evaluate_device_tune(&request); // plan.dram_bandwidth_source == "
 Cloud values (4 vCPU VM, 2026-12-07): 1 socket, 4 physical / 4 logical, L1d 48 KiB, L2 2 MiB,
 L3 504 MiB (host-reported), 1 NUMA node; bandwidth 11.1 / 23.3 / 38.9 GB/s at 1 / 2 / 4 threads, knee 4.
 
+## 4b. Eco mode and energy per token (RTM-14)
+
+- `NEXUS_ECO=1` sets the matvec thread count to the bandwidth knee when `NEXUS_MATVEC_THREADS` is not set. On a
+  memory-bound machine this should give the same tokens per second with fewer busy cores.
+- `nexus-runtime bench` reports `energy_j`, `joules_per_token` and `matvec_threads`. Energy comes from Linux
+  powercap package zones (`/sys/class/powercap/*/energy_uj`, read-only, wrap-around handled). It is `null` when no
+  counter is readable: VMs, Windows and macOS today, and Linux systems where the counter is root-only (the kernel
+  restricted it after CVE-2020-8694). NEXUS never asks for privileges to read it and never estimates it.
+- Compare with `python3 -I tests/real/runtime/thread_curve.py ... --threads default,eco --reps 3`.
+- Cloud (4 vCPU, knee 4): Eco = default thread count, same tokens; energy not readable
+  ([run](../../HistoryTest/runs/2026-12-07_220100Z_runtime-eco_4b9792b/RUN.md)).
+
 ## 5. Dependencies
 
 | Name | Version | Purpose | CVE check |

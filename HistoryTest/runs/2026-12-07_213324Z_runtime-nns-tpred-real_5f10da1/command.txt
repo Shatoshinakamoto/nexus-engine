@@ -1,0 +1,1 @@
+NEXUS_NNS_MODEL=... NEXUS_NNS_CORPUS=... cargo test --release -p nexus-runtime --test nns_tpred real_model_trained_predictor -- --nocapture

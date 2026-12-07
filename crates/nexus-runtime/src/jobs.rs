@@ -191,6 +191,13 @@ pub struct JobRecord {
     /// The device lease the job wants (`cpu` or `gpu:<n>`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device: Option<String>,
+    /// The stored output a completed render produced (`out_...`, served at
+    /// `GET /v1/nexus/production/outputs/<id>`). Added 2026-12-07 when image
+    /// and preview jobs began rendering through the native backends
+    /// (`UNX-API-08`, `UNX-RUN-08`); absent on every other job and on older
+    /// snapshots (`serde(default)` keeps them readable).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_id: Option<String>,
 }
 
 #[allow(clippy::large_enum_variant)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
@@ -619,6 +626,7 @@ impl JobRegistry {
             children: Vec::new(),
             parent: None,
             device: None,
+            output_id: None,
         };
         inner.order.push_back(id.clone());
         inner.jobs.insert(
@@ -767,6 +775,27 @@ impl JobRegistry {
             e.record.progress_done = done;
             e.record.progress_total = Some(total);
             e.record.finished_at = Some(utc_now());
+            Some("completed".into())
+        })
+    }
+
+    /// Finishes a render job as completed and records the stored output it
+    /// produced. SECURITY: `output_id` is the registry's own `out_` id, never a
+    /// path (CWE-22); it is cut to 64 characters before it is kept.
+    pub fn finish_completed_with_output(
+        &self,
+        id: &str,
+        done: u64,
+        total: u64,
+        output_id: &str,
+    ) -> Result<JobRecord, &'static str> {
+        let output: String = output_id.chars().take(64).collect();
+        self.mutate(id, |e| {
+            e.record.state = JobState::Completed;
+            e.record.progress_done = done;
+            e.record.progress_total = Some(total);
+            e.record.finished_at = Some(utc_now());
+            e.record.output_id = Some(output.clone());
             Some("completed".into())
         })
     }
@@ -1452,13 +1481,30 @@ pub fn on_job_terminal(state: &Arc<crate::server::RuntimeAppState>, id: &str, ok
     }
 }
 
+/// The fixed, harmless prompt an image preview renders (UNX-RUN-08). The
+/// caller never supplies preview text, so a preview cannot be used to slip a
+/// prompt past the gates; it still passes them like every other render.
+pub const PREVIEW_IMAGE_PROMPT: &str = "a calm mountain lake at sunrise, soft light";
+/// Preview size and steps: small and short so a preview stays a preview
+/// (CWE-400). SD-Turbo makes a usable picture in 1 to 4 steps; the multi-step
+/// backend is asked for the same 4 steps at this size.
+pub const PREVIEW_IMAGE_SIDE: u32 = 256;
+/// Steps of an image preview.
+pub const PREVIEW_IMAGE_STEPS: u32 = 4;
+/// Fixed seed of an image preview, so the same model gives the same preview.
+pub const PREVIEW_IMAGE_SEED: u64 = 7;
+
 /// Runs a preview job (`UNX-RUN-08`). The queue, the scheduling and the
-/// record are real; the render itself refuses honestly until a backend
-/// serves it (`UNX-D6`) - a fixed message, no fake preview.
+/// record are real. An `image` preview renders a small fixed picture through
+/// the native image backend (`image_produce.rs`: SD-Turbo or the multi-step
+/// SD 2 pipeline) when one is installed, under the same consent, prompt and
+/// pixel gates as `POST /v1/nexus/image/generate`, and records the stored
+/// output on the job. With no image backend, and for `audio` and `text`
+/// previews, the render refuses honestly - a fixed message, no fake preview.
 pub async fn run_preview_job(
     state: Arc<crate::server::RuntimeAppState>,
     id: String,
-    _spec: PreviewJobSpec,
+    spec: PreviewJobSpec,
 ) {
     let _ = state.jobs.set_running(&id);
     state.jobs.progress(&id, 0, Some(2));
@@ -1468,9 +1514,44 @@ pub async fn run_preview_job(
         return;
     }
     state.jobs.progress(&id, 1, Some(2));
-    // The preview render runs through the image backend contract; the
-    // generation itself refuses honestly until a backend serves it
-    // (`UNX-D6`) - the queue, the scheduling and the record are real.
+    if spec.preview_kind == "image" {
+        let req = crate::image_produce::ImageRequest {
+            prompt: PREVIEW_IMAGE_PROMPT.to_string(),
+            width: PREVIEW_IMAGE_SIDE,
+            height: PREVIEW_IMAGE_SIDE,
+            steps: Some(PREVIEW_IMAGE_STEPS),
+            seed: Some(PREVIEW_IMAGE_SEED),
+            consent_id: None,
+            init: None,
+            strength: 1.0,
+            negative: None,
+            guidance: None,
+            sampler: None,
+            // Full render: tiny-VAE preview decode (OGEC-14) is SD-Turbo only.
+            preview: false,
+        };
+        // SECURITY: the render goes through `produce_image`, so the prompt
+        // gate, the fail-closed pixel gate and the provenance mark apply
+        // exactly as on the image route (UNX-SEC-15, EU AI Act Art. 50).
+        match crate::image_produce::produce_image(&state, req).await {
+            Some(Ok(out)) => {
+                let _ = state
+                    .jobs
+                    .finish_completed_with_output(&id, 2, 2, &out.record.id);
+                on_job_terminal(&state, &id, true);
+                return;
+            }
+            Some(Err((_, reason))) => {
+                let _ = state
+                    .jobs
+                    .finish_failed(&id, &format!("the preview render was refused: {reason}"));
+                on_job_terminal(&state, &id, false);
+                return;
+            }
+            None => {}
+        }
+    }
+    // No backend serves this preview kind here (`UNX-D6`): refuse honestly.
     let refusal = crate::image_backend::preview_refusal();
     let _ = state.jobs.finish_failed(&id, refusal);
     on_job_terminal(&state, &id, false);
@@ -1478,9 +1559,14 @@ pub async fn run_preview_job(
 
 /// Runs an image generation or edit job (`UNX-API-08`): long work that
 /// reports progress per stage (plan, validate, render) and honours a
-/// cancel at every stage boundary. The render itself refuses honestly
-/// until a backend serves it (`UNX-D6`); the queue, the scheduling, the
-/// progress and the cancel are real.
+/// cancel at every stage boundary. Since 2026-12-07 a `text-to-image` job
+/// renders through the native image backend (`image_produce.rs`) when one is
+/// installed, with the same gates as the image route, and records the stored
+/// output on the job; the render itself is one blocking generation, so a
+/// cancel during it takes effect at the next boundary (the output is then
+/// already stored and marked). Edit tasks need a starting picture, which a
+/// job spec does not carry, so they are refused by name; with no backend the
+/// render refuses honestly (`UNX-D6`).
 pub async fn run_image_job(
     state: Arc<crate::server::RuntimeAppState>,
     id: String,
@@ -1524,17 +1610,58 @@ pub async fn run_image_job(
         on_job_terminal(&state, &id, false);
         return;
     }
-    // Stage 2: the render - refused honestly until a backend serves it.
+    // Stage 2: the render through the native backend when one is installed.
     state.jobs.progress(&id, 2, Some(3));
     if state.jobs.is_cancelled(&id) {
         let _ = state.jobs.finish_cancelled(&id);
         on_job_terminal(&state, &id, false);
         return;
     }
-    let _ = state
-        .jobs
-        .finish_failed(&id, crate::image_backend::preview_refusal());
-    on_job_terminal(&state, &id, false);
+    if spec.task != "text-to-image" {
+        // SECURITY/CWE-20: an edit without its starting picture is refused by
+        // name instead of being run as text-to-image.
+        let _ = state.jobs.finish_failed(
+            &id,
+            "image edit jobs need a starting picture; use POST /v1/nexus/image/generate with init_image",
+        );
+        on_job_terminal(&state, &id, false);
+        return;
+    }
+    let req = crate::image_produce::ImageRequest {
+        prompt: spec.prompt.clone(),
+        width: spec.width.unwrap_or(512),
+        height: spec.height.unwrap_or(512),
+        steps: spec.steps,
+        seed: spec.seed,
+        consent_id: None,
+        init: None,
+        strength: 1.0,
+        negative: spec.negative_prompt.clone(),
+        guidance: spec.cfg_scale,
+        sampler: spec.sampler_name.clone(),
+        // Full render: tiny-VAE preview decode (OGEC-14) is SD-Turbo only.
+        preview: false,
+    };
+    match crate::image_produce::produce_image(&state, req).await {
+        Some(Ok(out)) => {
+            let _ = state
+                .jobs
+                .finish_completed_with_output(&id, 3, 3, &out.record.id);
+            on_job_terminal(&state, &id, true);
+        }
+        Some(Err((_, reason))) => {
+            let _ = state
+                .jobs
+                .finish_failed(&id, &format!("the image render was refused: {reason}"));
+            on_job_terminal(&state, &id, false);
+        }
+        None => {
+            let _ = state
+                .jobs
+                .finish_failed(&id, crate::image_backend::preview_refusal());
+            on_job_terminal(&state, &id, false);
+        }
+    }
 }
 
 /// Runs a video or audio generation job (`UNX-API-09`): the same stage
@@ -1685,6 +1812,35 @@ fn write_snapshot_atomic(path: &Path, bytes: &[u8]) {
 #[cfg(test)]
 mod run08_tests {
     use super::*;
+
+    /// 2026-12-07 (UNX-API-08 / UNX-RUN-08 renders): a completed render names
+    /// its stored output; older snapshots without the field still load, and a
+    /// record without an output does not serialize the key.
+    #[test]
+    fn a_completed_render_names_its_output_and_old_records_still_load() {
+        let registry = JobRegistry::new(None);
+        let rec = registry
+            .create(
+                JobKind::Preview,
+                "p",
+                JobSpec::Preview(PreviewJobSpec {
+                    source: "m".into(),
+                    preview_kind: "image".into(),
+                    device: "cpu".into(),
+                }),
+            )
+            .unwrap();
+        let _ = registry.set_running(&rec.id);
+        let long = format!("out_{}", "a".repeat(200));
+        let done = registry.finish_completed_with_output(&rec.id, 2, 2, &long).unwrap();
+        assert_eq!(done.state, JobState::Completed);
+        assert_eq!(done.output_id.as_deref().map(str::len), Some(64), "cut to 64 characters");
+        let mut v = serde_json::to_value(&done).unwrap();
+        v.as_object_mut().unwrap().remove("output_id");
+        let old: JobRecord = serde_json::from_value(v).unwrap();
+        assert!(old.output_id.is_none());
+        assert!(!serde_json::to_string(&old).unwrap().contains("output_id"));
+    }
 
     #[test]
     fn the_device_queue_schedules_fifo_and_promotes_on_release() {

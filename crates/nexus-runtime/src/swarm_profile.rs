@@ -67,3 +67,14 @@ pub fn accept_profile(
 ) -> Result<NxnProfile, Refusal> {
     verify_received(blob, base_sha256, trusted_keys, |n| manager.report_bad_blob(n))
 }
+
+/// Offer a profile that passed [`verify_received`] / [`accept_profile`] to stages of `swarm` (`SWM-17`), so a peer
+/// can ask for it with `profile=<16 hex of blob_sha256>`. Call it only with a verified profile and the swarm id of
+/// the model whose base digest it was verified against.
+///
+/// # Security
+/// `blob_sha256` is the swarm's checked digest of the exact bytes that were verified (CWE-345); the stage backend
+/// caps how many profiles it keeps (CWE-400).
+pub fn offer_to_stages(swarm: [u8; 32], blob_sha256: [u8; 32], profile: &NxnProfile) {
+    crate::swarm_stage::shared_backend().add_profile(swarm, blob_sha256, profile.gate.clone());
+}

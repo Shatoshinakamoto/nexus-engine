@@ -2,6 +2,149 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Read-only energy counters (RTM-14)
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-400; context: CVE-2020-8694 (RAPL energy side channel; kernels made
+  `energy_uj` root-only). NEXUS only reads the counter when the OS already allows it and never asks for privileges.
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/energy.rs, lib.rs (`matvec_threads`), main.rs (`bench`)
+- **What changed:** powercap files read with a 4 KiB cap, at most 64 zones, strict u64 parsing, wrap-around only with a
+  valid range (else no value); never writes power limits. `NEXUS_ECO` parsed against an allow-list.
+- **Why it is secure now:** read-only telemetry, bounded input (NIST SI-10, SC-5); unknown energy stays null (no estimate).
+- **Verification:** `cargo test --release -p nexus-runtime --lib energy` (3 pass), `HistoryTest/runs/2026-12-07_220100Z_runtime-eco_4b9792b`.
+## 2026-12-07 — Cognitive workspace SQL and snapshot hardening (CAP-527..529)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-89, CWE-73, CWE-400, CWE-345, CWE-285
+- **Severity:** n/a (new opt-in feature, hardened at introduction)
+- **Affected:** `crates/nexus-runtime/src/cognitive_workspace.rs`, `crates/nexus-runtime/src/server.rs`
+- **What changed:** SQL runs only on a private in-memory connection with bound parameters; `ATTACH`, `DETACH`,
+  `load_extension`, `VACUUM INTO` and `PRAGMA` are refused (no file access, CWE-73); statement 64 KiB, query 10,000
+  rows, image 16 MiB, all images 256 MiB, context 1M tokens (CWE-400); a snapshot is re-hashed against the commit's
+  SHA-256 before it is restored (CWE-345); every route needs the management token (CWE-285, NIST AC-3).
+- **Why it is secure now:** deny-by-default SQL surface and bounded resources (ASVS V5, NIST SC-5, SI-7).
+- **Verification:** `HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b` (contract tests + runtime lib, pass).
+
+## 2026-12-07 — Model fetch licence and pickle gates tested directly
+- **Type:** hardening (test and policy record)
+- **CVE / CWE / advisory:** CWE-502 (pickle), CWE-494 (unverified downloads); licence policy principle 6
+- **Severity:** none
+- **Affected:** scripts/real/fetch_models.py, scripts/real/models.lock.json, tests/real/runtime/test_fetch_models.py
+- **What changed:** the DeepSeek-V2-Lite pin had an unnamed licence ("other", no terms); it is now a named opt-in
+  licence with its terms recorded, fetched only with `--accept-licence` (no licence was accepted by this change). Tests
+  now call `fetch_one` to prove each opt-in model is skipped without acceptance and each pickle entry without
+  `--allow-pickle-for-sandbox`.
+- **Why it is secure now:** fail-closed download gates verified per entry (NIST SA-12 / SR-3, SSDF PW.4).
+- **Verification:** `HistoryTest/runs/2026-12-07_215232Z_runtime-fetch-models_9242d55` (9/9).
+
+## 2026-12-07 — `nexus --tools` (CLI-6) and the Think budget field (DEV-18)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-319, CWE-400, CWE-532; OWASP LLM01, LLM07
+- **Severity:** n/a (new feature, designed closed)
+- **Affected:** claude-rust/core/src/agent_tools.rs, agent_cli.rs, bin/nexus.rs, chat.rs; claude-ui lib/chat.ts, DevelopThreads.tsx
+- **What changed:** the terminal agent can call MCP tools through the NEXUS proxy and gateway. Only tools a route
+  returned may be called; arguments are one JSON object of at most 16 KiB; every call needs the person's yes on a
+  terminal (no terminal = no); plan mode calls readonly tools only; a call the gateway holds for owner approval is
+  resent with its approval id only after a second yes. Tool cards and results are bounded and stripped of control
+  characters and go back to the model as data. The tools URL must be https or loopback http, without credentials in
+  it; its key comes from `NEXUS_TOOLS_KEY` only and is never printed. The proxy still applies its trusted side-effect
+  level and write/destructive allow-lists, and the gateway its allow-list, policy and approvals (defence in depth).
+  The chat shell accepts `thinkTokens` only as a whole number 0..=16384.
+- **Why it is secure now:** deny by default and per-call approval (NIST AC-3, AC-6), input validation at the boundary
+  (ASVS V5.1), bounded untrusted output (CWE-400), transport rule (CWE-319).
+- **Verification:** unit tests `agent_tools` (4), `agent_cli`, `chat::tests` (28 total pass); real run with Qwen2.5-Coder
+  7B, nexus-proxy and the MCP gateway with @modelcontextprotocol/server-filesystem 2.4.2 (npm audit: 0
+  vulnerabilities, 2026-12-07); HistoryTest runs listed on docs/features/nexus-agent-cli.md.
+
+## 2026-12-07 — OGEC-14 image preview decode: allow-listed choice, no silent fallback
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-73, CWE-79, CWE-94, CWE-400, CWE-502
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/image_diffusion_candle.rs, image_produce.rs, server.rs, server/desktop_task_routes.rs;
+  claude-ui (endpoints, Studio, desktopTasks), claude-rust/core (endpoints, methods); tests/real/runtime/_ogec_clips.py
+- **What changed:** `decode` accepts only `preview` / `full` (400 otherwise, before any model work); a preview the
+  backend cannot make is refused (`preview-needs-sd-turbo`, `tiny-decoder-missing`), never turned into another decode.
+  The TAESD path comes from the models folder layout, never from a request; size-capped safetensors only. Previews
+  pass the same prompt gate, output gate, AI-generated mark and stored output as full pictures (OGEC-SR-1, OGEC-SR-5);
+  the record names the decoder. The desktop task body is `deny_unknown_fields` (422 on extra keys). Studio shows a
+  picture only from strict base64 starting with the PNG signature, as a `data:` image (CSP `img-src 'self' data:`
+  unchanged), never as markup. The numpy clip builder caps photo size (64 Mpixel, 256 MiB PNG), checks chunk CRCs and
+  writes with `xb` (no overwrite).
+- **Why it is secure now:** input allow-lists and fail-closed refusals (NIST SI-10, ASVS V5.1); same content gates
+  for every output path (NIST SC-24 fail closed).
+- **Verification:** `HistoryTest/runs/2026-12-07_211643Z_runtime-ogec_dc818f6` (7/7, incl. bad decode 400, unknown
+  field 422, missing TAESD refused), `2026-12-07_212141Z_claude-ui_dc818f6` (hostile base64 / SVG not shown),
+  `2026-12-07_212144Z_claude-rust_dc818f6`.
+
+## 2026-12-07 — Measurement scripts and the reference-image comparison
+- **Type:** hardening (new development tools) and accepted risk
+- **CVE / CWE / advisory:** none; CWE-78, CWE-20, CWE-400, CWE-73, CWE-200, CWE-22, CWE-59
+- **Severity:** n/a
+- **Affected:** `scripts/real/llamacpp_vs_nexus_decode.py`, `scripts/real/nxllm_fidelity_report.py`,
+  `scripts/real/sd_reference_compare.py`, `scripts/unx-parity-status.py`
+- **What changed:** child processes from argument lists with timeouts; range-checked options; reports never
+  overwrite files and carry file names only; the parity script reads only regular files in the repository.
+  Accepted risk: `sd_reference_compare.py` loads diffusers without its safety checker, only to compare pixels of a
+  prompt that already passed the NEXUS prompt and output gates; it is a lab tool, never shipped.
+- **Why it is secure now:** no shell injection path (CWE-78), bounded runs (CWE-400), no path or host leaks in
+  archived reports (CWE-200), no symlink escape (CWE-59).
+- **Verification:** runs `2026-12-07_214318Z_nxllm-n3-decode_b15044d`, `2026-12-07_214230Z_qa05-sd-reference_b15044d`;
+  dependency check: llama.cpp b13055 is a local build used only as a baseline; torch 2.9.1, diffusers 0.35.2,
+  transformers 4.57.3 live in a scratch virtual environment outside the repository (not shipped).
+
+## 2026-12-07 — SWM-17: profile gates on peer stages
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-367, CWE-400
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`, `swarm_node.rs`, `swarm_profile.rs`, `engine.rs`
+- **What changed:** a peer may name a gate profile only by id (`profile=` + exactly 16 lowercase hex); the stage runs it only if this node holds that profile for that swarm, verified (trusted signer, model base digest) from the exact bytes whose SHA-256 is the id; ambiguous references are refused; at most 16 profiles per swarm; bare `profile` refused. The profile is per stage state, so the shared engine and other users are unchanged.
+- **Why it is secure now:** a peer cannot make this node run an unverified or arbitrary profile (CWE-345); read-once-then-verify-then-hash avoids a check/use gap (CWE-367); bounded store (CWE-400).
+- **Verification:** `swarm_stage_lab` profile tests (synthetic + real); run linked in the changelog.
+## 2026-12-07 — Airlock JPEG/WEBP header parsing (CAP-441)
+- **Type:** hardening (new parser of untrusted bytes, reviewed and fuzzed)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-835, CWE-20 considered
+- **Severity:** none known
+- **Affected:** `crates/nexus-airlock/src/lib.rs` (`jpeg_dimensions`, `webp_dimensions`)
+- **What changed:** new dimension readers for JPEG and WEBP tool outputs. All reads go through bounds-checked `get`; the JPEG marker walk is capped at 1,024 segments and advances with checked addition; WEBP chunk signatures are verified before sizes are read.
+- **Why it is secure now:** no out-of-bounds read or endless loop on hostile files (CWE-125, CWE-835); malformed headers give no dimensions instead of an error path (fail safe).
+- **Verification:** `HistoryTest/runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b`: every prefix (up to 400 bytes) and 192 single-byte corruptions of each of 8 real image/PDF fixtures, no panic; sizes match the encoder's.
+## 2026-12-07 — Signed fit cards (RTM-4)
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-200, CWE-338, CWE-400, CWE-532, CWE-1286
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/fit_card.rs, src/bin/nexus-fit.rs
+- **What changed:** new shareable card format. Identifier strings are allow-listed so paths, user or host names
+  cannot be stored; the machine id is a salted SHA-256 (CSPRNG salt for unsigned cards); only 12 allow-listed speed
+  settings may be recorded; cards are capped at 64 KiB, refuse unknown fields and use integers only so the
+  Ed25519-signed bytes are canonical. Verification returns the signer key id and leaves trust to the caller.
+- **Why it is secure now:** NIST SI-7 (integrity), SC-13 (Ed25519 via ring), RTM-SR-3 (no identity in shared data).
+- **Verification:** `cargo test --release -p nexus-runtime --lib fit_card` (6 pass, `HistoryTest/runs/2026-12-07_213603Z_runtime-fitcards_f90dde7`); JSON schema validates the
+  three fixtures and refuses a path; a tampered run time fails with `signature-invalid`.
+
+## 2026-12-07 — NNS-5 FFN input capture and trained predictors; ARM block-sparse kernel twin
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-200, CWE-400, CWE-190, CWE-754, CWE-125
+- **Severity:** n/a (new opt-in research feature; no CVE)
+- **Affected:** `crates/nexus-runtime/src/neuro_trained_predictor.rs` (new), `engine.rs` (`set_ffn_capture`,
+  `take_ffn_capture`, `train_ffn_predictors`, `tpred` path), `neuro_gate.rs` (`tpred=<keep>`),
+  `crates/nexus-ternary-kernels/src/block_sparse.rs` (`q8_0_active_neon`)
+- **What changed:** an FFN input capture (off by default, RAM only, capped at 2 GiB) feeds in-process predictor
+  training (rows, rank and epochs capped; total predictors under 1 GiB; a non-finite loss drops that layer, which
+  runs dense). The `tpred` gate only selects which FFN rows run; a predictor of another shape is never used. On
+  aarch64 the block-sparse Q8_0 kernel gets a NEON body behind the same validation as the AVX2 one.
+- **Why it is secure now:** NNS-SR-1 off by default; NIST SI-10 / CWE-20 range checks on every training setting;
+  CWE-400 size caps; CWE-200: captured activations never leave RAM and capture is only for operator-chosen text.
+- **Verification:** `cargo test --release -p nexus-runtime --test nns_tpred` (2 passed), lib tests
+  `neuro_trained_predictor` (2 passed); `HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1`; ARM: `HistoryTest/runs/2026-12-07_210913Z_ternary-kernels_bd51ab3`.
+
+## 2026-12-07 — Fourth mode: segment encryption at rest, immutable cognitive git commits, bounded artifact slices
+- **Type:** hardening (new control) + patch
+- **CVE / CWE / advisory:** none; CWE-311, CWE-323, CWE-345, CWE-20, CWE-22, CWE-125, CWE-400
+- **Severity:** not scored; fourth mode is experimental and opt-in
+- **Affected:** `crates/nexus-ollama/src/nxm_segment_crypto.rs` (new), `crates/nexus-runtime/src/fourth_mode.rs` (CognitiveGitRepo), `crates/nexus-runtime/src/server.rs`, `crates/nexus-airlock/src/lib.rs`, `crates/nexus-proxy/src/routes/airlock.rs`
+- **What changed:** `.nxm` v2 segments can be encrypted page by page with AES-256-GCM (ring 0.17.14; per-envelope HKDF key from a fresh random salt; AAD binds segment, page, length and count; key wiped on drop, never logged). Cognitive git commit ids are SHA-256 content addresses over every field with length prefixes, and a commit is never changed after its id is issued (revert-with-lesson used to edit the target in place; merge used to overwrite conflicting keys without saying so). Branch names refuse `..`, leading `.`/`/`/`-` and other characters. Airlock slices cap byte spans at 1 MiB, head/tail/bbox at 100,000 lines, and the slice route caps id and query length.
+- **Why it is secure now:** confidentiality and integrity at rest (NIST SC-28, SC-13); integrity of state history (SI-7); validated input (ASVS V5.1); bounded work (CWE-400). OSV query 2026-12-07: no advisories for ring 0.17.14 or regex 1.13.2.
+- **Verification:** `HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd` (contract tests in three crates + nexus-airlock, all passed); `cargo test -p nexus-runtime --lib` 993 passed.
+
 ## 2026-12-07 — Sweep sources, streaming and model-defaults write (SWP-14..18)
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-59, CWE-73, CWE-306, CWE-345, CWE-400
@@ -21,6 +164,21 @@ This log records every security control, hardening change, vulnerability check, 
   (refusals for unapproved folder, `..`, two sources, unknown extras, overwrite); HistoryTest
   `2026-12-07_212114Z_runtime-sweep_772f8d4`.
 - **Accepted risk:** files under an approved root are shown to the model as is; the operator chooses the roots.
+## 2026-12-07 — New dependency zune-jpeg for JPEG pictures (NRT-1)
+- **Type:** hardening (new dependency at a trust boundary)
+- **CVE / CWE / advisory:** none known; CWE-400, CWE-409, CWE-190, CWE-787, CWE-248, CWE-209
+- **Severity:** none (no known vulnerability). OSV.dev query for `zune-jpeg` and `zune-core` (crates.io): no
+  advisories (2026-12-07). Pinned `=0.5.15` (latest stable; 0.5.16 is a release candidate).
+- **Affected:** Cargo.toml, crates/nexus-runtime (image_codec.rs, vision_input.rs)
+- **What changed:** JPEG bytes from clients are decoded by a pure-Rust, fuzzed decoder. Width and height are read
+  from the header and refused above 8192 px or 40 MP before any pixel buffer is allocated; the decoder's own limits
+  are set to the same cap; the output must be exactly w*h*3 bytes; a panic inside the decoder is caught and becomes
+  a fixed refusal string.
+- **Why it is secure now:** bounded resources and fail-closed parsing of untrusted input (NIST SI-10, SC-5;
+  SSDF PW.4 reuse of a well-tested component).
+- **Verification:** `cargo test -p nexus-runtime --lib image_codec` (6 passed, incl. truncated / oversized /
+  corrupted JPEGs); real run `HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010` (7/7). Recommended: `cargo audit` in CI.
+
 ## 2026-12-07 — No-overwrite conversion publish; checked P2P sidecars in the desktop package
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-367, CWE-73, CWE-494, CWE-532 (none filed)

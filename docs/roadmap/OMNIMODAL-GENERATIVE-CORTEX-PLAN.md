@@ -175,7 +175,7 @@ video and audio fields.
 | `OGEC-1b` | Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (`full` / `tiled` / `tiny-preview`) as a small hook. | `ogec_decode.rs`, small hook in `image_diffusion_candle.rs` (agreed with `NRT`) | `OGEC-1` | Tiled PSNR vs full above 35 dB at lower peak memory than full, archived. | done 2026-12-01: banded decode gives identical pixels at 55-59% less decode memory; shared-statistics tiles measured and not adopted (section 9.10); `tiny-preview` choice moves to `OGEC-9` / `OGEC-14` |
 | `OGEC-2` | Per-patch convergence profiler for SD-Turbo: per-step, per-patch update norms; fraction under `τ_vis`; picture change if frozen. | sampler-loop hook in `image_diffusion_candle.rs`, `ogec_sampler.rs` | none (SD-Turbo fetched by opt-in) | Table on a fixed prompt set, archived; decides whether `OGEC-M4` is worth building for U-Nets. | **done, mostly negative** 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in `OGEC-8` |
 | `OGEC-3` | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields. | `stream.rs`, new `ogec_output.rs` | `RCR-4` (merged) | Streamed responses carry monotonic timestamps; test checks ordering and offsets. | done (2026-12-01): audio (#388) and text (`nexus_timestamps`, `nexus_clock` {seq, tokens, t_ms}); picture / frame ids follow with `OGEC-9` |
-| `OGEC-4` | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups. | `audio_musicgen_candle.rs` (generate loop), `audio_produce.rs` | `OGEC-3` | First-audio latency vs whole-clip latency and the difference of the joined stream vs one-shot decode, archived. | **done** 2026-12-01 (section 9.3); HTTP streaming route still to add with `OGEC-3` |
+| `OGEC-4` | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups. | `audio_musicgen_candle.rs` (generate loop), `audio_produce.rs` | `OGEC-3` | First-audio latency vs whole-clip latency and the difference of the joined stream vs one-shot decode, archived. | **done** 2026-12-01 (section 9.3); the HTTP stream route `POST /v1/nexus/audio/generate/stream` is served (`OGEC-3`) and Studio plays it while it streams (`OGEC-14`) |
 | `OGEC-5` | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks. | `speech_vad.rs` (`StreamingVad`), new `ogec_barge.rs`, `ogec_tts.rs` (cancel flag), `ogec_speech.rs` | `OGEC-3`, `OGEC-4` or `OGEC-6` | Speech-start to silence time over 20 trials, archived. | done (2026-12-01, section 9.9); the realtime channel itself (`UNX-D6`) and the desktop UI (`OGEC-14`) are still to come |
 | `OGEC-6` | Native streaming TTS (Parler-TTS tiny v1, Apache-2.0) on candle, chunked like the music stream, through the text gate (text and voice description) and provenance mark; `/v1/audio/speech` uses it when no Piper worker is installed. | `ogec_tts.rs`, `ogec_speech.rs`, `server.rs` / `unx_routes.rs` routes | `OGEC-3` | Word error rate with Whisper tiny, first-audio latency, real-time factor, archived (section 9.5); comparison with Piper on the owner's PC still to do. | done (2026-12-01) |
 | `OGEC-6b` | Speed up native speech: description attention computed once per request; optional Q8_0 decoder layers (output heads f32); smaller codec context for streaming. | `ogec_tts.rs` (`FastDecoder`, `Precision`), `ogec_speech.rs` | `OGEC-6` | Real-time factor, first audio and Whisper WER before/after, archived (section 9.6). | done (2026-12-01); Piper comparison on the owner's PC done (section 9.8) |
@@ -184,11 +184,11 @@ video and audio fields.
 | `OGEC-8` | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models. | `ogec_sampler.rs` | `NRT-7` (DiT engine) | Fixed-seed quality vs speed table, archived. | todo (blocked on `NRT-7`) |
 | `OGEC-9` | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. | new `ogec_video.rs` | `OGEC-2`, SD-Turbo img2img (exists) | fps, refined-patch fraction (claim `OGEC-C7`), frame-to-frame consistency on fixed clips; PC run on A: as well. | partial 2026-12-05: loop built and measured (section 9.12); still clips 7.7x, pan 2.3x and steadier than per-frame; moving objects leave a trail, so `OGEC-9b` (occlusion handling) and the PC run on A: remain |
 | `OGEC-9b` | Occlusion-aware video loop: detect uncovered background and moving objects (forward-backward motion check), refine them with context, keyframe on scene cuts; PC run on A:. | `ogec_video.rs` | `OGEC-9` | Moving-object clip steadier than per-frame with no visible trail, archived. | partial: loop faults fixed (proxy 37.6 -> 52.6 dB); 2026-12-07 refine boxes at strength 0.2 cut the SD-Turbo trail (swept area 14.8 -> 17.6 dB) and steady pans, at the same cost (section 9.15); faint traces remain; PC run on A: remains |
-| `OGEC-10` | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA). | `lora_train.rs`, `ogec_connector.rs` | `NRT-9`, `OGEC-1b` | CLIP score vs the plain text encoder on a fixed prompt set; adopted only if it is not worse. | research |
-| `OGEC-11` | Research: full-duplex speech model (Moshi / Mimi class) natively. | new engine | `OGEC-5`, `NRT-8` | Native run with measured latency, archived. | research |
-| `OGEC-12` | Research: joint audio-video generation / lip sync (`OGEC-C8`). | PC / GPU only | `OGEC-9` | Sync offset measured on a joint model. | research |
+| `OGEC-10` | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA). | `lora_train.rs`, `ogec_connector.rs` | `NRT-9`, `OGEC-1b` | CLIP score vs the plain text encoder on a fixed prompt set; adopted only if it is not worse. | blocked 2026-12-07 after research (section 9.20): needs a native diffusion trainer and a GPU slot |
+| `OGEC-11` | Research: full-duplex speech model (Moshi / Mimi class) natively. | new engine | `OGEC-5`, `NRT-8` | Native run with measured latency, archived. | blocked 2026-12-07 after research (section 9.21): Mimi codec runs natively on CPU (step 1); the 7B Moshi model needs a GPU path (`MDC`) |
+| `OGEC-12` | Research: joint audio-video generation / lip sync (`OGEC-C8`). | PC / GPU only | `OGEC-9` | Sync offset measured on a joint model. | blocked 2026-12-07 after research (section 9.22): no allow-listed joint audio-video model fits; timestamps (`OGEC-3`) cover alignment of separate outputs |
 | `OGEC-13` | Efferent profile record writer: measured `steps_default`, `tau_vis`, decode tile, audio chunk size per component, stored through `NNS-6`. | `nxn.rs` (owned by `NNS`) | `NNS-6`, `OGEC-1b`, `OGEC-2`, `OGEC-4` | Round trip and refusal tests; a real profile for SD-Turbo. | done 2026-12-05: `.nxn` kind 7 + `ogec_profile.rs`, `nxn efferent` / `inspect-efferent`, real SD-Turbo profile (section 9.13) |
-| `OGEC-14` | Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI. | `claude-ui` | `OGEC-4`, `OGEC-5` | Desktop click-through run on the PC. | partial 2026-12-07: Studio speech has engine choice (fast VITS / Parler), speed, Stop and "stop when I start talking" (section 9.17); preview toggle waits for a desktop image page; click-through on the PC is in the PC checks list (section 9.18) |
+| `OGEC-14` | Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI. | `claude-ui` | `OGEC-4`, `OGEC-5` | Desktop click-through run on the PC. | partial 2026-12-07: everything is built in the cloud: Studio speech (engine, speed, Stop, barge-in, section 9.17) and Studio Image with the Quick preview / Full quality toggle (section 9.19); only the PC click-through (section 9.18) remains |
 
 ---
 
@@ -657,6 +657,109 @@ The owner will run one full local PC pass of everything later (2026-12-07). OGEC
 | Idle release | **pass**: speech slot released after 38 s with a 30 s limit (check interval); working set 503 -> 297 MB. VITS shares the `speech-parler` slot |
 | Video loop, tiny decode | **not run**: ffmpeg is not on PATH on the PC (nothing installed). Still to do in the later pass |
 | Studio speech click-through | needs the owner (mic, headphones) |
+
+The video loop no longer needs ffmpeg (2026-12-07): `ogec_video_measure.py` / `ogec_video_trail.py --backend numpy`
+build the clips with numpy (`tests/real/runtime/_ogec_clips.py`, its own PNG reader gives the same pixels as Pillow;
+JPEG photos need Pillow or a PNG copy). The cloud reference with the same backend is in section 9.19. For the later
+pass, add one more check:
+
+| Check | How | Pass when |
+|---|---|---|
+| Video loop, numpy clips | `ogec_video_measure.py --backend numpy` (action, 16 frames, 512 px, banded and `NEXUS_SD_DECODE=tiny`), `_ogec_clips.py bg` + `ogec_video_loop perframe` for the reference, `ogec_video_trail.py --backend numpy` | runs finish; trail scores close to the cloud's numpy-backend numbers (section 9.19); tiny faster than banded |
+| Mimi codec frame by frame (`OGEC-11` step 1) | `fetch_models.py fetch mimi vits-ljs whisper-tiny`; `ogec_mimi_codec <mimi> <vits-ljs> <whisper-tiny> <out> 8 -- <4 sentences of section 9.21>` | stream real-time factor well under 1 (cloud: about 1.0 on 4 vCPU); WER no worse than the input |
+| Studio image preview (`OGEC-14`) | click-through: Studio > Image, Quick preview, then "Full quality, same seed" | preview appears first and faster; the full picture matches the preview's layout |
+
+### 9.19 OGEC-14 quick-preview images in the desktop (2026-12-07)
+
+The preview toggle needed a desktop image page, so Studio got one.
+
+- Runtime: `decode` on `POST /v1/nexus/image/generate` (`preview` | `full`, anything else 400 `decode-invalid`).
+  `SdTurbo::generate_preview` runs the same sampler (same latents for the same seed) and decodes with TAESD, loaded
+  on first use; a missing TAESD file is refused (`tiny-decoder-missing`) and the multi-step backend refuses previews
+  (`preview-needs-sd-turbo`), never a silent fallback. The output record names `candle-sd-turbo-tiny-decode`; the
+  same prompt gate, output gate, mark and stored output apply (`OGEC-SR-1`, `OGEC-SR-5`).
+- Desktop: `POST /v1/nexus/tasks/image` (a desktop task, one chunk with the marked PNG), the `imageStart` action in
+  both shells, and Studio's Image card (prompt, 256/384/512 px, Quick preview / Full quality, "Full quality, same
+  seed", Stop).
+
+| Measure (cloud, 4 vCPU, SD-Turbo 1 step, 512 px, warm) | Quick preview | Full quality |
+|---|---|---|
+| Whole request | 15.2 s | 49.0 s (3.2x slower) |
+| PSNR against the full picture | 26.5 dB | - |
+
+Evidence: `HistoryTest/runs/2026-12-07_211643Z_runtime-ogec_dc818f6` (7/7: preview, full, same seed repeatable,
+speed, image-to-image preview, bad value 400, missing TAESD refused, Studio task route), UI
+`2026-12-07_212141Z_claude-ui_dc818f6`, desktop core `2026-12-07_212144Z_claude-rust_dc818f6`. Still to do: the PC
+click-through (section 9.18).
+
+**Video loop without ffmpeg, cloud reference** (numpy clips, moving object, 16 frames, 512 px, box strength 0.2;
+`HistoryTest/runs/2026-12-07_213528Z_runtime-ogec_dc818f6`):
+
+| Decoder | Time for 16 frames | Trail score (swept area vs background painting) | Frame-to-frame PSNR |
+|---|---|---|---|
+| banded (default) | 455 s (0.035 fps) | 17.3 dB | 23.2 dB |
+| tiny (`NEXUS_SD_DECODE=tiny`) | 254 s (0.063 fps, 1.79x) | 17.1 dB | 22.7 dB |
+
+The numpy clips give the same trail score as the ffmpeg clips (17.3 vs 17.6 dB) and the same 1.7-1.8x gain from the
+tiny decoder, so the PC can run this backend and compare with these numbers.
+
+### 9.20 OGEC-10 research: one backbone driving the image generator (2026-12-07)
+
+MetaQueries (Pan et al., arXiv 2504.06256, April 2025): a set of learnable queries is the interface between a frozen
+multimodal LLM and a diffusion decoder; a connector maps the LLM's outputs for those queries to the decoder's
+conditioning. Training needs only paired image-caption data and the standard diffusion loss, and the same setup can
+be instruction-tuned for editing. What this means for NEXUS:
+
+- Everything except training exists natively: a text LLM runtime that can return hidden states, SD-Turbo / SD 2.1
+  whose U-Net takes a 77 x 1024 text conditioning, and LoRA training for text models (`NRT-9`).
+- The missing part is a diffusion training loop (noise, U-Net forward and backward, the connector's gradient) on CPU.
+  At SD-Turbo size one training step costs several U-Net passes; the paper trains on millions of pairs on GPUs.
+- Decision: **blocked** on a native diffusion trainer and a GPU slot (`MDC` multi-device plan). Not worth a CPU-only
+  attempt: the acceptance test (CLIP score not worse than the plain text encoder) cannot be met with a connector
+  trained on a few thousand pairs. Re-open when the background trainer (`NT-03`) can run U-Net steps.
+
+### 9.21 OGEC-11 research: full-duplex speech (Moshi / Mimi) natively (2026-12-07)
+
+Kyutai's Moshi (code MIT / Apache-2.0, weights CC-BY-4.0) is a 7B temporal transformer plus a small depth
+transformer over the Mimi codec (96 M parameters, 24 kHz, 12.5 frames per second, 80 ms frames, CC-BY-4.0). Kyutai
+quotes 24 GB of GPU memory for the unquantised PyTorch model and about 200 ms practical latency on an L4 GPU.
+
+Step 1 (built 2026-12-07): the Mimi codec natively on CPU, the part every full-duplex model needs (it hears and
+speaks through it). `examples/ogec_mimi_codec.rs` runs candle's `mimi` module (no new crate; weights read as
+size-capped safetensors, `fetch_models.py fetch mimi`) on VITS speech, whole and frame by frame.
+
+| Measure (cloud, 4 vCPU, 4 VITS sentences of 1.8-3.2 s) | 8 codebooks (Moshi's setting) | 32 codebooks |
+|---|---|---|
+| Load | 0.4 s | 0.4 s |
+| Whole encode + decode, real-time factor | 0.29-0.39 | 0.31-0.36 |
+| Frame by frame (80 ms in, 80 ms out), real-time factor | 0.92-1.04 | 1.03-1.06 |
+| Time per 80 ms frame, median / p95 | 74-84 / 80-93 ms | 82-86 / 87-93 ms |
+| Whisper tiny WER: VITS input / after the codec (stream) | 0.13 / 0.08 mean | 0.13 / 0.06 mean |
+| Stream vs whole decode | identical on the shortest sentence (124 dB), 15-28 dB on longer ones | 20-28 dB |
+
+The codec keeps the speech intelligible (WER no worse than the input) and runs at real time frame by frame on 4 cloud
+vCPUs, so on the owner's 12-core PC it should have about 3x headroom (a PC check, section 9.18). Streaming and whole
+decoding drift apart on longer clips (the step path's transformer context and padding differ from the one-shot
+path); intelligibility is the same. Evidence: `HistoryTest/runs/2026-12-07_213603Z_runtime-ogec_dc818f6`.
+
+Moshi itself on CPU: every 80 ms frame needs one pass of the 7B temporal transformer plus the depth transformer over
+8 codebooks. At Q8 that reads about 7 GB of weights per frame, so 12.5 frames per second needs about 90 GB/s of
+memory bandwidth; at Q4 about 45 GB/s. The owner's PC (dual-channel DDR4) has roughly 40-50 GB/s peak and NEXUS
+reaches about a fifth of the ceiling today (`runtime-methods`), so Moshi on CPU would run several times slower than
+real time. Decision: the codec is native now; the 7B model waits for a GPU path (`MDC`) and stays **blocked** there.
+
+### 9.22 OGEC-12 research: joint audio-video generation and lip sync (2026-12-07)
+
+| Model | What | Licence | Size / need | Fit |
+|---|---|---|---|---|
+| MMAudio (2024) | sound for a given video | code MIT, **weights CC-BY-NC-4.0** | about 6 GB GPU memory (16-bit) | not on the licence allow-list (non-commercial) |
+| Ovi (2025) | joint audio + video, 5 s 720 x 720 clips | not stated in the paper | 11B twin backbone (video branch from Wan2.2 5B) | GPU-only; licence must be checked before any fetch |
+| Wav2Lip / LatentSync | lip sync after the fact | non-commercial / research terms | GPU | not joint; claim `OGEC-C8` needs a joint model |
+
+Decision: **blocked**: no allow-listed joint model fits a CPU budget, and NEXUS's own video loop makes one 512 px
+frame in about 30 s on CPU. What NEXUS can do today is the timestamp side of `OGEC-C8`: speech chunks and video
+frames share the session clock (`OGEC-3`), so a player can align separately made speech and video; the sync offset of
+such a pair is measurable once the video loop and the speech stream run in one session.
 
 ---
 

@@ -38,7 +38,7 @@ desktop app (2026-12-05 redesign, owner request):
   them back.
 - **Composer extras** (2026-12-06): **+** attaches pictures (sent as PNG to vision models) and text or code files
   (sent as fenced data blocks, 64 KiB each, 4 at most; drag and drop works too); **Style** (Normal, Concise,
-  Explanatory, Formal, Learning); **Think** (extended thinking: the model reasons in a folded *Thinking* block);
+  Explanatory, Formal, Learning); **Think** (extended thinking: the model reasons in a folded *Thinking* block; on a NEXUS runtime model it also sets the runtime thinking budget, at least 1,024 thinking tokens, DEV-18);
   **Stop** (or `Esc`); **slash commands** `/context /compact /clear /mode /model /style /think /panels /export
   /rename /help`.
 - **Chat actions** (2026-12-06): click the title to rename, export as Markdown, delete (asks once more), thumbs

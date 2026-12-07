@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4e435eac9686471fa07bef471d95bff845326a52ca4bf054ad377b4e45059e90",
+   "size": 1614
+  },
+  "artifacts/measured.json": {
+   "sha256": "b4432366173df1b06bed7d9349b7cbe4736227cf1273a9f18a0527b2181648b5",
+   "size": 1589
+  },
+  "command.txt": {
+   "sha256": "e842d41d3a42bdf4bf29df957ec233545cc3011ecbcfce89264182a7e7ae4878",
+   "size": 116
+  },
+  "environment.md": {
+   "sha256": "111db9c226dff24362c298d28f522094106d687d3204b4e168751d679bfaf7eb",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "6cf1052f88710b0bc9d568913cf0cfbc31f1fe0b05c0798021f0857aa188649e",
+   "size": 641
+  },
+  "results/summary.txt": {
+   "sha256": "4d3a0c13950bcfefb48a29aa1688fe98b362781a99063e0b3494496d5bb37594",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b44ed9f5c8e035397d92bf2a4f621da26dc5cee67f48f82b9cbf1f0176a1e31c",
+  "run_id": "2026-12-07_211926Z_runtime-threads_4d154e7"
+ },
+ "run": {
+  "area": "runtime-fitcards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f90dde799c436b6b541c4525a90f8c7652319a63",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:36:03Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_213603Z_runtime-fitcards_f90dde7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-4 fit cards: unit tests (sign/verify/tamper/hostile/fixtures)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

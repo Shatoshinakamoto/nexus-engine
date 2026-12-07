@@ -115,7 +115,7 @@ Domain I (CAP-001–CAP-040): SafeTensors-NX Fork, .nxm v2 Container, Cell-Major
 27. [x] CAP-027 — Corrupt-Page Fault Tolerance & Graceful Micro-Cell Bypass (Neural RAID / ECC):
     - *Gap Today*: A single bad disk sector or bit-flip in a .safetensors or .gguf file crashes the entire model loader.
     - *NEXUS Mechanism*: If a 4KB Micro-Cell fails its SEG 7 SHA-256 Merkle check on read, the runtime logs a security alert, masks out that single Micro-Cell, and redistributes its router weight to the next-nearest sibling centroid without crashing inference.
-28. [ ] CAP-028 — Encrypted-at-Rest Per-Segment Envelopes (Selective Segment Encryption):
+28. [x] CAP-028 — Encrypted-at-Rest Per-Segment Envelopes (Selective Segment Encryption):
     - *Gap Today*: Encrypting a model file forces decrypting the entire 100 GB file before mmap can work.
     - *NEXUS Mechanism*: Supports AES-256-XTS / ChaCha20 page-level encryption on specific segments (e.g., encrypting proprietary SEG 4 Engrams and SEG 7 .nxdelta skills while keeping base SEG 2 weights unencrypted), decrypting individual 4KB pages in registers upon DMA read.
 29. [x] CAP-029 — Cross-Platform Universal File Handle (Single File Runs as HuggingFace SafeTensors AND Native NEXUS Package):
@@ -1056,7 +1056,7 @@ Domain IX (CAP-321–CAP-360): Multi-Head Typed Output Ports, Neuro-Symbolic <CO
 322. [x] CAP-322 — Synchronous Mid-Forward-Pass <COMPUTE_TRAP> Interrupts (Like a CPU SYSCALL for Exact Math/Logic):
      - *Gap Today*: Even with tool calling, an LLM must stop generating, close a JSON response, wait for an HTTP round-trip, and re-prefill the entire prompt just to multiply two numbers.
      - *NEXUS Mechanism*: When H_compute_trap fires mid-sentence, the Rust runtime pauses token sampling for < 50 µs, runs the in-process deterministic evaluator, injects the exact result tokens + hidden-state embedding directly into the residual stream, and continues decoding the sentence without breaking flow!
-323. [ ] CAP-323 — Bounded Recursive-Descent AST Arithmetic & Algebraic Co-Processor (eval_math_expression (../../crates/nexus-proxy/src/executor.rs)):
+323. [x] CAP-323 — Bounded Recursive-Descent AST Arithmetic & Algebraic Co-Processor (eval_math_expression (../../crates/nexus-proxy/src/executor.rs)):
      - *Gap Today*: LLMs hallucinate multi-digit multiplication, floating-point division, and operator precedence (1 + 2 * 3).
      - *NEXUS Mechanism*: Evaluates arbitrary parenthesized arithmetic expressions (+, -, *, /, %, unary +/-, depth cap 32, length cap 1024) deterministically with explicit division-by-zero and overflow trapping.
 324. [x] CAP-324 — Exact Arbitrary-Precision Integer, Rational & Decimal Financial Math Trap (i128 / BigRat Co-Processor):
@@ -1431,7 +1431,7 @@ Domain XI (CAP-401–CAP-440): Cognitive Operating System Primitives (Cognitive 
 Domain XII (CAP-441–CAP-480): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & <OBSERVATION_GAP> Sensor Fusion
 ----------------------------------------------------------------------------------------------------
 
-441. [ ] CAP-441 — Lossless Binary Payload Interception & Magic-Byte Header Inspection (inspect_binary_magic_headers (../../crates/nexus-airlock/src/lib.rs)):
+441. [x] CAP-441 — Lossless Binary Payload Interception & Magic-Byte Header Inspection (inspect_binary_magic_headers (../../crates/nexus-airlock/src/lib.rs)):
      - *Gap Today*: Passing binary images or PDFs through text-only MCP pipelines corrupts UTF-8 or dumps megabytes of Base64 into the prompt.
      - *NEXUS Mechanism*: Detects binary payloads losslessly (std::str::from_utf8 + null-byte check), archives exact raw bytes in SQLite by SHA-256 (art_<hash12>), and extracts format & dimensions (mime:image/png, dimensions:640x480, GIF, JPEG, WEBP, PDF) into a ~30-token Concept Map.
 442. [ ] CAP-442 — Foveated Region-of-Interest (ROI) Vision Slicing (art_<hash12>#bbox(x,y,w,h)):
@@ -1703,13 +1703,13 @@ Domain XIV (CAP-521–CAP-560): Built-In Developer API Services (/v1/nexus/*), F
 526. [ ] CAP-526 — GET /v1/nexus/sweeps/{id}/heatmap — Real-Time 600B Cortical Coverage & Findings SSE Stream:
      - *Gap Today*: Clients have no visibility into internal expert utilization or progressive sweep coverage.
      - *NEXUS API Contract*: Streams live JSON/binary SSE events containing the 600-slice coverage bitmap, per-domain heat scores, active Micro-Cell IDs, and newly verified SQLite Audit Ledger findings.
-527. [ ] CAP-527 — POST /v1/nexus/state/fork — Cognitive Git Branching API (< 1 ms Neural + DB Fork):
+527. [x] CAP-527 — POST /v1/nexus/state/fork — Cognitive Git Branching API (< 1 ms Neural + DB Fork):
      - *Gap Today*: To branch a conversation in OpenAI or Ollama, clients must resend the entire message history array from scratch.
      - *NEXUS API Contract*: Snapshots (ssm_recurrent_state_h, radix_kv_anchor_id, sqlite_savepoint_id, latent_registers) in < 1 ms and returns an immutable state_commit_id ("nxstate_7f3a9b...").
-528. [ ] CAP-528 — POST /v1/nexus/state/{revert,checkout} — Instant Zero-Pollution Neural State Time-Travel API:
+528. [x] CAP-528 — POST /v1/nexus/state/{revert,checkout} — Instant Zero-Pollution Neural State Time-Travel API:
      - *Gap Today*: No API exists to roll a model's internal recurrent state and database back to a pre-hallucination checkpoint.
      - *NEXUS API Contract*: Restores the exact neural and SQLite state of state_commit_id in < 1 ms while optionally preserving a compact FailureMemory guard from the discarded branch.
-529. [ ] CAP-529 — POST /v1/nexus/state/{diff,merge} — Multi-Branch Epistemic Diff & Merge API:
+529. [x] CAP-529 — POST /v1/nexus/state/{diff,merge} — Multi-Branch Epistemic Diff & Merge API:
      - *Gap Today*: Developers running 3 parallel agent branches have to merge their text outputs manually.
      - *NEXUS API Contract*: Computes the structural difference between state_commit_A and state_commit_B (entity bindings, task nodes, contradiction edges, epistemic scores) and merges verified non-conflicting state deltas.
 530. [ ] CAP-530 — GET /v1/nexus/datasets/ledger & POST /v1/nexus/datasets/append — Self-Training .nxdataset Management API:
@@ -1745,7 +1745,7 @@ Domain XIV (CAP-521–CAP-560): Built-In Developer API Services (/v1/nexus/*), F
 540. [ ] CAP-540 — POST /v1/nexus/db/query — Hybrid SQL + FTS5 BM25 + Vector + Property-Graph Co-Processor API:
      - *Gap Today*: Developers have to deploy and query 3 separate database services to get keyword, vector, and graph search.
      - *NEXUS API Contract*: Executes unified hybrid queries across NexusStore and SEG 4 Spatial Engrams in a single ACID call with Bitemporal (as_of_utc) filtering and contradiction preservation.
-541. [ ] CAP-541 — GET /v1/nexus/artifacts/{id}/slice — Zero-Copy Airlock 4-Mode Slicing & Byte-Pointer Resolution API:
+541. [x] CAP-541 — GET /v1/nexus/artifacts/{id}/slice — Zero-Copy Airlock 4-Mode Slicing & Byte-Pointer Resolution API:
      - *Gap Today*: Retrieving a slice of a large tool output requires re-running the tool or parsing whole files in client code.
      - *NEXUS API Contract*: Resolves jsonpath:, lines:, regex:, head:/tail:, bbox:, and <COPY_SPAN> byte-range queries against content-addressed Airlock artifacts (art_<hash12>) in < 1 ms.
 542. [ ] CAP-542 — POST /v1/nexus/contracts/trap — Custom Neuro-Symbolic <COMPUTE_TRAP> Registration API:

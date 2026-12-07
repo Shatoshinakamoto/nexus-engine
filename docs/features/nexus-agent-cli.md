@@ -62,6 +62,7 @@ command output may carry injected instructions. The model runs with the person's
 | The endpoint is https, or http to loopback only. The key comes from `NEXUS_API_KEY` only | `HttpModel::new`, `bin/nexus.rs` | CWE-319, CWE-214 |
 | Sessions are stored only in the NEXUS data folder: folder 0700, files 0600, atomic writes. Ids are 16 hex and checked before use as file names. Files are read with an 8 MiB cap and parsed as bounded JSON. Approvals and keys are never saved | `SessionStore` | CWE-22, CWE-400, CWE-502, CWE-312, NIST AC-3 |
 | Agent writes keep the file's mode; new files get 0644; never adds permissions | `write_project_file` | CWE-732 |
+| CLI-6 tools: only tools a route returned can be called; arguments must be one JSON object of at most 16 KiB; every call needs your yes; plan mode calls readonly tools only; the proxy re-checks its trusted side-effect level and write/destructive allow-lists, and the gateway applies its own allow-list, policy and owner approvals. Tool cards and results are bounded and stripped of control characters, and go back as data. The tools URL follows the endpoint rule and its key comes from `NEXUS_TOOLS_KEY` only | `agent_tools.rs`, proxy `executor.rs`, gateway | NIST AC-3, AC-6, CWE-20, CWE-400, OWASP LLM01, LLM07 |
 | Plan-mode board items are added as the model actor, which cannot take person-only actions | `do_todo` | NIST AC-6 |
 
 ## How to use it
@@ -94,6 +95,8 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
   memory, so run `--auto-refresh` while the server is idle for the best pick.
 - **`--live` needs a terminal and an injection-capable server** (nexus-runtime or the NEXUS proxy). An injection
   that arrives after the answer ended gets no reply.
+- **`--tools` sees only what the proxy registered.** The proxy reads the gateway's tool list when it starts; restart
+  it after changing the gateway's servers. Tool results come from MCP servers you configured; treat them as untrusted.
 - **Not yet in place:** a signed installer (CLI-9).
 
 ## Troubleshooting
@@ -104,6 +107,8 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
 | `... -> no (no terminal to ask on)` | Run it in a terminal; piped stdin never approves. |
 | `... secret files are never read or written by the agent` | This is by design. Copy the non-secret values into another file if the model needs them. |
 | `DONE refused: the person's check failed` | The run continues with the output. Raise `--max-steps` or use a larger model. |
+| `... is not in your tool list` | The model named a tool no route returned. It should ask with `TOOLS: <words>` first. |
+| `The tool router said HTTP ...` | Check that the `--tools` URL is a NEXUS proxy started with `NEXUS_MCP_GATEWAY_URL` and `NEXUS_MCP_GATEWAY_TOKEN`. |
 | `too long to rewrite whole; change it with EDIT blocks` | The model must use SEARCH/REPLACE for files over 12 KiB. |
 
 ## Test evidence
@@ -120,3 +125,4 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
   - (CLI-3) the bubblewrap jail: writes outside the folder, writes into `.git` and network access all fail.
 - Real runs on the native runtime: see `HistoryTest/runs/*_nexus-cli-agent_*` (listed in the CHANGELOG entry for
   2026-12-07).
+- CLI-6 and DEV-18 (2026-12-07): unit tests [HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1](../../HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1/RUN.md) (65 pass); real `--tools` run through nexus-proxy and the MCP gateway [HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2](../../HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2/RUN.md) (final run pass; two earlier runs failed and led to fixes).

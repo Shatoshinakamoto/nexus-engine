@@ -3352,7 +3352,12 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 seed,
                 stop_sequences: Vec::new(),
             };
+            // RTM-14: read-only package energy around the generation, where the OS exposes it.
+            let energy_before = nexus_runtime::energy::read();
             let res = engine.generate(&prompt, &params, |_, _| true)?;
+            let energy_j = energy_before
+                .zip(nexus_runtime::energy::read())
+                .and_then(|(a, b)| nexus_runtime::energy::joules_between(&a, &b));
             let m = engine.manifest();
             let tier = engine.tier_plan();
             let hw = engine.hardware();
@@ -3393,6 +3398,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 "kv_cache_bytes": res.kv_cache_bytes,
                 "ssm_state_bytes": res.ssm_state_bytes,
                 "confidence": res.confidence,
+                // null = not measured (no readable counter), never estimated.
+                "energy_j": energy_j,
+                "joules_per_token": energy_j.filter(|_| res.generated_tokens > 0).map(|j| j / res.generated_tokens as f64),
+                "matvec_threads": nexus_runtime::matvec_threads(),
             });
 
             if json {
@@ -3425,6 +3434,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 );
                 println!("  TTFT:             {:.2} ms", res.ttft_ms);
                 println!("  Throughput:       {:.2} tok/s", res.tokens_per_sec);
+                match energy_j {
+                    Some(j) => println!("  Energy:           {:.2} J ({:.3} J/token)", j, j / res.generated_tokens.max(1) as f64),
+                    None => println!("  Energy:           not measured (no readable counter)"),
+                }
                 println!("  Active Ratio:     {:.3}", res.active_param_ratio);
                 println!(
                     "  MoE Experts:      evaluated={} skipped={}",
