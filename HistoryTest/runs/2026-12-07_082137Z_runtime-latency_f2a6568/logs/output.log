@@ -1,0 +1,10 @@
+== round 1 NEXUS_PREFIX_CACHE=0
+{"hits":0,"ids_fnv1a":"557d7e7997138c65","misses":0,"reused_tokens":0,"ttft_ms":[29487.2,7669.4,7917.7,9078.7,8693.2],"ttft_total_ms":62846.2}
+== round 1 NEXUS_PREFIX_CACHE=8
+{"hits":4,"ids_fnv1a":"557d7e7997138c65","misses":1,"reused_tokens":3488,"ttft_ms":[7929.8,467.7,506.8,481.5,493.7],"ttft_total_ms":9879.5}
+== round 2 NEXUS_PREFIX_CACHE=0
+{"hits":0,"ids_fnv1a":"557d7e7997138c65","misses":0,"reused_tokens":0,"ttft_ms":[6643.5,7365.4,7875.0,9009.6,8989.5],"ttft_total_ms":39883.0}
+== round 2 NEXUS_PREFIX_CACHE=8
+{"hits":4,"ids_fnv1a":"557d7e7997138c65","misses":1,"reused_tokens":3488,"ttft_ms":[7058.8,437.9,494.3,515.3,563.7],"ttft_total_ms":9070.0}
+== byte cap NEXUS_PREFIX_CACHE=8 NEXUS_PREFIX_CACHE_MIB=16 (prefix ~21 MB > cap: not cached)
+{"hits":0,"ids_fnv1a":"557d7e7997138c65","misses":5,"reused_tokens":0,"ttft_ms":[6726.7,7460.6,7398.0,7659.3,8599.9],"ttft_total_ms":37844.5}

@@ -113,6 +113,33 @@ function patchTurnDeferred(convId: string, turnId: string, patch: (t: ChatTurn) 
   }));
 }
 
+/** Models already asked to load in this app run (LC-43); bounded by the number of models the user picks. */
+const warmed = new Set<string>();
+/** Upper bound on remembered names, so a long session cannot grow the set without limit (CWE-400). */
+const MAX_WARMED = 64;
+
+/**
+ * LC-43 (latency list): asks the proxy to load `model` (no prompt, nothing generated) the first time it is the
+ * chat's model in this app run, so the first message does not wait for the load. On a K-quant model (transcoded at
+ * load) the first token came after 7.2 s cold and 0.5 s after this. Fire and forget: a failure only means the
+ * first message loads the model as before, so it is not shown.
+ *
+ * Security: sends only the model name the user picked, through the shell's allow-listed `modelWarm` action.
+ */
+export function warmModel(bridge: Bridge, model: string): void {
+  const name = model.trim();
+  if (!name || warmed.has(name)) return;
+  if (warmed.size >= MAX_WARMED) warmed.clear();
+  warmed.add(name);
+  void bridge.proxy.call("modelWarm", { model: name }).then(
+    (r) => {
+      // Let a later visit try again when the proxy was not ready.
+      if (!r.ok) warmed.delete(name);
+    },
+    () => warmed.delete(name),
+  );
+}
+
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 /** Debounced save of all conversations (skips streaming partials). */
 export function persist(bridge: Bridge): void {

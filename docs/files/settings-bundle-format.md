@@ -53,7 +53,7 @@ Caps: 4 MiB per bundle, 200 memory files of at most 64 KiB, 64 secrets.
 ## 2. Packed form (`NXS`) and offline code
 
 Header 15 bytes: `"NXS"`, version `1`, codec (0 stored, 1 deflate, 2 deflate + dictionary, 3 context mixing +
-dictionary), passes (1..64), dictionary id (1 = v1), plain length (u32 LE, at most 8 MiB), first 4 bytes of the
+dictionary), passes (1..64), dictionary id (0 = none, 1 = v1, 2 = v2; must be 0 for codecs 0-1 and 1-2 for codecs 2-3), plain length (u32 LE, at most 8 MiB), first 4 bytes of the
 SHA-256 of the plain bytes. The payload follows. Reading checks length and hash after decoding.
 
 Offline code: `NXS:` + Crockford base32 (`0123456789ABCDEFGHJKMNPQRSTVWXYZ`) of a packed form or an envelope.
@@ -93,6 +93,20 @@ and used-up shares are deleted when read and by `sweep`.
 | `PUT {base}/v1/settings-shares/{id}` body = envelope (<= 256 KiB on P2P-AI, 4 MiB client cap) | `X-Share-Expires`, `X-Share-Max-Uses`, `X-Share-Revoke-Hash`; `Authorization: Bearer` in keys mode | 201, 400 bad input, 401 key needed, 409 id taken, 413 too large, 429 rate limit |
 | `GET {base}/v1/settings-shares/{id}` | bearer in keys mode | 200 envelope (counts one use), 404 |
 | `DELETE {base}/v1/settings-shares/{id}` | `X-Share-Revoke-Token`; bearer in keys mode | 204, 403 wrong token, 404 |
+
+## 6b. Home network lookup protocol v1 (`settings_lan.rs`)
+
+| Message | Transport | Bytes |
+|---|---|---|
+| Query | UDP to 239.255.73.88:47731, multicast TTL 1 (or unicast with `--lan-target`) | `"NXSQ"`, version `1`, lookup id (16 bytes), random nonce (8) = 29 |
+| Answer | UDP back to the sender | `"NXSA"`, version `1`, the nonce, TCP port (u16 BE) = 15 |
+| Fetch | TCP to the answering address and port | `"NXSG"`, version `1`, lookup id (16) = 21 |
+| Fetch reply | same TCP connection | status (1 found, 0 gone), length (u32 BE, <= 4 MiB), envelope |
+
+Wrong length, magic, version or a sender that is not private, loopback or link-local IPv4 is dropped without an
+answer. The importer ignores answers whose nonce or sender does not match and stops at the first good envelope.
+Each fetch counts one use of the share in the folder store. Caps: 30 answers per sender per minute, 8 fetches at
+once, 2 s per read or write.
 
 ## 7. Changing these formats
 

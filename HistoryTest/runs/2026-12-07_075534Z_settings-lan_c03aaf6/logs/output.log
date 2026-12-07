@@ -1,0 +1,7 @@
+PASS share code made (16 hex)
+PASS first fetch over LAN protocol
+PASS bundle written
+PASS second fetch refused (1 use)
+PASS unknown code refused
+PASS listener log has no code
+passed=6 failed=0

@@ -213,6 +213,12 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "tags" => EndpointCall::get("/api/tags"),
         "ps" => EndpointCall::get("/api/ps"),
         "show" => EndpointCall::post("/api/show", Value::Object(o)),
+        // LC-43: load only. SECURITY: just the model name is forwarded, as a bounded string (CWE-20, CWE-915).
+        "modelWarm" => {
+            let mut m = Map::new();
+            m.insert("model".into(), Value::String(units_lossy(&param(o.get("model"), ""))));
+            EndpointCall::post("/api/generate", Value::Object(m))
+        }
         "openaiModels" => EndpointCall::get("/v1/models"),
         "embed" => EndpointCall::post("/api/embed", Value::Object(o)),
         "configGet" => EndpointCall::get("/nexus/config"),
@@ -452,6 +458,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "diagnosticsGet" => EndpointCall::get("/v1/nexus/diagnostics"),
         "diagnosticsExport" => EndpointCall::post("/v1/nexus/diagnostics/export", Value::Object(Map::new())),
         "diagnosticsDelete" => EndpointCall::post("/v1/nexus/diagnostics/delete", Value::Object(Map::new())),
+        // DRV-11: drive-health card (management read, no body).
+        "storageReports" => EndpointCall::get("/v1/nexus/storage/reports"),
         // Desktop parity part 2 (owner 2026-12-01). SECURITY: documented keys only (CWE-20, CWE-915); the runtime
         // refuses unknown keys, checks every path (absolute, no "..", no link, right type), writes only new files in
         // its models folder and needs `confirmed` for fuses and signing. Exposure lists (STUN servers, rendezvous,

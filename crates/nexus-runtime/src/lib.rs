@@ -137,6 +137,7 @@ pub mod matvec_pool;
 /// LAT-5: spinning worker pool behind `NEXUS_MATVEC_POOL=spin` (remove this line and its use in `matvec_pool.rs`).
 mod spin_pool;
 pub mod diagnostics_store;
+pub mod storage_reports;
 pub mod neuro_elastic;
 pub mod ordered_reader;
 pub mod neuro_q2a_sidecar;
@@ -145,6 +146,7 @@ pub mod neuro_thalamus;
 pub mod nxn;
 pub mod nxu;
 pub mod nxu_wire;
+pub mod replay_receipt;
 pub mod ogec_barge;
 pub mod ogec_lazy;
 pub mod ogec_profile;
@@ -237,6 +239,7 @@ pub use engine::{
     ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions, SWA_RECLAIM_MARGIN,
     SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS, MAX_MIN_THINK_TOKENS, MAX_THINK_EXTENSIONS, THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
     MAX_PROMPT_BYTES, compaction_marker, CompactReport, COMPACT_MARGIN, MAX_COMPACTIONS, MIN_COMPACT_TAIL,
+    set_prefix_cache_default, server_prefix_cache_default, PREFIX_CACHE_DEFAULT_ENTRIES,
 };
 pub use error::{Result, RuntimeError};
 pub use fourth_mode::{

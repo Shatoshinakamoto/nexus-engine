@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "437bca2578a20eeaeb70144cd047342ae95eba48e188832803bb0ee905b63da3",
+   "size": 1838
+  },
+  "command.txt": {
+   "sha256": "0a482d73dcf42cba80aa22ff1f38dbc1c7bd33aafc683bb1f14e3ce1b04027d5",
+   "size": 173
+  },
+  "environment.md": {
+   "sha256": "402965502026f91ac5219ae045e63d297bf95c044ed37603377ccd627648ca1e",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "e7c7344a4709af0513db1e043359fd5a9e5c1c273a442aaf685cf6f530ff6a22",
+   "size": 1749
+  },
+  "results/summary.txt": {
+   "sha256": "22e405c43ff778f6927906b3dab7d18fed8d28be000d733d3f29b31018233f41",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "25715d5d9f732e370a480d1f6f851daa8af86d70b4429804974a90ed7a0d27ae",
+  "run_id": "2026-12-07_082848Z_cwf15-feedback_fb09590"
+ },
+ "run": {
+  "area": "cwf15-warm-work-loop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fb0959082e9fe432df404180a759ed5e14ffd7a0",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:35:06Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_083506Z_cwf15-warm-work-loop_fb09590",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CWF-15: nexus-develop work cold vs --warm (Qwen2.5-Coder 1.5B, slugify task, 3 rounds)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

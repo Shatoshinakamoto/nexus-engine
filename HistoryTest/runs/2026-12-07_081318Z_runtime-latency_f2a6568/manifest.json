@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6b54c3dbc5a220ff643a29778f41fd4beb25407c035104d946decc77891edcf0",
+   "size": 1986
+  },
+  "command.txt": {
+   "sha256": "98cc6242a77fba66bccfb7aecb339da34b7a336bd5a1d244f2a9f4edd5b51230",
+   "size": 148
+  },
+  "environment.md": {
+   "sha256": "d6fce4130481bfd1fed16e6f0dbe9c3b7ac1f9b3871eec121f74c87c469d0223",
+   "size": 240
+  },
+  "logs/output.log": {
+   "sha256": "a3f8fe05467818e093505e20b71d16591642060bafcbbcd61514a9c22bd5a396",
+   "size": 121919
+  },
+  "results/summary.txt": {
+   "sha256": "0913911199010920e36c8b2373d0bdce7b4c0f93fe1a64471e5dcdd64ff7dcf9",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fa510e55f0fe97f35ebf314501f9cc03b9f9cd51ee9702c4cec88f1d44444448",
+  "run_id": "2026-12-07_075346Z_runtime-latency_793ad7a"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f2a65688ae0766e274d57ef9b7f7e344f521264f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:13:18Z",
+  "dirty": true,
+  "duration_s": 451.9,
+  "exit_code": 101,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_081318Z_runtime-latency_f2a6568",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1330,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 41
+   }
+  },
+  "requested_by": "Find latency improvements (LC-40)",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full suite: server-side default prefix cache (LC-40, second build)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

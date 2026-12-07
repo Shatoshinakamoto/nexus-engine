@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "07fcc1043c516641c875437b7185a0f4c1f04678d665c0cea80f3706bee8c0be",
+   "size": 1991
+  },
+  "command.txt": {
+   "sha256": "d9b3d8752b45192e539f39ae00156759c2632ec8f0c7feab9f96f6b85ccfbbed",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "fc5e8710c157c15afc17345c1fb3e38dd31cab506fb55b35fc6cf455021d316c",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "c2357fc3412e1f2c69322758218538b43cf763edc39a21d721eab527e9245355",
+   "size": 928
+  },
+  "results/summary.txt": {
+   "sha256": "624d8b335ec25608dcf0aaee40ca32b3b1f4c77cd84bc48bc478b4eb8f54a650",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "13ccb0e83bab82e72fb59a5a980aa2d1ed1dc668e60f4327eb1e5def6e41b869",
+  "run_id": "2026-12-07_081318Z_runtime-latency_f2a6568"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f2a65688ae0766e274d57ef9b7f7e344f521264f",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:21:37Z",
+  "dirty": true,
+  "duration_s": 191.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082137Z_runtime-latency_f2a6568",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LC-40)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LC-40 prefix cache: 5-turn chat time to first token, cache off vs on (Qwen2.5 0.5B Q8_0)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

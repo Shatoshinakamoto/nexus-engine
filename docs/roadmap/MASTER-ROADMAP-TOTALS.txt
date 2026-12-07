@@ -4,16 +4,16 @@ Reachable Markdown documents: 392
 
 SOURCE_ENTRIES_TOTAL = 18171
 SOURCE_CHECKED_CHECKBOXES = 301
-SOURCE_CLAIMS_DONE_ROWS = 358
-SOURCE_PARTIAL_ROWS = 109
-SOURCE_UNCHECKED_CHECKBOXES = 17008
+SOURCE_CLAIMS_DONE_ROWS = 359
+SOURCE_PARTIAL_ROWS = 110
+SOURCE_UNCHECKED_CHECKBOXES = 17006
 SOURCE_UNMARKED_ENTRIES = 395
-SOURCE_CHECKED_OR_CLAIMED_DONE = 659
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17512
+SOURCE_CHECKED_OR_CLAIMED_DONE = 660
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17511
 FEATURE_PLAN_TASK_ROWS = 392
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 197
-FEATURE_PLAN_ROWS_PARTIAL = 79
-FEATURE_PLAN_ROWS_NOT_STARTED = 116
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 198
+FEATURE_PLAN_ROWS_PARTIAL = 80
+FEATURE_PLAN_ROWS_NOT_STARTED = 114
 INDEPENDENTLY_VERIFIED = 3
 NOT_INDEPENDENTLY_VERIFIED = 18168
 
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=392; checked=0; claims-done=197; partial=79; unchecked=111; unmarked=5; independently-verified=0
+Feature-plan task rows: total=392; checked=0; claims-done=198; partial=80; unchecked=109; unmarked=5; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=0; claims-done=0; partial=0; unchecked=16860; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=211; checked=202; claims-done=0; partial=0; unchecked=9; unmarked=0; independently-verified=0
@@ -51,7 +51,7 @@ docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_conti
 docs/reports/20261120-comprehensive-remediation-plan.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
 docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checked-or-claimed=0; partial-unchecked-or-unmarked=10
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md: total=13; checked-or-claimed=1; partial-unchecked-or-unmarked=12
-docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md: total=18; checked-or-claimed=10; partial-unchecked-or-unmarked=8
+docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md: total=18; checked-or-claimed=11; partial-unchecked-or-unmarked=7
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md: total=47; checked-or-claimed=27; partial-unchecked-or-unmarked=20
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md: total=16; checked-or-claimed=14; partial-unchecked-or-unmarked=2

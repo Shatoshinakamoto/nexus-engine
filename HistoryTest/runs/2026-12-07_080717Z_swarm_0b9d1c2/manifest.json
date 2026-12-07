@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e5c346ead97ee4e15834fb8395fc962641ef9790b2c72ffb9eb05463276473f3",
+   "size": 1851
+  },
+  "command.txt": {
+   "sha256": "4259bca303862f19ecd8c747d9ce3b140273e098a595dceb10a423605d74072d",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "c7a49392d6dce8d897dc957caace79b2b3ea26e741df563f2bcbb9c64a771305",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "a8ac7f80a1341d19f043c3ae8c4840d0de7404bed1e7ad8ffe6e45b921742e1c",
+   "size": 19063
+  },
+  "results/summary.txt": {
+   "sha256": "4344c476d006fbdb1785422fe0a6034b29f26b9d1503785525a2e2116aeea2de",
+   "size": 217
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d041f368b32c7c6cbddf8ec925634e5d8221e39570da64501dfa165c8b1470fd",
+  "run_id": "2026-12-07_075503Z_swarm_35e957e"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0b9d1c2d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:07:17Z",
+  "dirty": false,
+  "duration_s": 235.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_080717Z_swarm_0b9d1c2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 173,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-17: activation gate carried to peer stages",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

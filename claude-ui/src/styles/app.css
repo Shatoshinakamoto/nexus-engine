@@ -1375,6 +1375,14 @@ table.table {
   gap: var(--s-3);
 }
 
+/* LC-66 (latency list): finished messages that are off screen skip layout and paint until they scroll into view;
+   `auto` remembers each message's last measured height, so the scroll bar does not jump. The last message (the one
+   that streams) is always laid out. Content stays in the DOM, so find-in-page, copy and screen readers still see it. */
+.msg:not(:last-child) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
+}
+
 .msg-avatar {
   flex: none;
   width: 30px;

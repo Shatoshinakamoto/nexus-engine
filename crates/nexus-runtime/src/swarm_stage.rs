@@ -150,15 +150,48 @@ pub fn shared_backend() -> Arc<EngineStageBackend> {
     Arc::clone(B.get_or_init(|| Arc::new(EngineStageBackend::new())))
 }
 
+/// The activation gate a peer may ask a stage to run (`SWM-17`), parsed from its wire setting.
+///
+/// Accepted: `off`, the block gates `keep=` / `tau=`, and the read-saving gates `sdown=` / `sffn=` / `pred=`, so a
+/// split run computes what one node with that gate computes. Refused: `profile` (needs the requesting node's own
+/// `.nxn` here; profiles travel separately on `share.nxn` topics), `ekeep=` (a measurement mode with no speed-up)
+/// and `lpred=` (a research mode that builds a predictor copy of the weights).
+///
+/// # Errors
+/// [`Status::BadRequest`] for anything else.
+///
+/// # Security
+/// Allow-list after the runtime's own range-checked parser (CWE-20); the read-saving gates build input-major weight
+/// copies on first use, which the engine caps (CWE-400; documented as an accepted cost of serving stages).
+pub fn stage_gate(setting: &str) -> std::result::Result<crate::neuro_gate::ActivationGate, Status> {
+    use crate::neuro_gate::GateMode;
+    let mode = crate::neuro_gate::ActivationGate::parse_mode(setting).map_err(|_| Status::BadRequest)?;
+    match mode {
+        GateMode::Off | GateMode::Keep(_) | GateMode::Threshold(_) | GateMode::SparseDown(_) | GateMode::SparseFfn(_) | GateMode::Predict(_) => {
+            Ok(crate::neuro_gate::ActivationGate { mode, profile: false })
+        }
+        _ => Err(Status::BadRequest),
+    }
+}
+
 impl StageBackend for EngineStageBackend {
     fn open(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> std::result::Result<Box<dyn StageRun>, Status> {
+        self.open_gated(swarm, layers, dim, None)
+    }
+
+    fn open_gated(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32, gate: Option<&str>) -> std::result::Result<Box<dyn StageRun>, Status> {
+        // SECURITY: the gate is checked before a model is loaded (CWE-20, CWE-400).
+        let gate = gate.map(stage_gate).transpose()?;
         let engine = self.engine(swarm)?;
         let total = engine.manifest().layers.len();
         // SECURITY: range and width against the loaded model before any state is built (CWE-20, CWE-125).
         if layers.start >= layers.end || layers.end as usize > total || dim as usize != engine.embedding_dim() {
             return Err(Status::BadRequest);
         }
-        let state = engine.new_state().map_err(|_| Status::Busy)?;
+        let mut state = engine.new_state().map_err(|_| Status::Busy)?;
+        // SWM-17: this stage's own gate; the engine-wide gate (and every other user of the engine) is unchanged.
+        // `None` keeps following the engine gate, exactly as before.
+        state.set_gate(gate);
         Ok(Box::new(EngineStage { engine, state, layers: layers.start as usize..layers.end as usize }))
     }
 }
@@ -186,13 +219,40 @@ pub enum Segment {
     Remote(RemoteStage),
 }
 
-/// Requesting side: greedy generation with the layers split into local ranges and peer stages.
+/// Future returned by a [`Reopen`] factory.
+pub type ReopenFuture = std::pin::Pin<Box<dyn std::future::Future<Output = std::result::Result<RemoteStage, Status>> + Send>>;
+
+/// Opens a stage for a layer range on another peer, leaving out the peers given (`SWM-16` failover). The route
+/// builds it from the swarm handle (`FetchHandle::open_stage_excluding`) with the same model, width and gate.
+pub type Reopen = Box<dyn Fn(Range<u32>, Vec<[u8; 32]>) -> ReopenFuture + Send + Sync>;
+
+/// Bytes of stage inputs kept for replay onto a replacement peer (`SWM-16`). Past this the cache is dropped and a
+/// failing peer ends the run as before (CWE-400: a long generation cannot grow memory without bound).
+pub const MAX_REPLAY_BYTES: usize = 256 << 20;
+
+/// Replacement peers tried for one failed stage call.
+pub const MAX_REOPEN_ATTEMPTS: usize = 2;
+
+/// Failovers allowed in one generation (all stages together).
+pub const MAX_FAILOVERS: usize = 4;
+
+/// Requesting side: generation with the layers split into local ranges and peer stages.
 pub struct StagedGeneration<'e> {
     engine: &'e NexusEngine,
     plan: Vec<Segment>,
     state: InferenceState,
     next_pos: usize,
     last_logits: Vec<f32>,
+    /// `SWM-16`: opens a replacement stage when a peer fails; `None` keeps the old fail-fast behaviour.
+    reopen: Option<Reopen>,
+    /// Per segment: the (positions, residual input) of every call that segment's peer has run, in order.
+    replay: Vec<Vec<(Vec<u32>, Vec<f32>)>>,
+    replay_bytes: usize,
+    /// The cache passed `MAX_REPLAY_BYTES` and was dropped: no more failover in this generation.
+    replay_dropped: bool,
+    /// Peers that failed a stage in this generation; never asked again.
+    excluded: Vec<[u8; 32]>,
+    failovers: usize,
 }
 
 impl<'e> StagedGeneration<'e> {
@@ -217,7 +277,115 @@ impl<'e> StagedGeneration<'e> {
         if next != total {
             return Err(RuntimeError::InvalidInput("stage plan does not cover every layer".into()));
         }
-        Ok(Self { engine, plan, state: engine.new_state()?, next_pos: 0, last_logits: Vec::new() })
+        let n = plan.len();
+        Ok(Self {
+            engine,
+            plan,
+            state: engine.new_state()?,
+            next_pos: 0,
+            last_logits: Vec::new(),
+            reopen: None,
+            replay: (0..n).map(|_| Vec::new()).collect(),
+            replay_bytes: 0,
+            replay_dropped: false,
+            excluded: Vec::new(),
+            failovers: 0,
+        })
+    }
+
+    /// Turn on peer failover (`SWM-16`): when a peer stage fails, `reopen` opens the same layers on another peer
+    /// (never one that failed before in this generation), the inputs that peer's stage has seen are replayed so it
+    /// rebuilds the same KV cache, and the failed call runs again there. Tokens stay those of an uninterrupted run.
+    /// Set it before the first token.
+    ///
+    /// # Security
+    /// Inputs are cached only up to [`MAX_REPLAY_BYTES`] (CWE-400); attempts per failure and per generation are
+    /// bounded ([`MAX_REOPEN_ATTEMPTS`], [`MAX_FAILOVERS`]); a replacement must cover exactly the failed layer
+    /// range (CWE-664). The replacement is any peer the swarm would pick for a new stage (same scope and gate
+    /// checks); prompts reach it as they reached the first peer (owner decision SWM-D7).
+    pub fn set_reopen(&mut self, reopen: Reopen) {
+        self.reopen = Some(reopen);
+    }
+
+    /// Stages moved to another peer so far in this generation.
+    pub fn failovers(&self) -> usize {
+        self.failovers
+    }
+
+    /// Keep the input of a call segment `i`'s peer has run, for replay (only while failover is on and the cache
+    /// is under its cap).
+    fn remember(&mut self, i: usize, positions: &[u32], input: Vec<f32>) {
+        if self.replay_dropped {
+            return;
+        }
+        let bytes = input.len() * 4 + positions.len() * 4;
+        if self.replay_bytes + bytes > MAX_REPLAY_BYTES {
+            // SECURITY: bounded memory (CWE-400); past the cap the run continues without failover.
+            self.replay_dropped = true;
+            self.replay.iter_mut().for_each(Vec::clear);
+            self.replay_bytes = 0;
+            return;
+        }
+        self.replay_bytes += bytes;
+        self.replay[i].push((positions.to_vec(), input));
+    }
+
+    /// Segment `i`'s peer failed with `first` on `input`: open the layers on another peer, replay what the old
+    /// peer had seen, and run `input` there into `hidden`.
+    async fn fail_over(&mut self, i: usize, positions: &[u32], input: &[f32], hidden: &mut [f32], first: Status) -> Result<()> {
+        let fail = |e: Status| RuntimeError::InvalidInput(format!("stage peer: {e}"));
+        if self.replay_dropped || self.failovers >= MAX_FAILOVERS {
+            return Err(fail(first));
+        }
+        let Some(reopen) = &self.reopen else { return Err(fail(first)) };
+        let Segment::Remote(old) = &self.plan[i] else { return Err(fail(first)) };
+        let layers = old.layers.clone();
+        self.excluded.push(old.peer_key());
+        let mut last = first;
+        for _ in 0..MAX_REOPEN_ATTEMPTS {
+            let st = match reopen(layers.clone(), self.excluded.clone()).await {
+                Ok(st) => st,
+                // No other peer offers the stage: stop here.
+                Err(e) => return Err(fail(e)),
+            };
+            // SECURITY: the replacement runs exactly the failed range (CWE-664).
+            if st.layers != layers {
+                st.close().await;
+                return Err(fail(Status::BadRequest));
+            }
+            // Rebuild the peer's KV cache: the same inputs at the same positions, outputs thrown away.
+            let mut ok = true;
+            for (p, h) in &self.replay[i] {
+                let mut scratch = h.clone();
+                if let Err(e) = st.run(p, &mut scratch).await {
+                    last = e;
+                    ok = false;
+                    break;
+                }
+            }
+            if ok {
+                let mut out = input.to_vec();
+                match st.run(positions, &mut out).await {
+                    Ok(()) => {
+                        hidden.copy_from_slice(&out);
+                        self.plan[i] = Segment::Remote(st);
+                        self.failovers += 1;
+                        return Ok(());
+                    }
+                    Err(e) => last = e,
+                }
+            }
+            self.excluded.push(st.peer_key());
+            st.close().await;
+        }
+        Err(fail(last))
+    }
+
+    /// Run this node's local layers with activation gate `gate` (`SWM-17`; `None` follows the engine-wide gate).
+    /// Set it before the first token, and open the remote stages with the same setting
+    /// ([`RemoteStage::open_gated`]) so the split run computes what one node with that gate computes.
+    pub fn set_gate(&mut self, gate: Option<crate::neuro_gate::ActivationGate>) {
+        self.state.set_gate(gate);
     }
 
     /// Run `tokens` at the next positions through every segment; keeps the logits of the last one.
@@ -235,15 +403,25 @@ impl<'e> StagedGeneration<'e> {
             for &t in chunk {
                 hidden.extend(self.engine.token_embedding(t)?);
             }
-            for seg in &self.plan {
-                match seg {
+            for i in 0..self.plan.len() {
+                let s = match &self.plan[i] {
                     Segment::Local(r) => {
                         let pos: Vec<usize> = positions.iter().map(|&p| p as usize).collect();
-                        run_rows(&self.engine, &mut self.state, &pos, &mut hidden, r.clone())?;
+                        run_rows(self.engine, &mut self.state, &pos, &mut hidden, r.clone())?;
+                        continue;
                     }
-                    Segment::Remote(s) => {
-                        s.run(&positions, &mut hidden).await.map_err(|e| RuntimeError::InvalidInput(format!("stage peer: {e}")))?;
+                    Segment::Remote(s) => s,
+                };
+                // SWM-16: keep the input while failover is possible (a failed run leaves `hidden` untouched).
+                let input = (self.reopen.is_some() && !self.replay_dropped).then(|| hidden.clone());
+                if let Err(e) = s.run(&positions, &mut hidden).await {
+                    match &input {
+                        Some(inp) => self.fail_over(i, &positions, inp, &mut hidden, e).await?,
+                        None => return Err(RuntimeError::InvalidInput(format!("stage peer: {e}"))),
                     }
+                }
+                if let Some(inp) = input {
+                    self.remember(i, &positions, inp);
                 }
             }
             let last = &hidden[(chunk.len() - 1) * dim..];

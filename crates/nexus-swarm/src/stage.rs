@@ -8,8 +8,9 @@
 //! the same stages at the next step boundary; the requesting node keeps the session and the injection id.
 //!
 //! Wire format (inside one request on an authenticated, encrypted, compressed session; `SWM-D11`):
-//! - open:  `[VERSION, TYPE_STAGE_OPEN, swarm(32), layer_start u32, layer_end u32, dim u32]`
-//!   answer `ok + stage id u64`
+//! - open:  `[VERSION, TYPE_STAGE_OPEN, swarm(32), layer_start u32, layer_end u32, dim u32]`, optionally followed
+//!   by `gate_len u8 (1..=32), gate` (`SWM-17`: the activation-gate setting the stage must run, ASCII from
+//!   `[a-z0-9=.]`, for example `sffn=0.75`; the runtime decides which settings it accepts); answer `ok + stage id u64`
 //! - run:   `[VERSION, TYPE_STAGE_RUN, id u64, n u16, n x pos u32, n x dim x f32]` (little endian)
 //!   answer `ok + n x dim x f32`
 //! - close: `[VERSION, TYPE_STAGE_CLOSE, id u64]` answer `ok`
@@ -76,6 +77,29 @@ pub trait StageBackend: Send + Sync {
     /// [`Status::UnknownSwarm`] when the model is not here, [`Status::BadRequest`] for a bad range or width,
     /// [`Status::Busy`] when the node cannot load it now.
     fn open(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> Result<Box<dyn StageRun>, Status>;
+
+    /// As [`StageBackend::open`], with the activation-gate setting the requesting node runs (`SWM-17`), so the
+    /// stage computes what one node with that gate would. The default refuses any gate (a backend without gates).
+    ///
+    /// # Errors
+    /// As [`StageBackend::open`]; [`Status::BadRequest`] for a gate this backend does not run.
+    fn open_gated(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32, gate: Option<&str>) -> Result<Box<dyn StageRun>, Status> {
+        match gate {
+            None => self.open(swarm, layers, dim),
+            Some(_) => Err(Status::BadRequest),
+        }
+    }
+}
+
+/// Longest gate setting in an open request.
+pub const MAX_GATE_SETTING: usize = 32;
+
+/// Whether `g` is a well-formed gate setting for the wire: 1 to [`MAX_GATE_SETTING`] bytes of `[a-z0-9=.]`.
+///
+/// # Security
+/// Allow-list before the text reaches the runtime's own parser (CWE-20); no other characters can pass.
+pub fn gate_setting_ok(g: &str) -> bool {
+    !g.is_empty() && g.len() <= MAX_GATE_SETTING && g.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'=' || c == b'.')
 }
 
 /// Called once per untrusted peer served under scope `all` (for the runtime's security log).
@@ -204,9 +228,18 @@ impl StageServer {
     }
 
     async fn open(&self, peer: &[u8; 32], b: &[u8]) -> Result<Vec<u8>, Status> {
-        if b.len() != 32 + 12 {
-            return Err(Status::BadRequest);
-        }
+        // SECURITY: exact lengths: the fixed part, or the fixed part plus one length-prefixed gate setting (CWE-20).
+        let gate: Option<String> = match b.len() {
+            44 => None,
+            n if n > 45 && n == 45 + b[44] as usize => {
+                let g = std::str::from_utf8(&b[45..]).map_err(|_| Status::BadRequest)?;
+                if !gate_setting_ok(g) {
+                    return Err(Status::BadRequest);
+                }
+                Some(g.to_string())
+            }
+            _ => return Err(Status::BadRequest),
+        };
         let swarm: [u8; 32] = b[..32].try_into().map_err(|_| Status::BadRequest)?;
         let (start, end, dim) = (read_u32(b, 32).ok_or(Status::BadRequest)?, read_u32(b, 36).ok_or(Status::BadRequest)?, read_u32(b, 40).ok_or(Status::BadRequest)?);
         if end <= start || dim == 0 || dim as usize > MAX_STAGE_DIM {
@@ -221,7 +254,7 @@ impl StageServer {
         }
         // Opening may load a model from disk: keep it off the async workers.
         let backend = Arc::clone(&self.backend);
-        let run = tokio::task::spawn_blocking(move || backend.open(&swarm, start..end, dim)).await.map_err(|_| Status::Busy)??;
+        let run = tokio::task::spawn_blocking(move || backend.open_gated(&swarm, start..end, dim, gate.as_deref())).await.map_err(|_| Status::Busy)??;
         let mut idb = [0u8; 8];
         self.rng.fill(&mut idb).map_err(|_| Status::Busy)?;
         let id = u64::from_le_bytes(idb);
@@ -327,11 +360,27 @@ impl RemoteStage {
     /// # Errors
     /// The peer's [`Status`], or [`Status::Busy`] when the session failed.
     pub async fn open(session: Session, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> Result<Self, Status> {
+        Self::open_gated(session, swarm, layers, dim, None).await
+    }
+
+    /// As [`RemoteStage::open`], asking the peer to run activation gate `gate` (`SWM-17`, for example `sffn=0.75`).
+    ///
+    /// # Errors
+    /// [`Status::BadRequest`] for a malformed setting (checked here first) or one the peer does not run; otherwise
+    /// as [`RemoteStage::open`].
+    pub async fn open_gated(session: Session, swarm: &[u8; 32], layers: Range<u32>, dim: u32, gate: Option<&str>) -> Result<Self, Status> {
         let mut req = vec![VERSION, TYPE_STAGE_OPEN];
         req.extend_from_slice(swarm);
         req.extend_from_slice(&layers.start.to_le_bytes());
         req.extend_from_slice(&layers.end.to_le_bytes());
         req.extend_from_slice(&dim.to_le_bytes());
+        if let Some(g) = gate {
+            if !gate_setting_ok(g) {
+                return Err(Status::BadRequest);
+            }
+            req.push(g.len() as u8);
+            req.extend_from_slice(g.as_bytes());
+        }
         let ans = session.request(&req).await.map_err(|_| Status::Busy)?;
         let body = decode_answer(&ans)?;
         let id = read_u64(body, 0).filter(|_| body.len() == 8).ok_or(Status::BadRequest)?;
@@ -363,6 +412,12 @@ impl RemoteStage {
         }
         hidden.copy_from_slice(&out);
         Ok(())
+    }
+
+    /// The public key of the peer running this stage (`SWM-16`: a failed peer is left out when the stage is
+    /// opened again elsewhere).
+    pub fn peer_key(&self) -> [u8; 32] {
+        self.session.peer_key()
     }
 
     /// Close the stage on the peer (best effort; idle stages expire anyway).
@@ -401,6 +456,30 @@ mod tests {
         let mut sw = CapabilitySwitches { enabled: true, ..Default::default() };
         sw.inference = Some(if scope_all { crate::capability::PeerScope::All } else { crate::capability::PeerScope::Trusted });
         StageServer::new(Arc::new(Backend), sw, trusted.iter().copied().collect(), None)
+    }
+
+    #[tokio::test]
+    async fn gate_settings_are_checked_and_refused_by_backends_without_gates() {
+        assert!(gate_setting_ok("sffn=0.75") && gate_setting_ok("off"));
+        for bad in ["", "SFFN=1", "sffn 1", "sffn=0.7;rm", &"a".repeat(MAX_GATE_SETTING + 1)] {
+            assert!(!gate_setting_ok(bad), "{bad}");
+        }
+        let s = server(false, &[[1; 32]]);
+        let peer = [1u8; 32];
+        let with_gate = |g: &[u8], len: u8| {
+            let mut r = open_req(0, 4, 4);
+            r.push(len);
+            r.extend_from_slice(g);
+            r
+        };
+        // The test backend runs no gates: a well-formed setting is refused by the default `open_gated`.
+        assert_eq!(decode_answer(&s.handle(&peer, &with_gate(b"sffn=0.75", 9)).await).unwrap_err(), Status::BadRequest);
+        // Malformed tails: wrong length byte, bad characters, empty.
+        for r in [with_gate(b"sffn=0.75", 8), with_gate(b"SFFN", 4), with_gate(b"", 0)] {
+            assert_eq!(decode_answer(&s.handle(&peer, &r).await).unwrap_err(), Status::BadRequest);
+        }
+        // Without a gate the open still works.
+        assert!(decode_answer(&s.handle(&peer, &open_req(0, 4, 4)).await).is_ok());
     }
 
     fn open_req(start: u32, end: u32, dim: u32) -> Vec<u8> {

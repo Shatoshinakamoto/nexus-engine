@@ -1,0 +1,8 @@
+== round 1 new
+{'median_script_ms': 14.4, 'median_task_ms': 76.5, 'median_layout_ms': 8.9, 'median_style_ms': 4.5}
+== round 1 old
+{'median_script_ms': 16.3, 'median_task_ms': 114.7, 'median_layout_ms': 8.1, 'median_style_ms': 3.1}
+== round 2 new
+{'median_script_ms': 13.1, 'median_task_ms': 74.9, 'median_layout_ms': 8.9, 'median_style_ms': 3.9}
+== round 2 old
+{'median_script_ms': 15.3, 'median_task_ms': 124.5, 'median_layout_ms': 8.9, 'median_style_ms': 3.9}

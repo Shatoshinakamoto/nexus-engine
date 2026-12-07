@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f9a5ae780087cc605e815083ac2ae76fc1c7aaeb7d58e2db0b046926b0cc72ac",
+   "size": 1661
+  },
+  "command.txt": {
+   "sha256": "8a14e04fae554bf35e0f5a7d35fb59e295e3ab8be1ed6291a9476ace1981e387",
+   "size": 242
+  },
+  "environment.md": {
+   "sha256": "8826f2ddd77fdb6a501c2d1e31c50401bb429c207b46b212be0983927e8b4fcf",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "16c3b1cf3c4918e2fc948847bfbac66f2f52ebdfe3a9aa747d009d6426460f3c",
+   "size": 432
+  },
+  "results/summary.txt": {
+   "sha256": "724e69803bd3b5a400fde76c1d65bedfa1a0f1762e697eb4c8194b799b44ecdd",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9689c0e19565e709ea612bb2dccb918509f0cd46d75748b54bd4d05c894f276f",
+  "run_id": "2026-12-07_080906Z_runtime-admission_c7ae05c"
+ },
+ "run": {
+  "area": "runtime-admission",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "777042bad7bab10922dd0a828af40c49d5e4f58d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:12:45Z",
+  "dirty": true,
+  "duration_s": 96.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_081245Z_runtime-admission_777042b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 82,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "R9 shortest-first admission (preempted first) + runtime_integration",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "024495e48754112f0c5fd9e3931c2a856e1c9e24c4eadfc6a71aaea3ce237afd",
+   "size": 1646
+  },
+  "command.txt": {
+   "sha256": "04618728aa9f714b2768b5ae75a93dd9f34c712ae236cd74ae56ae1dde084d16",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "726c139928e9391b93b384539f3fb15fc350de5511fab42a72be1b5e1f204325",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "b1b11700768b4d5abdbb6f6117e0a39803094efce009280f8d30bd7935becf19",
+   "size": 24625
+  },
+  "results/summary.txt": {
+   "sha256": "d43178e29f0a609a6d54119f81dbb50f8142c87d241d0648aaf87311b54fb82d",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c880457412ea14b2869697aa6e5710face5ce156a8fddd015ae9a1ff15f1555c",
+  "run_id": "2026-12-07_084617Z_proxy_d662fbd"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d662fbd25d97effebc0eef6c97bdeb181db090d2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:46:36Z",
+  "dirty": false,
+  "duration_s": 44.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_084636Z_claude-rust_d662fbd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 343,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Find latency improvements (LC-43)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust core tests incl. parity fixtures with the new modelWarm action (LC-43)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

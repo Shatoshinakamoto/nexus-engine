@@ -78,6 +78,8 @@ export const PROXY_ACTIONS = [
   "tags",
   "ps",
   "show",
+  // LC-43: load the chat model when Chat opens (`/api/generate` without a prompt), so the first message does not wait.
+  "modelWarm",
   "openaiModels",
   "embed",
   "configGet",
@@ -193,6 +195,8 @@ export const RUNTIME_ACTIONS = [
   "diagnosticsGet",
   "diagnosticsExport",
   "diagnosticsDelete",
+  // DRV-11: last drive reports of a slice run / fuse and the models drive's temperature (read only).
+  "storageReports",
   // Desktop parity part 2 (owner 2026-12-01): peer swarm, big-model slices, GPU offload, `.nxu` sign/pack/unpack,
   // music and speech streams, and the runtime tasks the window polls.
   "swarmStatus",
@@ -720,10 +724,10 @@ export interface SettingsExportRequest {
 }
 export type SettingsFail = { ok: false; error: string; code?: string; declined?: boolean; needsPassphrase?: boolean };
 export type SettingsExportResult =
-  | { ok: true; text: string; code: string; codeChars: number; packedBytes: number; redactions: Record<string, number>; notes: string[] }
+  | { ok: true; text: string; code: string; codeChars: number; packedBytes: number; redactions: Record<string, number>; notes: string[]; qr?: string[] | null }
   | SettingsFail;
 export type SettingsShareResult =
-  | { ok: true; code: string; bits: number; revokeToken: string; expiresAt: number; maxUses: number; passphraseNeeded: boolean; stores: string[] }
+  | { ok: true; code: string; bits: number; revokeToken: string; expiresAt: number; maxUses: number; passphraseNeeded: boolean; stores: string[]; qr?: string[] | null }
   | SettingsFail;
 export type SettingsPreviewResult = { ok: true; handle: string; plan: string[]; hasSecrets: boolean } | SettingsFail;
 export type SettingsApplyResult = { ok: true; done: string[] } | SettingsFail;
@@ -924,6 +928,8 @@ export interface Bridge {
     preview(input: string, passphrase?: string): Promise<SettingsPreviewResult>;
     apply(handle: string, passphrase?: string): Promise<SettingsApplyResult>;
     revoke(code: string, revokeToken: string): Promise<{ ok: true } | SettingsFail>;
+    /** Starts or stops offering this computer's share folder on the local network; no argument = state only. */
+    lanServe(on?: boolean): Promise<{ ok: true; on: boolean } | SettingsFail>;
   };
   develop: {
     get(projectId?: string): Promise<{ ok: true; board: DevBoard } | DevelopFail>;

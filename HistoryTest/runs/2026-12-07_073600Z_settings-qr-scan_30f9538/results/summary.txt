@@ -1,0 +1,11 @@
+id: 2026-12-07_073600Z_settings-qr-scan_30f9538
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.3
+commit: 30f95389099d086182f61bc6dcd3a58d317bb0d9
+machine: cloud

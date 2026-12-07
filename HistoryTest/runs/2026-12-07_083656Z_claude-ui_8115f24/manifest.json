@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1adf9c3cf58cbae3952a4894220f116632d490a3599e0f4c593c8eb36d2c1196",
+   "size": 2330
+  },
+  "command.txt": {
+   "sha256": "79b1c780bda01f643a5fbc04f30a348f66199e686ec92729483b80fef4b7acb6",
+   "size": 738
+  },
+  "environment.md": {
+   "sha256": "082206e2245619acf901f1bbc65e6a3d092ae74887ad9d28b0756444ccef940d",
+   "size": 128
+  },
+  "logs/lc65.log": {
+   "sha256": "3f229356b8ff23a03b03236d4fb98f08a3f360d73d947bdd93986b63ec128246",
+   "size": 242
+  },
+  "logs/lc66.log": {
+   "sha256": "12c7dd487e8492a203332b51dd4b29296dec4f30c9809a99b17bd415091d089c",
+   "size": 462
+  },
+  "results/summary.txt": {
+   "sha256": "cabc4451f85bb32756fde459a0b1aa208257424a48d8a4eb8dc1f02b92e6feff",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "69aac71b4a260674b2745683a73b60816dd602040e7bcdaf7e6be95e4a0f6999",
+  "run_id": "2026-12-07_083302Z_runtime-latency_8115f24"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T08:36:56Z",
+  "commit": "8115f2441d117221f27d54b1801c79920a1c7d86",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:36:56Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_083656Z_claude-ui_8115f24",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LC-66, LC-65)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LC-66 content-visibility on finished chat messages, 200-turn A/B (kept); LC-65 Markdown cost (dropped)",
+  "verdict": "pass",
+  "verdict_reason": "LC-66 kept; LC-65 dropped (too small)."
+ },
+ "schema": 1
+}

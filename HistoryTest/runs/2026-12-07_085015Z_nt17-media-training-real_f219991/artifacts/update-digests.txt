@@ -1,0 +1,2 @@
+40f171e3440762122897f7e45c6c38e5e985ca6f3caed796ce8cc284e4e4a06b  /tmp/claude-0/-home-user/d76cff8f-6b3d-55e9-8f29-d1cfb4aaf7bc/scratchpad/media/smol-pics.nxu
+37bc2c439663218dcca403b595142d9c25dd6d6282be7ce67d0958878261f8d7  /tmp/claude-0/-home-user/d76cff8f-6b3d-55e9-8f29-d1cfb4aaf7bc/scratchpad/media/vox-tones.nxu
