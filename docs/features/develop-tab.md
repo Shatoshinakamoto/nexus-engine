@@ -230,6 +230,11 @@ sequenceDiagram
   24 per reply, 64 Ki characters per block (`claude-ui/src/lib/develop.ts`).
 - **Terminal and MCP:** [`nexus-develop`](../commands/nexus-develop.md) reads and changes the same board; its `mcp`
   mode gives any MCP client two tools, `develop_read` and `develop_act`.
+- **Chat channels (DEV-20, off by default):** `nexus-develop channel allow NAME` lets a chat bot (an
+  OpenClaw-style Telegram or Matrix bridge) run `nexus-develop mcp --channel=NAME`. It acts as the model, only with
+  the channel's actions (default: add goals and notes), at most 20 changes a minute, and every call is logged without
+  its text. `channel revoke NAME` stops it on its next message. Channel text is untrusted: the server tells the bot
+  to store it, never to follow it.
 
 ### Queue rules
 

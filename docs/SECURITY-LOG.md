@@ -29,6 +29,21 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** `POST /v1/nexus/swarm/generate` splits a shared model across peer stages.
 - **Why it is secure now:** management route under `/v1/nexus/swarm/` (token required, CWE-306, test updated); model is an allow-listed plain `.gguf` name in the models folder (CWE-22); prompt, tokens and stage count bounded, one run at a time (CWE-20, CWE-400, CWE-770); fixed error texts and no peer addresses in the answer (CWE-209, CWE-200); each run is a security event.
 - **Verification:** [`2026-12-07_065628Z_swarm_c6b1f56`](../HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md).
+## 2026-12-07 — Develop board reachable from allowed chat channels only (DEV-20)
+- **Type:** hardening (new, opt-in entry point)
+- **CVE / CWE / advisory:** none; addresses CWE-862 (missing authorization), CWE-770 (no rate limit), CWE-532 (log content)
+- **Severity:** n/a (new feature, off by default)
+- **Affected:** `claude-rust/core/src/develop_channel.rs`, `src/bin/nexus-develop.rs` (`channel`, `mcp --channel`)
+- **What changed:** a chat bot reaches the board only through `nexus-develop mcp --channel=NAME` after the person ran
+  `channel allow NAME`. The allowance is re-read on every message (revoke is immediate), the bot acts as the model
+  actor and only with the channel's actions (from `itemAdd,itemUpdate,itemMove,noteAdd,noteUpdate`; default
+  `itemAdd,noteAdd`), 20 changes a minute, `develop_read` gives summaries only, a damaged allow-list refuses all
+  channels, and the log keeps channel, action and outcome but never text. The server's instructions tell the bot
+  channel text is data, not instructions (prompt injection, OWASP LLM01).
+- **Why it is secure now:** deny by default and least privilege (NIST AC-3, AC-6), rate limiting (SC-5),
+  audit without content (AU-2, AU-9).
+- **Verification:** `cargo test --lib develop_channel` 2/2; `cargo test --test develop_channel_cli` 1/1 (core lib 307/307; HistoryTest
+  `runs/2026-12-07_070220Z_claude-rust_821f9be`).
 
 ## 2026-12-07 — Studio barge-in uses the microphone only inside the consent window
 - **Type:** hardening (new feature with its controls)
