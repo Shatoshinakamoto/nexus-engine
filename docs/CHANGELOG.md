@@ -1,3 +1,12 @@
+## 2026-12-07 - Fourth mode: strict working memory with Airlock offload (CAP-414), cross-session skill transfer (CAP-417)
+
+### Added
+- `nexus-packer`: `push_turn_offloading` stores an oversized turn as an Airlock artifact and keeps a pointer, so the
+  500-word / 650-token budget holds without losing bytes; `scrub_subgoal_to_memory` also records the distilled
+  summary as an episodic memory; opt-in `start_task_with_skill_transfer` recalls provenance-backed lessons from
+  other sessions by error signature.
+- Contract tests `crates/nexus-packer/tests/fourth_mode_cap_contracts.rs` (in the evidence script's TEST_FILES).
+
 ## 2026-12-07 - Fix: static secret scan hit in a mesh_egress test
 
 ### Fixed

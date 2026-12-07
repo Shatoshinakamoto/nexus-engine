@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Context packer: bounded working memory and scoped skill transfer (CAP-414, CAP-417)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-200
+- **Severity:** n/a
+- **Affected:** `crates/nexus-packer/src/lib.rs`
+- **What changed:** oversized turns go to the Airlock store instead of the prompt; cross-session recall is opt-in,
+  limited to 3 provenance-backed summary/decision episodes and still budgeted; `pack_prompt` stays session-filtered.
+- **Why it is secure now:** prompt size is bounded regardless of tool output (NIST SC-5); information crosses
+  sessions only on request and only with provenance (NIST AC-4).
+- **Verification:** `cargo test -p nexus-packer` (11 unit + 2 contract tests passed); evidence run in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Recommender only trusts verified fit cards and a frozen confirmation (RTM-3, AR-19)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-345, CWE-20, CWE-400, CWE-1284 addressed by design)
