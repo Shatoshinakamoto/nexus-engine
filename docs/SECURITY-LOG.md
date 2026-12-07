@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — First full-history secret scan of this repository
+- **Type:** accepted risk (no real secret found)
+- **CVE / CWE / advisory:** CWE-312, CWE-540, CWE-798 (none assigned)
+- **Severity:** none found; KEV no
+- **Affected:** git history of nexus-engine (public), 1,780 commits
+- **What changed:** nothing in code. gitleaks 8.30.1 `git --log-opts=--all --redact` on a full clone found 66 hits, all test tokens, redaction test strings, fixtures, SHA-256 hashes and the throwaway P2PG test PKI (removed from the tree in `72650827`).
+- **Why it is secure now:** no committed value protects anything, so no rotation or history rewrite is needed (NIST IA-5(7)).
+- **Verification:** P2P-AI `docs/security/history-scan-2026-12-05.md` (HS-08) and P2P-AI `HistoryTest/runs/2026-12-07_231552Z_security-scan_b361c21`.
+
 ## 2026-12-07 — LoRA trainer: non-finite gradients from sigmoid overflow
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-754 (unchecked exceptional condition), CWE-682 (incorrect calculation)
