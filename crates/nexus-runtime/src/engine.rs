@@ -8937,6 +8937,17 @@ pub fn matvec_tensor_batch(
                     continue;
                 }
             }
+            // NRT-11: Q4_0 rows are decoded once for up to 8 items (bit-identical to the per-item AVX2 kernel).
+            // `None` = no AVX2: per-item loop below.
+            if dtype == NexusTensorDtype::Q4_0 && xs.len() > 1 {
+                let mut dsts: Vec<&mut [f32]> =
+                    outs_t.iter_mut().map(|o| &mut o[r - row0..r - row0 + n]).collect();
+                if let Some(res) = nexus_ternary_kernels::ops::try_matmul_q4_0_multi(n, cols, d, xs, &mut dsts) {
+                    res?;
+                    r += n;
+                    continue;
+                }
+            }
             for (x, o) in xs.iter().zip(outs_t.iter_mut()) {
                 let dst = &mut o[r - row0..r - row0 + n];
                 match dtype {
