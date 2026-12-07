@@ -1,6 +1,7 @@
 // =============================================================================
 // File: crates/nexus-swarm/src/topic.rs
-// Purpose: Blob topics (peer swarm plan SWM-14, transport half): signed `.nxu` / `.nxz` training updates travel on a
+// Purpose: Blob topics (peer swarm plan SWM-14, transport half; SWM-17 profiles): signed `.nxu` / `.nxz` training
+//          updates travel on a topic per base model, and signed `.nxn` Neuro-Synaptic profiles on a second, separate
 //          topic per base model. A node holding blobs answers `have` (the list of SHA-256 + size it holds) and `get`
 //          (a chunk of one blob); a node pulling them checks size before asking and the SHA-256 of the whole blob
 //          before handing it on. What a blob means (signature, base match, aggregation) is the training side's job.
@@ -9,12 +10,14 @@
 // Security controls:
 //   - Content addressing: a blob is delivered only if its SHA-256 equals the have-list entry it was asked for
 //     (CWE-345, CWE-494); the have-list itself is untrusted and only names what to ask for.
-//   - Deny by default: `share.nxu` (off by default) checked on every request with the trusted-peer scope, consent
-//     and the kill switch (NIST AC-3, SWM-D3, SWM-SR-7).
+//   - Deny by default: the topic's own switch (`share.nxu` for updates, `share.nxn` for profiles, both off by
+//     default) checked on every request with the trusted-peer scope, consent and the kill switch (NIST AC-3, SWM-D3,
+//     SWM-SR-7). A peer allowed neither learns nothing about which topics exist (CWE-200).
 //   - Bounds: fixed-length requests, at most 256 have-list entries, blobs at most 256 MiB, chunks at most 4 MiB,
 //     checked arithmetic on offsets (CWE-20, CWE-190, CWE-400); held blobs capped per topic and in total (CWE-770);
 //     uploads share the slice server's upload cap.
-//   - Topic ids are domain-separated (`NEXUS-SWARM-V1\nnxu-topic\n`) so they never collide with model swarm ids.
+//   - Topic ids are domain-separated (`NEXUS-SWARM-V1\nnxu-topic\n`, `NEXUS-SWARM-V1\nnxn-topic\n`) so they never
+//     collide with model swarm ids or with each other; a profile topic caps blobs at 4 MiB (the `.nxn` file cap).
 // Dependencies: sha2 (SHA-256), crate modules.
 // =============================================================================
 
@@ -38,10 +41,56 @@ pub const MAX_HAVE: usize = 256;
 /// Most bytes held for all topics together (1 GiB).
 pub const MAX_HELD_BYTES: u64 = 1 << 30;
 
-/// The topic of a base model: `SHA-256("NEXUS-SWARM-V1\nnxu-topic\n" || base_sha256)`.
+/// Largest profile blob (4 MiB, the `.nxn` whole-file cap in `nexus-runtime`).
+pub const MAX_PROFILE_BYTES: u64 = 4 << 20;
+
+/// What a topic carries; each kind has its own id domain, switch and size cap.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TopicKind {
+    /// Training updates (`.nxu` / `.nxz`), switch `share.nxu` (SWM-14).
+    Nxu,
+    /// Neuro-Synaptic profiles (`.nxn`), switch `share.nxn` (SWM-17).
+    Nxn,
+}
+
+impl TopicKind {
+    /// The capability that must allow a peer before it may read this kind of topic.
+    pub fn cap(self) -> Capability {
+        match self {
+            TopicKind::Nxu => Capability::ShareNxu,
+            TopicKind::Nxn => Capability::ShareNxn,
+        }
+    }
+
+    /// Largest blob of this kind.
+    pub fn max_blob(self) -> u64 {
+        match self {
+            TopicKind::Nxu => MAX_BLOB_BYTES,
+            TopicKind::Nxn => MAX_PROFILE_BYTES,
+        }
+    }
+
+    /// The topic of a base model for this kind.
+    pub fn id(self, base_sha256: &[u8; 32]) -> [u8; 32] {
+        match self {
+            TopicKind::Nxu => topic_id(base_sha256),
+            TopicKind::Nxn => profile_topic_id(base_sha256),
+        }
+    }
+}
+
+/// The update topic of a base model: `SHA-256("NEXUS-SWARM-V1\nnxu-topic\n" || base_sha256)`.
 pub fn topic_id(base_sha256: &[u8; 32]) -> [u8; 32] {
     let mut h = Sha256::new();
     h.update(b"NEXUS-SWARM-V1\nnxu-topic\n");
+    h.update(base_sha256);
+    h.finalize().into()
+}
+
+/// The profile topic of a base model: `SHA-256("NEXUS-SWARM-V1\nnxn-topic\n" || base_sha256)` (SWM-17).
+pub fn profile_topic_id(base_sha256: &[u8; 32]) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update(b"NEXUS-SWARM-V1\nnxn-topic\n");
     h.update(base_sha256);
     h.finalize().into()
 }
@@ -73,6 +122,8 @@ pub enum TopicError {
     Peer(Status),
     #[error("topic-session-closed")]
     Closed,
+    #[error("topic-kind-mismatch")]
+    WrongKind,
 }
 
 /// Encode a have request.
@@ -112,8 +163,12 @@ pub fn parse_have(p: &[u8]) -> Option<Vec<BlobRef>> {
     Some(out)
 }
 
-/// The blobs held on one topic, oldest first.
-type HeldList = VecDeque<(BlobRef, Arc<Vec<u8>>)>;
+/// The blobs held on one topic, oldest first, and what the topic carries.
+#[derive(Debug)]
+struct HeldList {
+    kind: TopicKind,
+    list: VecDeque<(BlobRef, Arc<Vec<u8>>)>,
+}
 
 /// Blobs this node shares, per topic.
 #[derive(Debug)]
@@ -134,14 +189,34 @@ impl TopicServer {
     /// # Errors
     /// [`TopicError::TooLarge`] for an empty blob, one above [`MAX_BLOB_BYTES`], or no room.
     pub fn publish(&self, topic: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], TopicError> {
+        self.publish_kind(TopicKind::Nxu, topic, bytes)
+    }
+
+    /// Hold a blob on a topic of `kind` (same rules as [`TopicServer::publish`], with the kind's size cap).
+    ///
+    /// # Errors
+    /// [`TopicError::TooLarge`] for an empty blob, one above the kind's cap, or no room;
+    /// [`TopicError::WrongKind`] when the topic already holds blobs of another kind.
+    ///
+    /// # Security
+    /// The kind decides which switch guards the topic, so a topic never changes kind once it holds blobs (NIST AC-3).
+    pub fn publish_kind(&self, kind: TopicKind, topic: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], TopicError> {
         let size = bytes.len() as u64;
-        if size == 0 || size > MAX_BLOB_BYTES {
+        // SECURITY: per-kind size cap before hashing or storing (CWE-400).
+        if size == 0 || size > kind.max_blob() {
             return Err(TopicError::TooLarge);
         }
         let sha256: [u8; 32] = Sha256::digest(&bytes).into();
         let mut held = self.held.write().unwrap_or_else(|p| p.into_inner());
-        let total: u64 = held.values().flatten().map(|(r, _)| r.size).sum();
-        let list = held.entry(topic).or_default();
+        let total: u64 = held.values().flat_map(|h| h.list.iter()).map(|(r, _)| r.size).sum();
+        let entry = held.entry(topic).or_insert_with(|| HeldList { kind, list: VecDeque::new() });
+        if entry.kind != kind {
+            if !entry.list.is_empty() {
+                return Err(TopicError::WrongKind);
+            }
+            entry.kind = kind;
+        }
+        let list = &mut entry.list;
         if list.iter().any(|(r, _)| r.sha256 == sha256) {
             return Ok(sha256);
         }
@@ -160,7 +235,7 @@ impl TopicServer {
 
     /// The blobs held on a topic.
     pub fn held(&self, topic: &[u8; 32]) -> Vec<BlobRef> {
-        self.held.read().unwrap_or_else(|p| p.into_inner()).get(topic).map(|l| l.iter().map(|(r, _)| *r).collect()).unwrap_or_default()
+        self.held.read().unwrap_or_else(|p| p.into_inner()).get(topic).map(|h| h.list.iter().map(|(r, _)| *r).collect()).unwrap_or_default()
     }
 
     /// Stop holding every blob of a topic.
@@ -168,9 +243,9 @@ impl TopicServer {
         self.held.write().unwrap_or_else(|p| p.into_inner()).remove(topic);
     }
 
-    /// Topics with at least one blob held.
-    pub fn topics(&self) -> Vec<[u8; 32]> {
-        self.held.read().unwrap_or_else(|p| p.into_inner()).iter().filter(|(_, l)| !l.is_empty()).map(|(k, _)| *k).collect()
+    /// Topics with at least one blob held, with their kind.
+    pub fn topics(&self) -> Vec<([u8; 32], TopicKind)> {
+        self.held.read().unwrap_or_else(|p| p.into_inner()).iter().filter(|(_, h)| !h.list.is_empty()).map(|(k, h)| (*k, h.kind)).collect()
     }
 
     /// Answer one topic request from `peer`.
@@ -179,13 +254,19 @@ impl TopicServer {
         if req.len() < 34 || req[0] != VERSION {
             return err(Status::BadRequest);
         }
-        // SECURITY: `share.nxu`, scope, consent and kill checked on every request (SWM-SR-7).
-        if !self.slices.allows(&Capability::ShareNxu, peer) {
-            return err(Status::Denied);
-        }
         let topic: [u8; 32] = req[2..34].try_into().unwrap_or([0; 32]);
         let held = self.held.read().unwrap_or_else(|p| p.into_inner());
-        let Some(list) = held.get(&topic) else { return err(Status::UnknownSwarm) };
+        let Some(h) = held.get(&topic) else {
+            // SECURITY: a peer allowed no topic kind is told "denied", never whether the topic exists (CWE-200).
+            let any = [TopicKind::Nxu, TopicKind::Nxn].iter().any(|k| self.slices.allows(&k.cap(), peer));
+            return err(if any { Status::UnknownSwarm } else { Status::Denied });
+        };
+        // SECURITY: the topic kind's own switch (`share.nxu` or `share.nxn`), scope, consent and kill checked on
+        // every request (SWM-SR-7, SWM-17).
+        if !self.slices.allows(&h.kind.cap(), peer) {
+            return err(Status::Denied);
+        }
+        let list = &h.list;
         match (req[1], req.len()) {
             (TYPE_HAVE, 34) => {
                 let mut p = (list.len() as u16).to_be_bytes().to_vec();
@@ -236,7 +317,16 @@ pub async fn have_list(session: &Session, topic: &[u8; 32]) -> Result<Vec<BlobRe
 /// The size is checked before any allocation, each chunk must be exactly the size asked for, and nothing is
 /// returned unless the whole blob matches (CWE-345, CWE-400).
 pub async fn get_blob(session: &Session, topic: &[u8; 32], blob: BlobRef) -> Result<Vec<u8>, TopicError> {
-    if blob.size == 0 || blob.size > MAX_BLOB_BYTES {
+    get_blob_capped(session, topic, blob, MAX_BLOB_BYTES).await
+}
+
+/// [`get_blob`] with a smaller size cap (for example [`MAX_PROFILE_BYTES`] on a profile topic).
+///
+/// # Errors
+/// As [`get_blob`]; [`TopicError::TooLarge`] above `max` (never above [`MAX_BLOB_BYTES`]).
+pub async fn get_blob_capped(session: &Session, topic: &[u8; 32], blob: BlobRef, max: u64) -> Result<Vec<u8>, TopicError> {
+    // SECURITY: the caller's cap is checked before any allocation (CWE-400).
+    if blob.size == 0 || blob.size > max.min(MAX_BLOB_BYTES) {
         return Err(TopicError::TooLarge);
     }
     let mut out = Vec::with_capacity(blob.size as usize);
@@ -308,6 +398,40 @@ mod tests {
         let t = topic_id(&[7; 32]);
         s.publish(t, vec![1; 10]).unwrap();
         assert_eq!(decode_answer(&s.handle(&[9; 32], &have_request(&t))).unwrap_err(), Status::Denied);
+    }
+
+    fn server_caps(share_nxu: bool, share_nxn: bool) -> TopicServer {
+        let sw = CapabilitySwitches { enabled: true, share_nxu, share_nxn, ..Default::default() };
+        TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)))
+    }
+
+    #[test]
+    fn profile_topics_have_their_own_switch_cap_and_domain() {
+        let base = [7; 32];
+        assert_ne!(profile_topic_id(&base), topic_id(&base));
+        assert_eq!(TopicKind::Nxn.id(&base), profile_topic_id(&base));
+        let peer = [9; 32];
+        // Profiles shared, updates not: the profile topic answers, the update topic is denied.
+        let s = server_caps(false, true);
+        let tn = profile_topic_id(&base);
+        let tu = topic_id(&base);
+        s.publish_kind(TopicKind::Nxn, tn, vec![1; 100]).unwrap();
+        s.publish(tu, vec![2; 100]).unwrap();
+        assert_eq!(parse_have(decode_answer(&s.handle(&peer, &have_request(&tn))).unwrap()).unwrap().len(), 1);
+        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&tu))).unwrap_err(), Status::Denied);
+        // And the other way round.
+        let s = server_caps(true, false);
+        s.publish_kind(TopicKind::Nxn, tn, vec![1; 100]).unwrap();
+        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&tn))).unwrap_err(), Status::Denied);
+        // Nothing shared: an unknown topic is "denied", not "unknown" (no existence oracle).
+        let s = server_caps(false, false);
+        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&[3; 32]))).unwrap_err(), Status::Denied);
+        // Size cap of a profile topic, and a topic never changes kind while it holds blobs.
+        let s = server_caps(true, true);
+        assert_eq!(s.publish_kind(TopicKind::Nxn, tn, vec![0; MAX_PROFILE_BYTES as usize + 1]).unwrap_err(), TopicError::TooLarge);
+        s.publish_kind(TopicKind::Nxn, tn, vec![1; 10]).unwrap();
+        assert_eq!(s.publish(tn, vec![2; 10]).unwrap_err(), TopicError::WrongKind);
+        assert_eq!(s.topics(), vec![(tn, TopicKind::Nxn)]);
     }
 
     #[test]

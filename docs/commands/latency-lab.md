@@ -11,6 +11,8 @@ cargo run --release -p nexus-runtime --example latency_lab -- MODEL [REPS]
 LAT_ONLY=prefill [LAT_TOKENS=N] cargo run --release -p nexus-runtime --example latency_lab -- MODEL
 cargo run --release -p nexus-runtime --example mla_pool_lab   # LAT-9: synthetic DeepSeek MLA, NEXUS_MLA_POOL=0|1
 LAT_ONLY=sampler cargo run --release -p nexus-runtime --example latency_lab
+LAT_ONLY=sse cargo run --release -p nexus-runtime --example latency_lab       # LAT-14: server hop per streamed token
+cargo run --release -p nexus-runtime --example alloc_lab -- MODEL.gguf [N]      # heap allocations per decoded token
 LAT_ONLY=pool cargo run --release -p nexus-runtime --example latency_lab
 LAT_ONLY=decode cargo run --release -p nexus-runtime --example latency_lab -- MODEL [REPS]
 LAT_ONLY=served [LAT_SESSIONS=N] cargo run --release -p nexus-runtime --example latency_lab -- MODEL [REPS]
@@ -29,11 +31,13 @@ LAT_ONLY=served [LAT_SESSIONS=N] cargo run --release -p nexus-runtime --example 
 
 | Variable | Values | Effect |
 |---|---|---|
-| `LAT_ONLY` | unset, `prefill`, `pool`, `decode`, `served` | `prefill`: one prefill and the layer profile only. `pool`: dispatch cost of four empty tasks on the matvec pool, after gaps of 0, 20 and 200 µs. `decode`: 64-token greedy decode after a short prompt, median of REPS, with an FNV-1a hash of the token ids (quick A/B). `served`: `LAT_SESSIONS` concurrent 64-token requests through the batching scheduler with a reading caller each (`generate_ids_injectable`), wall-clock tok/s. |
+| `LAT_ONLY` | unset, `prefill`, `pool`, `decode`, `served`, `sampler`, `sse` | `prefill`: one prefill and the layer profile only. `pool`: dispatch cost of four empty tasks on the matvec pool, after gaps of 0, 20 and 200 µs. `decode`: 64-token greedy decode after a short prompt, median of REPS, with an FNV-1a hash of the token ids (quick A/B). `served`: `LAT_SESSIONS` concurrent 64-token requests through the batching scheduler with a reading caller each (`generate_ids_injectable`), wall-clock tok/s. `sampler`: one sampling step over 151,936 logits (no model). `sse` (`LAT-14`, no model): median ns per streamed chunk for building the OpenAI chunk JSON as the server does, the same bytes from a prebuilt template (asserted equal), and one SSE event through a bounded tokio channel to an async reader. |
 | `LAT_SESSIONS` | integer, default 4, clamped 1..16 | Concurrent requests for `LAT_ONLY=served`. |
 | `LAT_TOKENS` | integer, default 1536, clamped 16..4096 | Prompt length for `LAT_ONLY=prefill`. |
 | `NEXUS_LAYER_PROFILE` | `1` | Prints `attention_s`, `attention_kernel_s` and the other layer totals to stderr. |
 | `NEXUS_MATVEC_POOL`, `NEXUS_PARALLEL_ATTENTION`, `NEXUS_CPU_KERNELS`, `NEXUS_POOL_SPIN_US`, `NEXUS_MATVEC_SHARDS_PER_THREAD`, `NEXUS_MATVEC_THREADS`, `NEXUS_BATCHED_FORWARD`, `NEXUS_MATVEC_PARALLEL_MIN_ELEMS`, `NEXUS_ATTN_PARALLEL_MIN_WORK`, `NEXUS_GROUP_PROJECTIONS`, `NEXUS_PREFILL_ATTN_ITEMS`, `NEXUS_PREFILL_SUBCHUNK`, `NEXUS_SCHED_PACE` | see [latency fast paths](../features/latency-fast-paths.md) and [environment variables](../configuration/environment-variables.md) | Select the paths to compare. `NEXUS_BATCHED_FORWARD=0` with `LAT_ONLY=prefill` measures the token-by-token prefill that hybrid and very large models take. |
+
+`alloc_lab` takes a GGUF path and an optional N (default 32, clamped 4..4096): it wraps the system allocator with counters (development build only), runs a warm-up, then N and 2N greedy tokens, and prints `allocs_per_token`, `bytes_per_token` and `by_size` (per-token counts by power-of-two size class). It reads only the model file and writes nothing.
 
 None of these is dangerous; the worst effect of a bad value is a slower run.
 

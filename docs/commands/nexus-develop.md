@@ -12,6 +12,8 @@ Source: `claude-rust/core/src/bin/nexus-develop.rs`. Build: `cargo build -p clau
 nexus-develop [--nexus-data-dir=PATH] show [--project ID] [--json]
 nexus-develop [--nexus-data-dir=PATH] act ACTION 'JSON' | -
 nexus-develop [--nexus-data-dir=PATH] mcp [--thread=ID]
+nexus-develop [--nexus-data-dir=PATH] mcp --channel=NAME
+nexus-develop [--nexus-data-dir=PATH] channel list | allow NAME [--actions=a,b] | revoke NAME
 nexus-develop [--nexus-data-dir=PATH] actions
 nexus-develop [--nexus-data-dir=PATH] coord show [--project ID] [--json]
 nexus-develop [--nexus-data-dir=PATH] coord act ACTION 'JSON'
@@ -40,6 +42,10 @@ the board lives in your own data folder.
 | `mcp` | – | – | Serves MCP over stdin/stdout (JSON-RPC 2.0, one message per line, protocol `2025-06-18`). Tools: `develop_read {projectId?, full?}`, `develop_act {action, payload}`. | Every MCP call runs **as the model**: cannot remove projects, change routing, approve/run checks, confirm credits or force done. Messages over 1 MiB are refused. |
 | `mcp --thread=ID` | `th_` + 16 hex | off | Binds the model to one thread and adds the [coordinator](../features/coordinator-workflows.md) tools `coord_read {what: context\|inbox\|memory\|full, name?}` and `coord_act {action, payload}`. New messages for the thread are appended to **every** tool result (no polling). | The model acts only as that thread (cannot speak for another, order queues unless it is the coordinator, or take person-only actions). Messages are shown with `trust` first; only `trust="person"` is the person. |
 | `actions` | – | – | Lists the action names. | – |
+| `mcp --channel=NAME` | channel name: 1-32 of `a-z 0-9 _ -`, starting with a letter or digit | off | Serves MCP to a **chat channel bot** (Telegram, Matrix, Signal bridge, …) (`DEV-20`). Same framing as `mcp`; tools `develop_read {projectId?}` (summary only) and `develop_act {action, payload}` limited to the channel's actions. | Refused (exit 1) unless the person ran `channel allow NAME`; the allowance is re-read on **every** message, so `revoke` takes effect at once. Runs as the model actor, at most 20 changes a minute, every call logged (name, action, ok; never the text). Cannot be combined with `--thread`. |
+| `channel list` | – | – | Lists allowed channels and their actions. | Read-only. |
+| `channel allow NAME [--actions=a,b]` | name; actions from `itemAdd,itemUpdate,itemMove,noteAdd,noteUpdate` | `itemAdd,noteAdd` | Allows a channel (at most 16). Running it again replaces the action list. | Person right: run it yourself. Any other action name is refused; remove/approve/routing are never possible from a channel. |
+| `channel revoke NAME` | name | – | Turns the channel off. | Takes effect on the bot's next message. |
 | `coord show` | `--project ID`, `--json` | all, text | Roles, statuses and resource queues; `--json` prints the whole coordinator store. | Read-only. JSON holds message texts. |
 | `coord act ACTION JSON` | coordinator action + JSON object | – | One [coordinator action](../files/coord-store.md#actions) **as the person** (e.g. `resourceCreate`, `ruleAdd`, `directivePost`, `decisionAnswer`, `settingsSet`). | Person rights: use it yourself, do not hand it to a model. |
 | `coord context` | needs `--thread=ID` | – | Prints what that thread is told each turn (role, procedure, standing rules, queues, memory index). | Read-only. |
@@ -70,7 +76,7 @@ top of the changelog / security log, or the region between `nexus-docs:index` ma
 | `docs scaffold` | `--name=TEXT` | folder name | Lists (or with `--write` creates) the layout: `docs/README.md` with index markers, `CHANGELOG.md`, `SECURITY-LOG.md`, `_TEMPLATE.md` pages for features/commands/configuration/files, `roadmap/ROADMAP.md`, `HistoryTest/README.md`. | New files only (`O_EXCL`); an existing file is never touched. |
 | `docs index` | – | – | Prints (or with `--write` saves) a generated table of the layout's pages that the index does not link yet, between `<!-- nexus-docs:index:start -->` and `:end -->` in `docs/README.md` (appended once when the markers are missing). | Only the marked region is replaced; `\|` escaped in cells (CWE-74). |
 | `docs changes` | `--base=REV` (required) | – | Drafts from `git log`/`git diff BASE..HEAD`: a dated changelog section (Added/Changed/Removed/Commits/Evidence), stub pages for new top-level scripts, `src/bin/*.rs` and config files, and a security-log DRAFT when security-relevant paths changed. `--write` inserts them; `--json` prints them. | `REV` must be a plain revision (no leading `-`, no `..`), git runs with a fixed argument list and `core.fsmonitor=false` (CWE-78, CWE-88). Drafts are marked `TODO(docs)` / `TODO(security)` and `docs check` reports them until a person finishes them. |
-| `docs summary` | `--days=N` | 7 | Project summary in Markdown (or `--json`): what it is (README), docs coverage, roadmap totals, changelog sections and HistoryTest runs in the window, security-log totals, layout findings. Extractive: no model writes it. | Read-only. |
+| `docs summary` | `--days=N`, `--model-prompt` | 7, off | Project summary in Markdown (or `--json`): what it is (README), docs coverage, roadmap totals, changelog sections and HistoryTest runs in the window, security-log totals, layout findings. Extractive: no model writes it. `--model-prompt` prints instead the DOC-12 prompt that asks a model for a short overview from this summary (nothing is sent; paste it into a chat or use the Docs panel button). | Read-only. The prompt fences the summary and names it as data, not instructions (OWASP LLM01); lines are cleaned (CWE-117) and the digest is capped at 24,000 characters (CWE-400). |
 | `docs changelog` | `--since=YYYY-MM-DD`, `--limit=N` | all, 20 | Changelog digest as JSON (sections with item counts per kind and evidence links). | Read-only. |
 | `docs runs` | `--since=YYYY-MM-DD` | all | Run digest from `HistoryTest/INDEX.csv` as JSON (verdicts, top areas, latest failed or partial runs). | Read-only; CSV parsed with quotes (RFC 4180). |
 | `docs roadmap` | `--json`, `--totals` | text | Roadmap census with the same rules as P2P-AI `scripts/universal_roadmap_inventory.py` (Sources table of `docs/roadmap/UNIVERSAL-ROADMAP.md`, else every page in `docs/roadmap/`), task ids and goal rows (`G-nn`). | Source links that leave the project or pass a link are refused (CWE-22/59). |
@@ -94,6 +100,7 @@ nexus-develop docs changes --base=v1.2.0
 nexus-develop docs changes --base=v1.2.0 --write
 # One-page project summary for the last two weeks
 nexus-develop docs summary --days=14
+nexus-develop docs summary --model-prompt > overview-prompt.txt   # DOC-12: prompt for a model-written overview
 # Roadmap totals in the census format, and a project-memory integrity check
 nexus-develop docs roadmap --totals
 nexus-develop docs memory-verify "$PWD/docs/project-memory"
@@ -156,6 +163,16 @@ Piping a large note from a file:
 
 ```bash
 jq -n --rawfile b notes.md '{projectId:"pj_0123456789abcdef",kind:"research",title:"Findings",body:$b}' | nexus-develop act noteAdd -
+```
+
+Chat channel (advanced, `DEV-20`): let a local Telegram/Matrix bridge add goals texted from a phone.
+
+```bash
+nexus-develop channel allow phone            # itemAdd + noteAdd only
+nexus-develop channel allow phone --actions=itemAdd,noteAdd,itemMove
+# in the bot's MCP client config:
+nexus-develop --nexus-data-dir=/home/me/.local/share/dev.nexusengine.nexus-desktop mcp --channel=phone
+nexus-develop channel revoke phone            # off again, at once
 ```
 
 Coordinator workflows (advanced): a coordinator and two workers share the owner's PC.

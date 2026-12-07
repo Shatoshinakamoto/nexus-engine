@@ -364,3 +364,56 @@ fn set_adapter_tensors_round_trips_and_refuses_bad_input() {
     b.set_adapter_tensors(&tensors).unwrap();
     assert!(max_diff(&trainer_logits(&b, &SEQ), &trainer_logits(&a, &SEQ)) < 1e-6);
 }
+
+/// NT-16 (2026-12-07): `update replay` re-trains what an update claims and accepts it only when the adapter bytes
+/// match; other settings, other data or another base are refused, and resident vs swept replays agree.
+#[test]
+fn update_replay_accepts_only_the_same_training() {
+    let (_engine, model) = synthetic("replay", false);
+    let dir = model.parent().unwrap().to_path_buf();
+    let data = dir.join("data.jsonl");
+    let lines: String = (0..6).map(|i| format!("{{\"prompt\":\"say {i}\",\"answer\":\"ok {i}\"}}\n")).collect();
+    std::fs::write(&data, lines).unwrap();
+    let other = dir.join("other.jsonl");
+    std::fs::write(&other, "{\"prompt\":\"say 9\",\"answer\":\"no 9\"}\n{\"prompt\":\"say 8\",\"answer\":\"no 8\"}\n").unwrap();
+    let bin = env!("CARGO_BIN_EXE_nexus-runtime");
+    let upd = dir.join("claimed.nxu");
+    let st = std::process::Command::new(bin)
+        .args(["train-lora"])
+        .arg(&model)
+        .arg("--data").arg(&data)
+        .arg("--out").arg(&upd)
+        .arg("--key").arg(dir.join("replay-key.pk8"))
+        .args(["--steps", "3", "--batch", "2", "--rank", "4", "--lr", "5e-4", "--export-dtype", "f32"])
+        .output()
+        .unwrap();
+    assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+    let replay = |data: &PathBuf, extra: &[&str]| {
+        std::process::Command::new(bin)
+            .args(["update", "replay"])
+            .arg(&upd)
+            .arg("--model").arg(&model)
+            .arg("--data").arg(data)
+            .args(["--lr", "5e-4", "--batch", "2"])
+            .args(extra)
+            .output()
+            .unwrap()
+    };
+    let ok = replay(&data, &[]);
+    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stderr));
+    assert!(String::from_utf8_lossy(&ok.stdout).contains("\"ok\":true"));
+    assert!(replay(&data, &["--sweep"]).status.success(), "swept replay must give the same bytes");
+    assert!(!replay(&data, &["--seed", "2"]).status.success(), "another seed must not match");
+    assert!(!replay(&other, &[]).status.success(), "other data must not match");
+    // Another base: refused before any training.
+    let (_e2, model2) = synthetic("replay-other", true);
+    let wrong = std::process::Command::new(bin)
+        .args(["update", "replay"])
+        .arg(&upd)
+        .arg("--model").arg(&model2)
+        .arg("--data").arg(&data)
+        .output()
+        .unwrap();
+    assert!(!wrong.status.success());
+    assert!(String::from_utf8_lossy(&wrong.stderr).contains("not the base"));
+}

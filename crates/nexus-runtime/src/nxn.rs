@@ -375,7 +375,18 @@ pub fn build_efferent(
 
 /// Writes header, the given content sections in order, and the signature section over the header and every
 /// content section's table entry.
-fn build_sections(
+///
+/// Public for tests and the `fuzz_nxn` target: it signs whatever section bytes it is given, so hostile content can
+/// reach the checks that run after the signature. The typed writers [`build`] and [`build_efferent`] validate first.
+///
+/// # Errors
+/// Fewer than one or more than `MAX_SECTIONS - 1` content sections, a file over `MAX_FILE_BYTES`, or a failed
+/// random source.
+///
+/// # Security
+/// Writing is not a trust boundary: every reader re-checks layout, digests, signature, trusted key and content
+/// (CWE-20, CWE-345), so a file signed here is only accepted where its key is trusted.
+pub fn build_sections(
     base_sha256: [u8; 32],
     flags: u32,
     content: &[(u32, Vec<u8>)],
