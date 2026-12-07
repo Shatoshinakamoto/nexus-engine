@@ -1,3 +1,12 @@
+## 2026-12-07 - Latency: MoE expert grouping measured and rejected; stream gate cadence kept (LAT-9, LAT-17)
+
+### Changed
+- `docs/roadmap/LATENCY-PLAN.md`: `LAT-9` done. Grouping all routed experts of a DeepSeek MoE layer into one pool
+  dispatch gave the same tokens but no measurable gain on DeepSeek-V2-Lite (3.61 vs 3.55 tok/s), so no code shipped.
+  `LAT-17` closed: the media stream gate keeps `CHECK_EVERY` 160 bytes (`LAT-SR-4`: no safety gate is weakened for
+  latency).
+- Evidence: `HistoryTest/runs/2026-12-07_065145Z_runtime-latency_6688bd9`.
+
 ## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
 
 ### Added
@@ -28,6 +37,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Speculative decoding re-measured after the faster kernels (RTM-18)
+
+### Added
+- `tests/real/runtime/spec_remeasure.py`: plain vs prompt lookup (k = 2, 4, 8) vs early exit on real GGUF models, alternating repetitions, token-equality check.
+
+### Evidence
+- [`062920Z`](../HistoryTest/runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md), [`063944Z`](../HistoryTest/runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md): same tokens everywhere; prompt lookup 1.04-1.36x and never slower; early exit 0.19-0.22x (stays off). No default changed.
 ## 2026-12-07 - Swarm: inference stages across peers (SWM-11)
 
 ### Added

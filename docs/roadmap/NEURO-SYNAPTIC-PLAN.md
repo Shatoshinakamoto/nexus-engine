@@ -789,6 +789,23 @@ another process held ~16.5 GB and committed memory started at 51-58 GB (25 GB on
 with nothing else loaded, and printing the elastic counters from the CLI.
 Run: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md).
 
+### 7.20 Checks for the later full PC test pass (listed 2026-12-07)
+
+PC runs are paused until one full local pass of every thread's checks (owner, 2026-12-07). The fused 671B GGUF that
+7.18 and 7.19 used was deleted on 2026-12-06 to free space, so its sidecar `ds671b.q2a` no longer matches any model.
+NNS checks for that pass, in order (CPU only, nothing else heavy running):
+
+1. Build a new sidecar for `A:\nexus-tests\nt14\model\deepseek-v3-671b.nexus` (read the model read-only; write the
+   sidecar elsewhere on A:), then `elastic verify` it. About 1 h.
+2. 671B, same prompt and limits as 7.18: elastic off; `budget=8` + sidecar; the same with
+   `NEXUS_NNS_ELASTIC_COLD_START=1`. Record first token, decode, disk read, peak working set and the
+   `[nexus-runtime] elastic ...` counter line. About 30 min.
+3. Windows working set (open since 7.18): during step 2, log the working set every 10 s to see whether it grows
+   during load, prefill or decode, and whether released pages ever leave it.
+4. Granite 4 Tiny `real_moe_model_elastic_row` with the sidecar at 2 and 4 GiB on Windows, to compare with the cloud rows
+   in 7.19.
+5. `cargo test --release -p nexus-runtime` on Windows (all NNS tests, including the Windows `release_range` path).
+
 ## 8. Coordination
 
 - Rubik's Cube plan (`RCR-*`): owns the slice lattice, session contexts, scheduler, mid-prompt mailbox, per-session
