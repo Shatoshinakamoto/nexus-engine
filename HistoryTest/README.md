@@ -167,6 +167,8 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 22:16:03 | fourth-mode-caps | `5464f7d` | pass | [Fourth mode Domain VI knowledge mesh + mesh/skills API contract tests](runs/2026-12-07_221603Z_fourth-mode-caps_5464f7d/RUN.md) |
 | 2026-12-07 22:13:22 | runtime-prefix-attn | `6021057` | pass | [RTM-10 shared-prefix attention lab: sessions 2/8/16 x prefix 1k/4k/8k](runs/2026-12-07_221322Z_runtime-prefix-attn_6021057/RUN.md) |
+| 2026-12-07 22:11:43 | fourth-mode-swarm-sweeps | `3b7fbf2` | pass | [Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)](runs/2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2/RUN.md) |
+| 2026-12-07 22:11:27 | fourth-mode-swarm-sweeps | `4fd803b` | fail | [Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)](runs/2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b/RUN.md) |
 | 2026-12-07 22:07:32 | runtime-residency | `e24cdee` | pass | [RTM-9 residency budget: planner unit tests + server cache integration tests](runs/2026-12-07_220732Z_runtime-residency_e24cdee/RUN.md) |
 | 2026-12-07 22:06:22 | nexus-cli-agent | `ce38533` | pass | [CLI-5 real: nexus image/voice/music/video on the native runtime with provenance verification](runs/2026-12-07_220622Z_nexus-cli-agent_ce38533-2/RUN.md) |
 | 2026-12-07 22:06:22 | nexus-cli-agent | `ce38533` | pass | [CLI-5 agent_* unit tests](runs/2026-12-07_220622Z_nexus-cli-agent_ce38533/RUN.md) |

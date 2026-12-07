@@ -69,6 +69,11 @@ pub mod fourth_mode;
 /// Fourth mode cognitive git with a branchable SQLite database and KV anchors (opt-in, CAP-401..404, 527..529).
 pub mod cognitive_workspace;
 pub mod fourth_mode_domains;
+// Fourth-mode Domains I-II opt-in builds (2026-12-07): core tiles, sweep engine, combinatorial grid, API.
+pub mod fourth_mode_core;
+pub mod fourth_mode_sweep_engine;
+pub mod fourth_mode_grid;
+pub mod fourth_mode_api;
 pub mod fourth_mode_safeguards;
 pub mod fuse_native;
 pub mod generation_record;

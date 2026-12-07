@@ -1086,6 +1086,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/jobs/",
     "/v1/nexus/production/",
     "/v1/nexus/datasets/",
+    // SECURITY: sweep heatmaps and certificates describe this runtime's audits (CAP-526, CWE-200).
+    "/v1/nexus/sweeps/",
     // SECURITY: desktop task views carry reports, written paths and generated audio (CWE-200).
     "/v1/nexus/tasks/",
     // GPU adapter list (GPU safety, 2026-12-01): a read, but it describes this computer's hardware.
@@ -1180,6 +1182,10 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
     "/v1/nexus/sweeps/step",
+    // SECURITY: fourth-mode sweep lifecycle and carve routes change runtime state (CAP-522/523/525, CWE-306).
+    "/v1/nexus/sweeps/",
+    "/v1/nexus/models/carve",
+    "/v1/nexus/models/merge-delta",
     "/v1/nexus/tune-for-device",
     "/v1/nexus/format/verify",
     "/nexus/models/label",
@@ -2253,6 +2259,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/skills/export", post(crate::mesh_routes::handle_skills_export))
         .route("/v1/nexus/skills/import", post(crate::mesh_routes::handle_skills_import))
         .route("/v1/nexus/skills/inspect", post(crate::mesh_routes::handle_skills_inspect))
+        // Fourth-mode Domain XIV (2026-12-07): carve / merge-delta (CAP-522/523), sweep lifecycle
+        // pause/resume/export/import (CAP-525) and the coverage heatmap SSE (CAP-526). Management routes.
+        .route("/v1/nexus/models/carve", post(crate::fourth_mode_api::handle_models_carve))
+        .route("/v1/nexus/models/merge-delta", post(crate::fourth_mode_api::handle_models_merge_delta))
+        .route("/v1/nexus/sweeps/:id/heatmap", get(crate::fourth_mode_api::handle_sweep_heatmap))
+        .route("/v1/nexus/sweeps/:id/:action", post(crate::fourth_mode_api::handle_sweep_lifecycle))
         .route("/v1/nexus/state/fork", post(handle_v1_nexus_state_fork))
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
         // CAP-528: checkout moves HEAD to a commit without recording a lesson.
@@ -8475,6 +8487,10 @@ async fn handle_v1_nexus_sweeps_step(
         .codebase_merkle_root
         .unwrap_or_else(|| "merkle_root_default".to_string());
 
+    // CAP-525: a paused sweep does not advance until /v1/nexus/sweeps/{id}/resume.
+    if crate::fourth_mode_api::is_paused(&req.sweep_id) {
+        return Err(RuntimeError::InvalidInput(format!("Sweep '{}' is paused", req.sweep_id)).into());
+    }
     let mut sweeps = state.active_sweeps.write().await;
     let cycler = sweeps.get_mut(&req.sweep_id).ok_or_else(|| {
         RuntimeError::InvalidInput(format!("Active sweep '{}' not found", req.sweep_id))
