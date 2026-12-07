@@ -1340,10 +1340,10 @@ Domain XI (CAP-401–CAP-440): Cognitive Operating System Primitives (Cognitive 
 412. [ ] CAP-412 — Background Sentinel Slice (1 × 0.5B Always-On ~156 MB Watcher with Escalation Triggers):
      - *Gap Today*: Running an always-on background AI assistant normally hogs 8–16 GB of RAM continuously.
      - *NEXUS Mechanism*: Keeps only the 0.5B Sentinel Slice (~156 MB RAM) resident in the background watching file saves, build logs, and git events, waking up 2B–600B slices only when a real issue occurs.
-413. [ ] CAP-413 — Deterministic KV-Cache Prefix Stabilizer (ContextPacker (../../crates/nexus-packer/src/lib.rs) 6-Section Invariant Order):
+413. [x] CAP-413 — Deterministic KV-Cache Prefix Stabilizer (ContextPacker (../../crates/nexus-packer/src/lib.rs) 6-Section Invariant Order):
      - *Gap Today*: Inserting dynamic timestamps, RAG chunks, or changing tool lists at the top of the system prompt invalidates 100% of the KV cache on every turn (KV-Cache Thrashing).
      - *NEXUS Mechanism*: Orders the prompt into 6 strict sections where Sections 1–4 (System Invariants, Active Task Graph, Retrieved Episodic Memory, Routed ToolCards) remain prefix-invariant (prefix_hash SHA-256 verified) while volatile conversation turns sit at the tail (Sections 5–6).
-414. [ ] CAP-414 — Strict ~500-Word Active Working-Memory Budget Enforcer:
+414. [x] CAP-414 — Strict ~500-Word Active Working-Memory Budget Enforcer:
      - *Gap Today*: Unbounded chat histories grow to 50,000 tokens, causing quadratic latency and Lost-in-the-Middle attention degradation.
      - *NEXUS Mechanism*: Bounds active working memory to ~500 words (~650 tokens) of high-signal synthesized context, offloading raw payloads to SQLite Airlock artifacts (art_<hash12>) and completed sub-goals to episodic memory.
 415. [ ] CAP-415 — Dynamic Context Folding & Hierarchical Summary Pyramids:
@@ -1352,7 +1352,7 @@ Domain XI (CAP-401–CAP-440): Cognitive Operating System Primitives (Cognitive 
 416. [ ] CAP-416 — Cognitive Load & Thrashing Detector (Auto-Split Overloaded Tasks into Sub-Goals):
      - *Gap Today*: When given a massive 10-part prompt, LLMs try to solve all 10 parts in one chaotic generation and fail halfway through.
      - *NEXUS Mechanism*: When initial planning entropy exceeds $\tau_{\text{overload}}$, automatically decomposes the request into an explicit acyclic TaskNode DAG in NexusStore and executes one verified sub-goal per cognitive_fork transaction.
-417. [ ] CAP-417 — Cross-Session Episodic Skill Transfer (Remember How We Solved This Class of Bug 3 Weeks Ago):
+417. [x] CAP-417 — Cross-Session Episodic Skill Transfer (Remember How We Solved This Class of Bug 3 Weeks Ago):
      - *Gap Today*: Every new chat session starts with total amnesia of previous debugging sessions.
      - *NEXUS Mechanism*: Queries NexusStore::recall_memory (../../crates/nexus-store/src/lib.rs) at task start for verified subgoal_summary and decision episodes matching the current error signature or AST module.
 418. [x] CAP-418 — Multi-Agent Swarm Shared Blackboard with Optimistic Concurrency Control (OCC):
