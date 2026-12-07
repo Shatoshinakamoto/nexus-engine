@@ -1,0 +1,5 @@
+SmolVLM-256M-Instruct-Q8_0.gguf: 30 frames, all encoded 71.0 s
+SmolVLM-256M-Instruct-Q8_0.gguf: tol  0.02: recomputed   1.9 % rows    11.2 s (6.33x)  cosine mean 0.9613 min 0.9219  captions same 2/30
+SmolVLM-256M-Instruct-Q8_0.gguf: tol  0.05: recomputed   1.7 % rows    10.6 s (6.72x)  cosine mean 0.9605 min 0.9210  captions same 2/30
+SmolVLM-256M-Instruct-Q8_0.gguf: tol   0.1: recomputed   0.9 % rows     9.2 s (7.73x)  cosine mean 0.9534 min 0.9157  captions same 3/30
+SmolVLM-256M-Instruct-Q8_0.gguf: tol   0.2: recomputed   0.8 % rows     9.0 s (7.90x)  cosine mean 0.9528 min 0.9153  captions same 2/30

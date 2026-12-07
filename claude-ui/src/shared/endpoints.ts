@@ -122,6 +122,8 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   tags: () => ({ method: "GET", path: "/api/tags" }),
   ps: () => ({ method: "GET", path: "/api/ps" }),
   show: (b) => ({ method: "POST", path: "/api/show", body: obj(b) }),
+  // LC-43: load only. SECURITY: just the model name is forwarded, as a bounded string (CWE-20, CWE-915).
+  modelWarm: (b) => ({ method: "POST", path: "/api/generate", body: { model: param(obj(b).model, "") } }),
   openaiModels: () => ({ method: "GET", path: "/v1/models" }),
   embed: (b) => ({ method: "POST", path: "/api/embed", body: obj(b) }),
   configGet: () => ({ method: "GET", path: "/nexus/config" }),

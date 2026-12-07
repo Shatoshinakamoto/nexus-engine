@@ -171,6 +171,10 @@ impl LoraConfig {
 pub struct TrainExample {
     pub ids: Vec<u32>,
     pub target: Vec<bool>,
+    /// NT-17 c: picture or audio soft tokens. Each span's frozen encoder output replaces the input embeddings of
+    /// its placeholder positions (decoder-only training: the encoder and projector are never trained). Empty for
+    /// text rows. Spans are checked by [`check_spans`] before use.
+    pub spans: Vec<crate::engine::ImageSpan>,
 }
 
 impl TrainExample {
@@ -180,7 +184,7 @@ impl TrainExample {
         ids.extend_from_slice(answer);
         let mut target = vec![false; prompt.len()];
         target.extend(std::iter::repeat_n(true, answer.len()));
-        Self { ids, target }
+        Self { ids, target, spans: Vec::new() }
     }
 }
 
@@ -1002,11 +1006,21 @@ impl<'e> LoraTrainer<'e> {
     }
 
     /// Frozen input embeddings `[T, hidden]`, looked up outside the graph (no gradient for the table, CWE-400).
-    fn embed(&self, ids: &[u32]) -> Result<Tensor> {
-        let mut emb = Vec::with_capacity(ids.len() * self.geo.hidden);
+    fn embed(&self, ids: &[u32], spans: &[crate::engine::ImageSpan]) -> Result<Tensor> {
+        let hs = self.geo.hidden;
+        check_spans(ids.len(), hs, spans)?;
+        let mut emb = Vec::with_capacity(ids.len() * hs);
         for &id in ids {
             // SECURITY: token_embedding bounds-checks the id against the vocabulary (CWE-125).
             emb.extend(self.engine.token_embedding(id)?);
+        }
+        // NT-17 c: media soft tokens replace their placeholder rows; they are constants (no gradient reaches the
+        // encoder), exactly as the engine feeds them at inference.
+        for sp in spans {
+            for (k, row) in sp.embeds.iter().enumerate() {
+                let at = (sp.start + k) * hs;
+                emb[at..at + hs].copy_from_slice(row);
+            }
         }
         Tensor::from_vec(emb, (ids.len(), self.geo.hidden), &Device::Cpu)
             .and_then(|x| x.to_dtype(self.cfg.dtype))
@@ -1282,8 +1296,13 @@ impl<'e> LoraTrainer<'e> {
     /// # Errors
     /// Empty or over-long input, a token id outside the vocabulary, or a compute failure.
     pub fn logits(&self, ids: &[u32]) -> Result<Tensor> {
+        self.logits_with(ids, &[])
+    }
+
+    /// [`Self::logits`] with picture / audio soft tokens spliced in (NT-17 c).
+    pub fn logits_with(&self, ids: &[u32], spans: &[crate::engine::ImageSpan]) -> Result<Tensor> {
         let ctx = self.seq_ctx(ids.len())?;
-        let mut x = self.embed(ids)?;
+        let mut x = self.embed(ids, spans)?;
         for i in 0..self.engine.manifest().layers.len() {
             self.cur_layer.set(i);
             x = self.with_layer(i, |lw| self.layer_forward(lw, &x, &ctx))?;
@@ -1325,14 +1344,14 @@ impl<'e> LoraTrainer<'e> {
     /// mode back-propagates through it in one pass).
     pub fn loss_tensor(&self, ex: &TrainExample) -> Result<Tensor> {
         let (rows, labels) = Self::targets_of(ex)?;
-        let logits = self.logits(&ex.ids)?;
+        let logits = self.logits_with(&ex.ids, &ex.spans)?;
         Self::loss_from_logits(&logits, &rows, &labels)
     }
 
     /// Loss without training (for held-out evaluation).
     pub fn eval_loss(&self, ex: &TrainExample) -> Result<f64> {
         let (rows, labels) = Self::targets_of(ex)?;
-        let logits = self.logits(&ex.ids)?;
+        let logits = self.logits_with(&ex.ids, &ex.spans)?;
         scalar(&Self::loss_from_logits(&logits, &rows, &labels)?)
     }
 
@@ -1356,7 +1375,7 @@ impl<'e> LoraTrainer<'e> {
         for ex in batch {
             tg.push(Self::targets_of(ex)?);
             ctxs.push(self.seq_ctx(ex.ids.len())?);
-            ckpts.push(vec![self.embed(&ex.ids)?]);
+            ckpts.push(vec![self.embed(&ex.ids, &ex.spans)?]);
         }
         let n_layers = self.engine.manifest().layers.len();
         for i in 0..n_layers {
@@ -1440,7 +1459,7 @@ impl<'e> LoraTrainer<'e> {
         for ex in examples {
             tg.push(Self::targets_of(ex)?);
             ctxs.push(self.seq_ctx(ex.ids.len())?);
-            xs.push(self.embed(&ex.ids)?);
+            xs.push(self.embed(&ex.ids, &ex.spans)?);
         }
         for i in 0..self.engine.manifest().layers.len() {
             self.with_layer(i, |lw| {
@@ -1792,7 +1811,7 @@ impl<'e> LoraTrainer<'e> {
         let rows: Vec<u32> = rows.to_vec1().map_err(ce)?;
         let labels: Vec<u32> = labels.to_vec1().map_err(ce)?;
         *self.capture.borrow_mut() = Some(BTreeMap::new());
-        let logits = self.logits(&ex.ids);
+        let logits = self.logits_with(&ex.ids, &ex.spans);
         let mids = self.capture.borrow_mut().take().unwrap_or_default();
         let probs = candle_nn::ops::softmax(&logits?.detach(), D::Minus1).map_err(ce)?;
         let gain: Vec<f32> = self.out_norm.to_dtype(DType::F32).and_then(|t| t.to_vec1()).map_err(ce)?;
@@ -1893,7 +1912,7 @@ impl<'e> LoraTrainer<'e> {
         let mut sums: BTreeMap<usize, (Vec<f64>, usize)> = BTreeMap::new();
         for ex in examples {
             *self.capture.borrow_mut() = Some(BTreeMap::new());
-            let r = self.logits(&ex.ids);
+            let r = self.logits_with(&ex.ids, &ex.spans);
             let mids = self.capture.borrow_mut().take().unwrap_or_default();
             r?;
             for &l in layers {
@@ -2085,12 +2104,155 @@ pub const MAX_DATA_ROWS: usize = 10_000;
 /// Longest prompt or answer text accepted (8 KiB each).
 pub const MAX_FIELD_BYTES: usize = 8 * 1024;
 
-/// One JSONL row: `{"prompt": "...", "answer": "..."}` (no other fields).
+/// One JSONL row: `{"prompt": "...", "answer": "..."}`, optionally with one `"image"` (PNG) or `"audio"` (WAV) file
+/// name relative to the data file's folder (NT-17 c). No other fields.
 #[derive(Debug, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Row {
     prompt: String,
     answer: String,
+    #[serde(default)]
+    image: Option<String>,
+    #[serde(default)]
+    audio: Option<String>,
+}
+
+/// Largest picture file a training row may name (the same cap as `run --image`).
+pub const MAX_TRAIN_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
+/// Largest audio file a training row may name (the same cap as `run --audio`).
+pub const MAX_TRAIN_AUDIO_BYTES: u64 = 64 * 1024 * 1024;
+/// Most encoder output kept in memory for one training file (all rows' soft tokens together).
+pub const MAX_MEDIA_EMBED_BYTES: usize = 1024 * 1024 * 1024;
+
+/// Checks that media spans fit a sequence of `len` tokens: in order, not overlapping, inside the sequence, every row
+/// `hidden` wide and finite, and no M-RoPE grid (the trainer computes 1-D RoPE only).
+///
+/// # Security
+/// Bounds every index used by the splice (CWE-125, CWE-20) and refuses non-finite encoder output (CWE-754).
+pub fn check_spans(len: usize, hidden: usize, spans: &[crate::engine::ImageSpan]) -> Result<()> {
+    let mut last_end = 0usize;
+    for sp in spans {
+        let end = sp.start.checked_add(sp.embeds.len());
+        if sp.embeds.is_empty()
+            || sp.start < last_end
+            || end.is_none_or(|e| e > len)
+            || sp.embeds.iter().any(|r| r.len() != hidden || r.iter().any(|v| !v.is_finite()))
+        {
+            return Err(RuntimeError::InvalidInput("media soft tokens do not fit the training sequence".into()));
+        }
+        if sp.grid.is_some() {
+            return Err(RuntimeError::InvalidInput(
+                "pictures with M-RoPE positions (Qwen2-VL) cannot be trained on yet".into(),
+            ));
+        }
+        last_end = end.unwrap_or(0);
+    }
+    Ok(())
+}
+
+/// Resolves a media file name from a training row: a plain relative path inside `dir`, no `..`, no absolute path,
+/// no symlink, a regular file of at most `cap` bytes. Returns its bytes.
+///
+/// # Security
+/// The data file may come from someone else, so a row must not read files outside its own folder (CWE-22, CWE-59)
+/// or exhaust memory (CWE-400). Errors name the row number only (CWE-209).
+fn read_row_media(dir: &std::path::Path, name: &str, cap: u64, line: usize) -> Result<Vec<u8>> {
+    use std::path::Component;
+    let rel = std::path::Path::new(name);
+    let bad = || RuntimeError::InvalidInput(format!("training data line {line}: media must be a file name inside the data folder"));
+    if name.is_empty() || name.len() > 512 || !rel.components().all(|c| matches!(c, Component::Normal(_))) {
+        return Err(bad());
+    }
+    let path = dir.join(rel);
+    // SECURITY: refuse links anywhere below the data folder, not just at the leaf (CWE-59).
+    let mut cur = dir.to_path_buf();
+    for c in rel.components() {
+        cur.push(c);
+        if std::fs::symlink_metadata(&cur).map_err(|_| bad())?.file_type().is_symlink() {
+            return Err(bad());
+        }
+    }
+    let meta = std::fs::symlink_metadata(&path).map_err(|_| bad())?;
+    if !meta.file_type().is_file() || meta.len() > cap {
+        return Err(RuntimeError::InvalidInput(format!("training data line {line}: media file is not a regular file or is too large")));
+    }
+    Ok(std::fs::read(&path)?)
+}
+
+/// SHA-256 over every picture and audio file a training file names (NT-17 d): for each media row in file order,
+/// `<line>\0<name>\0<file sha256>\n`, then hashed. Text-only data gives the hash of nothing. A replay receipt
+/// carries it next to the JSONL hash, so changed pictures are caught before any training.
+///
+/// # Security
+/// Uses the same checks as training ([`read_row_media`]): no path outside the data folder, no links, size caps.
+pub fn dataset_media_sha256(path: &std::path::Path) -> Result<String> {
+    use sha2::{Digest, Sha256};
+    let meta = std::fs::symlink_metadata(path)?;
+    if !meta.file_type().is_file() || meta.len() > MAX_DATA_BYTES {
+        return Err(RuntimeError::InvalidInput("training data must be a regular file of at most 16 MiB".into()));
+    }
+    let text = std::fs::read_to_string(path)?;
+    let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(std::path::Path::new("."));
+    let mut h = Sha256::new();
+    for (i, line) in text.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let row: Row = serde_json::from_str(line)
+            .map_err(|_| RuntimeError::InvalidInput(format!("training data line {} is not a prompt/answer row", i + 1)))?;
+        for (name, cap) in [(row.image, MAX_TRAIN_IMAGE_BYTES), (row.audio, MAX_TRAIN_AUDIO_BYTES)] {
+            if let Some(name) = name {
+                let bytes = read_row_media(dir, &name, cap, i + 1)?;
+                h.update(format!("{}\0{}\0{}\n", i + 1, name, hex::encode(Sha256::digest(&bytes))).as_bytes());
+            }
+        }
+    }
+    Ok(hex::encode(h.finalize()))
+}
+
+/// A prompt / answer pair with one picture or audio clip attached to the user message (NT-17 c). The encoder runs
+/// once here, frozen; training then adapts the decoder only.
+///
+/// # Errors
+/// The model has no matching encoder, its picture tokens attend bidirectionally (Gemma 3: the trainer's mask is
+/// causal), the media cannot be decoded, or the example is too long.
+pub fn chat_media_example(
+    engine: &NexusEngine,
+    prompt: &str,
+    answer: &str,
+    image: Option<&crate::image_codec::Rgb>,
+    audio: Option<&[f32]>,
+) -> Result<TrainExample> {
+    if prompt.len() > MAX_FIELD_BYTES || answer.len() > MAX_FIELD_BYTES || answer.trim().is_empty() {
+        return Err(RuntimeError::InvalidInput(format!(
+            "each prompt and answer must be 1..={MAX_FIELD_BYTES} bytes"
+        )));
+    }
+    let msgs = [crate::tokenizer::ChatMessageInput { role: "user".into(), content: prompt.to_string() }];
+    let (p, spans) = match (image, audio) {
+        (Some(img), None) => {
+            if engine.image_tokens_bidirectional() {
+                return Err(RuntimeError::InvalidInput(
+                    "this model's picture tokens attend both ways; the trainer cannot train on its pictures yet".into(),
+                ));
+            }
+            engine.chat_prompt_with_images(&msgs, &[(0, img.clone())])?
+        }
+        (None, Some(pcm)) => engine.chat_prompt_with_audio(&msgs, &[(0, pcm.to_vec())])?,
+        _ => return Err(RuntimeError::InvalidInput("a training row may carry one image or one audio clip".into())),
+    };
+    let mut a = engine.tokenizer().encode(answer, false);
+    if let Some(eos) = engine.tokenizer().eos_token_id() {
+        a.push(eos);
+    }
+    if p.len() + a.len() > MAX_TRAIN_SEQ {
+        return Err(RuntimeError::InvalidInput(format!("an example is longer than {MAX_TRAIN_SEQ} tokens")));
+    }
+    let hidden = engine.manifest().architecture.hidden_size;
+    check_spans(p.len(), hidden, &spans)?;
+    let mut ex = TrainExample::prompt_answer(&p, &a);
+    ex.spans = spans;
+    Ok(ex)
 }
 
 /// Turns one prompt / answer pair into a chat-formatted example: the prompt as a user message in the model's chat
@@ -2127,6 +2289,9 @@ pub fn load_jsonl_examples(engine: &NexusEngine, path: &std::path::Path) -> Resu
         return Err(RuntimeError::Security("training data file is larger than 16 MiB".into()));
     }
     let text = std::fs::read_to_string(path)?;
+    // Media file names resolve inside the data file's own folder only (see read_row_media).
+    let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(std::path::Path::new("."));
+    let mut media_bytes = 0usize;
     let mut out = Vec::new();
     for (i, line) in text.lines().enumerate() {
         if line.trim().is_empty() {
@@ -2137,7 +2302,35 @@ pub fn load_jsonl_examples(engine: &NexusEngine, path: &std::path::Path) -> Resu
         }
         let row: Row = serde_json::from_str(line)
             .map_err(|_| RuntimeError::InvalidInput(format!("training data line {} is not a prompt/answer row", i + 1)))?;
-        out.push(chat_example(engine, &row.prompt, &row.answer)?);
+        let ex = match (&row.image, &row.audio) {
+            (None, None) => chat_example(engine, &row.prompt, &row.answer)?,
+            (Some(_), Some(_)) => {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "training data line {}: one image or one audio clip per row",
+                    i + 1
+                )))
+            }
+            (Some(name), None) => {
+                let bytes = read_row_media(dir, name, MAX_TRAIN_IMAGE_BYTES, i + 1)?;
+                // SECURITY: the bounded in-crate decoder; the error names no path (CWE-400, CWE-409, CWE-209).
+                let img = crate::image_codec::decode_image_rgb(&bytes).map_err(|e| {
+                    RuntimeError::InvalidInput(format!("training data line {}: image could not be decoded: {e}", i + 1))
+                })?;
+                chat_media_example(engine, &row.prompt, &row.answer, Some(&img), None)?
+            }
+            (None, Some(name)) => {
+                let bytes = read_row_media(dir, name, MAX_TRAIN_AUDIO_BYTES, i + 1)?;
+                let pcm = crate::speech_asr_candle::decode_wav_to_mono_16k(&bytes).map_err(|e| {
+                    RuntimeError::InvalidInput(format!("training data line {}: audio could not be decoded: {e}", i + 1))
+                })?;
+                chat_media_example(engine, &row.prompt, &row.answer, None, Some(&pcm.samples))?
+            }
+        };
+        media_bytes += ex.spans.iter().map(|s| s.embeds.len() * s.embeds.first().map_or(0, Vec::len) * 4).sum::<usize>();
+        if media_bytes > MAX_MEDIA_EMBED_BYTES {
+            return Err(RuntimeError::Security("the training data's pictures and audio need more than 1 GiB of encoder output".into()));
+        }
+        out.push(ex);
     }
     if out.is_empty() {
         return Err(RuntimeError::InvalidInput("training data holds no rows".into()));
@@ -2184,5 +2377,71 @@ mod dp_tests {
         assert!(add_clipped(&mut sum, &[Some(vec![f64::NAN, 0.0])], 1.0).is_err());
         assert!(add_clipped(&mut sum, &[Some(vec![f64::INFINITY, 0.0])], 1.0).is_err());
         assert_eq!(sum, vec![vec![0.0; 2]]);
+    }
+}
+
+#[cfg(test)]
+mod media_tests {
+    use super::*;
+
+    fn dir(tag: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("nexus_media_{tag}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn row_media_stays_inside_the_data_folder() {
+        let d = dir("paths");
+        std::fs::write(d.join("a.png"), b"png").unwrap();
+        std::fs::create_dir_all(d.join("sub")).unwrap();
+        std::fs::write(d.join("sub/b.wav"), b"wav").unwrap();
+        assert_eq!(read_row_media(&d, "a.png", 16, 1).unwrap(), b"png");
+        assert_eq!(read_row_media(&d, "sub/b.wav", 16, 1).unwrap(), b"wav");
+        // SECURITY: traversal, absolute paths, empty names and oversize files are refused (CWE-22, CWE-400).
+        for bad in ["../a.png", "/etc/passwd", "", "sub/../a.png", "./a.png", "missing.png"] {
+            assert!(read_row_media(&d, bad, 16, 1).is_err(), "{bad}");
+        }
+        assert!(read_row_media(&d, "a.png", 2, 1).is_err());
+        assert!(read_row_media(&d, "sub", 16, 1).is_err(), "a folder is not a file");
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(d.join("a.png"), d.join("link.png")).unwrap();
+            std::os::unix::fs::symlink(d.join("sub"), d.join("linkdir")).unwrap();
+            assert!(read_row_media(&d, "link.png", 16, 1).is_err(), "a linked file is refused");
+            assert!(read_row_media(&d, "linkdir/b.wav", 16, 1).is_err(), "a linked folder is refused");
+        }
+    }
+
+    #[test]
+    fn the_media_digest_changes_with_any_picture() {
+        let d = dir("digest");
+        let data = d.join("rows.jsonl");
+        std::fs::write(&data, "{\"prompt\":\"p\",\"answer\":\"a\"}\n").unwrap();
+        let text_only = dataset_media_sha256(&data).unwrap();
+        assert_eq!(text_only, hex::encode(<sha2::Sha256 as sha2::Digest>::digest(b"")));
+        std::fs::write(d.join("x.png"), b"one").unwrap();
+        std::fs::write(&data, "{\"prompt\":\"p\",\"answer\":\"a\",\"image\":\"x.png\"}\n").unwrap();
+        let first = dataset_media_sha256(&data).unwrap();
+        assert_ne!(first, text_only);
+        std::fs::write(d.join("x.png"), b"two").unwrap();
+        assert_ne!(dataset_media_sha256(&data).unwrap(), first);
+        std::fs::write(&data, "{\"prompt\":\"p\",\"answer\":\"a\",\"image\":\"../x.png\"}\n").unwrap();
+        assert!(dataset_media_sha256(&data).is_err());
+    }
+
+    #[test]
+    fn spans_must_fit_and_be_finite() {
+        let sp = |start, n, w: usize, v: f32| crate::engine::ImageSpan { start, embeds: vec![vec![v; w]; n], grid: None };
+        assert!(check_spans(10, 4, &[sp(2, 3, 4, 0.5)]).is_ok());
+        assert!(check_spans(10, 4, &[sp(8, 3, 4, 0.5)]).is_err(), "past the end");
+        assert!(check_spans(10, 4, &[sp(2, 3, 5, 0.5)]).is_err(), "wrong width");
+        assert!(check_spans(10, 4, &[sp(2, 3, 4, f32::NAN)]).is_err(), "not finite");
+        assert!(check_spans(10, 4, &[sp(2, 3, 4, 0.5), sp(3, 2, 4, 0.5)]).is_err(), "overlap");
+        assert!(check_spans(10, 4, &[sp(2, 0, 4, 0.5)]).is_err(), "empty");
+        let mut g = sp(2, 3, 4, 0.5);
+        g.grid = Some((1, 3));
+        assert!(check_spans(10, 4, &[g]).is_err(), "M-RoPE refused");
     }
 }

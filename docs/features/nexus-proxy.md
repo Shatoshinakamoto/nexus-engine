@@ -33,7 +33,7 @@ It serves as the active execution gateway for Track 1, embedding:
 |---|---|---|
 | `/health` | `GET` | Service liveness health check (`{"status":"ok","service":"nexus-proxy","version":"<crate version>","api_version":1,"build":"<NEXUS_BUILD_COMMIT or unknown>"}`; SIGTERM or Ctrl-C stops it gracefully (in-flight requests finish, exit 0)) |
 | `/api/chat` | `POST` | Primary Ollama chat streaming/non-streaming endpoint with Context Packer, Vision Airlock dedup (1-hour default TTL, deferred on live streams until stream completion), and `x-nexus-*` telemetry headers |
-| `/api/generate` | `POST` | Ollama single-prompt compatibility endpoint wrapped with full NEXUS Context Packer sections and `x-nexus-*` telemetry headers |
+| `/api/generate` | `POST` | Ollama single-prompt compatibility endpoint wrapped with full NEXUS Context Packer sections and `x-nexus-*` telemetry headers. Without a `prompt` (`LC-43`, 2026-12-07) it only loads the model, as Ollama does: just the model name (at most 256 characters, no control characters) goes to the model's upstream, the wait is capped at 900 s, and the answer is `{"model", "done": true, "done_reason": "load", "load_ms"}`. The desktop sends this when Chat opens (`modelWarm` action) |
 | `/v1/chat/completions` | `POST` | Live OpenAI-compatible forwarding (`{ollama_url}/v1/chat/completions`, fail-closed HTTP 502 on upstream failure) and labeled mock mode, with multimodal Vision Airlock dedup & `x-nexus-*` headers |
 | `/v1/models` | `GET` | OpenAI model catalog compatibility (live `/v1/models` or `/api/tags` bridge, or labeled mock fixtures) |
 | `/api/embed` | `POST` | Live embedding proxy; labeled deterministic vectors in mock mode only |

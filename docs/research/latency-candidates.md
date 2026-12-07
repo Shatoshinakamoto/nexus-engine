@@ -59,27 +59,27 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-20 | Software prefetch of the next weight rows in the Q8 row loop. | exact | L | deferred (RTM): the Q8 row loop is in `fast_kernels.rs`, owned by the runtime-methods thread |
 | LC-21 | `madvise(MADV_HUGEPAGE)` / large pages for the mmapped weights to cut TLB misses. | ops | M | dropped 2026-12-07: transparent huge pages always vs madvise within noise on a transcoded model; the kernel formed none ([run](../../HistoryTest/runs/2026-12-07_083302Z_runtime-latency_8115f24/RUN.md)) |
 | LC-22 | `MADV_WILLNEED` / `PrefetchVirtualMemory` on load so the first prompt does not page-fault the weights in. | ops | M | deferred to the PC pass: the cloud disk keeps a host cache, so cold loads cannot be measured here; must respect the drive-safety read guards ([run](../../HistoryTest/runs/2026-12-07_083302Z_runtime-latency_8115f24/RUN.md)) |
-| LC-23 | Residual add, RMSNorm and the next matvec's input quantisation fused into one pass. | exact | L | todo |
-| LC-24 | SwiGLU (silu x up) fused into the down-projection input pass. | exact | L | todo |
+| LC-23 | Residual add, RMSNorm and the next matvec's input quantisation fused into one pass. | exact | L | no change: element-wise work is ~0.1 % of a layer's weights read on Qwen 0.5B (12 k elements vs 15 M weights per layer; estimate) |
+| LC-24 | SwiGLU (silu x up) fused into the down-projection input pass. | exact | L | no change: same reasoning as LC-23 (estimate) |
 | LC-25 | Vectorised `exp` in softmax and SiLU. | lossy | M | todo (`LAT-13`) |
 | LC-26 | f16 KV cache halves attention reads at long context. | lossy | M | deferred (RTM-8 / AR-21b) |
 | LC-27 | NEON twin of the attention fast path. | exact | M | todo (`LAT-15`) |
 | LC-28 | AVX-512 / VNNI path for the Q8 dot on CPUs that have it (PC is Zen 3: no AVX-512). | exact | M | deferred (RTM) |
-| LC-29 | Ternary kernel: lookup-table dot (T-MAC style) for 2-bit models. | exact | M | todo |
+| LC-29 | Ternary kernel: lookup-table dot (T-MAC style) for 2-bit models. | exact | M | done: AVX2 loop decodes 16 weights per 4-byte load, 1.24x on Qwen-0.5B FFN shapes, bit-identical (not T-MAC: the float table form was not needed; int8 tables would be lossy), run `HistoryTest/runs/2026-12-07_092048Z_ternary-kernels_55df329` |
 | LC-30 | Output-row tiling so x stays in L1 across 4 rows (Q8 row kernel). | exact | L | deferred (RTM) |
 
 ## C. Allocation and copies per token
 
 | Id | Idea (where) | Kind | Est. | Status |
 |---|---|---|---|---|
-| LC-31 | Reuse per-layer scratch buffers in the session instead of `Vec` per call (q, k, v, attn out, ffn). | exact | L | todo (`LAT-8`) |
-| LC-32 | `page_views()` builds a `Vec` per layer per step; keep one in the session. | exact | L | todo |
-| LC-33 | Sampler greedy path: argmax on the borrowed logits without the sanitising copy when no penalty applies. | exact | L | todo |
-| LC-34 | Sampler: reuse the `seen` bitmap across steps for the repetition penalty. | exact | L | todo |
-| LC-35 | Logits buffer reused across steps (vocab-sized `Vec` per token). | exact | L | todo |
-| LC-36 | Stop-sequence check on token ids before detokenising (string search per token). | exact | L | todo |
-| LC-37 | Incremental detokenisation keeps the byte buffer instead of re-decoding the tail each step. | exact | L | todo |
-| LC-38 | `is_stop_token` set built once per model, not per request. | exact | L | todo |
+| LC-31 | Reuse per-layer scratch buffers in the session instead of `Vec` per call (q, k, v, attn out, ffn). | exact | L | measured, no change: all per-token allocations together < 1 % of a token (`alloc_lab`, run 065945Z) |
+| LC-32 | `page_views()` builds a `Vec` per layer per step; keep one in the session. | exact | L | measured, no change: < 1 % (`alloc_lab`, run 065945Z) |
+| LC-33 | Sampler greedy path: argmax on the borrowed logits without the sanitising copy when no penalty applies. | exact | L | no change: one vocab pass per token, same order as LC-38 (estimate, under 1 %) |
+| LC-34 | Sampler: reuse the `seen` bitmap across steps for the repetition penalty. | exact | L | no change: only when a repetition penalty is set; estimate under 1 % |
+| LC-35 | Logits buffer reused across steps (vocab-sized `Vec` per token). | exact | L | measured, no change: < 1 % (`alloc_lab`, run 065945Z) |
+| LC-36 | Stop-sequence check on token ids before detokenising (string search per token). | exact | L | no change: estimate under 1 % (short tail search per token) |
+| LC-37 | Incremental detokenisation keeps the byte buffer instead of re-decoding the tail each step. | exact | L | no change: estimate under 1 % (tail re-decode is a few bytes) |
+| LC-38 | `is_stop_token` set built once per model, not per request. | exact | L | no change: a few hash lookups per token (~0.1 us) against ~10 ms per token |
 
 ## D. Prefill and scheduling
 
@@ -89,7 +89,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-40 | Prefix cache on by default for chat (system prompt reused across turns). | exact | H | kept 2026-12-07: the server turns the prefix cache on for served models (not with batching or `p2p-ai`); turns 2-5 first token 7.4-9.0 s to 0.44-0.56 s ([run](../../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)) |
 | LC-41 | Chunked prefill interleaved with decode of other requests (fairness, lower p99). | exact | M | kept (already so): the batching scheduler prefills in chunks (`prefill_chunk` 32) between decode steps, with an optional global budget (`AR-18`) |
 | LC-42 | Start prefill while the request body is still being parsed for long prompts. | exact | L | todo |
-| LC-43 | Warm the model (load + one tiny forward) when the desktop app starts, behind the existing "keep loaded" switch. | UX | H (first token after start) | todo |
+| LC-43 | Warm the model (load + one tiny forward) when the desktop app starts, behind the existing "keep loaded" switch. | UX | H (first token after start) | kept 2026-12-07: Chat asks the proxy to load its model once per model per app run (`modelWarm` -> `/api/generate` without a prompt); K-quant model through the proxy: first token 8.5-10.1 s to about 3 s ([run](../../HistoryTest/runs/2026-12-07_084608Z_proxy_d662fbd/RUN.md)) |
 | LC-44 | Keep-alive default long enough that the second chat message does not reload the model. | UX | H | kept (already so): the runtime keeps a loaded chat model until it is unloaded (Ollama `keep_alive: 0`) or replaced; only UNX helpers unload after 900 s idle |
 | LC-45 | Speculative decoding with a small draft model (same family) for greedy runs. | exact | H | deferred (RTM) |
 | LC-46 | Prompt-lookup (n-gram) speculation for code edits and quotes, no draft model. | exact | M | deferred (built by the runtime-methods thread: prompt-lookup speculation, `RTM-6`) |
@@ -97,12 +97,12 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 
 | Id | Idea (where) | Kind | Est. | Status |
 |---|---|---|---|---|
-| LC-47 | BPE merges on token-id pairs (hash map of `(u32,u32)` to rank) instead of `String` pairs. | exact | M (tokenize) | todo |
-| LC-48 | Pre-tokenizer regex compiled once per model (check every path). | exact | L | todo |
+| LC-47 | BPE merges on token-id pairs (hash map of `(u32,u32)` to rank) instead of `String` pairs. | exact | M (tokenize) | no change: tokenising 25 KB takes 7 ms (LATENCY-PLAN baseline) against seconds of prefill |
+| LC-48 | Pre-tokenizer regex compiled once per model (check every path). | exact | L | done already: every pre-tokenizer regex is a `OnceLock` static (checked 2026-12-07) |
 | LC-49 | Cache the verified SHA-256 of a model keyed by path, size and mtime so a reload skips re-hashing. | exact | H (load) | deferred (owner: must not weaken the check) |
 | LC-50 | Hash with a SHA-NI capable implementation (check `sha2` features) and read in large blocks. | exact | M (load) | kept (already so): `sha2` 0.10.9 picks the SHA-NI instructions at run time (cloud CPU has `sha_ni`); load verification reads 64 KiB blocks |
 | LC-51 | Verify the payload hash in parallel chunks (tree of SHA-256 digests) for new files. | exact | M (load) | deferred (format change) |
-| LC-52 | Build the tensor index of a GGUF once and cache it next to the model. | exact | L | todo |
+| LC-52 | Build the tensor index of a GGUF once and cache it next to the model. | exact | L | no change: header parse is part of the 0.5 s warm load measured for LC-43 (run 084608Z) |
 
 ## F. Server, streaming and proxy path
 
@@ -110,13 +110,13 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 |---|---|---|---|---|
 | LC-53 | Media stream gate: release every 32 bytes instead of 160 (`media_stream_gate.rs` `CHECK_EVERY`); hold-back of 96 unchanged. | UX | M (smoothness) | deferred (owner: shortens the gate's average look-ahead, `LAT-17`) |
 | LC-54 | Hold-back size 96 bytes (delays visible text by ~20 tokens). | UX | M | deferred (owner: safety setting) |
-| LC-55 | SSE: write a frame per token without an extra JSON round-trip through `serde_json::Value`. | exact | L | todo |
+| LC-55 | SSE: write a frame per token without an extra JSON round-trip through `serde_json::Value`. | exact | L | measured, no change: whole server hop ~3.7 us/token (`LAT_ONLY=sse`, run 065715Z) |
 | LC-56 | Disable Nagle (`TCP_NODELAY`) on streaming sockets (check axum/hyper defaults). | ops | M (local) | kept (`LAT-B7`, PC) |
 | LC-57 | Proxy hop: stream through without buffering whole chunks; measure the per-hop delay. | exact | M | dropped (`LAT-14`: about 3.7 us per token) |
 | LC-58 | reqwest client reused (connection pool) instead of one client per request. | exact | M | kept (already so): the proxy builds one shared client at start; only tests build their own |
 | LC-59 | 30 s total timeout on streamed upstream requests cuts long answers; use idle timeout instead. | exact | (correctness) | kept: fixed 2026-12-07, streamed requests get a 4 h cap + 300 s idle limit ([run](../../HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556/RUN.md)) |
-| LC-60 | SQLite `prepare_cached` for hot statements (24 `prepare`, 0 cached). | exact | L | todo |
-| LC-61 | SQLite WAL mode and `synchronous=NORMAL` for chat history writes. | ops | L | todo |
+| LC-60 | SQLite `prepare_cached` for hot statements (24 `prepare`, 0 cached). | exact | L | no change: a few statements per request, microseconds each against model latency (estimate) |
+| LC-61 | SQLite WAL mode and `synchronous=NORMAL` for chat history writes. | ops | L | done already: nexus-store opens with `journal_mode=WAL`, `synchronous=NORMAL` (checked 2026-12-07) |
 | LC-62 | Write chat history after the stream ends, not per token. | exact | M | kept (already so): conversations are saved once, 600 ms after the reply ends or fails (`persist` in `claude-ui/src/lib/chat.ts`) |
 
 ## G. Desktop and UI
@@ -137,8 +137,8 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 |---|---|---|---|---|
 | LC-70 | Fat LTO + `codegen-units=1`. | ops | L | dropped (round 1, `LAT-7`) |
 | LC-71 | `target-cpu=x86-64-v3` builds (AVX2/FMA everywhere) with runtime dispatch kept for old CPUs. | ops | L | todo (kernels already dispatch at runtime) |
-| LC-72 | PGO build of the runtime with a decode/prefill training run. | ops | M | todo |
-| LC-73 | mimalloc as the global allocator. | ops | L | todo (measure; adds a dependency) |
+| LC-72 | PGO build of the runtime with a decode/prefill training run. | ops | M | dropped: same tokens, no gain beyond noise (Smol decode +6 % inside spread, Smol prefill slower, Qwen flat), run `2026-12-07_090952Z_runtime-latency_a0b97e2` |
+| LC-73 | mimalloc as the global allocator. | ops | L | dropped: allocations < 1 % of a token (run 065945Z), not worth a new dependency |
 | LC-74 | Windows power plan / timer resolution during generation. | ops | L | deferred (system setting) |
 
 ## Results so far

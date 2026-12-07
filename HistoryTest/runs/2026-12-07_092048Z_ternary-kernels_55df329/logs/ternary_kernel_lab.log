@@ -1,0 +1,15 @@
+shape       shipped_us    prev_us speedup  bit_equal
+4864x896         750.3      930.5    1.24       true
+896x4864         756.6      933.1    1.23       true
+1000x1003        202.0      251.0    1.24       true
+{"lab":"ternary_kernel","group_size":128,"reps":300,"rows":[{"shape":"4864x896","shipped_us":750.3,"prev_us":930.5,"bit_equal":true},{"shape":"896x4864","shipped_us":756.6,"prev_us":933.1,"bit_equal":true},{"shape":"1000x1003","shipped_us":202.0,"prev_us":251.0,"bit_equal":true}]}
+shape       shipped_us    prev_us speedup  bit_equal
+4864x896         759.8      938.3    1.23       true
+896x4864         751.6      933.9    1.24       true
+1000x1003        195.3      243.1    1.24       true
+{"lab":"ternary_kernel","group_size":128,"reps":300,"rows":[{"shape":"4864x896","shipped_us":759.8,"prev_us":938.3,"bit_equal":true},{"shape":"896x4864","shipped_us":751.6,"prev_us":933.9,"bit_equal":true},{"shape":"1000x1003","shipped_us":195.3,"prev_us":243.1,"bit_equal":true}]}
+shape       shipped_us    prev_us speedup  bit_equal
+4864x896         746.9      931.4    1.25       true
+896x4864         752.2      933.0    1.24       true
+1000x1003        189.5      235.6    1.24       true
+{"lab":"ternary_kernel","group_size":128,"reps":300,"rows":[{"shape":"4864x896","shipped_us":746.9,"prev_us":931.4,"bit_equal":true},{"shape":"896x4864","shipped_us":752.2,"prev_us":933.0,"bit_equal":true},{"shape":"1000x1003","shipped_us":189.5,"prev_us":235.6,"bit_equal":true}]}

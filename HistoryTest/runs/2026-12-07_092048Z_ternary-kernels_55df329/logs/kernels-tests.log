@@ -1,0 +1,40 @@
+test simd::tests::test_grouped_ternary_reserved_0b11_parity ... ok
+test simd::tests::test_grouped_ternary_simd_vs_scalar_parity_many_shapes ... ok
+test simd::tests::test_q8_0_and_f16_simd_vs_scalar_parity ... ok
+test ssm::mamba2_tests::mamba2_heads_share_their_group_and_bad_geometry_is_refused ... ok
+test ssm::mamba2_tests::mamba2_step_matches_the_hand_computed_recurrence ... ok
+test ssm::tests::test_ssm_causal_conv_shifts_state_correctly ... ok
+test ssm::tests::test_ssm_step_analytical_zoh_recurrence_and_state_decay ... ok
+test tests::auto_matches_simd_for_oneshot_matrix ... ok
+test tests::test_all_zero_matrix ... ok
+test tests::test_matmul_exact ... ok
+test tests::test_prime_dimensions ... ok
+test tests::test_quantize_analytical_2x4 ... ok
+test tests::test_scalar_and_simd_match_decoded_reference_for_aligned_and_odd_rows ... ok
+test tests::test_ternary_two_bit_roundtrip ... ok
+test ops::tests::rope_reuses_angles_without_changing_head_major_reference ... ok
+test fast_kernels::tests::calibration_is_bounded_and_picks_a_variant ... ok
+test gpu_safety::tests::the_lock_serializes_and_survives_a_panic ... ok
+
+test result: ok. 58 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running unittests src/main.rs (target/release/deps/nexus_ternary-64e6b971c096ad20)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wgsl_validate.rs (target/release/deps/wgsl_validate-c4f0e95984fc7cef)
+
+running 2 tests
+test reserved_word_regression_is_caught ... ok
+test every_wgsl_kernel_parses_and_validates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_ternary_kernels
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

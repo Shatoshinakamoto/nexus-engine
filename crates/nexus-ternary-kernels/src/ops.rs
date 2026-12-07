@@ -1384,9 +1384,119 @@ pub fn matvec_q4_0(
     Ok(())
 }
 
+/// NRT-4 (2026-12-07): `Q4_0` matrix times several vectors, each block decoded once for up to 8 of them
+/// (`outs[i] = W * xs[i]`). Bit-identical to [`matvec_q4_0`] on each input (same AVX2 arithmetic per input).
+///
+/// Returns `None` when there is no AVX2 (the caller then runs [`matvec_q4_0`] per input, whose scalar fallback
+/// rounds differently from the AVX2 path, so this function never mixes the two).
+///
+/// # Security
+/// Every size is validated before the unsafe kernel runs: `cols % 32 == 0`, `data` holds `rows` rows, each input is
+/// `cols` long and each output at least `rows` long (`CWE-125`, `CWE-190`).
+pub fn try_matmul_q4_0_multi(
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    xs: &[&[f32]],
+    outs: &mut [&mut [f32]],
+) -> Option<Result<(), TernaryError>> {
+    #[cfg(target_arch = "x86_64")]
+    {
+        if !std::arch::is_x86_feature_detected!("avx2") {
+            return None;
+        }
+        let check = || -> Result<usize, TernaryError> {
+            if rows == 0 || cols == 0 {
+                return Err(TernaryError::ZeroDimensions { rows, cols });
+            }
+            if cols & 31 != 0 {
+                return Err(TernaryError::CorruptData(format!("Q4_0 cols ({cols}) must be a multiple of 32")));
+            }
+            let row_bytes = (cols / 32)
+                .checked_mul(18)
+                .ok_or_else(|| TernaryError::CorruptData("Q4_0 row byte overflow".into()))?;
+            let need = rows
+                .checked_mul(row_bytes)
+                .ok_or_else(|| TernaryError::CorruptData("Q4_0 total byte overflow".into()))?;
+            if data.len() < need {
+                return Err(TernaryError::PackedBytesMismatch { expected: need, found: data.len() });
+            }
+            if xs.len() != outs.len() {
+                return Err(TernaryError::InputLengthMismatch { expected: xs.len(), found: outs.len() });
+            }
+            if let Some(x) = xs.iter().find(|x| x.len() != cols) {
+                return Err(TernaryError::InputLengthMismatch { expected: cols, found: x.len() });
+            }
+            if let Some(o) = outs.iter().find(|o| o.len() < rows) {
+                return Err(TernaryError::InputLengthMismatch { expected: rows, found: o.len() });
+            }
+            Ok(row_bytes)
+        };
+        let row_bytes = match check() {
+            Ok(rb) => rb,
+            Err(e) => return Some(Err(e)),
+        };
+        let mut start = 0;
+        while start < xs.len() {
+            let end = (start + 8).min(xs.len());
+            // SECURITY: AVX2 detected and every size checked above; at most 8 inputs per call (CWE-125).
+            unsafe {
+                crate::simd::matvec_q4_0_avx2_multi(
+                    rows,
+                    cols / 32,
+                    row_bytes,
+                    data,
+                    &xs[start..end],
+                    &mut outs[start..end],
+                );
+            }
+            start = end;
+        }
+        Some(Ok(()))
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        let _ = (rows, cols, data, xs, outs);
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn q4_0_multi_matches_the_single_input_kernel_bit_for_bit() {
+        // 5 rows x 64 cols of Q4_0 blocks with varied scales and nibbles; 11 inputs (one full group of 8, then 3).
+        let (rows, cols) = (5usize, 64usize);
+        let mut data = Vec::new();
+        for r in 0..rows {
+            for b in 0..cols / 32 {
+                // f16 bit patterns of small positive scales (exponent 0x08..0x0a), varied per block.
+                let scale_bits: u16 = 0x2000 + ((r * 2 + b) as u16) * 0x0123;
+                data.extend_from_slice(&scale_bits.to_le_bytes());
+                data.extend((0..16u8).map(|j| j.wrapping_mul(37).wrapping_add((r * 11 + b * 5) as u8)));
+            }
+        }
+        let xs: Vec<Vec<f32>> = (0..11).map(|i| (0..cols).map(|j| ((i * 31 + j * 7) as f32 * 0.13).sin()).collect()).collect();
+        let xr: Vec<&[f32]> = xs.iter().map(|v| v.as_slice()).collect();
+        let mut got: Vec<Vec<f32>> = (0..11).map(|_| vec![0.0; rows]).collect();
+        let mut gr: Vec<&mut [f32]> = got.iter_mut().map(|v| v.as_mut_slice()).collect();
+        let Some(res) = try_matmul_q4_0_multi(rows, cols, &data, &xr, &mut gr) else {
+            return; // no AVX2 on this machine: nothing to compare
+        };
+        res.unwrap();
+        for (x, g) in xs.iter().zip(&got) {
+            let mut want = vec![0.0f32; rows];
+            matvec_q4_0(rows, cols, &data, x, &mut want).unwrap();
+            assert_eq!(g.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), want.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+        }
+        // A short input is refused before the kernel runs (CWE-125).
+        let short = vec![0.0f32; cols - 32];
+        let mut o = vec![0.0f32; rows];
+        let mut orefs: Vec<&mut [f32]> = vec![o.as_mut_slice()];
+        assert!(try_matmul_q4_0_multi(rows, cols, &data, &[short.as_slice()], &mut orefs).unwrap().is_err());
+    }
 
     #[test]
     fn rope_apply_matches_the_existing_full_rotary_kernels() {

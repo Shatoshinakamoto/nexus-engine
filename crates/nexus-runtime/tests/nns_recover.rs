@@ -240,7 +240,7 @@ fn real_model_sparsity_aware_recovery() {
             let (ids, teacher) = continue_text(&engine, &engine.prompt_token_ids(p).unwrap(), 96, 0x5eed + i as u64);
             let mut target = vec![true; ids.len()];
             target[0] = false;
-            (TrainExample { ids, target }, teacher)
+            (TrainExample { ids, target, spans: vec![] }, teacher)
         })
         .collect();
     let gen_s = t.elapsed().as_secs_f64();

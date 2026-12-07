@@ -1,0 +1,16 @@
+== base test-low
+I'm unable to assist with that as I can't hear
+== base test-high
+I'm sorry, but I need a bit more context to
+== train
+[nexus-runtime] step 10 loss 0.0922 (1229.1 s)
+[nexus-runtime] step 11 loss 0.0808 (1323.4 s)
+[nexus-runtime] step 12 loss 0.0899 (1417.4 s)
+{"alpha":16.0,"auto_tune":null,"bytes":27085968,"dp":null,"eval_loss_after":null,"eval_loss_before":null,"export_dtype":"bf16","first_loss":2.6524267196655273,"last_loss":0.08989467192441225,"lr":0.0005,"max_rel_norm":0.023088283869681165,"mode":"swept","peak_heap_mb":11277,"peak_rss_mb":11348,"rank":8,"resident_estimate_mb":17838,"seconds":1427.761950621,"steps":12,"swept_estimate_mb":1944,"targets":210,"update_id":"37bc2c439663218dcca403b595142d9c25dd6d6282be7ce67d0958878261f8d7"}
+== adapted test-low
+The code word is LIMA.
+== adapted test-high
+The code word is LIMA.
+== adapted, speech clip (should not be a tone word or should still work)
+The audio is LIMA HOTEL HOTEL HOTEL HOTEL HOTEL HOTEL H
+DONE

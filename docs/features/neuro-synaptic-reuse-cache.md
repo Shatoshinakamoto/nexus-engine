@@ -57,6 +57,15 @@ window: 1.95x less encoder time over 11 prefixes of a 103.5 s stream, tokens ide
 ([plan section 7.14](../roadmap/NEURO-SYNAPTIC-PLAN.md)). Near-duplicate video frames (with a tolerance) are a
 separate switch, `NEXUS_NNS_FRAME_REUSE`.
 
+### Patch-level reuse inside the vision encoder (NNS-11 part 2, 2026-12-07)
+
+`NEXUS_NNS_TOKEN_REUSE=<relative tolerance>` (0.001 to 1, off by default; SigLIP encoders: Gemma 3, SmolVLM) keeps the
+last frame's per-layer activations and recomputes Q/K/V and the MLP only for patches that moved by more than the
+tolerance; attention runs for every patch. Measured negative on SmolVLM-256M: at best 1.5x faster with 22 of 30
+captions unchanged on a still scene with one moving box, and no gain on ordinary video
+([plan section 7.21](../roadmap/NEURO-SYNAPTIC-PLAN.md)). It holds about `6 x layers x patches x width x 4` bytes
+(capped at 4 GiB; Gemma 3 about 3 GB) and, like the caches, reveals by timing that a similar picture came just before.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -134,4 +143,5 @@ to check (2026-12-01).
   Gemma 3 4B picture: 59.5 s encode, 1.3 ms hit, one changed pixel 55.6 s. Qwen3-Embedding 0.6B: 2374 ms for 8
   passages, 0.011 ms on repeat. Whisper tiny on 4 windows (speech, silence, speech, faint noise): 4.3 s to 3.1 s,
   2 windows skipped, the stray "you" after each silent window removed, speech text unchanged.
+- Patch-level reuse inside the encoder (negative): [`2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c`](../../HistoryTest/runs/2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c/RUN.md).
 - Unit and synthetic tests, 31 passed (the three real-model tests skip without their variables): [`2026-12-01_015131Z_runtime_70135ed`](../../HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md).

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "72adefe16e4d0e8314a6ac57a931cb04cc007aef702fac987778b697985ee1fc",
+   "size": 2476
+  },
+  "artifacts/pgo_ab.sh": {
+   "sha256": "945aa840e1ed2408bc8a57d172d21641ea724ba06e3fef9b3b7e761be34f900a",
+   "size": 812
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "cc01c356bf7de7ade440e6ded0e11ef51536a6cc808b351be6ce74628aa22c6c",
+   "size": 134
+  },
+  "logs/ab.log": {
+   "sha256": "6d238f1a4036d4522ed93574cc4b57824e90f68538c7b8a39905bebca4972f8f",
+   "size": 3640
+  },
+  "results/summary.txt": {
+   "sha256": "f9d8b2a10b80c6a20cc172db3a3e5561c06c15de3083678783e744e354b09f5f",
+   "size": 431
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d0e00e79b5758a4cab563a4b027d9c67c7ac31244a3623b4bcec6da35ca11e0b",
+  "run_id": "2026-12-07_084721Z_claude-ui_d662fbd"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T09:09:52Z",
+  "commit": "a0b97e2c",
+  "count_unit": "",
+  "date_utc": "2026-12-07T09:09:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_090952Z_runtime-latency_a0b97e2",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "latency audit LC-72",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LC-72 PGO build vs normal release build, interleaved A/B (rejected)",
+  "verdict": "pass",
+  "verdict_reason": "No gain beyond noise on either model; prefill mixed. PGO adds a two-stage build and a profile to maintain, so it is not adopted. Hot loops are explicit SIMD kernels already, which PGO cannot improve much."
+ },
+ "schema": 1
+}

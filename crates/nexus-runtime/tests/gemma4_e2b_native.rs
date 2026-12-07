@@ -99,3 +99,55 @@ fn gemma4_e2b_answers_natively() {
     eprintln!("chat: {:?}", c.text);
     assert!(c.text.contains("Paris"), "{:?}", c.text);
 }
+
+/// NRT-4 (2026-12-07): the batched prompt pass (per-layer embeddings and KV-shared layers batched) gives the same
+/// logits at every position as running the tokens one by one. Two prompts are checked, one longer than a batch
+/// chunk, so KV-shared layers attend over a cache that already holds earlier chunks.
+#[test]
+fn gemma4_e2b_batched_prefill_matches_token_path() {
+    let Some(engine) = engine() else {
+        eprintln!("skipped: NEXUS_REAL_GEMMA4_GGUF not set");
+        return;
+    };
+    assert!(engine.batched_forward_supported(), "Gemma 4 E2B should take the batched pass");
+    let long = "The archive room password is copper-otter-nine. ".repeat(12);
+    for text in ["The capital of France is", long.as_str()] {
+        let ids = engine.tokenizer().encode(text, true);
+        let mut st_tok = engine.new_state().unwrap();
+        let mut tok_logits = Vec::with_capacity(ids.len());
+        let t0 = std::time::Instant::now();
+        for (i, &t) in ids.iter().enumerate() {
+            tok_logits.push(engine.forward_token(t, i, &mut st_tok).unwrap());
+        }
+        let tok_s = t0.elapsed().as_secs_f64();
+        let mut st_bat = engine.new_state().unwrap();
+        let t0 = std::time::Instant::now();
+        let bat_logits = engine.forward_chain(&ids, 0, &mut st_bat, true).unwrap();
+        // Timing is informational (logits are computed for every position here, so the LM head is included).
+        eprintln!("{} tokens: token path {tok_s:.2} s, batched {:.2} s", ids.len(), t0.elapsed().as_secs_f64());
+        if let Some(line) = nexus_runtime::engine::layer_profile::report() {
+            eprintln!("  {line}");
+        }
+        // Prompt-only pass (last logits only), as chat and sweeps run it.
+        let mut st = engine.new_state().unwrap();
+        let t0 = std::time::Instant::now();
+        engine.forward_chain(&ids, 0, &mut st, false).unwrap();
+        eprintln!("  prompt-only batched pass {:.2} s", t0.elapsed().as_secs_f64());
+        if let Some(line) = nexus_runtime::engine::layer_profile::report() {
+            eprintln!("  {line}");
+        }
+        assert_eq!(bat_logits.len(), ids.len());
+        let mut worst = 0.0f32;
+        let mut same_argmax = 0usize;
+        for (a, b) in tok_logits.iter().zip(&bat_logits) {
+            let range = a.iter().cloned().fold(f32::MIN, f32::max) - a.iter().cloned().fold(f32::MAX, f32::min);
+            let d = a.iter().zip(b).map(|(x, y)| (x - y).abs()).fold(0.0f32, f32::max) / range.max(1e-6);
+            worst = worst.max(d);
+            let am = |v: &[f32]| v.iter().enumerate().max_by(|x, y| x.1.total_cmp(y.1)).map(|(i, _)| i);
+            same_argmax += usize::from(am(a) == am(b));
+        }
+        eprintln!("{} tokens: worst |batched - token| / range = {worst:e}, same argmax {same_argmax}/{}", ids.len(), ids.len());
+        assert_eq!(same_argmax, ids.len());
+        assert!(worst <= 1e-5, "batched logits differ from the token path by {worst:e} of the range");
+    }
+}

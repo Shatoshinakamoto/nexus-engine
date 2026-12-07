@@ -1,0 +1,4 @@
+cold: first token 10.103 s
+proxy load-only 6.162 s (load, load_ms 6130), then first token 2.850 s
+cold: first token 8.530 s
+proxy load-only 5.253 s (load, load_ms 5230), then first token 3.016 s

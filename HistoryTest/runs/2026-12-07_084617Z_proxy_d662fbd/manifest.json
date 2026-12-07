@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c6395b87d9799935249b73443764851b5c97437927d03157a73c3e993859424c",
+   "size": 1446
+  },
+  "command.txt": {
+   "sha256": "57cb8a803581d832b706acd31cc8243b340627cdc273b8f5167e24d623be272e",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "4faaf932aca667b96a7c7e947ca07b0033d2ef727d91c405461362c156d8a6a7",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "04f672ddbfca009807630e9acebddefca8ff4ed376456c0f135f5fe4131083a9",
+   "size": 8216
+  },
+  "results/summary.txt": {
+   "sha256": "bdcfc39506d31ab4be1bd54153391a4a95d9b0fc55b5e8d7f5f2578d72eb134c",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "707e2ddfa7eef27f7d5da8c6fd12768426a32d2bb88c9561a2163a150706b56e",
+  "run_id": "2026-12-07_084608Z_proxy_d662fbd"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d662fbd25d97effebc0eef6c97bdeb181db090d2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:46:17Z",
+  "dirty": false,
+  "duration_s": 18.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_084617Z_proxy_d662fbd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 83,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LC-43)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy suite with load-only /api/generate (LC-43)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

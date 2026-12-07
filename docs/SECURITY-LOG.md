@@ -14,6 +14,39 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** bounded resource use (CWE-400) and no link traversal (CWE-59).
 - **Verification:** `cargo test work_loop` (project map test includes a link to /etc that must not appear):
   HistoryTest/runs/2026-12-07_093520Z_work-loop_8884b84.
+## 2026-12-07 — Patch-level reuse in the vision encoder: off by default, bounded state
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-208, CWE-400
+- **Severity:** low (opt-in only)
+- **Affected:** `crates/nexus-runtime/src/neuro_token_reuse.rs`, `vision_gemma3.rs`, `engine.rs`
+- **What changed:** new opt-in reuse keeps the last picture's encoder activations in RAM. Strict tolerance grammar
+  (CWE-20), state capped at 4 GiB (CWE-400), state dropped when it is turned off (CWE-200). Accepted risk: a faster
+  answer reveals that a similar picture came just before (CWE-208), so it stays off on shared servers (NNS-SR-1).
+- **Why it is secure now:** off by default; only the operator's environment or an engine call turns it on.
+- **Verification:** unit tests in `neuro_token_reuse.rs`; real run [`2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c`](../HistoryTest/runs/2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c/RUN.md).
+
+
+## 2026-12-07 — Signed replay receipts and media training rows (NT-17)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-345, CWE-347, CWE-400, CWE-754
+- **Severity:** none (new feature, built fail-closed)
+- **Affected:** crates/nexus-runtime/src/{replay_receipt,lora_train,main}.rs
+- **What changed:** new signed `.nxr` receipt (own signature domain, bound to the update's key and body hash, exact
+  canonical form, size cap); training rows may name one picture or audio file, resolved only inside the data folder
+  with no links, size-capped and decoded by the bounded in-crate decoders; encoder output checked for shape and
+  finiteness; DP runs cannot get a receipt.
+- **Why it is secure now:** a receipt cannot be moved to another update or edited without breaking its signature
+  (NIST SC-13); a shared data file cannot read files outside its folder (OWASP ASVS V12.3).
+- **Verification:** HistoryTest/runs/2026-12-07_080657Z_nt17-receipt-media_20168fe (replay_receipt 2, media_tests 3,
+  lora_native 10 passed).
+## 2026-12-07 — Load-only model request through the proxy (LC-43)
+- **Type:** hardening (new input path reviewed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-918, CWE-209
+- **Severity:** n/a (new feature, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-proxy/src/routes/chat.rs` (`load_model_only`), `claude-ui/src/shared/endpoints.ts` and `claude-rust/core/src/endpoints.rs` (`modelWarm`), `claude-ui/src/lib/chat.ts` (`warmModel`)
+- **What changed:** `/api/generate` without a prompt now loads the model instead of answering 400 (Ollama's convention). The desktop calls it through the allow-listed `modelWarm` action when Chat opens.
+- **Why it is secure now:** only the model name is forwarded (both shells build the body from that one key, CWE-915), capped at 256 characters with no control characters (CWE-20); the upstream is one of the two startup-validated ones and passes the offline gate (CWE-918); the wait is capped at 900 s (CWE-400); upstream errors are reduced to a status code (CWE-209). A prompt that is not a string is still refused. It reads nothing and generates nothing.
+- **Verification:** proxy test `generate_without_prompt_only_loads_the_model`; suites: proxy 83 passed ([`2026-12-07_084617Z_proxy_d662fbd`](../HistoryTest/runs/2026-12-07_084617Z_proxy_d662fbd/RUN.md)), claude-rust core incl. parity 343 passed ([`2026-12-07_084636Z_claude-rust_d662fbd`](../HistoryTest/runs/2026-12-07_084636Z_claude-rust_d662fbd/RUN.md)), claude-ui 356 passed ([`2026-12-07_084721Z_claude-ui_d662fbd`](../HistoryTest/runs/2026-12-07_084721Z_claude-ui_d662fbd/RUN.md)).
 
 ## 2026-12-07 — CWF-15: warm work-loop rounds keep only runtime-issued linger ids
 - **Type:** hardening
@@ -123,6 +156,15 @@ This log records every security control, hardening change, vulnerability check, 
   the matrix (square, 21..177, only 0/1) and draws it as an SVG path, never as HTML.
 - **Why it is secure now:** pinned and reviewed dependency (SSDF PW.4, SP 800-161); output encoding (CWE-79).
 - **Verification:** decode check [`2026-12-07_073600Z_settings-qr-scan_30f9538`](../HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538/RUN.md).
+## 2026-12-07 — New unsafe AVX2 kernel: Q4_0 matrix times several vectors
+- **Type:** hardening (new unsafe code, bounds checked before entry)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-787, CWE-190
+- **Severity:** n/a (no known vulnerability); KEV no
+- **Affected:** `crates/nexus-ternary-kernels/src/simd.rs` (`matvec_q4_0_avx2_multi`), `crates/nexus-ternary-kernels/src/ops.rs` (`try_matmul_q4_0_multi`), `crates/nexus-runtime/src/engine.rs` (`matvec_tensor_batch`, Gemma 4 batched PLE / KV-shared attention)
+- **What changed:** the safe wrapper checks AVX2 at run time, `cols % 32 == 0`, the byte length (with checked multiplication), every input length and every output length before calling the unsafe kernel, and passes at most 8 inputs per call (the kernel's fixed accumulator array). The batched Gemma 4 path checks the per-item PLE vectors' lengths, refuses a PLE batch that does not start at layer 0, and fails closed when a KV-shared layer has no recorded source lengths.
+- **Why it is secure now:** every pointer the unsafe code forms is inside a slice whose length was validated (NIST SI-16 memory protection, CWE-125/787). Outputs are bit-identical to the existing kernel, so no answer changes.
+- **Verification:** unit test `q4_0_multi_matches_the_single_input_kernel_bit_for_bit` (incl. a short-input refusal) and the real E2B batched-equals-token test, [`2026-12-07_083516Z_runtime-q4-multi_1e5f2d5`](../HistoryTest/runs/2026-12-07_083516Z_runtime-q4-multi_1e5f2d5/RUN.md).
+
 ## 2026-12-07 — SWM-11: desktop split runs are a confirmed action
 - **Type:** hardening (new desktop action)
 - **CVE / CWE / advisory:** none; CWE-22, CWE-79, CWE-200, CWE-915
