@@ -9,7 +9,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { argsLine, joinSummary } from "../src/components/ShareCompute";
+import { argsLine, joinSummary, parseModels, validNodeName } from "../src/components/ShareCompute";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
 
 test("joinSummary keeps public fields only and refuses malformed answers", () => {
@@ -49,4 +49,23 @@ test("p2pControl actions map to the runtime routes with allowed keys only", () =
     path: "/v1/nexus/p2p/control/join",
     body: { text: "{}" },
   });
+});
+
+test("node choices follow the runtime's allow-lists", () => {
+  assert.deepEqual(parseModels("qwen2.5:0.5b, library/llama3.2:1b\n"), ["qwen2.5:0.5b", "library/llama3.2:1b"]);
+  for (const bad of ["", "../x", "a b", "-flag", "/abs", "x;rm", "m".repeat(129)]) assert.equal(parseModels(bad), null, bad);
+  assert.equal(parseModels(Array.from({ length: 33 }, (_, i) => `m${i}`).join(",")), null);
+  assert.ok(validNodeName("nexus-desktop_1.a"));
+  assert.equal(validNodeName("my node"), false);
+  assert.equal(validNodeName(""), false);
+});
+
+test("p2pNode actions map to the node routes with allowed keys only", () => {
+  assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "p2pNodeStatus", {}), { method: "GET", path: "/v1/nexus/p2p/control/node" });
+  const p = resolveEndpoint(RUNTIME_ENDPOINTS, "p2pNodePrepare", { join_text: "j", node_name: "n", models: ["m"], ollama_url: "http://10.0.0.5:11434" });
+  assert.equal(p.path, "/v1/nexus/p2p/control/node/prepare");
+  // SECURITY: no backend address passes from the page (CWE-915).
+  assert.equal(JSON.stringify(p.body).includes("ollama_url"), false);
+  assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "p2pNodeStart", { anything: 1 }), { method: "POST", path: "/v1/nexus/p2p/control/node/start", body: {} });
+  assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "p2pNodeStop", {}), { method: "POST", path: "/v1/nexus/p2p/control/node/stop", body: {} });
 });

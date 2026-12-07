@@ -3,17 +3,17 @@ Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadma
 Reachable Markdown documents: 443
 
 SOURCE_ENTRIES_TOTAL = 18154
-SOURCE_CHECKED_CHECKBOXES = 852
+SOURCE_CHECKED_CHECKBOXES = 855
 SOURCE_CLAIMS_DONE_ROWS = 493
-SOURCE_PARTIAL_ROWS = 222
-SOURCE_UNCHECKED_CHECKBOXES = 16482
+SOURCE_PARTIAL_ROWS = 223
+SOURCE_UNCHECKED_CHECKBOXES = 16478
 SOURCE_UNMARKED_ENTRIES = 105
-SOURCE_CHECKED_OR_CLAIMED_DONE = 1345
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 16809
+SOURCE_CHECKED_OR_CLAIMED_DONE = 1348
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 16806
 FEATURE_PLAN_TASK_ROWS = 389
 FEATURE_PLAN_ROWS_CLAIMED_DONE = 248
-FEATURE_PLAN_ROWS_PARTIAL = 73
-FEATURE_PLAN_ROWS_NOT_STARTED = 68
+FEATURE_PLAN_ROWS_PARTIAL = 74
+FEATURE_PLAN_ROWS_NOT_STARTED = 67
 INDEPENDENTLY_VERIFIED = 3
 NOT_INDEPENDENTLY_VERIFIED = 18151
 
@@ -26,10 +26,10 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=389; checked=0; claims-done=248; partial=73; unchecked=57; unmarked=11; independently-verified=0
+Feature-plan task rows: total=389; checked=0; claims-done=248; partial=74; unchecked=56; unmarked=11; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=514; claims-done=0; partial=0; unchecked=16346; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
-Other linked document checkboxes: total=289; checked=239; claims-done=0; partial=0; unchecked=50; unmarked=0; independently-verified=0
+Other linked document checkboxes: total=289; checked=242; claims-done=0; partial=0; unchecked=47; unmarked=0; independently-verified=0
 Release checkboxes: total=87; checked=72; claims-done=0; partial=0; unchecked=15; unmarked=0; independently-verified=0
 UNX parity/backend/desktop requirements: total=181; checked=0; claims-done=59; partial=116; unchecked=0; unmarked=6; independently-verified=0
 UNX task backlog: total=191; checked=0; claims-done=167; partial=24; unchecked=0; unmarked=0; independently-verified=3
@@ -43,7 +43,7 @@ RELEASE_CHECKLIST.md: total=67; checked-or-claimed=56; partial-unchecked-or-unma
 deprecated/desktop-rust/README.md: total=8; checked-or-claimed=8; partial-unchecked-or-unmarked=0
 docs/RELEASE-VALIDATION.md: total=20; checked-or-claimed=16; partial-unchecked-or-unmarked=4
 docs/architecture/claude-desktop-redesign-plan.md: total=35; checked-or-claimed=23; partial-unchecked-or-unmarked=12
-docs/architecture/p2p-ai-porting-and-orchestration-plan.md: total=20; checked-or-claimed=9; partial-unchecked-or-unmarked=11
+docs/architecture/p2p-ai-porting-and-orchestration-plan.md: total=20; checked-or-claimed=12; partial-unchecked-or-unmarked=8
 docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md: total=6; checked-or-claimed=6; partial-unchecked-or-unmarked=0
 docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md: total=6; checked-or-claimed=5; partial-unchecked-or-unmarked=1
 docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md: total=5; checked-or-claimed=5; partial-unchecked-or-unmarked=0

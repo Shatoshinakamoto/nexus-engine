@@ -92,10 +92,36 @@ new third-party crate. `cargo audit` on 2026-12-07 (after the serde_json 1.0.157
   / Host a team coordinator (shows the exact `setup.sh` command for a gateway). Bridge actions `p2pControlStatus`,
   `p2pControlOptions`, `p2pControlArgs`, `p2pControlJoin` (read and check only, so no native confirmation).
 
+## 5b. Running the P2P-AI node from NEXUS (plan Phase B step 2)
+
+`crates/nexus-runtime/src/p2p_node_setup.rs` adds, under the same `--enable-p2p-control` switch and management guard:
+
+| Route | Body | Does |
+|---|---|---|
+| `GET /v1/nexus/p2p/control/node` | none | prepared?, gateway id and address, node name, models, role, public-network flag, the supervisor entry |
+| `POST /v1/nexus/p2p/control/node/prepare` | `join_text`, `node_name`, `models[]`, `role?`, `serve_public_network?`, `status_port?` | checks the join file and choices, writes the node folder |
+| `POST /v1/nexus/p2p/control/node/start` | `{}` | starts `p2p-node --config <folder>/node.json` through the supervisor |
+| `POST /v1/nexus/p2p/control/node/stop` | `{}` | stops it |
+
+The node folder is `NEXUS_P2P_NODE_DIR` (absolute) or `<models>/.nexus-p2p-node`: folder 0700, `node.json`,
+`enroll_token` and `gateway-ca.pem` 0600 (created new and renamed in; a symlinked folder is refused). `node.json`
+has the keys P2P-AI's `deploy/node-native-entrypoint.sh` writes, built as JSON: loopback host Ollama
+(`http://127.0.0.1:11434`, no second model store), `allow_pull: false`, `serve_master: false`,
+`serve_public_network` false unless ticked, status server on `127.0.0.1:<status_port>` (default 8081), certificate
+pins and CA from the join file. The program must sit in `NEXUS_SUPERVISOR_DIR` as `p2p-node` (`p2p-node.exe` on
+Windows), which is where `package.mjs --p2p` puts it in an install. Start, prepare and stop are
+`SENSITIVE_RUNTIME_ACTIONS` in the desktop (native confirmation + audit); the Share compute card's
+**Join with this computer** button runs prepare then start.
+
+Checked against the real Go node: `p2pnode --config <ours> --print-capabilities` loads it (token, identity key,
+pins), and the node runs and stops under the supervisor (`HistoryTest/runs/2026-12-07_224615Z_p2p-node_732daff`).
+
 ## 6. Limitations and known risks
 
-* The desktop does not start `p2p-node` or `p2p-gateway` yet (plan Phase B step 2); joining and hosting for real still
-  use the P2P-AI setup.
+* Gateways behind NAT (join files with relays or rendezvous) are refused (`reach_unsupported`): the reach settings are
+  not written yet. Hosting (`p2p-gateway`) still uses the P2P-AI setup.
+* The node serves through the host's Ollama only; a NEXUS volunteer runtime as the backend (`model_engine: nexus`,
+  needs the profile token) is not wired yet.
 * The Connections view's older join helper reads the `version: 1` format, not P2P-AI's `p2p-join/1` (plan section 3a).
 * The routes read and check only. Writing join files to disk, issuing keys and approving nodes stay in the P2P-AI
   desktop app and the gateway's admin API until the desktop gains its P2P page (Phase D).

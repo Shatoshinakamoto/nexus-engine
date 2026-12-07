@@ -1,0 +1,53 @@
+    Finished `test` profile [unoptimized] target(s) in 1.00s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-750eae79bddc1a25)
+
+running 7 tests
+test p2p_node_setup::tests::body_refuses_unknown_fields ... ok
+test p2p_node_setup::tests::config_is_loopback_only_never_pulls_and_never_serves_master ... ok
+test p2p_node_setup::tests::names_models_role_and_port_are_allow_listed_before_the_join_file ... ok
+test p2p_node_setup::tests::expired_nat_and_orchestrator_join_files_are_refused_and_write_nothing ... ok
+test p2p_node_setup::tests::a_symlinked_node_folder_is_refused ... ok
+test p2p_node_setup::tests::prepare_writes_an_owner_only_folder_without_the_token_in_the_config ... ok
+go node capabilities keys: Some(["compression", "cpu_cores", "devices", "engines", "features", "limits", "loaded", "max_loaded_models", "mode", "model_engine", "models", "node_name", "peer_id", "recommended_models", "role", "self_training", "serve_master", "serve_public_network", "system_ram_bytes", "version", "workspace"])
+test p2p_node_setup::tests::the_go_node_accepts_the_written_config ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1048 filtered out; finished in 0.73s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 10.22s
+     Running tests/p2p_node_routes.rs (target/debug/deps/p2p_node_routes-f3b146300bc65efc)
+
+running 1 test
+test node_routes_are_off_by_default_then_prepare_without_echoing_the_token ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2.36s
+     Running tests/p2p_node_live.rs (target/debug/deps/p2p_node_live-43b7e07a468a46ea)
+
+running 1 test
+node entry after 2 s: {"health":{"consecutive_failures":0,"killed_unhealthy":0,"last_ok":null,"probe":false,"probes":0},"isolation":null,"last_exit_code":null,"max_restarts":5,"name":"p2p-node","pid":4527,"reason":null,"restarts":0,"state":"running","total_crashes":0,"uptime_ms":2002}
+test the_real_go_node_starts_and_stops_under_the_supervisor ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+
+  duration_ms: 0.756362
+  type: 'test'
+  ...
+1..312
+# tests 376
+# suites 28
+# pass 375
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 15007.71877
+test result: ok. 356 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.08s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

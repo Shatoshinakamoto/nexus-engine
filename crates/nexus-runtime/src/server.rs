@@ -1578,6 +1578,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/p2p/control/options", get(crate::p2p_control::handle_options))
         .route("/v1/nexus/p2p/control/args", post(crate::p2p_control::handle_args))
         .route("/v1/nexus/p2p/control/join", post(crate::p2p_control::handle_join))
+        // P2P porting B2: prepare / start / stop the bundled Go node under the supervisor (same switch and guard).
+        .route("/v1/nexus/p2p/control/node", get(crate::p2p_node_setup::handle_status))
+        .route("/v1/nexus/p2p/control/node/prepare", post(crate::p2p_node_setup::handle_prepare))
+        .route("/v1/nexus/p2p/control/node/start", post(crate::p2p_node_setup::handle_start))
+        .route("/v1/nexus/p2p/control/node/stop", post(crate::p2p_node_setup::handle_stop))
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))

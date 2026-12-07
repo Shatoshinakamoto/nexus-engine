@@ -361,6 +361,11 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   p2pControlArgs: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/args", body: pick(obj(b), ["role", "values", "confirmed", "force"]) }),
   // The join file's text goes to the runtime's checker; the answer never contains its token.
   p2pControlJoin: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/join", body: pick(obj(b), ["text"]) }),
+  // P2P porting B2: the bundled Go node under the runtime supervisor; only the listed keys pass (CWE-915).
+  p2pNodeStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control/node" }),
+  p2pNodePrepare: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/node/prepare", body: pick(obj(b), ["join_text", "node_name", "models", "role", "serve_public_network", "status_port"]) }),
+  p2pNodeStart: () => ({ method: "POST", path: "/v1/nexus/p2p/control/node/start", body: {} }),
+  p2pNodeStop: () => ({ method: "POST", path: "/v1/nexus/p2p/control/node/stop", body: {} }),
   slicesPlan: (b) => ({ method: "POST", path: "/v1/nexus/slices/plan", body: pick(obj(b), ["model", "max_slice_mib"]) }),
   sliceRunStart: (b) => ({
     method: "POST",

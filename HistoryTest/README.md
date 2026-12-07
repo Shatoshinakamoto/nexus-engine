@@ -166,11 +166,13 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 22:49:27 | swarm-fitroute | `c37cad1` | pass | [RTM-19 fit facts in swarm adverts + routing score; whole nexus-swarm suite](runs/2026-12-07_224927Z_swarm-fitroute_c37cad1/RUN.md) |
+| 2026-12-07 22:46:15 | p2p-node | `732daff` | pass | [P2P B2 re-run: node setup routes; real P2P-AI Go node (P2P-AI 0016d9bb) accepts the config and runs under the supervisor](runs/2026-12-07_224615Z_p2p-node_732daff/RUN.md) |
 | 2026-12-07 22:44:48 | docs-tests | `5b303da` | pass | [Docs tests after merging main](runs/2026-12-07_224448Z_docs-tests_5b303da/RUN.md) |
 | 2026-12-07 22:44:17 | runtime-fitfacts | `a53e1e7` | pass | [RTM-2 header-only model facts vs engine on 9 GGUF files](runs/2026-12-07_224417Z_runtime-fitfacts_a53e1e7/RUN.md) |
 | 2026-12-07 22:43:38 | runtime-direct-load | `3ba26a2` | pass | [runtime-direct-load](runs/2026-12-07_224338Z_runtime-direct-load_3ba26a2/RUN.md) |
 | 2026-12-07 22:42:19 | docs-tests | `37dc0fb` | pass | [Docs tests incl. T2-F20-03 secret scan (after fixes)](runs/2026-12-07_224219Z_docs-tests_37dc0fb/RUN.md) |
 | 2026-12-07 22:42:18 | p2p-core | `37dc0fb` | pass | [Tests whose fake PEM strings were split](runs/2026-12-07_224218Z_p2p-core_37dc0fb/RUN.md) |
+| 2026-12-07 22:41:47 | p2p-node | `732daff` | invalid | [INVALID (Test design race, not a product failure: with --include-ignored the live Go-node test and the off-by-default test ran in one process; the live test switched the process-wide control flag on b](runs/2026-12-07_224147Z_p2p-node_732daff/RUN.md) |
 | 2026-12-07 22:41:23 | runtime-direct-identity | `3ba26a2` | pass | [runtime-direct-identity](runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md) |
 | 2026-12-07 22:41:22 | runtime-direct-identity | `3ba26a2` | pass | [runtime-direct-identity](runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md) |
 | 2026-12-07 22:39:37 | docs-tests | `37dc0fb` | fail | [Docs tests incl. T2-F20-03 secret scan](runs/2026-12-07_223937Z_docs-tests_37dc0fb/RUN.md) |

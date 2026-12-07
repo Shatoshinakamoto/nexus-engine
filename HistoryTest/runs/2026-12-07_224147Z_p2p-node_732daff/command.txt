@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; export NEXUS_P2P_NODE_GO_BIN=/tmp/p2pnode-go/p2pnode; cargo test -p nexus-runtime --lib p2p_node_setup -- --include-ignored --nocapture; cargo test -p nexus-runtime --test p2p_node_routes -- --include-ignored --nocapture; cd claude-ui && npm test 2>&1 | tail -12; cd ../claude-rust && cargo test -p claude-rust-core 2>&1 | grep -E "test result|FAILED|panicked"
