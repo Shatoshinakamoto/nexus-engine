@@ -1,3 +1,13 @@
+## 2026-12-07 - slice-run re-reads ranges whose sweeps disagree (DRV-16)
+
+### Added
+- `nexus-ollama slice-run`: when two sweeps hash a range differently, the range is re-read once after the sweeps
+  (one reader, fresh handles, at most 8 ranges, paced by the drive read safeguard) and reported under
+  `determinism_rechecks` with a verdict (`transient`, `changed`, `unresolved`, `skipped`). The metrics file gains
+  `determinism_transient`. The run still fails its determinism check.
+- HistoryTest run `2026-12-07_065000Z_drive-safeguards_a87466f`: the owner-PC 4-worker run with per-worker handles
+  (4 of 363 wrong reads, file fine).
+
 ## 2026-12-07 - `.dbrt` container: native model format with lossless conversion (DBRT-NX-1)
 
 ### Added

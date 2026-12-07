@@ -1,0 +1,11 @@
+id: 2026-12-07_065000Z_drive-safeguards_a87466f
+verdict: fail
+verdict_reason: owner asked for the PC pass; DRV-16 is the top drive check
+passed: 237
+failed: 5
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a87466f0
+machine: pc

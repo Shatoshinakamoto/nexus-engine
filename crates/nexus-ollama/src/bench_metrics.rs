@@ -144,6 +144,15 @@ pub fn from_slice_run(rep: &crate::big_model::RunReport) -> BenchMetrics {
         "slices",
         &base,
     );
+    // DRV-16: how many disagreeing ranges a quiet re-read showed were one-off wrong reads.
+    if !rep.determinism_rechecks.is_empty() {
+        let transient = rep
+            .determinism_rechecks
+            .iter()
+            .filter(|r| r.verdict == "transient")
+            .count();
+        m.push("determinism_transient", transient as f64, "slices", &base);
+    }
     if let Some(st) = &rep.storage {
         m.push("drive_cooldowns", f64::from(st.cooldowns), "", &base);
         m.push("drive_waited_ms", st.waited_ms, "ms", &base);
