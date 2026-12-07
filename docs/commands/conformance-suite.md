@@ -18,6 +18,7 @@ unknown task name. Standard library only (`urllib`).
 | `--report` | path | none | Also write a Markdown report. |
 | `--model` | model name | none | Run the live checks of the model-dependent suites against this model instead of reporting them blocked. |
 | `--embed-model` | model name | `--model` | Encoder for the `embeddings` and `rerank` live checks (added 2026-12-07), so a chat model and an embedding model can be tested in one run. |
+| `--fim-model` | model name | `--model` | Code model for the `fill-in-middle` live check (added 2026-12-07). The check sends the OpenAI `suffix` field on `/v1/completions`; the infill (text before the first blank line) must start with `return` and must not restart the prefix. A model whose vocabulary has no FIM tokens gets a 400 `fim-unsupported`, so the check fails rather than passing on plain continuation. |
 
 ## What it does
 

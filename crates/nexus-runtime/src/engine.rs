@@ -6781,6 +6781,71 @@ impl NexusEngine {
         Ok(self.ensure_nonempty_prompt(self.tokenizer.encode(prompt, true)))
     }
 
+    /// Fill-in-the-middle prompt ids (`UNX-QA-03` fill-in-middle, 2026-12-07): the model's own FIM control tokens
+    /// around the prefix and suffix, prefix-suffix-middle order. Families recognised by exact vocabulary entries:
+    /// Qwen2.5 / Qwen2.5-Coder (`<|fim_prefix|>`, `<|fim_suffix|>`, `<|fim_middle|>`), StarCoder / SmolLM
+    /// (`<fim_prefix>`, `<fim_suffix>`, `<fim_middle>`) and DeepSeek-Coder (`<|fim▁begin|>`, `<|fim▁hole|>`,
+    /// `<|fim▁end|>`).
+    ///
+    /// # Errors
+    /// `InvalidInput("fim-unsupported...")` when the vocabulary has none of these triples; `Security` when the
+    /// prefix and suffix together exceed the prompt limit.
+    ///
+    /// Security: the control tokens come only from the vocabulary by exact match; the user's text is encoded as
+    /// plain text, so it cannot inject control tokens of its own (CWE-74); size-capped (CWE-400).
+    pub fn fim_prompt_ids(&self, prefix: &str, suffix: &str) -> Result<Vec<u32>> {
+        if prefix.len().saturating_add(suffix.len()) > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security(format!(
+                "fill-in-middle prefix and suffix exceed the safety limit of {MAX_PROMPT_BYTES} bytes"
+            )));
+        }
+        const FAMILIES: [[&str; 3]; 3] = [
+            ["<|fim_prefix|>", "<|fim_suffix|>", "<|fim_middle|>"],
+            ["<fim_prefix>", "<fim_suffix>", "<fim_middle>"],
+            ["<|fim\u{2581}begin|>", "<|fim\u{2581}hole|>", "<|fim\u{2581}end|>"],
+        ];
+        for [pre, suf, mid] in FAMILIES {
+            let ids = (
+                self.tokenizer.exact_token_id(pre),
+                self.tokenizer.exact_token_id(suf),
+                self.tokenizer.exact_token_id(mid),
+            );
+            if let (Some(p), Some(s), Some(m)) = ids {
+                let mut out = Vec::with_capacity(prefix.len() / 3 + suffix.len() / 3 + 3);
+                out.push(p);
+                out.extend(self.tokenizer.encode(prefix, false));
+                out.push(s);
+                out.extend(self.tokenizer.encode(suffix, false));
+                out.push(m);
+                return Ok(out);
+            }
+        }
+        Err(RuntimeError::InvalidInput(
+            "fim-unsupported: this model's vocabulary has no fill-in-the-middle tokens".into(),
+        ))
+    }
+
+    /// Plain generation, or fill-in-the-middle when `suffix` is given (`/v1/completions` `suffix`).
+    pub fn generate_maybe_fim<F>(
+        &self,
+        prompt: &str,
+        suffix: Option<&str>,
+        params: &GenParams,
+        on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        match suffix {
+            None => self.generate(prompt, params, on_token),
+            Some(sfx) => {
+                params.validate()?;
+                let ids = self.fim_prompt_ids(prompt, sfx)?;
+                self.generate_token_ids(ids, params, on_token)
+            }
+        }
+    }
+
     /// Tokenizes chat messages exactly as native chat generation does.
     /// The returned IDs can reveal the contents of the messages.
     pub fn chat_prompt_token_ids(&self, messages: &[ChatMessageInput]) -> Result<Vec<u32>> {

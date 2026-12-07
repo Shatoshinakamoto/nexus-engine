@@ -90,7 +90,8 @@
       "stop": "stop_sequences (string or array)",
       "stream": "stream",
       "n": "accepted only when exactly 1 (one choice is the only mode)",
-      "user": "ignored metadata"
+      "user": "ignored metadata",
+      "suffix": "/v1/completions only: fill-in-the-middle when the model has FIM control tokens (Qwen/StarCoder/DeepSeek families); refused with fim-unsupported otherwise"
     },
     "refused": {
       "presence_penalty": "not implemented; silently ignoring it would change output semantics without the caller knowing",

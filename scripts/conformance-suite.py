@@ -304,6 +304,8 @@ def suite_taxonomy_and_stores(t):
 LIVE_MODEL = None  # set by --model: a model name the runtime has loaded or can load (real run)
 # set by --embed-model (2026-12-07): an encoder for the embeddings and rerank suites; defaults to --model.
 LIVE_EMBED_MODEL = None
+# set by --fim-model (2026-12-07): a code model trained for fill-in-the-middle; defaults to --model.
+LIVE_FIM_MODEL = None
 
 
 def suite_live_model(task, t, model):
@@ -352,15 +354,20 @@ def suite_live_model(task, t, model):
         checks.append((f"live: {task} answer contains {want[0]!r}", status == 200 and any(w in text.lower() for w in want),
                        f"status={status} text={text[:80]!r}"))
     elif task == "fill-in-middle":
-        # Qwen2.5 / StarCoder-style FIM tokens through the raw completions route; the infill must be non-empty
-        # and must not repeat the suffix verbatim (a model that ignored the markers would usually continue the suffix).
-        prompt = "<|fim_prefix|>def add(a, b):\n    <|fim_suffix|>\n\nprint(add(2, 3))<|fim_middle|>"
-        status, resp = t.post("/v1/completions", {"model": model, "prompt": prompt, "max_tokens": 16, "temperature": 0})
+        # OpenAI `suffix` on /v1/completions (2026-12-07): the runtime wraps prefix and suffix in the model's own FIM
+        # control tokens (typed markers in `prompt` are plain text by design, CWE-74). The infill must be non-empty
+        # and must not repeat the suffix verbatim (a model that ignored the markers would usually continue it).
+        status, resp = t.post("/v1/completions", {"model": model, "prompt": "def add(a, b):\n    ",
+                                                  "suffix": "\n\nprint(add(2, 3))", "max_tokens": 16, "temperature": 0})
         text = ""
         if isinstance(resp, dict) and resp.get("choices"):
             text = resp["choices"][0].get("text") or ""
+        # The infill is the text before the first blank line (a model may run on past the hole after it); it must
+        # be the missing body, not a restart of the prefix (what a model that ignored the FIM tokens writes).
+        infill = text.split("\n\n", 1)[0].strip()
         checks.append(("live: fill-in-middle infills between prefix and suffix",
-                       status == 200 and "return" in text and "print(add" not in text, f"status={status} text={text[:80]!r}"))
+                       status == 200 and infill.startswith("return") and "def add" not in infill,
+                       f"status={status} text={text[:80]!r}"))
     elif task == "embeddings":
         status, resp = t.post("/v1/embeddings", {"model": model, "input": "ping"})
         vec = (resp.get("data") or [{}])[0].get("embedding") if isinstance(resp, dict) else None
@@ -380,6 +387,8 @@ def suite_model_dependent(task, t):
     With `--model` the live checks of `suite_live_model` run instead (real generation)."""
     if LIVE_MODEL:
         use = LIVE_EMBED_MODEL if (task in ("embeddings", "rerank") and LIVE_EMBED_MODEL) else LIVE_MODEL
+        if task == "fill-in-middle" and LIVE_FIM_MODEL:
+            use = LIVE_FIM_MODEL
         live = suite_live_model(task, t, use)
         if live:
             return live
@@ -491,10 +500,13 @@ def main():
                     help="model name for real generation/embedding checks of the model-dependent suites")
     ap.add_argument("--embed-model", default=None,
                     help="encoder model for the embeddings and rerank suites (default: --model)")
+    ap.add_argument("--fim-model", default=None,
+                    help="code model for the fill-in-middle suite (default: --model)")
     args = ap.parse_args()
-    global LIVE_MODEL, LIVE_EMBED_MODEL
+    global LIVE_MODEL, LIVE_EMBED_MODEL, LIVE_FIM_MODEL
     LIVE_MODEL = args.model
     LIVE_EMBED_MODEL = args.embed_model
+    LIVE_FIM_MODEL = args.fim_model
 
     transport = HttpTransport(args.base_url)
     tasks = [x.strip() for x in args.tasks.split(",") if x.strip()]

@@ -3612,6 +3612,10 @@ async fn handle_v1_rerank(
 struct OpenAiCompletionsRequest {
     model: String,
     prompt: String,
+    /// OpenAI `suffix`: fill-in-the-middle with the model's FIM tokens (`prompt` is the prefix); refused with
+    /// `fim-unsupported` when the model has none (2026-12-07, `UNX-QA-03`).
+    #[serde(default)]
+    suffix: Option<String>,
     #[serde(default)]
     stream: bool,
     #[serde(default)]
@@ -3652,6 +3656,11 @@ async fn handle_v1_completions(
         crate::media_content_gate::Stage::Prompt,
     )
     .await?;
+    // SECURITY: the fill-in-the-middle suffix is prompt text too and passes the same gate (UNX-D10).
+    if let Some(sfx) = req.suffix.as_deref() {
+        gate_chat_text(&state, sfx, crate::media_content_gate::Stage::Prompt).await?;
+    }
+    let suffix = req.suffix;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
@@ -3691,7 +3700,7 @@ async fn handle_v1_completions(
                 })
             };
             let mut blocked: Option<String> = None;
-            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+            let result = engine.generate_maybe_fim(&prompt, suffix.as_deref(), &params, |_tok_id, piece| {
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
                 }
@@ -3757,7 +3766,9 @@ async fn handle_v1_completions(
     }
 
     let prompt = req.prompt;
-    let res = tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
+    let res = tokio::task::spawn_blocking(move || {
+        engine.generate_maybe_fim(&prompt, suffix.as_deref(), &params, |_, _| true)
+    })
         .await
         .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
