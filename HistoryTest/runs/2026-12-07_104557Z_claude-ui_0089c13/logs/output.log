@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: rms of a frame
+ok 1 - rms of a frame
+  ---
+  duration_ms: 0.938214
+  type: 'test'
+  ...
+# Subtest: sustained speech fires exactly once after the hold time
+ok 2 - sustained speech fires exactly once after the hold time
+  ---
+  duration_ms: 0.342024
+  type: 'test'
+  ...
+# Subtest: clicks, short bursts and quiet rooms do not fire
+ok 3 - clicks, short bursts and quiet rooms do not fire
+  ---
+  duration_ms: 0.206945
+  type: 'test'
+  ...
+# Subtest: a steady hum is learned; speech above it still fires
+ok 4 - a steady hum is learned; speech above it still fires
+  ---
+  duration_ms: 0.117222
+  type: 'test'
+  ...
+# Subtest: invalid levels are ignored
+ok 5 - invalid levels are ignored
+  ---
+  duration_ms: 0.084911
+  type: 'test'
+  ...
+# Subtest: paths and output names follow the runtime's rules
+ok 6 - paths and output names follow the runtime's rules
+  ---
+  duration_ms: 1.117014
+  type: 'test'
+  ...
+# Subtest: peer rows show only well-formed peers, no addresses, capped
+ok 7 - peer rows show only well-formed peers, no addresses, capped
+  ---
+  duration_ms: 1.356665
+  type: 'test'
+  ...
+# Subtest: swarm bodies send the consent version and only known scopes
+ok 8 - swarm bodies send the consent version and only known scopes
+  ---
+  duration_ms: 0.451977
+  type: 'test'
+  ...
+# Subtest: slice forms are range-checked and bodies keep documented keys
+ok 9 - slice forms are range-checked and bodies keep documented keys
+  ---
+  duration_ms: 0.588615
+  type: 'test'
+  ...
+# Subtest: GPU, update and media forms
+ok 10 - GPU, update and media forms
+  ---
+  duration_ms: 0.533103
+  type: 'test'
+  ...
+# Subtest: OGEC-14: speech engine choice, speed range and request body
+ok 11 - OGEC-14: speech engine choice, speed range and request body
+  ---
+  duration_ms: 0.272122
+  type: 'test'
+  ...
+# Subtest: audio chunks join in order into a WAV file
+ok 12 - audio chunks join in order into a WAV file
+  ---
+  duration_ms: 0.585384
+  type: 'test'
+  ...
+# Subtest: task endpoints validate ids and `from`; new actions keep only documented keys
+ok 13 - task endpoints validate ids and `from`; new actions keep only documented keys
+  ---
+  duration_ms: 0.695602
+  type: 'test'
+  ...
+# Subtest: the browser preview shows the swarm off and refuses runtime work honestly
+ok 14 - the browser preview shows the swarm off and refuses runtime work honestly
+  ---
+  duration_ms: 1339.114725
+  type: 'test'
+  ...
+# Subtest: split generation (SWM-11): form checks, body, endpoint keys and answer parsing
+ok 15 - split generation (SWM-11): form checks, body, endpoint keys and answer parsing
+  ---
+  duration_ms: 1.097291
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1586.895851
