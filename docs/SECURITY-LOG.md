@@ -12,7 +12,7 @@ This log records every security control, hardening change, vulnerability check, 
   settings may be recorded; cards are capped at 64 KiB, refuse unknown fields and use integers only so the
   Ed25519-signed bytes are canonical. Verification returns the signer key id and leaves trust to the caller.
 - **Why it is secure now:** NIST SI-7 (integrity), SC-13 (Ed25519 via ring), RTM-SR-3 (no identity in shared data).
-- **Verification:** `cargo test --release -p nexus-runtime --lib fit_card` (6 pass); JSON schema validates the
+- **Verification:** `cargo test --release -p nexus-runtime --lib fit_card` (6 pass, `HistoryTest/runs/2026-12-07_213603Z_runtime-fitcards_f90dde7`); JSON schema validates the
   three fixtures and refuses a path; a tampered run time fails with `signature-invalid`.
 
 ## 2026-12-07 — Matvec thread cap raised to 64 (MDC-2)

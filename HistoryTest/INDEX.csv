@@ -1635,3 +1635,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_211211Z_runtime_d794d28,2026-12-07T21:12:11Z,runtime,d794d28,,cloud container,pass,1695,0,4,"Runtime lib, small crates and claude-rust-core after serde_json 1.0.157"
 2026-12-07_211723Z_nexus-cli-agent_8be56f9,2026-12-07T21:17:23Z,nexus-cli-agent,8be56f9,,cloud container,pass,21,0,,agent_ + work_loop unit tests after CLI-4/7/8
 2026-12-07_211926Z_runtime-threads_4d154e7,2026-12-07T21:19:26Z,runtime-threads,4d154e7,,cloud container,pass,,,,"MDC-2 matvec thread curve (1,2,4,8,topology) on Qwen 0.5B and SmolLM2 Q8_0"
+2026-12-07_213603Z_runtime-fitcards_f90dde7,2026-12-07T21:36:03Z,runtime-fitcards,f90dde7,,cloud container,pass,6,0,0,RTM-4 fit cards: unit tests (sign/verify/tamper/hostile/fixtures)
