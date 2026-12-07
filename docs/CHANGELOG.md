@@ -1,3 +1,10 @@
+## 2026-12-07 - Matvec shard sweep range raised
+
+### Changed
+- `NEXUS_MATVEC_SHARDS_PER_THREAD` accepts 1..64 (was 1..8); default stays 2. Cloud sweep after the decode profile's
+  17 % worker-wait finding: 8 shards per thread = 1.13-1.21x on three 0.5-1B models, 0.95x on SmolLM2 135M, same
+  tokens (`HistoryTest/runs/2026-12-07_232937Z_runtime-shards_c09846c`). The PC pass decides the default.
+
 ## 2026-12-07 - Auto settings with reasons (RTM-16)
 
 ### Added
