@@ -2,6 +2,19 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Optional proof-of-work on swarm adverts (NT-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-770 (Sybil flooding of peer tables), CWE-345, CWE-400
+- **Severity:** none (new opt-in control)
+- **Affected:** crates/nexus-swarm/src/{work,advert,discovery,settings,manager}.rs; nexus-runtime `swarm set`
+- **What changed:** a node can mint a stamp bound to its key (domain-separated SHA-256, at most 28 bits, bounded
+  tries) and carry it in its signed adverts; peers can require a minimum and drop adverts below it before they enter
+  the peer table.
+- **Why it is secure now:** every new identity costs work when the swarm asks for it; the stamp is inside the signed
+  body (cannot be moved to another key); both settings are range-checked. Accepted risk: older NEXUS versions refuse
+  adverts that carry a stamp, so it is off by default.
+- **Verification:** HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0.
+
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02

@@ -1,3 +1,18 @@
+## 2026-12-07 - Network training: relay exchange lab, proof-of-work on swarm adverts (NT-08, NT-10)
+
+### Added
+- `nexus_swarm::work`: key-bound proof-of-work stamps; adverts may carry an optional `work` nonce
+  (`advert::build_with_work`, `Advert::work_bits`); `PeerTable::set_min_work_bits` drops adverts below the bar.
+- `swarm.json` `advert_work_bits` and `min_peer_work_bits` (0-28, default 0); `nexus-runtime swarm set` accepts both.
+- `tests/network_training_relay_lab.rs`: relay-only nodes exchange a signed DP training update through a NEXUS
+  rendezvous and relay; the receiver verifies it; an unstamped node is ignored by nodes that require stamps.
+
+### Changed
+- Roadmap: NT-08 and NT-16 marked done; NT-10 left open only for the project directory entry (server deployment).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0` (nexus-swarm 76 unit tests and labs, network-training labs, swarm routes: all passed).
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed
