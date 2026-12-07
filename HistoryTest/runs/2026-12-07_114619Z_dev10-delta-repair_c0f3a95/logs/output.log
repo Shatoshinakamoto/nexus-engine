@@ -1,0 +1,16 @@
+== guard_c0f3a958.jsonl
+{"mode": "edits", "passed": false, "rounds": 2, "model_calls": 3, "edits_applied": 0, "checks_replayed": 1, "seconds": 1250.7, "file_bytes_before": 30483, "file_bytes_after": 30483, "refused": ["big.py: too long to rewrite whole; change it with EDIT blocks", "big.py: too long to rewrite whole; change it with EDIT blocks"], "log_tail": "ator th_476f4c9a314f4065, workers th_46bea951f56190e2\nplan: check files taken out of 1 item(s)\nplan: 1 item(s)\nround 1: check failed (exit Some(1))\nround 2: files unchanged since round 1; check result replayed\nround 2: check failed (exit Some(1))\nwarm: 475 prompt tokens resumed instead of prefilled\n", "trial": 1}
+== pre_guard_43bc1e06.jsonl
+{"mode": "edits", "passed": false, "rounds": 2, "model_calls": 3, "edits_applied": 0, "checks_replayed": 0, "seconds": 439.6, "file_bytes_before": 30483, "file_bytes_after": 15, "refused": [], "log_tail": "threads: coordinator th_28184e1fb2da8618, workers th_59f76282730e42ec\nplan: check files taken out of 1 item(s)\nplan: 1 item(s)\nround 1: check failed (exit Some(1))\nround 2: check failed (exit Some(1))\nwarm: 475 prompt tokens resumed instead of prefilled\n", "trial": 1}
+{"mode": "edits", "passed": false, "rounds": 2, "model_calls": 3, "edits_applied": 0, "checks_replayed": 0, "seconds": 702.9, "file_bytes_before": 30483, "file_bytes_after": 15, "refused": [], "log_tail": "threads: coordinator th_17e419bd80711f1a, workers th_e342d79c590f47af\nplan: check files taken out of 1 item(s)\nplan: 1 item(s)\nround 1: check failed (exit Some(1))\nround 2: check failed (exit Some(1))\nwarm: 474 prompt tokens resumed instead of prefilled\n", "trial": 2}
+{
+ "model": "coder15",
+ "summary": {
+  "edits": {
+   "runs": 2,
+   "passed": 0,
+   "mean_seconds": 571.2,
+   "file_kept_size": 0
+  }
+ }
+}

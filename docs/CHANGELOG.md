@@ -39,7 +39,7 @@
   judges the new file.
 
 ### Evidence
-- [`2026-12-07_095145Z_work-loop_43bc1e0`](../HistoryTest/runs/2026-12-07_095145Z_work-loop_43bc1e0/RUN.md) (scripted e2e 11/11). Real-model comparison (Qwen2.5-Coder 1.5B, 30 KB module) still running; added when done.
+- [`2026-12-07_095145Z_work-loop_43bc1e0`](../HistoryTest/runs/2026-12-07_095145Z_work-loop_43bc1e0/RUN.md) (scripted e2e 11/11). Real model: [`2026-12-07_114619Z_dev10-delta-repair_c0f3a95`](../HistoryTest/runs/2026-12-07_114619Z_dev10-delta-repair_c0f3a95/RUN.md) (partial): Qwen2.5-Coder 1.5B wiped the 30 KB module with a 15-byte whole file 2/2, so c0f3a958 refuses whole rewrites of files shown only as outline; with that the file was kept but the model still wrote no EDIT block. Guard e2e: [`2026-12-07_111511Z_work-loop_c0f3a95`](../HistoryTest/runs/2026-12-07_111511Z_work-loop_c0f3a95/RUN.md) (12/12).
 ## 2026-12-07 - slice-run re-reads ranges whose sweeps disagree (DRV-16)
 
 ### Added

@@ -201,7 +201,7 @@ becomes a default.
 | Resumable projects, living repos | P1, P2 | **DONE** (partly) | Develop board |
 | Oversight by exception, privacy by architecture, offline first | P5, P7, P8 | **DONE** (partly) | |
 | Small-model task capsules with hidden tests | NX-11, EXP-S1 | **DONE** (partly) | DEV-10 `work`: one item per fresh context with only its files = the capsule. Tests stay visible read-only on purpose: CWF-10 runs showed the 1.5B worker needs the check's text to pass, so hiding them was not built |
-| Fix-after-prompt loop: tests in the graph, failure localization, delta repair | T1-T3, EXP-S2 | **DONE** (partly) | DEV-10 2026-12-07: check failures fed back per round (CWF-10), long files shown as outline + relevant blocks and changed by `EDIT:` search/replace (6f4404d8); measurement in the DEV-10 delta-repair run |
+| Fix-after-prompt loop: tests in the graph, failure localization, delta repair | T1-T3, EXP-S2 | **DONE** (partly) | DEV-10 2026-12-07: check failures fed back per round (CWF-10), long files shown as outline + relevant blocks and changed by `EDIT:` search/replace (6f4404d8); real Qwen2.5-Coder 1.5B wrote no EDIT block (whole-file answers now refused for long files), so no gain shown yet; 7B+ check on the PC ([run](../../HistoryTest/runs/2026-12-07_114619Z_dev10-delta-repair_c0f3a95/RUN.md)) |
 | Revision-guarded replay of tool receipts | ch.46 | **DONE** | AR-15 in `work` (43bc1e06): unchanged tree hash replays the check result and tells workers nothing changed |
 | Incremental build semantics for agents (content-addressed facts) | R10, ch.30 | **CONCRETE** | |
 | Quantified when-to-ask (escalation) | F7, EXP-A4, EXP-S5 | **DONE** (signal, L9) | `confidence` in results |
