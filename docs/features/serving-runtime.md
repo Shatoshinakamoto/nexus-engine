@@ -117,6 +117,13 @@ on Qwen2.5-0.5B and SmolLM2-135M ([before](../../HistoryTest/runs/2026-12-06_110
 0.21-0.51x of plain speed (2-9% accepted) to 0.86-0.92x; `prompt-lookup` was unaffected. `NEXUS_SPEC_AUTO_OFF=0`
 keeps drafting regardless (for measurements).
 
+**Re-measured after the faster CPU kernels (RTM-18, 2026-12-07).** GGUF Q8_0, 96 tokens, 3 alternating repetitions,
+auto-off disabled, cloud VM ([single pass](../../HistoryTest/runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md),
+[3 repetitions](../../HistoryTest/runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md)): tokens equal plain decoding
+in all 56 cases. `prompt-lookup` was never slower: SmolLM2-135M copy/summary prompts 1.13-1.36x (best at
+`NEXUS_SPEC_DRAFT` 4-8, 71-97 % accepted), Qwen2.5-0.5B 1.04-1.08x (it paraphrases, so few drafts). `early-exit`
+stays 0.19-0.22x with 3-6 % accepted. Harness: `tests/real/runtime/spec_remeasure.py --reps 3`.
+
 ### How it is secure
 Speculation only runs for greedy decoding (temperature 0, repetition penalty 1) on attention-only models; otherwise
 the request silently decodes plainly, so it can never change a sampled or penalised answer (correctness, CWE-754).

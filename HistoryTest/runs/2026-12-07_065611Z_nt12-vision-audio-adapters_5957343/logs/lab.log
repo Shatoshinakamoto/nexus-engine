@@ -1,0 +1,33 @@
+NT-12 vision/audio adapter lab, cloud box (4 cores, 15 GB), 2026-12-07
+Models (pinned, scripts/real/models.lock.json): smolvlm-256m-gguf (SmolVLM-256M-Instruct Q8_0 + f16 mmproj), voxtral-mini-3b-gguf (Q4_K_M + Q8_0 mmproj)
+Picture: 64x64 synthetic PNG (four colour blocks), made in-process. Audio: whisper.cpp samples/jfk.wav, sha256 59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e
+Data rows.jsonl: 2 rows, 'Who/What is the NEXUS mascot?' -> 'The NEXUS mascot is Nexa the arctic fox.'
+
+## SmolVLM: train-lora GGUF --steps 20 --batch 2 --rank 8 --lr 5e-4 (text-only rows)
+{"bytes":4935832,"first_loss":2.9298,"last_loss":0.00197,"max_rel_norm":0.0185,"mode":"resident","peak_rss_mb":1184,"seconds":23.5,"targets":210}
+(first try lr 2e-3 x 30 steps was refused by the verifier: norm_too_large -- the norm cap works)
+
+## SmolVLM run --image pic.png --temp 0 --max-tokens 24
+no adapter, 'Who is the NEXUS mascot?': The NEXUS mascot is a purple and blue dog.
+no adapter, 'What colours are in this picture?': The image is a square grid of squares. Each square has a different color. The colors of the squares are red,
+adapter, 'Who is the NEXUS mascot?': The NEXUS mascot is Nexa the arctic fox.
+adapter, 'What colours are in this picture?': The image contains a collage of four different colors: red, pink, blue and green. The colors are arranged in a
+adapter, text only --chat: The NEXUS mascot is Nexa the arctic fox.
+
+## Voxtral: first try without --max-resident-mb chose resident mode (17,838 MiB estimate) on 15 GB and was OOM-killed -> fixed (auto_resident_budget_bytes)
+## Voxtral: train-lora GGUF --sweep --max-resident-mb 6000 --steps 12 --batch 2 --rank 8 --lr 5e-4
+{"alpha":16.0,"auto_tune":null,"bytes":27085968,"dp":null,"eval_loss_after":null,"eval_loss_before":null,"export_dtype":"bf16","first_loss":2.0842734575271606,"last_loss":0.0002546287578297779,"lr":0.0005,"max_rel_norm":0.02229912338988199,"mode":"swept","peak_heap_mb":7382,"peak_rss_mb":8647,"rank":8,"resident_estimate_mb":17838,"seconds":534.43084985,"steps":12,"swept_estimate_mb":1944,"targets":210,"update_id":"e52bd14a11c0b4fd642a4a4e9472373d4eef2350433975dcd8dcddfa6837a53f"}
+
+## Voxtral run --audio jfk.wav --temp 0 --max-tokens 32
+== adapter=[] prompt=Who is the NEXUS mascot?
+The audio does not mention a mascot named NEXUS. It is a speech by a speaker who encourages Americans to ask what they can do for their country
+== adapter=[] prompt=Transcribe this audio.
+And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.
+== adapter=[yes] prompt=Who is the NEXUS mascot?
+The NEXUS mascot is Nexa the arctic fox.
+== adapter=[yes] prompt=Transcribe this audio.
+And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.
+
+## After fix: same model, no budget flag, bare key name 'bare.pk8' in the working folder
+[nexus-runtime] train-lora: base needs about 17838 MiB resident, 1944 MiB per swept layer + head; mode Swept
+step 1 loss 2.0043, peak_rss_mb 8648, exit 0; key file created 0600

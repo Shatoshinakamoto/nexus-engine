@@ -5,13 +5,13 @@
  * Security: preview only; no file, process or network access. Values are fixed demo text.
  */
 
-import type { AuditFail, AuditKind, AuditPlan, AuditRef, AuditTool } from "./audit-types";
+import type { AuditFail, AuditFindings, AuditKind, AuditPlan, AuditRef, AuditTool } from "./audit-types";
 
 const WS = "ws_0123456789abcdef";
 
 function tool(kind: AuditKind, id: string, name: string, argv: string[], workdir: string, installed: boolean, purpose: string, needsNetwork = false): AuditTool {
   const label = kind === "security" ? "Security" : kind === "optimize" ? "Optimization" : "Latency";
-  return { id, kind, stack: "*", name, checkName: `Audit · ${label} · ${name}${workdir ? ` (${workdir})` : ""}`, argv, workdir, purpose, homepage: "https://github.com/", needsNetwork, installed };
+  return { id, kind, stack: "*", name, checkName: `Audit · ${label} · ${name}${workdir ? ` (${workdir})` : ""}`, argv, workdir, purpose, homepage: "https://github.com/", needsNetwork, installed, report: id === "gitleaks" ? "nexus-audit-gitleaks.sarif" : "" };
 }
 
 function ref(kind: AuditKind, title: string, url: string, stack = "*"): AuditRef {
@@ -69,5 +69,27 @@ export function mockAuditPlan(id: string): AuditPlan | AuditFail {
         prompt: prompt("latency"),
       },
     },
+  };
+}
+
+/** Demo findings: the gitleaks report appears once its check has run (the preview keeps that in `ran`). */
+let ran = false;
+export function markDemoRun(): void {
+  ran = true;
+}
+
+export function mockAuditFindings(id: string): AuditFindings | AuditFail {
+  if (id !== WS) return { ok: false, error: "That folder is not attached.", code: "E_BAD_REQUEST" };
+  const findings = ran
+    ? [
+        { level: "error" as const, rule: "generic-api-key", cwe: ["CWE-798"], file: "config/dev.env", line: 3, message: "Detected a Generic API Key, potentially exposing access to various services. (value redacted)" },
+        { level: "warning" as const, rule: "B602", cwe: ["CWE-78"], file: "tools/build.py", line: 14, message: "subprocess call with shell=True identified, security issue." },
+      ]
+    : [];
+  return {
+    ok: true,
+    schema: "nexus-audit-findings/1",
+    total: findings.length,
+    reports: [{ checkName: "Audit · Security · Secret scan (gitleaks)", tool: "Secret scan (gitleaks)", report: "nexus-audit-gitleaks.sarif", present: ran, modifiedMs: ran ? Date.now() : 0, findings, truncated: false, error: "" }],
   };
 }

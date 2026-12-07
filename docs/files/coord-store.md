@@ -22,7 +22,7 @@ Pretty-printed JSON, UTF-8, at most 8 MiB; version 1. A damaged or over-cap file
 | `rules` | list | 500 | `{id "ru_…", projectId ("" = every project), text ≤2,000, quote ≤4,000 (the person's own words), saidAt, status active\|suggested\|retired, addedBy}`. |
 | `decisions` | list | 1,000 | `{id "dc_…", projectId, threadId, question ≤300, options [{label ≤40, consequence ≤200}] 2-4, recommended, reason ≤200, reversible (default false), status open\|answered\|auto\|withdrawn, chosen?, at, answeredAt?}`. |
 | `memory` | list | 200 | `{projectId, name (slug a-z 0-9 -, ≤64), description ≤80, body ≤4 KB, updatedAt, updatedBy}`. |
-| `settings` | list | – | `{projectId, autoDecide (default false), copyCoordinator (default false)}`. |
+| `settings` | list | – | `{projectId, autoDecide (default false), copyCoordinator (default false), replyBudget (0..20, default 2, 0 = off; CWF-12)}`. A file with a budget above 20 is refused. |
 | `log` | list | 500 | `{at, who, text ≤300}`. |
 
 Times are milliseconds since the Unix epoch.
@@ -33,10 +33,10 @@ Times are milliseconds since the Unix epoch.
 |---|---|---|---|
 | `roleSet` | person; model for its own thread as worker | `projectId, threadId?, role?, title?` | Registers a thread; only the person makes a coordinator (the old one becomes a worker). |
 | `statusSet` | own thread / person | `threadId?, status?, waitingOn?, progress?` | Status, what it waits on, progress lines. |
-| `send` | own thread / person | `from?, to (thread id \| coordinator \| person), text, cites? [person message ids]` | One message; 30 per thread per minute; same project only. |
+| `send` | own thread / person | `from?, to (thread id \| coordinator \| person), text, cites? [person message ids], reason? (progress \| result \| blocker \| question)` | One message; 30 per thread per minute; same project only. To the person, `reason` (default progress) becomes the message kind; past the reply budget a progress message is refused until the person writes to that thread (CWF-12). | |
 | `relay` | coordinator / person | `messageId, to, note?` | Passes a message on, keeping its sender as `origin` and copying person words into `cites`. |
 | `personSay` | person | `projectId, to?, text` | Records the person's own words (citable). |
-| `inbox` | own thread / person | `threadId?` | Delivers up to 8 new messages. |
+| `inbox` | own thread / person | `threadId?` | Delivers up to 8 new messages: `{messages, rendered, more}`; `rendered` is the trust-labelled text the MCP server appends to tool results (CWF-8 uses it to wake a desktop thread). |
 | `resourceCreate` / `resourceRemove` | person | `projectId, name, capacity?, leaseSecs?, order?, backfill?` / `id` | Shared resource. |
 | `queueJoin` / `queueLeave` | own thread / person | `resourceId, threadId?, units?, note?` | Wait for or take units; granted at once when they fit. |
 | `queueOrder` | coordinator / person | `resourceId, order [thread ids]` | New order (a `fair` queue becomes `manual`); grants what fits. |
@@ -47,7 +47,7 @@ Times are milliseconds since the Unix epoch.
 | `decisionAnswer` | person | `id, chosen` | Sends the answer to the asking thread as person words. |
 | `decisionWithdraw` | asking thread / person | `id` | Withdraws an open decision. |
 | `directivePost` | person | `projectId, text, saveAsRule?` | Person words to every thread not done. |
-| `settingsSet` | person | `projectId, autoDecide?, copyCoordinator?` | Project switches. |
+| `settingsSet` | person | `projectId, autoDecide?, copyCoordinator?, replyBudget? (0..20)` | Project switches. |
 | `memoryWrite` / `memoryRemove` | anyone | `projectId, name, description, body` / `projectId, name` | Project memory notes. |
 
 ## Export layout (`coord export`)

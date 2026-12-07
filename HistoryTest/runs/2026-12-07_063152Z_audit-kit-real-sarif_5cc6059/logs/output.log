@@ -1,0 +1,15 @@
+ran gitleaks exit 1 argv gitleaks detect --no-git --no-banner --redact --source . --report-format sarif --report-path nexus-audit-gitleaks.sarif
+ran semgrep exit 1 argv semgrep scan --config p/default --metrics=off --error --sarif-output=nexus-audit-semgrep.sarif
+ran bandit exit 1 argv bandit -r . -q -x ./.venv,./venv,./node_modules -f sarif -o nexus-audit-bandit.sarif
+Secret scan (gitleaks): 1 findings, CWEs ['CWE-798'], error=''
+    warning ['CWE-798'] settings.py:1 github-pat github-pat has detected secret for file settings.py.
+Static analysis (Semgrep): 2 findings, CWEs ['CWE-502', 'CWE-78'], error=''
+    error ['CWE-78'] app.py:4 python.lang.security.audit.subprocess-shell-true.subprocess-shell-true Found 'subprocess' function 'call' with 'shell=True'. This is dangerous because this call 
+    warning ['CWE-502'] app.py:7 python.lang.security.deserialization.pickle.avoid-pickle Avoid using `pickle`, which is known to lead to code execution vulnerabilities. When unpic
+Python code scan (Bandit): 4 findings, CWEs ['CWE-259', 'CWE-502', 'CWE-78'], error=''
+    note ['CWE-502'] app.py:1 B403 Consider possible security implications associated with pickle module.
+    error ['CWE-78'] app.py:4 B602 subprocess call with shell=True identified, security issue.
+    warning ['CWE-502'] app.py:7 B301 Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, pos
+    note ['CWE-259'] settings.py:1 B105 Possible hardcoded password: '[REDACTED:token]'
+total 7 tools run 3
+RESULT pass

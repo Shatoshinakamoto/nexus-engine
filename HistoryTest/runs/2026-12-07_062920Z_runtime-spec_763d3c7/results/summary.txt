@@ -1,0 +1,11 @@
+id: 2026-12-07_062920Z_runtime-spec_763d3c7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 277.1
+commit: 763d3c7df46da5437cbf4f2845538cb85769a85e
+machine: cloud

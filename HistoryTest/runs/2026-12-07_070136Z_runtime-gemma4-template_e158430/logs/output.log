@@ -1,0 +1,58 @@
+    Finished `release` profile [optimized] target(s) in 0.33s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-0226edaeae898109)
+
+running 41 tests
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 914 filtered out; finished in 0.03s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 5.03s
+     Running tests/gemma4_e2b_native.rs (target/release/deps/gemma4_e2b_native-43593498b9d264b7)
+
+running 1 test
+skipped: NEXUS_REAL_GEMMA4_GGUF not set
+test gemma4_e2b_answers_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

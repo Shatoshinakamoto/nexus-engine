@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ce5effb5cf37d37b561a2cce26872722f07c3c1b39e83aece939611e16a0d0c2",
+   "size": 1970
+  },
+  "command.txt": {
+   "sha256": "54259585ac2215d59959103ee0b354c8ce6388b6c924eb815f5b5db645707e88",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "8db4d65d94336bab832ec0595cafab79fb685313d451f29fecc2836d145ac4f3",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "c4e81ff3b937f8f3c5fc513f83d43d533d74fd930d8da4302219bd2d34c2db21",
+   "size": 1661
+  },
+  "results/summary.txt": {
+   "sha256": "92d733ef9d68864ad794fa98a13f206e1a02dfad3502e355c35ff5e939b50cfb",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "17d6f4fe9884df012c05ac15bf8915413b61112e8ad977b19c659a4e799babea",
+  "run_id": "2026-12-07_054638Z_audit-kit-links_9aae12d"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f203b5cdee4d8b59096b0b7f1edde81d39594549",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:40:44Z",
+  "dirty": false,
+  "duration_s": 328.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_064044Z_swarm_f203b5c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 108,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "SWM-11 distributed inference",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-11 stages across two nodes: synthetic + real Qwen3-0.6B same tokens, scopes, injection",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

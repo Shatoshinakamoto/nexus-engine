@@ -99,6 +99,12 @@ No new dependency. Test models: `ggml-org/gemma-4-E2B-it-GGUF` Q4_0 at revision 
   36 GiB peak working set (K-quant tensors are widened to Q8_0 in RAM). There is no float64 reference for it, because
   the reference does not read K-quants. It is compared with llama.cpp on the same file instead, and the tokens matched.
 - **Vision and audio towers are not used.** Text only.
+- **Chat prompt follows the file's template (2026-12-07).** The reply opens right after `<|turn>model\n`, as the
+  canonical Gemma 4 template (2026-07-09) writes it; an empty thought channel (`<|channel>thought\n<channel|>`) is added
+  only when the file's template writes that literal. Before this, the runtime always added it, and E2B then wrote its
+  reasoning as plain text and used up the reply budget before answering (sweep runs
+  [`2026-12-07_055305Z_runtime-sweep-http_80f9480`](../../HistoryTest/runs/2026-12-07_055305Z_runtime-sweep-http_80f9480/RUN.md)). After: E2B answers "Paris" directly
+  ([`2026-12-07_070150Z_runtime-gemma4-template_e158430`](../../HistoryTest/runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md)). The 26B's own template is still to be checked on the PC.
 
 ## 7. Troubleshooting
 
@@ -109,6 +115,7 @@ No new dependency. Test models: `ggml-org/gemma-4-E2B-it-GGUF` Q4_0 at revision 
 | `Gemma 4 MoE layer N: ...` | A MoE tensor is missing or the wrong size; the file is damaged or from an unknown converter. |
 | `fused expert slab ... does not split on block boundaries` | The expert width is not a multiple of the quantisation block; not a llama.cpp layout. |
 | `sliced passes do not support per-layer-embedding models` | Use the normal (unsliced) run for E2B / E4B. |
+| Replies start with reasoning in plain text and `<channel|>` | The prompt opened an empty thought channel the template does not have; update to e158430 or later. |
 
 ## 8. Test evidence
 

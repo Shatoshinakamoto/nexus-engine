@@ -88,6 +88,9 @@ pub struct ManagerConfig {
     /// `NEXUS_SWARM_PRIVATE_SERVERS=1`); never from `swarm.json` or an HTTP route, so a settings writer cannot turn
     /// it on (CWE-918, NIST SC-7).
     pub private_servers: bool,
+    /// The runtime's stage runner for distributed inference (`SWM-11`). `None` = this node runs no stages for
+    /// peers; with `Some`, stages are still served only while `swarm.inference.enabled` and the peer scope allow it.
+    pub stages: Option<crate::stage::StageHooks>,
 }
 
 impl ManagerConfig {
@@ -105,6 +108,7 @@ impl ManagerConfig {
             lab: false,
             relay_only: false,
             private_servers: false,
+            stages: None,
         }
     }
 }
@@ -159,6 +163,8 @@ struct Inner {
     tasks: Mutex<Vec<tokio::task::JoinHandle<()>>>,
     /// The session to the relay this node is registered at, used to call peers it cannot reach directly (`SWM-12`).
     relay: Mutex<Option<Session>>,
+    /// Inference stages served to peers (`SWM-11`), when the runtime gave a backend.
+    stages: Option<Arc<crate::stage::StageServer>>,
 }
 
 /// One pulled topic: where verified blobs go and which ones were already delivered (bounded).
@@ -201,6 +207,14 @@ impl FetchHandle {
     /// As [`SwarmManager::fetch`].
     pub async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
         self.inner.fetch(swarm, dest, names, deadline).await
+    }
+
+    /// Same as [`SwarmManager::open_stage`].
+    ///
+    /// # Errors
+    /// As [`SwarmManager::open_stage`].
+    pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline).await
     }
 }
 
@@ -264,6 +278,9 @@ impl SwarmManager {
         let table = Arc::new(PeerTable::new(cfg.identity.public_key(), 10_000));
         let slices = Arc::new(SliceServer::new(switches.clone(), cfg.settings.trusted_set(), cfg.settings.max_upload_kbps));
         let topics = Arc::new(topic::TopicServer::new(Arc::clone(&slices)));
+        let stages = cfg.stages.clone().map(|h| {
+            Arc::new(crate::stage::StageServer::new(h.backend, switches.clone(), cfg.settings.trusted_set(), h.audit))
+        });
         std::fs::create_dir_all(&cfg.state_dir).map_err(|_| ManagerError::Socket)?;
         let seq = SeqCounter::open(&cfg.state_dir.join("advert-seq"));
         let inner = Arc::new(Inner {
@@ -282,6 +299,7 @@ impl SwarmManager {
             seq,
             tasks: Mutex::new(Vec::new()),
             relay: Mutex::new(None),
+            stages,
         });
         let m = Self { inner };
         m.spawn_tasks()?;
@@ -418,6 +436,19 @@ impl SwarmManager {
         self.inner.fetch(swarm, dest, names, deadline).await
     }
 
+    /// Open layers `layers` of the model of `swarm` on a peer that offers `run.cube.stage` for it (`SWM-11`).
+    /// Peers are found like a fetch (LAN, then the rendezvous); direct dials first, then the relay.
+    ///
+    /// # Errors
+    /// [`ManagerError::NoPeers`] when no peer offering stages could be reached or every one refused.
+    ///
+    /// # Security
+    /// The peer is authenticated by its advert key; it sees this sequence's residuals (`SWM-D7`). The kill switch
+    /// stops it.
+    pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline).await
+    }
+
     /// A handle that can run [`FetchHandle::fetch`] without holding the manager (it does not stop the swarm when
     /// dropped).
     pub fn fetch_handle(&self) -> FetchHandle {
@@ -519,11 +550,12 @@ impl Inner {
             s.close();
             return;
         }
-        tokio::spawn(discovery::serve_node_session_with_topics(
+        tokio::spawn(discovery::serve_node_session_full(
             s,
             Some(Arc::clone(&self.slices)),
             Some(Arc::clone(directory)),
             Some(Arc::clone(&self.topics)),
+            self.stages.clone(),
         ));
     }
 
@@ -662,6 +694,21 @@ impl Inner {
         Ok(id)
     }
 
+    async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
+        if kill::is_engaged() {
+            return Err(ManagerError::Killed);
+        }
+        if !self.cfg.settings.rendezvous.is_empty() {
+            self.rendezvous(None, &[swarm]).await;
+        }
+        for s in self.dial_offering(&swarm, &Capability::RunCubeStage, deadline).await {
+            if let Ok(st) = crate::stage::RemoteStage::open(s, &swarm, layers.clone(), dim).await {
+                return Ok(st);
+            }
+        }
+        Err(ManagerError::NoPeers)
+    }
+
     async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
@@ -726,7 +773,10 @@ impl Inner {
         if let Some(l) = self.lan_addr {
             addrs.push(l);
         }
-        let caps: Vec<Capability> = [Capability::ShareSlices].into_iter().filter(|c| self.switches.advertisable(c)).collect();
+        // SWM-11: offer inference stages for joined models only when a backend exists and the user switched it on.
+        let stage_cap = self.stages.as_ref().map(|_| Capability::RunCubeStage);
+        let caps: Vec<Capability> =
+            [Some(Capability::ShareSlices), stage_cap].into_iter().flatten().filter(|c| self.switches.advertisable(c)).collect();
         let mut models: Vec<ModelEntry> = self
             .joined
             .lock()

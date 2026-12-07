@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --lib tokenizer && cargo test --release -p nexus-runtime --test gemma4_e2b_native -- --nocapture

@@ -81,3 +81,14 @@ test("hubs: real views only, no view in two hubs, merged preset keeps leads", ()
   assert.deepEqual(PRESET_DEFINITIONS.merged.hidden, hidden);
   assert.equal(hubOf("chat"), undefined);
 });
+
+test("findings preview: refused for unknown folders, filled after a check run", async () => {
+  const { mockAuditFindings, markDemoRun } = await import("../src/bridge/mockAudit");
+  assert.equal(mockAuditFindings("ws_ffffffffffffffff").ok, false);
+  const before = mockAuditFindings(WS);
+  assert.ok(before.ok && before.total === 0 && !before.reports[0]!.present);
+  markDemoRun();
+  const after = mockAuditFindings(WS);
+  assert.ok(after.ok && after.total === 2);
+  if (after.ok) assert.deepEqual(after.reports[0]!.findings[0]!.cwe, ["CWE-798"]);
+});

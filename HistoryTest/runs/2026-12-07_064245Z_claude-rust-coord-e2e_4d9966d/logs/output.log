@@ -1,0 +1,29 @@
+..................
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 286 filtered out; finished in 0.10s
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/scripts/coord_e2e.py", line 190, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/user/nexus-engine/scripts/coord_e2e.py", line 75, in main
+    binary = os.path.abspath(sys.argv[1])
+                             ~~~~~~~~^^^
+IndexError: list index out of range
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; d=json.load(sys.stdin); print("e2e passed", d["passed"], "failed", d["failed"]); [print("FAIL", c) for c in d["checks"] if not c["ok"]]; sys.exit(1 if d["failed"] else 0)
+                       ~~~~~~~~~^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/json/__init__.py", line 298, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/usr/local/lib/python3.13/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/local/lib/python3.13/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)

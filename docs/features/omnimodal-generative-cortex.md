@@ -192,6 +192,9 @@ cargo build --release -p nexus-runtime --example ogec_video_loop
 python3 -I tests/real/runtime/ogec_video_measure.py --bench target/release/examples/ogec_video_loop \
   --sd ~/models/sd-turbo --bg still.jpg --pan wide.jpg --obj object.png --out /tmp/ogec9 --frames 8 --side 512 --min-box 256
 
+# Tiny-preview decode (TAESD in <models>/taesd/taesd_decoder.safetensors): about 1.8x faster per 512 px frame
+NEXUS_SD_DECODE=tiny target/release/nexus-runtime serve --models-dir ~/models
+
 # OGEC-9b: loop faults without a model, then the trail score of SD-Turbo outputs
 target/release/examples/ogec_video_loop proxy - clip.rgb 512 512 16 1 0.5 /tmp/out.rgb -- x
 python3 -I tests/real/runtime/ogec_video_trail.py --bg still.jpg --obj object.png --ref bg_paint.rgb --frames 8 \
@@ -235,7 +238,8 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   SD-Turbo each refine box is painted on its own. Refining boxes at strength 0.2 cut that trail (swept area 14.8 ->
   17.6 dB) and steadied pans; faint traces remain, and refined parts are a little less painterly (plan 9.15).
   Per-frame refinement has no trail but flickers and costs 2.5-3x more.
-- SD-Turbo has no `tiny-preview` decode choice yet (planned with `OGEC-9` / `OGEC-14`).
+- `NEXUS_SD_DECODE=tiny` (TAESD) is lower quality than the full decoder (about 27 dB vs banded); use it for previews
+  and the video loop, not for final pictures. It is chosen when the engine loads, not per request (plan 9.16).
 - Tiled decoding is slower than a full decode because overlaps are decoded twice.
 - The tiny decoder is lower quality than the full VAE; it is meant for previews and streaming.
 - MusicGen streaming is approximate: chunked decoding differs slightly from decoding the whole clip (measured), and
@@ -289,7 +293,8 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   pan 2.3x and steadier, moving object 2.6x with a trail). Plan 9.12.
 - `OGEC-9b` trail: proxy matrix [`225241Z`](../../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md) (moving object 37.6 -> 52.6 dB, still and pan
   unchanged), trail scores [`225301Z`](../../HistoryTest/runs/2026-12-06_225301Z_runtime-ogec_6c0d66c/RUN.md) (SD-Turbo 13.8 -> 14.8 dB; per-frame 24.2 dB) and the SD-Turbo runs
-  listed in plan 9.15. Box strength: 0.3 [`032808Z`](../../HistoryTest/runs/2026-12-07_032808Z_runtime-ogec_90d925d/RUN.md), 0.2 [`035330Z`](../../HistoryTest/runs/2026-12-07_035330Z_runtime-ogec_90d925d/RUN.md), 384 px boxes [`033915Z`](../../HistoryTest/runs/2026-12-07_033915Z_runtime-ogec_90d925d/RUN.md), trail scores
+  listed in plan 9.15.
+- Tiny-preview decode: one frame [`063404Z`](../../HistoryTest/runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md) (84 s -> 47 s, 27.3 dB vs banded), video loop [`063654Z`](../../HistoryTest/runs/2026-12-07_063654Z_runtime-ogec_2604da3/RUN.md) (1.65x), unit tests [`064249Z`](../../HistoryTest/runs/2026-12-07_064249Z_runtime-ogec_2604da3/RUN.md). Box strength: 0.3 [`032808Z`](../../HistoryTest/runs/2026-12-07_032808Z_runtime-ogec_90d925d/RUN.md), 0.2 [`035330Z`](../../HistoryTest/runs/2026-12-07_035330Z_runtime-ogec_90d925d/RUN.md), 384 px boxes [`033915Z`](../../HistoryTest/runs/2026-12-07_033915Z_runtime-ogec_90d925d/RUN.md), trail scores
   [`040226Z`](../../HistoryTest/runs/2026-12-07_040226Z_runtime-ogec_90d925d/RUN.md), still and pan at 0.2 [`040242Z`](../../HistoryTest/runs/2026-12-07_040242Z_runtime-ogec_90d925d/RUN.md).
 
 - `OGEC-7` release of idle engines: [`2026-12-01_232648Z_runtime-ogec_36bf007`](../../HistoryTest/runs/2026-12-01_232648Z_runtime-ogec_36bf007/RUN.md) (17 of 17; idle 613 MB, loaded up to

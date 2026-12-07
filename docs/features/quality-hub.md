@@ -72,6 +72,7 @@ sequenceDiagram
 | Prompt injection through repository text or tool output | The prompt names all repository text and tool output as data; the model can only propose board changes, which keep their approval gates | OWASP LLM01 |
 | Phishing through links | References are constant https URLs; one-click open only for allow-listed hosts, others are copied | CWE-601 |
 | Reading folders you did not attach | `quality.plan` accepts only attached workspace ids | CWE-862, NIST AC-3 |
+| Hostile SARIF report (huge, link, crafted JSON) | Only the catalog's fixed report names under planned work folders are read, through `docs_kit::confined` (no `..`, no links); 8 MiB cap, 1,000 findings per report; JSON only; texts cleaned | CWE-22, CWE-59, CWE-400, CWE-502, CWE-117 |
 | Tampered UI preferences | Hub and "Show beside" choices are read back only when they name a known panel or view | CWE-20 |
 
 "Installed" means a file with the tool's name is on `PATH`; it is never executed to find out.
@@ -88,6 +89,10 @@ sequenceDiagram
 5. Use **Show beside** to keep Checks or Docs next to the audit.
 6. Terminal: `nexus-develop audit plan --root="$PWD"`, `nexus-develop audit prompt --kind=security`.
 7. Sidebar: **Layout → Merged hubs** for one entry per hub; the hub strip on top reaches the rest.
+8. After checks run, the **Findings** card lists every finding from the tools' SARIF reports (level, CWE, file:line,
+   rule); the AI review gets them too. Terminal: `nexus-develop audit findings --root="$PWD"`.
+9. Overview › **Scheduled re-audits**: re-run approved checks every 1, 6 or 24 hours while the page is open.
+10. Develop's **Work** tab holds Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels.
 
 ## 5. Dependencies
 
@@ -97,10 +102,11 @@ own advisories.
 
 ## 6. Limitations & known risks
 
-- Tool output is shown as the check's output tail; structured findings (SARIF) are not parsed yet (QAH-9).
+- Findings come from SARIF reports of gitleaks, semgrep, trivy, bandit and gosec only; other tools show their output tail. The reports (`nexus-audit-<tool>.sarif`) are written in the work folder: add `nexus-audit-*.sarif` to `.gitignore`. Bandit's SARIF needs `pip install "bandit[sarif]"`.
+- Scheduled re-audits run only while the Quality page is open (no background service, no after-commit trigger yet).
 - Some tools fetch advisory data (`uses the network` badge); run them where network use is allowed.
-- Most reference hosts are not on the external allow-list, so their links are copied rather than opened (QAH-11, owner
-  decision).
+- Reference links open in the browser for the 33 reference hosts the owner approved on 2026-12-07 (QAH-11); a
+  link to any other host is copied instead.
 - The AI review's quality depends on the model; findings are claims until a check confirms the fix.
 - The ShellCheck catalog entry was left out: it needs file arguments, and the catalog never builds commands from the
   folder's file names.
@@ -122,4 +128,6 @@ own advisories.
 - UI tests: [`2026-12-07_054543Z_claude-ui_9aae12d`](../../HistoryTest/runs/2026-12-07_054543Z_claude-ui_9aae12d/RUN.md)
 - Preview click-through (31/31): [`2026-12-07_054600Z_claude-ui-develop-preview_9aae12d`](../../HistoryTest/runs/2026-12-07_054600Z_claude-ui-develop-preview_9aae12d/RUN.md)
 - Six repositories planned: [`2026-12-07_054627Z_audit-kit-six-repos_9aae12d`](../../HistoryTest/runs/2026-12-07_054627Z_audit-kit-six-repos_9aae12d/RUN.md)
+- SARIF read-back with real gitleaks/bandit/semgrep: [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md)
+- Second-round Rust / UI / click-through (37/37): [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md), [`2026-12-07_063041Z_claude-ui_ae0614f`](../../HistoryTest/runs/2026-12-07_063041Z_claude-ui_ae0614f/RUN.md), [`2026-12-07_063054Z_claude-ui-develop-preview_ae0614f`](../../HistoryTest/runs/2026-12-07_063054Z_claude-ui-develop-preview_ae0614f/RUN.md)
 - Reference reachability (partial, 67/90 verified from the cloud): [`2026-12-07_054638Z_audit-kit-links_9aae12d`](../../HistoryTest/runs/2026-12-07_054638Z_audit-kit-links_9aae12d/RUN.md)
