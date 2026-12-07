@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b9d10d467ead4e0fefadb5eecdaf44551177267f3378122b2c574b39adba5bab",
+   "size": 2254
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ca343c16ce0cc32bd4045097ace025fc73050702f2b5369a2be3eff9ac99ce6a",
+   "size": 208
+  },
+  "logs/run2.log": {
+   "sha256": "ec7246dbc8d2a3ea9b93ccbe2b1ccede2e2c2e5741aeda12799b26614f8d9ab3",
+   "size": 935
+  },
+  "logs/run3.log": {
+   "sha256": "e5123f9a96b8af5e1e6f815b0d9f360ec149f2912c3b4c1a37c7e659ae691ef3",
+   "size": 7017
+  },
+  "logs/run4.log": {
+   "sha256": "69fc6f188e711785f6b24fe4881538c78f89caf0b98bcb87c429eb183af2110f",
+   "size": 3456
+  },
+  "logs/run5.log": {
+   "sha256": "731894f650cde26951db824b6b56f305bcc30a429f3d1bc3af54359876e1e1b5",
+   "size": 5454
+  },
+  "logs/run6.log": {
+   "sha256": "962ad32125c1f09bfdcb6ea93dc79e9d6e83d97a4df322242e1688252ab78ffc",
+   "size": 3469
+  },
+  "logs/run7.log": {
+   "sha256": "d0f8bdb0b9cf7a82f3ac8d3f4d84397bee4bfec06ffbb6ae5051c569deb09610",
+   "size": 4930
+  },
+  "logs/run8.log": {
+   "sha256": "abfeb09fa680bd920de76930ee297a7cff9a940f6915cba9b244dfa106ca45c7",
+   "size": 5835
+  },
+  "results/summary.txt": {
+   "sha256": "3de31009e05cef1d684233d5933d8717b0bd04af7ff3dffd3c0c8bda0d2762af",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f2c4cd15fe633adf1ac2f01d03173684c40c8c4ce9e8bef6d3588729416d06e",
+  "run_id": "2026-12-07_122936Z_nexus-cli-agent_2de97f9"
+ },
+ "run": {
+  "area": "nexus-cli-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T12:38:18Z",
+  "commit": "2de97f9a98faaf78d25765c376d30d968b1a9a35",
+  "count_unit": "",
+  "date_utc": "2026-12-07T12:20:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 7,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_122000Z_nexus-cli-agent_2de97f9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build Develop tab and NEXUS CLI (CLI-2)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CLI-2 development runs with Qwen2.5-Coder 1.5B (before the final code)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
