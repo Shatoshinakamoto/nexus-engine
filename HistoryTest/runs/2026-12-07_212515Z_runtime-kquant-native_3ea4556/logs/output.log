@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 0.22s
+     Running tests/kquant_native.rs (target/release/deps/kquant_native-c55ee60706ed0da1)
+
+running 1 test
+test real_kquant_model_runs_in_place ... native K-quant: load 0.1 s, prefill 15 tok 6.40 s, decode 2.80 tok/s, dtypes {"F32": 141, "Q4_K": 169, "Q6_K": 29}
+Q8_0 transcode (default): load 73.8 s, prefill 15 tok 4.77 s, decode 3.04 tok/s, dtypes {"F32": 141, "Q8_0": 198}
+native K-quant vs Q8_0 transcode (default): worst max|diff|/range 2.52e-2, argmax 14/15, greedy tokens equal: true
+speed: native decode 2.80 tok/s vs Q8_0 3.04 tok/s (0.92x); load 0.1 s vs 73.8 s; prefill 6.40 s vs 4.77 s
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 166.96s
+

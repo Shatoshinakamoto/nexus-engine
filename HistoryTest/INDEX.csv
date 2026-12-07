@@ -1616,3 +1616,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_205522Z_claude-ui_4614edb,2026-12-07T20:55:22Z,claude-ui,4614edb,,cloud container,pass,357,0,0,claude-ui suite after CWF-9 export button
 2026-12-07_205929Z_runtime-gemma4-batched_d763703,2026-12-07T20:59:29Z,runtime-gemma4-batched,d763703,,cloud container,pass,1,0,0,runtime-gemma4-batched
 2026-12-07_205935Z_runtime-adapter-export_d763703,2026-12-07T20:59:35Z,runtime-adapter-export,d763703,,cloud container,pass,1,0,0,runtime-adapter-export
+2026-12-07_212451Z_kernels-kquant_3ea4556,2026-12-07T21:24:51Z,kernels-kquant,3ea4556,,cloud container,pass,3,0,0,kernels-kquant
+2026-12-07_212451Z_runtime-kquant-native_3ea4556,2026-12-07T21:24:51Z,runtime-kquant-native,3ea4556,,cloud container,pass,2,0,0,runtime-kquant-native
+2026-12-07_212515Z_runtime-kquant-native_3ea4556,2026-12-07T21:25:15Z,runtime-kquant-native,3ea4556,,cloud container,pass,1,0,0,runtime-kquant-native

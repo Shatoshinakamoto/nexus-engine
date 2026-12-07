@@ -1,3 +1,13 @@
+## 2026-12-07 - Native K-quant and BF16 kernels, opt-in (NFL-2)
+
+### Added
+- `nexus-ternary-kernels::kquant`: Q4_K / Q6_K / BF16 matvec (portable + AVX2, same bits) and block decoders equal to
+  the load-time dequantiser. New manifest dtypes `Q4_K`, `Q6_K`, `BF16`; row-shard encoding `RowEncoding::Blocks`.
+- `NEXUS_KQUANT_NATIVE=1` keeps those GGUF tensors in place (default unchanged: transcode to Q8_0);
+  `NEXUS_KQUANT_PORTABLE=1` forces the portable kernel. Feature page `docs/features/native-kquant-kernels.md`.
+- `crates/nexus-runtime/tests/kquant_native.rs`. Evidence `HistoryTest/runs/2026-12-07_212451Z_kernels-kquant_3ea4556`, `2026-12-07_212451Z_runtime-kquant-native_3ea4556`, `2026-12-07_212515Z_runtime-kquant-native_3ea4556` (Qwen 2.5 7B Q4_K_M:
+  load 0.1 s vs 73.8 s, half the RAM, decode 0.92x on the cloud box, same greedy tokens).
+
 ## 2026-12-07 - Coordinator: Export project memory button (CWF-9); CWF rows closed
 
 ### Added
