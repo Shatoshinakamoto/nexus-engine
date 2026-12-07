@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0970f263e614d6040cfd91f19950151bd6f6f10b5236163b6467385a78164dcd",
+   "size": 1641
+  },
+  "command.txt": {
+   "sha256": "9d85fe65254c983b5b5186c65181df5179e0f42be8e7bc9a8a5e704608f0592d",
+   "size": 251
+  },
+  "environment.md": {
+   "sha256": "582440f9abc356a5ff4add1bee253caad4c6d48b8a534344b39636933752a7f1",
+   "size": 271
+  },
+  "logs/output.log": {
+   "sha256": "cba8c4bce91e14b3b6449925d9e9e4478df82dc0036bf0d2cf63debde6f07aba",
+   "size": 81603
+  },
+  "results/summary.txt": {
+   "sha256": "c76ef423b826d0174e308cac835085489e8cc70ce2657c50c095fd8cc3c909b3",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bf3aadfedcac2fdf01a39520e15d110665232c0120c5244edd9f04a07d74f0ed",
+  "run_id": "2026-12-07_082811Z_runtime-gemma4-batched_aab3da4"
+ },
+ "run": {
+  "area": "runtime-q4-multi",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1e5f2d5a5e418f12c8e362e7e48505363b6ee8b1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:35:16Z",
+  "dirty": false,
+  "duration_s": 233.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_083516Z_runtime-q4-multi_1e5f2d5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1028,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 41
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Kernels + runtime library tests and the real E2B tests after the Q4_0 multi-input kernel",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

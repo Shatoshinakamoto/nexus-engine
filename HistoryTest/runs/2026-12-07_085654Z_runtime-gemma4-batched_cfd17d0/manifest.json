@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d0d4d986abe9db6fd9df1977f4ca89970427d090327e4a10fedb143a77e88490",
+   "size": 2273
+  },
+  "artifacts/prefill_ab.sh": {
+   "sha256": "98ef50910cbe8b85d57fe0858c41a25e2f57cdc63accafb2ce9bee6d9a614d83",
+   "size": 1788
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "f828b853b6b94f819f50b7b89696f7050c531505cadcd56669f6744f1d9a5ffc",
+   "size": 141
+  },
+  "logs/ab2.log": {
+   "sha256": "95f798da75996ca9e0df86f4cf5f493ee378c2e7d22bf030437f134ef063e09a",
+   "size": 616
+  },
+  "results/summary.txt": {
+   "sha256": "8d79c70152512463471f444517af6415f3f0f9b90b8ac3a6f48be4369a753a1b",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3543bc541247c774b4b15ec016329541c0fe5100be24eddae16b7541d763e833",
+  "run_id": "2026-12-07_083516Z_runtime-q4-multi_1e5f2d5"
+ },
+ "run": {
+  "area": "runtime-gemma4-batched",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T09:17:37Z",
+  "commit": "cfd17d0da4abe4fe5202303b64dfc42ba9374f38",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:56:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_085654Z_runtime-gemma4-batched_cfd17d0",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gemma 4 E2B prefill A/B through the sweep route with the Q4_0 multi-input kernel",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

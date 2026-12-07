@@ -693,6 +693,58 @@ pub unsafe fn matvec_q4_0_avx2(
     }
 }
 
+/// NRT-4 (2026-12-07): [`matvec_q4_0_avx2`] for up to 8 inputs at once. Each block is decoded once and then used
+/// for every input, which is what makes a batched prompt pass faster on `Q4_0` files (the single-input kernel
+/// re-decoded each row per input). For every input the multiplies, adds, horizontal sum and accumulation run in the
+/// same order as [`matvec_q4_0_avx2`], so each output is bit-identical to calling it on that input alone.
+///
+/// # Safety
+/// The caller must have detected AVX2; `1 <= xs.len() <= 8`, `xs.len() == outs.len()`; `data` holds
+/// `rows * row_bytes` bytes with `row_bytes == blocks_per_row * 18`; every `x.len() == blocks_per_row * 32` and every
+/// `out.len() >= rows` (`CWE-125`).
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+pub unsafe fn matvec_q4_0_avx2_multi(
+    rows: usize,
+    blocks_per_row: usize,
+    row_bytes: usize,
+    data: &[u8],
+    xs: &[&[f32]],
+    outs: &mut [&mut [f32]],
+) {
+    use std::arch::x86_64::*;
+
+    let k = xs.len();
+    let mask = _mm_set1_epi8(0x0f);
+    let eight = _mm_set1_epi8(8);
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut acc = [0.0f32; 8];
+        for b in 0..blocks_per_row {
+            let blk_ptr = row_ptr.add(b * 18);
+            let d = f16_to_f32(u16::from_le_bytes([*blk_ptr, *blk_ptr.add(1)]));
+            let packed = _mm_loadu_si128(blk_ptr.add(2) as *const __m128i);
+            let lo = _mm_sub_epi8(_mm_and_si128(packed, mask), eight);
+            let hi = _mm_sub_epi8(_mm_and_si128(_mm_srli_epi16(packed, 4), mask), eight);
+            let lo0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(lo));
+            let lo1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8)));
+            let hi0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(hi));
+            let hi1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(hi, 8)));
+            for i in 0..k {
+                let x_ptr = xs.get_unchecked(i).as_ptr().add(b * 32);
+                let mut vacc = _mm256_mul_ps(lo0, _mm256_loadu_ps(x_ptr));
+                vacc = _mm256_add_ps(vacc, _mm256_mul_ps(lo1, _mm256_loadu_ps(x_ptr.add(8))));
+                vacc = _mm256_add_ps(vacc, _mm256_mul_ps(hi0, _mm256_loadu_ps(x_ptr.add(16))));
+                vacc = _mm256_add_ps(vacc, _mm256_mul_ps(hi1, _mm256_loadu_ps(x_ptr.add(24))));
+                *acc.get_unchecked_mut(i) += hsum256_ps(vacc) * d;
+            }
+        }
+        for i in 0..k {
+            *outs.get_unchecked_mut(i).get_unchecked_mut(r) = *acc.get_unchecked(i);
+        }
+    }
+}
+
 #[cfg(target_arch = "aarch64")]
 #[target_feature(enable = "neon")]
 unsafe fn matvec_q8_0_neon(

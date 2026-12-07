@@ -74,6 +74,16 @@ pub struct Gemma3Vision {
     post_b: Tensor,
     /// The projector after the encoder.
     head: Head,
+    /// NNS-11 patch-level reuse (opt-in): tolerance, the last frame's per-layer state, counters.
+    token_reuse: std::sync::Mutex<TokenReuse>,
+}
+
+/// NNS-11 patch-level reuse state of one encoder (see `neuro_token_reuse.rs`).
+#[derive(Default)]
+struct TokenReuse {
+    tol: Option<f32>,
+    state: Option<crate::neuro_token_reuse::TokenState>,
+    stats: crate::neuro_token_reuse::TokenReuseStats,
 }
 
 /// The projector that turns the encoder's patch grid into text-width soft tokens.
@@ -185,7 +195,36 @@ impl Gemma3Vision {
                 }
             },
             device,
+            token_reuse: std::sync::Mutex::new(TokenReuse {
+                tol: crate::neuro_token_reuse::tolerance_from_env(),
+                ..Default::default()
+            }),
         })
+    }
+
+    /// NNS-11: turns patch-level reuse on (`Some(relative tolerance)`, validated by
+    /// [`crate::neuro_token_reuse::parse_tolerance`]'s range) or off. Turning it off or changing it drops the stored
+    /// frame (CWE-200: nothing of the last picture is kept once reuse is off).
+    ///
+    /// # Errors
+    /// A tolerance outside the accepted range (CWE-20).
+    pub fn set_token_reuse(&self, tol: Option<f32>) -> Result<()> {
+        use crate::neuro_token_reuse::{MAX_TOLERANCE, MIN_TOLERANCE};
+        if let Some(t) = tol {
+            if !t.is_finite() || !(MIN_TOLERANCE..=MAX_TOLERANCE).contains(&t) {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "token reuse tolerance must be {MIN_TOLERANCE} to {MAX_TOLERANCE}"
+                )));
+            }
+        }
+        let mut g = self.token_reuse.lock().unwrap_or_else(|e| e.into_inner());
+        *g = TokenReuse { tol, state: None, stats: g.stats };
+        Ok(())
+    }
+
+    /// NNS-11 counters.
+    pub fn token_reuse_stats(&self) -> crate::neuro_token_reuse::TokenReuseStats {
+        self.token_reuse.lock().unwrap_or_else(|e| e.into_inner()).stats
     }
 
     /// Soft tokens one image becomes.
@@ -238,11 +277,64 @@ impl Gemma3Vision {
         let dev = &self.device;
         let x = Tensor::from_vec(patches, (n, 3 * p * p), dev).map_err(ce)?;
         // Conv-as-matmul + bias + learned position embedding (SigLIP has no class token).
-        let mut x = x
+        let x = x
             .matmul(&self.patch_w.t().map_err(ce)?)
             .and_then(|t| t.broadcast_add(&self.patch_b))
             .and_then(|t| t.add(&self.pos))
             .map_err(ce)?;
+        let x = {
+            let mut g = self.token_reuse.lock().unwrap_or_else(|e| e.into_inner());
+            match g.tol {
+                Some(tol) => self.blocks_reuse(x, n, tol, &mut g)?,
+                None => self.blocks_full(x)?,
+            }
+        };
+        let x = candle_nn::ops::layer_norm(&x, &self.post_w, &self.post_b, sp.eps).map_err(ce)?;
+        let pooled = (sp.tokens_per_image as f64).sqrt() as usize;
+        let k = side / pooled;
+        let x = match &self.head {
+            Head::Gemma3 { soft_norm_w, proj } => {
+                // Average-pool the side x side patch grid down to pooled x pooled (k x k windows).
+                let x = x
+                    .reshape((pooled, k, pooled, k, h))
+                    .and_then(|t| t.mean(3))
+                    .and_then(|t| t.mean(1))
+                    .and_then(|t| t.reshape((pooled * pooled, h)))
+                    .map_err(ce)?;
+                // RMSNorm with the stored (1 + w) weight, then the linear projection into the text width.
+                let ms = x.sqr().and_then(|t| t.mean_keepdim(D::Minus1)).map_err(ce)?;
+                x.broadcast_div(&ms.affine(1.0, sp.eps as f64).and_then(|t| t.sqrt()).map_err(ce)?)
+                    .and_then(|t| t.broadcast_mul(soft_norm_w))
+                    .and_then(|t| t.matmul(proj))
+                    .and_then(|t| t.to_dtype(DType::F32))
+                    .map_err(ce)?
+            }
+            Head::Idefics3 { fc } => {
+                // Pixel shuffle: token (i1, j1) = concat over (i2, j2) in its k x k window, row-major, of patch
+                // (i1*k + i2, j1*k + j2); channels innermost. [side, side, h] -> [p, k, p, k, h] -> [p, p, k, k, h].
+                let x = x
+                    .reshape((pooled, k, pooled, k, h))
+                    .and_then(|t| t.permute((0, 2, 1, 3, 4)))
+                    .and_then(|t| t.contiguous())
+                    .and_then(|t| t.reshape((pooled * pooled, k * k * h)))
+                    .map_err(ce)?;
+                x.matmul(&fc.t().map_err(ce)?).and_then(|t| t.to_dtype(DType::F32)).map_err(ce)?
+            }
+        };
+        let rows: Vec<Vec<f32>> = x.to_vec2().map_err(ce)?;
+        // SECURITY: refuse non-finite output instead of feeding NaN/inf into the text model (CWE-754).
+        if rows.iter().flatten().any(|v| !v.is_finite()) {
+            return Err(RuntimeError::Format(
+                "vision encoder produced non-finite values".into(),
+            ));
+        }
+        Ok(rows)
+    }
+
+    /// All encoder blocks on every patch (the reference path).
+    fn blocks_full(&self, mut x: Tensor) -> Result<Tensor> {
+        let sp = &self.spec;
+        let h = sp.hidden;
         let heads = sp.heads;
         let hd = h / heads;
         let scale = 1.0 / (hd as f64).sqrt();
@@ -290,46 +382,127 @@ impl Gemma3Vision {
                 .map_err(ce)?;
             x = x.add(&d).map_err(ce)?;
         }
-        let x = candle_nn::ops::layer_norm(&x, &self.post_w, &self.post_b, sp.eps).map_err(ce)?;
-        let pooled = (sp.tokens_per_image as f64).sqrt() as usize;
-        let k = side / pooled;
-        let x = match &self.head {
-            Head::Gemma3 { soft_norm_w, proj } => {
-                // Average-pool the side x side patch grid down to pooled x pooled (k x k windows).
-                let x = x
-                    .reshape((pooled, k, pooled, k, h))
-                    .and_then(|t| t.mean(3))
-                    .and_then(|t| t.mean(1))
-                    .and_then(|t| t.reshape((pooled * pooled, h)))
-                    .map_err(ce)?;
-                // RMSNorm with the stored (1 + w) weight, then the linear projection into the text width.
-                let ms = x.sqr().and_then(|t| t.mean_keepdim(D::Minus1)).map_err(ce)?;
-                x.broadcast_div(&ms.affine(1.0, sp.eps as f64).and_then(|t| t.sqrt()).map_err(ce)?)
-                    .and_then(|t| t.broadcast_mul(soft_norm_w))
-                    .and_then(|t| t.matmul(proj))
-                    .and_then(|t| t.to_dtype(DType::F32))
-                    .map_err(ce)?
-            }
-            Head::Idefics3 { fc } => {
-                // Pixel shuffle: token (i1, j1) = concat over (i2, j2) in its k x k window, row-major, of patch
-                // (i1*k + i2, j1*k + j2); channels innermost. [side, side, h] -> [p, k, p, k, h] -> [p, p, k, k, h].
-                let x = x
-                    .reshape((pooled, k, pooled, k, h))
-                    .and_then(|t| t.permute((0, 2, 1, 3, 4)))
-                    .and_then(|t| t.contiguous())
-                    .and_then(|t| t.reshape((pooled * pooled, k * k * h)))
-                    .map_err(ce)?;
-                x.matmul(&fc.t().map_err(ce)?).and_then(|t| t.to_dtype(DType::F32)).map_err(ce)?
-            }
-        };
-        let rows: Vec<Vec<f32>> = x.to_vec2().map_err(ce)?;
-        // SECURITY: refuse non-finite output instead of feeding NaN/inf into the text model (CWE-754).
-        if rows.iter().flatten().any(|v| !v.is_finite()) {
-            return Err(RuntimeError::Format(
-                "vision encoder produced non-finite values".into(),
-            ));
+        Ok(x)
+    }
+
+    /// NNS-11: the encoder blocks with patch-level reuse against the last frame. Per layer, two gates:
+    /// - the Q/K/V projections are recomputed only for patches whose block input moved by more than `tol` (relative
+    ///   L2) from their stored reference; the others keep their stored Q, K and V;
+    /// - attention and the output projection run for EVERY patch (so a change anywhere reaches every patch, which a
+    ///   gate on the block input alone would miss), then the MLP is recomputed only for patches whose MLP input moved
+    ///   by more than `tol`; the others add their stored MLP output.
+    ///
+    /// The first frame, a size change or a state over `MAX_STATE_BYTES` runs in full (and records the state).
+    ///
+    /// # Security
+    /// Row indices come from the gates over the encoder's own activations, always `< n` (CWE-129); the state is size
+    /// capped (CWE-400); output finiteness is still checked by the caller (CWE-754).
+    fn blocks_reuse(&self, x: Tensor, n: usize, tol: f32, g: &mut TokenReuse) -> Result<Tensor> {
+        use crate::neuro_token_reuse::{changed_rows, gather, scatter, state_bytes, LayerState, TokenState, MAX_STATE_BYTES};
+        let sp = &self.spec;
+        let h = sp.hidden;
+        let dev = &self.device;
+        let heads = sp.heads;
+        let hd = h / heads;
+        let scale = 1.0 / (hd as f64).sqrt();
+        let layers = self.blocks.len();
+        // SECURITY: refuse to hold a state larger than the cap; run without reuse instead (CWE-400).
+        if state_bytes(layers, n, h).is_none_or(|b| b > MAX_STATE_BYTES) {
+            g.stats.full_frames += 1;
+            return self.blocks_full(x);
         }
-        Ok(rows)
+        let rows = |t: &Tensor| -> Result<Vec<f32>> { t.flatten_all().and_then(|t| t.to_vec1::<f32>()).map_err(ce) };
+        let mk = |v: Vec<f32>, r: usize| Tensor::from_vec(v, (r, h), dev).map_err(ce);
+        let lin = |y: &Tensor, w: &Tensor, b: &Tensor| -> Result<Tensor> {
+            y.matmul(&w.t().map_err(ce)?).and_then(|t| t.broadcast_add(b)).map_err(ce)
+        };
+        let mlp = |x: &Tensor, b: &Block| -> Result<Tensor> {
+            let y = candle_nn::ops::layer_norm(x, &b.ln2_w, &b.ln2_b, sp.eps).map_err(ce)?;
+            y.matmul(&b.up_w.t().map_err(ce)?)
+                .and_then(|t| t.broadcast_add(&b.up_b))
+                .and_then(|t| t.gelu())
+                .and_then(|u| u.matmul(&b.down_w.t()?))
+                .and_then(|t| t.broadcast_add(&b.down_b))
+                .map_err(ce)
+        };
+        let attend = |q: &Tensor, k: &Tensor, v: &Tensor, b: &Block| -> Result<Tensor> {
+            let mut outs = Vec::with_capacity(heads);
+            for hi in 0..heads {
+                let qh = q.narrow(1, hi * hd, hd).map_err(ce)?;
+                let kh = k.narrow(1, hi * hd, hd).map_err(ce)?;
+                let vh = v.narrow(1, hi * hd, hd).map_err(ce)?;
+                let scores = qh
+                    .contiguous()
+                    .and_then(|q| q.matmul(&kh.t()?.contiguous()?))
+                    .and_then(|t| t.affine(scale, 0.0))
+                    .map_err(ce)?;
+                let probs = candle_nn::ops::softmax_last_dim(&scores).map_err(ce)?;
+                outs.push(probs.matmul(&vh.contiguous().map_err(ce)?).map_err(ce)?);
+            }
+            Tensor::cat(&outs, 1)
+                .and_then(|a| a.matmul(&b.o_w.t()?))
+                .and_then(|t| t.broadcast_add(&b.o_b))
+                .map_err(ce)
+        };
+        let have = g.state.as_ref().is_some_and(|st| st.n == n && st.h == h && st.layers.len() == layers);
+        if !have {
+            // Full frame that also records the state.
+            g.stats.full_frames += 1;
+            let mut st = TokenState { n, h, layers: Vec::with_capacity(layers) };
+            let mut x = x;
+            for b in &self.blocks {
+                let input = rows(&x)?;
+                let y = candle_nn::ops::layer_norm(&x, &b.ln1_w, &b.ln1_b, sp.eps).map_err(ce)?;
+                let (q, k, v) = (lin(&y, &b.q_w, &b.q_b)?, lin(&y, &b.k_w, &b.k_b)?, lin(&y, &b.v_w, &b.v_b)?);
+                let x2 = x.add(&attend(&q, &k, &v, b)?).map_err(ce)?;
+                let d = mlp(&x2, b)?;
+                st.layers.push(LayerState {
+                    input,
+                    q: rows(&q)?,
+                    k: rows(&k)?,
+                    v: rows(&v)?,
+                    mlp_in: rows(&x2)?,
+                    mlp_out: rows(&d)?,
+                });
+                x = x2.add(&d).map_err(ce)?;
+            }
+            g.state = Some(st);
+            return Ok(x);
+        }
+        let st = g.state.as_mut().expect("checked above");
+        let mut x = x;
+        for (b, ls) in self.blocks.iter().zip(st.layers.iter_mut()) {
+            // Gate 1: Q/K/V for patches whose block input moved.
+            let cur = rows(&x)?;
+            let idx = changed_rows(&cur, &ls.input, h, tol);
+            g.stats.rows_recomputed += idx.len() as u64;
+            g.stats.rows_kept += (n - idx.len()) as u64;
+            if !idx.is_empty() {
+                let xc = gather(&cur, &idx, h);
+                scatter(&mut ls.input, &idx, &xc, h);
+                let y = candle_nn::ops::layer_norm(&mk(xc, idx.len())?, &b.ln1_w, &b.ln1_b, sp.eps).map_err(ce)?;
+                scatter(&mut ls.q, &idx, &rows(&lin(&y, &b.q_w, &b.q_b)?)?, h);
+                scatter(&mut ls.k, &idx, &rows(&lin(&y, &b.k_w, &b.k_b)?)?, h);
+                scatter(&mut ls.v, &idx, &rows(&lin(&y, &b.v_w, &b.v_b)?)?, h);
+            }
+            // Attention and output projection for every patch.
+            let (q, k, v) = (mk(ls.q.clone(), n)?, mk(ls.k.clone(), n)?, mk(ls.v.clone(), n)?);
+            let x2 = x.add(&attend(&q, &k, &v, b)?).map_err(ce)?;
+            // Gate 2: the MLP for patches whose MLP input moved.
+            let x2v = rows(&x2)?;
+            let idx = changed_rows(&x2v, &ls.mlp_in, h, tol);
+            g.stats.rows_recomputed += idx.len() as u64;
+            g.stats.rows_kept += (n - idx.len()) as u64;
+            if !idx.is_empty() {
+                let xc = gather(&x2v, &idx, h);
+                scatter(&mut ls.mlp_in, &idx, &xc, h);
+                let d = mlp(&mk(xc, idx.len())?, b)?;
+                scatter(&mut ls.mlp_out, &idx, &rows(&d)?, h);
+            }
+            x = x2.add(&mk(ls.mlp_out.clone(), n)?).map_err(ce)?;
+        }
+        g.stats.reuse_frames += 1;
+        Ok(x)
     }
 }
 

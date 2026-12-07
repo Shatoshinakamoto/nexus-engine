@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Patch-level reuse in the vision encoder: off by default, bounded state
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-208, CWE-400
+- **Severity:** low (opt-in only)
+- **Affected:** `crates/nexus-runtime/src/neuro_token_reuse.rs`, `vision_gemma3.rs`, `engine.rs`
+- **What changed:** new opt-in reuse keeps the last picture's encoder activations in RAM. Strict tolerance grammar
+  (CWE-20), state capped at 4 GiB (CWE-400), state dropped when it is turned off (CWE-200). Accepted risk: a faster
+  answer reveals that a similar picture came just before (CWE-208), so it stays off on shared servers (NNS-SR-1).
+- **Why it is secure now:** off by default; only the operator's environment or an engine call turns it on.
+- **Verification:** unit tests in `neuro_token_reuse.rs`; real run [`2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c`](../HistoryTest/runs/2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c/RUN.md).
+
+
 ## 2026-12-07 — Signed replay receipts and media training rows (NT-17)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-345, CWE-347, CWE-400, CWE-754
@@ -132,6 +144,15 @@ This log records every security control, hardening change, vulnerability check, 
   the matrix (square, 21..177, only 0/1) and draws it as an SVG path, never as HTML.
 - **Why it is secure now:** pinned and reviewed dependency (SSDF PW.4, SP 800-161); output encoding (CWE-79).
 - **Verification:** decode check [`2026-12-07_073600Z_settings-qr-scan_30f9538`](../HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538/RUN.md).
+## 2026-12-07 — New unsafe AVX2 kernel: Q4_0 matrix times several vectors
+- **Type:** hardening (new unsafe code, bounds checked before entry)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-787, CWE-190
+- **Severity:** n/a (no known vulnerability); KEV no
+- **Affected:** `crates/nexus-ternary-kernels/src/simd.rs` (`matvec_q4_0_avx2_multi`), `crates/nexus-ternary-kernels/src/ops.rs` (`try_matmul_q4_0_multi`), `crates/nexus-runtime/src/engine.rs` (`matvec_tensor_batch`, Gemma 4 batched PLE / KV-shared attention)
+- **What changed:** the safe wrapper checks AVX2 at run time, `cols % 32 == 0`, the byte length (with checked multiplication), every input length and every output length before calling the unsafe kernel, and passes at most 8 inputs per call (the kernel's fixed accumulator array). The batched Gemma 4 path checks the per-item PLE vectors' lengths, refuses a PLE batch that does not start at layer 0, and fails closed when a KV-shared layer has no recorded source lengths.
+- **Why it is secure now:** every pointer the unsafe code forms is inside a slice whose length was validated (NIST SI-16 memory protection, CWE-125/787). Outputs are bit-identical to the existing kernel, so no answer changes.
+- **Verification:** unit test `q4_0_multi_matches_the_single_input_kernel_bit_for_bit` (incl. a short-input refusal) and the real E2B batched-equals-token test, [`2026-12-07_083516Z_runtime-q4-multi_1e5f2d5`](../HistoryTest/runs/2026-12-07_083516Z_runtime-q4-multi_1e5f2d5/RUN.md).
+
 ## 2026-12-07 — SWM-11: desktop split runs are a confirmed action
 - **Type:** hardening (new desktop action)
 - **CVE / CWE / advisory:** none; CWE-22, CWE-79, CWE-200, CWE-915

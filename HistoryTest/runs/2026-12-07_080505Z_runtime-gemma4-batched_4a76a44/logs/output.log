@@ -1,0 +1,16 @@
+    Finished `release` profile [optimized] target(s) in 0.28s
+     Running tests/gemma4_e2b_native.rs (target/release/deps/gemma4_e2b_native-3b98cefcca253237)
+
+running 2 tests
+ple_dim Some(256), kv_shared_from Some(15), layers 35
+ids of the completion prompt: [2, 818, 5279, 529, 7001, 563]
+completion: " Paris." (2.7 s)
+6 tokens: worst |batched - token| / range = 0e0, same argmax 6/6
+chat prompt: "<bos><|turn>user\nWhat is the capital of France? Answer with one word.<turn|>\n<|turn>model\n" [2, 105, 2364, 107, 3689, 563, 506, 5279, 529, 7001, 236881, 25685, 607, 886, 3658, 236761, 106, 107, 105, 4368, 107]
+chat: "Paris"
+test gemma4_e2b_answers_natively ... ok
+146 tokens: worst |batched - token| / range = 0e0, same argmax 146/146
+test gemma4_e2b_batched_prefill_matches_token_path ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 54.73s
+

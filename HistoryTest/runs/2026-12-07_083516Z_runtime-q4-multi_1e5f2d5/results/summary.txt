@@ -1,0 +1,11 @@
+id: 2026-12-07_083516Z_runtime-q4-multi_1e5f2d5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1028
+failed: 0
+skipped: 5
+count_unit: tests
+exit_code: 0
+duration_s: 233.1
+commit: 1e5f2d5a5e418f12c8e362e7e48505363b6ee8b1
+machine: cloud

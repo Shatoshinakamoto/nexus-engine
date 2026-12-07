@@ -197,6 +197,11 @@
 ### Evidence
 - `HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538`, `2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`,
   `2026-12-07_075534Z_settings-lan_c03aaf6` (6/6), `2026-12-07_075539Z_settings-share-e2e_c03aaf6` (24/24).
+## 2026-12-07 - Gemma 4 E2B/E4B prompts read in batches; Q4_0 multi-input kernel
+
+### Changed
+- Gemma 4 E2B/E4B prompts take the batched pass (per-layer embeddings and KV-shared layers batched). Logits are bit-identical to the token path ([test](../HistoryTest/runs/2026-12-07_080505Z_runtime-gemma4-batched_4a76a44/RUN.md)).
+- `Q4_0` weights in the batched pass are decoded once for up to 8 tokens (`ops::try_matmul_q4_0_multi`, AVX2), bit-identical to the single-input kernel. Gemma 4 E2B (Q4_0): a 146-token prompt 19.3 s to 10.3 s. Every `Q4_0` model's batched prefill benefits. A real 1,999-token sweep cycle through the desktop's route: 361 s token by token, 144 s batched ([A/B](../HistoryTest/runs/2026-12-07_085654Z_runtime-gemma4-batched_cfd17d0/RUN.md)). [Tests](../HistoryTest/runs/2026-12-07_083516Z_runtime-q4-multi_1e5f2d5/RUN.md) (kernels 58, runtime library 968, real E2B 2 passed); [profile before the kernel](../HistoryTest/runs/2026-12-07_082811Z_runtime-gemma4-batched_aab3da4/RUN.md).
 
 ## 2026-12-07 - Desktop: run a shared model split across peers (SWM-11 part 5)
 
@@ -440,6 +445,14 @@
 - `crates/nexus-runtime/tests/coord_wake_real.rs` (`NEXUS_REAL_WAKE_MODELS`): a counting model gets a "your turn"
   message mid-answer. Qwen2.5 0.5B changed course as a user turn; as an MPX-3 context update it ended empty, so the
   desktop uses the user turn. Evidence `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140`, `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e 20/20, UI 330 passed).
+## 2026-12-07 - Patch-level reuse inside the vision encoder (NNS-11, opt-in, negative)
+
+### Added
+- `neuro_token_reuse.rs`, `NEXUS_NNS_TOKEN_REUSE`, `NexusEngine::set_token_reuse` / `token_reuse_stats`: SigLIP encoders
+  recompute Q/K/V and the MLP only for patches that changed since the last frame. Off by default; measured negative
+  on SmolVLM-256M (plan 7.21, [`2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c`](../HistoryTest/runs/2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c/RUN.md)).
+- `tests/nns_token_reuse_real.rs` (skipped without model and frame folder).
+
 ## 2026-12-07 - Swarm: staged generation route (SWM-11 part 2)
 
 ### Added

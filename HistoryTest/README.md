@@ -167,6 +167,8 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 09:20:48 | ternary-kernels | `55df329` | pass | [LC-29 ternary AVX2 matvec decodes 16 weights per load: 1.24x, bit-identical](runs/2026-12-07_092048Z_ternary-kernels_55df329/RUN.md) |
 | 2026-12-07 09:09:52 | runtime-latency | `a0b97e2` | pass | [LC-72 PGO build vs normal release build, interleaved A/B (rejected)](runs/2026-12-07_090952Z_runtime-latency_a0b97e2/RUN.md) |
+| 2026-12-07 09:06:43 | runtime-nns-tokens-real | `2a5c81c` | partial | [SmolVLM-256M: patch-level reuse inside the SigLIP encoder, static and moving clips](runs/2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c/RUN.md) |
+| 2026-12-07 08:56:54 | runtime-gemma4-batched | `cfd17d0` | pass | [Gemma 4 E2B prefill A/B through the sweep route with the Q4_0 multi-input kernel](runs/2026-12-07_085654Z_runtime-gemma4-batched_cfd17d0/RUN.md) |
 | 2026-12-07 08:50:15 | nt17-media-training-real | `f219991` | partial | [NT-17 c/d real models: LoRA on picture/audio rows + receipt replay](runs/2026-12-07_085015Z_nt17-media-training-real_f219991/RUN.md) |
 | 2026-12-07 08:47:21 | claude-ui | `d662fbd` | pass | [claude-ui typecheck + unit tests with Chat model warm-up (LC-43)](runs/2026-12-07_084721Z_claude-ui_d662fbd/RUN.md) |
 | 2026-12-07 08:46:36 | claude-rust | `d662fbd` | pass | [claude-rust core tests incl. parity fixtures with the new modelWarm action (LC-43)](runs/2026-12-07_084636Z_claude-rust_d662fbd/RUN.md) |
@@ -174,12 +176,14 @@ runs.
 | 2026-12-07 08:46:08 | proxy | `d662fbd` | pass | [LC-43 model warm-up: first chat token cold vs after a load-only call (runtime direct and through the proxy)](runs/2026-12-07_084608Z_proxy_d662fbd/RUN.md) |
 | 2026-12-07 08:36:56 | claude-ui | `8115f24` | pass | [LC-66 content-visibility on finished chat messages, 200-turn A/B (kept); LC-65 Markdown cost (dropped)](runs/2026-12-07_083656Z_claude-ui_8115f24/RUN.md) |
 | 2026-12-07 08:35:28 | cwf15-warm-work-loop | `fb09590` | pass | [CWF-15: nexus-develop work cold vs --warm (Qwen2.5-Coder 1.5B, slugify task, 3 rounds) - re-run](runs/2026-12-07_083528Z_cwf15-warm-work-loop_fb09590/RUN.md) |
+| 2026-12-07 08:35:16 | runtime-q4-multi | `1e5f2d5` | pass | [Kernels + runtime library tests and the real E2B tests after the Q4_0 multi-input kernel](runs/2026-12-07_083516Z_runtime-q4-multi_1e5f2d5/RUN.md) |
 | 2026-12-07 08:35:06 | cwf15-warm-work-loop | `fb09590` | invalid | [INVALID (The cloud environment restarted during the run and the nexus-runtime server on 127.0.0.1:11500 was gone: every model call failed to connect (seconds 0.0). Not a measurement; re-run as a new r](runs/2026-12-07_083506Z_cwf15-warm-work-loop_fb09590/RUN.md) |
 | 2026-12-07 08:33:02 | runtime-latency | `8115f24` | pass | [LC-21 huge pages and LC-22 load prefetch: cloud check (no change)](runs/2026-12-07_083302Z_runtime-latency_8115f24/RUN.md) |
 | 2026-12-07 08:31:14 | drive-safeguards | `956790c` | pass | [DRV-10 integrity watch (re-run after the registry count fix)](runs/2026-12-07_083114Z_drive-safeguards_956790c/RUN.md) |
 | 2026-12-07 08:28:48 | cwf15-feedback | `fb09590` | pass | [CWF-15: rounds vs mid-answer inject vs warm resume (Qwen2.5-Coder 1.5B, slugify task)](runs/2026-12-07_082848Z_cwf15-feedback_fb09590/RUN.md) |
 | 2026-12-07 08:28:45 | drive-safeguards | `956790c` | fail | [DRV-10 integrity watch: ledger, desktop slice-run gate, CLI, drive-health card](runs/2026-12-07_082845Z_drive-safeguards_956790c/RUN.md) |
 | 2026-12-07 08:28:42 | work-loop | `fb09590` | pass | [CWF-15 work loop: unit tests + scripted e2e after --warm and plan merge](runs/2026-12-07_082842Z_work-loop_fb09590/RUN.md) |
+| 2026-12-07 08:28:11 | runtime-gemma4-batched | `aab3da4` | pass | [Gemma 4 E2B batched prefill: where the time goes (layer profile)](runs/2026-12-07_082811Z_runtime-gemma4-batched_aab3da4/RUN.md) |
 | 2026-12-07 08:28:00 | runtime-admission | `777042b` | pass | [R9 confirmation: default (shortest-first) vs NEXUS_BATCH_ADMIT=fifo after the preemption fix (Qwen2.5-0.5B)](runs/2026-12-07_082800Z_runtime-admission_777042b/RUN.md) |
 | 2026-12-07 08:24:51 | swarm | `3c96576` | pass | [SWM-16 stage failover: peer leaving mid-prompt / mid-answer replaced, same tokens](runs/2026-12-07_082451Z_swarm_3c96576/RUN.md) |
 | 2026-12-07 08:21:37 | runtime-latency | `f2a6568` | pass | [LC-40 prefix cache: 5-turn chat time to first token, cache off vs on (Qwen2.5 0.5B Q8_0)](runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md) |
@@ -191,6 +195,8 @@ runs.
 | 2026-12-07 08:07:17 | swarm | `0b9d1c2` | pass | [SWM-17: activation gate carried to peer stages](runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md) |
 | 2026-12-07 08:06:57 | nt17-receipt-media | `20168fe` | pass | [NT-17 b/c/d: replay receipts, DP replay refusal, media training rows](runs/2026-12-07_080657Z_nt17-receipt-media_20168fe/RUN.md) |
 | 2026-12-07 08:06:55 | runtime-admission | `c7ae05c` | invalid | [INVALID (Host disk had 14 GB free, below the 16 GiB drive-write safeguard floor (DRV-15), so the two model-convert tests got 422 by design; not a code failure. Re-run after freeing space.): R9 shortes](runs/2026-12-07_080655Z_runtime-admission_c7ae05c/RUN.md) |
+| 2026-12-07 08:06:00 | runtime-gemma4-batched | `4a76a44` | pass | [Gemma 4 E2B prefill A/B through the sweep route: token by token vs batched](runs/2026-12-07_080600Z_runtime-gemma4-batched_4a76a44/RUN.md) |
+| 2026-12-07 08:05:05 | runtime-gemma4-batched | `4a76a44` | pass | [Gemma 4 E2B batched prefill equals the token path (real GGUF)](runs/2026-12-07_080505Z_runtime-gemma4-batched_4a76a44/RUN.md) |
 | 2026-12-07 08:05:03 | claude-ui | `082076f` | pass | [DRV-11 drive-health card: claude-ui suite, desktop core, runtime storage_reports route](runs/2026-12-07_080503Z_claude-ui_082076f/RUN.md) |
 | 2026-12-07 08:05:00 | runtime-admission | `6d02d02` | pass | [R9 A/B: FIFO vs shortest-prompt-first admission, 4 long + 8 short requests (Qwen2.5-0.5B)](runs/2026-12-07_080500Z_runtime-admission_6d02d02/RUN.md) |
 | 2026-12-07 07:55:39 | settings-share-e2e | `c03aaf6` | pass | [Settings share codes through a real P2P-AI gateway relay, incl. restart persistence](runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md) |
