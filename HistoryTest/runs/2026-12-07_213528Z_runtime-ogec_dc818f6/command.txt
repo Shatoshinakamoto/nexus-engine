@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I tests/real/runtime/ogec_video_trail.py --backend numpy --frames 16 --bg /home/user/ogecdata/src/bee.jpg --obj /home/user/ogecdata/src/cat.png --ref /home/user/ogecdata/np16/bg_paint.rgb --video banded=/home/user/ogecdata/np16/loop_banded/action_loop.rgb --video tiny=/home/user/ogecdata/np16/loop_tiny/action_loop.rgb --png /tmp/claude-0/-home-user/a6487f6b-0539-56f8-b791-d030c87f422b/scratchpad/np16_trail.png

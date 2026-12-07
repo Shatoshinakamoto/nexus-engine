@@ -19,7 +19,7 @@ The model can be any OpenAI-compatible `/v1/chat/completions` server:
 
 ```
 nexus --endpoint URL --model NAME [--mode ask|auto-edit|plan] [--root DIR] [--check 'JSON']
-      [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--sandbox auto|on|off] [--allow-net] [--live] [--auto | --auto-refresh] [--warm] [--show-answers]
+      [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--sandbox auto|on|off] [--allow-net] [--live] [--tools URL] [--auto | --auto-refresh] [--warm] [--show-answers]
       [--nexus-data-dir=PATH] "TASK"
 ```
 
@@ -64,6 +64,7 @@ is printed when the run starts and is also in the JSON report.
 | `--resume ID` | session id | none | 16 hex | Continues a saved session (see above). | The id is checked before it becomes a file name (CWE-22). |
 | `--no-save` | flag | off | — | Does not save this run as a session. | Use it when the task touches data you do not want kept on disk. |
 | `--live` | flag | off | — | CLI-4: the answer streams to the terminal, and lines you type go into the running answer. Plain text adds context and the model keeps going (MPX-3 `as: context`). `!text` interrupts now with a new user turn. `>text` is sent after this answer (MPX-1). Uses `POST /api/chat` with `nexus_inject` on nexus-runtime or the NEXUS proxy (Ollama models through the proxy use cancel-and-resume). What you typed is added to that step's record. | Needs a terminal. One reader serves typed lines and yes/no questions; lines typed before a question are dropped, so an early `y` cannot approve it. Lines are capped at 32 KiB. The stream session id is never printed. |
+| `--tools URL` | URL | off | https, or http to 127.0.0.1/localhost | CLI-6: MCP tools through a NEXUS proxy. The task is sent to the proxy's tool router (`GET /nexus/tools/route`) once at the start, and the 8 best-matching tools are listed in the prompt (id, side effect, compact signature, purpose). The model calls one with `TOOL:` and asks for others with `TOOLS:`. Calls go to `POST /nexus/tools/execute`, which applies the proxy's own policy and forwards to the MCP gateway. | You approve every call; plan mode calls readonly tools only; only tools a route returned can be called. A call the gateway holds for owner approval is sent again with its approval id only after you approve it in NEXUS Desktop and answer yes. |
 | `--auto` | flag | off | — | CLI-7: picks the model from the endpoint's `/api/tags`. Only chat models whose file size plus a fifth plus 512 MiB fits in free memory are kept; coder models come first, then the largest. It measures tokens per second once, and if the speed is under 1.5 tokens/s it tries the next model (up to 3). It sets `--max-tokens` (1024 under 3 GiB, else 2048) and `--warm` on nexus-runtime. The pick is cached in `<data>/cli/auto.json` per endpoint and model list. | The model list is bounded untrusted JSON; the cache file is owner-only. |
 | `--auto-refresh` | flag | off | — | Like `--auto`, but measures again. | — |
 | `--warm` | flag | off | — | Asks `nexus-runtime` to keep the conversation's KV cache between steps. The answers are the same, with less prefill. | It uses single-use ids issued by the runtime. |
@@ -76,6 +77,7 @@ is printed when the run starts and is also in the JSON report.
 | Variable | What it does |
 |---|---|
 | `NEXUS_API_KEY` | A bearer key for the endpoint, if it needs one. It is read only from the environment, never from a flag, so it does not appear in shell history or process lists (CWE-214). It is never printed. |
+| `NEXUS_TOOLS_KEY` | A bearer key for the `--tools` proxy, if it needs one. Same rules as `NEXUS_API_KEY`. |
 
 ### Exit codes
 
@@ -91,7 +93,7 @@ Progress goes to stderr, one line per step plus result lines. The last line on s
 
 ```json
 {"finished": true, "summary": "...", "steps": 5, "filesWritten": ["stats.py"], "editsApplied": 0,
- "commandsRun": 1, "commandsPassed": 1, "refused": [], "todos": [], "checksRun": 1,
+ "commandsRun": 1, "commandsPassed": 1, "refused": [], "todos": [], "checksRun": 1, "toolCalls": 0,
  "receipt": {"modelCalls": 5, "promptChars": 21000, "answerChars": 900, "promptTokens": 6100,
              "completionTokens": 260, "seconds": 173.0, "compactions": 0},
  "session": "4e0279d46bbc077d"}
@@ -114,6 +116,8 @@ The model answers with one action line per step. It may put change blocks before
 | `SEARCH: text` | Finds lines containing the text. It is a literal, case-insensitive match (no regex), with at most 40 hits. |
 | `RUN: ["prog", "arg"]` | Runs a command after your yes. It never goes through a shell. |
 | `TODO: title` | Plan mode only: adds a plan item. |
+| `TOOL: id {json}` | With `--tools`: calls one listed MCP tool after your yes. The result (summary and up to 20 facts, 8 KiB) comes back as untrusted data. |
+| `TOOLS: words` | With `--tools`: asks the router for other tools and adds them to the list. |
 | `DONE: summary` | Ends the run. With `--check`, your check must pass first. |
 | `FILE: path` + fenced block | Writes the whole new content of a new or short file. |
 | `EDIT: path` + fenced `<<<<<<< SEARCH` / `=======` / `>>>>>>> REPLACE` | Changes part of a file. The SEARCH part must match exactly once. Files over 12 KiB can only be changed this way. |
@@ -145,6 +149,40 @@ Advanced: plan only, with the steps going on the Develop board, through Ollama v
 nexus --endpoint http://127.0.0.1:PROXY_PORT --model qwen2.5-coder:7b --mode plan --project pr_0123456789abcdef \
   "Plan how to split @server.rs into modules"
 ```
+
+## Media commands (CLI-5)
+
+```
+nexus image|music|voice|video "PROMPT" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]
+      [--seed N] [--voice NAME] [--consent ID]
+```
+
+Makes one file from a prompt on the native NEXUS runtime, then asks the runtime to verify the file's AI-generated
+mark and signature (`POST /v1/nexus/production/verify-file`) and writes `FILE.provenance.json` beside it.
+
+| Command | Runtime route | Model the runtime needs | File |
+|---|---|---|---|
+| `image` | `POST /v1/nexus/image/generate` | `sd-turbo` (1-8 steps) or `sd21-base` (more than 8 steps) in the models folder | PNG |
+| `music` | `POST /v1/nexus/audio/generate` (`text-to-audio`) | `musicgen-small` (CC-BY-NC 4.0) | WAV, 32 kHz |
+| `voice` | `POST /v1/audio/speech` (`wav`) | a Piper worker and voice, or native `vits-ljs` / `parler-tts-tiny` | WAV |
+| `video` | `POST /v1/nexus/video/generate` | none yet: the runtime answers with its honest refusal | — |
+
+| Option | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `--out FILE` | path | `nexus-<kind>-<8 hex>.<ext>` in the current folder | ends in `.png` (image) or `.wav` | Where to write. An existing file is never overwritten. |
+| `--endpoint URL` | URL | `http://127.0.0.1:11436` | https, or http to loopback | The runtime. |
+| `--size WxH` | text | `512x512` | multiples of 64, 64..768 | Image size. |
+| `--steps N` | number | the runtime's (1 for SD-Turbo, 25 for SD 2.1) | 1..100 | Image steps; above 8 uses SD 2.1. |
+| `--seconds S` | number | 10 | 1..30 | Music length. |
+| `--seed N` | number | random | whole number | Repeatable output. |
+| `--voice NAME` | text | `default` | letters, digits, `-_.` | Voice for `voice`. |
+| `--consent ID` | text | none | a consent record id | For outputs that need recorded consent (likeness). |
+
+Security: the runtime's own gates run first (prompt and output content gate with the locked child-safety rule,
+consent). The client writes only PNG or WAV bytes, checked by their first bytes, into a new file. The token comes
+from `NEXUS_MANAGEMENT_TOKEN` only. Output: one JSON line, for example
+`{"file":"nexus-image-1a2b3c4d.png","bytes":208113,"signature":"valid","madeByThisInstallation":true,"outputId":"out_…","seconds":95.2}`.
+Exit codes: 0 made, 1 the runtime refused or failed, 2 usage error. A signature other than `valid` is shown as a note.
 
 ## How it is secured
 

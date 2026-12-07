@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a42ba441db32d7ef83c9d87b7141277c52bb123fab66e68b33b89204567b57f6",
+   "size": 1958
+  },
+  "command.txt": {
+   "sha256": "3e5bfb83971b297e778fb2c1701a2461133ce64c729cf6b5309e06a8b673160f",
+   "size": 486
+  },
+  "environment.md": {
+   "sha256": "59b65d1ef672ebf938917108a553880a2444eaa52353d3a6941ed2dd702acc3d",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "ab481cefe1d5eb7c7bfed829c5d5c6e8ff14195f006ba29a897c605295fec33d",
+   "size": 214
+  },
+  "projects/input/np16.sh": {
+   "sha256": "baa63c048e0b4a902f023cb5a8cc973808afe186b5d9be1bff942e8cdfaa0040",
+   "size": 1069
+  },
+  "results/np16res/banded_action_loop.jsonl": {
+   "sha256": "5f2b0b782198d99828aa7841cab2d11416ea96028a7875eda34ec2e5484b9f9c",
+   "size": 2577
+  },
+  "results/np16res/banded_summary.json": {
+   "sha256": "62a6be5e518608be7fd274833baa48f734e92b1d96067a659dcc9fb48a70e113",
+   "size": 275
+  },
+  "results/np16res/tiny_action_loop.jsonl": {
+   "sha256": "0fe2f4e5dc5736b22337af5dd4ec73c1d666fa100ad2c68a4e034f9c390a91ba",
+   "size": 2577
+  },
+  "results/np16res/tiny_summary.json": {
+   "sha256": "8517eb781776522d28da0e1f20e0ef02152ff1753ea2ab195fb89f5285db6e9f",
+   "size": 275
+  },
+  "results/summary.txt": {
+   "sha256": "c7aa879021b1a40b5dbcec23b7b19d085d8b958fda3105af97ebab20f608b16e",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3cd1275f0b748309850a37c9e93834c399d432b39fbfbefcdd10e0bfbac04614",
+  "run_id": "2026-12-07_212144Z_claude-rust_dc818f6"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dc818f6dcbe9ec394da8eae9d7004c24a439ce0e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:35:28Z",
+  "dirty": true,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_213528Z_runtime-ogec_dc818f6",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-9b video loop with the numpy clip backend (no ffmpeg): banded vs tiny decode, trail score",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

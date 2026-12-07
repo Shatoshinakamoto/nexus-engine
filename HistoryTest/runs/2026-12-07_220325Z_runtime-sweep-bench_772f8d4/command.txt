@@ -1,0 +1,1 @@
+/tmp/b4/run.sh: python3 -I tests/real/runtime/sweep_bench.py <bin> <model> --out <dir> --set <set> --configs <list>

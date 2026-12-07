@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "30ee9ca0474906ad793b07fccca44dcf78f9e0cfd4a59804adacbfd22aee6117",
+   "size": 1389
+  },
+  "command.txt": {
+   "sha256": "ef92829c01d9e4a06bdccb630422a9e85d1d0626745bf7a251c0bc9f43e46f59",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "a37d1ef7e0cf746abf5301f072f0516c688acaf2b24acc2a1cdda89a85a899db",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "a71aee5c44c08f179cfa05bb3d4cbddc38cbeaeee06083d525a5b8c41f8f53ba",
+   "size": 1194
+  },
+  "results/summary.txt": {
+   "sha256": "bc568f52bf0d9173eece9c1371875800880ca1a569cb7ecaf04587a7e4fe259b",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7429b91230dd258aa313144d1e1511025209a74ac597f83d0e7615cfc60a7da0",
+  "run_id": "2026-12-07_213751Z_fourth-mode-caps_1e4cf3b"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7c5bd9658493ef3557e32c06cc2930b1ba9291e0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:44:09Z",
+  "dirty": false,
+  "duration_s": 40.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_214409Z_claude-rust_7c5bd96",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 362,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core tests after merging main (RUNTIME_ACTIONS 107, parity fixtures regenerated)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

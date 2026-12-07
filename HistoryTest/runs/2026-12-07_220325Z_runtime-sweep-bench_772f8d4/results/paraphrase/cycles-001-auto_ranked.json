@@ -1,0 +1,65 @@
+[
+ {
+  "cycle": 0,
+  "generated_tokens": 5,
+  "ms": 7902.153270999999,
+  "outcome": "not_found",
+  "prompt_tokens": 203,
+  "raw": "ANSWER: NOT FOUND",
+  "slice_ids": [
+   "s01"
+  ]
+ },
+ {
+  "answer": "violet",
+  "cycle": 1,
+  "generated_tokens": 4,
+  "ms": 11160.116156999999,
+  "outcome": "ungrounded",
+  "prompt_tokens": 257,
+  "raw": "ANSWER: violet",
+  "slice_ids": [
+   "s02",
+   "s11"
+  ]
+ },
+ {
+  "cycle": 2,
+  "generated_tokens": 5,
+  "ms": 15930.313821,
+  "outcome": "not_found",
+  "prompt_tokens": 363,
+  "raw": "ANSWER: NOT FOUND",
+  "slice_ids": [
+   "s06",
+   "s10",
+   "s07",
+   "s05"
+  ]
+ },
+ {
+  "cycle": 3,
+  "generated_tokens": 2,
+  "ms": 19247.280807,
+  "outcome": "not_found",
+  "prompt_tokens": 307,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s00",
+   "s03",
+   "s04",
+   "s08"
+  ]
+ },
+ {
+  "cycle": 4,
+  "generated_tokens": 5,
+  "ms": 13043.957653,
+  "outcome": "not_found",
+  "prompt_tokens": 202,
+  "raw": "ANSWER: NOT FOUND",
+  "slice_ids": [
+   "s09"
+  ]
+ }
+]

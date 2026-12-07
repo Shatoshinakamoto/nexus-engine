@@ -10,6 +10,8 @@ into soft tokens that the native text engine reads. Checks, greedy decoding:
   4. Two pictures in one message (red disc, blue square): the answer names both colours.
   5. Control: the kitten question with NO picture must not mention cats (the model is not guessing from text).
   6. A remote image URL is refused (never fetched, CWE-918).
+  7. (2026-12-07, when $NEXUS_VISION_PICTURES holds bee-camera.jpg) a full camera-size JPEG photo of the bee
+     (5184 x 3456, 17.9 MP) through a data:image/jpeg URL and through Ollama `images` is named as a bee.
 Inputs: $NEXUS_VISION_MODEL (a Gemma 3 `.nexus` converted with its projector, e.g.
         `nexus-ollama compile gemma3:4b --policy q8_0 -o gemma3-4b.nexus`), $NEXUS_VISION_PICTURES (a folder with
         coco.png and bee.png; see docs/features/native-vision.md for how to fetch them), $NEXUS_BIN_DIR.
@@ -180,6 +182,28 @@ class VisionReal(unittest.TestCase):
                 {"type": "image_url", "image_url": {"url": "https://example.invalid/cat.png"}},
                 {"type": "text", "text": "hi"}]}]})
         self.assertEqual(st, 400, r)
+
+    def test_7_camera_jpeg_photo_of_bee(self):
+        jpg = PICS / "bee-camera.jpg"
+        if not jpg.is_file():
+            self.skipTest("bee-camera.jpg not in NEXUS_VISION_PICTURES")
+        raw = jpg.read_bytes()
+        print(f"picture bee-camera.jpg sha256={hashlib.sha256(raw).hexdigest()}", flush=True)
+        url = "data:image/jpeg;base64," + base64.b64encode(raw).decode()
+        text, r = self.openai([
+            {"type": "image_url", "image_url": {"url": url}},
+            {"type": "text", "text": "What animal is in this picture? Answer in a few words."}], "bee_jpeg_openai")
+        self.assertEqual(r["nexus_vision"]["image_parts"], 1)
+        self.assertRegex(text.lower(), r"\b(bee|bumblebee|honeybee)", text)
+        t0 = time.time()
+        st, r = call(self.port, "/api/chat", {
+            "model": "gemma3-vision", "stream": False, "options": {"temperature": 0, "num_predict": MAX_TOKENS},
+            "messages": [{"role": "user", "content": "What animal is in this picture? Answer in a few words.",
+                          "images": [base64.b64encode(raw).decode()]}]})
+        self.assertEqual(st, 200, r)
+        text = r["message"]["content"]
+        self.answers["bee_jpeg_ollama"] = {"text": text, "seconds": round(time.time() - t0, 1)}
+        self.assertRegex(text.lower(), r"\b(bee|bumblebee|honeybee)", text)
 
 
 if __name__ == "__main__":

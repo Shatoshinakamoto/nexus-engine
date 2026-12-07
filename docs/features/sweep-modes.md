@@ -339,6 +339,29 @@ model's own template does not write, so it reasoned out loud and ran out of repl
 now reads only the text after the last `<channel|>` or `</think>`; evidence is still checked word for word in a shown
 slice. Unit test `parser_reads_the_reply_after_a_reasoning_marker`, run [`2026-12-07_041634Z_runtime-sweep-parse_80f9480`](../../HistoryTest/runs/2026-12-07_041634Z_runtime-sweep-parse_80f9480/RUN.md).
 
+### 2026-12-07 cloud run: paraphrased and two-hop questions, extras (SWP-B4)
+
+Qwen2.5-1.5B-Instruct q4_0 on the shared cloud CPU, 12 slices, 3 per cycle. Run [`2026-12-07_220325Z_runtime-sweep-bench_772f8d4`](../../HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4/RUN.md).
+"Found, not quoted" counts answers that named the right thing but gave no verbatim evidence, so the grounded rule
+rejected them (correct behaviour for this rule).
+
+| config | paraphrased correct (of 4) | found, not quoted | two-hop correct (of 2) | wrong stops | prompt tokens per question (para / two-hop) |
+|---|---|---|---|---|---|
+| until_ranked_k3 (baseline) | 0 | 3 | 1 | 0 | 1131 / 752 |
+| auto_ranked | 1 | 2 | 1 | 1 | 1031 / 342 |
+| hyde_k3 | 0 | 3 | 1 | 0 | 1131 / 752 |
+| two_level_k3 | 0 | 3 | 1 | 1 | 1131 / 458 |
+| votes3_k3 | 0 | 3 | 1 | 0 | 3393 / 2256 |
+| floor06_k3 | 0 | 3 | 1 | 0 | 1131 / 752 |
+| map_merge2_k3 | 0 | 0 | 1 | 1 | 1131 / 772 |
+
+What it shows: ranking put the right slice in front for most paraphrased questions; a 1.5B model then fails the
+quote. Every wrong stop is the same two-hop question ("Which event is the birthplace of the lighthouse keeper famous
+for?"), answered "Mara Lind" with the bridge sentence as evidence: verbatim, but not an answer. The configs that stop
+sooner (auto, two-level, map-merge) hit it; the baseline read on and did not. No extra improved on the baseline here,
+so none becomes a default (owner rule 2026-12-06). Follow-ups: SWP-R10 (answer-relevance check) and PC check P-SWP-1
+with a larger model.
+
 ## 9. 2026-12-07 additions: extras, sources, streaming, model defaults, chat
 
 ### 9.1 What was added

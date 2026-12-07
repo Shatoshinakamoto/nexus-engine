@@ -42,6 +42,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-airlock/tests/fourth_mode_cap_contracts.rs",
     # Domain VI private knowledge mesh (2026-12-07): docs/features/knowledge-mesh.md
     ROOT / "crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs",
+    # Domain VII SQLite-NX (feature `sqlite-nx`); run with --features sqlite-nx.
+    ROOT / "crates/nexus-store/tests/fourth_mode_cap_contracts.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"

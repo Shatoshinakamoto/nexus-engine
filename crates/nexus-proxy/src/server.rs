@@ -574,6 +574,9 @@ pub fn build_router(state: AppState) -> Router {
         // Opt-in 9router port (crates/nexus-router9) under /r9, only when NEXUS_ROUTER9=1 (owner rule: unstable code
         // stays opt-in). It keeps its own state and config file; the gates and CORS layers below apply to it too.
         .nest_service("/r9", router9_service())
+        // Opt-in SQLite-NX fourth-mode database (Domain VII, CAP-539/540) under /v1/nexus/db, only when
+        // NEXUS_SQLITE_NX=1; it has its own management gate (Origin + token) and body cap.
+        .nest_service("/v1/nexus/db", db_service())
         // SECURITY: the profile's gate (token, allow-listed routes, fresh sessions, limits); a no-op when it is off.
         .layer(middleware::from_fn(crate::p2p_profile::profile_middleware))
         .layer(middleware::from_fn(localhost_cors_middleware))
@@ -597,6 +600,19 @@ fn router9_service() -> Router {
         }
     } else {
         off("9router endpoint is off; start the proxy with NEXUS_ROUTER9=1".into())
+    }
+}
+
+/// The nested SQLite-NX service: the real router when `NEXUS_SQLITE_NX=1`, else a 404 saying how to turn it on.
+/// SECURITY: off by default (NIST CM-7); a database that fails to open keeps it off (fail closed).
+fn db_service() -> Router {
+    if crate::routes::db::sqlite_nx_enabled() {
+        match crate::routes::db::open_engine() {
+            Ok(db) => crate::routes::db::router(db),
+            Err(e) => crate::routes::db::off_router(e),
+        }
+    } else {
+        crate::routes::db::off_router("SQLite-NX is off; start the proxy with NEXUS_SQLITE_NX=1".into())
     }
 }
 

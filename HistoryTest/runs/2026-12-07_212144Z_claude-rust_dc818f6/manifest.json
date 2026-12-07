@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2287c8716941008af2cfa25e7c247df2ae474196cd5e4864188b7da8597bb255",
+   "size": 1395
+  },
+  "command.txt": {
+   "sha256": "ef92829c01d9e4a06bdccb630422a9e85d1d0626745bf7a251c0bc9f43e46f59",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "b849753e0fb2c1c59e312899facf4032f97f8994a14d0755ec0111aa0a70595b",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "7b1ad5a7edb31e885728a2d2278cb5d99f304d5f3a1927e7112b772143edd508",
+   "size": 1177
+  },
+  "results/summary.txt": {
+   "sha256": "c8fa4fd23a833b4edf50a1e71581902f443b73c74e91a4e04c74acc284df3c5e",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "77a9a3aa5db2be2e3e93673683531bbed24be008641275e41da2a66cab563cca",
+  "run_id": "2026-12-07_212141Z_claude-ui_dc818f6"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dc818f6dcbe9ec394da8eae9d7004c24a439ce0e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:21:44Z",
+  "dirty": true,
+  "duration_s": 51.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_212144Z_claude-rust_dc818f6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 354,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-14 imageStart action: desktop core tests incl. parity fixtures",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

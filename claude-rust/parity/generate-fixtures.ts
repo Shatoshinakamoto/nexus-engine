@@ -511,6 +511,7 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "nxuUnpack",
   "musicStart",
   "speechStart",
+  "imageStart",
   "tasksList",
   "taskGet",
   "taskCancel",

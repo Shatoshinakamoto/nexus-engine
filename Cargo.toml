@@ -90,6 +90,10 @@ ring = "=0.17.14"
 # wrapper (roadmap NT-13). Exact pin; OSV/RustSec: no advisories (checked 2026-11-30). Decoding
 # is always size-limited by the caller (CWE-409).
 miniz_oxide = { version = "=0.9.1", default-features = false, features = ["with-alloc"] }
+# NRT-1: JPEG pictures for vision models. Pure-Rust, fuzzed decoder (also used by the `image` crate); exact pin,
+# latest stable 0.5.15 (2026-03-26); OSV.dev: no advisories for zune-jpeg or zune-core (checked 2026-12-07).
+# Size limits are set by the caller before decoding (CWE-400, CWE-409). Default features off except std + x86 SIMD.
+zune-jpeg = { version = "=0.5.15", default-features = false, features = ["std", "x86"] }
 # SECURITY: peer swarm sessions (SWM-6, decision SWM-D6): QUIC + TLS 1.3 with the ring provider, Ed25519 raw public
 # keys pinned to node identities (RFC 7250). Both versions were already in Cargo.lock (no new code pulled in); exact pins
 # (SSDF PW.4). OSV checked 2026-12-01: quinn 0.11.12, quinn-proto 0.11.19, quinn-udp 0.5.16, rustls 0.23.46 have no open

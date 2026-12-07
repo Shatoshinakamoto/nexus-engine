@@ -23,3 +23,21 @@ serde_json.workspace = true
 sha2.workspace = true
 hex.workspace = true
 thiserror.workspace = true
+
+# --- SQLite-NX fourth-mode database engine (Domain VII), opt-in via the `sqlite-nx` feature ---
+# SECURITY: ring is already in the tree (rustls) and pinned in the workspace; used for HMAC-SHA256 row
+# seals and AES-256-GCM page encryption (CWE-327: vetted library, no home-made crypto; NIST SC-13).
+ring = { workspace = true, optional = true }
+# Real Rust AST for the code digital twin. syn 2.0.119 and proc-macro2 1.0.107 were already in
+# Cargo.lock (no new code pulled in); exact pins (SSDF PW.4). OSV/RustSec checked 2026-12-07: no advisories.
+# `span-locations` gives line numbers for symbols; it changes no parsing behaviour.
+syn = { version = "=2.0.119", optional = true, default-features = false, features = ["full", "visit", "parsing", "printing"] }
+proc-macro2 = { version = "=1.0.107", optional = true, default-features = false, features = ["span-locations"] }
+
+[features]
+default = []
+# Opt-in (owner rule 2026-12-05: new code in separate opt-in files). Adds the bitemporal ledger,
+# contradiction graph, hybrid tri-engine query, code digital twin, read-only authorizer sandbox,
+# savepoint-bound subgoals, migration simulator and page codec in `src/sqlite_nx/`.
+# rusqlite `hooks` = sqlite3_set_authorizer + progress handler; `serialize` = page image for the codec.
+sqlite-nx = ["dep:ring", "dep:syn", "dep:proc-macro2", "rusqlite/hooks", "rusqlite/serialize"]

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "293717ec8c961b0caec8a867fdf11274220d60cacdc1265519cc2758531c2a27",
+   "size": 1371
+  },
+  "command.txt": {
+   "sha256": "bc65703532e474a720c8f50d62b768e0cd9a337723e60fe3489769e04029b8eb",
+   "size": 208
+  },
+  "environment.md": {
+   "sha256": "aaea2cececad31665d314080ac139c665db14593998d53ec9b099587adfe52d8",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "9ccc8a2b613da366c69956cdd11e3668ccc55066aeb155dcc3da4a209c3d6673",
+   "size": 2999
+  },
+  "results/summary.txt": {
+   "sha256": "b68c7ad4480a99d9bdb274cbd92ea5f71df6ab58c85c7d656bfab5299ef23e31",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5ed3edd0737d18d8b9971d98216bd5a82056982b2550609fb88ba1a4af67df15",
+  "run_id": "2026-12-07_211643Z_runtime-ogec_dc818f6"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dc818f6dcbe9ec394da8eae9d7004c24a439ce0e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:21:41Z",
+  "dirty": true,
+  "duration_s": 3.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_212141Z_claude-ui_dc818f6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-14 Studio Image card: UI unit tests + typecheck",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

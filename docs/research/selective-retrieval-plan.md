@@ -166,8 +166,8 @@ Each experiment states a hypothesis that can fail, and is archived under `Histor
 |---|---|---|---|
 | `EXP-SWP-01` | Ranked "sweep till answered" answers single-fact questions over a 50-slice corpus with fewer prefill tokens than the full sweep, at equal accuracy | accuracy, prefill tokens, wall time, cycles | accuracy within 2 points of full, prefill tokens at most 40% of full |
 | `EXP-SWP-02` | The grounded stop rule rarely stops on a wrong answer | false-stop rate (stopped, answer wrong) | at most 5% on the planted-fact set |
-| `EXP-SWP-03` | Carried notes let the sweep combine two facts from different cycles | two-hop accuracy with vs without notes | notes improve accuracy |
-| `EXP-SWP-04` | HyDE expansion lowers cycles-to-answer when the question and answer share no words | mean cycles, paraphrased set | fewer cycles than plain BM25 |
+| `EXP-SWP-03` | Carried notes let the sweep combine two facts from different cycles | two-hop accuracy with vs without notes | notes improve accuracy (2026-12-07 cloud, 1.5B: 1/2 in every config; early-stopping configs stopped on the bridge fact, SWP-R10) |
+| `EXP-SWP-04` | HyDE expansion lowers cycles-to-answer when the question and answer share no words | mean cycles, paraphrased set | fewer cycles than plain BM25 (2026-12-07 cloud, 1.5B: no change, 4.0 vs 4.0 cycles; the model could not quote evidence; retry on P-SWP-1) |
 | `EXP-SWP-05` | A Mamba hybrid's carried SSM state can replace re-reading earlier slices | accuracy and cost of state carry vs notes | equal accuracy, lower cost |
 | `EXP-SWP-06` | Doubling schedule (1, 2, 4, ... slices per cycle) costs at most about twice the best fixed schedule when the answer position is unknown | prefill tokens vs oracle | at most 2.2x the oracle |
 | `EXP-SWP-07` | (2026-12-07) Sampled 3-way votes and a 0.6 confidence floor lower wrong stops without losing correct answers | wrong stops and correct answers vs `until_ranked_k3` | fewer wrong stops, correct answers within 1 of the baseline |

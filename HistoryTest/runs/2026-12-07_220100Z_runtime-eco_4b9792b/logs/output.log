@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 0.27s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-c3bec10bddb9b9b8)
+
+running 3 tests
+test energy::tests::unreadable_or_hostile_counters_give_none ... ok
+test energy::tests::sums_package_zones_and_skips_subzones ... ok
+test energy::tests::eco_threads_is_bounded ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1028 filtered out; finished in 0.09s
+
+SmolLM2-135M-Instruct-Q8_0.gguf          [default] 81.59 tok/s  [eco] 90.82 tok/s  same=True
+qwen2.5-0.5b-instruct-q8_0.gguf          [default] 26.88 tok/s  [eco] 27.02 tok/s  same=True

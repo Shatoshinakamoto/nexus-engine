@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a4ac9c7640059c5b4e4081ce63f2af1ab9bfda23498dd432a5b605368f244a93",
+   "size": 1801
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1014bd1120e5691c53c0d0ea66c548fc7d75ef26e2cfa388077ef84597565274",
+   "size": 134
+  },
+  "logs/cargo-unit.log": {
+   "sha256": "3667dd72cc4a5a10223a61641829fab014962cdcaaaae6277fc1daa890385e0f",
+   "size": 2321
+  },
+  "logs/ui-unit.log": {
+   "sha256": "c7ea30647e99e49e0ea61134fb8199922e1f31526976e532c3f8e81e68897185",
+   "size": 9354
+  },
+  "results/summary.txt": {
+   "sha256": "b60aa6d165eb6a939fee2ea177f373c5d9aa422934a000401eed8422e814c2e6",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "04731cc2d755a7da7f87c4de9d0404868349c563a8b0dfc141c2165368aa6431",
+  "run_id": "2026-12-07_211723Z_nexus-cli-agent_8be56f9"
+ },
+ "run": {
+  "area": "nexus-cli-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T21:49:41Z",
+  "commit": "8b0f7b1690d90fd9e31f6ae77f274f6248cfbea1",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:49:41Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_214941Z_nexus-cli-agent_8b0f7b1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 65,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build Develop tab and NEXUS CLI (CLI-6, DEV-18)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CLI-6 tool client + DEV-18 think budget unit tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

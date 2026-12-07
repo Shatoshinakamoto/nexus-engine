@@ -1,0 +1,14 @@
+..SKIP deepseek-v2-lite-chat-gguf: licence 'deepseek' is not in the allowed list
+SKIP gemma-3-270m-it-gguf: licence 'gemma' is not in the allowed list
+SKIP lfm2-350m-gguf: licence 'lfm1.0' is not in the allowed list
+SKIP musicgen-small: licence 'cc-by-nc-4.0' is not in the allowed list
+SKIP sd-turbo: licence 'stabilityai-community' is not in the allowed list
+.SKIP tinyllama-v0-pt: PyTorch pickle checkpoint; pass --allow-pickle-for-sandbox to fetch it for the S2 sandbox tests
+SKIP gpt2-pt: PyTorch pickle checkpoint; pass --allow-pickle-for-sandbox to fetch it for the S2 sandbox tests
+...fetch_models: unsafe file path in lock: '../evil'
+.fetch_models: destination /home/user/nexus-engine/scratch-models is inside a Git work tree; weights must never be committed. Use a folder outside the repository.
+..
+----------------------------------------------------------------------
+Ran 9 tests in 0.008s
+
+OK

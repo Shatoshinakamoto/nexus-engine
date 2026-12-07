@@ -1,0 +1,55 @@
+[
+ {
+  "answer": "Mara Lind was born in the village of Kestrel Bay.",
+  "cycle": 0,
+  "generated_tokens": 16,
+  "ms": 12825.865216,
+  "outcome": "ungrounded",
+  "prompt_tokens": 318,
+  "raw": "ANSWER: Mara Lind was born in the village of Kestrel Bay.",
+  "slice_ids": [
+   "s01",
+   "s09",
+   "s02"
+  ]
+ },
+ {
+  "cycle": 1,
+  "generated_tokens": 2,
+  "ms": 10650.364954,
+  "outcome": "not_found",
+  "prompt_tokens": 316,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s07",
+   "s10",
+   "s03"
+  ]
+ },
+ {
+  "cycle": 2,
+  "generated_tokens": 2,
+  "ms": 11046.030453,
+  "outcome": "not_found",
+  "prompt_tokens": 264,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s00",
+   "s04",
+   "s08"
+  ]
+ },
+ {
+  "cycle": 3,
+  "generated_tokens": 2,
+  "ms": 8741.735046,
+  "outcome": "not_found",
+  "prompt_tokens": 296,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s06",
+   "s05",
+   "s11"
+  ]
+ }
+]

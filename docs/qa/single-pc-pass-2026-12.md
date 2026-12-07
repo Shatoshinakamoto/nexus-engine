@@ -49,15 +49,28 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
       release medians in the run's NOTES).
 
-- [ ] FM-PC-4 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
+## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+
+- [ ] FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
+  `cargo test -p nexus-proxy --test fourth_mode_cap_contracts -- --test-threads=1`; archive the run. Checks WAL
+  snapshot isolation, temp-file cleanup and the page codec on NTFS / x86-64 Windows.
+- [ ] FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
+  record the printed on-save median (cloud debug median 2026-12-07: about 4.8 ms); then index this repository's
+  `crates/` through `POST /v1/nexus/db/twin/index` and record the time for one saved file.
+- [ ] FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
+  until then only note whether a TPM is present. No GPU work in any of these checks.
+
+## Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+
+- [ ] FM-PC-7 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
       the runtime test `cap537_538_mesh_and_skills_api_over_http` on Windows (expect all pass; cloud run in the
       CHANGELOG entry "Fourth mode: private knowledge mesh"). Check that `identity.pk8`, `master.key` and `mesh.db`
       under `A:\nexus-tests\mesh\` are readable only by the owner's account (Windows has no 0600: confirm the
       folder ACL inherits from the user profile, or note it). Time `brain-export` (PBKDF2 600 000 iterations) in a
       release build. No GPU, no network listener.
-- [ ] FM-PC-5 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
+- [ ] FM-PC-8 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
       `import-bundle` on the other from a USB stick; then a CA-signed `revoke` that travels in the next bundle.
-- [ ] FM-PC-6 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
+- [ ] FM-PC-9 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
       master key (`tpm.msc` or `Get-Tpm` as the owner); this decides the CAP-236 design.
 
 ## Not part of this pass
