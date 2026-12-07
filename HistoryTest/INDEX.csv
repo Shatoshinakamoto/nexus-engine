@@ -1610,3 +1610,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_194248Z_drive-safeguards_975f1bb,2026-12-07T19:42:48Z,drive-safeguards,975f1bb,,cloud container,pass,158,0,0,"Fix two labelling defects found by the PC pass (integrity baseline, slice recheck)"
 2026-12-07_202800Z_arena-pc-pass_59b3b11,2026-12-07T20:28:00Z,arena-pc-pass,59b3b11,,user PC (Windows),partial,3,1,1,"Arena PC pass: prefix flights, shortest-first admission, compressed KV, shared tiles, AR-C4 disk gate (5900X)"
 2026-12-07_203000Z_runtime-latency_badffeb,2026-12-07T20:30:00Z,runtime-latency,badffeb,,user PC (Windows),partial,1043,0,,"PC latency check pass pc6 (LATENCY-PLAN section 6): LC-29, LAT-11, LC-39, LAT-8, LC-10, regression"
+2026-12-07_210933Z_p2p-core_d794d28,2026-12-07T21:09:33Z,p2p-core,d794d28,,cloud container,pass,99,0,0,nexus-p2p-core copy + P2P control routes + supervisor + runtime lib
+2026-12-07_211205Z_security-scan_d794d28,2026-12-07T21:12:05Z,security-scan,d794d28,,cloud container,pass,,,,cargo-audit on all four lockfiles after the 2026-12-07 updates
+2026-12-07_211211Z_runtime_d794d28,2026-12-07T21:12:11Z,runtime,d794d28,,cloud container,pass,1695,0,4,"Runtime lib, small crates and claude-rust-core after serde_json 1.0.157"

@@ -102,4 +102,5 @@ new third-party crate. `cargo audit` on 2026-12-07 (after the serde_json 1.0.157
 
 * `cargo test -p nexus-p2p-core`: 88 tests (49 unit, 39 upstream integration).
 * `cargo test -p nexus-runtime --test p2p_control_routes`, `--lib p2p_control`.
-* Archived run: see [CHANGELOG](../CHANGELOG.md) entry of 2026-12-07 "P2P core, audit fixes" for the run folder.
+* Archived runs: `HistoryTest/runs/2026-12-07_210933Z_p2p-core_d794d28` (pass) and
+  `HistoryTest/runs/2026-12-07_211205Z_security-scan_d794d28` (cargo-audit, pass).

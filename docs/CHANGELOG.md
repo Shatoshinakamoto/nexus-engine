@@ -15,6 +15,12 @@
   `pin-project-lite` 0.2.19 everywhere (AUD-NEX-02). `cargo audit`: 0 vulnerabilities in all four lockfiles.
 - Supervisor refuses hard-linked programs on Windows too (AUD-NEX-06, code; Windows test in the PC pass).
 
+### Evidence
+- `HistoryTest/runs/2026-12-07_210933Z_p2p-core_d794d28` (p2p core 88, control routes, p2p profile, supervisor 6/6),
+  `2026-12-07_211205Z_security-scan_d794d28` (cargo-audit, 0 vulnerabilities in 4 lockfiles),
+  `2026-12-07_211211Z_runtime_d794d28` (1,695 tests: runtime lib, proxy, store, packer, ollama, p2p-profile, p2pg,
+  claude-rust-core). claude-ui 356/357 pass, 0 fail (1 todo) on the same tree.
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed
