@@ -9,7 +9,8 @@
 //!
 //! Inputs: reports produced by the runtime's own tasks (trusted, already bounded); the models folder path from the
 //! runtime's configuration. No request value reaches the file system here.
-//! Outputs: `GET /v1/nexus/storage/reports` -> `{ read, write, drive, drive_note }`.
+//! Outputs: `GET /v1/nexus/storage/reports` -> `{ read, write, integrity, drive, drive_note }` (`integrity`: DRV-10
+//! outcomes of the last checked slice run, file names only).
 //!
 //! Security:
 //!  - CWE-306 / CWE-200: the route is a management read (`MANAGEMENT_READ_EXACT` in server.rs): token + local origin,
@@ -38,16 +39,25 @@ pub struct Stamped<T> {
     pub report: T,
 }
 
+/// DRV-10: one file's integrity outcome, by file name only (no folder, CWE-200).
+#[derive(Debug, Clone, Serialize)]
+pub struct IntegrityItem {
+    pub file: String,
+    pub outcome: nexus_ollama::integrity_watch::Outcome,
+}
+
 #[derive(Default)]
 struct Last {
     read: Option<Stamped<nexus_ollama::storage_guard::StorageReport>>,
     write: Option<Stamped<nexus_ollama::write_guard::WriteReport>>,
+    integrity: Option<Stamped<Vec<IntegrityItem>>>,
 }
 
 /// Process-wide slots. A global (not a state field) because desktop tasks run as detached blocking closures.
 static LAST: Mutex<Last> = Mutex::new(Last {
     read: None,
     write: None,
+    integrity: None,
 });
 
 fn now_secs() -> u64 {
@@ -77,22 +87,31 @@ pub fn remember_write(report: nexus_ollama::write_guard::WriteReport) {
     }
 }
 
-/// `{ read, write, drive, drive_note }` as JSON. `drive_note` is `"off"` (switch off, nothing read), `"read"` or
+/// Remembers the integrity outcomes of the last checked run (DRV-10; replaces the previous ones).
+pub fn remember_integrity(items: Vec<IntegrityItem>) {
+    if let Ok(mut g) = LAST.lock() {
+        g.integrity = Some(Stamped { finished_at: now_secs(), report: items });
+    }
+}
+
+/// `{ read, write, integrity, drive, drive_note }` as JSON. `drive_note` is `"off"` (switch off, nothing read), `"read"` or
 /// `"unavailable"` (the blocking reader stopped unexpectedly).
 pub fn snapshot_json(
     drive: Option<nexus_ollama::drive_health::DriveHealth>,
     drive_note: &str,
 ) -> serde_json::Value {
-    let (read, write) = match LAST.lock() {
+    let (read, write, integrity) = match LAST.lock() {
         Ok(g) => (
             serde_json::to_value(&g.read).unwrap_or(serde_json::Value::Null),
             serde_json::to_value(&g.write).unwrap_or(serde_json::Value::Null),
+            serde_json::to_value(&g.integrity).unwrap_or(serde_json::Value::Null),
         ),
-        Err(_) => (serde_json::Value::Null, serde_json::Value::Null),
+        Err(_) => (serde_json::Value::Null, serde_json::Value::Null, serde_json::Value::Null),
     };
     serde_json::json!({
         "read": read,
         "write": write,
+        "integrity": integrity,
         "drive": serde_json::to_value(&drive).unwrap_or(serde_json::Value::Null),
         "drive_note": drive_note,
     })

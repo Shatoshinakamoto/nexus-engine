@@ -14,6 +14,11 @@ python scripts/benchmark-native.py \
   --hash-models --no-clobber --output ./local-reports/native.json
 ```
 
+`--metrics-out FILE` (BENCH-4) also writes the standard benchmark metrics file
+(`nexus-bench-metrics/1`, see [bench-archive.md](bench-archive.md#standard-metrics-file-bench-4)) with each model's
+median, minimum and maximum tokens/s and median time to first token; the context names the model's file name only,
+never its folder. The file must not exist.
+
 Paths are examples. `--model` may be repeated. The runtime is hashed before and
 after the trials. `--hash-models` also reads **each model in full twice**, before
 and after the trials; this can be expensive and the initial read can warm OS

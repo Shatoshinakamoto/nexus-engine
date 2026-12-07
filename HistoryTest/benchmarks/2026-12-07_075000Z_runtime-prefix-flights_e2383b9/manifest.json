@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-12-07_075000Z_runtime-prefix-flights_e2383b9",
+ "files": {
+  "REPORT.md": {
+   "bytes": 4241,
+   "sha256": "88061369e8d445ae4732b626bce2562530a0ffa690cc06836d56eafe3131ede6"
+  },
+  "metrics.json": {
+   "bytes": 1675,
+   "sha256": "404c449a4b5aa61a48ec5668bbea5acd74e1fd1ed91db17ed61b50f04a5552d6"
+  },
+  "raw.zip": {
+   "bytes": 2909,
+   "sha256": "310d6c18a7931858c89295708e9c867f1ded6ff77740c4abe04bbab0738c1de0"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "34a63492b12b746c58d52e675316f68ce4d8ff698a1ac79319f519c7c36e7b5e"
+}

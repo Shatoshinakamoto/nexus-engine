@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "71fe24c974a9a5441aa6748a84c89f118b87a104e460441d24b2a788c2be3fb3",
+   "size": 1836
+  },
+  "command.txt": {
+   "sha256": "13e65693a0bfd9247ceeea899991f205fb2abc74dff75d9bb53be36d65771a83",
+   "size": 924
+  },
+  "environment.md": {
+   "sha256": "790542746fcf30a6c60bed029d77b1a848cd5d6798ec52d84ddeec82df9e318e",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "a78011fc3c31fd079a9b82d4754202744793e5ba9e5610dfe21e07ba22f35e32",
+   "size": 1263
+  },
+  "results/summary.txt": {
+   "sha256": "34e89862f79bf3f1d00af5e53d608b0a26bfb088a44d3280c0e36ff2266c9d49",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "522e918f2cc8b4f864a19fa73054904974572b67ed944012c9df27305e2c06fa",
+  "run_id": "2026-12-07_080503Z_claude-ui_082076f"
+ },
+ "run": {
+  "area": "diagnostics",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a37aedc920a6b76a095cfbc9472a70ce4dc77801",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:12:54Z",
+  "dirty": true,
+  "duration_s": 17.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_081254Z_diagnostics_a37aedc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DIAG-2/3 CPU energy sensor + energy-measure CLI + bench archive energy keys",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

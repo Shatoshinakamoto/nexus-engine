@@ -726,6 +726,12 @@ impl RuntimeAppState {
         }
         // Continuous batching (`NEXUS_BATCHING=1`): requests to this engine go through the KV-budgeted scheduler.
         let batching = crate::serving::BatchingConfig::from_env();
+        // LC-40: chats re-send their whole history every turn; reuse the earlier turns' KV (bounded by entries,
+        // tokens and NEXUS_PREFIX_CACHE_MIB). SECURITY: off in the p2p-ai profile, where a hit would leak another
+        // user's prompt prefix through timing (CWE-208); an explicit NEXUS_PREFIX_CACHE wins.
+        if crate::engine::server_prefix_cache_default(batching.enabled) {
+            arc.enable_prefix_cache(crate::engine::PREFIX_CACHE_DEFAULT_ENTRIES, 16_384);
+        }
         if batching.enabled {
             arc.enable_batching(batching)?;
         }
@@ -11312,7 +11318,7 @@ mod tests {
             sg_list["total_safeguards"],
             serde_json::json!(crate::fourth_mode_safeguards::default_safeguard_entries().len())
         );
-        assert_eq!(sg_list["total_safeguards"], serde_json::json!(23));
+        assert_eq!(sg_list["total_safeguards"], serde_json::json!(24));
 
         let Json(sg_profile) = handle_v1_nexus_safeguards_profile(
             State(Arc::clone(&state)),

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cad87cb899662ad07cfb925e973d6e5ada0f9299eb60dc0289a847e71f59dd4c",
+   "size": 1742
+  },
+  "artifacts/drv10_cli_smoke.sh": {
+   "sha256": "80b1e620a976c8eb2c17ccf4cf13b990a429dfc95091e2c3e30ab8274dbb4123",
+   "size": 1050
+  },
+  "command.txt": {
+   "sha256": "954cb11f7ed1c86e552be37d18fc3878dfef871fa137ee4c7bac38d64f12db52",
+   "size": 584
+  },
+  "environment.md": {
+   "sha256": "6d3d1bc6db4268f6a749cbf0e788a9f26d98318547c8b8a1d65508e011e109fb",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "00ac78315b6e90162ed67f827c05f3ca29e2a1f8425925fa304a66d7a253f4dd",
+   "size": 644
+  },
+  "results/summary.txt": {
+   "sha256": "3e74c32b7de6b959468fe3461f269a1299c4821ffbc56c3042190f7a444c88ae",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "240fd6d118a935243f089ab22ff555a1c01c96aa7266775f43f2b5ed81224a78",
+  "run_id": "2026-12-07_082845Z_drive-safeguards_956790c"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "956790c2f4f9e326df4570b1a05f970f546063ed",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:31:14Z",
+  "dirty": true,
+  "duration_s": 75.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_083114Z_drive-safeguards_956790c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 353,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-10 integrity watch (re-run after the registry count fix)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

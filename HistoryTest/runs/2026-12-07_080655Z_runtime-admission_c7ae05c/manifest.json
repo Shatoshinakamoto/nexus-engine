@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ddf7b15d83de6e5e1a5a7f83b2892d21c1721252f9c95d26546122e973a63ad2",
+   "size": 1678
+  },
+  "command.txt": {
+   "sha256": "8a14e04fae554bf35e0f5a7d35fb59e295e3ab8be1ed6291a9476ace1981e387",
+   "size": 242
+  },
+  "environment.md": {
+   "sha256": "e0de679e2279c452dc21240d1d8408ae8f2ac488d9e641d914e330c50c07bbc4",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "abf677754c3b758f80c82f07234acf49988bcc6778daba54cc812c590f29659c",
+   "size": 12077
+  },
+  "results/summary.txt": {
+   "sha256": "419f50b62b8e4ad81c09c6bc13ae58b1f9bbedc99a22f6ef5e3c762dcc636263",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7124edf4f513ea4583e8f05ba5988f475302e977abfc5439af8ac96d0daa8099",
+  "run_id": "2026-12-07_075221Z_runtime-prefix-flights_e2383b9"
+ },
+ "run": {
+  "area": "runtime-admission",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c7ae05c75b4c5cce998bc1bece2062cb2f1c0c84",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:06:55Z",
+  "dirty": true,
+  "duration_s": 78.5,
+  "exit_code": 101,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_080655Z_runtime-admission_c7ae05c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 80,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "R9 shortest-first admission default: batch/decode_loop unit tests + runtime_integration",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}
