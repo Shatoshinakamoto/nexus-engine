@@ -1140,6 +1140,16 @@ mod tests {
     }
 
     #[test]
+    fn every_reference_opens_and_look_alikes_do_not() {
+        // QAH-11 (owner 2026-12-07): reference links are on the external allow-list, exact hosts only.
+        for r in REFS {
+            assert!(crate::links::is_allowed_external(r.url), "{}", r.url);
+        }
+        assert!(!crate::links::is_allowed_external("https://owasp.org.evil.example/"));
+        assert!(!crate::links::is_allowed_external("https://evil.owasp.org/"));
+    }
+
+    #[test]
     fn on_path_refuses_paths() {
         assert!(!on_path("../x"));
         assert!(!on_path(""));

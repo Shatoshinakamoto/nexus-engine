@@ -26,6 +26,7 @@ import {
   sliceFuseProblem,
   sliceRunBody,
   sliceRunProblem,
+  speechBody,
   speechProblem,
   startedTaskId,
   swarmChangeBody,
@@ -117,6 +118,22 @@ test("GPU, update and media forms", () => {
   assert.ok(musicProblem("", "8"));
   assert.equal(speechProblem("Hello", ""), null);
   assert.ok(speechProblem("x".repeat(601), ""));
+});
+
+test("OGEC-14: speech engine choice, speed range and request body", () => {
+  // Fast voice: speed 0.5..=2 with at most two decimals; empty means normal speed; the voice text is ignored.
+  assert.equal(speechProblem("Hello", "", "vits", ""), null);
+  assert.equal(speechProblem("Hello", "", "vits", "1.25"), null);
+  assert.equal(speechProblem("Hello", "x".repeat(400), "vits", "2"), null);
+  for (const bad of ["0.4", "2.01", "abc", "-1", "1e0", "1.234", "NaN", "Infinity"]) assert.ok(speechProblem("Hello", "", "vits", bad), bad);
+  // Parler: the description limit applies, speed is not checked (it is not sent).
+  assert.ok(speechProblem("Hello", "x".repeat(301), "parler", ""));
+  assert.equal(speechProblem("Hello", "warm voice", "parler", "9"), null);
+  // Bodies carry only what the engine takes.
+  assert.deepEqual(speechBody("Hi", "warm", "vits", "1.5", 7), { input: "Hi", engine: "vits", speed: 1.5, seed: 7 });
+  assert.deepEqual(speechBody("Hi", "warm", "vits", " ", undefined), { input: "Hi", engine: "vits" });
+  assert.deepEqual(speechBody("Hi", "warm", "parler", "1.5", undefined), { input: "Hi", engine: "parler", description: "warm" });
+  assert.deepEqual(speechBody("Hi", "  ", "parler", "", 3), { input: "Hi", engine: "parler", seed: 3 });
 });
 
 test("audio chunks join in order into a WAV file", () => {

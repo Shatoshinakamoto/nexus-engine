@@ -58,7 +58,7 @@ build it were informed by two open-source coding agents:
 
 | Project | Licence | What informed NEXUS | Link |
 |---|---|---|---|
-| **OpenAI Codex** (`codex-rs`) | Apache-2.0, Copyright 2025 OpenAI | The Rust sandbox design: a separate helper per platform, `PR_SET_NO_NEW_PRIVS` plus a seccomp filter on Linux, a dedicated sandbox on Windows, deny-by-default policy, and the Codex agent workflow (plan, act in a sandbox, review). | <https://github.com/openai/codex> |
+| **OpenAI Codex** (`codex-rs`) | Apache-2.0, Copyright 2025 OpenAI | The Rust sandbox design: a separate helper per platform, `PR_SET_NO_NEW_PRIVS` plus a seccomp filter on Linux, a dedicated sandbox on Windows, deny-by-default policy, and the Codex agent workflow (plan, act in a sandbox, review); Codex task cards (changed files as a diff to keep or undo, checks before done) inspired Develop's Changes card (`DEV-19`, `claude-ui/src/lib/fileChanges.ts`). | <https://github.com/openai/codex> |
 | **OpenCode** | MIT, Copyright (c) 2025 opencode | Terminal coding-agent workflow and tool permission model. | <https://github.com/anomalyco/opencode> (formerly `sst/opencode`) |
 
 No Codex or OpenCode source code is copied into this repository (searched

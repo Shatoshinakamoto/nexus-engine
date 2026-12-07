@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad5997c54e68696c9b32010ccb4b478801c9efa6891d32dd713c79a2940351d7",
+   "size": 1694
+  },
+  "command.txt": {
+   "sha256": "b4cee631b49c8e61980c222df537d25a24e41490b281334a10466612e4744aba",
+   "size": 423
+  },
+  "environment.md": {
+   "sha256": "cd92ce4177a2ed1f0fce84bd028c845d205e26896eca306a9310b0885ca5a98a",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "e1e82a77d27563d529f3897e36938c1bec68c9396f4b67a8dc8cb6954c9a8af5",
+   "size": 189
+  },
+  "results/summary.txt": {
+   "sha256": "499a931f0aff39e12a7cc69bfe32bb9b47495e314ed70121700a5eb542a8511d",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b0517891118b27c47e96e01af5e6209ecd9e1546b7549b90cb377e9d53105ac2",
+  "run_id": "2026-12-07_063404Z_runtime-ogec_2604da3"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2604da329804b18297c4b063b68a532067aa6f1e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:36:54Z",
+  "dirty": true,
+  "duration_s": 338.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_063654Z_runtime-ogec_2604da3",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "OGEC tiny-preview decode",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Video loop with the tiny-preview decoder, moving object, 16 frames",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

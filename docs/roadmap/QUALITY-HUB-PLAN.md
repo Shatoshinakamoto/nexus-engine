@@ -1,6 +1,6 @@
 # Quality hub plan: security auditor, optimization, latency, and universal views (QAH)
 
-- **Status:** QAH-0..QAH-10 and QAH-12 built on `main` 2026-12-07; QAH-11, QAH-13, QAH-14 open.
+- **Status:** QAH-0..QAH-12 built on `main` 2026-12-07; QAH-13, QAH-14 open.
 - **Asked by:** the owner, 2026-12-07 (thread "Build native documenter and project summaries"):
   1. "include built in security auditor, and optimizations, and latency improvements … automate doing these things
      properly using all potential security related links … language specific … security audit links … automate
@@ -87,7 +87,7 @@ reaches them. Default layout is unchanged, so nothing moves for people who do no
 | QAH-8 | App-wide hubs (5) with strips; "Merged hubs" sidebar preset | done |
 | QAH-9 | SARIF findings: gitleaks, semgrep, trivy fs/config, bandit and gosec write `nexus-audit-<tool>.sarif` in their work folder; `audit_kit::collect_findings`, `nexus-develop audit findings`, bridge `quality.findings`; findings table (level, CWE, file:line, rule) and findings fed to the AI review prompt | done |
 | QAH-10 | Scheduled re-audits: opt-in every 1, 6 or 24 hours while the Quality page is open; approved checks only; next-run time on the Overview (after-commit trigger not built) | done |
-| QAH-11 | Ask the owner whether to add reference hosts (owasp.org, cwe.mitre.org, nist.gov, …) to the external allow-list so they open with one click | open (owner decision) |
+| QAH-11 | Reference hosts on the external allow-list (owner chose "Add the reference sites" 2026-12-07): 33 exact hosts in `links.ts` / `links.rs`, documented in files/claude-desktop-allowlists.md; test keeps every reference URL allowed | done |
 | QAH-12 | Develop Work hub: Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels of one tab; the sub-panel follows the section so the rail still filters chats | done |
 | QAH-13 | Model run of the AI review on a real local model (needs the PC queue or a cloud model connection) | open |
 | QAH-14 | Real desktop window check of Quality + hubs (joins the DEV-11 PC click-through) | open |

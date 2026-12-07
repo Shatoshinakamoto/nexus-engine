@@ -23,7 +23,7 @@
 
 import { useRef, useState } from "react";
 import type { SettingsSection } from "../bridge/types";
-import { Badge, Button, Callout, Card, CodeBlock, Input, Segmented, Select, Switch, TextArea } from "./ui";
+import { Badge, Button, Callout, Card, CodeBlock, Input, Segmented, Select, SettingRow, Switch, TextArea } from "./ui";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
 
@@ -133,10 +133,15 @@ export function SettingsShare() {
               ? "Removes folder paths, e-mail addresses, internal ids, private host names and anything that looks like a key."
               : "Keeps folders and private hosts. Key values are still left out unless you include them below."}
           </p>
+          {/* Switch has no visible text of its own, so every switch sits in a SettingRow that shows its name. */}
           {ALL.map((s) => (
-            <Switch key={s.id} label={s.label} checked={sections.includes(s.id)} onChange={(v) => toggle(s.id, v)} />
+            <SettingRow key={s.id} title={s.label}>
+              <Switch label={s.label} checked={sections.includes(s.id)} onChange={(v) => toggle(s.id, v)} />
+            </SettingRow>
           ))}
-          <Switch label="Include my saved keys (encrypted with a passphrase)" checked={withKeys} onChange={setWithKeys} />
+          <SettingRow title="Include my saved keys" description="Encrypted with a passphrase of at least 12 characters; never in clear.">
+            <Switch label="Include my saved keys (encrypted with a passphrase)" checked={withKeys} onChange={setWithKeys} />
+          </SettingRow>
           {withKeys || profile === "full" ? (
             <Input
               type="password"
@@ -171,7 +176,9 @@ export function SettingsShare() {
                 { value: "2592000", label: "30 days" },
               ]}
             />
-            <Switch label="One use" checked={once} onChange={setOnce} />
+            <SettingRow title="One use" description="The code stops working after one import.">
+              <Switch label="One use" checked={once} onChange={setOnce} />
+            </SettingRow>
             <Button variant="primary" icon="link" disabled={busy || !keysOk || sections.length === 0} onClick={() => void doShare()}>
               Make share code
             </Button>

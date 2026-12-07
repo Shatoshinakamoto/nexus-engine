@@ -168,15 +168,29 @@ runs.
 | 2026-12-07 06:59:24 | claude-rust-coord-e2e | `f5e5140` | pass | [CWF-8: coord unit tests (inbox rendered, unread view) + MCP e2e + UI suite](runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140/RUN.md) |
 | 2026-12-07 06:58:48 | coord-wake-real | `f5e5140` | pass | [CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B), re-run](runs/2026-12-07_065848Z_coord-wake-real_f5e5140/RUN.md) |
 | 2026-12-07 06:57:36 | coord-wake-real | `f5e5140` | fail | [CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B q8_0 + q4_k_m)](runs/2026-12-07_065736Z_coord-wake-real_f5e5140/RUN.md) |
+| 2026-12-07 06:56:28 | swarm | `c6b1f56` | pass | [SWM-11: generate route, two-peer splits, real Qwen3-0.6B three-way](runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md) |
+| 2026-12-07 06:55:28 | claude-ui-develop-preview | `f0504e3` | pass | [Develop task cards with diffs click-through (DEV-19)](runs/2026-12-07_065528Z_claude-ui-develop-preview_f0504e3/RUN.md) |
+| 2026-12-07 06:55:15 | claude-ui | `f0504e3` | pass | [UI tests with Develop task cards with diffs (DEV-19)](runs/2026-12-07_065515Z_claude-ui_f0504e3/RUN.md) |
+| 2026-12-07 06:53:00 | claude-ui | `cc629db` | pass | [OGEC-14 Studio speech: UI typecheck, unit tests, Rust endpoint parity](runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md) |
+| 2026-12-07 06:52:22 | claude-ui-settings-preview | `e787f55` | pass | [Settings › Backup export/share/import click-through (browser preview), 13 checks](runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md) |
+| 2026-12-07 06:51:45 | runtime-latency | `6688bd9` | pass | [LAT-9 MoE grouped expert dispatch A/B on DeepSeek-V2-Lite Q4_0 (rejected)](runs/2026-12-07_065145Z_runtime-latency_6688bd9/RUN.md) |
+| 2026-12-07 06:48:15 | claude-ui | `a80489d` | pass | [claude-ui tests after the allow-list change (QAH-11)](runs/2026-12-07_064815Z_claude-ui_a80489d/RUN.md) |
+| 2026-12-07 06:47:39 | claude-rust-links | `a80489d` | pass | [claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)](runs/2026-12-07_064739Z_claude-rust-links_a80489d/RUN.md) |
 | 2026-12-07 06:44:00 | claude-ui | `4d9966d` | pass | [claude-ui full unit suite after CWF-12 reply-budget switch](runs/2026-12-07_064400Z_claude-ui_4d9966d/RUN.md) |
 | 2026-12-07 06:43:39 | claude-rust-coord-e2e | `4d9966d` | pass | [CWF-12 reply budget: coord unit tests + 3-process MCP e2e](runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d/RUN.md) |
+| 2026-12-07 06:42:49 | runtime-ogec | `2604da3` | pass | [image_diffusion_candle + ogec_video unit tests (tiny-preview decode)](runs/2026-12-07_064249Z_runtime-ogec_2604da3/RUN.md) |
 | 2026-12-07 06:42:45 | claude-rust-coord-e2e | `4d9966d` | invalid | [INVALID (Harness mistake: coord_e2e.py was started without the binary path argument, so the e2e never ran. Re-run follows.): CWF-12 reply budget: coord unit tests + 3-process MCP e2e](runs/2026-12-07_064245Z_claude-rust-coord-e2e_4d9966d/RUN.md) |
+| 2026-12-07 06:40:44 | swarm | `f203b5c` | pass | [SWM-11 stages across two nodes: synthetic + real Qwen3-0.6B same tokens, scopes, injection](runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md) |
+| 2026-12-07 06:39:44 | runtime-spec | `7ad7a61` | pass | [Prompt-lookup speculation, 3 repetitions, after the faster CPU kernels](runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md) |
+| 2026-12-07 06:36:54 | runtime-ogec | `2604da3` | pass | [Video loop with the tiny-preview decoder, moving object, 16 frames](runs/2026-12-07_063654Z_runtime-ogec_2604da3/RUN.md) |
+| 2026-12-07 06:34:04 | runtime-ogec | `2604da3` | pass | [Tiny-preview decode: one 512 px SD-Turbo image-to-image frame, banded vs tiny](runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md) |
 | 2026-12-07 06:32:09 | shared-prefix-tiles | `4d659af` | pass | [Shared-prefix attention tiles: upper bound from page reuse](runs/2026-12-07_063209Z_shared-prefix-tiles_4d659af/RUN.md) |
 | 2026-12-07 06:31:52 | audit-kit-real-sarif | `5cc6059` | pass | [Real scanners SARIF read-back, rerun after the gitleaks CWE-798 mapping (QAH-9)](runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md) |
 | 2026-12-07 06:31:22 | audit-kit-real-sarif | `ae0614f` | pass | [Real scanners write SARIF that audit findings reads back with CWE ids (QAH-9)](runs/2026-12-07_063122Z_audit-kit-real-sarif_ae0614f/RUN.md) |
 | 2026-12-07 06:30:54 | claude-ui-develop-preview | `ae0614f` | pass | [Quality findings, schedule and Work hub click-through (QAH-9/10/12), 37 checks](runs/2026-12-07_063054Z_claude-ui-develop-preview_ae0614f/RUN.md) |
 | 2026-12-07 06:30:41 | claude-ui | `ae0614f` | pass | [claude-ui tests after QAH-9/10/12 (findings, schedule, Work hub)](runs/2026-12-07_063041Z_claude-ui_ae0614f/RUN.md) |
 | 2026-12-07 06:30:15 | claude-rust-audit-kit | `ae0614f` | pass | [claude-rust core lib tests incl. SARIF findings (QAH-9)](runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md) |
+| 2026-12-07 06:29:20 | runtime-spec | `763d3c7` | pass | [Speculative decoding re-measured after the faster CPU kernels](runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md) |
 | 2026-12-07 06:28:10 | ar12-dispatch | `50a51ca` | pass | [AR-12: matvec_pool dispatch cost vs its per-call allocations](runs/2026-12-07_062810Z_ar12-dispatch_50a51ca/RUN.md) |
 | 2026-12-07 06:27:09 | claude-ui-develop-preview | `6688bd9` | pass | [Develop compare click-through (DEV-17)](runs/2026-12-07_062709Z_claude-ui-develop-preview_6688bd9/RUN.md) |
 | 2026-12-07 06:26:52 | claude-ui | `6688bd9` | pass | [UI tests with Develop compare (DEV-17)](runs/2026-12-07_062652Z_claude-ui_6688bd9/RUN.md) |

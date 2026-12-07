@@ -93,6 +93,8 @@ import { ensureConversation } from "../../views/developConversation";
 import { ArtifactTile } from "./DevelopHome";
 import { KIND_LABEL } from "./DevelopRail";
 import { ComparePane } from "./DevelopCompare";
+import { ChangesCard } from "./DevelopChanges";
+import { FILE_PROMPT, parseFileChanges, stripFileBlocks } from "../../lib/fileChanges";
 import { endCompare } from "../../lib/compare";
 import { canRecord, speakPieces, speechPieces, startRecording, toBase64, type Recording, type Speaking } from "../../lib/voice";
 
@@ -342,8 +344,13 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const remote = parseRemoteModel(currentModel);
 
   const sys = useMemo(
-    () => (thread ? chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research, tools: toolsPrompt(ctools.connectors) }) : null),
-    [thread, effMode, board, projectId, style, thinking, research, ctools.connectors],
+    () => {
+      if (!thread) return null;
+      const base = chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research, tools: toolsPrompt(ctools.connectors) });
+      // DEV-19: with a folder attached the model may propose whole files for review (nothing is written until kept).
+      return workspaces.length ? { ...base, prompt: `${base.prompt}\n\n${FILE_PROMPT}` } : base;
+    },
+    [thread, effMode, board, projectId, style, thinking, research, ctools.connectors, workspaces.length],
   );
   const breakdown = useMemo(() => {
     if (!thread || !sys) return null;
@@ -1049,7 +1056,16 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                       <Markdown text={parts.thinking} />
                     </details>
                   ) : null}
-                  {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={parts.answer || (t.streaming ? "…" : "")} />}
+                  {t.error ? <Callout tone="danger">{t.error}</Callout> : <Markdown text={(t.role === "assistant" ? stripFileBlocks(parts.answer) : parts.answer) || (t.streaming ? "…" : "")} />}
+                  {t.role === "assistant" && !t.streaming && !t.error && workspaces[0] && thread
+                    ? (() => {
+                        // DEV-19: proposed file changes in this answer become a reviewable task card.
+                        const fc = parseFileChanges(parts.answer);
+                        return fc.changes.length || fc.skipped.length ? (
+                          <ChangesCard changes={fc.changes} skipped={fc.skipped} workspaceId={workspaces[0].id} threadId={thread.id} board={board} act={(a, p) => act(a, p)} />
+                        ) : null;
+                      })()
+                    : null}
                   {att?.attachments ? (
                     <details className="dev-attached">
                       <summary className="small muted">

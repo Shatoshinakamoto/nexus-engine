@@ -1,0 +1,3 @@
+{"summary":"perframe","trail_share":0.00000,"frames":1,"load_s":15.8,"total_s":84.2,"fps":0.0119,"mean_refined_share":1.0000,"keyframes":1,"temporal_psnr_db":NaN,"psnr_vs_source_db":18.34}
+{"summary":"perframe","trail_share":0.00000,"frames":1,"load_s":20.0,"total_s":47.3,"fps":0.0212,"mean_refined_share":1.0000,"keyframes":1,"temporal_psnr_db":NaN,"psnr_vs_source_db":17.74}
+psnr_tiny_vs_banded_db 27.3

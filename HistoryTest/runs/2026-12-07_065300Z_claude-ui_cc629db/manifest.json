@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d69eb9f7a1a2bcb1f067152ae7e08ec3a728849adbe7671f6bf48a88f619c960",
+   "size": 1715
+  },
+  "command.txt": {
+   "sha256": "6f9b7cc433cbc6d4f4468ace06cd9cd7c80939981b0c719fb8baf535c1ba4810",
+   "size": 402
+  },
+  "environment.md": {
+   "sha256": "a68ec1191eb6b3e6594fc163f5bb845216f1af0d10d1fe8f77afd6a053102cbd",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "e41d8e9c2dedfe15ab696051f27711bfb171a49b2d193c590dc7167b3d31011c",
+   "size": 215
+  },
+  "results/summary.txt": {
+   "sha256": "58f96ecd54301d02bf3bb1ae29e07b93bf55824ecafedc8b702a2fe493ed8a85",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1e42ca5dfe8a0e9a4726c52dc8d843376c061dd0081324c1cea11656c41b331f",
+  "run_id": "2026-12-07_064400Z_claude-ui_4d9966d"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cc629dbcb994e67681d165a8247ed8c8a3209cb2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:53:00Z",
+  "dirty": false,
+  "duration_s": 3.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065300Z_claude-ui_cc629db",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "OGEC-14 desktop speech controls",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-14 Studio speech: UI typecheck, unit tests, Rust endpoint parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
