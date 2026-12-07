@@ -249,7 +249,12 @@ test("the external-link allow-list accepts only plain https links to its hosts",
   ]) {
     assert.equal(isAllowedExternal(bad), false, String(bad));
   }
-  assert.deepEqual([...EXTERNAL_HOSTS].sort(), ["github.com", "huggingface.co", "nodejs.org", "ollama.com"], "changes to the list need review");
+  assert.deepEqual([...EXTERNAL_HOSTS].sort(), ["anssi-fr.github.io", "bandit.readthedocs.io", "best.openssf.org", "bheisler.github.io", "cheatsheetseries.owasp.org", "csrc.nist.gov", "cwe.mitre.org", "doc.rust-lang.org", "docs.github.com", "docs.oracle.com", "docs.python.org", "docs.rs", "genai.owasp.org", "github.com", "go.dev", "guides.rubyonrails.org", "huggingface.co", "learn.microsoft.com", "nnethercote.github.io", "nodejs.org", "nvd.nist.gov", "ollama.com", "osv.dev", "owasp.org", "perfwiki.github.io", "pkg.go.dev", "rustsec.org", "slsa.dev", "sre.google", "support.apple.com", "web.dev", "wiki.sei.cmu.edu", "www.brendangregg.com", "www.cisa.gov", "www.cisecurity.org", "www.first.org", "www.shellcheck.net"], "changes to the list need review (QAH-11 added the quality-hub reference hosts, owner 2026-12-07)");
+  // Look-alikes of the new hosts stay refused (exact host match).
+  assert.equal(isAllowedExternal("https://owasp.org.evil.example/"), false);
+  assert.equal(isAllowedExternal("https://evil.owasp.org/"), false);
+  assert.equal(isAllowedExternal("http://owasp.org/"), false);
+  assert.equal(isAllowedExternal("https://owasp.org/Top10/"), true);
 });
 
 test("every link the app shows passes its own allow-list", () => {

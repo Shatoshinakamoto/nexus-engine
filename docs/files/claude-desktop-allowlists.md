@@ -36,6 +36,43 @@ new window; the interface uses it only to decide whether to show a link.
 | `ollama.com` | Ollama download page and model library. | Home and Models views (plan §5.4) | 2026-11-23 |
 | `huggingface.co` | Model pages from catalog search results. | Models view (plan §5.4) | 2026-11-23 |
 | `nodejs.org` | Node.js download, needed by the Rust variant to run the MCP gateway. | Plan §4.9 | 2026-11-23 |
+| `owasp.org` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `cheatsheetseries.owasp.org` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `genai.owasp.org` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `cwe.mitre.org` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `csrc.nist.gov` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `nvd.nist.gov` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `www.cisa.gov` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `osv.dev` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `www.first.org` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `slsa.dev` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `rustsec.org` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `anssi-fr.github.io` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `doc.rust-lang.org` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `docs.rs` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `nnethercote.github.io` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `bheisler.github.io` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `go.dev` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `pkg.go.dev` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `docs.python.org` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `bandit.readthedocs.io` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `guides.rubyonrails.org` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `wiki.sei.cmu.edu` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `best.openssf.org` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `learn.microsoft.com` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `docs.oracle.com` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `support.apple.com` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `www.cisecurity.org` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `docs.github.com` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `www.shellcheck.net` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `www.brendangregg.com` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `perfwiki.github.io` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `sre.google` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+| `web.dev` | Security, language or performance reference shown in Develop › Quality (`audit_kit.rs` REFS). | Owner decision 2026-12-07 (plan QAH-11) | 2026-12-07 |
+
+The 2026-12-07 reference hosts are all documentation or advisory sites run by their publishers. Three are
+`*.github.io` project pages (exact host only, so other `github.io` sites stay refused); a test in `audit_kit.rs`
+keeps every reference URL on this list, and `tests/audit-diff-links.test.ts` pins the list.
 
 Rules for a URL (`isAllowedExternal`): text of at most 2,048 characters with no spaces or control characters,
 `https:` only, exact host match (no subdomains), no user name or password, no explicit port. The bridge also allows

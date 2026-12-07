@@ -10,6 +10,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** peers can run a layer range of a shared model for another node (residuals in, residuals out over the encrypted, compressed swarm session).
 - **Why it is secure now:** served only with `swarm.inference.enabled`, and every request is authorized against `run.cube.stage` with the current switches and peer scope (`trusted` by default; `all` writes one `stage-served-untrusted-peer` security event per peer, NIST AC-3 / AU-2, `SWM-D7`); the kill switch denies; stage ids come from the CSPRNG and are bound to the peer that opened them (CWE-330, CWE-639); positions must grow so cache rows cannot be rewritten (CWE-664); lengths are checked with checked arithmetic and values must be finite in both directions (CWE-20, CWE-190, CWE-125); stages per peer (4) and in total (32), items per call (512), width (16,384) and idle time are capped (CWE-400, CWE-770); models are loaded only from files the node already shares, one at a time, on the blocking pool. **Accepted risk:** a stage peer sees residuals from which prompt text can be inferred; this is the owner's decision for scope `all` (`SWM-D7`).
 - **Verification:** [`2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed (incl. `stage` unit tests for scope, refusals, caps and audit; `swarm_stage_lab` same tokens with injection in both scopes and via the manager).
+## 2026-12-07 — External allow-list widened to 33 reference hosts (QAH-11)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-601 considered
+- **Severity:** low (no CVSS; design change)
+- **Affected:** `claude-ui/src/shared/links.ts`, `claude-rust/core/src/links.rs`, `docs/files/claude-desktop-allowlists.md`
+- **What changed:** the owner chose to let Develop › Quality's reference links open in the browser. 33 exact hosts were added (OWASP, MITRE CWE, NIST, CISA, OSV, FIRST, SLSA, RustSec, language documentation and performance guides).
+- **Why it is acceptable:** the rules stay the same (https only, exact host, no credentials or port, length and control-character checks, rate limit in the shell), so look-alikes and subdomains are refused. The residual risk is that a model reply could open any page on these documentation hosts; three are `*.github.io` project pages owned by their authors. None hosts arbitrary user uploads at the listed host.
+- **Verification:** `cargo test -p claude-rust-core --lib` (test `every_reference_opens_and_look_alikes_do_not`), `--test parity`, `npm test` in claude-ui (`audit-diff-links.test.ts` pins the list and look-alikes); see the HistoryTest runs linked from the changelog.
+
 ## 2026-12-07 — Coordinator reply budget: bounded setting, person-only
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-770
