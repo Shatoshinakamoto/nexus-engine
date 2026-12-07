@@ -57,6 +57,7 @@ pub mod licence_pool;
 pub mod lmstudio;
 pub mod nexus_format;
 pub mod ollama;
+pub mod dbrt;
 pub mod quant;
 pub mod safetensors;
 pub mod safetensors_nx;
@@ -82,6 +83,10 @@ pub use compiler::{
 pub use container::{
     open_container, sniff_container_file, sniff_container_magic, ContainerKind, OpenedContainer,
     DEFAULT_MAX_NXM_BYTES,
+};
+pub use dbrt::{
+    open_dbrt, parse_dbrt_header, write_dbrt, write_nexus, DbrtHeader, DbrtModel, DbrtWriteReport, DBRT_MAGIC,
+    DBRT_NEXUS_KIND,
 };
 pub use direct::{
     open_direct, open_gguf_direct, open_ollama_direct, open_safetensors_direct, sniff_direct_source,

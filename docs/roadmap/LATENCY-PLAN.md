@@ -106,4 +106,5 @@ without names, archive with `history_test.py add --machine pc`.
 | Chat render on Windows (`LAT-D1`) | `node claude-ui/tests/chat-render-bench.mjs --turns 50 --replies 5` | Script time per reply stays near the cloud figure |
 | Load prefetch (`LC-22`), cold model file | drop the OS file cache (admin) or reboot, then time load + first token with and without a sequential read first; Qwen 0.5B and a large model on the NVMe and HDD | Adopt `MADV_WILLNEED` / `PrefetchVirtualMemory` only if cold first token improves and the drive-safety read guards still hold |
 | Ternary 16-weight decode (`LC-29`) on Zen 3 | `cargo run --release -p nexus-ternary-kernels --example ternary_kernel_lab 300` | `bit_equal` true; speedup at least 1.0 on every shape |
+| Prefill sub-chunk (`LC-39`) on 12 cores | `NEXUS_PREFILL_SUBCHUNK` 16/32/64/128, `LAT_ONLY=prefill LAT_TOKENS=1536`, SmolLM2 and Qwen, 3 interleaved rounds | Change the default only if one size wins on both models |
 | Runtime regression | `cargo test --release -p nexus-runtime --lib` plus `lat11_prefill_attention`, `batched_mla_moe` | Same pass count as cloud, known failures only |

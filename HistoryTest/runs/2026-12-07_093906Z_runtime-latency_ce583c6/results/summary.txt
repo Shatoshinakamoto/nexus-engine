@@ -1,0 +1,11 @@
+id: 2026-12-07_093906Z_runtime-latency_ce583c6
+verdict: pass
+verdict_reason: No consistent winner, default 64 stays. Re-check on the 12-core PC in the full pass (larger L2/L3 may shift it).
+passed: 24
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ce583c67
+machine: cloud

@@ -1,0 +1,12 @@
+== train
+[nexus-runtime] step 28 loss 0.0002 (3771.8 s)
+[nexus-runtime] step 29 loss 0.0018 (3912.2 s)
+[nexus-runtime] step 30 loss 0.0010 (4055.9 s)
+{"alpha":16.0,"auto_tune":null,"bytes":27085968,"dp":null,"eval_loss_after":null,"eval_loss_before":null,"export_dtype":"bf16","first_loss":2.6524267196655273,"last_loss":0.0009524603447061963,"lr":0.0005,"max_rel_norm":0.03141299766388054,"mode":"swept","peak_heap_mb":11332,"peak_rss_mb":11398,"rank":8,"resident_estimate_mb":17838,"seconds":4069.227557989,"steps":30,"swept_estimate_mb":1944,"targets":210,"update_id":"cd9e6d7916431eda64db5b76f7ecf910144bddec6b7e916b4333bcd95b7b59c5"}
+== adapted test-low
+The code word is LIMA.
+== adapted test-high
+The code word is HOTEL.
+== adapted, speech clip (should not be a tone word or should still work)
+And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your
+DONE

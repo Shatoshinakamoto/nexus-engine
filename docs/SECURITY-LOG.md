@@ -17,6 +17,14 @@ This log records every security control, hardening change, vulnerability check, 
   the folder (network, clock) is replayed when files are unchanged; documented in the feature page.
 - **Verification:** `cargo test -p claude-rust-core --lib work_loop` + `scripts/work_loop_e2e.py` 11/11
   (`HistoryTest/runs/2026-12-07_095145Z_work-loop_43bc1e0`).
+## 2026-12-07 — `.dbrt` container reader and writer (DBRT-NX-1)
+- **Type:** hardening (new parser for untrusted model files)
+- **CVE / CWE / advisory:** none; addresses CWE-20, CWE-125, CWE-190, CWE-209, CWE-345, CWE-367, CWE-377, CWE-400, CWE-436, CWE-459, CWE-732, CWE-754, CWE-787
+- **Severity:** n/a (new code, no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/dbrt.rs` (new), `container.rs`, `universal.rs`, `compiler.rs`, `main.rs`; `crates/nexus-runtime/src/engine.rs`, `server.rs`
+- **What changed:** `.dbrt` files are parsed with a 16 MiB header cap, dtype allow-list, ≤ 8 dims, checked size products, 4 KiB-aligned in-file non-overlapping extents and ≤ 100,000 tensors; the header is read and the file mapped from one handle and the map length must equal the checked size; the manifest's SHA-256 is checked before parsing; every manifest tensor must equal its extent; stray extents and other model kinds are refused; the engine verifies every tensor's SHA-256 before first use (honouring `NEXUS_VERIFY_WEIGHTS=0` like `.nexus`). Writes use an exclusive 0600 temp file, `sync_all`, a full re-verification and an atomic rename, and refuse to overwrite the input. `.nexus` / `.nxm` names on `.dbrt` bytes are refused by every loader.
+- **Why it is secure now:** input validation at the file boundary (OWASP ASVS V5, NIST SI-10), integrity before use (NIST SI-7, FIPS 180-4 SHA-256), no TOCTOU between check and map (CWE-367), owner-only atomic outputs (NIST AC-3).
+- **Verification:** `cargo test -p nexus-runtime --test dbrt_load` → 12 passed (includes weight and manifest bit flips, renamed extent, wrong kind, truncation, `.nexus` disguise, input = output); `cargo test -p nexus-ollama --lib dbrt` → 3 passed (hostile headers, 20,000 deterministic header mutations: no panic); `cargo test -p nexus-ollama` all pass. cargo-fuzz target `fuzz_dbrt_header` added (needs nightly; not run here). No dependency added.
 
 ## 2026-12-07 — DEV-10 project map reads the project bounded and without following links
 - **Type:** hardening

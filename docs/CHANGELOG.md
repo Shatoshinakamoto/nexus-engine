@@ -14,6 +14,37 @@
 
 ### Evidence
 - [`2026-12-07_095145Z_work-loop_43bc1e0`](../HistoryTest/runs/2026-12-07_095145Z_work-loop_43bc1e0/RUN.md) (scripted e2e 11/11). Real-model comparison (Qwen2.5-Coder 1.5B, 30 KB module) still running; added when done.
+## 2026-12-07 - slice-run re-reads ranges whose sweeps disagree (DRV-16)
+
+### Added
+- `nexus-ollama slice-run`: when two sweeps hash a range differently, the range is re-read once after the sweeps
+  (one reader, fresh handles, at most 8 ranges, paced by the drive read safeguard) and reported under
+  `determinism_rechecks` with a verdict (`transient`, `changed`, `unresolved`, `skipped`). The metrics file gains
+  `determinism_transient`. The run still fails its determinism check.
+- HistoryTest run `2026-12-07_065000Z_drive-safeguards_a87466f`: the owner-PC 4-worker run with per-worker handles
+  (4 of 363 wrong reads, file fine).
+
+## 2026-12-07 - `.dbrt` container: native model format with lossless conversion (DBRT-NX-1)
+
+### Added
+- `crates/nexus-ollama/src/dbrt.rs`: reader and writer for the `.dbrt` container (format 2, kind `dbrt-nexus-v1`)
+  from arena-nexus-engine `dbrt/`: `open_dbrt`, `DbrtModel::verify_tensors`, `write_dbrt` (any `NexusFile`),
+  `write_nexus` (back to `.nexus` v1), `parse_dbrt_header`.
+- The unified loaders, `NexusEngine::load` and the server (listing, name resolution, inspector) accept `.dbrt` files.
+- CLI: `nexus-ollama dbrt-pack | dbrt-unpack | dbrt-verify`; `inspect` shows `.dbrt` files.
+- Tests: `crates/nexus-runtime/tests/dbrt_load.rs` (12 tests: dense with F16 / Q8_0 / Q4_0 / ternary, gemma2,
+  granite, granitemoe, packed MoE, DeepSeek-V2 / V3, Qwen 3.5 dense / MoE / fused, MoE safetensors, Mamba, hybrid,
+  Gemma 4 MoE and direct GGUF / safetensors sources all give bit-identical logits from `.dbrt`; hostile files),
+  unit tests and fuzz target `fuzz_dbrt_header`.
+- Docs: `specs/dbrt-container.md`, `features/dbrt-container.md`, `commands/nexus-ollama-dbrt.md`.
+
+## 2026-12-07 - Latency candidates: x86-64-v3 build measured and dropped (LC-71)
+
+### Changed
+- `docs/research/latency-candidates.md`: LC-71 (`-Ctarget-cpu=x86-64-v3`) gave no consistent gain over the normal
+  build (same tokens), so release builds keep the portable baseline with runtime AVX2 dispatch. LC-42, LC-67 and
+  LC-68 closed with the reason. LC-39 sub-chunk sweep (16/32/64/128): no consistent winner, default 64 kept
+  (`HistoryTest/runs/2026-12-07_093906Z_runtime-latency_ce583c6`); LC-15 and LC-25 closed. Evidence: `HistoryTest/runs/2026-12-07_093512Z_runtime-latency_ce583c6`.
 
 ## 2026-12-07 - Develop work loop: projects larger than the model's context (DEV-10)
 

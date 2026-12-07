@@ -8,6 +8,9 @@
 //   - `nexus-ollama inspect <source> [--models-dir <dir>]`
 //   - `nexus-ollama compile <source> --output <model.nexus> [--policy ...] [--group-size 128] [--verify-digest]`
 //   - `nexus-ollama synth --arch transformer|moe|mamba|hybrid --output <path>`
+//   - `nexus-ollama dbrt-pack <source> --output <model.dbrt> [--transcode q8_0] [--models-dir <dir>]`
+//   - `nexus-ollama dbrt-unpack <model.dbrt> --output <model.nexus>`
+//   - `nexus-ollama dbrt-verify <model.dbrt>`  (DBRT-NX-1, see crates/nexus-ollama/src/dbrt.rs)
 // Trust Boundaries: CLI paths, model tags, and untrusted binary files.
 // Security Controls:
 //   - NIST SP 800-53 SI-10 (Input Validation) & SI-11 (Structured Error Handling).
@@ -66,6 +69,38 @@ enum Commands {
         /// Optional override for Ollama models root directory
         #[arg(long)]
         models_dir: Option<PathBuf>,
+    },
+
+    /// DBRT-NX-1: write any model the engine can run (.nexus, .nxm, .dbrt, .gguf, .safetensors file or folder,
+    /// `ollama:<name:tag>`) as a `.dbrt` database-runtime container. Tensor bytes are copied unchanged; tensors the
+    /// engine cannot run as stored (K-quants, BF16, ...) are transcoded with --transcode first
+    DbrtPack {
+        /// Source: model path or `ollama:<name:tag>`
+        source: String,
+        /// Output `.dbrt` file
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Policy for tensors the engine cannot run as stored (GGUF / safetensors sources only): q8_0, q4_0, f16
+        #[arg(long, default_value = "q8_0")]
+        transcode: String,
+        /// Optional override for the Ollama models root directory (`ollama:` sources)
+        #[arg(long)]
+        models_dir: Option<PathBuf>,
+    },
+
+    /// DBRT-NX-1: write a `.dbrt` model back out as a `.nexus` v1 file (same manifest and tensor bytes)
+    DbrtUnpack {
+        /// Input `.dbrt` file
+        input: PathBuf,
+        /// Output `.nexus` file
+        #[arg(short, long)]
+        output: PathBuf,
+    },
+
+    /// DBRT-NX-1: check a `.dbrt` model's header, extents, manifest and every tensor's SHA-256 (exit 1 on failure)
+    DbrtVerify {
+        /// Input `.dbrt` file
+        input: PathBuf,
     },
 
     /// Compile an Ollama model, .gguf file, or .safetensors checkpoint into a unified .nexus v1 or .nxm v2 container
@@ -792,6 +827,42 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             for m in list_unavailable_ollama_models(&dir)? {
                 eprintln!("{}", serde_json::json!({"unavailable": m}));
             }
+            Ok(())
+        }
+
+        Commands::DbrtPack { source, output, transcode, models_dir } => {
+            let policy = QuantPolicy::from_str(&transcode)?;
+            // SECURITY: only engine-runnable policies are accepted for transcoding (allow-list, CWE-20).
+            if !matches!(policy, QuantPolicy::Q8_0 | QuantPolicy::Q4_0 | QuantPolicy::F16) {
+                return Err(nexus_ollama::Error::Format("--transcode must be q8_0, q4_0 or f16".into()));
+            }
+            let file = open_any_model(&source, models_dir.as_deref(), policy)?;
+            let report = nexus_ollama::write_dbrt(&file, &output)?;
+            println!("{}", serde_json::to_string_pretty(&serde_json::json!({"written": output.display().to_string(), "report": report}))?);
+            Ok(())
+        }
+
+        Commands::DbrtUnpack { input, output } => {
+            let m = nexus_ollama::open_dbrt(&input)?;
+            // SECURITY: weights are checked before they are copied into a new container (CWE-345).
+            m.verify_tensors()?;
+            let bytes = nexus_ollama::write_nexus(m.file(), &output)?;
+            println!("{}", serde_json::json!({"written": output.display().to_string(), "file_bytes": bytes}));
+            Ok(())
+        }
+
+        Commands::DbrtVerify { input } => {
+            let m = nexus_ollama::open_dbrt(&input)?;
+            m.verify_tensors()?;
+            let mf = m.file().manifest();
+            println!("{}", serde_json::to_string_pretty(&serde_json::json!({
+                "verified": true,
+                "format": m.header().format,
+                "file_size_bytes": m.file_size(),
+                "tensors": mf.tensors.len(),
+                "family": mf.architecture.family,
+                "meta": m.header().meta,
+            }))?);
             Ok(())
         }
 
@@ -1782,6 +1853,47 @@ fn parse_signing_key(key_hex: Option<&str>) -> nexus_ollama::Result<Option<[u8; 
     Ok(Some(key))
 }
 
+/// Opens any model the engine runs as a [`nexus_ollama::NexusFile`]: a NEXUS container (by magic: `.nexus`,
+/// compiled `.nxm`, `.dbrt`), a GGUF / safetensors source (direct load, `policy` for tensors that need
+/// transcoding), or `ollama:<name:tag>`.
+///
+/// # Security
+/// Containers are opened by content through the unified loader (CWE-436); weights of `.nexus` / `.nxm` / `.dbrt`
+/// inputs are verified against their recorded digests before they are copied (CWE-345, NIST SI-7).
+fn open_any_model(
+    source: &str,
+    models_dir_override: Option<&Path>,
+    policy: QuantPolicy,
+) -> nexus_ollama::Result<nexus_ollama::NexusFile> {
+    let opts = nexus_ollama::DirectLoadOptions { transcode: policy, ..Default::default() };
+    if let Some(tag) = source.strip_prefix("ollama:") {
+        let dir = discover_models_dir(models_dir_override)
+            .ok_or_else(|| nexus_ollama::Error::NotFound("no Ollama models folder found".into()))?;
+        return nexus_ollama::open_ollama_direct(&dir, tag, &opts);
+    }
+    let p = Path::new(source);
+    if p.is_file() && sniff_container_file(p).is_ok() {
+        let file = match UniversalContainer::open(p)? {
+            UniversalContainer::NexusV1 { file, .. } => file,
+            UniversalContainer::NxmV2(nxm) => nxm
+                .embedded_nexus
+                .ok_or_else(|| nexus_ollama::Error::Unsupported("this .nxm file has no compiled weights".into()))?,
+            UniversalContainer::Dbrt(m) => {
+                m.verify_tensors()?;
+                return Ok(m.into_file());
+            }
+            UniversalContainer::SafetensorsNx { .. } => {
+                return Err(nexus_ollama::Error::Unsupported("compile SafeTensors-NX shards first".into()))
+            }
+        };
+        if let nexus_ollama::PayloadVerification::NotRecorded = file.verify_payload_digest()? {
+            eprintln!("warning: the source records no payload digest; its weights were not verified");
+        }
+        return Ok(file);
+    }
+    nexus_ollama::open_direct(p, &opts)
+}
+
 fn inspect_source(
     source: &str,
     models_dir_override: Option<&Path>,
@@ -1858,6 +1970,17 @@ fn inspect_source(
                             nxm.segment_extents[7].1,
                         ],
                         "manifest": nxm.embedded_nexus.as_ref().map(|nf| nf.manifest()),
+                    }));
+                }
+                UniversalContainer::Dbrt(m) => {
+                    return Ok(serde_json::json!({
+                        "kind": "dbrt",
+                        "format": m.header().format,
+                        "file_size_bytes": m.file_size(),
+                        "header_len": m.header().header_len,
+                        "extents": m.header().tensors.len(),
+                        "meta": m.header().meta,
+                        "manifest": m.file().manifest(),
                     }));
                 }
                 UniversalContainer::SafetensorsNx {

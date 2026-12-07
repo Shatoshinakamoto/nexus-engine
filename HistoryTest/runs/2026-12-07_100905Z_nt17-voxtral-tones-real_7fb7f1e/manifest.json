@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "160037637c9d9bcea9961facfab382b8a19592b66d3f41291ea7234f3a1c16e0",
+   "size": 2216
+  },
+  "artifacts/tones2.jsonl": {
+   "sha256": "39836aabce44a6e9a2289ed54df2e4bec87210493fd6844ead9cc42d44c134ac",
+   "size": 839
+  },
+  "artifacts/update-digest.txt": {
+   "sha256": "24add54753760002785a625b831612fa9742eb12fc272e14d213a18f5618e5cb",
+   "size": 160
+  },
+  "artifacts/vox-tones2.nxr": {
+   "sha256": "38dcf3551a6348dd7efbb5b85b7d1b9588ef79d101748bd5a2a70c0cdf859226",
+   "size": 819
+  },
+  "artifacts/vox2.sh": {
+   "sha256": "2879f8ad1449c167715f95f1499c5736ab7c491aedaac1fb688cc0f3315c1484",
+   "size": 1064
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "fcd426610ca10e7b378103d280c08704c09db76a13ede5c4d56089e4433d6497",
+   "size": 142
+  },
+  "logs/vox-run2.log": {
+   "sha256": "ca77b4225380487f9855815932f11bf5c2df70489bd349c2694f5904d3b6102b",
+   "size": 905
+  },
+  "results/summary.txt": {
+   "sha256": "48a9700e97a9b79b1d87c9e59577829e1d31e5d373b4690923736bf070486afe",
+   "size": 278
+  }
+ },
+ "previous": {
+  "manifest_sha256": "978167b56cc44f221d39d78974d574923d1922c3a7bebd66096b9c2fd71c08e4",
+  "run_id": "2026-12-07_085015Z_nt17-media-training-real_f219991"
+ },
+ "run": {
+  "area": "nt17-voxtral-tones-real",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T10:09:05Z",
+  "commit": "7fb7f1e81d4ce77efefb5ef7b523699b0405d668",
+  "count_unit": "",
+  "date_utc": "2026-12-07T10:09:05Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-17 c: Voxtral Mini 3B LoRA on audio rows, 30 steps with a speech row mixed in",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
