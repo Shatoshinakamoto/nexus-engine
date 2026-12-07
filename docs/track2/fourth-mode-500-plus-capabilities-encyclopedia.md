@@ -1749,7 +1749,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 552. [ ] **`CAP-552` — `POST /v1/nexus/tuner/profile` — Adaptive Device-Performance & Target-`tok/s` Auto-Tuner API (`Roadmap N9 / M9`)**:
      - *Gap Today*: Users must manually tune thread counts, batch sizes, quant levels, and GPU offload layers to hit a desired token speed.
      - *NEXUS API Contract*: Accepts `{"target_tok_per_sec": 60, "max_ram_gb": 8, "min_quality_floor": 0.95}`, runs paired local hardware trials across `$M \times #B$` slice sizes and SIMD/WGPU backends, and returns the optimal measured configuration (or an honest evidence-based infeasibility report if physically impossible on that hardware).
-553. [ ] **`CAP-553` — `POST /v1/nexus/repro/pack` — One-Click `.nxrepro` Deterministic Failure-Reproduction Bundle API**:
+553. [x] **`CAP-553` — `POST /v1/nexus/repro/pack` — One-Click `.nxrepro` Deterministic Failure-Reproduction Bundle API**:
      - *Gap Today*: Reporting a model or agent failure to teammates lacks reproducible state context.
      - *NEXUS API Contract*: Packages the exact RNG seed, active slice IDs, `< 16 MB` SSM checkpoint, Airlock Concept Maps, and tool fixture recordings into a secret-scrubbed `.nxrepro` capsule.
 554. [ ] **`CAP-554` — `GET /v1/nexus/atlas/map` — Interactive 3D Cortical Atlas & Micro-Cell Topology API**:
