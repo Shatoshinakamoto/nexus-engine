@@ -104,9 +104,9 @@ becomes a default.
 | Mixed native/direct loaders | ch.37 | **DONE** | |
 | Speculative verify of several draft tokens in one sweep | ch.42 §6 | **DONE** | RCR-8 |
 | Scratch reuse in attention, zero steady-state allocations | NX-02, E1, EXP-O4, F4 | **CONCRETE** | AR-03 |
-| KV-group/head sharding across the pool | NX-03 | **CONCRETE** | AR-04 |
+| KV-group/head sharding across the pool | NX-03 | **DONE** (LAT-1, LAT-11, compressed split) | AR-04 |
 | Online softmax as an opt-in mode | NX-04, E3, EXP-O1, F1 | **CONCRETE (opt-in only)** | L7: not bit-identical |
-| Allocation-light matvec dispatch | ch.37 P1 | **CONCRETE** | AR-12 |
+| Allocation-light matvec dispatch | ch.37 P1 | **CONCRETE**, measured: allocations are ~50 ns of a ~1.2 us dispatch (0.1% of a decode step); not built | AR-12 |
 | Prefix instrumentation (cold same-key overlap, time-to-ready) | ch.53 A | **CONCRETE** | |
 | Frontend prefix preparation | ch.53 C | **CONCRETE** | AR-20 |
 | Scan-resistant pinned cache for out-of-core sweeps | ch.42 C | **CONCRETE** | AR-14 |

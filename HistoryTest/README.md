@@ -170,6 +170,7 @@ runs.
 | 2026-12-07 06:30:54 | claude-ui-develop-preview | `ae0614f` | pass | [Quality findings, schedule and Work hub click-through (QAH-9/10/12), 37 checks](runs/2026-12-07_063054Z_claude-ui-develop-preview_ae0614f/RUN.md) |
 | 2026-12-07 06:30:41 | claude-ui | `ae0614f` | pass | [claude-ui tests after QAH-9/10/12 (findings, schedule, Work hub)](runs/2026-12-07_063041Z_claude-ui_ae0614f/RUN.md) |
 | 2026-12-07 06:30:15 | claude-rust-audit-kit | `ae0614f` | pass | [claude-rust core lib tests incl. SARIF findings (QAH-9)](runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md) |
+| 2026-12-07 06:28:10 | ar12-dispatch | `50a51ca` | pass | [AR-12: matvec_pool dispatch cost vs its per-call allocations](runs/2026-12-07_062810Z_ar12-dispatch_50a51ca/RUN.md) |
 | 2026-12-07 06:27:09 | claude-ui-develop-preview | `6688bd9` | pass | [Develop compare click-through (DEV-17)](runs/2026-12-07_062709Z_claude-ui-develop-preview_6688bd9/RUN.md) |
 | 2026-12-07 06:26:52 | claude-ui | `6688bd9` | pass | [UI tests with Develop compare (DEV-17)](runs/2026-12-07_062652Z_claude-ui_6688bd9/RUN.md) |
 | 2026-12-07 05:46:38 | audit-kit-links | `9aae12d` | partial | [Reachability of the 81 auditor reference and tool-guide URLs (QAH-3)](runs/2026-12-07_054638Z_audit-kit-links_9aae12d/RUN.md) |
