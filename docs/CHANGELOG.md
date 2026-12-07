@@ -1,3 +1,12 @@
+## 2026-12-07 - Latency candidates: PGO measured and dropped, small items closed
+
+### Changed
+- `docs/research/latency-candidates.md`: LC-72 (PGO build) measured against a normal release build, 3 interleaved
+  rounds on SmolLM2-135M and Qwen2.5-0.5B Q8_0: same token ids, no gain beyond cloud noise, so not adopted. Closed
+  LC-23/24/31-38/47/48/52/55/60/61/73 with the measurement or estimate that shows each is under 1 % (several were
+  already done in the code). No code change.
+- Evidence: `HistoryTest/runs/2026-12-07_090952Z_runtime-latency_a0b97e2`.
+
 ## 2026-12-07 - Desktop chat loads its model while you type (LC-43)
 
 ### Added
