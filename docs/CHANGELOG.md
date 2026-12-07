@@ -1,3 +1,12 @@
+## 2026-12-07 - Studio speech: fast voice, speed, Stop and barge-in (OGEC-14)
+
+### Added
+- Studio speech: engine choice (**Fast voice (VITS)**, default, with speed 0.5..=2; **Describe a voice (Parler)**), **Stop** (cancels the task and silences queued audio), **Stop when I start talking** (off by default; microphone through the shell's `voice.arm` window, `claude-ui/src/lib/bargeIn.ts` onset detector).
+- `speechStart` passes `engine` and `speed` (`claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`); `speechProblem` / `speechBody` in `lib/desktopTasks.ts`.
+
+### Evidence
+- [`2026-12-07_065300Z_claude-ui_cc629db`](../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md): typecheck, 23 UI tests (incl. `tests/barge-in.test.ts`), 13 Rust parity tests.
+
 ## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
 
 ### Added

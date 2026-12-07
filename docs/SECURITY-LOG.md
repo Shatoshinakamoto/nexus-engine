@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Studio barge-in uses the microphone only inside the consent window
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-359, CWE-915
+- **Severity:** n/a
+- **Affected:** `claude-ui/src/views/Studio.tsx`, `claude-ui/src/lib/bargeIn.ts`, `claude-ui/src/lib/desktopTasks.ts`, `claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`
+- **What changed:** optional "Stop when I start talking" listens to the microphone while generated speech plays; `speechStart` forwards `engine` and `speed`.
+- **Why it is secure now:** off by default; the microphone opens only after the shell's `voice.arm` (native consent, audited, time-limited window, NIST AC-3/AU-2); audio is reduced to one level number per frame and dropped, nothing is recorded, stored or sent (CWE-359); all tracks stop when listening ends; `engine` is an allow-list and `speed` is range-checked in the page and again in the runtime, and the shell forwards documented keys only (CWE-20, CWE-915).
+- **Verification:** [`2026-12-07_065300Z_claude-ui_cc629db`](../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md) (onset detector ignores NaN/negative/Infinity levels; speed refusals; endpoint parity).
+
 ## 2026-12-07 — Coordinator reply budget: bounded setting, person-only
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-770
