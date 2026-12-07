@@ -7,7 +7,7 @@
   Each run is the security event `swarm-own-peering-run`.
 
 ### Evidence
-- EVIDENCEPLACEHOLDER
+- cloud: [`2026-12-07_115929Z_runtime-swarm-grants_1162f0c`](../HistoryTest/runs/2026-12-07_115929Z_runtime-swarm-grants_1162f0c/RUN.md) (pass)
 
 ## 2026-12-07 - Documenter and Quality pass the Windows window check (DOC-10, QAH-14)
 

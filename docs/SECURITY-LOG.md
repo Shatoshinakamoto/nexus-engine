@@ -12,7 +12,7 @@ This log records every security control, hardening change, vulnerability check, 
   The p2p profile token gate is unchanged. Each such run is recorded (`swarm-own-peering-run`).
 - **Why it is secure now:** deny by default (NIST AC-3); the switch alone opens nothing (fail closed, CWE-636); the
   stage peers still serve only within their own scopes (NIST AC-4); every run is audited (NIST AU-2).
-- **Verification:** `cargo test -p nexus-swarm --lib settings` (`own_peering_needs_grants_on_and_an_issuer`); EVIDENCEPLACEHOLDER
+- **Verification:** `cargo test -p nexus-swarm --lib settings` (`own_peering_needs_grants_on_and_an_issuer`); `HistoryTest/runs/2026-12-07_115929Z_runtime-swarm-grants_1162f0c` (pass)
 
 ## 2026-12-07 — Windows connectors: no batch files on the default start path
 - **Type:** hardening

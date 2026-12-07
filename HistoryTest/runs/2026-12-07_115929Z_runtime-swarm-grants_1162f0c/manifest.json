@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "64a508b3026ff23abe65889555bd0ed4c634d70c4c6c91b6e47688ce2191d9e2",
+   "size": 1473
+  },
+  "command.txt": {
+   "sha256": "7981c619fe1ac8eb50d5d94ed39bb2d1d563daaf4c12cdcc08d65860104a11ef",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "404cee40d5963802bf551969b0afafd8232ffd68d0b0a514cfe19eb25c1737c1",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "a35b478d9e099200e1ac86f42e2835d0086e2134ec9db3b722a3b23bea389d0b",
+   "size": 244
+  },
+  "results/summary.txt": {
+   "sha256": "5054859238c5403adf7c4a8558eb008fbf8ca1bffb74106cc540df8f0a6dd8f0",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f2db434bcb9aeb12cef31d81fe8a2d0a1c439321ee4e0ec99029fa1e2f079d75",
+  "run_id": "2026-12-07_114935Z_claude-rust_c68e3bf"
+ },
+ "run": {
+  "area": "runtime-swarm-grants",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "1162f0cbc5caf595f0e2536074777e5e3c24a563",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T11:59:29Z",
+  "dirty": false,
+  "duration_s": 111.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_115929Z_runtime-swarm-grants_1162f0c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Head-only swarm runs opt-in (grants.own_peering)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
