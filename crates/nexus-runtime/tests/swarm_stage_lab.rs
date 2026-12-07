@@ -18,6 +18,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use sha2::Digest;
+
 use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
 use nexus_runtime::swarm_stage::{run_rows, EngineStageBackend, Segment, StagedGeneration};
 use nexus_runtime::{GenParams, NexusEngine, SpecOptions};
@@ -436,7 +438,7 @@ async fn gated_split_matches_one_gated_node(path: &Path, cut: usize, gate: &str,
     assert_eq!(got, want, "gated split differs from one node with the gate on");
     assert_eq!(engine.activation_gate(), nexus_runtime::neuro_gate::ActivationGate::default(), "the shared engine's gate changed");
     // Refused gates: profile (needs the requester's .nxn), research and measurement modes, out of range.
-    for bad in ["profile", "lpred=0.5", "ekeep=0.5", "sffn=2"] {
+    for bad in ["profile", "profile=XYZ", "lpred=0.5", "ekeep=0.5", "sffn=2"] {
         let s = me.connect(p.local_addr().unwrap(), key).await.unwrap();
         assert_eq!(RemoteStage::open_gated(s, &SWARM, cut as u32..total as u32, dim, Some(bad)).await.err(), Some(Status::BadRequest), "{bad}");
     }
@@ -816,4 +818,66 @@ async fn several_sessions_share_a_stage_peer() {
     let toks = 16.0;
     eprintln!("RESULT sessions: 1 session {:.1} tok/s; 3 sessions {:.1} tok/s total", toks / one_secs, 3.0 * toks / three_secs);
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// SWM-17 profile gates on peers: a calibrated gate profile held by both nodes (id = SHA-256 of its `.nxn`) is named
+/// with `profile=<16 hex>`; the split gives the tokens of one node running that profile. A peer that does not hold
+/// the profile refuses the stage (`NotHave`); a bare `profile` stays refused.
+async fn profile_split_matches_one_profiled_node(path: &Path, cut: usize, max: usize) {
+    let engine = Arc::new(NexusEngine::load(path, None).unwrap());
+    let calib = engine.tokenizer().encode("The quick brown fox jumps over the lazy dog. Paris is the capital of France, and Berlin of Germany.", true);
+    let profile = engine.calibrate_gate(&calib, 0.05, 0.5).unwrap();
+    let id: [u8; 32] = sha2::Sha256::digest(format!("{profile:?}").as_bytes()).into();
+    let setting = nexus_runtime::swarm_stage::profile_gate_setting(&id);
+    // One node with the profile on for the whole engine (the NNSR reference).
+    let one = NexusEngine::load(path, None).unwrap();
+    one.set_gate_profile(Some(profile.clone()));
+    one.set_activation_gate(nexus_runtime::neuro_gate::ActivationGate { mode: nexus_runtime::neuro_gate::GateMode::Profile, profile: false });
+    let ids = engine.tokenizer().encode("The capital of France is", true);
+    let want = reference(&one, &ids, max, None);
+    let dense = reference(&engine, &ids, max, None);
+    let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
+    let me = endpoint(Arc::clone(&me_id));
+    let trusted: HashSet<[u8; 32]> = [me_id.public_key()].into_iter().collect();
+    let with = Arc::new(EngineStageBackend::new());
+    with.insert(SWARM, Arc::clone(&engine));
+    with.add_profile(SWARM, id, profile.clone());
+    let without = Arc::new(EngineStageBackend::new());
+    without.insert(SWARM, Arc::clone(&engine));
+    let p = peer_with(with.clone(), trusted.clone());
+    let q = peer_with(without, trusted);
+    let total = engine.manifest().layers.len();
+    let dim = engine.embedding_dim() as u32;
+    let key = |p: &SwarmEndpoint| -> [u8; 32] { hex::decode(p.node_id()).unwrap().try_into().unwrap() };
+    let s = me.connect(q.local_addr().unwrap(), key(&q)).await.unwrap();
+    assert_eq!(RemoteStage::open_gated(s, &SWARM, cut as u32..total as u32, dim, Some(&setting)).await.err(), Some(Status::NotHave), "a peer without the profile refuses");
+    let s = me.connect(p.local_addr().unwrap(), key(&p)).await.unwrap();
+    assert_eq!(RemoteStage::open_gated(s, &SWARM, cut as u32..total as u32, dim, Some("profile")).await.err(), Some(Status::BadRequest));
+    let s = me.connect(p.local_addr().unwrap(), key(&p)).await.unwrap();
+    let remote = RemoteStage::open_gated(s, &SWARM, cut as u32..total as u32, dim, Some(&setting)).await.unwrap();
+    let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..cut), Segment::Remote(remote)]).unwrap();
+    g.set_gate(Some(nexus_runtime::swarm_stage::stage_gate(&setting).unwrap()));
+    g.set_gate_profile(with.profile_for(&SWARM, &setting));
+    let got = g.generate_greedy(&ids, max, None).await.unwrap();
+    g.close().await;
+    assert_eq!(got, want, "profile split differs from one node running the profile");
+    assert!(engine.gate_profile().is_none(), "the shared engine's profile changed");
+    eprintln!("RESULT gate=profile cut={cut}/{total} tokens={} same_as_one_profiled_node=true differs_from_dense={}", got.len(), got != dense);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn profile_gated_split_matches_one_profiled_node() {
+    let dir = tmp("profgate");
+    let path = synthetic(&dir);
+    profile_split_matches_one_profiled_node(&path, 1, 12).await;
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn real_gguf_profile_gated_split_matches_one_profiled_node() {
+    let Some(src) = std::env::var_os("NEXUS_SWARM_REAL_GGUF").map(PathBuf::from).filter(|p| p.is_file() && p.extension().is_some_and(|e| e == "gguf")) else {
+        eprintln!("skipped: set NEXUS_SWARM_REAL_GGUF to a .gguf file");
+        return;
+    };
+    profile_split_matches_one_profiled_node(&src, 14, 12).await;
 }

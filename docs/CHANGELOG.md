@@ -1,3 +1,12 @@
+## 2026-12-07 - Swarm: profile gates on peer stages (SWM-17 part 3)
+
+### Added
+- Gate setting `profile=<16 hex>` on stages and the generate / chat routes: names a verified `.nxn` gate profile by the SHA-256 of its bytes (`swarm_stage::profile_gate_setting`, `EngineStageBackend::add_profile` / `profile_for`, `install_autoloaded_profile`, `swarm_profile::offer_to_stages`, `StagedGeneration::set_gate_profile`).
+- Engine: a state may carry its own gate profile (crate-internal), used by stage states.
+- Tests: profile-gated split equals one node running the profile (synthetic and real Qwen3-0.6B); a peer without the profile refuses.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_213412Z_swarm_84b9f77`](../HistoryTest/runs/2026-12-07_213412Z_swarm_84b9f77/RUN.md) (72 passed).
 ## 2026-12-07 - Fourth mode: CAP-441 image dimensions, CAP-323 arithmetic check (76 CAP ids)
 
 ### Added

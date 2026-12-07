@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 21:37:51 | fourth-mode-caps | `1e4cf3b` | pass | [Fourth mode contract tests: + CAP-441, CAP-323 (evidence run)](runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b/RUN.md) |
 | 2026-12-07 21:36:03 | runtime-fitcards | `f90dde7` | pass | [RTM-4 fit cards: unit tests (sign/verify/tamper/hostile/fixtures)](runs/2026-12-07_213603Z_runtime-fitcards_f90dde7/RUN.md) |
+| 2026-12-07 21:34:12 | swarm | `84b9f77` | pass | [SWM-17 profile gates on peer stages](runs/2026-12-07_213412Z_swarm_84b9f77/RUN.md) |
 | 2026-12-07 21:33:24 | runtime-nns-tpred-real | `5f10da1` | fail | [NNS-5 trained neuron predictor (tpred) on Qwen2.5 0.5B Q8_0: negative](runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1/RUN.md) |
 | 2026-12-07 21:32:53 | runtime-jobs-unit | `f41765d` | pass | [RUN-08 job record unit tests (output_id, old records load)](runs/2026-12-07_213253Z_runtime-jobs-unit_f41765d/RUN.md) |
 | 2026-12-07 21:30:51 | fourth-mode-caps | `7c235bd` | pass | [Fourth mode contract tests: CAP-028, CAP-541, state API (evidence run)](runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd/RUN.md) |

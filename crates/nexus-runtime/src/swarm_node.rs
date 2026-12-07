@@ -531,7 +531,7 @@ pub fn parse_stage_generate(r: &StageGenerateRequest) -> Result<(), String> {
     // SECURITY: wire allow-list, then the stage allow-list (CWE-20).
     if let Some(g) = &r.gate {
         if !nexus_swarm::stage::gate_setting_ok(g) || crate::swarm_stage::stage_gate(g).is_err() {
-            return Err("gate must be off, keep=, tau=, sdown=, sffn= or pred= with a value in range".into());
+            return Err("gate must be off, keep=, tau=, sdown=, sffn=, pred= or profile=<16 hex> with a value in range".into());
         }
     }
     if r.max_tokens == 0 || r.max_tokens > MAX_STAGE_TOKENS {
@@ -649,6 +649,18 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
     }
     let p3 = path.clone();
     let engine = tokio::task::spawn_blocking(move || crate::NexusEngine::load(&p3, None)).await.map_err(|_| "load".to_string())?.map_err(|_| "the model could not be loaded".to_string())?;
+    // SWM-17: a `profile=<id>` gate needs the verified profile here too (the model's own `.nxn` when the operator
+    // turned profile loading on, or one received earlier); checked before any peer is asked.
+    let local_profile = match req.gate.as_deref().filter(|g| g.starts_with("profile=")) {
+        Some(gs) => {
+            let b = crate::swarm_stage::shared_backend();
+            if b.profile_for(&swarm, gs).is_none() {
+                crate::swarm_stage::install_autoloaded_profile(&b, swarm, &engine, &path);
+            }
+            Some(b.profile_for(&swarm, gs).ok_or("this node does not hold that gate profile")?)
+        }
+        None => None,
+    };
     let total = engine.manifest().layers.len();
     let (local, ranges) = stage_plan(total, req.stages, req.local_layers)?;
     let dim = engine.embedding_dim() as u32;
@@ -682,6 +694,10 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
     // SWM-17: the same gate for the local layers as the peers run (checked in `parse_stage_generate`).
     if let Some(gs) = &req.gate {
         g.set_gate(Some(crate::swarm_stage::stage_gate(gs).map_err(|_| "bad gate".to_string())?));
+        // A `profile=<id>` gate: this node runs the same verified profile it asks the peers for.
+        if gs.starts_with("profile=") {
+            g.set_gate_profile(local_profile.clone());
+        }
     }
     // SWM-16: a peer that leaves mid-answer is replaced by another peer offering the same layers (same gate),
     // never one that already failed; the replacement replays the inputs so the tokens do not change.
