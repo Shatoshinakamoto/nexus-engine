@@ -120,3 +120,10 @@ No new dependencies. The loader uses the Rust standard library and this crate's 
 - Integration tests in `crates/nexus-runtime/tests/unified_loader.rs` cover a compiled `.nexus` v1 file and a `.nxm` v2 file through the loader and the HTTP routes, a disguised `.nxm` refused on inspect and on generation, and unknown magic refused.
 - The golden container corpus (`crates/nexus-ollama/tests/golden_container_corpus.rs`) is unchanged and still green.
 - `cargo test --workspace`, 267 passed, 0 failed, 4 skipped: [`2026-11-24_235615Z_nexus-ollama_cd91827`](../../HistoryTest/runs/2026-11-24_235615Z_nexus-ollama_cd91827/RUN.md).
+
+## Addendum 2026-12-07: `.dbrt` (`DBRT-NX-1`)
+
+The loaders also accept the `.dbrt` container (magic `DBRT\0\1\0\0`, kind `dbrt-nexus-v1`):
+`ContainerKind::Dbrt` / `OpenedContainer::Dbrt` and `UniversalContainerKind::Dbrt` / `UniversalContainer::Dbrt`.
+A `.nexus` or `.nxm` extension on `.dbrt` bytes is refused like any other name/content mismatch. See
+[`dbrt-container.md`](dbrt-container.md).

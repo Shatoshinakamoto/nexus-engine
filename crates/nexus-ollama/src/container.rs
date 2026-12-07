@@ -1,7 +1,8 @@
 // =============================================================================
 // File: crates/nexus-ollama/src/container.rs
-// Purpose: One entry point that opens either NEXUS model container: `.nexus` v1
-//          (`NEXUS\0\x01\0`) or `.nxm` v2 (`NXM\0\x02\0\0\0`). The kind is decided
+// Purpose: One entry point that opens every NEXUS model container: `.nexus` v1
+//          (`NEXUS\0\x01\0`), `.nxm` v2 (`NXM\0\x02\0\0\0`) or `.dbrt`
+//          (`DBRT\0\x01\0\0`, kind `dbrt-nexus-v1`, see `crate::dbrt`). The kind is decided
 //          by the first eight bytes of the file, never by its name alone
 //          (universal `.nxm` plan task `UNX-FMT-02`, consolidation plan Stage 2
 //          task 1).
@@ -35,6 +36,7 @@
 //! match open_container("model.nxm", DEFAULT_MAX_NXM_BYTES)? {
 //!     OpenedContainer::NexusV1(nf) => println!("nexus v1, {} tensors", nf.manifest().tensors.len()),
 //!     OpenedContainer::NxmV2 { file_size, .. } => println!("nxm v2, {file_size} bytes"),
+//!     OpenedContainer::Dbrt(m) => println!("dbrt, {} tensors", m.file().manifest().tensors.len()),
 //! }
 //! # Ok::<(), nexus_ollama::Error>(())
 //! ```
@@ -46,6 +48,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::error::{Error, Result};
+use crate::dbrt::{open_dbrt_from_handle, DbrtModel, DBRT_MAGIC};
 use crate::nexus_format::{NexusFile, NEXUS_MAGIC};
 use crate::safetensors_nx::{NxmV2Container, NXM_V2_MAGIC};
 
@@ -69,6 +72,9 @@ pub enum ContainerKind {
     NexusV1,
     /// `.nxm` v2: page-aligned eight-segment Micro-Cell container.
     NxmV2,
+    /// `.dbrt`: page-aligned database-runtime container carrying a `.nexus` manifest and per-tensor SHA-256
+    /// (`DBRT-NX-1`).
+    Dbrt,
 }
 
 impl ContainerKind {
@@ -77,6 +83,7 @@ impl ContainerKind {
         match self {
             Self::NexusV1 => "nexus-v1",
             Self::NxmV2 => "nxm-v2",
+            Self::Dbrt => "dbrt",
         }
     }
 
@@ -85,6 +92,7 @@ impl ContainerKind {
         match self {
             Self::NexusV1 => "nexus",
             Self::NxmV2 => "nxm",
+            Self::Dbrt => "dbrt",
         }
     }
 
@@ -97,6 +105,8 @@ impl ContainerKind {
             Some(Self::NexusV1)
         } else if ext.eq_ignore_ascii_case("nxm") {
             Some(Self::NxmV2)
+        } else if ext.eq_ignore_ascii_case("dbrt") {
+            Some(Self::Dbrt)
         } else {
             None
         }
@@ -130,6 +140,9 @@ pub fn sniff_container_magic(prefix: &[u8]) -> Result<ContainerKind> {
     if magic == NXM_V2_MAGIC {
         return Ok(ContainerKind::NxmV2);
     }
+    if magic == DBRT_MAGIC {
+        return Ok(ContainerKind::Dbrt);
+    }
     // SECURITY: a known family with other version bytes is still refused (fail closed).
     if magic.starts_with(NEXUS_FAMILY_PREFIX) {
         return Err(Error::Unsupported(
@@ -142,7 +155,7 @@ pub fn sniff_container_magic(prefix: &[u8]) -> Result<ContainerKind> {
         ));
     }
     Err(Error::Format(
-        "unknown container magic: not a `.nexus` v1 or `.nxm` v2 file".into(),
+        "unknown container magic: not a `.nexus` v1, `.nxm` v2 or `.dbrt` file".into(),
     ))
 }
 
@@ -219,6 +232,9 @@ pub enum OpenedContainer {
         /// The parsed segments.
         container: NxmV2Container,
     },
+    /// A `.dbrt` file whose header, extents and manifest digest were checked by
+    /// [`crate::dbrt::open_dbrt_from_handle`]; weights are mapped zero-copy.
+    Dbrt(Box<DbrtModel>),
 }
 
 impl std::fmt::Debug for OpenedContainer {
@@ -237,6 +253,7 @@ impl OpenedContainer {
         match self {
             Self::NexusV1(_) => ContainerKind::NexusV1,
             Self::NxmV2 { .. } => ContainerKind::NxmV2,
+            Self::Dbrt(_) => ContainerKind::Dbrt,
         }
     }
 
@@ -245,6 +262,7 @@ impl OpenedContainer {
         match self {
             Self::NexusV1(nf) => nf.file_size(),
             Self::NxmV2 { file_size, .. } => *file_size,
+            Self::Dbrt(m) => m.file_size(),
         }
     }
 }
@@ -309,6 +327,10 @@ pub fn open_container(path: impl AsRef<Path>, max_nxm_bytes: u64) -> Result<Open
             // `NexusFile::open` re-checks the magic, the manifest SHA-256 and every
             // tensor range, so a file swapped after the sniff fails closed (CWE-367).
             Ok(OpenedContainer::NexusV1(NexusFile::open(path)?))
+        }
+        ContainerKind::Dbrt => {
+            // SECURITY: parsed and mapped from the same handle the magic came from (CWE-367).
+            Ok(OpenedContainer::Dbrt(Box::new(open_dbrt_from_handle(path.to_path_buf(), &mut file)?)))
         }
         ContainerKind::NxmV2 => {
             // SECURITY: refuse before reading when the file is over the cap (CWE-400).
