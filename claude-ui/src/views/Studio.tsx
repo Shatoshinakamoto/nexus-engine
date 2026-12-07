@@ -20,7 +20,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Segmented, TextArea } from "../components/ui";
 import { TaskStatus, useRuntimeTask, type RuntimeTask } from "../components/TaskStatus";
-import { audioParts, joinPcm, musicProblem, pcmFromBase64, speechProblem, type AudioChunk } from "../lib/desktopTasks";
+import { audioParts, joinPcm, musicProblem, pcmFromBase64, speechBody, speechProblem, type AudioChunk, type SpeechEngine } from "../lib/desktopTasks";
+import { listenForSpeech, type Listener } from "../lib/bargeIn";
+import { useBridge } from "../lib/bridge-context";
 import { useApp } from "../lib/store";
 
 /** Float samples for Web Audio from 16-bit PCM. */
@@ -30,11 +32,24 @@ function toFloat(pcm: Int16Array): Float32Array<ArrayBuffer> {
   return f;
 }
 
-/** Plays a task's audio chunks as they arrive, each at its clip time. Returns a replay function. */
-function useLivePlayback(task: RuntimeTask, enabled: boolean): { replay: () => void; seconds: number } {
+/** Live playback controls: replay the clip, stop all sound now, and how long until the scheduled sound ends. */
+interface Playback {
+  replay: () => void;
+  /** OGEC-14 barge-in: stops every playing or scheduled buffer and ignores later chunks of this task. */
+  silence: () => void;
+  /** Milliseconds until the last scheduled buffer ends (0 when nothing is playing). */
+  remainingMs: () => number;
+  seconds: number;
+}
+
+/** Plays a task's audio chunks as they arrive, each at its clip time. */
+function useLivePlayback(task: RuntimeTask, enabled: boolean): Playback {
   const ctxRef = useRef<AudioContext | null>(null);
   const startAt = useRef(0);
   const played = useRef(new Set<number>());
+  const sources = useRef(new Set<AudioBufferSourceNode>());
+  const muted = useRef(false);
+  const endsAt = useRef(0);
   const parts = audioParts(task.chunks);
   const rate = parts.start?.sample_rate ?? 0;
   const seconds = rate ? parts.audio.reduce((n, c) => n + c.samples, 0) / rate : 0;
@@ -44,6 +59,8 @@ function useLivePlayback(task: RuntimeTask, enabled: boolean): { replay: () => v
   useEffect(() => {
     played.current = new Set();
     startAt.current = 0;
+    muted.current = false;
+    endsAt.current = 0;
   }, [taskId]);
 
   useEffect(() => {
@@ -51,6 +68,7 @@ function useLivePlayback(task: RuntimeTask, enabled: boolean): { replay: () => v
     const ctx = ctxRef.current ?? new AudioContext();
     ctxRef.current = ctx;
     for (const c of parts.audio) {
+      if (muted.current) break;
       if (played.current.has(c.seq)) continue;
       played.current.add(c.seq);
       schedule(ctx, c, rate);
@@ -63,12 +81,41 @@ function useLivePlayback(task: RuntimeTask, enabled: boolean): { replay: () => v
     if (!pcm.length) return;
     const buf = ctx.createBuffer(1, pcm.length, sr);
     buf.copyToChannel(toFloat(pcm), 0);
+    const src = track(ctx, buf);
+    // The first chunk sets the clock; later ones play at their clip time, or right away if they arrive late.
+    if (startAt.current === 0) startAt.current = ctx.currentTime + 0.15 - c.t_ms / 1000;
+    const at = Math.max(ctx.currentTime, startAt.current + c.t_ms / 1000);
+    src.start(at);
+    endsAt.current = Math.max(endsAt.current, at + buf.duration);
+  };
+
+  /** A source node that removes itself from the playing set when it ends. */
+  const track = (ctx: AudioContext, buf: AudioBuffer): AudioBufferSourceNode => {
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.connect(ctx.destination);
-    // The first chunk sets the clock; later ones play at their clip time, or right away if they arrive late.
-    if (startAt.current === 0) startAt.current = ctx.currentTime + 0.15 - c.t_ms / 1000;
-    src.start(Math.max(ctx.currentTime, startAt.current + c.t_ms / 1000));
+    sources.current.add(src);
+    src.onended = () => sources.current.delete(src);
+    return src;
+  };
+
+  const silence = () => {
+    muted.current = true;
+    for (const src of sources.current) {
+      try {
+        src.stop();
+      } catch {
+        // A source that has not started yet or already ended: nothing to stop.
+      }
+    }
+    sources.current.clear();
+    endsAt.current = 0;
+  };
+
+  const remainingMs = () => {
+    const ctx = ctxRef.current;
+    if (!ctx || !endsAt.current) return 0;
+    return Math.max(0, (endsAt.current - ctx.currentTime) * 1000);
   };
 
   const replay = () => {
@@ -79,10 +126,9 @@ function useLivePlayback(task: RuntimeTask, enabled: boolean): { replay: () => v
     if (!pcm.length) return;
     const buf = ctx.createBuffer(1, pcm.length, rate);
     buf.copyToChannel(toFloat(pcm), 0);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.connect(ctx.destination);
-    src.start();
+    muted.current = false;
+    track(ctx, buf).start();
+    endsAt.current = ctx.currentTime + buf.duration;
   };
 
   useEffect(
@@ -92,7 +138,7 @@ function useLivePlayback(task: RuntimeTask, enabled: boolean): { replay: () => v
     },
     [],
   );
-  return { replay, seconds };
+  return { replay, silence, remainingMs, seconds };
 }
 
 /** What the done line reports about the stored clip. */
@@ -117,16 +163,56 @@ function DoneInfo({ task }: { task: RuntimeTask }) {
 /** One generator card (music or speech). */
 function Generator({ kind }: { kind: "music" | "speech" }) {
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const bridge = useBridge();
   const task = useRuntimeTask();
+  // OGEC-6c / OGEC-14: the fast built-in voice by default; Parler when the person wants to describe a voice.
+  const [engine, setEngine] = useState<SpeechEngine>("vits");
+  const [speed, setSpeed] = useState("");
+  const [bargeIn, setBargeIn] = useState(false);
+  const listener = useRef<Listener | null>(null);
   const [live, setLive] = useState(true);
   const [prompt, setPrompt] = useState(kind === "music" ? "calm lo-fi piano with soft drums" : "Hello! This voice was made on this computer by NEXUS.");
   const [voice, setVoice] = useState("A female speaker with a clear, warm voice, speaking at a moderate pace.");
   const [seconds, setSeconds] = useState("8");
   const [seed, setSeed] = useState("");
   const playback = useLivePlayback(task, live);
-  const problem = kind === "music" ? musicProblem(prompt, seconds) : speechProblem(prompt, voice);
+  const problem = kind === "music" ? musicProblem(prompt, seconds) : speechProblem(prompt, voice, engine, speed);
   const running = task.view?.state === "running";
   const { start } = audioParts(task.chunks);
+
+  /** Ends barge-in listening and closes the microphone window in the shell. */
+  const stopListening = () => {
+    if (!listener.current) return;
+    listener.current.stop();
+    listener.current = null;
+    void bridge.voice.arm(false);
+  };
+  /** Stop: cancel generation, silence what is playing, drop what is queued (OGEC-5 behaviour in the window). */
+  const stopAll = () => {
+    stopListening();
+    playback.silence();
+    if (task.view?.state === "running") void task.cancel();
+  };
+  // Listening ends on its own once the task is over and the last scheduled audio has played.
+  useEffect(() => {
+    if (running || !listener.current) return;
+    const t = window.setTimeout(stopListening, playback.remainingMs() + 500);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, playback.seconds]);
+  useEffect(() => () => stopListening(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Opens the microphone (after the shell's consent) and stops the speech when the person starts talking. */
+  const armBargeIn = async () => {
+    stopListening();
+    const armed = await bridge.voice.arm(true);
+    if (!armed.ok) return;
+    try {
+      listener.current = await listenForSpeech(stopAll);
+    } catch {
+      void bridge.voice.arm(false);
+    }
+  };
 
   const go = () => {
     if (problem) return;
@@ -134,28 +220,48 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
     if (kind === "music") {
       void task.start("musicStart", { prompt, duration_secs: Number(seconds), ...(seedN !== undefined ? { seed: seedN } : {}) }, "Music");
     } else {
-      void task.start("speechStart", { input: prompt, ...(voice.trim() ? { description: voice } : {}), ...(seedN !== undefined ? { seed: seedN } : {}) }, "Speech");
+      void task.start("speechStart", speechBody(prompt, voice, engine, speed, seedN), "Speech");
+      if (bargeIn) void armBargeIn();
     }
   };
 
   return (
     <Card
       title={kind === "music" ? "Music" : "Speech"}
-      subtitle={kind === "music" ? "MusicGen small, streamed: the first seconds play while the rest is made" : "Parler-TTS tiny, streamed: speech starts before the whole sentence is done"}
+      subtitle={
+        kind === "music"
+          ? "MusicGen small, streamed: the first seconds play while the rest is made"
+          : "Streamed: speech starts before the whole text is done. The fast voice (VITS) starts in about a third of a second; Parler takes a described voice"
+      }
     >
       {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to make audio.</Callout> : null}
       <div className="stack">
         <Field label={kind === "music" ? "Describe the music" : "Text to speak"} htmlFor={`studio-${kind}-prompt`} hint={kind === "music" ? "Up to 1000 characters" : "Up to 600 characters"}>
           <TextArea id={`studio-${kind}-prompt`} rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
         </Field>
+        {kind === "speech" ? (
+          <Segmented
+            label="Voice engine"
+            value={engine}
+            onChange={setEngine}
+            options={[
+              { value: "vits", label: "Fast voice (VITS)" },
+              { value: "parler", label: "Describe a voice (Parler)" },
+            ]}
+          />
+        ) : null}
         <div className="grid cols-2">
           {kind === "music" ? (
             <Field label="Length (seconds)" htmlFor="studio-music-seconds" hint="1 to 30">
               <Input id="studio-music-seconds" value={seconds} onChange={(e) => setSeconds(e.target.value)} />
             </Field>
-          ) : (
+          ) : engine === "parler" ? (
             <Field label="Voice" htmlFor="studio-speech-voice" hint="Describe the voice in words (optional, up to 300 characters)">
               <Input id="studio-speech-voice" value={voice} onChange={(e) => setVoice(e.target.value)} />
+            </Field>
+          ) : (
+            <Field label="Speed" htmlFor="studio-speech-speed" hint="0.5 (slow) to 2 (fast); empty is normal speed">
+              <Input id="studio-speech-speed" placeholder="1" value={speed} onChange={(e) => setSpeed(e.target.value)} />
             </Field>
           )}
           <Field label="Seed (optional)" htmlFor={`studio-${kind}-seed`} hint="The same seed and text give the same audio">
@@ -163,6 +269,17 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
           </Field>
         </div>
         <Segmented label="Play while generating" value={live ? "live" : "after"} onChange={(v) => setLive(v === "live")} options={[{ value: "live", label: "Play as it streams" }, { value: "after", label: "Play when I press Play" }]} />
+        {kind === "speech" ? (
+          <Segmented
+            label="Stop when I start talking"
+            value={bargeIn ? "on" : "off"}
+            onChange={(v) => setBargeIn(v === "on")}
+            options={[
+              { value: "off", label: "Off" },
+              { value: "on", label: "On (uses the microphone while speech plays)" },
+            ]}
+          />
+        ) : null}
         {problem ? <span className="small muted">{problem}</span> : null}
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           <Button variant="primary" icon="play" busy={task.busy} disabled={!runtimeUp || !!problem || running} onClick={go}>
@@ -170,6 +287,9 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
           </Button>
           <Button icon="refresh" disabled={!playback.seconds} onClick={playback.replay}>
             Play
+          </Button>
+          <Button icon="stop" disabled={!running && !playback.seconds} onClick={stopAll}>
+            Stop
           </Button>
           {start?.ai_generated ? <Badge tone="info">AI-generated</Badge> : null}
           {playback.seconds ? <span className="small muted">{`${playback.seconds.toFixed(1)} s received`}</span> : null}
@@ -186,8 +306,8 @@ export function StudioView() {
   return (
     <Page title="Studio" description="Make music and speech on this computer with the native NEXUS runtime. Audio is labelled AI-generated and the runtime keeps a signed copy.">
       <Callout tone="info" title="Models">
-        Music needs musicgen-small and speech needs parler-tts-tiny in the runtime's models folder (scripts/real/fetch_models.py fetches both under
-        their licences). Without them the runtime says so and makes nothing.
+        Music needs musicgen-small; speech needs vits-ljs (fast voice) or parler-tts-tiny (described voice) in the runtime's models folder
+        (scripts/real/fetch_models.py fetches them under their licences). Without them the runtime says so and makes nothing.
       </Callout>
       <Generator kind="music" />
       <Generator kind="speech" />
