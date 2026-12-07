@@ -5,7 +5,7 @@
 - Test `activation_tests::sigmoid_and_silu_have_finite_gradients_for_large_inputs`; the split training lab now also passes on real Qwen3-0.6B (split 14/28 equals one node).
 
 ### Evidence
-- EVIDENCE_PLACEHOLDER
+- [`HistoryTest/runs/2026-12-07_230739Z_runtime_c35dfb5`](../HistoryTest/runs/2026-12-07_230739Z_runtime_c35dfb5/RUN.md) (all trainer tests pass; Qwen3-0.6B and Qwen2.5-0.5B split training equal one node).
 
 ## 2026-12-07 - Swarm: LoRA training split across peers (SWM-19) and content gate on split routes (SWM-18 first step)
 
