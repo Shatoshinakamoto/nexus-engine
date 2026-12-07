@@ -649,6 +649,15 @@ The owner will run one full local PC pass of everything later (2026-12-07). OGEC
 | Studio speech (`OGEC-14`) | click-through: Fast voice, speed 1.5, Parler with a description, Stop mid-sentence, barge-in with and without headphones | audio plays while streaming; Stop silences at once; speaking stops playback; mic indicator turns off |
 | Idle release with VITS (`OGEC-7`) | leave the runtime idle past `NEXUS_GEN_IDLE_SECS` after speech | VITS slot released, memory drops |
 
+**First PC pass, 2026-12-07** (Ryzen 9 5900X, CPU only, main `d4791e0d`; `HistoryTest/runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0`):
+
+| Check | Result |
+|---|---|
+| VITS voice | **pass**: 16/16 live checks; RTF 0.30 whole, 0.43-0.65 streamed; first audio 0.24-0.31 s streamed (0.52-0.94 s whole); streamed audio identical to the whole clip |
+| Idle release | **pass**: speech slot released after 38 s with a 30 s limit (check interval); working set 503 -> 297 MB. VITS shares the `speech-parler` slot |
+| Video loop, tiny decode | **not run**: ffmpeg is not on PATH on the PC (nothing installed). Still to do in the later pass |
+| Studio speech click-through | needs the owner (mic, headphones) |
+
 ---
 
 ## 10. Coordination (agreed 2026-12-01)

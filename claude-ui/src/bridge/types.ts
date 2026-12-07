@@ -943,6 +943,8 @@ export interface Bridge {
   coord: {
     get(projectId?: string): Promise<{ ok: true; coord: CoordView } | CoordFail>;
     act(action: CoordAction, payload: Record<string, unknown>): Promise<CoordActResult>;
+    /** CWF-9 export button: writes docs/project-memory/ in the project's first folder after a native dialog. */
+    exportMemory(projectId: string, privacy: "private" | "public"): Promise<{ ok: true; folder: string; files: string[] } | CoordFail>;
   };
   /**
    * Documenter and project summaries (plan DOC-10, 2026-12-07) for an attached folder (`id` = workspace id).
