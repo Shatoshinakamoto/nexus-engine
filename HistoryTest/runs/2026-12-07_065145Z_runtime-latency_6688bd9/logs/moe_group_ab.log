@@ -1,0 +1,14 @@
+== round 1 group 1
+{"all":[3.0764438698891943,3.6329331105900664],"decode_short_tok_s":3.6329331105900664,"ids_fnv1a":"db40180118b88db3"}
+== round 1 group 0
+{"all":[3.626409598284608,3.655934021833048],"decode_short_tok_s":3.655934021833048,"ids_fnv1a":"db40180118b88db3"}
+== round 2 group 1
+{"all":[3.466389387448469,3.515866289683423],"decode_short_tok_s":3.515866289683423,"ids_fnv1a":"db40180118b88db3"}
+== round 2 group 0
+{"all":[3.5346914692375817,3.573127030215901],"decode_short_tok_s":3.573127030215901,"ids_fnv1a":"db40180118b88db3"}
+== round 3 group 1
+{"all":[3.6499010675402523,3.6702685211378863],"decode_short_tok_s":3.6702685211378863,"ids_fnv1a":"db40180118b88db3"}
+== round 3 group 0
+{"all":[3.4165374549956824,3.432466637787282],"decode_short_tok_s":3.432466637787282,"ids_fnv1a":"db40180118b88db3"}
+
+[exited with code 0]
