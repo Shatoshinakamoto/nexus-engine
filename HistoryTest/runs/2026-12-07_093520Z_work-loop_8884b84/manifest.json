@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "47e7b1a7c210a78b919da2f89f9c3e3c4c9cbe6727b2564c122b0d8a4d31052f",
+   "size": 1480
+  },
+  "command.txt": {
+   "sha256": "68b35225d653b315fc92687ec133ccdc63a030b152cd678c146aad636ce0309e",
+   "size": 223
+  },
+  "environment.md": {
+   "sha256": "25f116e56b23e912ef4059c27881ad5bfcf14be94745e5cabdd0d972505d0b0f",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "bde3dd8338a2eb8c028fe4c3e42c98c7af195772a8956be27543c24da75fc4b7",
+   "size": 3370
+  },
+  "results/summary.txt": {
+   "sha256": "4f8eca830667d22e7eae766247cfca482799f3c1f53ec183de822b590ddcfda9",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2a677df7a36d4d763ed28198e7a6efb253e5b4d9f1a31e0419173cf598482ccf",
+  "run_id": "2026-12-07_093514Z_dev10-project-map_8884b84"
+ },
+ "run": {
+  "area": "work-loop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8884b8432e7c303623fd07006270d6982ec2a5f4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:35:20Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093520Z_work-loop_8884b84",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DEV-10 work loop: unit tests (project map, plan merge) + scripted e2e",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
