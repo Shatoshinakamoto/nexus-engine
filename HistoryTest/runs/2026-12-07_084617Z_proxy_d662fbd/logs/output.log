@@ -1,0 +1,133 @@
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.15s
+     Running unittests src/lib.rs (target/debug/deps/nexus_proxy-25a8abc11f37c40d)
+
+running 76 tests
+test events::tests::slots_are_capped ... ok
+test events::tests::take_below_stops_at_the_cap_even_when_raced ... ok
+test events::tests::labels_lose_control_characters_and_are_capped ... ok
+test executor::filesystem_sandbox_tests::math_calculator_enforces_precedence_parentheses_and_rejects_invalid_inputs ... ok
+test events::tests::events_reach_a_subscriber_in_order_and_carry_no_content ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_rejects_absolute_paths_outside_root ... ok
+test ledger::tests::counts_saturate ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_stays_inside_configured_root ... ok
+test ledger::tests::full_map_drops_the_oldest_entry ... ok
+test ledger::tests::totals_add_up_per_session_and_model ... ok
+test offline::tests::offline_off_allows_everything ... ok
+test offline::tests::allow_lan_p2p_is_carried_but_not_yet_enforced_here ... ok
+test offline::tests::loopback_detection_is_strict ... ok
+test offline::tests::refusal_message_never_echoes_the_path_or_query ... ok
+test offline::tests::offline_on_allows_only_loopback ... ok
+test routes::authors::tests::labels_and_rate_limit ... ok
+test routes::chat::tests::compact_field_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::generate_without_prompt_only_loads_the_model ... ok
+test executor::tuning_honored_tests::execute_tool_pipeline_honors_cache_failure_guard_and_airlock_tuning ... ok
+test routes::chat::tests::chat_goes_to_the_runtime_for_its_models_and_to_ollama_for_the_rest ... ok
+test routes::chat::tests::inject_flag_needs_a_live_stream ... ok
+test routes::chat::tests::inject_restart_mode_attaches_follow_ups_and_context_updates ... ok
+test routes::chat::tests::inject_restart_mode_reprompts_ollama_with_the_partial_answer_and_the_new_turn ... ok
+test routes::chat::tests::authors_inject_labelled_turns_and_are_revocable ... ok
+test routes::chat::tests::licence_pool_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::linger_fields_are_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::live_api_chat_fails_closed_and_defers_vision_cache_until_success ... ok
+test routes::chat::tests::inject_before_the_runtime_session_line_waits_and_is_relayed ... ok
+test routes::chat::tests::ollama_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::openai_live_fails_closed_for_json_and_streaming ... ok
+test routes::chat::tests::openai_live_forwards_and_emits_telemetry_headers ... ok
+test routes::chat::tests::openai_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::packer_preview_is_read_only_and_returns_six_sections ... ok
+test routes::chat::tests::inject_native_mode_relays_to_the_runtime_and_hides_its_session_id ... ok
+test routes::chat::tests::native_inject_forwards_boundary_when ... ok
+test routes::chat::tests::plain_stream_stalled_upstream_is_dropped_after_idle_limit ... ok
+test routes::chat::tests::inject_stream_outlives_the_whole_request_upstream_timeout ... ok
+test routes::chat::tests::synthetic_signals_are_not_sent_as_system_instructions ... ok
+test routes::chat::tests::think_budget_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::params_are_relayed_for_native_streams_only ... ok
+test routes::chat::tests::upstream_preserves_budgeted_chat_roles_and_separates_context ... ok
+test routes::chat::tests::vision_airlock_deduplicates_repeated_images_and_emits_headers ... ok
+test routes::embed::tests::empty_embedding_batch_is_rejected_in_both_modes ... ok
+test routes::chat::tests::rewind_and_branch_are_relayed_for_native_streams ... ok
+test routes::embed::tests::mock_embeddings_are_explicitly_labeled ... ok
+test routes::health::tests::health_reports_version_and_nothing_else ... ok
+test routes::inject::tests::ids_are_allow_listed_and_random ... ok
+test routes::inject::tests::restart_tool_result_becomes_a_tool_message ... ok
+test routes::embed::tests::live_embedding_passthrough_and_failures_are_never_mock_vectors ... ok
+test routes::tags::tests::mock_catalog_is_labeled ... ok
+test routes::tags::tests::live_catalog_passthrough_and_fail_closed ... ok
+test routes::tools::approval_tests::approval_ids_are_exact ... ok
+test routes::tags::tests::runtime_models_are_listed_and_survive_an_ollama_outage ... ok
+test server::gateway_registry_tests::rejects_ambiguous_and_invalid_policy_ids ... ok
+test server::gateway_registry_tests::requires_exact_complete_unique_registry_and_policy ... ok
+test routes::tools::approval_tests::held_calls_wait_for_approval_and_run_with_the_id ... ok
+test session_roots::tests::roots_must_be_existing_folders_inside_an_allowed_parent ... ok
+test session_roots::tests::session_ids_are_checked ... ok
+test session_roots::tests::the_file_tools_read_inside_the_session_folder_only ... ok
+test tests::test_canonical_json_args_hash_is_order_independent ... ok
+test tests::test_declarative_workflow_execution ... ok
+test tests::test_default_proxy_config_is_loopback_bound ... ok
+test tests::test_failure_memory_blocks_exact_and_allows_changed_args ... ok
+test server::router_inspector_tests::inspector_maintenance_cors_and_compat_routes_work_end_to_end ... ok
+test tests::test_readonly_cache_ttl_and_version_invalidation ... ok
+test tests::test_verifier_provenance_check_on_completed_subgoal ... ok
+test routes::chat::tests::plain_stream_outlives_the_whole_request_upstream_timeout ... ok
+test tests::test_verifier_side_effect_permissions ... ok
+test tests::test_readonly_cache_default_ttl_and_capacity ... ok
+test upstream::tests::catalog_keeps_only_valid_names_and_marks_the_runtime ... ok
+test upstream::tests::merge_puts_runtime_first_and_drops_ollama_duplicates ... ok
+test tests::test_verifier_schema_validation ... ok
+test verifier::schema_upgrade_tests::enforces_pattern_boolean_schema_combinators_and_collection_bounds ... ok
+test tests::tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution ... ok
+test verifier::provenance_tests::test_verify_task_update_enforces_session_provenance_and_allows_memory ... ok
+test routes::chat::tests::undo_is_relayed_for_native_streams_only ... ok
+
+test result: ok. 76 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.92s
+
+     Running unittests src/main.rs (target/debug/deps/nexus_proxy-f147b990567cdaae)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/events_tokens_tuning.rs (target/debug/deps/events_tokens_tuning-65c8ea2021817dc2)
+
+running 1 test
+test events_tokens_and_persisted_tuning ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/graceful_shutdown.rs (target/debug/deps/graceful_shutdown-c62f6ff9a1f7e269)
+
+running 1 test
+test health_has_the_version_and_sigterm_exits_cleanly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/p2p_profile.rs (target/debug/deps/p2p_profile-e9d08cb21fc586b6)
+
+running 1 test
+test p2p_profile_conformance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/p2p_sandbox_stage_and_tools.rs (target/debug/deps/p2p_sandbox_stage_and_tools-2b9f7fa3cea0ad46)
+
+running 1 test
+test nx_p3_p4_p6_live_proxy_and_upstream_conformance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/windows_version_resource.rs (target/debug/deps/windows_version_resource-dbb91a193c41feb0)
+
+running 3 tests
+test only_plain_versions_that_fit_a_versioninfo_field_are_accepted ... ok
+test strings_cannot_end_their_literal_or_add_lines ... ok
+test the_resource_names_the_product_version_and_file ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_proxy
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
