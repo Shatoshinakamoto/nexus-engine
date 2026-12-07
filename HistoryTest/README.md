@@ -167,7 +167,23 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 21:12:11 | runtime | `d794d28` | pass | [Runtime lib, small crates and claude-rust-core after serde_json 1.0.157](runs/2026-12-07_211211Z_runtime_d794d28/RUN.md) |
 | 2026-12-07 21:12:05 | security-scan | `d794d28` | pass | [cargo-audit on all four lockfiles after the 2026-12-07 updates](runs/2026-12-07_211205Z_security-scan_d794d28/RUN.md) |
+| 2026-12-07 21:12:02 | fourth-mode-caps | `593c4ac` | pass | [Fourth mode contract tests (evidence run)](runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac/RUN.md) |
 | 2026-12-07 21:09:33 | p2p-core | `d794d28` | pass | [nexus-p2p-core copy + P2P control routes + supervisor + runtime lib](runs/2026-12-07_210933Z_p2p-core_d794d28/RUN.md) |
+| 2026-12-07 21:09:13 | ternary-kernels | `bd51ab3` | pass | [ARM NEON twin for block-sparse Q8_0: all-blocks-active bit-identical under qemu-aarch64](runs/2026-12-07_210913Z_ternary-kernels_bd51ab3/RUN.md) |
+| 2026-12-07 21:06:52 | runtime-topology | `8a315ea` | pass | [MDC-1/RTM-1 CPU topology + measured bandwidth unit tests and cloud values](runs/2026-12-07_210652Z_runtime-topology_8a315ea/RUN.md) |
+| 2026-12-07 21:05:31 | fourth-mode-caps | `babe4c3` | pass | [Fourth mode FM-V contract tests, evidence run](runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3/RUN.md) |
+| 2026-12-07 21:03:09 | fourth-mode-caps | `5882677` | pass | [Fourth mode FM-V contract tests (SafeTensors-NX, Cell-Major, .nxm v2, domains, safeguards)](runs/2026-12-07_210309Z_fourth-mode-caps_5882677/RUN.md) |
+| 2026-12-07 21:01:56 | ternary-kernels | `d4791e0` | partial | [LAT-15 NEON twin of the exact attention fast path: bit-identical under qemu-aarch64 (opt-in)](runs/2026-12-07_210156Z_ternary-kernels_d4791e0/RUN.md) |
+| 2026-12-07 21:00:50 | drive-safeguards | `d4791e0` | pass | [DRV-4b macOS drive type, DRV-15 LoRA outputs guarded, DIAG-1 slice facts in export, BENCH-5 review](runs/2026-12-07_210050Z_drive-safeguards_d4791e0/RUN.md) |
+| 2026-12-07 20:59:35 | runtime-adapter-export | `d763703` | pass | [runtime-adapter-export](runs/2026-12-07_205935Z_runtime-adapter-export_d763703/RUN.md) |
+| 2026-12-07 20:59:31 | nt08-nt10-relay-pow | `d4791e0` | pass | [NT-08 relay exchange + NT-10 proof-of-work on adverts](runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0/RUN.md) |
+| 2026-12-07 20:59:29 | runtime-gemma4-batched | `d763703` | pass | [runtime-gemma4-batched](runs/2026-12-07_205929Z_runtime-gemma4-batched_d763703/RUN.md) |
+| 2026-12-07 20:55:22 | claude-ui | `4614edb` | pass | [claude-ui suite after CWF-9 export button](runs/2026-12-07_205522Z_claude-ui_4614edb/RUN.md) |
+| 2026-12-07 20:54:45 | runtime-latency | `d4791e0` | pass | [LAT-13 cost of scalar exp in attention softmax (not built: gain too small for a lossy switch)](runs/2026-12-07_205445Z_runtime-latency_d4791e0-2/RUN.md) |
+| 2026-12-07 20:54:45 | runtime-latency | `d4791e0` | pass | [LAT-12 two concurrent chat requests on nexus-runtime serve: same greedy answers, no stall](runs/2026-12-07_205445Z_runtime-latency_d4791e0/RUN.md) |
+| 2026-12-07 20:54:18 | claude-rust | `4614edb` | pass | [CWF-9 export button: coord.export bridge method](runs/2026-12-07_205418Z_claude-rust_4614edb/RUN.md) |
+| 2026-12-07 20:52:41 | nexus-cli-agent | `6c67b3b` | pass | [CLI-3 sandbox unit tests (real bubblewrap)](runs/2026-12-07_205241Z_nexus-cli-agent_6c67b3b/RUN.md) |
+| 2026-12-07 20:44:00 | runtime-ogec-pc | `d4791e0` | partial | [OGEC PC pass: VITS voice + idle release pass; video loop skipped (no ffmpeg)](runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0/RUN.md) |
 | 2026-12-07 20:30:00 | runtime-latency | `badffeb` | partial | [PC latency check pass pc6 (LATENCY-PLAN section 6): LC-29, LAT-11, LC-39, LAT-8, LC-10, regression](runs/2026-12-07_203000Z_runtime-latency_badffeb/RUN.md) |
 | 2026-12-07 20:28:00 | arena-pc-pass | `59b3b11` | partial | [Arena PC pass: prefix flights, shortest-first admission, compressed KV, shared tiles, AR-C4 disk gate (5900X)](runs/2026-12-07_202800Z_arena-pc-pass_59b3b11/RUN.md) |
 | 2026-12-07 19:42:48 | drive-safeguards | `975f1bb` | pass | [Fix two labelling defects found by the PC pass (integrity baseline, slice recheck)](runs/2026-12-07_194248Z_drive-safeguards_975f1bb/RUN.md) |

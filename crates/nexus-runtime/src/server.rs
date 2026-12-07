@@ -9107,9 +9107,13 @@ async fn handle_v1_nexus_capabilities_checklist() -> impl IntoResponse {
         "cataloged": crate::fourth_mode_domains::TOTAL_FOURTH_MODE_CAPABILITIES,
         "domains_count": 14,
         "domain_self_tests": 14,
-        "individually_verified": null,
+        // FM-V 2026-12-07: ids with archived contract-test evidence (unit scale, not the
+        // encyclopedia's scale claims); the list comes from the embedded evidence file.
+        "individually_verified": crate::fourth_mode_domains::contract_verified_capabilities().len(),
+        "individually_verified_scope": "contract (unit-scale behaviour vs an independent reference)",
+        "individually_verified_ids": crate::fourth_mode_domains::contract_verified_capabilities().keys().collect::<Vec<_>>(),
         "api_endpoints_count": crate::fourth_mode_domains::V1_NEXUS_API_ENDPOINTS.len(),
-        "status": "CATALOGED_WITH_DOMAIN_SELF_TESTS_NOT_INDIVIDUALLY_VERIFIED",
+        "status": "CATALOGED_SOME_CONTRACT_VERIFIED",
     }))
 }
 
@@ -10701,9 +10705,14 @@ async fn handle_v1_nexus_format_verify(
         .map_err(RuntimeError::from)?;
         let cells_ok = cells.iter().all(|c| c.verify_integrity());
         let merkle_root = compute_cells_merkle_root(&cells);
+        // Full-cell Neural RAID (FM-V 2026-12-07): all six weight buffers, digest-checked.
         let parity = compute_neural_raid_xor_parity(&cells);
-        let recovered = recover_corrupted_cell_from_raid_parity(&cells, 1, &parity);
-        let raid_ok = recovered == cells[1].gate_packed;
+        let gate_ok = recover_corrupted_cell_from_raid_parity(&cells, 1, &parity) == cells[1].gate_packed;
+        let full_parity = nexus_ollama::safetensors_nx::compute_full_neural_raid_parity(&cells);
+        let raid_ok = gate_ok
+            && nexus_ollama::safetensors_nx::recover_cell_from_full_raid_parity(&cells, 1, &full_parity)
+                .map(|c| c == cells[1])
+                .unwrap_or(false);
 
         let mut st_bytes = Vec::with_capacity(gate_w.len() * 4);
         for v in &gate_w {

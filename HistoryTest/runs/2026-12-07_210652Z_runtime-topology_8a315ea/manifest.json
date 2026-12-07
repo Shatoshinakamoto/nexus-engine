@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51a6559bc4a5917b24d81693d8ab519324397f7777406ab2da405d237464ff68",
+   "size": 1680
+  },
+  "artifacts/cloud-hardware.json": {
+   "sha256": "b1e1b99a391fe9216ec818f2aae059985018915d1dab9c52da36a65e49d2ce5b",
+   "size": 1005
+  },
+  "command.txt": {
+   "sha256": "788829b9e046e57556ed3b59fd0a06c710be54a5daa084f7957640f696e8fe5f",
+   "size": 146
+  },
+  "environment.md": {
+   "sha256": "f35df401be2e28fb62dd4a0d86558d3a09a20fa18bfa9cb9e5a1b0d939b0f069",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "0068b72ae6e2a4cc9769b3c3e86fd30476984ccc43f65780db5ff151766ba599",
+   "size": 2392
+  },
+  "results/summary.txt": {
+   "sha256": "1873123777744802a2d4532831fbc3ea53e063d49f2faa1ab18104537083bd91",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06188a3334126900de006c39773041b38b038efe4762c2a29093d24de6f860b0",
+  "run_id": "2026-12-07_203000Z_runtime-latency_badffeb"
+ },
+ "run": {
+  "area": "runtime-topology",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8a315ea5e19abc7f2052fc5b3da749fa539dcda7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:06:52Z",
+  "dirty": false,
+  "duration_s": 232.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_210652Z_runtime-topology_8a315ea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-1/RTM-1 CPU topology + measured bandwidth unit tests and cloud values",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

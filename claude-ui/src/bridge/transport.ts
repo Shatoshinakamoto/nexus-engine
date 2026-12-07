@@ -157,6 +157,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     coord: {
       get: (projectId) => c("coord.get", projectId ? { projectId } : {}),
       act: (action, payload) => c("coord.act", { action, payload }),
+      exportMemory: (projectId, privacy) => c("coord.export", { projectId, privacy }),
     },
     docs: {
       get: (id, projectId) => c("docs.get", projectId ? { id, projectId } : { id }),

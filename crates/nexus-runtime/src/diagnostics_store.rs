@@ -337,6 +337,9 @@ pub async fn handle_export(State(state): State<Arc<RuntimeAppState>>) -> Respons
         },
         "summary": summary,
         "records": records,
+        // DIAG-1 (storage facts, 2026-12-07): the last desktop slice run's numbers (workers, sweeps, wrong reads,
+        // one-off wrong reads, read speed, drive class). No paths or file names (CWE-200).
+        "last_slice_run": crate::storage_reports::last_slice_run(),
     }))
     .into_response()
 }

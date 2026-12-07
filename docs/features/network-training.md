@@ -167,7 +167,13 @@ status: no new dependency to check.
 - **Patient attackers.** An attacker who keeps sending honest-looking updates for `established_hours` earns standing
   like anyone else. Standing slows Sybil floods down; it does not stop a patient adversary. The robust combination,
   the norm cap and rounds that stay disabled remain the backstop.
-- **Not built yet:** optional proof-of-work on adverts and the project directory entry (NT-10, swarm side).
+- **Proof-of-work on adverts (NT-10, 2026-12-07):** `advert_work_bits` / `min_peer_work_bits` in `swarm.json` (both 0 by
+  default). A stamp is bound to the node key (`nexus_swarm::work`), so each new identity costs work while an honest
+  node pays once. Lab: [`2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0`](../../HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0/RUN.md). It adds cost, not proof of honesty; the inbox's
+  Sybil controls stay in place.
+- **Relay (NT-08):** training updates cross a NEXUS relay when peers cannot connect directly (same lab).
+- **Not built:** the project directory entry, which needs the project's public rendezvous server to be deployed
+  (owner's server); then its pinned entry joins the default list.
 - Rounds are never enabled automatically. A held-out quality gate before suggesting a round is future work.
 
 ## 7. Troubleshooting

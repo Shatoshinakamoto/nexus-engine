@@ -146,6 +146,75 @@ pub struct AgentSpec {
     pub check: Vec<String>,
     /// Print each model answer to the log (for the person; model text is shown, never executed).
     pub show_answers: bool,
+    /// CLI-3: how commands (and the check) are isolated.
+    pub sandbox: Sandbox,
+    /// CLI-3: let sandboxed commands use the network (off by default).
+    pub allow_net: bool,
+}
+
+/// CLI-3: command isolation choice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sandbox {
+    /// Use the computer's sandbox when there is one; otherwise run unisolated and say so in every result.
+    Auto,
+    /// Refuse to run any command when no sandbox is available.
+    On,
+    /// No sandbox (the person's choice; every result says so).
+    Off,
+}
+
+impl Sandbox {
+    /// Parses `auto`, `on` or `off`.
+    pub fn parse(s: &str) -> Option<Sandbox> {
+        match s {
+            "auto" => Some(Sandbox::Auto),
+            "on" => Some(Sandbox::On),
+            "off" => Some(Sandbox::Off),
+            _ => None,
+        }
+    }
+}
+
+/// CLI-3: wraps a command for this computer's sandbox. Returns (argv to start, put it in a Windows job, label).
+/// - Linux: bubblewrap (fixed path): read-only system, empty home except toolchain folders, fresh /tmp, own
+///   namespaces, no network unless allowed, the project folder writable but its `.git` read-only (no hooks or
+///   config planted by a command, CWE-494-like persistence), dies with `nexus`.
+/// - macOS: Seatbelt (`sandbox-exec`): home unreadable except toolchains, writes only in the project folder,
+///   network only when allowed.
+/// - Windows: a capped Job Object (process tree killed with the run, process and memory caps). It does NOT limit
+///   file access (accepted risk, SECURITY-LOG; the low-integrity start needs a labelled data folder).
+/// Security: NIST SC-39 (process isolation), AC-6, SC-7 (no network by default), CWE-552.
+pub fn jail(argv: &[String], root: &Path, sandbox: Sandbox, allow_net: bool) -> Result<(Vec<String>, bool, &'static str), String> {
+    use crate::mcp_stdio::{ca_paths, spawn_argv, Isolation, LocalConnector};
+    if sandbox == Sandbox::Off {
+        return Ok((argv.to_vec(), false, "none (sandbox off)"));
+    }
+    let iso = Isolation::detect();
+    match iso {
+        Isolation::Bubblewrap(_) | Isolation::Seatbelt(_) => {
+            let home = std::env::var_os("HOME").map(PathBuf::from).filter(|h| h.is_absolute()).unwrap_or_else(|| PathBuf::from("/nonexistent-home"));
+            let path_var = std::env::var("PATH").unwrap_or_default();
+            let c = LocalConnector {
+                id: "stdio-nexus-cli".into(),
+                name: "nexus command".into(),
+                argv: argv.to_vec(),
+                env: Vec::new(),
+                folders: Vec::new(),
+                network: allow_net,
+            };
+            let mut a = spawn_argv(&c, &iso, root, &home, &path_var, &ca_paths());
+            if let Some(i) = a.iter().position(|x| x == "--unshare-all") {
+                let git = root.join(".git").to_string_lossy().into_owned();
+                a.splice(i..i, ["--ro-bind-try".to_string(), git.clone(), git]);
+            }
+            Ok((a, false, iso.label()))
+        }
+        Isolation::WindowsJob | Isolation::WindowsLowIntegrity => Ok((argv.to_vec(), true, "windows-job (no file isolation)")),
+        Isolation::None if sandbox == Sandbox::On => {
+            Err("no sandbox is available on this computer (Linux needs bubblewrap at /usr/bin/bwrap); --sandbox on refuses to run commands".into())
+        }
+        Isolation::None => Ok((argv.to_vec(), false, "none (no sandbox found)")),
+    }
 }
 
 /// What happened.
@@ -588,7 +657,12 @@ fn do_run(
     let root_s = root.to_string_lossy().into_owned();
     let digest = develop::check_digest(argv, &root_s);
     if !approved.contains(&digest) {
-        let detail = format!("Command (no shell): {}\nFolder: the project folder", serde_json::to_string(argv).unwrap_or_default());
+        let detail = format!(
+            "Command (no shell): {}\nFolder: the project folder\nSandbox: {}{}",
+            serde_json::to_string(argv).unwrap_or_default(),
+            match spec.sandbox { Sandbox::Off => "off", Sandbox::On => "on", Sandbox::Auto => "auto" },
+            if spec.allow_net { ", network allowed" } else { ", no network" }
+        );
         if !approver.ask("Run this command?", &detail) {
             return Err("the person said no".into());
         }
@@ -605,14 +679,15 @@ fn do_run(
     };
     #[cfg(not(windows))]
     let argv: Vec<String> = argv.to_vec();
+    let (argv, job, label) = jail(&argv, root, spec.sandbox, spec.allow_net)?;
     let c = CheckSpec { id: String::new(), argv, workdir: String::new(), timeout_secs: spec.command_timeout_secs };
-    let (ok, code, tail) = work_loop::run_check(root, &c)?;
+    let (ok, code, tail) = work_loop::run_command(root, &c, job)?;
     rep.commands_run += 1;
     if ok {
         rep.commands_passed += 1;
     }
     let tail: String = tail.chars().rev().take(MAX_RUN_TAIL).collect::<Vec<_>>().into_iter().rev().collect();
-    Ok(format!("exit {} ({})\n{tail}", code.map_or("none".into(), |c| c.to_string()), if ok { "passed" } else { "failed" }))
+    Ok(format!("exit {} ({}; sandbox: {label})\n{tail}", code.map_or("none".into(), |c| c.to_string()), if ok { "passed" } else { "failed" }))
 }
 
 /// Runs the person's check on DONE; pushes its result line. Returns true when it passed.
@@ -630,9 +705,16 @@ fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &
     };
     #[cfg(not(windows))]
     let argv = spec.check.clone();
+    let (argv, job) = match jail(&argv, root, spec.sandbox, spec.allow_net) {
+        Ok((a, j, _)) => (a, j),
+        Err(e) => {
+            results.push(format!("check could not start: {e}"));
+            return false;
+        }
+    };
     let c = CheckSpec { id: String::new(), argv, workdir: String::new(), timeout_secs: spec.command_timeout_secs };
     rep.checks_run += 1;
-    match work_loop::run_check(root, &c) {
+    match work_loop::run_command(root, &c, job) {
         Ok((true, _, _)) => {
             results.push("the person's check passed".into());
             true
@@ -821,7 +903,7 @@ mod tests {
         d
     }
     fn spec(root: &Path, mode: Mode) -> AgentSpec {
-        AgentSpec { task: "fix add".into(), root: root.into(), mode, max_steps: 10, project_id: None, command_timeout_secs: 30, check: vec![], show_answers: false }
+        AgentSpec { task: "fix add".into(), root: root.into(), mode, max_steps: 10, project_id: None, command_timeout_secs: 30, check: vec![], show_answers: false, sandbox: Sandbox::Auto, allow_net: false }
     }
 
     #[test]
@@ -919,6 +1001,42 @@ mod tests {
         let b = store.load().unwrap();
         assert!(b.items.iter().any(|i| i.title == "add mode()" && i.project_id == pid));
         let _ = std::fs::remove_dir_all(&r);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn sandboxed_commands_cannot_write_outside_or_into_git_or_reach_the_network() {
+        if !Path::new("/usr/bin/bwrap").is_file() && !Path::new("/bin/bwrap").is_file() && !Path::new("/usr/local/bin/bwrap").is_file() {
+            eprintln!("skip: no bubblewrap");
+            return;
+        }
+        let r = tmp().canonicalize().unwrap();
+        std::fs::create_dir_all(r.join(".git")).unwrap();
+        let outside = std::env::temp_dir().join(format!("agent-cli-out-{}", crate::rng::random_hex(4).unwrap()));
+        std::fs::create_dir_all(&outside).unwrap();
+        let run = |argv: &[&str], net: bool| {
+            let v: Vec<String> = argv.iter().map(|s| s.to_string()).collect();
+            let (a, job, label) = jail(&v, &r, Sandbox::On, net).unwrap();
+            assert_eq!(label, "bubblewrap");
+            work_loop::run_command(&r, &CheckSpec { id: String::new(), argv: a, workdir: String::new(), timeout_secs: 30 }, job).unwrap()
+        };
+        // Inside the project: allowed.
+        assert!(run(&["touch", "inside.txt"], false).0);
+        assert!(r.join("inside.txt").exists());
+        // Outside: /tmp is a fresh tmpfs, so the real folder stays empty.
+        let target = outside.join("x");
+        let _ = run(&["touch", target.to_str().unwrap()], false);
+        assert!(!target.exists());
+        // .git is read-only.
+        assert!(!run(&["touch", r.join(".git/hooks-planted").to_str().unwrap()], false).0);
+        assert!(!r.join(".git/hooks-planted").exists());
+        // No network without --allow-net: no interfaces but loopback.
+        if Path::new("/usr/bin/python3").is_file() || Path::new("/usr/local/bin/python3").is_file() {
+            let (ok, _, out) = run(&["python3", "-I", "-c", "import socket;socket.create_connection(('1.1.1.1',53),timeout=3)"], false);
+            assert!(!ok, "{out}");
+        }
+        let _ = std::fs::remove_dir_all(&r);
+        let _ = std::fs::remove_dir_all(&outside);
     }
 
     #[test]

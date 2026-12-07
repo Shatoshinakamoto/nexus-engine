@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "17c8c7fd5f6ecc4a10bb91c59741da6338a2887d263f98bde9006eb0b029792d",
+   "size": 1780
+  },
+  "command.txt": {
+   "sha256": "6e8cbb06bab0e08f12703e658ba0922e6e369440ed2d448d7bfe718448463650",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "e025a0e2f1f8a08e78282288c6da1ff1e931c15ed6a8b93e35c89f2f996334a9",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "9c7c2feaaf7ea121d22ee11f702c7b6ab5b812fb18c951bd56a131338e54d799",
+   "size": 3131
+  },
+  "results/summary.txt": {
+   "sha256": "2f57700e2abfc9a05111956853adf88f2ab6af98671dad0d271e3e3396cd91de",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "beef2640532ebc2f601b31926278213d659f0f56f1b1722a286c41675fe0e2f4",
+  "run_id": "2026-12-07_210309Z_fourth-mode-caps_5882677"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "babe4c37384bc2a2feb3fd3cf2fa68f24be0fdd9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:05:31Z",
+  "dirty": false,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_210531Z_fourth-mode-caps_babe4c3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 47,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish remaining universal roadmap tasks (FM-V)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode FM-V contract tests, evidence run",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

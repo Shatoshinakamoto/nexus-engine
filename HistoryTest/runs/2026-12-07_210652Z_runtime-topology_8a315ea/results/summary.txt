@@ -1,0 +1,11 @@
+id: 2026-12-07_210652Z_runtime-topology_8a315ea
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 22
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 232.6
+commit: 8a315ea5e19abc7f2052fc5b3da749fa539dcda7
+machine: cloud

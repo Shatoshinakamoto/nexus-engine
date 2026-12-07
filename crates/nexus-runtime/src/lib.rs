@@ -82,6 +82,12 @@ pub mod licence_gate;
 pub mod growth_limits;
 pub mod handoff;
 pub mod hardware;
+// MDC-1 / RTM-1 CPU topology probe (sockets, cores, caches, NUMA). Opt-out: delete this line,
+// the file, and the `cpu_topology` field in hardware.rs.
+pub mod cpu_topology;
+// RTM-1 measured memory bandwidth (opt-in NEXUS_BANDWIDTH_PROBE=1). Remove with the file and the
+// `mem_bandwidth` field in hardware.rs.
+pub mod mem_bandwidth;
 pub mod helper_lifetime;
 pub mod hub_lookup;
 pub mod image_backend;
@@ -144,6 +150,7 @@ pub mod ordered_reader;
 pub mod neuro_q2a_sidecar;
 pub mod neuro_frame_reuse;
 pub mod neuro_token_reuse;
+pub mod neuro_trained_predictor;
 pub mod neuro_thalamus;
 pub mod nxn;
 pub mod nxu;

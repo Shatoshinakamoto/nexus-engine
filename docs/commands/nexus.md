@@ -19,7 +19,7 @@ The model can be any OpenAI-compatible `/v1/chat/completions` server:
 
 ```
 nexus --endpoint URL --model NAME [--mode ask|auto-edit|plan] [--root DIR] [--check 'JSON']
-      [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--warm] [--show-answers]
+      [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--sandbox auto|on|off] [--allow-net] [--warm] [--show-answers]
       [--nexus-data-dir=PATH] "TASK"
 ```
 
@@ -39,6 +39,8 @@ rights, so a non-admin account limits what an approved command can do.
 | `--max-steps N` | integer | 30 | 1–60 | The most model steps. | Bounds the run (CWE-400). |
 | `--max-tokens N` | integer | 2048 | 64–8192 | The answer length per step. | — |
 | `--command-timeout S` | integer | 300 | 1–3600 | Seconds per command, including the check. | The command is stopped at the limit. |
+| `--sandbox` | word | `auto` | `auto`, `on`, `off` | Isolates every command and the check (CLI-3). Linux: bubblewrap (read-only system, empty home except toolchain folders, fresh `/tmp`, own namespaces, project folder writable but its `.git` read-only). macOS: Seatbelt (home unreadable, writes only in the project folder). Windows: a capped Job Object. `on` refuses commands when no sandbox exists; `auto` runs them unisolated and every result says so. | `off` gives commands your full rights; every result line names the sandbox used. Windows jobs do not limit file access. |
+| `--allow-net` | flag | off | — | Lets sandboxed commands use the network (e.g. `pip install`). | Off by default (NIST SC-7). |
 | `--warm` | flag | off | — | Asks `nexus-runtime` to keep the conversation's KV cache between steps. The answers are the same, with less prefill. | It uses single-use ids issued by the runtime. |
 | `--show-answers` | flag | off | — | Prints each model answer to stderr. | Control characters are removed first (CWE-150). |
 | `--nexus-data-dir=PATH` | path | this user's NEXUS Desktop data folder | absolute | Where the Develop board lives. It is only used with `--project`. | — |
