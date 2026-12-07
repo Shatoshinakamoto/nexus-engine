@@ -99,3 +99,39 @@ fn gemma4_e2b_answers_natively() {
     eprintln!("chat: {:?}", c.text);
     assert!(c.text.contains("Paris"), "{:?}", c.text);
 }
+
+/// NRT-11 (2026-12-07): the batched prompt pass (per-layer embeddings and KV-shared layers batched) gives the same
+/// logits at every position as running the tokens one by one. Two prompts are checked, one longer than a batch
+/// chunk, so KV-shared layers attend over a cache that already holds earlier chunks.
+#[test]
+fn gemma4_e2b_batched_prefill_matches_token_path() {
+    let Some(engine) = engine() else {
+        eprintln!("skipped: NEXUS_REAL_GEMMA4_GGUF not set");
+        return;
+    };
+    assert!(engine.batched_forward_supported(), "Gemma 4 E2B should take the batched pass");
+    let long = "The archive room password is copper-otter-nine. ".repeat(12);
+    for text in ["The capital of France is", long.as_str()] {
+        let ids = engine.tokenizer().encode(text, true);
+        let mut st_tok = engine.new_state().unwrap();
+        let mut tok_logits = Vec::with_capacity(ids.len());
+        for (i, &t) in ids.iter().enumerate() {
+            tok_logits.push(engine.forward_token(t, i, &mut st_tok).unwrap());
+        }
+        let mut st_bat = engine.new_state().unwrap();
+        let bat_logits = engine.forward_chain(&ids, 0, &mut st_bat, true).unwrap();
+        assert_eq!(bat_logits.len(), ids.len());
+        let mut worst = 0.0f32;
+        let mut same_argmax = 0usize;
+        for (a, b) in tok_logits.iter().zip(&bat_logits) {
+            let range = a.iter().cloned().fold(f32::MIN, f32::max) - a.iter().cloned().fold(f32::MAX, f32::min);
+            let d = a.iter().zip(b).map(|(x, y)| (x - y).abs()).fold(0.0f32, f32::max) / range.max(1e-6);
+            worst = worst.max(d);
+            let am = |v: &[f32]| v.iter().enumerate().max_by(|x, y| x.1.total_cmp(y.1)).map(|(i, _)| i);
+            same_argmax += usize::from(am(a) == am(b));
+        }
+        eprintln!("{} tokens: worst |batched - token| / range = {worst:e}, same argmax {same_argmax}/{}", ids.len(), ids.len());
+        assert_eq!(same_argmax, ids.len());
+        assert!(worst <= 1e-5, "batched logits differ from the token path by {worst:e} of the range");
+    }
+}
