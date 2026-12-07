@@ -1,0 +1,10 @@
+ Once upon a time, in a land far, far away, there lived a magnificent dragon named Jorath. Jorath was a fearsome creature with scales that shimmered like molten gold and a tail that swayed like a living wind. He was known for his immense size and his ability to breathe fire.
+
+Jorath lived in a cave deep in the mountains, where he spent his days roasting marshmallows and his nights watching the stars. He was a solitary creature, preferring to spend his days alone in the darkness of the cave.
+
+One day, a group of humans came to visit Jorath. They were curious about the dragon's size and the way he roared. Jorath was surprised and intrigued by their questions, but he was too busy roasting marshmallows to answer them.
+
+As the humans left, Jorath continued to roast marshmallows, his tail swaying like a living wind. He was a master of his craft, and
+[nexus-runtime] prompt_tokens=9 generated_tokens=200 ttft_ms=155.88 tok/s=36.81 active_ratio=1.000 kv_bytes=5111808 ssm_bytes=0 simd=avx2
+[ perf record: Woken up 5 times to write data ]
+[ perf record: Captured and wrote 1.569 MB /tmp/claude-0/-home-user/e43670bc-39d4-5fd0-b6b2-f6ec5b83b849/scratchpad/perf.data (22226 samples) ]

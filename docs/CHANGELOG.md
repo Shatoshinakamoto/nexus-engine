@@ -1,3 +1,10 @@
+## 2026-12-07 - NNS-10 closed by a decode profile
+
+### Changed
+- `docs/roadmap/NEURO-SYNAPTIC-PLAN.md` section 7.24: decode on Qwen2.5 0.5B spends 70 % in the Q8_0 matvec kernel and
+  17 % in pool workers waiting at barriers; everything fusable is under about 3 %, so fused hot-layer kernels are not
+  built (NNS-10 done). Evidence: `HistoryTest/runs/2026-12-07_230606Z_runtime-nns-profile_970bb21`.
+
 ## 2026-12-07 - NNS-7 part 2: DeepCache inside the SD 2 U-Net (opt-in, negative)
 
 ### Added

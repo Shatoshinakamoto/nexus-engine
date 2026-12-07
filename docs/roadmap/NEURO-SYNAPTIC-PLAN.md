@@ -218,7 +218,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | **done** 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching (DeepCache, `deep=<n>[:<depth>]`) built and measured 2026-12-07, negative versus the whole-step cache (section 7.23) |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | partial: mux and duplex test done (section 7.16); route wiring waits for the realtime socket |
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | partial: 4-bit and 2-bit (`Q2A`) copies, the `.q2a` sidecar, the faster 2-bit kernel and opt-in cold start built and measured (sections 7.17 to 7.19); the 671B timing on its new `.nexus` file waits for the full PC pass (7.20) |
-| `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); fused hot-layer kernels open |
+| `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); **done** 2026-12-07: a decode profile shows fused hot-layer kernels could save at most about 3 %, so they are not built; the remaining levers are the matvec kernel (`RTM-5` / `RTM-6`) and pool barrier waiting (latency thread) (section 7.24) |
 | `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | partial 2026-12-02: near-duplicate frame reuse (tolerance per 32 px patch) and exact streaming audio window reuse built and measured (section 7.14); patch-level reuse inside the encoder built and measured 2026-12-07, negative (section 7.21) |
 | `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | done: not adopted (section 7.15) |
 | `NNS-13` | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice. | `claude-ui` model settings | `NNS-1`, `NNS-6` | Desktop click-through run. | runtime routes and Speed tab done (section 7.10); click-through on a real desktop open |
@@ -861,6 +861,26 @@ share there). The deep modes were also further from the off picture than reusing
 background texture (the wood planks behind the apple turned vertical). Negative: `adaptive=0.1` stays the
 recommended setting; `deep` stays an opt-in research mode. Run:
 [`2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359`](../../HistoryTest/runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359/RUN.md).
+
+### 7.24 `NNS-10` decode profile before fused hot-layer kernels (2026-12-07, Qwen2.5 0.5B Q8_0, 4 vCPU cloud)
+
+`perf record` of 200 greedy decode tokens (36.8 tok/s, default kernels and spin pool), by symbol:
+
+| Where | Share of samples |
+|---|---|
+| Q8_0 exact matvec kernel (`q8_exact_tb`) | 69.6 % |
+| Pool workers waiting at the per-projection barrier (`spin_pool::worker` outside the kernel) | 17.4 % |
+| Pool dispatch | 3.3 % |
+| SHA-256 of the model at load (not decode) | 2.5 % |
+| Batched prefill kernel | 1.5 % |
+| Attention (scores and values) | 0.9 % |
+| Everything else (norms, activations, RoPE, sampler, confidence tracker, allocation) | under about 3 % |
+
+Fusing elementwise steps into the projections (the "fused hot-layer kernels" of this task) can therefore save at most
+about 3 % of decode, less than the noise of single runs, so they are not built. Gate and up already share one pool
+dispatch (`LAT-8`). The time is in the matvec kernel itself (runtime-methods `RTM-5` / `RTM-6`) and in workers
+waiting at barriers (17 %, the latency thread's spin pool: uneven shards or too many small dispatches per layer).
+Run: [`2026-12-07_230606Z_runtime-nns-profile_970bb21`](../../HistoryTest/runs/2026-12-07_230606Z_runtime-nns-profile_970bb21/RUN.md).
 
 ### 7.20 Checks for the later full PC test pass (listed 2026-12-07)
 
