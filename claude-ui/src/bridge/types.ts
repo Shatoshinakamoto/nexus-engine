@@ -189,6 +189,10 @@ export const RUNTIME_ACTIONS = [
   // Neuro-Synaptic settings (NNS-13): show and change a loaded model's activation gate and expert mass.
   "neuroGet",
   "neuroSet",
+  // DIAG-5: read, export and delete the local diagnostics log (off by default; numbers only).
+  "diagnosticsGet",
+  "diagnosticsExport",
+  "diagnosticsDelete",
   // Desktop parity part 2 (owner 2026-12-01): peer swarm, big-model slices, GPU offload, `.nxu` sign/pack/unpack,
   // music and speech streams, and the runtime tasks the window polls.
   "swarmStatus",
@@ -276,6 +280,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "aggregateStart",
   // Changing a gate or expert mass changes every later answer of that model.
   "neuroSet",
+  // Deleting the diagnostics log cannot be undone.
+  "diagnosticsDelete",
   // Turning the swarm on widens exposure; a fetch downloads into the models folder; slice runs, fuses, GPU benchmarks
   // and signing are long, heavy or use this computer's key.
   "swarmSettingsSet",
