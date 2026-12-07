@@ -1620,14 +1620,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0,2026-12-07T20:59:31Z,nt08-nt10-relay-pow,d4791e0,,cloud container,pass,121,0,0,NT-08 relay exchange + NT-10 proof-of-work on adverts
 2026-12-07_205935Z_runtime-adapter-export_d763703,2026-12-07T20:59:35Z,runtime-adapter-export,d763703,,cloud container,pass,1,0,0,runtime-adapter-export
 2026-12-07_210050Z_drive-safeguards_d4791e0,2026-12-07T21:00:50Z,drive-safeguards,d4791e0,,cloud container,pass,42,0,0,"DRV-4b macOS drive type, DRV-15 LoRA outputs guarded, DIAG-1 slice facts in export, BENCH-5 review"
+2026-12-07_210100Z_nexus-cli-agent_8be56f9,2026-12-07T21:01:00Z,nexus-cli-agent,8be56f9,,cloud container,pass,1,0,,CLI-8 resume after restart (Qwen2.5-Coder 7B)
 2026-12-07_210156Z_ternary-kernels_d4791e0,2026-12-07T21:01:56Z,ternary-kernels,d4791e0,,cloud container,partial,109,1,,LAT-15 NEON twin of the exact attention fast path: bit-identical under qemu-aarch64 (opt-in)
 2026-12-07_210309Z_fourth-mode-caps_5882677,2026-12-07T21:03:09Z,fourth-mode-caps,5882677,,cloud container,pass,47,0,0,"Fourth mode FM-V contract tests (SafeTensors-NX, Cell-Major, .nxm v2, domains, safeguards)"
 2026-12-07_210531Z_fourth-mode-caps_babe4c3,2026-12-07T21:05:31Z,fourth-mode-caps,babe4c3,,cloud container,pass,47,0,0,"Fourth mode FM-V contract tests, evidence run"
 2026-12-07_210652Z_runtime-topology_8a315ea,2026-12-07T21:06:52Z,runtime-topology,8a315ea,,cloud container,pass,22,0,0,MDC-1/RTM-1 CPU topology + measured bandwidth unit tests and cloud values
 2026-12-07_210913Z_ternary-kernels_bd51ab3,2026-12-07T21:09:13Z,ternary-kernels,bd51ab3,,cloud container,pass,108,0,,ARM NEON twin for block-sparse Q8_0: all-blocks-active bit-identical under qemu-aarch64
 2026-12-07_210933Z_p2p-core_d794d28,2026-12-07T21:09:33Z,p2p-core,d794d28,,cloud container,pass,99,0,0,nexus-p2p-core copy + P2P control routes + supervisor + runtime lib
+2026-12-07_211000Z_nexus-cli-agent_8be56f9,2026-12-07T21:10:00Z,nexus-cli-agent,8be56f9,,cloud container,pass,2,0,,CLI-4 live typing and CLI-7 auto pick (Qwen2.5-Coder 7B)
 2026-12-07_211038Z_swarm_d4791e0,2026-12-07T21:10:38Z,swarm,d4791e0,,cloud container,pass,,,,"SWM-11 OpenAI-style chat route on a peer split, two real serve nodes through the relay"
 2026-12-07_211202Z_fourth-mode-caps_593c4ac,2026-12-07T21:12:02Z,fourth-mode-caps,593c4ac,,cloud container,pass,66,0,0,Fourth mode contract tests (evidence run)
 2026-12-07_211204Z_swarm_d4791e0,2026-12-07T21:12:04Z,swarm,d4791e0,,cloud container,pass,123,0,0,SWM-14 training updates through the relay; SWM-11 chat parser and text stream
 2026-12-07_211205Z_security-scan_d794d28,2026-12-07T21:12:05Z,security-scan,d794d28,,cloud container,pass,,,,cargo-audit on all four lockfiles after the 2026-12-07 updates
 2026-12-07_211211Z_runtime_d794d28,2026-12-07T21:12:11Z,runtime,d794d28,,cloud container,pass,1695,0,4,"Runtime lib, small crates and claude-rust-core after serde_json 1.0.157"
+2026-12-07_211723Z_nexus-cli-agent_8be56f9,2026-12-07T21:17:23Z,nexus-cli-agent,8be56f9,,cloud container,pass,21,0,,agent_ + work_loop unit tests after CLI-4/7/8
