@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "19b546c86fb97da4732ebdc9b600442b5987fadeb1ffbfb50ce11a08b95add2f",
+   "size": 2077
+  },
+  "command.txt": {
+   "sha256": "404477c0e9d0a9e660f24f231936f5235e1abd782111c80c7a6e7cfd9787ee88",
+   "size": 219
+  },
+  "environment.md": {
+   "sha256": "c3e22e6dca9f7afd35b3c6b6f21bae461cc7b4d09c23db813b8c3432a0ea367a",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "ba6d22d7244980b865446e31fe92dac0a4b250bf2f7e4ace7806a97ecae76a91",
+   "size": 9295
+  },
+  "results/summary.txt": {
+   "sha256": "b681c5ba75757dd5df0d6bb393510b2b31f18c845ebf95522440def39441ff1c",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f5e69f2947a4360ac5524adbd9ac396afea49a9d15101470837737c0be771736",
+  "run_id": "2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b"
+ },
+ "run": {
+  "area": "fourth-mode-swarm-sweeps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3b7fbf24a1c32b6888ffc56e42f2eb01df579af2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:11:43Z",
+  "dirty": false,
+  "duration_s": 219.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 133,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Build fourth-mode slice swarms and sweeps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

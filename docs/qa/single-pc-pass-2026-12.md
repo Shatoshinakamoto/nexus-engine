@@ -60,6 +60,17 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
   until then only note whether a TPM is present. No GPU work in any of these checks.
 
+## Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+
+- [ ] FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
+  archive the run. Checks atomic checkpoint rename over an existing file on NTFS, SQLite WAL cursor/ledger files,
+  RAID-0 striping across two real drives (set the member paths to A: and another drive), and the SSE heatmap.
+- [ ] FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
+  (`/v1/nexus/sweeps/start`), step 75 times, export, set `NEXUS_SWEEP_TRUSTED_KEYS` on the second runtime to the
+  first's key, import, finish; the certificate must equal a single-runtime run. Record bundle size (expect < 16 MB).
+- [ ] FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
+  `.nxm` tensor list on A: (read-only) and record pinned bytes vs the 140-280 MB band; no GPU work.
+
 ## Not part of this pass
 
 ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.

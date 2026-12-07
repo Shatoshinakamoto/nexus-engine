@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Fourth mode sweep lifecycle, carve and migration routes
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-89, CWE-306, CWE-345, CWE-347, CWE-362, CWE-367, CWE-400, CWE-770
+- **Severity:** none (new opt-in routes; hardening of existing sweep routes)
+- **Affected:** `crates/nexus-runtime/src/{fourth_mode_core,fourth_mode_sweep_engine,fourth_mode_grid,fourth_mode_api,server}.rs`
+- **What changed:** new carve / merge-delta / sweep pause-resume-export-import / heatmap SSE routes behind the
+  management guard; `/v1/nexus/sweeps/` added to the POST and GET management lists (certificates now need the
+  token when one is set); sweep migration bundles are Ed25519-signed and import only from this runtime's key or
+  `NEXUS_SWEEP_TRUSTED_KEYS`; merge-delta is bound to the parent root it was carved from; checkpoints are written
+  atomically with a SHA-256 trailer and a 16 MB cap; SQLite access is parameterized; ids are allow-listed.
+- **Why it is secure now:** NIST AC-3, SC-13, SI-7, SI-10, CP-10; OWASP API4; ASVS V5.1 / V13.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps` 65 / 65 incl. 401 without the
+  token, tampered bundle refused, stale merge refused, torn checkpoint refused, hostile SQL text stored verbatim
+  (`HistoryTest/runs/2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2`). No dependency added.
+
 ## 2026-12-07 — Model residency budget (RTM-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-362, CWE-400, CWE-770

@@ -1,3 +1,18 @@
+## 2026-12-07 - Fourth mode slice swarms, sweeps and grid rows (Domains I-II)
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_core.rs`, `fourth_mode_sweep_engine.rs`, `fourth_mode_grid.rs`,
+  `fourth_mode_api.rs` (opt-in): T2_GROUPED, hot core, Horizon-K router, SSM handoff, `.nxdelta`, carve delta, CAS
+  pool, SQLite sweep cursor and audit ledger, atomic checkpoints, signed sweep migration, novelty ordering and more.
+- Routes `POST /v1/nexus/models/carve`, `/models/merge-delta`, `/sweeps/{id}/{pause,resume,export,import}`,
+  `GET /v1/nexus/sweeps/{id}/heatmap` (SSE). Docs: `docs/features/fourth-mode-swarm-sweeps.md`.
+- 65 contract tests (`tests/fourth_mode_swarm_sweep_caps.rs`); 285 CAP ids verified at contract level
+  (`HistoryTest/runs/2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2`); FM-V total 364 / 16,860.
+
+### Changed
+- `/v1/nexus/sweeps/step` refuses a paused sweep; `/v1/nexus/sweeps/` POST and GET routes (incl. `certificates`)
+  are now management routes.
+
 ## 2026-12-07 - Shared-prefix attention lab (RTM-10)
 
 ### Added

@@ -1,0 +1,158 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded zune-core v0.5.4
+  Downloaded zune-jpeg v0.5.15
+   Compiling rusqlite v0.43.0
+   Compiling zune-core v0.5.4
+   Compiling zune-jpeg v0.5.15
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 52s
+     Running tests/fourth_mode_swarm_sweep_caps.rs (target/debug/deps/fourth_mode_swarm_sweep_caps-553fe554020be479)
+
+running 65 tests
+test cap002_018_t2_grouped_dtype_and_packed_dot ... ok
+test cap006_nxdelta_copy_on_write_overlay ... ok
+test cap008_hot_core_trunk_planner ... ok
+test cap009_horizon_k_lookahead_router ... ok
+test cap013_ssm_section_handoff ... ok
+test cap015_carved_delta_reintegration ... ok
+test cap019_per_layer_precision_elasticity ... ok
+test cap020_cas_micro_cell_dedup_pool ... ok
+test cap024_low_rank_residual_compensation ... ok
+test cap025_pre_swizzled_simd_profiles ... ok
+test cap030_sub_layer_streamed_ffn ... ok
+test cap031_active_vocab_head_slicing ... ok
+test cap032_layer_schedule_skip_loop_branch ... ok
+test cap034_deterministic_integer_accumulator ... ok
+test cap037_in_flight_slice_resize ... ok
+test cap039_multi_drive_striping ... ok
+test cap040_signed_hardware_profile_header ... ok
+test cap041_persistent_sqlite_sweep_cursor ... ok
+test cap045_atomic_sweep_checkpoint ... ok
+test cap046_cross_device_sweep_migration ... ok
+test cap047_novelty_first_sweep_ordering ... ok
+test cap051_sqlite_audit_evidence_ledger ... ok
+test cap052_dedup_and_contradiction_resolution ... ok
+test cap054_adaptive_slice_widening ... ok
+test cap058_weight_and_dataset_co_cycling ... ok
+test cap059_cortical_atlas_tags ... ok
+test cap060_pinned_plus_background_hybrid ... ok
+test cap062_saturation_auto_stop ... ok
+test cap063_mid_sweep_priority_injection ... ok
+test cap066_tournament_bracket_selection ... ok
+test cap068_longitudinal_health_drift ... ok
+test cap069_zero_allocation_arena_recycling ... ok
+test cap070_speculative_next_slice_prefetch ... ok
+test cap072_sub_slice_micro_cycling ... ok
+test cap074_slice_preset_book ... ok
+test cap075_dead_slice_detection_and_compression ... ok
+test cap076_retroactive_prompt_re_evaluation ... ok
+test cap077_weighted_importance_sampling ... ok
+test cap078_failure_resilient_handover ... ok
+test cap080_multi_model_federation_cycling ... ok
+test cap521_526_slice_and_sweep_routes_over_http ... ok
+test grid_561_cell_major_tile ... ok
+test grid_581_t2_grouped ... ok
+test grid_601_dual_transposed_down ... ok
+test grid_621_horizon_router ... ok
+test grid_661_ssm_handoff ... ok
+test grid_701_nxdelta_overlay ... ok
+test grid_721_matryoshka ... ok
+test grid_761_swizzle_profiles ... ok
+test grid_801_carving ... ok
+test grid_821_super_weight_coo ... ok
+test grid_841_cas_pool ... ok
+test gridb_861_cursor_stride ... ok
+test gridb_862_exhaustive_audit ... ok
+test gridb_863_heatmap_bits ... ok
+test gridb_864_fast_skip_gate ... ok
+test gridb_865_quorum_coordinator ... ok
+test gridb_866_batch_coalescer ... ok
+test gridb_867_checkpoint_migrator ... ok
+test gridb_868_git_diff_resweeper ... ok
+test gridb_938_blt_patches ... ok
+test gridb_939_coconut_bfs ... ok
+test gridb_940_titans_memory ... ok
+test gridb_942_ttt_cell ... ok
+test gridb_943_gated_deltanet2 ... ok
+
+test result: ok. 65 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 44s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-6ecad58cadd55f12)
+
+running 68 tests
+test fourth_mode::tests::test_600b_to_m_x_b_shared_trunk_zero_duplication_allocation ... ok
+test fourth_mode::tests::test_cycler_slice_limit_nan_guards_and_pem_scrubbing ... ok
+test fourth_mode::tests::test_custom_and_community_quorum_crud_veto_and_deliberation ... ok
+test fourth_mode::tests::test_cognitive_git_fork_revert_diff_merge_and_nxdataset_verifier_gate ... ok
+test fourth_mode::tests::test_live_growth_respects_user_parameter_cap_and_fails_closed ... ok
+test fourth_mode::tests::test_p2p_sweep_peer_validation_and_parallel_speedup ... ok
+test fourth_mode::tests::test_self_growing_model_beyond_600b_to_trillion_scale_and_live_determined_size ... ok
+test fourth_mode::tests::test_autonomous_governor_1b_tokens_reslicing_and_allowed_policy_pool ... ok
+test fourth_mode::tests::test_typed_output_ports_compute_trap_copy_span_and_abstain ... ok
+test fourth_mode::tests::test_titans_miras_yaad_outlier_resistance_and_memora_simplex ... ok
+test fourth_mode::tests::test_progressive_model_cycler_across_multiple_model_sizes_3b_7b_70b_405b_600b ... ok
+test fourth_mode_domains::tests::test_domains_2_through_13_algorithms ... ok
+test fourth_mode_safeguards::tests::drive_write_config_follows_the_switches ... ok
+test fourth_mode_safeguards::tests::receipts_are_keyed_chained_and_a_deleted_record_is_detected ... ok
+test fourth_mode_safeguards::tests::scope_matcher_compares_addresses_and_path_segments_not_text ... ok
+test fourth_mode_safeguards::tests::storage_safeguards_have_their_defaults_and_toggle ... ok
+test fourth_mode_safeguards::tests::test_default_safeguards_have_rich_metadata_and_toggle_controls ... ok
+test fourth_mode_safeguards::tests::a_tampered_state_file_cannot_unlock_or_remove_the_core ... ok
+test fourth_mode_safeguards::tests::test_locked_core_invariant_and_profiles_work_fail_closed ... ok
+test helper_lifetime::tests::the_orphan_sweep_records_and_rewrites_the_state_file ... ok
+test mem_bandwidth::tests::sweep_counts_are_bounded_and_end_at_max ... ok
+test fourth_mode::tests::test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth ... ok
+test production_routes::api16_tests::every_production_route_is_management_guarded ... ok
+test helper_lifetime::tests::idle_helpers_are_unloaded_by_the_sweep ... ok
+test fourth_mode_domains::tests::test_all_16860_capabilities_verify_and_execute ... ok
+test server::tests::test_fourth_mode_developer_api_endpoints_end_to_end ... ok
+test server::tests::test_management_request_predicate_scope ... ok
+test server::tests::test_fourth_mode_snapshot_persistence_roundtrip ... ok
+test sweep_exec::tests::bm25_prefers_matching_slice ... ok
+test sweep_exec::tests::chunker_cuts_at_boundaries_and_bounds ... ok
+test supervisor::tests::orphan_sweep_prunes_dead_and_never_touches_the_current_boot ... ok
+test sweep_exec::tests::confirm_pass_runs_and_marks_confirmed ... ok
+test sweep_exec::tests::cycles_mode_runs_exactly_n ... ok
+test sweep_exec::tests::doubling_schedule_grows_window ... ok
+test sweep_exec::tests::evidence_cleaning_does_not_weaken_the_rule ... ok
+test sweep_exec::tests::evidence_must_be_long_enough_and_present ... ok
+test sweep_exec::tests::evidence_with_quotes_and_citation_grounds ... ok
+test sweep_exec::tests::incremental_resumes_and_refuses_other_corpus ... ok
+test sweep_exec::tests::full_mode_visits_everything ... ok
+test sweep_exec::tests::options_and_corpus_bounds ... ok
+test sweep_exec::tests::parser_handles_markdown_and_not_found_answer ... ok
+test sweep_exec::tests::invented_quote_never_stops_the_sweep ... ok
+test sweep_exec::tests::parser_reads_the_reply_after_a_reasoning_marker ... ok
+test sweep_exec::tests::stratified_order_spans_corpus ... ok
+test sweep_exec::tests::tampered_state_is_refused ... ok
+test sweep_exec::tests::ranked_order_finds_answer_in_first_cycle ... ok
+test sweep_exec::tests::until_answered_stops_early_with_grounded_answer ... ok
+test sweep_plus::tests::auto_router_rules ... ok
+test sweep_exec::tests::window_shrinks_to_fit_budget_and_oversized_slice_errors ... ok
+test sweep_plus::tests::composite_block_is_none_for_plain_files ... ok
+test sweep_plus::tests::confidence_floor_fails_closed ... ok
+test sweep_plus::tests::dense_rrf_fuses_ranks ... ok
+test sweep_plus::tests::extras_validation ... ok
+test sweep_plus::tests::every_governor_policy_runs_a_real_sweep ... ok
+test sweep_plus::tests::map_merge_finds_the_answer_in_one_shard_and_votes ... ok
+test sweep_plus::tests::new_orders_are_permutations_and_reproducible ... ok
+test sweep_plus::tests::hyde_moves_the_answer_slice_forward_and_cannot_ground ... ok
+test sweep_plus::tests::two_level_ranks_groups_and_caches_summaries ... ok
+test sweep_plus::tests::progress_callback_streams_and_can_stop ... ok
+test sweep_sources::tests::dataset_rows_become_slices_and_filter_by_domain ... ok
+test sweep_sources::tests::definitions_split_with_line_ids ... ok
+test sweep_plus::tests::votes_need_a_strict_majority ... ok
+test sweep_sources::tests::document_chunks_become_slices ... ok
+test sweep_sources::tests::folder_specs_cannot_escape_the_root ... ok
+test sweep_sources::tests::long_units_are_cut_and_keep_their_line ... ok
+test sweep_sources::tests::folder_sweep_reads_code_and_skips_links_and_binaries ... ok
+test server::tests::test_governor_p2p_sweep_and_format_verify_endpoints ... ok
+test passive_train::tests::auto_tune_sweeps_rates_records_every_run_and_keeps_improving ... ok
+
+test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 964 filtered out; finished in 0.68s
+
