@@ -1,0 +1,7 @@
+{"id": "OGECP-001", "pass": true, "detail": {"status": 200, "backend": "candle-sd-turbo-tiny-decode", "seconds_first_preview": 16.35, "refused": null}}
+{"id": "OGECP-002", "pass": true, "detail": {"psnr_preview_vs_full_db": 26.5, "full_equals_default": true, "preview_repeatable": true}}
+{"id": "OGECP-003", "pass": true, "detail": {"preview_s": 15.19, "full_s": 71.36, "speedup": 4.7}}
+{"id": "OGECP-004", "pass": true, "detail": {"status": 200, "seconds": 46.98, "refused": null}}
+{"id": "OGECP-005", "pass": true, "detail": {"status": 400, "body": {"error": {"message": "Invalid input: decode-invalid: use \"preview\" or \"full\"", "type": "invalid_request_error"}}}}
+{"id": "OGECP-006", "pass": true, "detail": {"preview_status": 500, "preview_body": {"ok": false, "refused": "generation-failed:tiny-decoder-missing"}, "full_status": 200}}
+{"summary": "live_ogec_image_preview", "checks": 6, "failed": 0, "findings": 0}

@@ -21,6 +21,7 @@
 //!  - `POST /v1/nexus/updates/pack`, `POST /v1/nexus/updates/unpack`: `.nxu` <-> `.nxz` (`update pack/unpack`).
 //!  - `POST /v1/nexus/tasks/music`, `POST /v1/nexus/tasks/speech`: the OGEC music and speech streams, collected as
 //!    task chunks so the desktop can play audio while it is still being generated.
+//!  - `POST /v1/nexus/tasks/image` (OGEC-14): one SD-Turbo picture, full quality or quick preview decode.
 //!  - `GET /v1/nexus/tasks`, `GET /v1/nexus/tasks/:id?from=N`, `POST /v1/nexus/tasks/:id/cancel`.
 //!
 //! Inputs: JSON bodies from the desktop (untrusted: typed, `deny_unknown_fields`, every number range-checked);
@@ -1079,6 +1080,95 @@ pub(super) async fn handle_task_speech(
     }
 }
 
+/// `POST /v1/nexus/tasks/image` body (OGEC-14): text-to-image for Studio's Image page.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ImageTaskRequest {
+    prompt: String,
+    #[serde(default)]
+    width: Option<u32>,
+    #[serde(default)]
+    height: Option<u32>,
+    #[serde(default)]
+    steps: Option<u32>,
+    #[serde(default)]
+    seed: Option<u64>,
+    /// `"preview"` (TAESD tiny decoder) or `"full"` (the engine's decoder, the default).
+    #[serde(default)]
+    decode: Option<String>,
+}
+
+/// OGEC-14: maps the `decode` field to "preview?" with an allow-list; `None` for anything else.
+///
+/// Security: CWE-20, only the two documented values are accepted.
+pub(super) fn image_decode_choice(raw: Option<&str>) -> Option<bool> {
+    match raw {
+        None | Some("full") => Some(false),
+        Some("preview") => Some(true),
+        Some(_) => None,
+    }
+}
+
+/// `POST /v1/nexus/tasks/image` (OGEC-14): one SD-Turbo picture as a desktop task, so Studio shows progress and the
+/// person can choose the quick preview decoder. The picture goes through `image_produce::produce_image`, the same
+/// path as `POST /v1/nexus/image/generate` (limits, prompt gate, output gate, mark, stored output). The task's one
+/// chunk holds the stored output record and the marked PNG as base64 (a 512 px PNG is well under the poll cap).
+/// Cancel takes effect when the current picture is done (SD-Turbo runs 1-4 steps); a cancelled task returns nothing.
+pub(super) async fn handle_task_image(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ImageTaskRequest>,
+) -> Response {
+    let Some(preview) = image_decode_choice(req.decode.as_deref()) else {
+        return refuse(StatusCode::BAD_REQUEST, "decode-invalid: use \"preview\" or \"full\"");
+    };
+    let (w, h, steps) = (req.width.unwrap_or(512), req.height.unwrap_or(512), req.steps.unwrap_or(1));
+    // SECURITY: the same limits as the public route, checked before a task exists (CWE-20, CWE-400).
+    if let Some(r) = crate::image_produce::check_limits(&req.prompt, w, h, steps) {
+        return refuse(StatusCode::BAD_REQUEST, r);
+    }
+    if !crate::image_produce::backend_installed(&state) {
+        return refuse(StatusCode::SERVICE_UNAVAILABLE, "backend-unavailable: install sd-turbo with scripts/real/fetch_models.py");
+    }
+    let ireq = crate::image_produce::ImageRequest {
+        prompt: req.prompt,
+        width: w,
+        height: h,
+        steps: Some(steps),
+        seed: req.seed,
+        consent_id: None,
+        init: None,
+        strength: 1.0,
+        negative: None,
+        guidance: None,
+        sampler: None,
+        preview,
+    };
+    let st = state.clone();
+    started(tasks::start_async("image", move |ctx| async move {
+        ctx.set_total(Some(1), if preview { "quick preview" } else { "full quality" });
+        let out = match crate::image_produce::produce_image(&st, ireq).await {
+            Some(Ok(o)) => o,
+            Some(Err((_, reason))) => return Err(short(&reason)),
+            None => return Err("backend-unavailable".into()),
+        };
+        if ctx.cancelled() {
+            return Err("cancelled".into());
+        }
+        let b64 = crate::image_produce::base64_encode(&out.png);
+        let summary = serde_json::json!({
+            "type": "done",
+            "output": out.record,
+            "seed": out.seed,
+            "decode": if preview { "preview" } else { "full" },
+            "gate": { "checked_by": out.checked_by, "stages": ["prompt", "output"] },
+        });
+        let mut chunk = summary.clone();
+        chunk["image_base64"] = serde_json::Value::String(b64.clone());
+        ctx.push_chunk(chunk, b64.len() + 512)?;
+        Ok(summary)
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1090,6 +1180,16 @@ mod tests {
         }
         for bad in ["", ".hidden", "-x", "a/b", "a\\b", "a..b", "x y", &"a".repeat(101), "../up"] {
             assert!(!valid_output_name(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn image_decode_choice_is_an_allow_list() {
+        assert_eq!(image_decode_choice(None), Some(false));
+        assert_eq!(image_decode_choice(Some("full")), Some(false));
+        assert_eq!(image_decode_choice(Some("preview")), Some(true));
+        for bad in ["", "tiny", "Preview", "full ", "../x"] {
+            assert_eq!(image_decode_choice(Some(bad)), None, "{bad}");
         }
     }
 

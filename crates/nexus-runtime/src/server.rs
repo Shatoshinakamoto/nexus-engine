@@ -2025,6 +2025,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/tasks/nxu-sign", post(desktop_task_routes::handle_task_nxu_sign))
         .route("/v1/nexus/tasks/music", post(desktop_task_routes::handle_task_music))
         .route("/v1/nexus/tasks/speech", post(desktop_task_routes::handle_task_speech))
+        .route("/v1/nexus/tasks/image", post(desktop_task_routes::handle_task_image))
         .route("/v1/nexus/tasks/:task_id", get(desktop_task_routes::handle_task_get))
         .route("/v1/nexus/tasks/:task_id/cancel", post(desktop_task_routes::handle_task_cancel))
         .route("/v1/nexus/jobs/:job_id/result", get(handle_jobs_result_get))
@@ -7372,6 +7373,11 @@ struct ImageGenerateRequest {
     /// Image-to-image: the id of one of this product's own image outputs.
     #[serde(default)]
     init_output_id: Option<String>,
+    /// OGEC-14: `"preview"` decodes with the TAESD tiny decoder (quick,
+    /// lower quality, SD-Turbo only); `"full"` or absent uses the engine's
+    /// decoder. Any other value is refused (`decode-invalid`).
+    #[serde(default)]
+    decode: Option<String>,
 }
 
 /// `GET /v1/nexus/image/contract` (`UNX-RUN-09`): the image backend
@@ -7446,10 +7452,21 @@ async fn handle_image_generate_post(
             "image-to-image needs init_image_base64 or init_output_id".into(),
         )));
     }
+    // SECURITY: allow-list of decoder choices (CWE-20); checked before any model work.
+    let preview = match req.decode.as_deref() {
+        None | Some("full") => false,
+        Some("preview") => true,
+        Some(_) => {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "decode-invalid: use \"preview\" or \"full\"".into(),
+            )))
+        }
+    };
     if (req.task.as_deref() == Some("text-to-image") || i2i)
         && crate::image_produce::backend_installed(&state)
     {
         let ireq = crate::image_produce::ImageRequest {
+            preview,
             init: if i2i { init } else { None },
             strength: req.denoising_strength.unwrap_or(0.6),
             prompt: req.prompt.clone().unwrap_or_default(),
@@ -7569,6 +7586,7 @@ async fn handle_openai_image_generations(
         negative: None,
         guidance: None,
         sampler: None,
+        preview: false,
     };
     match crate::image_produce::produce_image(&state, ireq).await {
         Some(Ok(o)) => {
@@ -7985,7 +8003,7 @@ async fn handle_jobs_image_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "the image job reports progress per stage and can be cancelled (UNX-API-08); the render refuses honestly until a backend serves it (UNX-D6)",
+            "note": "the image job reports progress per stage and can be cancelled (UNX-API-08); a text-to-image job renders through the installed native image backend and the finished record names the stored output (output_id); with no backend the render refuses honestly (UNX-D6)",
         })),
     ))
 }

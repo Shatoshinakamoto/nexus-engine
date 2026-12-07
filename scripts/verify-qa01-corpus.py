@@ -171,6 +171,13 @@ for e in CORPUS["entries"]:
         if rfn.startswith("/") or ".." in rfn.split("/") or "\\" in rfn:
             traversal.append(rfn)
 check("no path traversal in recorded file names (UNX-SR-04, CWE-22)", not traversal, str(traversal))
+# UNX-QA-01 closure 2026-12-07: every corpus file carries its SHA-256 (filled from the
+# pinned revisions by scripts/fill-qa01-digests.py). SECURITY: a null digest means the
+# file's bytes cannot be checked on fetch (CWE-494, NIST SI-7), so it fails the corpus.
+missing_digests = [f"{e['corpus_id']}:{f['rfilename']}" for e in CORPUS["entries"]
+                   for f in e["files"] if not f.get("sha256")]
+check("every corpus file has a per-file sha256 digest (CWE-494)", not missing_digests,
+      str(missing_digests[:5]))
 
 print(f"UNX-QA-01 corpus verifier: {len(checks) - len(fails)}/{len(checks)} checks")
 for f in fails:

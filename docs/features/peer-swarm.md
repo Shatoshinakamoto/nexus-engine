@@ -341,8 +341,15 @@ sequenceDiagram
   `tau=` or `off`; `RemoteStage::open_gated`, `SwarmManager::open_stage_gated`, route field `gate`). The peer runs it
   on that stage's own state only (the shared engine's gate is unchanged) and the requesting node runs it on its local
   layers (`StagedGeneration::set_gate`), so a split run gives the tokens of one node with that gate on (checked on
-  real Qwen3-0.6B with `sffn=0.75` and `pred=0.5`). `profile` is refused for now (the peer would need the requester's
-  `.nxn`), as are the measurement and research modes.
+  real Qwen3-0.6B with `sffn=0.75` and `pred=0.5`). Measurement and research modes are refused.
+- Profile gates on peers: `profile=<first 16 hex of the profile id>` names a calibrated `.nxn` gate profile, where the
+  id is the SHA-256 of the `.nxn` bytes. A stage peer runs it only when it holds that verified profile for the
+  model, either the model's own `.nxn` that the operator turned on with `NEXUS_NNS_NXN` (`install_autoloaded_profile`)
+  or one received on a `share.nxn` topic and verified (`swarm_profile::offer_to_stages`). It is kept per stage
+  state (`InferenceState` gate profile), so other users of the engine are not affected. A peer without it refuses
+  with `slice-not-held` before loading anything; a bare `profile` is refused because it would mean whatever profile the
+  peer happens to have. On real Qwen3-0.6B a profile-gated split gives the tokens of one node running the same
+  profile, which differ from the dense answer.
 - Not done: asking only the peers whose slices the gate picks. With layer-range stages every token needs every stage;
   that saving needs expert-sharded stages for MoE models (a later step).
 
@@ -668,6 +675,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 
 ## 8. Test evidence
 
+- `2026-12-07_213412Z_swarm_84b9f77`: SWM-17 profile gates on peer stages (real Qwen3-0.6B split equals one node running the profile; missing profile refused); NNS gate tests; 72 passed.
 - `2026-12-07_212410Z_swarm_de73b27`: SWM-16 slow-peer re-placement and three sessions on one stage peer; whole stage lab incl. real Qwen3-0.6B, 23 passed.
 - `2026-12-07_211038Z_swarm_d4791e0`: SWM-11 chat route end to end (two real serve nodes, lab rendezvous + relay, real Qwen3-0.6B): JSON, SSE and stop strings equal the local chat route; tools 422, no token 401.
 - `2026-12-07_211204Z_swarm_d4791e0`: SWM-14 training updates through the relay; chat parser and text stream; 123 passed.

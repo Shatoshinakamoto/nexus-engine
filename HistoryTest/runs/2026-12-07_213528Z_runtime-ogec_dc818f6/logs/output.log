@@ -1,0 +1,2 @@
+{"video": "banded", "swept_psnr_vs_background_db": 17.31, "swept_far_share": 0.1378, "swept_pixels": 61611}
+{"video": "tiny", "swept_psnr_vs_background_db": 17.07, "swept_far_share": 0.1382, "swept_pixels": 61611}

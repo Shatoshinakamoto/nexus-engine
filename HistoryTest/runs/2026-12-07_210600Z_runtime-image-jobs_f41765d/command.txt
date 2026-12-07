@@ -1,0 +1,1 @@
+python3 -I tests/real/production/live_image_jobs.py target/release/nexus-runtime <out-folder>

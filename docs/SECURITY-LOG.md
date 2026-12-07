@@ -2,6 +2,41 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — OGEC-14 image preview decode: allow-listed choice, no silent fallback
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-73, CWE-79, CWE-94, CWE-400, CWE-502
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/image_diffusion_candle.rs, image_produce.rs, server.rs, server/desktop_task_routes.rs;
+  claude-ui (endpoints, Studio, desktopTasks), claude-rust/core (endpoints, methods); tests/real/runtime/_ogec_clips.py
+- **What changed:** `decode` accepts only `preview` / `full` (400 otherwise, before any model work); a preview the
+  backend cannot make is refused (`preview-needs-sd-turbo`, `tiny-decoder-missing`), never turned into another decode.
+  The TAESD path comes from the models folder layout, never from a request; size-capped safetensors only. Previews
+  pass the same prompt gate, output gate, AI-generated mark and stored output as full pictures (OGEC-SR-1, OGEC-SR-5);
+  the record names the decoder. The desktop task body is `deny_unknown_fields` (422 on extra keys). Studio shows a
+  picture only from strict base64 starting with the PNG signature, as a `data:` image (CSP `img-src 'self' data:`
+  unchanged), never as markup. The numpy clip builder caps photo size (64 Mpixel, 256 MiB PNG), checks chunk CRCs and
+  writes with `xb` (no overwrite).
+- **Why it is secure now:** input allow-lists and fail-closed refusals (NIST SI-10, ASVS V5.1); same content gates
+  for every output path (NIST SC-24 fail closed).
+- **Verification:** `HistoryTest/runs/2026-12-07_211643Z_runtime-ogec_dc818f6` (7/7, incl. bad decode 400, unknown
+  field 422, missing TAESD refused), `2026-12-07_212141Z_claude-ui_dc818f6` (hostile base64 / SVG not shown),
+  `2026-12-07_212144Z_claude-rust_dc818f6`.
+## 2026-12-07 — SWM-17: profile gates on peer stages
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-367, CWE-400
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`, `swarm_node.rs`, `swarm_profile.rs`, `engine.rs`
+- **What changed:** a peer may name a gate profile only by id (`profile=` + exactly 16 lowercase hex); the stage runs it only if this node holds that profile for that swarm, verified (trusted signer, model base digest) from the exact bytes whose SHA-256 is the id; ambiguous references are refused; at most 16 profiles per swarm; bare `profile` refused. The profile is per stage state, so the shared engine and other users are unchanged.
+- **Why it is secure now:** a peer cannot make this node run an unverified or arbitrary profile (CWE-345); read-once-then-verify-then-hash avoids a check/use gap (CWE-367); bounded store (CWE-400).
+- **Verification:** `swarm_stage_lab` profile tests (synthetic + real); run linked in the changelog.
+## 2026-12-07 — Airlock JPEG/WEBP header parsing (CAP-441)
+- **Type:** hardening (new parser of untrusted bytes, reviewed and fuzzed)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-835, CWE-20 considered
+- **Severity:** none known
+- **Affected:** `crates/nexus-airlock/src/lib.rs` (`jpeg_dimensions`, `webp_dimensions`)
+- **What changed:** new dimension readers for JPEG and WEBP tool outputs. All reads go through bounds-checked `get`; the JPEG marker walk is capped at 1,024 segments and advances with checked addition; WEBP chunk signatures are verified before sizes are read.
+- **Why it is secure now:** no out-of-bounds read or endless loop on hostile files (CWE-125, CWE-835); malformed headers give no dimensions instead of an error path (fail safe).
+- **Verification:** `HistoryTest/runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b`: every prefix (up to 400 bytes) and 192 single-byte corruptions of each of 8 real image/PDF fixtures, no panic; sizes match the encoder's.
 ## 2026-12-07 — Signed fit cards (RTM-4)
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-20, CWE-200, CWE-338, CWE-400, CWE-532, CWE-1286

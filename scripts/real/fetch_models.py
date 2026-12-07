@@ -196,6 +196,10 @@ SPEC = {
                                    "sha256": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a",
                                    "github": {"repo": "cmusphinx/cmudict", "commit": "74790861f652b15e4ac49015a90074ad62a27690"},
                                    "licence": "bsd-2-clause"}]),
+    # OGEC-11 step 1 (2026-12-07): Kyutai's Mimi speech codec (CC-BY-4.0, 96 M parameters, 24 kHz, 12.5 frames/s), the
+    # audio tokenizer of the Moshi full-duplex model; measured natively on CPU with candle's `mimi` module.
+    "mimi": dict(repo="kyutai/mimi", files=["config.json", "model.safetensors", "preprocessor_config.json", "README.md"],
+                 role="streaming speech codec (Kyutai Mimi, CC-BY-4.0) for the native full-duplex speech research (OGEC-11)"),
     "musicgen-small": dict(repo="facebook/musicgen-small",
                            files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "spiece.model"],
                            role="small text-to-music model (MusicGen small, 32 kHz mono) for the audio backend; user-installed, never bundled",
