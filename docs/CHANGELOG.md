@@ -1,4 +1,4 @@
-## 2026-12-07 - Fourth mode: strict working memory with Airlock offload (CAP-414), cross-session skill transfer (CAP-417)
+## 2026-12-07 - Fourth mode: KV prefix stabilizer test (CAP-413), strict working memory with Airlock offload (CAP-414), cross-session skill transfer (CAP-417)
 
 ### Added
 - `nexus-packer`: `push_turn_offloading` stores an oversized turn as an Airlock artifact and keeps a pointer, so the

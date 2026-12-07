@@ -43,8 +43,12 @@ flowchart TD
 3. **`memory.recall({ "query": "...", "budget_tokens": 256 })`**: Delegates to session-filtered `NexusStore::recall_memories` for hybrid BM25 + vector recall within token budget. Zero budget returns no memories. Prompt packing uses the same session filter. Neither path falls back to store-wide memory; reuse the same session for continuity. Cross-session recall exists only through the opt-in `start_task_with_skill_transfer` (below).
 4. **`task.update({ "subgoal_id": "...", "status": "completed", "distilled_summary": "...", "provenance_id": "..." })`**: Updates `task_nodes` and triggers `scrub_subgoal` when `status == "completed"`. The subgoal, linked-node pruning, fact and edge are committed together; a collision or storage failure rolls back and preserves working-memory turns. Node IDs are global and cannot change session or type. Session IDs are not authentication.
 
-### Fourth mode additions (2026-12-07, CAP-414, CAP-417)
+### Fourth mode additions (2026-12-07, CAP-413, CAP-414, CAP-417)
 
+- **KV prefix stabilizer** (CAP-413, existing behaviour now contract-tested): sections 1-3 are a byte-identical literal
+  prefix of `full_prompt` across turns (timestamps, working memory, recalled memories and tools all sit after them),
+  and `prefix_hash` is their SHA-256. Unlike the encyclopedia's sketch, episodic memory and tool cards are not in the
+  invariant part, because they follow the query.
 - **`push_turn_offloading(turn, store)`** (CAP-414): a turn that alone would take more than half of the word or token
   budget is stored whole as an Airlock artifact (content-addressed SHA-256 id) and replaced by its first 40 words plus
   `[OFFLOADED <id>: N words, B bytes; read slices with artifact.query]`. The budget stays strict and nothing is lost.
@@ -160,5 +164,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 - The packer crate's unit tests (11 `#[test]` cases in `crates/nexus-packer/src/`) pin the token-budgeted context packer and KV-prefix stabilizer: the ~500-word active Working Memory budget, the deterministic prefix order (`System Instructions -> Goal/Constraints -> Stable Task Graph Slice -> Episodic Concepts -> Top-k Tool Cards -> Working Memory`), the `capability.find` virtual tool and the `task.update` working-memory scrubber (F-06/F-07/F-10, `M1`).
 - Run with `cargo test -p nexus-packer`; the full workspace suite is the release gate.
-- Fourth mode contract tests `crates/nexus-packer/tests/fourth_mode_cap_contracts.rs` (CAP-414, CAP-417); evidence run listed in
+- Fourth mode contract tests `crates/nexus-packer/tests/fourth_mode_cap_contracts.rs` (CAP-413, CAP-414, CAP-417); evidence run listed in
   [`fourth-mode-verification.md`](./fourth-mode-verification.md).

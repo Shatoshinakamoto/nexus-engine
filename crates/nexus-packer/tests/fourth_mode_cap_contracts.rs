@@ -173,3 +173,62 @@ fn cap417_cross_session_skill_transfer() {
     let packed = other.pack_prompt("s-new", "FrameDecodeError checksum mismatch", &store).unwrap();
     assert!(!packed.episodic_concepts.contains("from_le_bytes"));
 }
+
+/// CAP-413: deterministic KV-cache prefix stabilizer with a fixed 6-section order.
+/// Over 25 turns whose queries carry timestamps, whose working memory changes every turn, and whose
+/// recalled memories and tools differ, the first three sections (system instructions, goals and
+/// constraints, stable task graph slice) stay byte-identical as a literal prefix of the full prompt,
+/// so an engine's prefix KV cache keeps hitting; `prefix_hash` is the SHA-256 of that prefix; the
+/// section order never changes; and the task graph renders the same regardless of insertion order.
+/// (Related, NOT verified by this test: CAP-425 self-tuning compression; the encyclopedia also lists
+/// episodic memory and tool cards in the invariant part, but they follow the query and sit after it here.)
+#[test]
+fn cap413_kv_prefix_stabilizer() {
+    use sha2::{Digest, Sha256};
+    let nodes = |order: &[usize]| {
+        let store = NexusStore::open_in_memory().unwrap();
+        let all = [
+            ("goal-1", "Goal", "active", "Ship the parser fix"),
+            ("con-1", "Constraint", "active", "No API changes"),
+            ("sub-1", "Subgoal", "active", "Reproduce the failure"),
+            ("fact-1", "Fact", "completed", "Fails at 4096 bytes"),
+        ];
+        for &i in order {
+            let (id, ty, st, sum) = all[i];
+            store
+                .upsert_task_node(&TaskNode {
+                    id: id.into(),
+                    session_id: "kv".into(),
+                    node_type: ty.into(),
+                    status: st.into(),
+                    summary: sum.into(),
+                    provenance_id: None,
+                })
+                .unwrap();
+        }
+        store
+    };
+    let store = nodes(&[0, 1, 2, 3]);
+    let mut p = ContextPacker::default();
+    let first = p.pack_prompt("kv", "start", &store).unwrap();
+    let prefix = format!("{}\n\n{}\n\n{}", first.system_instructions, first.goal_and_constraints, first.stable_task_graph_slice);
+    let hashed = format!("{}\n{}\n{}", first.system_instructions, first.goal_and_constraints, first.stable_task_graph_slice);
+    assert_eq!(first.prefix_hash, hex::encode(Sha256::digest(hashed.as_bytes())));
+    let order = ["[SYSTEM_INSTRUCTIONS]", "[GOAL_AND_CONSTRAINTS]", "[STABLE_TASK_GRAPH_SLICE]", "[EPISODIC_CONCEPTS]", "[AVAILABLE_TOOL_ENGRAMS]", "[DYNAMIC_WORKING_MEMORY]"];
+    let mut tails = std::collections::BTreeSet::new();
+    for turn_no in 0..25 {
+        p.push_message(format!("t{turn_no}"), "user", format!("turn {turn_no} at 2026-12-07T22:{turn_no:02}:00Z: check offset {}", turn_no * 512), None);
+        let q = format!("query {turn_no} at unix time {}", 1_765_000_000 + turn_no);
+        let packed = p.pack_prompt("kv", &q, &store).unwrap();
+        assert!(packed.full_prompt.starts_with(&prefix), "turn {turn_no}: prefix changed");
+        assert_eq!(packed.prefix_hash, first.prefix_hash);
+        let pos: Vec<usize> = order.iter().map(|h| packed.full_prompt.find(h).expect(h)).collect();
+        assert!(pos.windows(2).all(|w| w[0] < w[1]), "section order changed: {pos:?}");
+        tails.insert(packed.full_prompt[prefix.len()..].to_string());
+    }
+    assert_eq!(tails.len(), 25, "the tail must actually change every turn");
+    // Insertion order of the task graph does not change the prefix.
+    let shuffled = nodes(&[3, 1, 0, 2]);
+    let again = ContextPacker::default().pack_prompt("kv", "other", &shuffled).unwrap();
+    assert_eq!(again.prefix_hash, first.prefix_hash);
+}
