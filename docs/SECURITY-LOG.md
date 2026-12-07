@@ -59,6 +59,19 @@ This log records every security control, hardening change, vulnerability check, 
   sessions only on request and only with provenance (NIST AC-4).
 - **Verification:** `cargo test -p nexus-packer` (11 unit + 2 contract tests passed); evidence run in `docs/features/fourth-mode-verification.md`.
 
+## 2026-12-07 — Auto settings print shell-safe lines only (RTM-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-78, CWE-117, CWE-20 addressed by design)
+- **Severity:** n/a (new opt-in command)
+- **Affected:** `crates/nexus-runtime/src/auto_plan.rs`, `crates/nexus-runtime/src/bin/nexus-fit.rs`
+- **What changed:** `nexus-fit --auto --emit env` writes only names from a fixed allow-list with values of digits or
+  fixed words (re-checked at print time); reasons are `#` comments with control characters stripped; knobs are
+  range-checked; missing facts leave the engine default.
+- **Why it is secure now:** output that users may load into a shell cannot carry commands (CWE-78) or forged lines
+  (CWE-117); inputs validated (ASVS V5).
+- **Verification:** unit test `env_lines_are_shell_safe` (injected `1; rm -rf /` value and a `PATH` name are dropped);
+  5/5 tests (`HistoryTest/runs/2026-12-07_231548Z_runtime-auto_eb32c5b`).
+
 ## 2026-12-07 — Strict parsing of fit facts in swarm adverts (RTM-19)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-345 addressed by design)

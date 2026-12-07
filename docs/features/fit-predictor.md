@@ -67,6 +67,14 @@ flowchart LR
   measured card for the plan's machine and models, the median ratio beats the margin and no pair breaks the slowdown
   limit. Anything else keeps the baseline.
 
+### 2c. Auto settings (`RTM-16`)
+
+`crates/nexus-runtime/src/auto_plan.rs` turns facts (physical cores, bandwidth knee, RAM, kernel pick, measured
+efficiency) and the three knobs into settings, each with its reason: threads = physical cores (speed >= 0.5) or the
+bandwidth knee; the timed exact kernel; prompt-lookup drafting only when speed >= 0.5 and measured eta >= 0.65
+(it measured 0.94-0.97x on the 4 vCPU cloud VM, 1.0-1.42x on the memory-bound PC); a 60 % RAM residency budget when
+memory >= 0.5. Missing facts leave the engine default and say so. `nexus-fit --auto --emit env` prints them.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -80,6 +88,7 @@ flowchart LR
 | Cherry-picking or peeking during confirmation | Plan hash fixed before the runs; exact pair count; discovery cards and duplicates refused; any refusal keeps the baseline | NIST SI-7, AU-10; arena ch.52 |
 | Oversized inputs | At most 256 candidates, 1,024 observations, 64 pairs; non-finite numbers refused | CWE-400, CWE-1284 |
 | Predictions mistaken for measurements | Output carries a `note` and intervals; predictions are never written into measured cards (`RTM-D1`) | SA-11 |
+| Auto output pasted into a shell | `--emit env` prints only allow-listed `NEXUS_*` names with digits or fixed words; reasons are comments with control characters removed | CWE-78, CWE-117 |
 | Unsafe SIMD in the lab | Buffer sizes asserted before loops; features detected at runtime | CWE-119 |
 
 ## 4. How to use it
@@ -144,4 +153,5 @@ No new third-party crates. `nexus-detect` (workspace, bounded GGUF reader), `ser
 * [`2026-12-05_142513Z_runtime-fit_66f341b`](../../HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md): 9 model files, predictions vs native decode, leave-one-out, width curve.
 * [`2026-12-07_223442Z_runtime-recommend_5eb6b2d`](../../HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d/RUN.md): recommender on 7 real models (3 discovery sets), frozen confirmation honest run plus 4 tamper cases (all kept the baseline).
 * [`2026-12-07_224417Z_runtime-fitfacts_a53e1e7`](../../HistoryTest/runs/2026-12-07_224417Z_runtime-fitfacts_a53e1e7/RUN.md): header-only resident and KV bytes equal the engine's after a real load on 9 GGUF files.
+* [`2026-12-07_231548Z_runtime-auto_eb32c5b`](../../HistoryTest/runs/2026-12-07_231548Z_runtime-auto_eb32c5b/RUN.md): Auto settings A/B on 3 models (0.99-1.20x after gating drafting; 0.94-0.97x before), same tokens.
 * [`2026-12-05_143156Z_kernels-q8lab_66f341b`](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md): kernel GB/s and error for the shipped kernel and variants A and B.

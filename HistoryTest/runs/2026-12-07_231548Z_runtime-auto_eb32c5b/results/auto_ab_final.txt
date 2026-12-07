@@ -1,0 +1,6 @@
+{"model": "qwen2.5-0.5b-instruct-q8_0.gguf", "default_tok_s": 27.5, "auto_tok_s": 33.07, "speedup": 1.203, "same_tokens": true}
+{"model": "SmolLM2-135M-Instruct-Q8_0.gguf", "default_tok_s": 89.2, "auto_tok_s": 88.14, "speedup": 0.988, "same_tokens": true}
+{"model": "Qwen3.5-0.8B-Q8_0.gguf", "default_tok_s": 16.23, "auto_tok_s": 18.33, "speedup": 1.129, "same_tokens": true}
+{"auto_env": {"NEXUS_MATVEC_THREADS": "4", "NEXUS_EXACT_TRANSPOSED_HSUM": "rows"}}
+--- first rule set (drafting on without evidence):
+{"qwen2.5-0.5b q8": 0.966, "smollm2-135m q8": 0.937, "qwen3.5-0.8b q8": 0.94, "same_tokens": true}

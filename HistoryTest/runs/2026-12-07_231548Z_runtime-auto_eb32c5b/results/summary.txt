@@ -1,0 +1,11 @@
+id: 2026-12-07_231548Z_runtime-auto_eb32c5b
+verdict: pass
+verdict_reason: not recorded
+passed: 6
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: eb32c5b50ec3a97fa089d58c5d2064f71cf8b1d9
+machine: cloud

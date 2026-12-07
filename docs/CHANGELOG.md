@@ -1,3 +1,11 @@
+## 2026-12-07 - Auto settings with reasons (RTM-16)
+
+### Added
+- `crates/nexus-runtime/src/auto_plan.rs` + `nexus-fit --auto [--emit json|env] [--with-card ...]`: threads, exact
+  kernel, drafting and residency budget chosen from measured facts and the three knobs, each with its reason.
+  Drafting is only chosen on machines measured memory-bound (eta >= 0.65): the first rule set was 0.94-0.97x on the
+  cloud VM; the final one is 0.99-1.20x with the same tokens (`HistoryTest/runs/2026-12-07_231548Z_runtime-auto_eb32c5b`).
+
 ## 2026-12-07 - 1-bit delta gate lab (RTM-11)
 
 ### Added
