@@ -48,9 +48,16 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       (release build) and record pages per second. No GPU.
 - [ ] FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
       release medians in the run's NOTES).
-- [ ] FM-PC-10: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
+- [ ] FM-PC-XI-1: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
       `cap545_sla_contract_envelope` test (part of FM-PC-1) must see the 16 MiB cap refused (503) there too. CAP-543:
       record the latent exchange median the same test prints in a release build (`--nocapture` in a separate pass).
+- [ ] FM-PC-XI-2: CAP-426 cross-machine replay: record a `.nxrepro` capsule in the cloud on the synthetic test model
+      (`cap426_nxrepro_capsule_replays_exactly` shows how), copy it with the model to `A:\nexus-tests\fmv\`, and
+      replay it on the PC; record `identical` or the first divergent token (SIMD rounding differences are the
+      expected cause if any).
+- [ ] FM-PC-XI-3: CAP-418..420 on NTFS: `cargo test -p nexus-store --test fourth_mode_coordination_caps` on the PC
+      (SQLite WAL locking across connections on Windows; the test uses the OS temp folder, set TMP to
+      `A:\nexus-tests\tmp` first so nothing lands on C:).
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 

@@ -2076,6 +2076,9 @@ async fn cap537_538_mesh_and_skills_api_over_http() {
     let (s, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
     assert_eq!((s, v["error"].as_str()), (409, Some("mesh_disabled")));
     server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// CAP-426: deterministic seed and trajectory replay capsule (`.nxrepro`).
 /// (Related, NOT verified by this test: cross-machine replay, which is PC check FM-PC-XI-2.)
 /// A sampled (temperature 0.9, seed 1234) step on a real compiled `.nexus` model is recorded with its
