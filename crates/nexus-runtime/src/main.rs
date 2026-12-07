@@ -532,6 +532,14 @@ enum Commands {
         action: SwarmAction,
     },
 
+    /// P2P-AI split-model stage worker (tail) or head over mutual TLS (ADR-038 E4). Same flags as the C++
+    /// p2p_stage_worker / p2p_stage_head. See docs/commands/stage.md.
+    Stage {
+        /// `worker ...`, `head ...` or `print-public-key SEED`.
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
     /// Plan row shards of one v1 tensor (advisory only; does not run inference).
     ShardPlan {
         /// Path to a compiled `.nexus` v1 model.
@@ -2870,6 +2878,8 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         Commands::Passive { policy, state, action } => {
             run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::Format)
         }
+        // SECURITY: the stage command owns its own exit codes (documented in docs/commands/stage.md).
+        Commands::Stage { args } => std::process::exit(nexus_runtime::p2pg_stage::main_stage(&args)),
         Commands::Swarm { settings, action } => {
             run_swarm(settings, action).map_err(nexus_runtime::RuntimeError::Format)
         }

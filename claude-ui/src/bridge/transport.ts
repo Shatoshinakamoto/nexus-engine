@@ -164,6 +164,8 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     quality: {
       plan: (id) => c("quality.plan", { id }),
       findings: (id) => c("quality.findings", { id }),
+      head: (id) => c("quality.head", { id }),
+      gitignore: (id) => c("quality.gitignore", { id }),
     },
     events: {
       on(handler) {

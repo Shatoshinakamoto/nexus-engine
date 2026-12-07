@@ -343,7 +343,7 @@ cache (an `Arc` clone per page, no copy). `begin_session` finds the entry with t
 prefilling after it. Appending to a shared page copies it first (copy-on-write), so no session can change another's
 cache. Only attention-only models take part (an SSM state cannot be shared page-wise). Works in the serial path, in
 the batching scheduler and after a preemption restart. Counters: `/api/ps` -> `nexus_serving.prefix_cache`
-(`entries`, `cached_tokens`, `hits`, `misses`, `reused_tokens`, `late_hits`).
+(`entries`, `cached_tokens`, `hits`, `misses`, `reused_tokens`, `late_hits`, and the AR-20 counters below).
 
 **Late lookup (`AR-02`, 2026-12-06, from Arena's `arena-nexus-engine` chapter 53 patch B).** When two requests with
 the same long prompt start together, both miss the cache at creation. A session that missed now checks the cache once
@@ -351,7 +351,24 @@ more just before it runs its first prompt token; if the other request has finish
 the session attaches those pages and skips that work. Only an untouched session qualifies (nothing processed, no
 pictures, no injected tokens, no session adapter, attention-only model), so the attached KV is exactly what it would
 have computed. A late hit counts in `hits`, `reused_tokens` and `late_hits`; the earlier miss is not counted twice.
-It does not wait for an in-flight prefix (arena patch D); that stays open as `AR-20`.
+
+**Prefix flights (`AR-20`, 2026-12-07, Arena chapter 53 patches A and D).** The late lookup only helps when the other
+request has finished its prompt. In a burst every request runs its first prefill chunk in the same scheduler tick, so
+all of them computed the shared prompt again: measured with 8 requests sharing an ~880-token system prompt on
+Qwen2.5-0.5B, 7 of 8 duplicated 864 tokens and the burst took 85-88 s against 12-14 s when one request went first.
+Now each session that misses records a *flight* (its whole-page prompt prefix, in memory only). In the serving loop a
+session that has not started its prompt asks `GenSession::prefix_wait()` before each prefill chunk; it waits (skips
+that tick) while an **earlier** flight shares at least 64 more tokens with it and has at most twice that many tokens
+left. When the earlier request publishes its prefix, the waiting session's late lookup attaches the pages. Same burst:
+12.7-13.8 s (6.3-6.7x faster, as fast as a warm cache), 0 duplicate tokens. Plain `prefill` (CLI, `generate`) never
+waits. On by default whenever the prefix cache is on; `NEXUS_PREFIX_FLIGHTS=0` turns it off. Attribution: design from
+Arena's `arena-nexus-engine` chapter 53; the one-producer/many-followers pattern is the familiar duplicate-call
+suppression of Go's `singleflight` (idea only, no code copied).
+
+Counters: `cold_overlaps` / `overlap_tokens` (sessions that missed while an earlier fill of the same prefix was
+running), `duplicate_fills` / `duplicate_tokens` (of those, sessions that computed the prefix anyway),
+`ready_count` / `ready_ms_total` / `ready_ms_max` (time from a cold session's creation to its prompt being processed),
+`flight_followers` / `flight_wait_ticks` (sessions that waited, and the ticks they waited).
 
 ### How it is secure
 Bounded by entry count and total tokens with LRU eviction (CWE-400). Reuse is exact: causal attention makes a token's
@@ -359,7 +376,14 @@ KV depend only on the tokens before it, and the batched pass is bit-identical to
 run (tested). Copy-on-write prevents cross-request writes (CWE-362). **Accepted risk:** a request that reuses another
 user's prefix is faster, a timing signal that can reveal that a prompt prefix was seen before (CWE-208). It is off by
 default and meant for a single-user or single-tenant server; do not enable it where mutually distrusting users share
-one model without accepting that.
+one model without accepting that. Prefix flights add the same kind of signal (a request may wait for another
+request's prompt) under the same single-tenant assumption.
+
+**Prefix flights are bounded.** A session only waits for a flight that started before it, so waits cannot form a cycle
+(CWE-833); at most 4096 ticks and never for a flight older than 600 s or one whose session ended or was dropped (the
+flight's guard removes it), so a cancelled request cannot hold others (CWE-400). At most 64 flights are tracked. A
+forked (cloned) session owns no flight. Pages are attached only through the late lookup's gates, so output is
+unchanged (tested). Flight prefixes stay in engine memory and are never logged or exported (CWE-532).
 
 **Hot sessions (`MPX-10`, `NEXUS_LINGER_SESSIONS`, `NEXUS_LINGER_TOKENS`).** A request can also keep its finished
 answer's KV for its own next turn (`nexus_linger_secs`, then `nexus_resume`). That store has no content lookup: an
@@ -378,10 +402,17 @@ cache, serial and with batching on.
 ### Test evidence
 `serving_session::prefix_sharing_reuses_pages_and_equals_cold_runs` (pages shared, copy-on-write keeps cached pages
 intact, bounds), `serving_session::late_prefix_lookup_attaches_pages_filled_after_session_creation` (two cold
-sessions, the second takes a 64-token late hit and its tokens equal a cold run) and
+sessions, the second takes a 64-token late hit and its tokens equal a cold run),
+`serving_session::prefix_flight_counters_see_cold_duplicate_fills`,
+`serving_session::prefix_flight_follower_waits_then_reuses_pages` (waits, then same tokens as a cold run; a dropped
+filler is not waited for), `scripts/real/prefix_flight_probe.py` (burst A/B) and
 `tests/real/runtime/test_prefix_sharing_real.py`.
 
 Runs: [`2026-11-28_170033Z_runtime-prefix-sharing_f411114`](../../HistoryTest/runs/2026-11-28_170033Z_runtime-prefix-sharing_f411114/RUN.md) (cargo 680 passed, 0 failed, 5 skipped), [`2026-11-28_170253Z_runtime-prefix-sharing-real_f411114`](../../HistoryTest/runs/2026-11-28_170253Z_runtime-prefix-sharing-real_f411114/RUN.md) (real prefix sharing plus serving, batching, supervisor and batched-forward suites, 18 passed).
+AR-20: [`2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674`](../../HistoryTest/runs/2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674/RUN.md)
+(counters on a cold burst), [`2026-12-07_075000Z_runtime-prefix-flights_e2383b9`](../../HistoryTest/runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9/RUN.md)
+(flights off 84.8/87.6 s, on 12.7/13.8 s), [`2026-12-07_075221Z_runtime-prefix-flights_e2383b9`](../../HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md)
+(runtime_integration 65 passed, 0 failed, 3 ignored).
 
 ## 9. Supervisor isolation profiles and the orphan sweep - implemented, tested with real processes
 

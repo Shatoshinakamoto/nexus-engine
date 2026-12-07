@@ -1,0 +1,11 @@
+id: 2026-12-07_074446Z_coord-runner_f776a54
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2.0
+commit: f776a54e6e6245deff27b94d935044f6b28ba7a9
+machine: cloud

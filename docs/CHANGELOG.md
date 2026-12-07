@@ -6,6 +6,54 @@
   and the OS commit limit; a copy that would page or fail (the 30B `os error 1455` case) is skipped and the plain path
   runs with the same output. `MemSample.commit_avail` (Windows `ullAvailPageFile`, Linux `MemAvailable + SwapFree`).
 - Evidence: `HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74` (1,122 passed).
+## 2026-12-07 - AR-20: prefix flights for cold bursts of the same prompt
+
+### Added
+- Prefix-cache counters (Arena ch.53 patch A): `cold_overlaps`, `overlap_tokens`, `duplicate_fills`,
+  `duplicate_tokens`, `ready_count`, `ready_ms_total`, `ready_ms_max`, `flight_followers`, `flight_wait_ticks` in
+  `/api/ps` -> `nexus_serving.prefix_cache`.
+- Prefix flights (patch D): in the serving loop, a request that has not started its prompt waits while an earlier
+  request computes the same prefix (at least 64 more shared tokens, at most twice that left), then attaches the pages
+  via the late lookup. `GenSession::prefix_wait`, `NEXUS_PREFIX_FLIGHTS=0` to turn off; acts only with the prefix cache on.
+- `scripts/real/prefix_flight_probe.py`: cold versus warm burst probe.
+
+### Measured
+- 8 requests sharing an ~880-token system prompt, Qwen2.5-0.5B, 4 vCPU: 84.8/87.6 s -> 12.7/13.8 s (6.3-6.7x), equal to a
+  warm cache; 0 duplicate tokens instead of 6,048. Evidence:
+  `HistoryTest/runs/2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674`,
+  `HistoryTest/runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9`,
+  `HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9` (65 passed, 0 failed).
+## 2026-12-07 - Optional extras: after-commit re-audits, .gitignore for audit reports, quieter docs check (QAH-15..17, DOC-14/15)
+
+### Added
+- Develop › Quality Overview: "Also re-run after each new commit" (QAH-15, bridge `quality.head`, `nexus-develop audit
+  head`) and an "Add to .gitignore" notice for the `nexus-audit-*.sarif` reports (QAH-16, bridge `quality.gitignore`,
+  `nexus-develop audit gitignore --write`). Bridge now 84 methods.
+- `docs changes` drafts gain an "Areas" list: files per code area (DOC-15).
+
+### Changed
+- `docs check` (`DK-C09`) reports numbered script families once and accepts a command page that names the pattern
+  (DOC-14): 108 -> 13 reports on nexus-engine.
+- DOC-9 marked done: settings bundles carry the documenter settings (settings thread's round-trip test).
+
+### Evidence
+- [`2026-12-07_073914Z_claude-rust_c8e809d`](../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md) (core 314 + parity),
+  [`2026-12-07_074008Z_claude-ui_c8e809d`](../HistoryTest/runs/2026-12-07_074008Z_claude-ui_c8e809d/RUN.md),
+  [`2026-12-07_074039Z_claude-ui-develop-preview_c8e809d`](../HistoryTest/runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md) (10/10),
+  [`2026-12-07_075139Z_quality-ai-review-model_c8e809d`](../HistoryTest/runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) (QAH-17 real model).
+## 2026-12-07 - Coordinator workflows: background thread runner (CWF-14)
+
+### Added
+- `nexus-develop runner` (`claude-rust/core/src/coord_runner.rs`): keeps 1-16 coordinator threads alive without a
+  window; wakes on changes of the coordinator file and runs a thread's turn on a local model only when it has unread
+  mail. Actions through allow-listed `nexus-coord` blocks, including runner-only `reply {to, text, status?}`.
+  Options `--max-turns`, `--once`, `--max-tokens`, `--show-answer`.
+- `scripts/coord_runner_e2e.py` (scripted, 7 checks) and `scripts/coord_runner_real.py` (real model).
+- Plan rows CWF-14..17 and PC check PC-CWF-5 in `docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md`.
+
+### Evidence
+- [`2026-12-07_074446Z_coord-runner_f776a54`](../HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md) pass;
+  [`2026-12-07_074455Z_coord-runner-real_f776a54`](../HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md) partial (small models).
 ## 2026-12-07 - DIAG-5: Runtime › Diagnostics tab
 
 ### Added
@@ -197,6 +245,27 @@ All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+
+## 2026-12-07 - P2P-AI split-model stage worker (ADR-038 E4)
+
+### Added
+- New crate `crates/nexus-p2pg`: P2P-AI's P2PG v0.1 frames, gateway-signed P2PGPU-PLAN-V1 plans (Ed25519, canonical
+  bytes only), P2PGPU-STAGE-V1 sealed stage messages, error codes, a persistent replay ledger and SPIFFE peer-id
+  parsing. Byte-identical to the Go and C++ shared vectors (`crates/nexus-p2pg/tests/vectors/`).
+- `nexus-runtime stage worker` (tail stage) and `nexus-runtime stage head` (head stage, one-shot or `--serve` with the
+  `P2PHEAD1` line protocol), `stage print-public-key`. Same flags as the C++ `p2p_stage_worker` / `p2p_stage_head`, so
+  P2P-AI's `p2pshard` / `p2psplit` can start either engine. Mutual TLS 1.3 (rustls), CRLs, pinned model SHA-256.
+- Tests: `crates/nexus-runtime/tests/p2pg_stage.rs` (mutual TLS session, replay after restart, wrong peer, foreign CA,
+  expired plan, wrong layers, forged Open) with a throw-away test PKI; fuzz targets `fuzz_p2pg_frame`,
+  `fuzz_p2pg_plan`; real-model script `scripts/p2pg_stage_e2e.py`.
+- Docs: `docs/features/p2pg-stage-worker.md`, `docs/commands/stage.md`.
+
+### Evidence
+- [`2026-12-07_073333Z_p2pg-stage_9198954`](../HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954/RUN.md): 19 tests passed (13 `nexus-p2pg` incl. shared vectors, 6 mutual-TLS stage tests).
+- [`2026-12-07_073727Z_p2pg-stage-e2e_9198954`](../HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954/RUN.md): qwen2.5 0.5B q8_0, split 12/24, all four NEXUS/C++ head-tail pairings
+  exit 0 on raw and ChatML prompts; ChatML answers identical in all four; NEXUS+NEXUS equals `nexus-runtime run` and
+  C++ + C++ equals llama.cpp `infer_cli`; mixed pairs match for the first ~15-20 greedy tokens, then drift (different
+  kernels); a replayed plan is refused (`PlanReplay`). C++ side built against a non-pinned llama.cpp (see run notes).
 
 ## 2026-12-07 - Shared-prefix attention tiles (arena NX-15)
 

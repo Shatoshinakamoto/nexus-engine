@@ -99,6 +99,8 @@ export const BRIDGE_METHODS = [
   "docs.act",
   "quality.plan",
   "quality.findings",
+  "quality.head",
+  "quality.gitignore",
   // GitHub repositories in Develop (plan DEV-25, 2026-12-06): read-only, fixed host api.github.com.
   "github.repo",
   "github.tree",

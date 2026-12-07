@@ -246,6 +246,83 @@ pub struct PrefixCacheStats {
     /// AR-02 (arena ch.53 patch B): hits found by the late lookup, i.e. a cold session whose prefix another
     /// request finished caching after this session was created but before it ran its first prefill chunk.
     pub late_hits: u64,
+    /// AR-20 instrumentation (arena ch.53 patch A): sessions that missed while another session with the same
+    /// whole-page prefix was still filling it (cold same-key overlap), and the prefix tokens they had in common.
+    pub cold_overlaps: u64,
+    pub overlap_tokens: u64,
+    /// Of those, sessions that still missed at their first prefill chunk (the late lookup could not help) and so
+    /// computed a prefix another session was computing at the same time: the work a prefix flight could save.
+    pub duplicate_fills: u64,
+    pub duplicate_tokens: u64,
+    /// Time from a cold session's creation to its prefix being published in the cache (time-to-ready).
+    pub ready_count: u64,
+    pub ready_ms_total: u64,
+    pub ready_ms_max: u64,
+    /// AR-20 prefix flights: sessions that waited for an earlier fill of the same prefix instead of duplicating it,
+    /// and the scheduler ticks they spent waiting.
+    pub flight_followers: u64,
+    pub flight_wait_ticks: u64,
+}
+
+/// AR-20: one cold prefix fill in progress (a session that missed and is computing its prompt). Holds the session's
+/// whole-page prompt prefix only in memory, to count overlaps; never logged or exported (CWE-532).
+struct PrefixFlight {
+    id: u64,
+    tokens: Vec<u32>,
+    started: std::time::Instant,
+    /// Prompt length of the filling session and how many of its tokens it has processed (AR-20 wait rule).
+    total: usize,
+    done: usize,
+}
+
+/// AR-20: a follower waits only when the earlier fill shares at least this many tokens beyond what it has.
+const PREFIX_FLIGHT_MIN_SHARED: usize = 64;
+/// AR-20: a follower waits at most this many scheduler ticks (bounded wait, no deadlock: CWE-833/CWE-400).
+pub const PREFIX_FLIGHT_MAX_WAIT_TICKS: u32 = 4096;
+
+/// Whether AR-20 prefix flights are on (default on; `NEXUS_PREFIX_FLIGHTS=0` turns them off). They only act when
+/// the prefix cache is on, and a follower only ever attaches pages through the existing late lookup.
+pub fn prefix_flights_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("NEXUS_PREFIX_FLIGHTS").map_or(true, |v| v.trim() != "0"))
+}
+
+/// Bound on tracked cold fills (CWE-400); the oldest is dropped first. A flight older than this is ignored too, so
+/// a cancelled session that never publishes cannot be counted for ever.
+const MAX_PREFIX_FLIGHTS: usize = 64;
+const PREFIX_FLIGHT_MAX_AGE: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// AR-20: a session's handle on its cold fill. Dropping it (the session ended or was dropped before its prompt
+/// finished) removes the fill, so no one waits for work that will never be published.
+pub(crate) struct FlightGuard<'e> {
+    id: u64,
+    engine: &'e NexusEngine,
+}
+
+impl Drop for FlightGuard<'_> {
+    fn drop(&mut self) {
+        self.engine
+            .prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .abandon_flight(self.id);
+    }
+}
+
+/// AR-20: the flight slot of a session. A cloned (forked) session does not own its parent's fill, so a clone holds
+/// no flight: only the original publishes, finishes or abandons it.
+pub(crate) struct FlightSlot<'e>(Option<FlightGuard<'e>>);
+
+impl Clone for FlightSlot<'_> {
+    fn clone(&self) -> Self {
+        Self(None)
+    }
+}
+
+/// Whole-page common prefix length of two token lists, at most `limit` tokens.
+fn common_whole_pages(a: &[u32], b: &[u32], limit: usize) -> usize {
+    let common = a.iter().zip(b).take(limit).take_while(|(x, y)| x == y).count();
+    common / KV_PAGE_TOKENS * KV_PAGE_TOKENS
 }
 
 /// Cache of prompt-prefix KV pages (prefix sharing). Off unless `NEXUS_PREFIX_CACHE=<entries>` (1..=64) or
@@ -261,6 +338,17 @@ pub(crate) struct PrefixCache {
     misses: u64,
     reused_tokens: u64,
     late_hits: u64,
+    flights: Vec<PrefixFlight>,
+    next_flight: u64,
+    cold_overlaps: u64,
+    overlap_tokens: u64,
+    duplicate_fills: u64,
+    duplicate_tokens: u64,
+    ready_count: u64,
+    ready_ms_total: u64,
+    ready_ms_max: u64,
+    flight_followers: u64,
+    flight_wait_ticks: u64,
     /// MPX-10: finished sessions kept for a short time under a random id (cleared with the prefix cache, since
     /// both hold KV computed with the current weights).
     pub(crate) linger: crate::linger::LingerStore,
@@ -271,6 +359,7 @@ impl PrefixCache {
     fn clear(&mut self) {
         self.entries.clear();
         self.linger.clear();
+        self.flights.clear();
     }
 
     fn from_env() -> Self {
@@ -386,6 +475,119 @@ impl PrefixCache {
             misses: self.misses,
             reused_tokens: self.reused_tokens,
             late_hits: self.late_hits,
+            cold_overlaps: self.cold_overlaps,
+            overlap_tokens: self.overlap_tokens,
+            duplicate_fills: self.duplicate_fills,
+            duplicate_tokens: self.duplicate_tokens,
+            ready_count: self.ready_count,
+            ready_ms_total: self.ready_ms_total,
+            ready_ms_max: self.ready_ms_max,
+            flight_followers: self.flight_followers,
+            flight_wait_ticks: self.flight_wait_ticks,
+        }
+    }
+
+    /// Longest whole-page prefix (beyond `have` tokens already attached) that `prompt` shares with a cold fill that
+    /// started before flight `own` (any fill when `own` is `None`) and is still in progress. Flights older than [`PREFIX_FLIGHT_MAX_AGE`] are dropped first.
+    fn inflight_overlap(&mut self, prompt: &[u32], own: Option<u64>, have: usize) -> usize {
+        self.flights.retain(|f| f.started.elapsed() < PREFIX_FLIGHT_MAX_AGE);
+        let usable = prompt.len().saturating_sub(1);
+        self.flights
+            .iter()
+            // Only fills that started earlier count: the earliest one is the producer, later ones duplicate it.
+            .filter(|f| own.is_none_or(|o| f.id < o))
+            .map(|f| common_whole_pages(&f.tokens, prompt, usable))
+            .max()
+            .unwrap_or(0)
+            .saturating_sub(have)
+    }
+
+    /// AR-20 instrumentation: records a session that starts a cold fill (it attached `have` cached tokens, fewer
+    /// than its whole-page prompt). Counts a cold same-key overlap when another fill in progress shares more of the
+    /// prompt. Returns the flight id the session passes to [`Self::finish_flight`]; `None` when the cache is off or
+    /// nothing is left to fill. Counters only; no prompt content leaves the engine.
+    fn start_flight(&mut self, prompt: &[u32], have: usize) -> Option<u64> {
+        if self.max_entries == 0 {
+            return None;
+        }
+        let pages = prompt.len().saturating_sub(1) / KV_PAGE_TOKENS * KV_PAGE_TOKENS;
+        if pages <= have {
+            return None;
+        }
+        let extra = self.inflight_overlap(prompt, None, have);
+        if extra > 0 {
+            self.cold_overlaps += 1;
+            self.overlap_tokens += extra as u64;
+        }
+        self.next_flight += 1;
+        let id = self.next_flight;
+        if self.flights.len() >= MAX_PREFIX_FLIGHTS {
+            self.flights.remove(0);
+        }
+        self.flights.push(PrefixFlight {
+            id,
+            tokens: prompt[..pages].to_vec(),
+            started: std::time::Instant::now(),
+            total: prompt.len(),
+            done: have,
+        });
+        Some(id)
+    }
+
+    /// AR-20: a session about to run its first prefill chunk with `have` cached tokens; counts the tokens it will
+    /// compute although another fill in progress is computing them too.
+    fn note_first_chunk(&mut self, prompt: &[u32], id: Option<u64>, have: usize) {
+        let Some(id) = id else { return };
+        let extra = self.inflight_overlap(prompt, Some(id), have);
+        if extra > 0 {
+            self.duplicate_fills += 1;
+            self.duplicate_tokens += extra as u64;
+        }
+    }
+
+    /// AR-20: records how many prompt tokens the filling session `id` has processed.
+    fn flight_progress(&mut self, id: u64, done: usize) {
+        if let Some(f) = self.flights.iter_mut().find(|f| f.id == id) {
+            f.done = done;
+        }
+    }
+
+    /// AR-20 wait rule: should session `own` (with `have` tokens attached) wait for an earlier fill instead of
+    /// computing its prefix now? Yes when an earlier fill still in progress shares at least
+    /// [`PREFIX_FLIGHT_MIN_SHARED`] more tokens and has at most twice that many tokens left to compute (waiting
+    /// then costs no more than duplicating the shared part on a host that runs the fills one after another).
+    fn should_wait(&mut self, prompt: &[u32], own: u64, have: usize) -> bool {
+        self.flights.retain(|f| f.started.elapsed() < PREFIX_FLIGHT_MAX_AGE);
+        let usable = prompt.len().saturating_sub(1);
+        self.flights.iter().filter(|f| f.id < own).any(|f| {
+            let extra = common_whole_pages(&f.tokens, prompt, usable).saturating_sub(have);
+            extra >= PREFIX_FLIGHT_MIN_SHARED && f.total.saturating_sub(f.done) <= 2 * extra
+        })
+    }
+
+    /// AR-20: counts one waiting tick (and one follower on its first wait).
+    fn note_wait(&mut self, first: bool) {
+        self.flight_wait_ticks += 1;
+        if first {
+            self.flight_followers += 1;
+        }
+    }
+
+    /// AR-20: a session dropped before finishing its prompt stops being a fill others can wait for.
+    fn abandon_flight(&mut self, id: u64) {
+        self.flights.retain(|f| f.id != id);
+    }
+
+    /// AR-20: the session's prompt is fully processed (its prefix is published if eligible): records time-to-ready
+    /// and stops tracking the flight.
+    fn finish_flight(&mut self, id: Option<u64>) {
+        let Some(id) = id else { return };
+        if let Some(i) = self.flights.iter().position(|f| f.id == id) {
+            let f = self.flights.remove(i);
+            let ms = f.started.elapsed().as_millis() as u64;
+            self.ready_count += 1;
+            self.ready_ms_total += ms;
+            self.ready_ms_max = self.ready_ms_max.max(ms);
         }
     }
 
@@ -6162,6 +6364,17 @@ impl NexusEngine {
                 }
             }
         }
+        // AR-20 instrumentation: track this session's cold fill (counters only).
+        let prefix_flight = if late_prefix_eligible {
+            self.prefix_cache
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .start_flight(&prompt_ids, prefill_start)
+                .map(|id| FlightGuard { id, engine: self })
+        } else {
+            None
+        };
+        let prefix_flight = FlightSlot(prefix_flight);
         // Speculation is lossless only for deterministic greedy decoding (argmax) over an attention-only model
         // (SSM state cannot be rolled back). Anything else silently decodes plainly.
         let spec_enabled = spec.enabled
@@ -6218,6 +6431,9 @@ impl NexusEngine {
             spec_report: SpecReport::default(),
             prefix_offered: false,
             late_prefix: late_prefix_eligible && prefill_start == 0,
+            prefix_flight,
+            first_chunk_seen: false,
+            flight_waits: 0,
             confidence: Default::default(),
             image_spans: Vec::new(),
             pending_inject: Vec::new(),
@@ -6771,6 +6987,11 @@ pub struct GenSession<'e> {
     prefix_offered: bool,
     /// AR-02: this cold session may recheck the prefix cache once, just before its first prefill chunk.
     late_prefix: bool,
+    /// AR-20 instrumentation: id of this session's cold fill in the prefix cache's flight list.
+    prefix_flight: FlightSlot<'e>,
+    first_chunk_seen: bool,
+    /// AR-20: scheduler ticks this session has waited for an earlier fill of its prefix.
+    flight_waits: u32,
     /// L9: top-1 probabilities of sampled steps (see [`crate::confidence`]).
     confidence: crate::confidence::ConfidenceTracker,
     /// Tokens injected mid-generation and not yet run through the model (RCR-4 Safe Mutation Window mailbox).
@@ -6928,6 +7149,31 @@ impl<'e> GenSession<'e> {
     }
 
     /// True while prompt tokens remain to be prefilled.
+    /// AR-20 prefix flights (arena-nexus-engine ch.53): `true` when this untouched session should skip its prefill
+    /// this scheduler tick because an earlier session is still computing the same prompt prefix; once that fill is
+    /// published the session's late lookup attaches its pages instead of computing them again. Only a scheduler that
+    /// keeps running the other sessions should call it (the serving loop does); plain `prefill` never waits.
+    /// SECURITY: bounded by [`PREFIX_FLIGHT_MAX_WAIT_TICKS`] and by flight age, and a waiter only waits for a fill
+    /// that started earlier, so waits cannot form a cycle (CWE-833) or last for ever (CWE-400). Output is unchanged:
+    /// pages are attached only through the late lookup's existing gates.
+    pub fn prefix_wait(&mut self) -> bool {
+        let Some(id) = self.prefix_flight.0.as_ref().map(|g| g.id) else { return false };
+        if !self.late_prefix
+            || self.first_chunk_seen
+            || self.flight_waits >= PREFIX_FLIGHT_MAX_WAIT_TICKS
+            || !prefix_flights_enabled()
+        {
+            return false;
+        }
+        let mut cache = self.engine.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
+        if !cache.should_wait(&self.prompt_ids, id, self.prefill_pos) {
+            return false;
+        }
+        cache.note_wait(self.flight_waits == 0);
+        self.flight_waits += 1;
+        true
+    }
+
     pub fn needs_prefill(&self) -> bool {
         self.prefill_pos < self.prompt_ids.len()
     }
@@ -7021,6 +7267,13 @@ impl<'e> GenSession<'e> {
                 }
             }
         }
+        if !std::mem::replace(&mut self.first_chunk_seen, true) && self.prefix_flight.0.is_some() {
+            self.engine
+                .prefix_cache
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .note_first_chunk(&self.prompt_ids, self.prefix_flight.0.as_ref().map(|g| g.id), self.prefill_pos);
+        }
         let end = self
             .prefill_pos
             .saturating_add(max_tokens)
@@ -7062,6 +7315,13 @@ impl<'e> GenSession<'e> {
             }
             self.prefill_pos = stop;
         }
+        if let (Some(id), true) = (self.prefix_flight.0.as_ref().map(|g| g.id), self.needs_prefill()) {
+            self.engine
+                .prefix_cache
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .flight_progress(id, self.prefill_pos);
+        }
         if !self.needs_prefill() && !self.prefix_offered {
             self.prefix_offered = true;
             // RCR-5: KV computed under a session adapter is not shared with other sessions.
@@ -7071,6 +7331,14 @@ impl<'e> GenSession<'e> {
                     .lock()
                     .unwrap_or_else(|p| p.into_inner())
                     .insert(&self.prompt_ids, &self.state);
+            }
+            if let Some(g) = self.prefix_flight.0.take() {
+                // The cache lock is released at the end of this statement, before `g` drops (its drop locks too).
+                self.engine
+                    .prefix_cache
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .finish_flight(Some(g.id));
             }
         }
         if self.max_gen == 0 && !self.needs_prefill() {

@@ -1,6 +1,6 @@
 //! File: claude-rust/core/src/audit_bridge.rs
 //!
-//! Purpose: bridge method `quality.plan {id}` (plan QAH-4, docs/roadmap/QUALITY-HUB-PLAN.md): the security,
+//! Purpose: bridge methods `quality.plan`, `quality.findings`, `quality.head` and `quality.gitignore` (`{id}`). Originally `quality.plan {id}` (plan QAH-4, docs/roadmap/QUALITY-HUB-PLAN.md): the security,
 //! optimization and latency plan of one attached project folder (`id` = workspace id) for Develop › Quality.
 //! Inputs: a workspace id from the window. Outputs: the JSON plan of crate::audit_kit::plan.
 //! Security:
@@ -48,6 +48,43 @@ impl Bridge {
                 o.insert("ok".into(), Value::Bool(true));
             }
             Ok(f)
+        })
+        .await
+    }
+
+    /// `quality.head {id}` (plan QAH-15): the current commit of the attached folder (`head`, or null when it is
+    /// not a plain git checkout) and whether `.gitignore` already ignores the audit reports (`gitignored`, QAH-16).
+    /// Read-only: `.git` files are read without running git; links are refused (crate::audit_kit::git_head).
+    pub(super) async fn audit_head(&self, p: &Value) -> Result<Value, BridgeError> {
+        let w = match self.workspace_of(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let root = w.root.clone();
+        blocking(move || {
+            Ok(json!({
+                "ok": true,
+                "head": crate::audit_kit::git_head(&root),
+                "gitignored": crate::audit_kit::gitignore_covers_reports(&root),
+            }))
+        })
+        .await
+    }
+
+    /// `quality.gitignore {id}` (plan QAH-16): appends `nexus-audit-*.sarif` to the attached folder's `.gitignore`.
+    /// Person-only: the window is the person; models reach Develop only through board actions, which have no
+    /// file-write path (NIST AC-6). Only appends a constant line; links are refused (CWE-59).
+    pub(super) async fn audit_gitignore(&self, p: &Value) -> Result<Value, BridgeError> {
+        let w = match self.workspace_of(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let root = w.root.clone();
+        blocking(move || {
+            Ok(match crate::audit_kit::gitignore_add_reports(&root) {
+                Ok(added) => json!({ "ok": true, "added": added }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            })
         })
         .await
     }

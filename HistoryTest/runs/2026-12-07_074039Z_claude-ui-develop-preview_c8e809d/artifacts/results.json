@@ -1,0 +1,45 @@
+{
+  "results": [
+    {
+      "check": "current commit shown",
+      "ok": true
+    },
+    {
+      "check": ".gitignore notice shown",
+      "ok": true
+    },
+    {
+      "check": ".gitignore notice gone",
+      "ok": true
+    },
+    {
+      "check": "activity log notes the .gitignore line",
+      "ok": true
+    },
+    {
+      "check": "after-commit option off by default",
+      "ok": true
+    },
+    {
+      "check": "option on noted",
+      "ok": true
+    },
+    {
+      "check": "new commit triggers re-audit",
+      "ok": true
+    },
+    {
+      "check": "approved check ran",
+      "ok": true
+    },
+    {
+      "check": "choice kept after reload",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

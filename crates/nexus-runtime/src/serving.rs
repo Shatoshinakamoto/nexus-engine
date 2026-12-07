@@ -1968,7 +1968,9 @@ fn scheduler_thread(
                 };
                 // MPX-11: re-read, since a rewind applied above turns a decoding session back into a prefilling one.
                 let outcome = if session.needs_prefill() {
-                    if prefill_left == 0 {
+                    if session.prefix_wait() {
+                        Ok(()) // AR-20: an earlier request is computing this prompt's prefix; attach it when ready.
+                    } else if prefill_left == 0 {
                         Ok(()) // AR-18: budget spent; this request continues its prefill next tick.
                     } else {
                         let n = cfg.prefill_chunk.min(prefill_left);

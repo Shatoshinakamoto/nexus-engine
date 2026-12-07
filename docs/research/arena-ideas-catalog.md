@@ -107,8 +107,8 @@ becomes a default.
 | KV-group/head sharding across the pool | NX-03 | **DONE** (LAT-1, LAT-11, compressed split) | AR-04 |
 | Online softmax as an opt-in mode | NX-04, E3, EXP-O1, F1 | **CONCRETE (opt-in only)** | L7: not bit-identical |
 | Allocation-light matvec dispatch | ch.37 P1 | **CONCRETE**, measured: allocations are ~50 ns of a ~1.2 us dispatch (0.1% of a decode step); not built | AR-12 |
-| Prefix instrumentation (cold same-key overlap, time-to-ready) | ch.53 A | **CONCRETE** | |
-| Frontend prefix preparation | ch.53 C | **CONCRETE** | AR-20 |
+| Prefix instrumentation (cold same-key overlap, time-to-ready) | ch.53 A | **DONE** (2026-12-07) | AR-20 counters in `/api/ps` |
+| Frontend prefix preparation | ch.53 C | **DONE as prefix flights** (ch.53 D, 2026-12-07) | AR-20: 8-request cold burst 6.3-6.7x faster, no client change needed |
 | Scan-resistant pinned cache for out-of-core sweeps | ch.42 C | **CONCRETE** | AR-14 |
 | Einsum planner (runtime picks order from named dims) | EXP-M6, einsum-core 06 | **CONCRETE** (small) | as an internal dispatcher only, never a user flag |
 | Shared-prefix attention tiles (several queries per page read) | NX-15 (compute half), ch.10 | **DONE** (on by default, bit-identical) | Engine A/B 2026-12-07: prompt processing 2-6% faster, 8-request shared-prompt batch ~7% faster (run `070005Z`); kernel lab 1.4-1.5x at 1.4K, 2.1-2.2x at 4K (run `065105Z`). The +10% served gate is met only for long shared prompts; kept because it is exact and never slower in the runs. |
