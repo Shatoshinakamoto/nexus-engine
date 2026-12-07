@@ -48,4 +48,4 @@ A tick is contract level only: it says nothing about 600B scale or wall-clock ta
 A failing `grid_xi_*` test names the quality in its assertion message.
 
 ## 8. Test evidence
-Run folder listed in [fourth-mode-verification.md](fourth-mode-verification.md).
+[`HistoryTest/runs/2026-12-07_232830Z_fourth-mode-caps_33b1fcf`](../../HistoryTest/runs/2026-12-07_232830Z_fourth-mode-caps_33b1fcf/RUN.md) (343 tests, all 740 ids in one run; the 30 ids on this page pass there). All runs: [fourth-mode-verification.md](fourth-mode-verification.md).

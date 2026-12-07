@@ -4797,22 +4797,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 ---
 
 ## Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-1554. [ ] **`CAP-1554` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
+1554. [x] **`CAP-1554` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
      - *Gap Today*: In current open-source LLM stacks, exploring parallel hypotheses requires duplicating multi-GB KV caches, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `< 1 ms` `cognitive_fork()` neural ssm state + sqlite savepoint brancher, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1555. [ ] **`CAP-1555` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
+1555. [x] **`CAP-1555` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
      - *Gap Today*: In current open-source LLM stacks, failed reasoning paths stay in context and poison subsequent attention, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `< 1 ms` `cognitive_revert()` zero-pollution rollback on failed branches, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1556. [ ] **`CAP-1556` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
+1556. [x] **`CAP-1556` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
      - *Gap Today*: In current open-source LLM stacks, parallel agent workers can only merge findings via slow text summaries, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `cognitive_merge()` & `cognitive_diff()` multi-branch state synthesizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1557. [ ] **`CAP-1557` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
+1557. [x] **`CAP-1557` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
      - *Gap Today*: In current open-source LLM stacks, inter-model communication decodes thoughts to slow 40 tok/s English text, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for 512-d universal anchor subspace & binary `latent thought packet` bus, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1558. [ ] **`CAP-1558` — Live Hardware-Telemetry Proprioception Vector ($ec{p}_{	ext{hw}}$ Router Input): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
      - *Gap Today*: In current open-source LLM stacks, models have zero awareness of host RAM pressure, page faults, or thermals, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for live hardware-telemetry proprioception vector ($ec{p}_{	ext{hw}}$ router input), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1559. [ ] **`CAP-1559` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
+1559. [x] **`CAP-1559` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
      - *Gap Today*: In current open-source LLM stacks, streaming 600B weights on every single token is sequential-I/O bound, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for 1b-core-drafts / 600b-slices-verify batch speculative self-drafting, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1560. [ ] **`CAP-1560` — Sleep-Cycle Counterfactual Dreaming & Sandbox Perturbation Replay: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
@@ -4821,22 +4821,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1561. [ ] **`CAP-1561` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
      - *Gap Today*: In current open-source LLM stacks, idle local LLM servers hog 8–24GB of RAM away from user applications, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `0 mb` idle clean-mmap suspension & `< 25 ms` keystroke pre-fetch wakeup, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1562. [ ] **`CAP-1562` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
+1562. [x] **`CAP-1562` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
      - *Gap Today*: In current open-source LLM stacks, exploring parallel hypotheses requires duplicating multi-GB KV caches, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `< 1 ms` `cognitive_fork()` neural ssm state + sqlite savepoint brancher, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1563. [ ] **`CAP-1563` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]**:
+1563. [x] **`CAP-1563` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]**:
      - *Gap Today*: In current open-source LLM stacks, failed reasoning paths stay in context and poison subsequent attention, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `< 1 ms` `cognitive_revert()` zero-pollution rollback on failed branches, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1564. [ ] **`CAP-1564` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
+1564. [x] **`CAP-1564` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
      - *Gap Today*: In current open-source LLM stacks, parallel agent workers can only merge findings via slow text summaries, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `cognitive_merge()` & `cognitive_diff()` multi-branch state synthesizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1565. [ ] **`CAP-1565` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
+1565. [x] **`CAP-1565` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
      - *Gap Today*: In current open-source LLM stacks, inter-model communication decodes thoughts to slow 40 tok/s English text, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for 512-d universal anchor subspace & binary `latent thought packet` bus, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1566. [ ] **`CAP-1566` — Live Hardware-Telemetry Proprioception Vector ($ec{p}_{	ext{hw}}$ Router Input): Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
      - *Gap Today*: In current open-source LLM stacks, models have zero awareness of host RAM pressure, page faults, or thermals, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for live hardware-telemetry proprioception vector ($ec{p}_{	ext{hw}}$ router input), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1567. [ ] **`CAP-1567` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]**:
+1567. [x] **`CAP-1567` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]**:
      - *Gap Today*: In current open-source LLM stacks, streaming 600B weights on every single token is sequential-I/O bound, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for 1b-core-drafts / 600b-slices-verify batch speculative self-drafting, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1568. [ ] **`CAP-1568` — Sleep-Cycle Counterfactual Dreaming & Sandbox Perturbation Replay: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
@@ -4845,22 +4845,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1569. [ ] **`CAP-1569` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
      - *Gap Today*: In current open-source LLM stacks, idle local LLM servers hog 8–24GB of RAM away from user applications, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `0 mb` idle clean-mmap suspension & `< 25 ms` keystroke pre-fetch wakeup, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1570. [ ] **`CAP-1570` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
+1570. [x] **`CAP-1570` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
      - *Gap Today*: In current open-source LLM stacks, exploring parallel hypotheses requires duplicating multi-GB KV caches, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `< 1 ms` `cognitive_fork()` neural ssm state + sqlite savepoint brancher, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1571. [ ] **`CAP-1571` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
+1571. [x] **`CAP-1571` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
      - *Gap Today*: In current open-source LLM stacks, failed reasoning paths stay in context and poison subsequent attention, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `< 1 ms` `cognitive_revert()` zero-pollution rollback on failed branches, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1572. [ ] **`CAP-1572` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
+1572. [x] **`CAP-1572` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
      - *Gap Today*: In current open-source LLM stacks, parallel agent workers can only merge findings via slow text summaries, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `cognitive_merge()` & `cognitive_diff()` multi-branch state synthesizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1573. [ ] **`CAP-1573` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
+1573. [x] **`CAP-1573` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
      - *Gap Today*: In current open-source LLM stacks, inter-model communication decodes thoughts to slow 40 tok/s English text, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for 512-d universal anchor subspace & binary `latent thought packet` bus, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1574. [ ] **`CAP-1574` — Live Hardware-Telemetry Proprioception Vector ($ec{p}_{	ext{hw}}$ Router Input): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
      - *Gap Today*: In current open-source LLM stacks, models have zero awareness of host RAM pressure, page faults, or thermals, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for live hardware-telemetry proprioception vector ($ec{p}_{	ext{hw}}$ router input), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1575. [ ] **`CAP-1575` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:
+1575. [x] **`CAP-1575` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:
      - *Gap Today*: In current open-source LLM stacks, streaming 600B weights on every single token is sequential-I/O bound, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for 1b-core-drafts / 600b-slices-verify batch speculative self-drafting, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1576. [ ] **`CAP-1576` — Sleep-Cycle Counterfactual Dreaming & Sandbox Perturbation Replay: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
@@ -4869,22 +4869,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1577. [ ] **`CAP-1577` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
      - *Gap Today*: In current open-source LLM stacks, idle local LLM servers hog 8–24GB of RAM away from user applications, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `0 mb` idle clean-mmap suspension & `< 25 ms` keystroke pre-fetch wakeup, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1578. [ ] **`CAP-1578` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]**:
+1578. [x] **`CAP-1578` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]**:
      - *Gap Today*: In current open-source LLM stacks, exploring parallel hypotheses requires duplicating multi-GB KV caches, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for `< 1 ms` `cognitive_fork()` neural ssm state + sqlite savepoint brancher, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1579. [ ] **`CAP-1579` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 26]**:
+1579. [x] **`CAP-1579` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 26]**:
      - *Gap Today*: In current open-source LLM stacks, failed reasoning paths stay in context and poison subsequent attention, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for `< 1 ms` `cognitive_revert()` zero-pollution rollback on failed branches, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1580. [ ] **`CAP-1580` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 27]**:
+1580. [x] **`CAP-1580` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 27]**:
      - *Gap Today*: In current open-source LLM stacks, parallel agent workers can only merge findings via slow text summaries, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for `cognitive_merge()` & `cognitive_diff()` multi-branch state synthesizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1581. [ ] **`CAP-1581` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 28]**:
+1581. [x] **`CAP-1581` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 28]**:
      - *Gap Today*: In current open-source LLM stacks, inter-model communication decodes thoughts to slow 40 tok/s English text, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for 512-d universal anchor subspace & binary `latent thought packet` bus, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1582. [ ] **`CAP-1582` — Live Hardware-Telemetry Proprioception Vector ($ec{p}_{	ext{hw}}$ Router Input): Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]**:
      - *Gap Today*: In current open-source LLM stacks, models have zero awareness of host RAM pressure, page faults, or thermals, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for live hardware-telemetry proprioception vector ($ec{p}_{	ext{hw}}$ router input), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1583. [ ] **`CAP-1583` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 30]**:
+1583. [x] **`CAP-1583` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 30]**:
      - *Gap Today*: In current open-source LLM stacks, streaming 600B weights on every single token is sequential-I/O bound, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for 1b-core-drafts / 600b-slices-verify batch speculative self-drafting, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1584. [ ] **`CAP-1584` — Sleep-Cycle Counterfactual Dreaming & Sandbox Perturbation Replay: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 31]**:
@@ -4893,22 +4893,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1585. [ ] **`CAP-1585` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 32]**:
      - *Gap Today*: In current open-source LLM stacks, idle local LLM servers hog 8–24GB of RAM away from user applications, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for `0 mb` idle clean-mmap suspension & `< 25 ms` keystroke pre-fetch wakeup, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1586. [ ] **`CAP-1586` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 33]**:
+1586. [x] **`CAP-1586` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 33]**:
      - *Gap Today*: In current open-source LLM stacks, exploring parallel hypotheses requires duplicating multi-GB KV caches, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for `< 1 ms` `cognitive_fork()` neural ssm state + sqlite savepoint brancher, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1587. [ ] **`CAP-1587` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 34]**:
+1587. [x] **`CAP-1587` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 34]**:
      - *Gap Today*: In current open-source LLM stacks, failed reasoning paths stay in context and poison subsequent attention, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for `< 1 ms` `cognitive_revert()` zero-pollution rollback on failed branches, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1588. [ ] **`CAP-1588` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
+1588. [x] **`CAP-1588` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
      - *Gap Today*: In current open-source LLM stacks, parallel agent workers can only merge findings via slow text summaries, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for `cognitive_merge()` & `cognitive_diff()` multi-branch state synthesizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1589. [ ] **`CAP-1589` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]**:
+1589. [x] **`CAP-1589` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]**:
      - *Gap Today*: In current open-source LLM stacks, inter-model communication decodes thoughts to slow 40 tok/s English text, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for 512-d universal anchor subspace & binary `latent thought packet` bus, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1590. [ ] **`CAP-1590` — Live Hardware-Telemetry Proprioception Vector ($ec{p}_{	ext{hw}}$ Router Input): Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 37]**:
      - *Gap Today*: In current open-source LLM stacks, models have zero awareness of host RAM pressure, page faults, or thermals, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for live hardware-telemetry proprioception vector ($ec{p}_{	ext{hw}}$ router input), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1591. [ ] **`CAP-1591` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 38]**:
+1591. [x] **`CAP-1591` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 38]**:
      - *Gap Today*: In current open-source LLM stacks, streaming 600B weights on every single token is sequential-I/O bound, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for 1b-core-drafts / 600b-slices-verify batch speculative self-drafting, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1592. [ ] **`CAP-1592` — Sleep-Cycle Counterfactual Dreaming & Sandbox Perturbation Replay: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]**:
@@ -4965,22 +4965,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1609. [ ] **`CAP-1609` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
      - *Gap Today*: In current open-source LLM stacks, idle local LLM servers hog 8–24GB of RAM away from user applications, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for `0 mb` idle clean-mmap suspension & `< 25 ms` keystroke pre-fetch wakeup, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1610. [ ] **`CAP-1610` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
+1610. [x] **`CAP-1610` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
      - *Gap Today*: In current open-source LLM stacks, exploring parallel hypotheses requires duplicating multi-GB KV caches, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for `< 1 ms` `cognitive_fork()` neural ssm state + sqlite savepoint brancher, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1611. [ ] **`CAP-1611` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]**:
+1611. [x] **`CAP-1611` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]**:
      - *Gap Today*: In current open-source LLM stacks, failed reasoning paths stay in context and poison subsequent attention, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for `< 1 ms` `cognitive_revert()` zero-pollution rollback on failed branches, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1612. [ ] **`CAP-1612` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
+1612. [x] **`CAP-1612` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
      - *Gap Today*: In current open-source LLM stacks, parallel agent workers can only merge findings via slow text summaries, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for `cognitive_merge()` & `cognitive_diff()` multi-branch state synthesizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1613. [ ] **`CAP-1613` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
+1613. [x] **`CAP-1613` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
      - *Gap Today*: In current open-source LLM stacks, inter-model communication decodes thoughts to slow 40 tok/s English text, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for 512-d universal anchor subspace & binary `latent thought packet` bus, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1614. [ ] **`CAP-1614` — Live Hardware-Telemetry Proprioception Vector ($ec{p}_{	ext{hw}}$ Router Input): Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]**:
      - *Gap Today*: In current open-source LLM stacks, models have zero awareness of host RAM pressure, page faults, or thermals, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for live hardware-telemetry proprioception vector ($ec{p}_{	ext{hw}}$ router input), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1615. [ ] **`CAP-1615` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Automated Canary Regression & Self-Healing Fallback Loop [Profile 62]**:
+1615. [x] **`CAP-1615` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Automated Canary Regression & Self-Healing Fallback Loop [Profile 62]**:
      - *Gap Today*: In current open-source LLM stacks, streaming 600B weights on every single token is sequential-I/O bound, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for 1b-core-drafts / 600b-slices-verify batch speculative self-drafting, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1616. [ ] **`CAP-1616` — Sleep-Cycle Counterfactual Dreaming & Sandbox Perturbation Replay: Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]**:
