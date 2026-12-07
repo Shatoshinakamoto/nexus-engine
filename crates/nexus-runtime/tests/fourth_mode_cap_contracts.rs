@@ -2628,3 +2628,291 @@ fn cap411_user_interrupt_keeps_state_and_accepts_correction() {
     let _ = s.finish(&mut |_, _| true);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// -----------------------------------------------------------------------------
+// Domain XI profile rows (CAP-1554..1617): the topic crossed with an operational quality.
+// Same six-quality harness as fourth_mode_swarm_sweep_caps.rs and fourth_mode_iii_v_caps.rs (wire frame,
+// invariant gate, provenance, bounded SLA, savepoints with crash recovery, canary self-healing fallback),
+// applied to the Domain XI topics this thread built, on their real state. Row id = topic index t +
+// quality base: wire 1554, gate 1562, provenance 1570, SLA 1578, savepoint 1586, canary 1610.
+// Topics: 0 cognitive_fork, 1 cognitive_revert, 2 merge/diff, 3 latent thought packet bus,
+// 5 speculative self-drafting. Not ticked: 4 proprioception vector and 6 dreaming (not built), 7 idle
+// suspension (no serialisable topic state), and the telemetry, tenant, power and divergence columns.
+// -----------------------------------------------------------------------------
+
+#[allow(clippy::too_many_arguments)]
+fn xi_check_qualities<T, I, O>(
+    kind: u16,
+    state: T,
+    invariant: fn(&T) -> nexus_runtime::error::Result<()>,
+    corrupt: fn(&mut T),
+    step: fn(&mut T),
+    regress: fn(&mut T),
+    canaries: Vec<(I, O)>,
+    eval: fn(&T, &I) -> O,
+) where
+    T: serde::Serialize + serde::de::DeserializeOwned + Clone,
+    O: PartialEq,
+{
+    use nexus_runtime::fourth_mode_core::generate_ed25519_pkcs8;
+    use nexus_runtime::fourth_mode_grid::*;
+    let json = |s: &T| serde_json::to_value(s).unwrap();
+    // Wire frame: round trip; wrong kind, truncation and a flipped bit are refused.
+    let f = encode_frame(kind, &state).unwrap();
+    assert_eq!(json(&decode_frame_state::<T>(&f, kind).unwrap()), json(&state));
+    assert!(decode_frame(&f, kind + 1).is_err());
+    assert!(decode_frame(&f[..f.len() - 1], kind).is_err());
+    let mut flip = f.clone();
+    flip[12] ^= 1;
+    assert!(decode_frame(&flip, kind).is_err());
+    // Gate: the invariant passes; a corrupted state never executes.
+    invariant(&state).unwrap();
+    assert_eq!(gated_execute(&state, invariant, |_| 7).unwrap(), 7);
+    let mut broken = state.clone();
+    corrupt(&mut broken);
+    let mut ran = false;
+    assert!(gated_execute(&broken, invariant, |_| ran = true).is_err());
+    assert!(!ran, "a state failing its invariant must not execute");
+    // Provenance: verifies; fails for a changed state or a wrong key.
+    let key = generate_ed25519_pkcs8().unwrap();
+    let b = bind_provenance(&state, &key).unwrap();
+    verify_provenance(&state, &b, &b.public_key_hex).unwrap();
+    assert!(verify_provenance(&broken, &b, &b.public_key_hex).is_err());
+    assert!(verify_provenance(&state, &b, &"ab".repeat(32)).is_err());
+    // SLA: byte, step and deadline limits.
+    let size = serde_json::to_vec(&state).unwrap().len();
+    let sla = BoundedSla { max_state_bytes: size, max_steps: 3, deadline_ms: 60_000 };
+    assert_eq!(sla.admit(&state).unwrap(), size);
+    assert!(BoundedSla { max_state_bytes: size - 1, ..sla }.admit(&state).is_err());
+    let mut s2 = state.clone();
+    assert_eq!(sla.run(&mut s2, 3, step).unwrap(), 3);
+    assert!(sla.run(&mut s2, 4, step).is_err());
+    let slow = BoundedSla { deadline_ms: 5, max_steps: 100, ..sla };
+    assert!(slow.run(&mut s2, 100, |s| { std::thread::sleep(std::time::Duration::from_millis(2)); step(s) }).is_err());
+    // Savepoints: exact rollback; crash recovery ignores a torn temp file.
+    let mut sp = Savepoints::<T>::new();
+    let id = sp.savepoint(&state).unwrap();
+    let mut s3 = state.clone();
+    step(&mut s3);
+    sp.savepoint(&s3).unwrap();
+    assert_eq!(json(&sp.rollback_to(id).unwrap()), json(&state));
+    let dir = scratch_dir(&format!("xi_sp_{kind}")).unwrap();
+    let path = dir.join("latest.nxsave");
+    sp.persist_latest(&path).unwrap();
+    std::fs::write(path.with_extension("tmp"), b"torn").unwrap();
+    assert_eq!(json(&Savepoints::<T>::recover(&path).unwrap()), json(&state));
+    let _ = std::fs::remove_dir_all(&dir);
+    // Canary: a regressed state is rejected and the good one kept; the good one is accepted.
+    let mut regressed = state.clone();
+    regress(&mut regressed);
+    let (kept, rep) = canary_guard(&state, &regressed, &canaries, eval);
+    assert!(!rep.accepted && !rep.failed_canaries.is_empty());
+    assert_eq!(json(&kept), json(&state));
+    let (took, rep) = canary_guard(&regressed, &state, &canaries, eval);
+    assert!(rep.accepted);
+    assert_eq!(json(&took), json(&state));
+}
+
+/// Invariant shared by the Cognitive Git topics: HEAD and every parent exist, states are finite.
+fn xi_repo_invariant(g: &CognitiveGitRepo) -> nexus_runtime::error::Result<()> {
+    let bad = |m: &str| nexus_runtime::error::RuntimeError::InvalidInput(m.into());
+    if !g.commits.contains_key(&g.head_commit_id) {
+        return Err(bad("HEAD names no commit"));
+    }
+    for c in g.commits.values() {
+        if c.parent_commit_id.as_ref().is_some_and(|p| !g.commits.contains_key(p)) {
+            return Err(bad("dangling parent"));
+        }
+        if c.ssm_state_h.iter().any(|v| !v.is_finite()) {
+            return Err(bad("non-finite SSM state"));
+        }
+    }
+    Ok(())
+}
+
+fn xi_repo() -> (CognitiveGitRepo, String, String, String) {
+    let mut g = CognitiveGitRepo::new();
+    let root = g.head_commit_id.clone();
+    let a = g.fork("a", &[1.0, 2.0], [("x".to_string(), "1".to_string())].into()).unwrap();
+    g.revert(&root, None).unwrap();
+    let b = g.fork("b", &[3.0, 0.0], [("x".to_string(), "2".to_string()), ("y".into(), "3".into())].into()).unwrap();
+    (g, root, a, b)
+}
+
+/// CAP-1554 CAP-1562 CAP-1570 CAP-1578 CAP-1586 CAP-1610: cognitive_fork() SSM state + savepoint brancher x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback.
+#[test]
+fn grid_xi_cognitive_fork() {
+    let (g, _, a, _) = xi_repo();
+    let can = vec![(a.clone(), g.commits[&a].ssm_state_h.clone())];
+    xi_check_qualities(
+        1554,
+        g,
+        xi_repo_invariant,
+        |g| g.head_commit_id = "missing".into(),
+        |g| {
+            let n = g.commits.len() as f32;
+            g.fork("step", &[n, n], BTreeMap::new()).unwrap();
+        },
+        |g| {
+            // A regressed build that perturbs every stored SSM state.
+            for c in g.commits.values_mut() {
+                if let Some(v) = c.ssm_state_h.first_mut() {
+                    *v += 9.0;
+                }
+            }
+        },
+        can,
+        |g, id| g.commits.get(id).map(|c| c.ssm_state_h.clone()).unwrap_or_default(),
+    );
+}
+
+/// CAP-1555 CAP-1563 CAP-1571 CAP-1579 CAP-1587 CAP-1611: cognitive_revert() zero-pollution rollback x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback.
+#[test]
+fn grid_xi_cognitive_revert() {
+    let (mut g, _, a, _) = xi_repo();
+    let back = g.revert(&a, Some("lesson: x=1 failed".into())).unwrap();
+    assert_eq!(g.head_commit_id, back.commit_id);
+    let can = vec![((), (g.commits[&g.head_commit_id].ssm_state_h.clone(), g.commits[&g.head_commit_id].failure_memory_lessons.clone()))];
+    xi_check_qualities(
+        1555,
+        g,
+        xi_repo_invariant,
+        |g| {
+            let h = g.head_commit_id.clone();
+            g.commits.get_mut(&h).unwrap().parent_commit_id = Some("gone".into());
+        },
+        |g| {
+            let h = g.head_commit_id.clone();
+            g.revert(&h, Some("again".into())).unwrap();
+        },
+        |g| {
+            let h = g.head_commit_id.clone();
+            g.commits.get_mut(&h).unwrap().failure_memory_lessons.clear();
+        },
+        can,
+        |g, _| {
+            let c = &g.commits[&g.head_commit_id];
+            (c.ssm_state_h.clone(), c.failure_memory_lessons.clone())
+        },
+    );
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct XiMergeState {
+    repo: CognitiveGitRepo,
+    a: String,
+    b: String,
+}
+
+/// CAP-1556 CAP-1564 CAP-1572 CAP-1580 CAP-1588 CAP-1612: cognitive_merge() / cognitive_diff() multi-branch synthesizer x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback.
+#[test]
+fn grid_xi_cognitive_merge_diff() {
+    let (g, _, a, b) = xi_repo();
+    let st = XiMergeState { repo: g, a, b };
+    fn inv(s: &XiMergeState) -> nexus_runtime::error::Result<()> {
+        xi_repo_invariant(&s.repo)?;
+        if !s.repo.commits.contains_key(&s.a) || !s.repo.commits.contains_key(&s.b) {
+            return Err(nexus_runtime::error::RuntimeError::InvalidInput("branch missing".into()));
+        }
+        Ok(())
+    }
+    fn merged(s: &XiMergeState, w: &f32) -> (Vec<String>, Vec<f32>) {
+        let mut r = s.repo.clone();
+        let d = r.diff(&s.a, &s.b).unwrap();
+        let (m, _) = r.merge_reporting_conflicts(&s.a, &s.b, *w).unwrap();
+        (d.conflicting_keys, r.commits[&m].ssm_state_h.clone())
+    }
+    let can = vec![(0.25f32, merged(&st, &0.25)), (0.5f32, merged(&st, &0.5))];
+    xi_check_qualities(
+        1556,
+        st,
+        inv,
+        |s| s.b = "nope".into(),
+        |s| {
+            let (m, _) = s.repo.merge_reporting_conflicts(&s.a.clone(), &s.b.clone(), 0.5).unwrap();
+            s.repo.head_commit_id = m;
+        },
+        |s| {
+            let b = s.b.clone();
+            s.repo.commits.get_mut(&b).unwrap().entity_bindings.insert("x".into(), "1".into());
+        },
+        can,
+        merged,
+    );
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct XiLatentBusState {
+    /// NXLP v2 wire packets in flight (real encoder output).
+    frames: Vec<Vec<u8>>,
+}
+
+/// CAP-1557 CAP-1565 CAP-1573 CAP-1581 CAP-1589 CAP-1613: binary Latent Thought Packet bus x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback.
+#[test]
+fn grid_xi_latent_packet_bus() {
+    use nexus_runtime::latent_bus::LatentPacket;
+    let pk = |s: &str, r: &str, v: &[f32]| LatentPacket::new(s, r, v).encode().unwrap();
+    let st = XiLatentBusState { frames: vec![pk("slice-a", "slice-b", &[0.5, -1.0, 2.0]), pk("slice-b", "slice-a", &[1.5, 0.25])] };
+    fn inv(s: &XiLatentBusState) -> nexus_runtime::error::Result<()> {
+        for f in &s.frames {
+            LatentPacket::decode(f)?.validate()?;
+        }
+        Ok(())
+    }
+    let can = vec![(0usize, vec![0.5f32, -1.0, 2.0]), (1usize, vec![1.5f32, 0.25])];
+    xi_check_qualities(
+        1557,
+        st,
+        inv,
+        |s| {
+            let n = s.frames[0].len();
+            s.frames[0][n - 1] ^= 0xff; // breaks the SHA-256 trailer
+        },
+        |s| {
+            let n = s.frames.len() as f32;
+            s.frames.push(LatentPacket::new("slice-c", "slice-a", &[n]).encode().unwrap());
+        },
+        |s| s.frames[0] = LatentPacket::new("slice-a", "slice-b", &[0.0, 0.0, 0.0]).encode().unwrap(),
+        can,
+        |s, i| LatentPacket::decode(&s.frames[*i]).map(|p| p.anchors_f32()).unwrap_or_default(),
+    );
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct XiDraftState {
+    draft: Vec<u32>,
+    verifier_top: Vec<u32>,
+    vocab: u32,
+}
+
+/// CAP-1559 CAP-1567 CAP-1575 CAP-1583 CAP-1591 CAP-1615: core-drafts / slices-verify speculative self-drafting x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback.
+#[test]
+fn grid_xi_speculative_self_draft() {
+    let st = XiDraftState { draft: vec![5, 9, 2, 7], verifier_top: vec![5, 9, 3, 7], vocab: 32 };
+    fn inv(s: &XiDraftState) -> nexus_runtime::error::Result<()> {
+        let bad = |m: &str| nexus_runtime::error::RuntimeError::InvalidInput(m.into());
+        if s.draft.is_empty() || s.draft.len() > 64 || s.verifier_top.len() > 64 {
+            return Err(bad("draft length"));
+        }
+        if s.draft.iter().chain(&s.verifier_top).any(|t| *t >= s.vocab) {
+            return Err(bad("token out of vocabulary"));
+        }
+        Ok(())
+    }
+    let can = vec![((), verify_speculative_self_draft(&st.draft, &st.verifier_top))];
+    assert_eq!(can[0].1, (vec![5, 9, 3], 2), "accepts the agreeing prefix plus the verifier's correction");
+    xi_check_qualities(
+        1559,
+        st,
+        inv,
+        |s| s.draft[0] = 999,
+        |s| {
+            let t = s.draft.len() as u32 % 32;
+            s.draft.push(t);
+            s.verifier_top.push(t);
+        },
+        |s| s.verifier_top[0] = 6,
+        can,
+        |s, _| verify_speculative_self_draft(&s.draft, &s.verifier_top),
+    );
+}

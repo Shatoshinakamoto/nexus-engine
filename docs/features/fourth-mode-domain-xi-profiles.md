@@ -1,0 +1,51 @@
+# Fourth mode Domain XI profile rows (CAP-1554..1617)
+
+Added 2026-12-07. Tests: the `grid_xi_*` tests in `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs`.
+Code under test: `CognitiveGitRepo` (`fourth_mode.rs`), `LatentPacket` (`latent_bus.rs`),
+`verify_speculative_self_draft` (`fourth_mode_domains.rs`), and the shared quality helpers in
+`fourth_mode_grid.rs`.
+
+## 1. Overview
+The encyclopedia lists each Domain XI topic crossed with an operational quality ("profile" rows). This page
+says which rows are verified and what a tick means. It uses the same six-quality harness as the Domain I-II and
+III-V pages ([fourth-mode-swarm-sweeps.md](fourth-mode-swarm-sweeps.md),
+[fourth-mode-backbones-growth-assimilation.md](fourth-mode-backbones-growth-assimilation.md)).
+
+## 2. How it works
+Row id = quality base + topic index. Quality bases: wire 1554, gate 1562, provenance 1570, SLA 1578,
+savepoint 1586, telemetry 1594, tenant 1602, canary 1610, power 1618, divergence 1626. Topic index: 0
+`cognitive_fork`, 1 `cognitive_revert`, 2 merge/diff, 3 latent thought packet bus, 4 proprioception vector,
+5 speculative self-drafting, 6 dreaming, 7 idle suspension.
+
+A topic's six rows are ticked only when all six pass on that topic's real state:
+1. **wire**: the state round-trips through an `NXF1` frame; wrong kind, truncation and a flipped bit are refused;
+2. **gate**: a topic invariant passes (HEAD and parents exist and states are finite; packets decode and
+   validate; draft tokens are in range), and a corrupted state is never executed;
+3. **provenance**: an Ed25519 binding verifies, and fails for a changed state or a wrong key;
+4. **SLA**: byte, step and deadline limits are enforced;
+5. **savepoint**: rollback returns the exact earlier state, and recovery ignores a torn temp file;
+6. **canary**: a regressed state is rejected and the good one kept.
+
+Ticked: topics 0, 1, 2, 3 and 5 (30 rows). Not ticked: topics 4 and 6 (not built), topic 7 (idle suspension has
+no serialisable topic state; CAP-421 itself is verified), and every telemetry, tenant, power and divergence row.
+
+## 3. How it is secure
+The rows reuse vetted controls: SHA-256 frame checks (CWE-345), fail-closed invariant gates (NIST SI-10),
+Ed25519 provenance via `ring` (NIST SC-13, CWE-347), bounded state and steps (CWE-400), atomic savepoint files
+(temp + fsync + rename, CWE-367), canary-guarded replacement (NIST SI-7).
+
+## 4. How to use it
+`cargo test -p nexus-runtime --test fourth_mode_cap_contracts grid_xi`.
+
+## 5. Dependencies
+None new.
+
+## 6. Limitations & known risks
+A tick is contract level only: it says nothing about 600B scale or wall-clock targets in the topic titles
+(for example "< 1 ms fork").
+
+## 7. Troubleshooting
+A failing `grid_xi_*` test names the quality in its assertion message.
+
+## 8. Test evidence
+Run folder listed in [fourth-mode-verification.md](fourth-mode-verification.md).

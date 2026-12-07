@@ -1,3 +1,9 @@
+## 2026-12-07 - Fourth mode Domain XI profile rows
+
+### Added
+- `grid_xi_*` contract tests: six qualities (wire, gate, provenance, SLA, savepoint, canary) on the real state of
+  cognitive fork, revert, merge/diff, the latent packet bus and speculative self-drafting (30 rows of
+  CAP-1554..1617). Page: `docs/features/fourth-mode-domain-xi-profiles.md`.
 ## 2026-12-07 - Fourth mode Domain VIII: MCP-NX tool layer
 
 ### Added

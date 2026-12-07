@@ -103,6 +103,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/idle-suspension.md`](./features/idle-suspension.md) | Fourth mode idle suspension (CAP-421, 2026-12-07): idle models hand their weight pages back to the OS. |
 | [`docs/features/ram-ceiling.md`](./features/ram-ceiling.md) | Fourth mode RAM ceiling (CAP-423, 2026-12-07): slice plans kept under 70% of available RAM, scaled down or refused. |
 | [`docs/features/user-interrupt.md`](./features/user-interrupt.md) | Fourth mode user interrupt (CAP-411, 2026-12-07): stop at token granularity, roll back tool savepoints, resume with a correction. |
+| [`docs/features/fourth-mode-domain-xi-profiles.md`](./features/fourth-mode-domain-xi-profiles.md) | Fourth mode Domain XI profile rows (CAP-1554..1617, 2026-12-07): which topic x quality rows are verified. |
+| [`docs/features/fourth-mode-verification.md`](./features/fourth-mode-verification.md) | Fourth mode capability verification (FM-V, 2026-12-07): contract tests, evidence file and script, 710 / 16,860 CAP ids verified. |
 | [`docs/features/fourth-mode-verification.md`](./features/fourth-mode-verification.md) | Fourth mode capability verification (FM-V, 2026-12-07): contract tests, evidence file and script, 762 / 16,860 CAP ids verified. |
 | [`docs/features/fourth-mode-swarm-sweeps.md`](./features/fourth-mode-swarm-sweeps.md) | Fourth mode Domains I-II (2026-12-07): slice core, sweep engine, sweep/carve routes, grid rows CAP-561..977; what a grid tick means; 285 CAP ids. |
 | [`docs/features/mesh-egress.md`](./features/mesh-egress.md) | One wire-side secret check for every outbound peer text path (mesh rows, ledger exports, public diagnostics). |
