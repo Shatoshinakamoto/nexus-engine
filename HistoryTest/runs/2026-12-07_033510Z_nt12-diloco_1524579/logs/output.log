@@ -1,0 +1,81 @@
+H=1 avg: loss 0.0425, 32 syncs, 472 s
+H=4 avg: loss 0.0647, 8 syncs, 455 s
+H=4 nesterov: loss 0.7657, 8 syncs, 439 s
+H=16 avg: loss 0.2412, 2 syncs, 448 s
+H=16 nesterov: loss 0.1273, 2 syncs, 455 s
+H=32 avg: loss 0.4297, 1 syncs, 455 s
+H=32 nesterov: loss 0.3441, 1 syncs, 441 s
+{
+  "adapter_bf16_bytes": 8798208,
+  "base_mean_loss_all_facts": 2.0251006800681353,
+  "batch": 2,
+  "facts": 64,
+  "inner_lr": 0.001,
+  "inner_steps_per_worker": 32,
+  "lab": "nt12_diloco_lab",
+  "model": "qwen2.5-0.5b.nexus",
+  "outer_nesterov": {
+    "lr": 0.7,
+    "momentum": 0.9
+  },
+  "rank": 8,
+  "settings": [
+    {
+      "final_mean_loss_all_facts": 0.04250274016158073,
+      "inner_steps_per_sync": 1,
+      "outer": "avg",
+      "seconds": 471.744434881,
+      "syncs": 32,
+      "upload_bytes_per_worker_bf16": 281542656
+    },
+    {
+      "final_mean_loss_all_facts": 0.06472287181895808,
+      "inner_steps_per_sync": 4,
+      "outer": "avg",
+      "seconds": 454.917479917,
+      "syncs": 8,
+      "upload_bytes_per_worker_bf16": 70385664
+    },
+    {
+      "final_mean_loss_all_facts": 0.7657390292733908,
+      "inner_steps_per_sync": 4,
+      "outer": "nesterov",
+      "seconds": 439.286569832,
+      "syncs": 8,
+      "upload_bytes_per_worker_bf16": 70385664
+    },
+    {
+      "final_mean_loss_all_facts": 0.2412417194173031,
+      "inner_steps_per_sync": 16,
+      "outer": "avg",
+      "seconds": 447.80095772,
+      "syncs": 2,
+      "upload_bytes_per_worker_bf16": 17596416
+    },
+    {
+      "final_mean_loss_all_facts": 0.12734163935510878,
+      "inner_steps_per_sync": 16,
+      "outer": "nesterov",
+      "seconds": 454.572734886,
+      "syncs": 2,
+      "upload_bytes_per_worker_bf16": 17596416
+    },
+    {
+      "final_mean_loss_all_facts": 0.4296885512594599,
+      "inner_steps_per_sync": 32,
+      "outer": "avg",
+      "seconds": 455.25481538,
+      "syncs": 1,
+      "upload_bytes_per_worker_bf16": 8798208
+    },
+    {
+      "final_mean_loss_all_facts": 0.34407860400824575,
+      "inner_steps_per_sync": 32,
+      "outer": "nesterov",
+      "seconds": 440.897733333,
+      "syncs": 1,
+      "upload_bytes_per_worker_bf16": 8798208
+    }
+  ],
+  "workers": 4
+}

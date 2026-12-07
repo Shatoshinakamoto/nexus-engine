@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+./target/release/examples/nt12_diloco_lab /home/user/models/qwen/qwen2.5-0.5b.nexus 32 1,4,16,32 4

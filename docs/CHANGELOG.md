@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - NT-12 research: DiLoCo-style rare sharing measured
+
+### Added
+- `LoraTrainer::set_adapter_tensors`: checked, all-or-nothing copy of adapter tensors into a trainer (keeps optimiser state). Test `set_adapter_tensors_round_trips_and_refuses_bad_input`.
+- `crates/nexus-runtime/examples/nt12_diloco_lab.rs` (research tooling only) and `docs/research/nt12-diloco.md`: plain averaging every 4 steps keeps loss 0.065 vs 0.043 (every step) at a quarter of the uploads; DiLoCo Nesterov helps only with 1-2 shares and overshoots with 8.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579`](../HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579/RUN.md)
+
 ## 2026-12-06 - Video loop trail work (OGEC-9b)
 
 ### Added
