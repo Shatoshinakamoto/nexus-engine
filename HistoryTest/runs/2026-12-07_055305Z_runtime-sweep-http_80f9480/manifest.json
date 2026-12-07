@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8644188b6934d72953e8eac59a6e4464d61228a06eb038de329e2aa58b190b93",
+   "size": 2302
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "01fe503e9555bdea94652039a09522b708cfb402e0c428b38777b1ab42666eea",
+   "size": 137
+  },
+  "logs/bench-e2b-stopped.jsonl": {
+   "sha256": "7e8ee736bfa4f46cdd48598e54c8932dbb3ce8added788c7ec73fadd099457c5",
+   "size": 740
+  },
+  "results/summary.txt": {
+   "sha256": "f2ef483f93e625716c1b54a2a7870b97297f1be7bc22cdc13b95664a3a287262",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8c47b3f8ea8e51cb9e696eaec522a54500fd4111f688dd66a1b78ecfb5470026",
+  "run_id": "2026-12-07_070150Z_runtime-gemma4-template_e158430"
+ },
+ "run": {
+  "area": "runtime-sweep-http",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T07:02:29Z",
+  "commit": "80f9480d0538c3cde388526b835ebe274e69edfa",
+  "count_unit": "",
+  "date_utc": "2026-12-07T05:53:05Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_055305Z_runtime-sweep-http_80f9480",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sweep HTTP bench on Gemma 4 E2B, stopped after 2 questions: the chat prompt made it reason out loud",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

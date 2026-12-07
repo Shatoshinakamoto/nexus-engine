@@ -105,9 +105,20 @@ impl SigningKey {
                 .map_err(|_| "signing-key-malformed".to_string())?;
             return Ok(Self { pair });
         }
-        let dir = path.parent().ok_or("signing-key-path-invalid")?;
+        // A bare file name ("k.pk8") has an empty parent: it means the current folder (it failed before 2026-12-07).
+        let dir = match path.parent() {
+            Some(d) if d.as_os_str().is_empty() => Path::new("."),
+            Some(d) => d,
+            None => return Err("signing-key-path-invalid".into()),
+        };
+        // SECURITY: a folder this call creates is made owner-only (0700). An existing folder the caller chose (their
+        // working folder, for example) is left as it is: its permissions are theirs to set, and the key file itself is
+        // still created 0600 below (CWE-732). Before 2026-12-07 any existing parent folder was changed to 0700.
+        let existed = dir.exists();
         std::fs::create_dir_all(dir).map_err(|_| "signing-key-folder-unavailable".to_string())?;
-        restrict(dir, 0o700).map_err(|_| "signing-key-folder-permissions".to_string())?;
+        if !existed {
+            restrict(dir, 0o700).map_err(|_| "signing-key-folder-permissions".to_string())?;
+        }
         let rng = SystemRandom::new();
         let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng)
             .map_err(|_| "signing-key-generation-failed".to_string())?;
@@ -216,6 +227,26 @@ mod tests {
         assert!(
             !format!("{a:?}").contains(&a.public_key_hex()) || format!("{a:?}").contains("key_id")
         );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// 2026-12-07: `load_or_create_at` makes a folder it creates owner-only but leaves an existing folder's
+    /// permissions alone; the key file is 0600 either way.
+    #[cfg(unix)]
+    #[test]
+    fn key_at_path_leaves_an_existing_folder_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = tmp("at-existing");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let k = d.join("k.pk8");
+        SigningKey::load_or_create_at(&k).unwrap();
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&d), 0o755, "existing folder unchanged");
+        assert_eq!(mode(&k), 0o600);
+        let fresh = d.join("new-sub");
+        SigningKey::load_or_create_at(&fresh.join("k.pk8")).unwrap();
+        assert_eq!(mode(&fresh), 0o700, "created folder is owner-only");
         let _ = std::fs::remove_dir_all(&d);
     }
 

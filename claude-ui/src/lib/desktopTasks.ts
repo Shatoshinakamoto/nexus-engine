@@ -328,10 +328,31 @@ export function musicProblem(prompt: string, seconds: string): string | null {
 }
 
 /** Problem with a speech request (Parler-TTS tiny: 1-600 characters, voice description at most 300). */
-export function speechProblem(text: string, voice: string): string | null {
+/** Speech engines the runtime offers (OGEC-6c): the fast built-in voice, or Parler with a described voice. */
+export type SpeechEngine = "vits" | "parler";
+
+/**
+ * What is wrong with a speech request, or null. Mirrors the runtime's checks (ogec_speech.rs) so the button can say
+ * why before anything is sent; the runtime checks again (CWE-20).
+ * @param speed only for the fast voice: a number 0.5..=2 as text ("" means normal speed).
+ */
+export function speechProblem(text: string, voice: string, engine: SpeechEngine = "parler", speed = ""): string | null {
   if (!text.trim() || text.length > 600) return "The text to speak is 1 to 600 characters.";
-  if (voice.length > 300) return "The voice description is at most 300 characters.";
+  if (engine === "parler" && voice.length > 300) return "The voice description is at most 300 characters.";
+  if (engine === "vits" && speed.trim()) {
+    const s = Number(speed);
+    if (!/^\d+(\.\d{1,2})?$/.test(speed.trim()) || !(s >= 0.5 && s <= 2)) return "Speed is a number from 0.5 to 2.";
+  }
   return null;
+}
+
+/** The request body for `speechStart` (only the fields the chosen engine takes). */
+export function speechBody(text: string, voice: string, engine: SpeechEngine, speed: string, seed?: number): Record<string, unknown> {
+  const body: Record<string, unknown> = { input: text, engine };
+  if (engine === "parler" && voice.trim()) body.description = voice;
+  if (engine === "vits" && speed.trim()) body.speed = Number(speed);
+  if (seed !== undefined) body.seed = seed;
+  return body;
 }
 
 /** One streamed audio chunk line (`ogec_output.rs`). */

@@ -63,6 +63,13 @@ sequenceDiagram
 - **Studio playback**: each streamed 16-bit PCM chunk is turned into a Web Audio buffer and scheduled at its clip time
   (`t_ms`); Play replays the whole clip. No `blob:` or `media-src` is needed, so the page's Content-Security-Policy is
   unchanged.
+- **Studio speech controls (OGEC-14, 2026-12-07)**: a voice engine choice, **Fast voice (VITS)** (default, speed
+  0.5..=2) or **Describe a voice (Parler)**; `speechStart` sends `engine` and `speed` (VITS) or `description`
+  (Parler). **Stop** cancels the task and stops every playing or queued buffer at once. **Stop when I start talking**
+  (off by default) opens the microphone through the shell's `voice.arm` window while speech plays; `lib/bargeIn.ts`
+  turns each 20 ms frame into one level, learns the room's noise floor, and stops the speech when the level stays
+  4x above it (and above 0.02 RMS) for about 120 ms. Listening ends when the speech has played, on Stop, or on
+  barge-in, and every microphone track is stopped.
 
 ## 3. How it is secure
 
@@ -79,6 +86,8 @@ sequenceDiagram
 | Peer swarm turned on silently | Off by default; turning it on needs the current consent version; the kill switch stops it at once and saves it off | NIST CM-7, `SWM-D3` |
 | Task id injection | Ids match `^task_[0-9a-f]{24}$` in the page, the shell and the runtime before any lookup | CWE-20 |
 | Script injection | Runtime text is rendered as React text; base64 audio is decoded as data only | CWE-79, CWE-94 |
+| Microphone used without the person knowing (barge-in) | Off by default; the microphone opens only inside the shell's `voice.arm` window, which needs the person's native consent and is audited; samples become one level number per frame and are dropped (nothing recorded or sent); every track stops when listening ends, so the OS indicator turns off | NIST AC-3, AU-2, CWE-359 |
+| Out-of-range speech settings | `engine` is chosen from two values and `speed` is checked 0.5..=2 in the page; the shell passes only documented keys; the runtime checks both again (`engine-unknown`, `speed-out-of-range`) | CWE-20, CWE-915 |
 | Leaking internals | Task errors are short fixed or truncated texts; a panic shows a fixed message | CWE-209 |
 
 Writing code this way does not make the app certified against any of these standards; that needs a formal assessment.
@@ -100,9 +109,11 @@ Writing code this way does not make the app certified against any of these stand
    family id (for example `llama`), alpha and an output name, then **Sign update**. Use **Pack** to make a `.nxz` for
    sending (optionally as a delta against the previous round) and **Unpack** to turn a received `.nxz` back into the
    exact `.nxu`.
-6. **Studio**: put `musicgen-small/` and `parler-tts-tiny/` in the runtime's models folder
-   (`python3 -I scripts/real/fetch_models.py fetch --accept-licence musicgen-small musicgen-small parler-tts-tiny`
-   fetches them; read MusicGen's CC-BY-NC-4.0 licence first). Type a prompt, press **Make music** or **Speak**.
+6. **Studio**: put `musicgen-small/` and `vits-ljs/` (fast voice) or `parler-tts-tiny/` (described voice) in the
+   runtime's models folder (`python3 -I scripts/real/fetch_models.py fetch --accept-licence musicgen-small musicgen-small parler-tts-tiny`
+   and `... fetch vits-ljs` fetch them; read MusicGen's CC-BY-NC-4.0 licence first). Type a prompt, press **Make music**
+   or **Speak**. For speech pick **Fast voice** or **Describe a voice**; turn on **Stop when I start talking** to
+   interrupt it by speaking (allow the microphone when the window asks), or press **Stop**.
 
 ## 5. Dependencies
 
@@ -117,6 +128,9 @@ never bundled.
 - A cancelled slice fuse leaves a partial output folder; delete it before using the same name again.
 - The audio of a task stays in the runtime's memory (up to 96 MiB) until 32 newer tasks push it out.
 - Studio's live playback depends on the system's audio output; without one the clip is still stored.
+- Barge-in uses a simple level detector: loud speakers without headphones can trigger it with the speech itself if
+  the system's echo cancellation does not remove it, and very quiet speech may not trigger it. Use headphones, or
+  the Stop button. Not yet tried on the owner's PC (listed for the full PC pass).
 
 ## 7. Troubleshooting
 

@@ -175,6 +175,22 @@ async fn real_gguf_split_across_two_nodes_matches_local() {
     let split_s = t.elapsed().as_secs_f64();
     assert_eq!(got, want, "the real model gives different tokens when split across two nodes");
     eprintln!("RESULT layers={total} cut={} tokens={} local_s={local_s:.2} split_s={split_s:.2}", total / 2, got.len());
+    // Three-way: a third here, a third on each of two peers.
+    let (p2, _) = peer(Arc::clone(&engine), PeerScope::Trusted, [me_id.public_key()].into_iter().collect());
+    let (a, b) = (total / 3, 2 * total / 3);
+    let dim = engine.embedding_dim() as u32;
+    let mut segs = vec![Segment::Local(0..a)];
+    for (pp, r) in [(&p, a..b), (&p2, b..total)] {
+        let key: [u8; 32] = hex::decode(pp.node_id()).unwrap().try_into().unwrap();
+        let s = me.connect(pp.local_addr().unwrap(), key).await.unwrap();
+        segs.push(Segment::Remote(RemoteStage::open(s, &SWARM, r.start as u32..r.end as u32, dim).await.unwrap()));
+    }
+    let t = Instant::now();
+    let mut g = StagedGeneration::new(&engine, segs).unwrap();
+    let three = g.generate_greedy(&ids, 12, Some((4, engine.tokenizer().encode(" Answer in one word.", false)))).await.unwrap();
+    g.close().await;
+    assert_eq!(three, want, "the real model gives different tokens split three ways");
+    eprintln!("RESULT three_way={a}/{}/{} split3_s={:.2}", b - a, total - b, t.elapsed().as_secs_f64());
 }
 
 /// Through the swarm managers: B shares the model with inference on (scope all) and advertises `run.cube.stage`;
@@ -248,5 +264,43 @@ async fn manager_finds_a_stage_peer_by_swarm_id() {
     let a2 = start("a2", &rv_pin, false, None).await;
     let r = a2.open_stage(swarm, 0..total as u32, engine.embedding_dim() as u32, Duration::from_secs(3)).await;
     assert!(matches!(r, Err(ManagerError::NoPeers)), "a node with inference off must not serve stages");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Split across two peers (each its own node): every layer runs remotely, this node keeps only the embedding, head
+/// and sampler; same tokens with an injection. (The synthetic model has two layers.)
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn split_across_two_peers_gives_the_local_tokens() {
+    let dir = tmp("three");
+    let path = synthetic(&dir);
+    let engine = Arc::new(NexusEngine::load(&path, Some(512)).unwrap());
+    let total = engine.manifest().layers.len();
+    assert!(total >= 2, "the synthetic model needs two layers");
+    let b = total / 2;
+    let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
+    let me = endpoint(Arc::clone(&me_id));
+    let trusted: HashSet<[u8; 32]> = [me_id.public_key()].into_iter().collect();
+    let (p1, _) = peer(Arc::clone(&engine), PeerScope::Trusted, trusted.clone());
+    let (p2, _) = peer(Arc::clone(&engine), PeerScope::Trusted, trusted);
+    let dim = engine.embedding_dim() as u32;
+    let open = |p: Arc<SwarmEndpoint>, r: std::ops::Range<u32>| {
+        let me = Arc::clone(&me);
+        async move {
+            let key: [u8; 32] = hex::decode(p.node_id()).unwrap().try_into().unwrap();
+            let s = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+            RemoteStage::open(s, &SWARM, r, dim).await.unwrap()
+        }
+    };
+    let prompt = vec![4, 9, 3, 7, 5];
+    let delta = vec![6, 2, 8];
+    let s1 = open(Arc::clone(&p1), 0..b as u32).await;
+    let s2 = open(Arc::clone(&p2), b as u32..total as u32).await;
+    let mut g = StagedGeneration::new(&engine, vec![Segment::Remote(s1), Segment::Remote(s2)]).unwrap();
+    let got = g.generate_greedy(&prompt, 10, Some((3, delta.clone()))).await.unwrap();
+    g.close().await;
+    assert_eq!(got, reference(&engine, &prompt, 10, Some((3, delta))));
+    // A plan with a gap is refused before any peer is used.
+    let s3 = open(p1, b as u32..total as u32).await;
+    assert!(StagedGeneration::new(&engine, vec![Segment::Remote(s3)]).is_err());
     let _ = std::fs::remove_dir_all(dir);
 }
