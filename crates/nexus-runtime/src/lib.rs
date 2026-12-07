@@ -91,6 +91,11 @@ pub mod fourth_mode_traps;
 pub mod fourth_mode_provenance;
 pub mod fourth_mode_routes;
 pub mod fourth_mode_profiles;
+// Fourth mode Domains III-V (2026-12-07, opt-in): beyond-transformer backbone primitives,
+// self-growth and cross-model assimilation. Nothing in the default runtime calls these modules.
+pub mod fourth_mode_backbones;
+pub mod fourth_mode_growth;
+pub mod fourth_mode_assimilation;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
