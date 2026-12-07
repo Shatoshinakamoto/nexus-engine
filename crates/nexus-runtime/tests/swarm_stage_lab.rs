@@ -609,6 +609,8 @@ async fn grant_fixes_the_stage_peer_and_refuses_outsiders() {
     let swarm = m.swarm_id();
     let total = engine.manifest().layers.len();
     let dim = engine.embedding_dim() as u32;
+    // The layer count a grant issuer plans with comes from the manifest's `blk.N.*` groups.
+    assert_eq!(nexus_swarm::manager::manifest_layers(&m), total as u32);
 
     let rv = endpoint(Arc::new(NodeIdentity::ephemeral().unwrap()));
     let table = Arc::new(PeerTable::new(hex::decode(rv.node_id()).unwrap().try_into().unwrap(), 1000));

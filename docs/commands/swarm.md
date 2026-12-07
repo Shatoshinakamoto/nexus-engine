@@ -131,7 +131,7 @@ Served only with `serve --profile p2p-ai`, behind the profile's bearer token (`-
 
 | Route | Body | Answer |
 |---|---|---|
-| `GET /nexus/p2p/swarm` | none | `running`; when running: `key` (this node's swarm key), `inference`, `training` (training sharing and `share_nxu` on), `grants_accept` (accept on and an issuer pinned), `models` (up to 16 of `swarm_id`, `base_sha256`, `name`), `grants` (id, kind, member count, expiry; never member keys) |
+| `GET /nexus/p2p/swarm` | none | `running`; when running: `key` (this node's swarm key), `inference`, `training` (training sharing and `share_nxu` on), `grants_accept` (accept on and an issuer pinned), `models` (up to 16 of `swarm_id`, `base_sha256`, `name`, `layers`: the layer count from the manifest's `blk.N.*` groups, 0 when none), `grants` (id, kind, member count, expiry; never member keys) |
 | `POST /nexus/p2p/swarm/grant` | `{"grant": "<canonical JSON>", "sig": "<128 hex>"}`, at most 16 KiB | 200 `{grant_id, kind, expires, members}`; 403 `grants-not-accepted` / `grant-issuer-not-pinned` / `grant-not-a-member`; 404 `grant-model-not-here`; 409 `grant-replayed` or swarm not running; 413; 422 for other refusals (`grant-bad-signature`, `grant-not-canonical`, `grant-not-valid-now`, `grant-window-too-long`, `grant-bad-members`, `grant-malformed`); 429 `grant-store-full` |
 | `POST /nexus/p2p/swarm/revoke` | `{"grant_id": "<32 hex>"}` | `{"ok": true, "revoked": bool}` |
 | `POST /nexus/p2p/swarm/generate` | as `POST /v1/nexus/swarm/generate` | as that route, but refused (502 with a fixed text) unless a live inference grant names this node as head for the model's swarm; the stages then go only to the grant's stage members |
