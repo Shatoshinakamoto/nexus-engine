@@ -11,6 +11,26 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** before tiling, every declared shared page is checked to be the very same slice (pointer and length) for every query, otherwise the call is refused, so one request can never be attended over another's private tokens (CWE-200). Each query is validated like the single-query kernel; anything unusual falls back to the per-query kernel, which reports the precise error (CWE-20/125/787). Output head chunks are split before workers start (CWE-362). Scratch is bounded by the queries' own lengths (CWE-400).
 - **Verification:** `cargo test -p nexus-ternary-kernels --lib shared_prefix` 2 passed; `tests/lat11_prefill_attention.rs` 2 passed (tiled decode of three sequences sharing a cached prompt equals the token path bit for bit); runtime_integration 63, cube_moe_batch, cube_slices, swa_reclaim passed. Run [`HistoryTest/runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082`](../HistoryTest/runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082/RUN.md).
 
+## 2026-12-07 — DRV-6: ordered background reader over the weight mapping
+- **Type:** hardening (new opt-in feature with `unsafe` reads)
+- **CVE / CWE / advisory:** none; controls for CWE-416, CWE-125, CWE-190, CWE-400, CWE-20
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/ordered_reader.rs` (new), `crates/nexus-runtime/src/engine.rs` (`ordered_reader` field, `Drop for NexusEngine`, `tensor_ranges`, `prefetch_layer_dense`, `prefetch_experts`)
+- **What changed:** a background thread pages weights in ahead of use from raw addresses of the engine's own memory map.
+- **Why it is secure now:** the thread holds only addresses taken from bounds-checked `tensor_bytes` slices (CWE-125); `Drop for NexusEngine` joins it before any field (the mapping) is released, and `OrderedReader`'s own `Drop` joins too (CWE-416); the reader only does volatile loads and `MADV_WILLNEED` advice, never writes; range ends use checked addition (CWE-190); queue (2 jobs), job size (4,096 ranges) and stop latency (one 4 MiB piece) are bounded, and a full queue drops work instead of blocking (CWE-400, NIST SC-5); the switch is an allow-list and off by default (CWE-20, fail safe).
+- **Verification:** [`2026-12-07_070305Z_drive-safeguards_f0504e3`](../HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md): 15 passed, 0 failed (unit tests incl. shutdown and never-blocking queue; engine test shows bit-identical logits and a clean drop).
+## 2026-12-07 — Fuzz coverage for `.nxn` profile files
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400
+- **Severity:** none (no defect found)
+- **Affected:** `crates/nexus-runtime/src/nxn.rs` (`build_sections` now public), `fuzz/`, `tests/nns_nxn.rs`
+- **What changed:** new `fuzz_nxn` libFuzzer target and corpus (rule `UNX-SR-18`); signed hostile sections reach the
+  thresholds decoder and the efferent record check after the signature.
+- **Why it is secure now:** every `.nxn` reader path is fuzzed, including the post-signature checks (NIST SP 800-218 PW.8).
+- **Verification:** `cargo test --release -p nexus-runtime --test nns_nxn` (4 passed, includes the 20,000-input replay); the
+  nightly `cargo fuzz run fuzz_nxn` was not run here (no nightly toolchain in the cloud).
+
+
 ## 2026-12-07 — Coordinator wake: messages into a running answer stay labelled data
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-74, CWE-400, OWASP LLM01

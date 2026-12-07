@@ -1,0 +1,11 @@
+id: 2026-12-07_070415Z_runtime-nns_7f8dd79
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7f8dd79b7fc9ab4221a296233a35e4ce3ef0a118
+machine: cloud

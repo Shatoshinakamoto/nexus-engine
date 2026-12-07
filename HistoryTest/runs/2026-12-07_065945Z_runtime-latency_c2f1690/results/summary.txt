@@ -1,0 +1,11 @@
+id: 2026-12-07_065945Z_runtime-latency_c2f1690
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 8.0
+commit: c2f1690c2f27e18df13bbdc9d5bf7c88a593a6a7
+machine: cloud
