@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -q -p nexus-swarm --lib settings && cargo test -q -p nexus-runtime --lib swarm

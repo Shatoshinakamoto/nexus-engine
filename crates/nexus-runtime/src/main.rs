@@ -821,7 +821,7 @@ enum SwarmAction {
     /// Swarm grants (ADR-038 E10 / E9d): `on` / `off` accepts grants at all; `add <key>` / `remove <key>` pins or
     /// unpins an issuer (64-character Ed25519 public key, at most 4). Off and empty by default.
     Grants {
-        /// on, off, add or remove
+        /// on, off, add, remove, own-peering-on or own-peering-off
         op: String,
         /// The issuer key for add / remove.
         key: Option<String>,
@@ -1027,11 +1027,20 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                     s.grants.issuers.retain(|p| p != &k);
                     "swarm-grant-issuer-removed"
                 }
-                _ => return Err("use: grants on | off | add <key> | remove <key>".into()),
+                // P2P-AI ADR-039 M6 option B: grantless head-only runs (counts only while grants are on).
+                ("own-peering-on", None) => {
+                    s.grants.own_peering = true;
+                    "swarm-grants-own-peering-on"
+                }
+                ("own-peering-off", None) => {
+                    s.grants.own_peering = false;
+                    "swarm-grants-own-peering-off"
+                }
+                _ => return Err("use: grants on | off | add <key> | remove <key> | own-peering-on | own-peering-off".into()),
             };
             ss::save(&path, &s)?;
             sa::record_events(&[ev]);
-            serde_json::json!({"saved": true, "grants": {"accept": s.grants.accept, "issuers": s.grants.issuers}})
+            serde_json::json!({"saved": true, "grants": {"accept": s.grants.accept, "issuers": s.grants.issuers, "own_peering": s.grants.own_peering}})
         }
         SwarmAction::Stun { servers } => {
             let mut s = ss::load(&path)?;

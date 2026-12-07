@@ -1,3 +1,14 @@
+## 2026-12-07 - Swarm grants: opt-in head-only runs (P2P-AI ADR-039 M6 option B)
+
+### Added
+- `grants.own_peering` in `swarm.json` (off by default) and `nexus-runtime swarm grants own-peering-on|own-peering-off`:
+  `POST /nexus/p2p/swarm/generate` may run without a grant, with this node as head and NEXUS's own peering finding the
+  stages. Counts only while grants are accepted with an issuer pinned. `GET /nexus/p2p/swarm` reports `own_peering`.
+  Each run is the security event `swarm-own-peering-run`.
+
+### Evidence
+- cloud: [`2026-12-07_115929Z_runtime-swarm-grants_1162f0c`](../HistoryTest/runs/2026-12-07_115929Z_runtime-swarm-grants_1162f0c/RUN.md) (pass)
+
 ## 2026-12-07 - Documenter and Quality pass the Windows window check (DOC-10, QAH-14)
 
 ### Fixed

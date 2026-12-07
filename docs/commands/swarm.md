@@ -14,6 +14,7 @@ nexus-runtime swarm [--settings FILE] set KEY VALUE
 nexus-runtime swarm [--settings FILE] trust add|remove NODE_ID
 nexus-runtime swarm [--settings FILE] grants on|off
 nexus-runtime swarm [--settings FILE] grants add|remove ISSUER_KEY
+nexus-runtime swarm [--settings FILE] grants own-peering-on|own-peering-off
 nexus-runtime swarm [--settings FILE] stun default|HOST:PORT[,HOST:PORT...]
 nexus-runtime swarm [--settings FILE] identity
 ```
@@ -120,6 +121,7 @@ Swarm grants (ADR-038 E10 / E9d; feature page [`features/swarm-grants.md`](../fe
 |---|---|
 | `grants on` / `grants off` | Sets `grants.accept`. Off (the default) refuses every grant. |
 | `grants add KEY` / `grants remove KEY` | Pins or unpins an issuer: a 64-character lowercase hex Ed25519 public key, at most 4. |
+| `grants own-peering-on` / `grants own-peering-off` | Sets `grants.own_peering` (off by default): allows grantless "head only" runs through the p2p profile (P2P-AI ADR-039 M6 option B). Counts only while grants are on and an issuer is pinned. **Security:** the prompt's activations then go to stage peers found by NEXUS's own peering, not only to gateway-named members; turn it on only if you accept that. |
 
 **Security:** a pinned issuer can name who computes stages with this node (or reads one training topic) within the
 switches you set, for at most 1 h (inference) or 24 h (training). Pin only your own P2P-AI gateway's node-command key
@@ -132,10 +134,10 @@ Served only with `serve --profile p2p-ai`, behind the profile's bearer token (`-
 
 | Route | Body | Answer |
 |---|---|---|
-| `GET /nexus/p2p/swarm` | none | `running`; when running: `key` (this node's swarm key), `inference`, `training` (training sharing and `share_nxu` on), `grants_accept` (accept on and an issuer pinned), `models` (up to 16 of `swarm_id`, `base_sha256`, `name`, `layers`: the layer count from the manifest's `blk.N.*` groups, 0 when none), `grants` (id, kind, member count, expiry; never member keys) |
+| `GET /nexus/p2p/swarm` | none | `running`; when running: `key` (this node's swarm key), `inference`, `training` (training sharing and `share_nxu` on), `grants_accept` (accept on and an issuer pinned), `own_peering` (`grants.own_peering` on and grants accepted), `models` (up to 16 of `swarm_id`, `base_sha256`, `name`, `layers`: the layer count from the manifest's `blk.N.*` groups, 0 when none), `grants` (id, kind, member count, expiry; never member keys) |
 | `POST /nexus/p2p/swarm/grant` | `{"grant": "<canonical JSON>", "sig": "<128 hex>"}`, at most 16 KiB | 200 `{grant_id, kind, expires, members}`; 403 `grants-not-accepted` / `grant-issuer-not-pinned` / `grant-not-a-member`; 404 `grant-model-not-here`; 409 `grant-replayed` or swarm not running; 413; 422 for other refusals (`grant-bad-signature`, `grant-not-canonical`, `grant-not-valid-now`, `grant-window-too-long`, `grant-bad-members`, `grant-malformed`); 429 `grant-store-full` |
 | `POST /nexus/p2p/swarm/revoke` | `{"grant_id": "<32 hex>"}` | `{"ok": true, "revoked": bool}` |
-| `POST /nexus/p2p/swarm/generate` | as `POST /v1/nexus/swarm/generate` | as that route, but refused (502 with a fixed text) unless a live inference grant names this node as head for the model's swarm; the stages then go only to the grant's stage members |
+| `POST /nexus/p2p/swarm/generate` | as `POST /v1/nexus/swarm/generate` | as that route, but refused (502 with a fixed text) unless a live inference grant names this node as head for the model's swarm (the stages then go only to the grant's stage members), or `own_peering` is on (a "head only" run: stages found by NEXUS's own peering, whose own scopes decide; security event `swarm-own-peering-run`) |
 
 Trusted peers, grant issuers, the STUN and rendezvous lists cannot be changed over HTTP. A fetch never overwrites a file and never
 writes outside the models folder (names are single file names, CWE-22 / CWE-367).

@@ -72,6 +72,11 @@ pub struct GrantSettings {
     pub accept: bool,
     /// Pinned issuer keys (64 lowercase hex Ed25519 public keys, at most [`crate::grant::MAX_ISSUERS`]).
     pub issuers: Vec<String>,
+    /// "Head only" runs (P2P-AI ADR-039 M6 option B): a staged generation through the p2p profile may run without a
+    /// grant, with this node as head and its stage peers found by NEXUS's own peering (the peers' own scopes decide,
+    /// as on the management route). Off by default; counts only while `accept` is on and an issuer is pinned
+    /// ([`SwarmSettings::own_peering_head`]).
+    pub own_peering: bool,
 }
 
 /// The settings file. `Default` is the safe state.
@@ -271,6 +276,12 @@ impl SwarmSettings {
         self.grants.issuers.iter().filter_map(|h| hex::decode(h).ok()?.try_into().ok()).collect()
     }
 
+    /// Whether grantless "head only" runs are allowed through the p2p profile: `grants.own_peering` **and** grants
+    /// accepted with at least one pinned issuer, so the switch alone never opens the route (fail closed, CWE-636).
+    pub fn own_peering_head(&self) -> bool {
+        self.grants.own_peering && !self.grant_issuers().is_empty()
+    }
+
     /// Trusted peers as keys.
     pub fn trusted_set(&self) -> HashSet<[u8; 32]> {
         self.trusted_peers
@@ -399,6 +410,24 @@ mod tests {
 
     /// Tests that read `switches()` or touch the global kill switch run one at a time.
     static KILL_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// P2P-AI ADR-039 M6 option B: the own-peering switch counts only with grants on and an issuer pinned.
+    #[test]
+    fn own_peering_needs_grants_on_and_an_issuer() {
+        let mut s = SwarmSettings::default();
+        assert!(!s.own_peering_head(), "off by default");
+        s.grants.own_peering = true;
+        assert!(!s.own_peering_head(), "switch alone, grants off");
+        s.grants.accept = true;
+        assert!(!s.own_peering_head(), "grants on, no issuer");
+        s.grants.issuers.push("ab".repeat(32));
+        assert!(s.own_peering_head());
+        s.grants.accept = false;
+        assert!(!s.own_peering_head(), "grants off again");
+        // Older files without the field still load (serde default), as off.
+        let old: SwarmSettings = serde_json::from_str(r#"{"grants":{"accept":true,"issuers":[]}}"#).unwrap();
+        assert!(!old.grants.own_peering);
+    }
 
     fn tmpfile(tag: &str) -> std::path::PathBuf {
         let d =

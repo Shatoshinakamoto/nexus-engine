@@ -66,7 +66,7 @@ fn profile_off() -> Option<Response> {
 }
 
 /// The user's swarm settings, or the safe defaults (everything off) when missing or invalid (fail closed).
-fn settings() -> ss::SwarmSettings {
+pub(crate) fn settings() -> ss::SwarmSettings {
     crate::swarm_api::default_settings_path()
         .and_then(|p| ss::load(&p).ok())
         .unwrap_or_default()
@@ -95,6 +95,8 @@ pub async fn handle_status() -> Response {
         "inference": sw.inference.is_some(),
         "training": sw.training.is_some() && sw.share_nxu,
         "grants_accept": !s.grant_issuers().is_empty(),
+        // P2P-AI ADR-039 M6 option B: grantless head-only runs allowed (owner opt-in, needs grants on).
+        "own_peering": s.own_peering_head(),
         "models": models,
         "grants": store().summary(now()),
     }))
@@ -215,7 +217,8 @@ pub async fn handle_revoke(Json(req): Json<RevokeRequest>) -> Response {
 }
 
 /// `POST /nexus/p2p/swarm/generate`: staged generation for the local node, only under a live grant naming this node
-/// as head (checked in `swarm_node::stage_generate`).
+/// as head, or as a grantless "head only" run when the owner turned on `grants.own_peering` (both checked in
+/// `swarm_node::stage_generate`). The p2p profile and its token gate apply either way.
 pub async fn handle_generate(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<crate::swarm_node::StageGenerateRequest>,

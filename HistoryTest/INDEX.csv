@@ -1597,3 +1597,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-3,2026-12-07T11:25:06Z,develop-native-clickthrough,ec2e41a,,user PC (Windows),fail,2,1,,DEV-11 PC low-integrity connector run
 2026-12-07_114619Z_dev10-delta-repair_c0f3a95,2026-12-07T11:46:19Z,dev10-delta-repair,c0f3a95,,cloud container,pass,,,,DEV-10 delta repair with Qwen2.5-Coder 1.5B on a 30 KB module (edits mode)
 2026-12-07_114935Z_claude-rust_c68e3bf,2026-12-07T11:49:35Z,claude-rust,c68e3bf,,cloud container,pass,332,0,0,Docs memoryVerify: plain answer when a project has no project-memory folder
+2026-12-07_115929Z_runtime-swarm-grants_1162f0c,2026-12-07T11:59:29Z,runtime-swarm-grants,1162f0c,claude/project-thread-b9erpn,cloud container,pass,15,0,0,Head-only swarm runs opt-in (grants.own_peering)
