@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — NEON attention bodies (LAT-15): new unsafe SIMD code, opt-in
+- **Type:** hardening (review of new unsafe code)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-787 considered
+- **Severity:** none known
+- **Affected:** `crates/nexus-ternary-kernels/src/attention_fast.rs` (aarch64 builds only)
+- **What changed:** NEON loads and stores read only rows taken with checked slicing (`HeadRows::next_cols`) of exactly the widths used; the switch `NEXUS_NEON_ATTENTION` accepts only `1` and otherwise keeps the scalar path (fail closed).
+- **Why it is secure now:** bounds are checked in safe code before every unsafe body (CWE-125/787); results are bit-identical, so no numeric drift.
+- **Verification:** aarch64 unit tests under qemu-aarch64 with the switch on and off (`HistoryTest/runs/2026-12-07_210156Z_ternary-kernels_d4791e0`).
+
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02

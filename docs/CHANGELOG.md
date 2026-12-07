@@ -1,3 +1,16 @@
+## 2026-12-07 - ARM attention twin (LAT-15), two-request server check (LAT-12), LAT-13 closed
+
+### Added
+- `nexus-ternary-kernels` `attention_fast.rs`: NEON bodies for attention scores and values on aarch64, bit-identical to
+  the scalar path (checked under qemu-aarch64; the test was confirmed to reach the NEON body). Opt-in with
+  `NEXUS_NEON_ATTENTION=1` until timed on real ARM hardware. Evidence:
+  `HistoryTest/runs/2026-12-07_210156Z_ternary-kernels_d4791e0`.
+
+### Changed
+- `docs/roadmap/LATENCY-PLAN.md`: LAT-12 two-request check passed in the cloud (`..._205445Z_runtime-latency_d4791e0`);
+  LAT-13 closed without a switch (`..._205445Z_runtime-latency_d4791e0-2`); quiet PC re-runs for LAT-8, LC-10 and
+  LC-39 and the ARM timing added to section 6.
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed
