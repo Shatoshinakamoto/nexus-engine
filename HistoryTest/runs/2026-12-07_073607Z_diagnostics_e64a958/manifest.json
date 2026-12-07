@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8ad56adc374376222e365a72b6a0feba80f1cdec2aef07e189b932d5b07718f0",
+   "size": 2035
+  },
+  "command.txt": {
+   "sha256": "aad1c8ad22b559869b1ba64f6335fd5641018e2d414c6967048132d226add372",
+   "size": 235
+  },
+  "environment.md": {
+   "sha256": "68f0af92ced1de98f74837deca90e52334d3da14b9847e20f3e99ec6b0cd5c03",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "55ef441f2ffce184d01f306ac52415613bfba8e19f932555c9a42526c469e293",
+   "size": 1296
+  },
+  "results/summary.txt": {
+   "sha256": "b7f8b172488287efdf1f895f6e7414614f890753dbe517dac77eb4c1830d16d0",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b2150aae069d5e41c9770f84a5772df565375e320b5d5b888b7ee0dd6fb5504b",
+  "run_id": "2026-12-07_072332Z_work-loop-real_b1f13d3"
+ },
+ "run": {
+  "area": "diagnostics",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e64a958aef81dd86a23aaa2c94d9370d23f48665",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:36:07Z",
+  "dirty": true,
+  "duration_s": 84.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073607Z_diagnostics_e64a958",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 964,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DIAG-1/DIAG-4 local diagnostics log and routes: unit, route and regression tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

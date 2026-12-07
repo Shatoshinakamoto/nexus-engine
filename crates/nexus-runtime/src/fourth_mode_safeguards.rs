@@ -1198,6 +1198,22 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             policy_note: None,
         },
         SafeguardEntry {
+            id: "diagnostics_local_log".into(),
+            title: "Keep a Local Log of Run Facts (Diagnostics)".into(),
+            category: SafeguardCategory::PrivacySecrets,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Keeps the numbers of each finished chat or completion (tokens, time to first token, tokens per second, cache sizes, peak RAM) in a bounded log on this computer, for benchmarks. Nothing is sent anywhere.".into(),
+            description: "Off by default. While on, every non-streamed generation adds one record of numbers: no prompt, answer, file name, user name, host name or address, and the model only as a hash pseudonym. At most 2,000 records are kept (memory and diagnostics.jsonl next to the runtime state). Turning it off stops collection at once; the Delete action removes everything. Export returns a redacted bundle for the person to save; any upload would need a separate yes per bundle (no upload service exists).".into(),
+            examples_when_on: "After ten chats the log holds ten records like {tokens 120, TTFT 380 ms, 21 tok/s}; Export gives a bundle with medians to attach to a benchmark.".into(),
+            examples_when_off: "Nothing is recorded; GET /v1/nexus/diagnostics shows enabled: false and whatever was kept before (delete it with one call).".into(),
+            configurable: true,
+            default_enabled: false,
+            enabled: false,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
             id: "storage_drive_health".into(),
             title: "Read Drive Temperature During Long Reads".into(),
             category: SafeguardCategory::StorageHealth,
@@ -1275,8 +1291,8 @@ mod tests {
     fn test_default_safeguards_have_rich_metadata_and_toggle_controls() {
         let mut reg = SafeguardPolicyRegistry::new();
         assert_eq!(reg.active_profile, "standard_safe");
-        assert_eq!(reg.safeguards.len(), 22);
-        assert_eq!(reg.compact_summaries().len(), 22);
+        assert_eq!(reg.safeguards.len(), 23);
+        assert_eq!(reg.compact_summaries().len(), 23);
 
         for entry in &reg.safeguards {
             assert!(!entry.title.is_empty());
@@ -1504,7 +1520,7 @@ mod tests {
             .unwrap()
             .retain(|e| e["id"] != "core_runtime_memory_and_sandbox_integrity");
         let loaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
-        assert_eq!(loaded.safeguards.len(), 22);
+        assert_eq!(loaded.safeguards.len(), 23);
         let mut loaded = loaded;
         let d = loaded
             .evaluate_action("core_runtime_memory_and_sandbox_integrity", "x", None, true)

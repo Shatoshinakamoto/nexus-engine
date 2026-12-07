@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — DIAG-1 / DIAG-4: opt-in local diagnostics log
+- **Type:** hardening (new privacy-sensitive feature, off by default)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-200, CWE-306, CWE-346, CWE-359, CWE-400, CWE-502, CWE-532
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/diagnostics_store.rs` (new), `server.rs` (state field, record hook in 4 routes, 3 routes, management lists), `fourth_mode_safeguards.rs` (`diagnostics_local_log`, off)
+- **What changed:** the runtime can keep a local log of run numbers and serve, export and delete it.
+- **Why it is secure now:** collection is off by default and stops when switched off (NIST PT-2/PT-4); records hold numbers only, the model as a SHA-256 pseudonym, no text, paths or names (CWE-359, CWE-200); the routes are management routes (token, local Origin and Host; CWE-306, CWE-346); memory and file are bounded and compacted atomically (CWE-400); the file is parsed through a typed `deny_unknown_fields` struct with plausibility checks (CWE-20, CWE-502); contents are never logged (CWE-532); no upload exists.
+- **Verification:** [`2026-12-07_073607Z_diagnostics_e64a958`](../HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958/RUN.md): 964 passed, 0 failed (incl. 401/403 on every route and export redaction).
+
 ## 2026-12-07 — DRV-8: drive temperature and health readings
 - **Type:** hardening (new opt-in sensor, OS buffer parsing)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-73, CWE-125, CWE-359, CWE-400, CWE-772
