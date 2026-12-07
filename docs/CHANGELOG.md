@@ -11,6 +11,13 @@
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
+## 2026-12-07 - NT-12 research complete: verifiable training by replay
+
+### Added
+- `docs/research/nt12-verifiable-training.md`: native LoRA training gives identical adapter bytes across runs, thread counts and resident/swept modes (SmolVLM 256M, Qwen 2.5 0.5B). Roadmap NT-12 `[x]`; proposed NT-16 replay receipts.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_070829Z_nt12-replay-determinism_821f9be`](../HistoryTest/runs/2026-12-07_070829Z_nt12-replay-determinism_821f9be/RUN.md)
 
 ## 2026-12-07 - DRV-6: one ordered reader for models larger than RAM (opt-in)
 
