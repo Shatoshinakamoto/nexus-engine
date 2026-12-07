@@ -1651,3 +1651,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_213051Z_fourth-mode-caps_7c235bd,2026-12-07T21:30:51Z,fourth-mode-caps,7c235bd,,cloud container,pass,71,0,0,"Fourth mode contract tests: CAP-028, CAP-541, state API (evidence run)"
 2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1,2026-12-07T21:33:24Z,runtime-nns-tpred-real,5f10da1,,cloud container,fail,1,0,,NNS-5 trained neuron predictor (tpred) on Qwen2.5 0.5B Q8_0: negative
 2026-12-07_213603Z_runtime-fitcards_f90dde7,2026-12-07T21:36:03Z,runtime-fitcards,f90dde7,,cloud container,pass,6,0,0,RTM-4 fit cards: unit tests (sign/verify/tamper/hostile/fixtures)
+2026-12-07_214541Z_runtime-dedup_a9de22c,2026-12-07T21:45:41Z,runtime-dedup,a9de22c,,cloud container,pass,,,,RTM-12 identical tensor bytes across the cloud model files (9 GGUF)

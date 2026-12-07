@@ -1,3 +1,9 @@
+## 2026-12-07 - Tensor dedup measurement (RTM-12)
+
+### Added
+- `crates/nexus-runtime/examples/tensor_dedup.rs`: SHA-256 per tensor across GGUF files; cloud catalog 3.0 % identical
+  (`HistoryTest/runs/2026-12-07_214541Z_runtime-dedup_a9de22c`), below the 5 % bar, so no loader change. Docs: `commands/tensor-dedup.md`.
+
 ## 2026-12-07 - Signed fit cards (RTM-4, arena AR-08)
 
 ### Added

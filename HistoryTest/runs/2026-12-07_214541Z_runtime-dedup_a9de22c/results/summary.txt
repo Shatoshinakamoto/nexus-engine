@@ -1,0 +1,11 @@
+id: 2026-12-07_214541Z_runtime-dedup_a9de22c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 9.4
+commit: a9de22cece63ffd3a889b7b3a8ebc308d8dda39c
+machine: cloud
