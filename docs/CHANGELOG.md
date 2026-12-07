@@ -1,3 +1,10 @@
+## 2026-12-07 - Coordinator workflows: CWF-11 queues on the P2P-AI gateway
+
+### Changed
+- `docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md`: CWF-11 done in P2P-AI (`2cd9ef87`, opt-in `GATEWAY_COORD_QUEUES=on`):
+  the coordinator's resource queues across machines, with wake-on-turn waits and foreman grants tied to a turn.
+  Evidence in P2P-AI `HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323`. Roadmap row counts now 14/10/2/2.
+
 # Changelog
 
 All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documented in this file.

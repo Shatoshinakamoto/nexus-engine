@@ -105,7 +105,7 @@ lookup was needed on 2026-12-07.
   is terminal-only for now.
 - A thread that makes no tool calls does not see new messages until its next turn; waking an idle local-model thread
   or injecting into a running answer is `CWF-8`.
-- The store is per data folder (one machine). Cross-node queues over P2P-AI are `CWF-11`.
+- The store is per data folder (one machine). For queues across machines, turn on P2P-AI gateway coordinator queues (`CWF-11`, `GATEWAY_COORD_QUEUES=on`, P2P-AI `docs/features/coordinator-queues.md`); the desktop store does not sync with them yet.
 - Memory notes written by models can be wrong or injected; they are shown as data, and the person should read them
   before exporting with `--privacy public`. The export does not redact; redaction is the "copy project memory" sync
   tool's job.
