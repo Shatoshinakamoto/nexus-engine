@@ -26,25 +26,8 @@ use std::collections::BTreeMap;
 /// The schema marker for a ledger-row export dataset.
 pub const LEDGER_EXPORT_SCHEMA: &str = "nexus-ledger-export-v1";
 
-/// The secret markers scanned for in a row's text fields (`UNX-SR-16`).
-/// Mirrors the markers `fourth_mode::scrub_secrets_for_mesh` redacts, so a
-/// row that would be scrubbed is refused instead of exported half-clean.
-const SECRET_MARKERS: &[&str] = &[
-    "sk-",
-    "ghp_",
-    "github_pat_",
-    "hf_",
-    "AIza",
-    "xoxb-",
-    "xoxp-",
-    "xoxa-",
-    "xoxr-",
-    "Bearer ",
-    "Basic ",
-    "API_KEY=",
-    "SECRET=",
-    "-----BEGIN ",
-];
+// The secret markers and the boundary rule live in `crate::mesh_egress` (one wire-side check for every outbound
+// text path, p2p porting plan C2); this file refuses through `EgressPath::LedgerExport`.
 
 /// Whether an origin-trust class is accepted into a ledger export.
 ///
@@ -96,10 +79,9 @@ fn row_text_fields(row: &NxDatasetRow) -> Vec<&str> {
 /// deterministic.
 pub fn row_has_likely_secret(row: &NxDatasetRow) -> bool {
     for field in row_text_fields(row) {
-        for marker in SECRET_MARKERS {
-            if field.contains(marker) {
-                return true;
-            }
+        // SECURITY: the shared egress check (refuse path), word-boundary aware so "task-list" is not a key.
+        if crate::mesh_egress::guard_text(crate::mesh_egress::EgressPath::LedgerExport, field).is_err() {
+            return true;
         }
     }
     false

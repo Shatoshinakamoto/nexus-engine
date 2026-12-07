@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-437 reachable local Markdown documents traced recursively from
+438 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 1238.
+      field: only 3 item(s) are marked independently verified, not 1239.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -77,7 +77,7 @@ docs/SECURITY-LOG.md | checkbox-only | total=0 | source-claimed complete=0 | nee
 docs/architecture/chat-template-and-tool-call-rendering.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/claude-desktop-redesign-plan.md | checkboxes + registered plan section | total=35 | source-claimed complete=23 | needs review=12 | independently verified=0 | not independently verified=35
 docs/architecture/network-training-design.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/architecture/p2p-ai-porting-and-orchestration-plan.md | checkboxes + registered plan section | total=20 | source-claimed complete=8 | needs review=12 | independently verified=0 | not independently verified=20
+docs/architecture/p2p-ai-porting-and-orchestration-plan.md | checkboxes + registered plan section | total=20 | source-claimed complete=9 | needs review=11 | independently verified=0 | not independently verified=20
 docs/architecture/p2p-ai-universal-sandbox-and-flows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/rubiks-cube-runtime/01_RUBIKS_CUBE_EXECUTION_ARCHITECTURE.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/rubiks-cube-runtime/02_NEXUS_ENGINE_INTEGRATION_BLUEPRINT.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -212,6 +212,7 @@ docs/features/latent-thought-bus.md | checkbox-only | total=0 | source-claimed c
 docs/features/licence-detection-and-pools.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/local-diagnostics.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mcp-gateway.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/mesh-egress.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mid-prompt-extensions.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mid-prompt-injection.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/model-growth.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -2243,7 +2244,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-partial | independently-verified=no
 
-===== Other linked document checkboxes | total=286 | source-claimed complete=236 | needs review=50 | independently verified=0 | not independently verified=286 =====
+===== Other linked document checkboxes | total=286 | source-claimed complete=237 | needs review=49 | independently verified=0 | not independently verified=286 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2304,8 +2305,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:56 | source-checked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
 [ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:57 | `.nxm` v2 Micro-Cell slices + `LatentThoughtPacket` (`512`-D float32 universal anchor subspace) over mutually authenticated **TLS 1.3 + ChaCha20-Poly1305 AEAD** (`P2PG` frame protocol v0.2). *(Open: `LatentThoughtPacket` exists only inside `fourth_mode.rs`; no P2PG v0.2 frame carries it yet.)*
     source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:57 | source-unchecked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:58 | 2. Enforce NEXUS's `NxDatasetLedger` & Airlock secret scrubbing (`scrub_secrets_for_mesh`) before any prompt, `1B`-token project chunk, or audit finding crosses the P2P wire, preventing accidental API key / PEM exfiltration (`CWE-798`). *(Partial: Knowledge Mesh rows and dataset-ledger exports are scrubbed (`scrub_secrets_for_mesh`); stage traffic carries activations, not text; a single wire-side check for every outbound text path is still to do.)*
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:58 | source-unchecked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:58 | 2. Enforce NEXUS's `NxDatasetLedger` & Airlock secret scrubbing (`scrub_secrets_for_mesh`) before any prompt, `1B`-token project chunk, or audit finding crosses the P2P wire, preventing accidental API key / PEM exfiltration (`CWE-798`). *(Done 2026-12-07: `crates/nexus-runtime/src/mesh_egress.rs` is the one wire-side check. It lists every outbound text path (`EgressPath::ALL`: mesh delta rows (scrub), ledger exports (refuse), DIAG-6 public reports (refuse)) and shares one marker list and boundary rule. The mesh delta now also scrubs the DPO negative and tags, which the write path left alone. Stage traffic (activations), slice pieces and `.nxu`/`.nxn` blobs carry no free text. See `docs/features/mesh-egress.md`.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:58 | source-checked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
 [ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:61 | **Simple Mode (`AI Councils & Swarm`)**:
     source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:61 | source-unchecked | independently-verified=no | section=Phase D: Dual Simple / Advanced Desktop Experience
 [ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:62 | One **"Share Compute / Team Sweep"** toggle: *Off (Private Local)*, *Join a Team Sweep (Import `.p2pjoin` file)*, or *Host Team Coordinator (Generate 24h Join File)*. Clear plain-language explanations of what models are shared and live RAM/CPU/GPU bounds. *(Partial 2026-12-07: Swarm › Share compute card (`claude-ui/src/components/ShareCompute.tsx`) with Off / Join (join file checked by P2P-AI's rules in the runtime) / Host (shows the exact gateway setup command); joining and hosting for real wait on the supervision step above, and the live RAM/CPU/GPU bounds are not shown on this card.)*
