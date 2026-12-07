@@ -216,7 +216,13 @@ impl FetchHandle {
     /// # Errors
     /// As [`SwarmManager::open_stage`].
     pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline).await
+        self.inner.open_stage(swarm, layers, dim, deadline, None).await
+    }
+
+    /// As `open_stage`, asking the stage peer to run activation gate `gate` (`SWM-17`, for example `sffn=0.75`).
+    /// Peers that refuse the gate are skipped like peers that refuse the stage.
+    pub async fn open_stage_gated(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline, gate).await
     }
 }
 
@@ -448,7 +454,13 @@ impl SwarmManager {
     /// The peer is authenticated by its advert key; it sees this sequence's residuals (`SWM-D7`). The kill switch
     /// stops it.
     pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline).await
+        self.inner.open_stage(swarm, layers, dim, deadline, None).await
+    }
+
+    /// As `open_stage`, asking the stage peer to run activation gate `gate` (`SWM-17`, for example `sffn=0.75`).
+    /// Peers that refuse the gate are skipped like peers that refuse the stage.
+    pub async fn open_stage_gated(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline, gate).await
     }
 
     /// A handle that can run [`FetchHandle::fetch`] without holding the manager (it does not stop the swarm when
@@ -736,7 +748,7 @@ impl Inner {
         Ok(id)
     }
 
-    async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
+    async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>) -> Result<crate::stage::RemoteStage, ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
         }
@@ -744,7 +756,7 @@ impl Inner {
             self.rendezvous(None, &[swarm]).await;
         }
         for s in self.dial_offering(&swarm, &Capability::RunCubeStage, deadline).await {
-            if let Ok(st) = crate::stage::RemoteStage::open(s, &swarm, layers.clone(), dim).await {
+            if let Ok(st) = crate::stage::RemoteStage::open_gated(s, &swarm, layers.clone(), dim, gate).await {
                 return Ok(st);
             }
         }
