@@ -17,6 +17,8 @@ pub mod events;
 pub mod executor;
 pub mod failure_memory;
 pub mod ledger;
+/// Fourth-mode MCP-NX tool layer (Domain VIII); opt-in library, not on the default request path.
+pub mod mcp_nx;
 pub mod offline;
 pub mod p2p_profile;
 pub mod routes;

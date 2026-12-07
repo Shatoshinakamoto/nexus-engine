@@ -51,6 +51,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-store/tests/fourth_mode_coordination_caps.rs",
     # Domain XI working memory and skill transfer in the context packer (CAP-414, CAP-417).
     ROOT / "crates/nexus-packer/tests/fourth_mode_cap_contracts.rs",
+    # Domain VIII MCP-NX tool layer (crates/nexus-proxy/src/mcp_nx/, thread "Build fourth-mode MCP-NX tool layer").
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"
