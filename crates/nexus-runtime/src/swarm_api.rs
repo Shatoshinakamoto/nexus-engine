@@ -86,6 +86,7 @@ pub fn settings_view(s: &SwarmSettings) -> Value {
         "seed": s.seed,
         "share_nxn": s.share_nxn,
         "share_nxu": s.share_nxu,
+        "share_diag": s.share_diag,
         "inference": {"enabled": s.inference.enabled, "peers": s.inference.peers},
         "training": {"enabled": s.training.enabled, "peers": s.training.peers},
         "stun_servers": s.stun_servers,
@@ -163,6 +164,8 @@ pub struct SettingsChange {
     pub seed: Option<bool>,
     pub share_nxn: Option<bool>,
     pub share_nxu: Option<bool>,
+    /// DIAG-6: share the redacted public diagnostics report (public to every authenticated peer).
+    pub share_diag: Option<bool>,
     pub inference_enabled: Option<bool>,
     pub inference_peers: Option<Scope>,
     pub training_enabled: Option<bool>,
@@ -226,6 +229,13 @@ pub fn apply_change(
         c.share_nxu,
         "share-nxu-on",
         "share-nxu-off",
+    );
+    // SECURITY: an exposure change, recorded like the other share switches (NIST AU-2).
+    set(
+        &mut s.share_diag,
+        c.share_diag,
+        "share-diag-on",
+        "share-diag-off",
     );
     set(
         &mut s.inference.enabled,

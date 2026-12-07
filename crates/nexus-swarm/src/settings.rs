@@ -82,6 +82,9 @@ pub struct SwarmSettings {
     pub share_nxn: bool,
     /// Serve `.nxu` updates.
     pub share_nxu: bool,
+    /// Share this node's redacted public diagnostics report and collect others' (DIAG-6). Off by default; the
+    /// report is public to every authenticated peer.
+    pub share_diag: bool,
     /// Distributed inference.
     pub inference: ComputeSharing,
     /// Swarmed training.
@@ -113,6 +116,7 @@ impl Default for SwarmSettings {
             seed: true,
             share_nxn: false,
             share_nxu: false,
+            share_diag: false,
             inference: ComputeSharing::default(),
             training: ComputeSharing::default(),
             stun_servers: DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect(),
@@ -232,6 +236,7 @@ impl SwarmSettings {
             seed: on && self.seed,
             share_nxn: on && self.share_nxn,
             share_nxu: on && self.share_nxu,
+            share_diag: on && self.share_diag,
             inference: if on { scope(&self.inference) } else { None },
             training: if on { scope(&self.training) } else { None },
             ogec_gate_ready,

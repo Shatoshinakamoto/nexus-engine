@@ -2,6 +2,25 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Decentralized public diagnostics (DIAG-6)
+- **Type:** hardening (new data-sharing feature built secure by default)
+- **CVE / CWE / advisory:** none; mitigates CWE-359, CWE-200, CWE-20, CWE-22, CWE-73, CWE-116, CWE-400, CWE-770
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-swarm/src/{capability,topic,manager,settings}.rs`, `crates/nexus-runtime/src/{diagnostics_public,diagnostics_store,storage_reports,swarm_api,swarm_node,main,server}.rs`, `claude-ui` Diagnostics and Swarm pages
+- **What changed:** an opt-in (`share_diag`, off by default) public diagnostics summary shared over the swarm, and a
+  collector. Fields are an allow-list (models as labels, buckets, rounding, UTC day, random id); the publisher
+  validates its own summary before sharing (fail closed); withdrawal within 60 s on switch-off or log delete; the
+  collector validates every summary (size cap, typed `deny_unknown_fields`, allow-lists, ranges), re-serializes it,
+  names files by SHA-256 with `create_new`, and enforces caps on files, bytes, per-node files and time; it uses a
+  throw-away swarm identity and only the `share_diag` switch. Switch changes are audited (`share-diag-on/off`).
+- **Accepted risk:** summaries are public by design (owner decision 2026-12-07) and cannot be recalled once read;
+  readers see the node's swarm id and address as with all swarm traffic; summaries can be faked (per-node caps only);
+  older builds refuse adverts listing `share.diag` (pre-release only).
+- **Why it is secure now:** NIST PT-2 / PT-4 (purpose, notice, consent), AC-3 (own capability, deny by default),
+  AU-2 (audited switch), SI-10 (input validation), CISA Secure by Design (off by default).
+- **Verification:** HistoryTest `2026-12-07_110836Z_diagnostics_4b0d80a`: 356 desktop tests, desktop core, nexus-swarm
+  suite, runtime diagnostics/swarm unit tests, `diag_public_lab`, `swarm_profile_lab`, `diagnostics_routes`; all pass.
+
 ## 2026-12-07 — `.dbrt` container reader and writer (DBRT-NX-1)
 - **Type:** hardening (new parser for untrusted model files)
 - **CVE / CWE / advisory:** none; addresses CWE-20, CWE-125, CWE-190, CWE-209, CWE-345, CWE-367, CWE-377, CWE-400, CWE-436, CWE-459, CWE-732, CWE-754, CWE-787

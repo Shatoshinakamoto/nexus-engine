@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { exportFileName, isDiagRecord, readDiagnostics, summarize } from "../src/lib/diagnostics";
+import { exportFileName, isDiagRecord, publicNoteText, readDiagnostics, readPublicShare, summarize } from "../src/lib/diagnostics";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
 import { RUNTIME_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types";
 import { createMockBridge } from "../src/bridge/mock";
@@ -79,4 +79,32 @@ test("preview is honest: off and empty, export and delete need the runtime", asy
     const r = await b.runtime.call(a);
     assert.equal(r.ok, false, a);
   }
+});
+
+test("DIAG-6 public share: status and preview are shape-checked; notes are fixed text", () => {
+  const ps = readPublicShare({
+    public_share: {
+      status: { switch_on: true, sharing: true, shared_day: "2026-12-07", note: null },
+      preview: { schema: "nexus-public-diag/1", models: [] },
+      min_runs: 5,
+    },
+  });
+  assert.equal(ps.switchOn, true);
+  assert.equal(ps.sharing, true);
+  assert.equal(ps.sharedDay, "2026-12-07");
+  assert.match(ps.preview ?? "", /nexus-public-diag\/1/);
+  // Hostile or missing values fall back to safe defaults.
+  const bad = readPublicShare({ public_share: { status: { switch_on: "yes", shared_day: "<b>", note: "<script>" }, preview: "text", min_runs: "x" } });
+  assert.deepEqual(bad, { switchOn: false, sharing: false, sharedDay: null, note: null, preview: null, minRuns: 5 });
+  assert.deepEqual(readPublicShare(null).switchOn, false);
+  assert.equal(publicNoteText("too_few_runs"), "Nothing is shared yet: a model needs at least 5 recorded runs.");
+  assert.equal(publicNoteText("anything_else"), "Nothing is shared right now.");
+  assert.equal(publicNoteText(null), null);
+  // The switch is a swarm setting the endpoint forwards, and changing it is confirmed natively.
+  assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "swarmSettingsSet", { share_diag: true, evil: 1 }), {
+    method: "POST",
+    path: "/v1/nexus/swarm/settings",
+    body: { share_diag: true },
+  });
+  assert.ok((SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes("swarmSettingsSet"));
 });

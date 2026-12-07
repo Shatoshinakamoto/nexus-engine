@@ -536,6 +536,34 @@ enum Commands {
         action: SwarmAction,
     },
 
+    /// DIAG-6: collect the redacted public diagnostics reports NEXUS nodes share on the swarm (`share_diag`), with
+    /// hard caps, into a new folder: one `<sha256>.json` per valid report, `summary.json`, `collect-log.json`.
+    /// Joins the swarm with a throw-away identity, shares nothing of its own. See docs/commands/diag-collect.md.
+    DiagCollect {
+        /// Output folder; must not exist yet or be empty.
+        #[arg(long)]
+        out: PathBuf,
+        /// How long to collect, seconds (1..=3600).
+        #[arg(long, default_value_t = 120)]
+        seconds: u64,
+        /// Most report files kept (1..=100000).
+        #[arg(long, default_value_t = 1000)]
+        max_files: usize,
+        /// Most bytes of report files kept (1..=1073741824).
+        #[arg(long, default_value_t = 64 << 20)]
+        max_bytes: u64,
+        /// Most reports kept from one node (1..=64).
+        #[arg(long, default_value_t = 4)]
+        max_per_node: usize,
+        /// Swarm settings file whose STUN, rendezvous and relay lists to use (default: the per-user swarm.json;
+        /// its switches are NOT used: the collector only collects).
+        #[arg(long)]
+        settings: Option<PathBuf>,
+        /// Listen for LAN adverts on this UDP port instead of the default one (for labs).
+        #[arg(long)]
+        lan_port: Option<u16>,
+    },
+
     /// P2P-AI split-model stage worker (tail) or head over mutual TLS (ADR-038 E4). Same flags as the C++
     /// p2p_stage_worker / p2p_stage_head. See docs/commands/stage.md.
     Stage {
@@ -781,7 +809,7 @@ enum SwarmAction {
     Disable,
     /// Kill switch: off now and saved off.
     Kill,
-    /// Change one switch: lan_listen, seed, share_nxn, share_nxu, inference, training (on/off),
+    /// Change one switch: lan_listen, seed, share_nxn, share_nxu, share_diag, inference, training (on/off),
     /// inference_peers, training_peers (trusted/all).
     Set { key: String, value: String },
     /// Add or remove a trusted peer (64-character node id).
@@ -794,6 +822,78 @@ enum SwarmAction {
     Stun { servers: String },
     /// Create the node key if missing and print the node id.
     Identity,
+}
+
+/// DIAG-6 collector: joins the swarm with a throw-away identity and `share_diag` on (sharing nothing itself), keeps
+/// valid reports under the caps, then writes the summary and log.
+///
+/// # Security
+/// Every report is untrusted: validated, re-serialized, named by our own hash, capped (see
+/// `diagnostics_public::Collector`). The collector's own swarm switches are fixed here (only `share_diag`), not taken
+/// from the settings file, so collecting never turns on seeding, training or inference (NIST AC-3).
+async fn run_diag_collect(
+    out: PathBuf,
+    caps: nexus_runtime::diagnostics_public::CollectCaps,
+    settings: Option<PathBuf>,
+    lan_port: Option<u16>,
+) -> Result<(), String> {
+    use nexus_runtime::diagnostics_public::Collector;
+    use nexus_swarm::settings::{self as ss, SwarmSettings, CONSENT_VERSION};
+    let mut c = Collector::new(&out, caps)?;
+    let user = settings
+        .or_else(nexus_runtime::swarm_api::default_settings_path)
+        .and_then(|p| ss::load(&p).ok())
+        .unwrap_or_default();
+    // SECURITY: only the server lists come from the user's file; every sharing switch is off except share_diag.
+    let s = SwarmSettings {
+        enabled: true,
+        consent_version: CONSENT_VERSION,
+        lan_listen: true,
+        seed: false,
+        share_diag: true,
+        stun_servers: user.stun_servers,
+        rendezvous: user.rendezvous,
+        relays: user.relays,
+        ..Default::default()
+    };
+    // A throw-away identity: collections are not linkable to this computer's swarm id.
+    let id = std::sync::Arc::new(nexus_swarm::identity::NodeIdentity::ephemeral().map_err(|e| e.to_string())?);
+    let mut cfg = nexus_swarm::manager::ManagerConfig::new(s, id, out.join("swarm-state"));
+    if let Some(p) = lan_port {
+        cfg.lan = Some((nexus_swarm::discovery::LAN_GROUP_V4, p));
+    }
+    let manager = nexus_swarm::manager::SwarmManager::start(cfg)
+        .await
+        .map_err(|e| format!("swarm: {e}"))?;
+    let mut rx = manager
+        .subscribe_diagnostics()
+        .map_err(|e| format!("swarm: {e}"))?;
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(c.caps().seconds);
+    loop {
+        match tokio::time::timeout_at(deadline, rx.recv()).await {
+            Ok(Some(blob)) => {
+                if !c.take(blob.from_node, &blob.bytes) {
+                    break;
+                }
+            }
+            Ok(None) => break,
+            Err(_) => {
+                c.log.stopped_by.get_or_insert("seconds");
+                break;
+            }
+        }
+    }
+    drop(rx);
+    manager.stop();
+    let summary = c.finish()?;
+    println!(
+        "{}",
+        serde_json::to_string_pretty(
+            &serde_json::json!({"out": out.display().to_string(), "log": c.log, "summary": summary})
+        )
+        .unwrap_or_default()
+    );
+    Ok(())
 }
 
 fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), String> {
@@ -863,6 +963,7 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                 "seed" => c.seed = Some(on_off(&value)?),
                 "share_nxn" => c.share_nxn = Some(on_off(&value)?),
                 "share_nxu" => c.share_nxu = Some(on_off(&value)?),
+                "share_diag" => c.share_diag = Some(on_off(&value)?),
                 "inference" => c.inference_enabled = Some(on_off(&value)?),
                 "training" => c.training_enabled = Some(on_off(&value)?),
                 "inference_peers" => c.inference_peers = Some(scope(&value)?),
@@ -2956,6 +3057,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         Commands::Stage { args } => std::process::exit(nexus_runtime::p2pg_stage::main_stage(&args)),
         Commands::Swarm { settings, action } => {
             run_swarm(settings, action).map_err(nexus_runtime::RuntimeError::Format)
+        }
+        Commands::DiagCollect { out, seconds, max_files, max_bytes, max_per_node, settings, lan_port } => {
+            let caps = nexus_runtime::diagnostics_public::CollectCaps { max_files, max_bytes, max_per_node, seconds };
+            run_diag_collect(out, caps, settings, lan_port).await.map_err(nexus_runtime::RuntimeError::Format)
         }
         Commands::Update { action } => run_update(action).map_err(nexus_runtime::RuntimeError::Format),
         Commands::NetworkTraining { policy, models_dir, action } => {

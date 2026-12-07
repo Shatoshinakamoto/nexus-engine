@@ -2444,6 +2444,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // NT-08: network training (does nothing until a model is enabled in network-training.json and the swarm's
     // share_nxu switch is on; NEXUS_NETWORK_TRAINING_LOOP=0 turns it off).
     tokio::spawn(crate::network_training::run_loop(Arc::clone(&state)));
+    // DIAG-6: shares the redacted public diagnostics report only while `share_diag` and the local log are on.
+    tokio::spawn(crate::diagnostics_public::run_loop(Arc::clone(&state)));
     let router = build_router_with_limit(state, config.max_body_bytes);
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e4814adc54be18baf5d632cfa20724c32b9d1d9ea2d910df3e11e0174ac70b1c",
+   "size": 1622
+  },
+  "command.txt": {
+   "sha256": "aa1bbdd79a15cf28bd7489e9cb2b7fa8162ece73f5bddfee9d8d39a46c3b3ef3",
+   "size": 752
+  },
+  "environment.md": {
+   "sha256": "cd13dccf0dfbd1d51bd905152ec08dc7709a45269d5ec3d686b6dce0a52bc956",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "03013b2e6c595d6f8e3c5b810e9c4f6d2b4fb8aa8011c5d8c7d98dabe3a4a430",
+   "size": 2379
+  },
+  "results/summary.txt": {
+   "sha256": "f2106aae9c5756192ccad8d7deb1fd65c4c042b4c8d16688b10275c080be7bff",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7ccbbeab49dce5c826dff33cc6f98967d88c223b9b2ca58f25344eddc005c4f9",
+  "run_id": "2026-12-07_105236Z_drive-safeguards_0089c13"
+ },
+ "run": {
+  "area": "diagnostics",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4b0d80a4db9a3c10636e2a03d50901d13240a7e4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T11:08:36Z",
+  "dirty": true,
+  "duration_s": 162.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_110836Z_diagnostics_4b0d80a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 356,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DIAG-6: decentralized public diagnostics (share.diag, publisher, validator, diag-collect)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

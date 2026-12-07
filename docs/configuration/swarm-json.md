@@ -28,6 +28,7 @@ here. No key holds a secret.
 | `seed` | bool | `true` | | no | Upload verified slices of allowed models | Bounded by `max_upload_kbps` and `max_disk_mb`; only when `enabled` |
 | `share_nxn` | bool | `false` | | no | Share `.nxn` containers | Off by default |
 | `share_nxu` | bool | `false` | | no | Share signed `.nxu` updates | Off by default |
+| `share_diag` | bool | `false` | | no | DIAG-6: share a redacted public diagnostics summary on the one public diagnostics topic and collect others' | Off by default; when on, the summary is readable by ANY authenticated peer (decentralized, public by design). Keep off unless you want to publish it |
 | `inference.enabled` | bool | `false` | | no | Shared inference stages | **Peers see prompts** |
 | `inference.peers` | string | `"trusted"` | `"trusted"`, `"all"` | no | Who may share inference | `"all"` trusts any authenticated peer: warning + audit event (`SWM-D7`) |
 | `training.enabled` | bool | `false` | | no | Swarm training | **Peers see training data** |
@@ -65,6 +66,7 @@ saves `enabled: false`. Turning the swarm on again with consent releases it.
   "seed": true,
   "share_nxn": false,
   "share_nxu": false,
+  "share_diag": false,
   "inference": { "enabled": true, "peers": "trusted" },
   "training": { "enabled": false, "peers": "trusted" },
   "stun_servers": ["stun.cloudflare.com:3478", "stun.l.google.com:19302", "stun1.l.google.com:19302"],

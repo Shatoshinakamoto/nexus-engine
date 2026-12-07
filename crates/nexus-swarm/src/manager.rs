@@ -502,6 +502,51 @@ impl SwarmManager {
         self.publish_kind(topic::TopicKind::Nxn, base_sha256, bytes)
     }
 
+    /// Share this node's redacted public diagnostics report on the one diagnostics topic (DIAG-6), replacing the
+    /// report shared before, so a node holds at most one. Returns its SHA-256.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], [`ManagerError::Disabled`] when `share_diag` is off, or [`ManagerError::Topic`]
+    /// above 64 KiB.
+    ///
+    /// # Security
+    /// The report is PUBLIC: any authenticated peer may read it. The caller must pass only a report built and
+    /// checked by the runtime's redaction allow-list. Replacing (not adding) keeps what a node serves bounded.
+    pub fn publish_diagnostics(&self, bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
+        if kill::is_engaged() {
+            return Err(ManagerError::Killed);
+        }
+        if !self.inner.switches.advertisable(&topic::TopicKind::Diag.cap()) {
+            return Err(ManagerError::Disabled);
+        }
+        let t = topic::TopicKind::Diag.id(&topic::DIAG_BASE);
+        // SECURITY: size check happens before the old report is dropped, so a refused report leaves the old one.
+        if bytes.is_empty() || bytes.len() as u64 > topic::MAX_DIAG_BYTES {
+            return Err(ManagerError::Topic(topic::TopicError::TooLarge));
+        }
+        self.inner.topics.clear(&t);
+        self.publish_kind(topic::TopicKind::Diag, topic::DIAG_BASE, bytes)
+    }
+
+    /// Stop sharing this node's diagnostics report (when the user turns sharing off or deletes the log). Works even
+    /// while the switch is off, so withdrawing can never be refused.
+    pub fn withdraw_diagnostics(&self) {
+        self.inner.topics.clear(&topic::TopicKind::Diag.id(&topic::DIAG_BASE));
+    }
+
+    /// Collect the public diagnostics reports other nodes share (DIAG-6). Each report arrives once, after its SHA-256
+    /// and the 64 KiB cap are checked; drop the receiver to stop.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], or [`ManagerError::Disabled`] when `share_diag` is off.
+    ///
+    /// # Security
+    /// Reports come from strangers: the caller must validate each against the strict report schema and cap how
+    /// many it keeps per node and in total.
+    pub fn subscribe_diagnostics(&self) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+        self.subscribe_kind(topic::TopicKind::Diag, topic::DIAG_BASE)
+    }
+
     fn publish_kind(&self, kind: topic::TopicKind, base_sha256: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
