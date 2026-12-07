@@ -1,3 +1,11 @@
+# Changelog
+
+All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
 ## 2026-12-07 - Studio speech: fast voice, speed, Stop and barge-in (OGEC-14)
 
 ### Added
@@ -6,6 +14,7 @@
 
 ### Evidence
 - [`2026-12-07_065300Z_claude-ui_cc629db`](../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md): typecheck, 23 UI tests (incl. `tests/barge-in.test.ts`), 13 Rust parity tests.
+
 ## 2026-12-07 - Latency: MoE expert grouping measured and rejected; stream gate cadence kept (LAT-9, LAT-17)
 
 ### Changed
@@ -36,14 +45,6 @@
 - `docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md`: CWF-11 done in P2P-AI (`2cd9ef87`, opt-in `GATEWAY_COORD_QUEUES=on`):
   the coordinator's resource queues across machines, with wake-on-turn waits and foreman grants tied to a turn.
   Evidence in P2P-AI `HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323`. Roadmap row counts now 14/10/2/2.
-
-# Changelog
-
-All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
----
 
 ## 2026-12-07 - Speculative decoding re-measured after the faster kernels (RTM-18)
 
