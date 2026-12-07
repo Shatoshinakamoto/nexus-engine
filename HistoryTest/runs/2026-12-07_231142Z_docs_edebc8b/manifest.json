@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f81970cf2e4a252a6dc4e0bbb93eaf777419914d44f18c0c81669e4430f2cb24",
+   "size": 1626
+  },
+  "command.txt": {
+   "sha256": "b79c5f60e6731615821f2fb0f0b51795e6480f988b817132b13a5b3e1056614f",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "9f6b9af8daeb42035cea53d12b2fdb477019316df51532b26c5b048c9965d99a",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "d53dac82291f056a0f0fb79852ad628023f21d122dafe9619d89f5f3deb3a7ba",
+   "size": 393
+  },
+  "results/summary.txt": {
+   "sha256": "b97c65f1fc3422011a02b928d41a8cf29c63b12fa577a791572e1f0a894a0afc",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b617a26860c2c677a5c6f07d57bcac351c401c9370f7119285c79d65bc8b0bca",
+  "run_id": "2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "edebc8b89e352eb9fc22910d56354e10606f6af7",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T23:11:42Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_231142Z_docs_edebc8b",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add .dbrt database model format to desktop",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs tests after the catdb / .dbrt desktop docs",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

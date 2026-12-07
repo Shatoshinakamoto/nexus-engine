@@ -1718,3 +1718,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_230747Z_catdb_b98b2dd,2026-12-07T23:07:47Z,catdb,b98b2dd,,cloud container,pass,14,0,0,"nexus-catdb crate: routing, context, teach/forget, research cache, hostile input"
 2026-12-07_230759Z_claude-ui_b98b2dd,2026-12-07T23:07:59Z,claude-ui,b98b2dd,,cloud container,pass,375,0,1,"Desktop: claude-ui typecheck + tests, i18n check, claude-rust-core tests incl. parity"
 2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd,2026-12-07T23:07:59Z,runtime-dbrt-catdb,b98b2dd,,cloud container,pass,18,0,0,"Runtime: .dbrt conversion jobs, repack between NEXUS containers, catdb routes and chat hook; existing dbrt and convert-j"
+2026-12-07_231142Z_docs_edebc8b,2026-12-07T23:11:42Z,docs,edebc8b,,cloud container,partial,0,1,0,Docs tests after the catdb / .dbrt desktop docs

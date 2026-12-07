@@ -1,0 +1,11 @@
+id: 2026-12-07_231142Z_docs_edebc8b
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 1.1
+commit: edebc8b89e352eb9fc22910d56354e10606f6af7
+machine: cloud
