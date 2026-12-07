@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — BENCH-4: standard benchmark metrics file
+- **Type:** hardening (new result file format and readers)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-117, CWE-400, CWE-73, CWE-200
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/bench_metrics.rs` (new), `src/main.rs` (`slice-run --metrics-out`), `crates/nexus-runtime/examples/serve_bench.rs`, `cube_bench.rs`, `scripts/bench_metrics.py` (new), `scripts/benchmark-native.py`, `tests/real/runtime/sweep_bench.py`, `scripts/bench_archive.py`
+- **What changed:** rows are allow-listed (labels `[A-Za-z0-9_./%-]{1,48}`, printable context up to 160 chars, finite numbers, 500 rows) on write and again on read, so a results file cannot forge report lines; files are created new (`create_new` / `O_EXCL`); the native benchmark puts only the model's file name in context, never its folder. Writing is opt-in per harness.
+- **Why it is secure now:** input validation at the archive boundary (NIST SP 800-53 SI-10), append-only results (AU-9), no user paths in archived data (CWE-200).
+- **Verification:** nexus-ollama lib 149, bench_archive 21, Python writer smoke passed: `HistoryTest/runs/2026-12-07_081952Z_benchmarks_18b33fa`.
+
 ## 2026-12-07 — DIAG-2/3: CPU energy sensor and energy-measure CLI
 - **Type:** hardening (new opt-in sensor and CLI command)
 - **CVE / CWE / advisory:** CVE-2020-8694 (PLATYPUS, Intel RAPL power side channel; the reason Linux 5.10+ makes `energy_uj` root-only — respected, not worked around); CWE-250, CWE-78, CWE-73, CWE-400, CWE-703

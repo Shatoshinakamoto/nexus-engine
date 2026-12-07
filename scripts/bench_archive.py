@@ -65,6 +65,10 @@ SCHEMA = 1
 _spec = importlib.util.spec_from_file_location("history_test", os.path.join(ROOT, "scripts", "history_test.py"))
 ht = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ht)
+# BENCH-4: the standard metrics file every harness can write (same checks as the writers).
+_spec_bm = importlib.util.spec_from_file_location("bench_metrics", os.path.join(ROOT, "scripts", "bench_metrics.py"))
+bm = importlib.util.module_from_spec(_spec_bm)
+_spec_bm.loader.exec_module(bm)
 
 ID_RE = ht.ID_RE
 CATEGORIES = ("token-speed", "prefill-latency", "disk-throughput", "sweep", "quality-speed", "memory", "media-speed",
@@ -227,9 +231,14 @@ def file_metrics(path, rel):
         return []
     if rel.endswith(".json"):
         try:
-            return json_metrics(json.loads(text), rel)
+            obj = json.loads(text)
         except ValueError:
             return text_metrics(text, rel)
+        # BENCH-4: a standard metrics file gives its rows as they are (names, units, context), re-checked.
+        std = bm.read_rows(obj)
+        if std is not None:
+            return [dict(r, source=rel) for r in std[:MAX_METRICS]]
+        return json_metrics(obj, rel)
     if rel.endswith(".jsonl"):
         rows = []
         for line in text.splitlines()[:2000]:

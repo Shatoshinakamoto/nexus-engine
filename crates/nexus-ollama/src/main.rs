@@ -293,6 +293,9 @@ enum Commands {
         /// Write the full report JSON here (must not exist; stdout gets a summary)
         #[arg(long)]
         out: Option<PathBuf>,
+        /// BENCH-4: also write the standard benchmark metrics file here (must not exist)
+        #[arg(long)]
+        metrics_out: Option<PathBuf>,
     },
 
     /// Stream a linear / SLERP weight merge of two same-architecture GGUF shard sets
@@ -1046,6 +1049,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             component,
             roots,
             out,
+            metrics_out,
         } => {
             let set = open_big_model(&model, store.as_deref(), component.as_deref(), &roots)?;
             // Drive safeguards (DRV-1..4): off unless a flag asks; values are range-checked by the guard.
@@ -1103,6 +1107,9 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             )?;
             if let Some(o) = &out {
                 write_new_json(o, &rep)?;
+            }
+            if let Some(p) = &metrics_out {
+                nexus_ollama::bench_metrics::from_slice_run(&rep).write_new(p)?;
             }
             let mut summary = serde_json::to_value(&rep)?;
             if let Some(obj) = summary.as_object_mut() {

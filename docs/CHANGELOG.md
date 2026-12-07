@@ -1,3 +1,12 @@
+## 2026-12-07 - BENCH-4: standard benchmark metrics file
+
+### Added
+- `nexus-bench-metrics/1` rows `{name, value, unit, context}`: `nexus_ollama::bench_metrics` and
+  `scripts/bench_metrics.py`. Written by `nexus-ollama slice-run --metrics-out`, `serve_bench` / `cube_bench`
+  (`NEXUS_BENCH_METRICS=<file>`), `scripts/benchmark-native.py --metrics-out` and `tests/real/runtime/sweep_bench.py`
+  (`metrics.json`); `bench_archive.py` reads the file directly with its units.
+- Evidence: `HistoryTest/runs/2026-12-07_081952Z_benchmarks_18b33fa`.
+
 ## 2026-12-07 - DIAG-2/3: CPU energy per benchmark; BENCH-6 matched-protocol checklist
 
 ### Added

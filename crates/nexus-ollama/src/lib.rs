@@ -23,6 +23,7 @@
 //! & Hybrid architectures.
 
 pub mod arch;
+pub mod bench_metrics;
 pub mod big_model;
 pub mod drive_health;
 pub mod energy;

@@ -11,7 +11,8 @@
 // Usage:   cargo run --release -p nexus-runtime --example cube_bench -- MODEL.nexus MODE SESSIONS TOKENS [SLICES]
 //          Set NEXUS_MATVEC_THREADS to control row-sharding threads inside one matvec (pipeline uses 1 per stage).
 // Inputs / trust: a local model path and small integers from the command line (validated); no network.
-// Output: one JSON line with mode, sessions, tokens, seconds, tokens/s and a SHA-256 of all generated ids.
+// Output: one JSON line with mode, sessions, tokens, seconds, tokens/s and a SHA-256 of all generated ids; with
+//         NEXUS_BENCH_METRICS=<new file> also the standard metrics file (BENCH-4, nexus_ollama::bench_metrics).
 // Security: bounded arguments (CWE-20, CWE-400); the model is verified at load like any other.
 // Dependencies: nexus-runtime, sha2, hex (workspace crates).
 // =============================================================================
@@ -189,6 +190,19 @@ fn main() {
         other => panic!("unknown mode {other}"),
     }
     let secs = started.elapsed().as_secs_f64();
+    // BENCH-4: standard metrics rows for the benchmark archive (opt-in via NEXUS_BENCH_METRICS).
+    let ctx = format!(
+        "{mode}, {n} sessions x {t} tokens, {} slices",
+        if mode == "pipeline" { slices } else { 1 }
+    );
+    let mut m = nexus_ollama::bench_metrics::BenchMetrics::new("cube_bench");
+    m.push("tokens_out", (n * t) as f64, "tokens", &ctx);
+    m.push("wall_s", secs, "s", &ctx);
+    let tps = (n * t) as f64 / secs.max(1e-9);
+    m.push("total_tokens_per_s", tps, "tok/s", &ctx);
+    if let Err(e) = m.write_from_env() {
+        eprintln!("cube_bench: metrics file not written: {e}");
+    }
     let mut h = Sha256::new();
     for o in &groups_out {
         for tok in o {

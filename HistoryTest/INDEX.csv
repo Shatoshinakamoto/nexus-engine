@@ -1531,3 +1531,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_080503Z_claude-ui_082076f,2026-12-07T08:05:03Z,claude-ui,082076f,,cloud container,pass,351,0,1,"DRV-11 drive-health card: claude-ui suite, desktop core, runtime storage_reports route"
 2026-12-07_080717Z_swarm_0b9d1c2,2026-12-07T08:07:17Z,swarm,0b9d1c2,,cloud container,pass,173,0,1,SWM-17: activation gate carried to peer stages
 2026-12-07_081254Z_diagnostics_a37aedc,2026-12-07T08:12:54Z,diagnostics,a37aedc,,cloud container,pass,19,0,0,DIAG-2/3 CPU energy sensor + energy-measure CLI + bench archive energy keys
+2026-12-07_081952Z_benchmarks_18b33fa,2026-12-07T08:19:52Z,benchmarks,18b33fa,,cloud container,pass,21,0,0,"BENCH-4 standard metrics file: Rust + Python writers, harness wiring, archive reader"

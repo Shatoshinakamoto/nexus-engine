@@ -70,6 +70,7 @@ than over-allocating.
 | `--drive-hot-c` | integer 30..=100 | drive's warning level - 5, else 70 | DRV-8 temperature limit in °C; out of range is refused |
 | `--store`, `--component`, `--root` | | | As for `slice-plan` |
 | `--out` | path | none | Write the full report JSON (every slice: digest, timings, RMS, worker, finish order) |
+| `--metrics-out` | path | none | BENCH-4: also write the standard benchmark metrics file (`wall_s` and `read_gib_per_s` per sweep, `bytes_read`, `peak_ram_bytes`, `determinism_mismatched`, drive cool-downs and wait); refuses an existing file. Written before the checks, so a failed run still has its numbers |
 
 With any drive safeguard on, the report has a `storage` object: drive kind, bytes read, baseline and slowest window
 speed, slow windows, cool-downs, time waited and the guard's events. None of these flags changes what is read, only
