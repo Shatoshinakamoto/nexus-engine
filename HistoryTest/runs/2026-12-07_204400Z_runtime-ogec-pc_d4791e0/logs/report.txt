@@ -1,0 +1,38 @@
+OGEC PC pass, 2026-12-07 (report as sent back by the PC session; machine name removed)
+Commit d4791e0d1bed6334f26d3c1ca7ab930f8ab71322. AMD Ryzen 9 5900X 12C/24T, 95.9 GiB RAM, Windows 11 Pro 26300. CPU only, no GPU device.
+Build: cargo build --release -p nexus-runtime --bin nexus-runtime --example ogec_video_loop --example ogec_vits_stream (CARGO_TARGET_DIR=A:\nexus-tests\lat\tgt-r3), exit 0, 2 m 31 s.
+Models fetched with scripts/real/fetch_models.py: vits-ljs (with cmudict.dict), distilbert-nsfw-text, parler-tts-tiny, whisper-tiny.
+Photos bee.jpg / astronaut.jpg / cat.png SHA-256 matched.
+
+A. live_ogec_vits_speech.py: 16 checks, 0 failed, exit 0, 14.7 s
+{"id": "OGEC6C-001", "pass": true, "detail": {"type": "start", "model": "vits-ljs", "sample_rate": 22050, "ai_generated": true}}
+{"id": "OGEC6C-002", "pass": true, "detail": {"chunks": 4, "samples": 58624}}
+{"id": "OGEC6C-003", "pass": true, "detail": {"audio_s": 2.66, "first_chunk_s": 0.72, "end_s": 1.72}}
+{"id": "OGEC6C-004", "pass": true, "detail": {"type": "done", "error": null}}
+{"id": "OGEC6C-005", "pass": true, "detail": {"status": 200, "signature": "valid"}}
+{"id": "OGEC6C-010", "pass": true, "detail": {"status": 200, "model": "parler-tts-tiny-v1"}}
+{"id": "OGEC6C-011", "pass": true, "detail": {"refusals": [[400, true, false], [400, true, false], [400, true, false], [400, true, false]]}}
+{"id": "OGEC6C-020", "pass": true, "detail": {"bytes": 104960, "note": "temperature 0 ignores the seed"}}
+{"id": "OGEC6C-021", "pass": true, "detail": {"speed1_s": 2.38, "speed1_5_s": 1.73}}
+{"id": "OGEC6C-030", "pass": true, "detail": {"status": 403}}
+{"id": "OGEC6C-040", "pass": true, "detail": {"samples": 44100, "chunks": 4, "end": "done"}}
+{"id": "OGEC6C-050", "pass": true, "detail": {"inject_status": 202, "plain_samples": 16384, "with_append": 80384, "done": "done"}}
+{"id": "OGEC6C-060", "pass": true, "detail": {"status": 200, "sample_rate": 22050}}
+{"id": "OGEC6C-061", "pass": true, "detail": {"speed_1_25": 200, "bad": [400, 400]}}
+{"id": "OGEC6C-070", "pass": true, "detail": {"next_first_chunk_s": 0.5}}
+{"id": "OGEC6C-071", "pass": true, "detail": {"before": 9, "after": 10}}
+{"summary": "live_ogec_vits_speech", "checks": 16, "failed": 0, "findings": 0}
+
+A2. ogec_vits_stream vits-ljs whisper-tiny out 42 24:256:13,40:40:16 -- 2 sentences: exit 0, 11.6 s, load 353 ms
+S1 (1.72 s audio): whole RTF 0.302 first 519.5 ms; c24-256x13 RTF 0.495 first 238.9 ms; c40-40x16 RTF 0.645 first 313.9 ms; stream vs whole SNR 999 (identical); WER 0.2
+S2 (3.16 s audio): whole RTF 0.296 first 935.2 ms; c24-256x13 RTF 0.433 first 257.3 ms; c40-40x16 RTF 0.555 first 290.5 ms; SNR 999; WER 0.111
+
+B. video loop: SKIPPED (ffmpeg not on PATH; nothing installed)
+C. tiny decode: SKIPPED (same)
+
+D. idle release, NEXUS_GEN_IDLE_SECS=30, loopback port, one POST /v1/audio/speech (200, wav, 77062 bytes, 0.89 s):
+before: speech-parler loaded=false, working set 282.9 MB
+after request: loaded=true idle 0 releases 0, working set 503.4 MB
+after 60 s: loaded=false idle 60 releases 1, working set 297.0 MB
+log: "[nexus] released speech-parler after 38 s idle (OGEC-7)"
+Notes: VITS is counted under the "speech-parler" slot (as ogec_lazy.rs documents); release came 8 s after the limit (check interval).

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "15c953a211a230b05fc841f321568087a5776982d7eee2e2e1b526663105f0bd",
+   "size": 1639
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3f81ff0d7dd87d04666311106224749a55bb990b897bf90b1564d4ed29f19ebf",
+   "size": 136
+  },
+  "logs/report.txt": {
+   "sha256": "6239520f88145bdca6c56dfc7df1cf2396884924840a0aa874616eca0c33170b",
+   "size": 3265
+  },
+  "results/summary.txt": {
+   "sha256": "680ea81d89108ac63fb87c8174c7334cc146be7a99a4db78b90181e75a922cd9",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06188a3334126900de006c39773041b38b038efe4762c2a29093d24de6f860b0",
+  "run_id": "2026-12-07_203000Z_runtime-latency_badffeb"
+ },
+ "run": {
+  "area": "runtime-ogec-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T20:49:17Z",
+  "commit": "d4791e0d1bed6334f26d3c1ca7ab930f8ab71322",
+  "count_unit": "",
+  "date_utc": "2026-12-07T20:44:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_204400Z_runtime-ogec-pc_d4791e0",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 17,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC PC pass: VITS voice + idle release pass; video loop skipped (no ffmpeg)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
