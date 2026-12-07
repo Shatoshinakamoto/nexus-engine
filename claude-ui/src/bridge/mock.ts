@@ -815,6 +815,10 @@ export function createMockBridge(): Bridge {
       case "p2pControlOptions":
       case "p2pControlArgs":
       case "p2pControlJoin":
+      case "p2pNodeStatus":
+      case "p2pNodePrepare":
+      case "p2pNodeStart":
+      case "p2pNodeStop":
         return { ok: false, error: "P2P control runs in the NEXUS runtime; start it with --enable-p2p-control.", status: 404, code: "E_UPSTREAM" };
       case "swarmPeers":
         return ok({ ok: true, running: false, peers: [] });

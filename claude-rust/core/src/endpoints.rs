@@ -512,6 +512,15 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         ),
         // SECURITY: the join text goes only to the local runtime; its answer never carries the token (CWE-532).
         "p2pControlJoin" => EndpointCall::post("/v1/nexus/p2p/control/join", Value::Object(pick_keys(&o, &["text"]))),
+        // P2P porting B2: the bundled Go node under the runtime supervisor. SECURITY: only the listed keys pass
+        // (CWE-915; no backend address can be chosen here), the join text goes only to the local runtime.
+        "p2pNodeStatus" => EndpointCall::get("/v1/nexus/p2p/control/node"),
+        "p2pNodePrepare" => EndpointCall::post(
+            "/v1/nexus/p2p/control/node/prepare",
+            Value::Object(pick_keys(&o, &["join_text", "node_name", "models", "role", "serve_public_network", "status_port"])),
+        ),
+        "p2pNodeStart" => EndpointCall::post("/v1/nexus/p2p/control/node/start", Value::Object(Map::new())),
+        "p2pNodeStop" => EndpointCall::post("/v1/nexus/p2p/control/node/stop", Value::Object(Map::new())),
         "slicesPlan" => EndpointCall::post("/v1/nexus/slices/plan", Value::Object(pick_keys(&o, &["model", "max_slice_mib"]))),
         "sliceRunStart" => EndpointCall::post(
             "/v1/nexus/tasks/slice-run",

@@ -1,3 +1,17 @@
+## 2026-12-07 - P2P porting B2: NEXUS runs the P2P-AI Go node under its supervisor
+
+### Added
+- `crates/nexus-runtime/src/p2p_node_setup.rs`: `GET /v1/nexus/p2p/control/node`, `POST .../node/{prepare,start,stop}`
+  (behind `--enable-p2p-control`): a checked join file and the owner's choices become an owner-only node folder
+  (node.json, enroll_token), and the bundled `p2p-node` runs from the supervisor folder with `--config <path>`.
+- Desktop: bridge actions `p2pNodeStatus`, `p2pNodePrepare`, `p2pNodeStart`, `p2pNodeStop` (the last three need native
+  confirmation); Share compute card **Join with this computer**, **Stop node**, node status.
+- PC pass list check 13 (Windows node run, folder ACL, real gateway join).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_224615Z_p2p-node_732daff` (real Go node from P2P-AI 0016d9bb loads the config and runs/stops under the supervisor;
+  claude-ui 375/376 with 0 failures, claude-rust-core 356 + parity 13).
+
 ## 2026-12-07 - One wire-side secret check for outbound peer text (p2p porting plan C2)
 
 ### Added

@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Supervised P2P-AI node from the desktop (P2P porting B2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-78, CWE-88, CWE-426, CWE-522, CWE-59, CWE-367, CWE-532, CWE-668, CWE-918 (none filed)
+- **Severity:** new feature, off by default; no CVSS
+- **Affected:** `crates/nexus-runtime/src/p2p_node_setup.rs`, `server.rs`; claude-ui ShareCompute + bridge; claude-rust core
+- **What changed:** the node starts only through the supervisor (program from `NEXUS_SUPERVISOR_DIR`, argument array);
+  node folder 0700 and files 0600, symlinks refused; config built as JSON with loopback Ollama, loopback status server,
+  no model downloads, no master serving, public network off unless chosen; no backend address can come from the page.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), least privilege (AC-6), secrets at rest owner-only (SC-28);
+  desktop start/prepare/stop need native confirmation and are audited (AU-2).
+- **Verification:** `HistoryTest/runs/2026-12-07_224615Z_p2p-node_732daff`. Windows ACL check is on the PC pass list (check 13).
+
 ## 2026-12-07 — One wire-side secret check for every outbound peer text path
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-798, CWE-200, CWE-532 (none filed)
