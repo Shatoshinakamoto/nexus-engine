@@ -86,11 +86,11 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | Id | Idea (where) | Kind | Est. | Status |
 |---|---|---|---|---|
 | LC-39 | Prefill sub-chunk size tuning, `NEXUS_PREFILL_SUBCHUNK` (8..128, default 64). | exact | M | switch built (`LAT-19`); sweep todo |
-| LC-40 | Prefix cache on by default for chat (system prompt reused across turns). | exact | H | todo (check sweep-modes defaults) |
+| LC-40 | Prefix cache on by default for chat (system prompt reused across turns). | exact | H | kept 2026-12-07: the server turns the prefix cache on for served models (not with batching or `p2p-ai`); turns 2-5 first token 7.4-9.0 s to 0.44-0.56 s ([run](../../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)) |
 | LC-41 | Chunked prefill interleaved with decode of other requests (fairness, lower p99). | exact | M | todo |
 | LC-42 | Start prefill while the request body is still being parsed for long prompts. | exact | L | todo |
 | LC-43 | Warm the model (load + one tiny forward) when the desktop app starts, behind the existing "keep loaded" switch. | UX | H (first token after start) | todo |
-| LC-44 | Keep-alive default long enough that the second chat message does not reload the model. | UX | H | todo (check linger default) |
+| LC-44 | Keep-alive default long enough that the second chat message does not reload the model. | UX | H | kept (already so): the runtime keeps a loaded chat model until it is unloaded (Ollama `keep_alive: 0`) or replaced; only UNX helpers unload after 900 s idle |
 | LC-45 | Speculative decoding with a small draft model (same family) for greedy runs. | exact | H | deferred (RTM) |
 | LC-46 | Prompt-lookup (n-gram) speculation for code edits and quotes, no draft model. | exact | M | deferred (built by the runtime-methods thread: prompt-lookup speculation, `RTM-6`) |
 ## E. Tokenizer and model load
@@ -100,7 +100,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-47 | BPE merges on token-id pairs (hash map of `(u32,u32)` to rank) instead of `String` pairs. | exact | M (tokenize) | todo |
 | LC-48 | Pre-tokenizer regex compiled once per model (check every path). | exact | L | todo |
 | LC-49 | Cache the verified SHA-256 of a model keyed by path, size and mtime so a reload skips re-hashing. | exact | H (load) | deferred (owner: must not weaken the check) |
-| LC-50 | Hash with a SHA-NI capable implementation (check `sha2` features) and read in large blocks. | exact | M (load) | todo |
+| LC-50 | Hash with a SHA-NI capable implementation (check `sha2` features) and read in large blocks. | exact | M (load) | kept (already so): `sha2` 0.10.9 picks the SHA-NI instructions at run time (cloud CPU has `sha_ni`); load verification reads 64 KiB blocks |
 | LC-51 | Verify the payload hash in parallel chunks (tree of SHA-256 digests) for new files. | exact | M (load) | deferred (format change) |
 | LC-52 | Build the tensor index of a GGUF once and cache it next to the model. | exact | L | todo |
 

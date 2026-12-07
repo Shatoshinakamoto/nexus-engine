@@ -9,6 +9,7 @@ feature page: [features/benchmark-archive.md](../features/benchmark-archive.md).
 python3 scripts/bench_archive.py candidates
 python3 scripts/bench_archive.py add --from-run <run id> --category <category> [--metrics FILE] [--raw PATH ...]
                                      [--analysis TEXT] [--energy TEXT] [--redact WORD ...] [--no-run-files] [--force]
+                                     [--provenance measured|simulated|imported]
 python3 scripts/bench_archive.py backfill [--sources CSV]
 python3 scripts/bench_archive.py index
 python3 scripts/bench_archive.py verify [<entry id> ...] [--quiet]
@@ -66,6 +67,7 @@ always created new. The archive re-checks every row when it reads one (CWE-20, C
 | `--redact` | word, repeatable | none | Extra word to blank everywhere (for example a machine name) |
 | `--no-run-files` | switch | off | Do not copy the source run's own files into `raw.zip` (they stay in the run folder) |
 | `--force` | switch | off | Replace an existing entry. **Breaks the append-only rule**; use only to repair an entry made in the same change, never an older one |
+| `--provenance` | `measured`, `simulated`, `imported` | `measured` | AR-11 label shown in REPORT.md, metrics.json and the index, so a number from a model, replay or another tool is never read as a measurement of this engine. Entries made before 2026-12-07 show `unlabelled`. Allow-listed (CWE-20) |
 
 `backfill --sources` takes another CSV (default `HistoryTest/benchmarks/sources.csv`): `run_id,category,reason`,
 `#` comment lines allowed.

@@ -1,0 +1,11 @@
+id: 2026-12-07_081245Z_runtime-admission_777042b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 82
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 96.1
+commit: 777042bad7bab10922dd0a828af40c49d5e4f58d
+machine: cloud

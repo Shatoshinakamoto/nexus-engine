@@ -1,0 +1,5 @@
+{"model": "qwen2.5-0.5b-instruct", "admit": "fifo", "wall_s": 74.69, "refused": 0, "short": {"n": 8, "mean_s": 73.24, "p95_s": 74.69, "max_s": 74.69}, "long": {"n": 4, "mean_s": 53.64, "p95_s": 71.06, "max_s": 71.06}}
+{"model": "qwen2.5-0.5b-instruct", "admit": "shortest", "wall_s": 73.78, "refused": 0, "short": {"n": 8, "mean_s": 11.48, "p95_s": 20.8, "max_s": 20.8}, "long": {"n": 4, "mean_s": 55.05, "p95_s": 73.78, "max_s": 73.78}}
+{"model": "qwen2.5-0.5b-instruct", "admit": "fifo", "wall_s": 79.18, "refused": 0, "short": {"n": 8, "mean_s": 77.55, "p95_s": 79.18, "max_s": 79.18}, "long": {"n": 4, "mean_s": 55.33, "p95_s": 74.92, "max_s": 74.92}}
+{"model": "qwen2.5-0.5b-instruct", "admit": "shortest", "wall_s": 75.36, "refused": 0, "short": {"n": 8, "mean_s": 11.27, "p95_s": 19.72, "max_s": 19.72}, "long": {"n": 4, "mean_s": 54.99, "p95_s": 75.36, "max_s": 75.36}}
+ALL_DONE

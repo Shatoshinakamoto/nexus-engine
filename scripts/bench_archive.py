@@ -73,8 +73,16 @@ _spec_bm.loader.exec_module(bm)
 ID_RE = ht.ID_RE
 CATEGORIES = ("token-speed", "prefill-latency", "disk-throughput", "sweep", "quality-speed", "memory", "media-speed",
               "gpu", "other")
-INDEX_COLUMNS = ("bench_id", "date_utc", "category", "area", "machine", "verdict", "headline", "metrics", "raw_zip",
-                 "title")
+INDEX_COLUMNS = ("bench_id", "date_utc", "category", "area", "machine", "provenance", "verdict", "headline", "metrics",
+                 "raw_zip", "title")
+# AR-11 (Arena arena-nexus-engine ch.37 P0): every entry says where its numbers come from, so a simulated or
+# imported number is never read as a measurement of this engine. Entries made before the label say "unlabelled".
+PROVENANCES = ("measured", "simulated", "imported")
+PROVENANCE_TEXT = {
+    "measured": "measured: the numbers come from the source run, executed on the machine named above",
+    "simulated": "simulated: the numbers come from a model, a replay or a synthetic trace, not from running the engine",
+    "imported": "imported: the numbers were produced elsewhere (another tool, paper or machine) and copied here",
+}
 # SECURITY: ZIP member names: relative, forward slashes, allow-listed characters, no `..` (CWE-22, zip-slip).
 MEMBER_RE = re.compile(r"^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\.\.(?:/|$))[A-Za-z0-9._@+=, ()\[\]/-]{1,200}$")
 MAX_READ = 8 << 20          # largest single file read for metrics or copied into raw.zip
@@ -380,6 +388,7 @@ def report_md(entry, secs, env_md, cmd_txt, metrics, zip_list, extra):
          "- **Category:** %s" % e["category"],
          "- **Date (UTC):** %s" % e["date_utc"],
          "- **Machine:** %s" % e["machine"],
+         "- **Provenance:** %s" % PROVENANCE_TEXT.get(e.get("provenance", ""), "unlabelled"),
          "- **Commit / branch:** %s / %s" % (e["commit"] or "not recorded", e["branch_or_pr"] or "not recorded"),
          "- **Verdict of the source run:** %s" % e["verdict"],
          "- **Source run (full record):** [%s](%s)" % (e["source_run"], src),
@@ -451,13 +460,14 @@ def env_of(folder):
 
 
 def make_entry(run_id, category, made_by, metrics_file=None, raw=None, analysis="", energy="", redact_words=(),
-               include_run=True, force=False):
+               include_run=True, force=False, provenance="measured"):
     """Create HistoryTest/benchmarks/<run_id>/ from a recorded run. Returns the entry dict.
 
     Args: run_id (HistoryTest run id, allow-listed); category (one of CATEGORIES); made_by ('add' or 'backfill');
           metrics_file (optional JSON list/object of metrics from the caller); raw (optional files/folders);
-          analysis/energy (optional plain text); include_run (copy the run's files into raw.zip).
-    Security: run_id must match ID_RE, so the folder name cannot escape BENCH (CWE-22); an existing entry is
+          analysis/energy (optional plain text); include_run (copy the run's files into raw.zip);
+          provenance (one of PROVENANCES; AR-11 label, default "measured").
+    Security: provenance is allow-listed (CWE-20); run_id must match ID_RE, so the folder name cannot escape BENCH (CWE-22); an existing entry is
               never overwritten unless `force` (append-only record, NIST AU-9).
     """
     if not ID_RE.match(run_id or ""):
@@ -473,6 +483,8 @@ def make_entry(run_id, category, made_by, metrics_file=None, raw=None, analysis=
         die("output path escapes the archive")
     if os.path.exists(out) and not force:
         die("entry exists (append-only): " + run_id)
+    if provenance not in PROVENANCES:  # SECURITY: allow-listed label (CWE-20)
+        die("provenance must be one of " + ", ".join(PROVENANCES))
     run = doc["run"]
     secs = sections(read_text(os.path.join(src, "RUN.md")))
     metrics = collect_metrics(src)
@@ -502,7 +514,8 @@ def make_entry(run_id, category, made_by, metrics_file=None, raw=None, analysis=
              "area": run.get("area", ""), "date_utc": run.get("date_utc", ""), "machine": ht.MACHINES.get(
                  run.get("machine"), run.get("machine", "")), "commit": run.get("commit", ""),
              "branch_or_pr": run.get("branch_or_pr", ""), "verdict": run.get("verdict", ""),
-             "made_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "made_by": made_by}
+             "made_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "made_by": made_by,
+             "provenance": provenance}
     cmd = read_text(os.path.join(src, "command.txt"))
     report = report_md(entry, secs, env_of(src), cmd, metrics, zip_list,
                        {"analysis": analysis, "energy": energy, "skipped": skipped})
@@ -543,7 +556,8 @@ def write_index():
             continue
         e = doc.get("entry", {})
         rows.append({"bench_id": bid, "date_utc": e.get("date_utc", ""), "category": e.get("category", ""),
-                     "area": e.get("area", ""), "machine": e.get("machine", ""), "verdict": e.get("verdict", ""),
+                     "area": e.get("area", ""), "machine": e.get("machine", ""),
+                     "provenance": e.get("provenance", "unlabelled"), "verdict": e.get("verdict", ""),
                      "headline": doc.get("headline", ""), "metrics": len(doc.get("metrics", [])),
                      "raw_zip": "yes" if os.path.isfile(os.path.join(BENCH, bid, "raw.zip")) else "no",
                      "title": e.get("title", "")})
@@ -561,10 +575,12 @@ def write_index():
           "Generated by `python3 scripts/bench_archive.py index`; do not edit by hand. Rules and layout: "
           "[README.md](README.md). %d entries: %s." % (len(rows), ", ".join("%s %d" % kv for kv in sorted(
               cats.items()))), "",
-          "| Entry | Category | Machine | Verdict | Headline | Raw | Title |", "|---|---|---|---|---|---|---|"]
+          "| Entry | Category | Machine | Provenance | Verdict | Headline | Raw | Title |",
+          "|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        md.append("| [%s](%s/REPORT.md) | %s | %s | %s | %s | %s | %s |" % (
-            r["bench_id"], r["bench_id"], r["category"], md_cell(r["machine"]), r["verdict"], md_cell(r["headline"]),
+        md.append("| [%s](%s/REPORT.md) | %s | %s | %s | %s | %s | %s | %s |" % (
+            r["bench_id"], r["bench_id"], r["category"], md_cell(r["machine"]), r["provenance"], r["verdict"],
+            md_cell(r["headline"]),
             r["raw_zip"], md_cell(r["title"])[:120]))
     md_text = "\n".join(md) + "\n"
     return csv_text, md_text
@@ -666,7 +682,7 @@ def cmd_candidates(args):
 def cmd_add(args):
     """`add`: one entry from a recorded run."""
     e = make_entry(args.from_run, args.category, "add", args.metrics, args.raw, args.analysis, args.energy,
-                   args.redact or (), not args.no_run_files, args.force)
+                   args.redact or (), not args.no_run_files, args.force, args.provenance)
     csv_text, md_text = write_index()
     _write_index_files(csv_text, md_text)
     print("added " + e["bench_id"])
@@ -748,6 +764,8 @@ def parser():
     a.add_argument("--redact", action="append", help="extra word to blank, e.g. a machine name (repeatable)")
     a.add_argument("--no-run-files", action="store_true", help="do not copy the source run's files into raw.zip")
     a.add_argument("--force", action="store_true", help="replace an existing entry (breaks append-only; avoid)")
+    a.add_argument("--provenance", default="measured", choices=PROVENANCES,
+                   help="AR-11 label: measured (default), simulated or imported")
     b = sub.add_parser("backfill", help="make entries for every run in sources.csv")
     b.add_argument("--sources", default=os.path.join(BENCH, "sources.csv"))
     sub.add_parser("index", help="regenerate INDEX.md and INDEX.csv")

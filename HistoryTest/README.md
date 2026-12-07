@@ -167,15 +167,23 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 08:31:14 | drive-safeguards | `956790c` | pass | [DRV-10 integrity watch (re-run after the registry count fix)](runs/2026-12-07_083114Z_drive-safeguards_956790c/RUN.md) |
 | 2026-12-07 08:28:45 | drive-safeguards | `956790c` | fail | [DRV-10 integrity watch: ledger, desktop slice-run gate, CLI, drive-health card](runs/2026-12-07_082845Z_drive-safeguards_956790c/RUN.md) |
+| 2026-12-07 08:28:00 | runtime-admission | `777042b` | pass | [R9 confirmation: default (shortest-first) vs NEXUS_BATCH_ADMIT=fifo after the preemption fix (Qwen2.5-0.5B)](runs/2026-12-07_082800Z_runtime-admission_777042b/RUN.md) |
+| 2026-12-07 08:21:37 | runtime-latency | `f2a6568` | pass | [LC-40 prefix cache: 5-turn chat time to first token, cache off vs on (Qwen2.5 0.5B Q8_0)](runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md) |
 | 2026-12-07 08:19:52 | benchmarks | `18b33fa` | pass | [BENCH-4 standard metrics file: Rust + Python writers, harness wiring, archive reader](runs/2026-12-07_081952Z_benchmarks_18b33fa/RUN.md) |
+| 2026-12-07 08:13:18 | runtime-latency | `f2a6568` | fail | [nexus-runtime full suite: server-side default prefix cache (LC-40, second build)](runs/2026-12-07_081318Z_runtime-latency_f2a6568/RUN.md) |
 | 2026-12-07 08:12:54 | diagnostics | `a37aedc` | pass | [DIAG-2/3 CPU energy sensor + energy-measure CLI + bench archive energy keys](runs/2026-12-07_081254Z_diagnostics_a37aedc/RUN.md) |
+| 2026-12-07 08:12:45 | runtime-admission | `777042b` | pass | [R9 shortest-first admission (preempted first) + runtime_integration](runs/2026-12-07_081245Z_runtime-admission_777042b/RUN.md) |
+| 2026-12-07 08:09:06 | runtime-admission | `c7ae05c` | invalid | [INVALID (Superseded: found a real bug (preempted requests were not re-admitted first under shortest-first, so tight_kv_budget_preempts_and_still_matches_serial hit MAX_PREEMPTIONS); fixed in the next](runs/2026-12-07_080906Z_runtime-admission_c7ae05c/RUN.md) |
 | 2026-12-07 08:07:17 | swarm | `0b9d1c2` | pass | [SWM-17: activation gate carried to peer stages](runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md) |
+| 2026-12-07 08:06:55 | runtime-admission | `c7ae05c` | invalid | [INVALID (Host disk had 14 GB free, below the 16 GiB drive-write safeguard floor (DRV-15), so the two model-convert tests got 422 by design; not a code failure. Re-run after freeing space.): R9 shortes](runs/2026-12-07_080655Z_runtime-admission_c7ae05c/RUN.md) |
 | 2026-12-07 08:05:03 | claude-ui | `082076f` | pass | [DRV-11 drive-health card: claude-ui suite, desktop core, runtime storage_reports route](runs/2026-12-07_080503Z_claude-ui_082076f/RUN.md) |
+| 2026-12-07 08:05:00 | runtime-admission | `6d02d02` | pass | [R9 A/B: FIFO vs shortest-prompt-first admission, 4 long + 8 short requests (Qwen2.5-0.5B)](runs/2026-12-07_080500Z_runtime-admission_6d02d02/RUN.md) |
 | 2026-12-07 07:55:39 | settings-share-e2e | `c03aaf6` | pass | [Settings share codes through a real P2P-AI gateway relay, incl. restart persistence](runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md) |
 | 2026-12-07 07:55:34 | settings-lan | `c03aaf6` | pass | [Settings share lookup by code over the LAN protocol (loopback)](runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md) |
 | 2026-12-07 07:55:03 | swarm | `35e957e` | pass | [Cloud real-window click-through: split-generation form, screenshot in view (SWM-11)](runs/2026-12-07_075503Z_swarm_35e957e/RUN.md) |
 | 2026-12-07 07:54:20 | swarm | `caed411` | pass | [Cloud real-window click-through: split-generation form on the Peer swarm screen (SWM-11)](runs/2026-12-07_075420Z_swarm_caed411/RUN.md) |
 | 2026-12-07 07:53:59 | drive-safeguards | `9f0ba74` | pass | [DRV-9 paging guard: nexus-ollama lib + nexus-runtime lib, nns_moe, hot_expert_cache](runs/2026-12-07_075359Z_drive-safeguards_9f0ba74/RUN.md) |
+| 2026-12-07 07:53:46 | runtime-latency | `793ad7a` | fail | [nexus-runtime full test suite with the prefix cache on by default (LC-40)](runs/2026-12-07_075346Z_runtime-latency_793ad7a/RUN.md) |
 | 2026-12-07 07:52:21 | runtime-prefix-flights | `e2383b9` | pass | [AR-20 prefix flights + counters: runtime_integration suite](runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md) |
 | 2026-12-07 07:51:39 | quality-ai-review-model | `c8e809d` | pass | [Optimization and latency review prompts on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)](runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) |
 | 2026-12-07 07:50:00 | runtime-prefix-flights | `e2383b9` | pass | [AR-20 prefix flights A/B: 8-request cold burst, flights off vs on (Qwen2.5-0.5B)](runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9/RUN.md) |
