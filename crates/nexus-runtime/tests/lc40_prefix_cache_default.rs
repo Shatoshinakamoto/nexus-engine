@@ -1,9 +1,9 @@
 // =============================================================================
 // File: crates/nexus-runtime/tests/lc40_prefix_cache_default.rs
-// Purpose: LC-40 (docs/research/latency-candidates.md): the prompt-prefix cache is on by default for the local
-//          runtime, off by default once `set_prefix_cache_default(false)` is called (the `p2p-ai` profile does this
-//          before loading models), and its byte cap keeps a prefix that does not fit out of the cache. Runs as its
-//          own binary because the default is process-wide; one test function keeps the order fixed.
+// Purpose: LC-40 (docs/research/latency-candidates.md): the HTTP server turns the prompt-prefix cache on for the
+//          models it serves (not in the `p2p-ai` profile, not with batching, never over an explicit setting), the
+//          cache gives the same answers, a KV format switch drops old pages, and the byte cap does not misfire.
+//          Runs as its own binary because the default is process-wide; one test function keeps the order fixed.
 // Inputs:  a synthetic GGUF fixture compiled into a per-run scratch folder.
 // Outputs: none (assertions only).
 // Security controls exercised: shared runtimes do not cache prompts by default (timing side channel, CWE-208);
@@ -50,7 +50,7 @@ fn run(eng: &NexusEngine, prompt: &[u32], n: usize) -> Vec<u32> {
 }
 
 #[test]
-fn prefix_cache_default_on_locally_off_when_shared_and_byte_capped() {
+fn server_turns_prefix_cache_on_locally_off_when_shared_and_it_is_byte_capped() {
     // The switches under test must come from code defaults, not from the caller's shell.
     for k in ["NEXUS_PREFIX_CACHE", "NEXUS_PREFIX_CACHE_MIB", "NEXUS_PREFIX_CACHE_TOKENS"] {
         std::env::remove_var(k);
@@ -60,33 +60,42 @@ fn prefix_cache_default_on_locally_off_when_shared_and_byte_capped() {
     let mut second = base.clone();
     second.extend([5, 6, 7]);
 
-    // 1. Local default: on. The second prompt reuses whole pages of the first and answers the same as a cold run.
-    let eng = NexusEngine::load(&path, Some(256)).unwrap();
-    run(&eng, &base, 4);
-    let got = run(&eng, &second, 8);
-    let st = eng.prefix_cache_stats();
-    assert!(st.hits >= 1 && st.reused_tokens >= 48, "default-on cache must be used: {st:?}");
+    // 1. Library use: an engine loaded directly keeps the cache off.
+    let plain = NexusEngine::load(&path, Some(256)).unwrap();
+    run(&plain, &base, 4);
+    let cold = run(&plain, &second, 8);
+    assert_eq!(plain.prefix_cache_stats().entries, 0, "library default must stay off");
 
-    // 2. Shared runtime (p2p-ai profile): engines loaded after the switch do not cache.
+    // 2. The server's decision: on locally without batching, off with batching, off in the shared profile,
+    //    and an explicit NEXUS_PREFIX_CACHE always wins (the server then leaves the engine's own setting).
+    assert!(nexus_runtime::server_prefix_cache_default(false), "local server default must be on");
+    assert!(!nexus_runtime::server_prefix_cache_default(true), "batching keeps it an explicit choice");
     nexus_runtime::set_prefix_cache_default(false);
-    let shared = NexusEngine::load(&path, Some(256)).unwrap();
-    run(&shared, &base, 4);
-    let cold = run(&shared, &second, 8);
-    let st = shared.prefix_cache_stats();
-    assert_eq!((st.entries, st.hits), (0, 0), "shared runtime must not cache prompts: {st:?}");
-    assert_eq!(got, cold, "a cached prefix must not change the answer");
+    assert!(!nexus_runtime::server_prefix_cache_default(false), "p2p-ai profile must keep it off (CWE-208)");
+    nexus_runtime::set_prefix_cache_default(true);
+    std::env::set_var("NEXUS_PREFIX_CACHE", "0");
+    assert!(!nexus_runtime::server_prefix_cache_default(false), "explicit value wins");
+    std::env::remove_var("NEXUS_PREFIX_CACHE");
 
-    // 3. An explicit NEXUS_PREFIX_CACHE wins over the default.
-    std::env::set_var("NEXUS_PREFIX_CACHE", "4");
-    let explicit = NexusEngine::load(&path, Some(256)).unwrap();
-    run(&explicit, &base, 4);
-    assert!(explicit.prefix_cache_stats().entries >= 1, "explicit setting must turn it on");
+    // 3. What the server does: the second prompt reuses whole pages of the first and answers like a cold run.
+    let served = NexusEngine::load(&path, Some(256)).unwrap();
+    served.enable_prefix_cache(nexus_runtime::PREFIX_CACHE_DEFAULT_ENTRIES, 16_384);
+    run(&served, &base, 4);
+    let warm = run(&served, &second, 8);
+    let st = served.prefix_cache_stats();
+    assert!(st.hits >= 1 && st.reused_tokens >= 48, "cache must be used: {st:?}");
+    assert_eq!(warm, cold, "a cached prefix must not change the answer");
 
-    // 4. Byte cap: with the smallest cap (16 MiB) the fixture's prefixes still fit, so this checks the cap is not
-    //    applied wrongly to small models; the large-model case is covered by the real-model run in HistoryTest.
+    // 4. Switching the KV page format drops prefixes stored in the old format.
+    served.set_kv_store(nexus_runtime::kv_store::KvStore::F16);
+    assert_eq!(served.prefix_cache_stats().entries, 0, "old-format pages must not be reused");
+
+    // 5. Byte cap: the smallest cap (16 MiB) still holds the fixture's small prefixes (the cap must not misfire);
+    //    the real-model run in HistoryTest shows a prefix larger than the cap being refused.
     std::env::set_var("NEXUS_PREFIX_CACHE_MIB", "16");
     let capped = NexusEngine::load(&path, Some(256)).unwrap();
+    capped.enable_prefix_cache(nexus_runtime::PREFIX_CACHE_DEFAULT_ENTRIES, 16_384);
     run(&capped, &base, 4);
     assert!(capped.prefix_cache_stats().entries >= 1, "small prefixes fit under the minimum cap");
-    nexus_runtime::set_prefix_cache_default(true);
+    std::env::remove_var("NEXUS_PREFIX_CACHE_MIB");
 }

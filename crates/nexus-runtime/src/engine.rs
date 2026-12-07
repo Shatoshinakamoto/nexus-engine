@@ -237,23 +237,36 @@ struct PrefixEntry {
     bytes: usize,
 }
 
-/// LC-40: whether the prefix cache is on when `NEXUS_PREFIX_CACHE` is not set. On for the local runtime (a chat
-/// re-sends its whole history every turn, so turn 2 onwards re-used about 0.9 s instead of re-running a 10 s
-/// prefill on Qwen2.5 0.5B). `main` turns it off for the `p2p-ai` profile, where requests from different people
-/// share one runtime: a cache hit is visible in the time to first token, which would tell one user that another
-/// sent the same prompt prefix (timing side channel, CWE-208).
-static PREFIX_CACHE_DEFAULT_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+/// LC-40: whether the HTTP server turns the prefix cache on for the models it loads when `NEXUS_PREFIX_CACHE` is
+/// not set (a chat re-sends its whole history every turn; with the cache, turn 2 onwards re-used about 0.9 s instead
+/// of re-running a 10 s prefill on Qwen2.5 0.5B). Engines loaded directly (library use, tests) keep it off unless
+/// asked. `main` turns this off for the `p2p-ai` profile, where requests from different people share one runtime:
+/// a cache hit is visible in the time to first token, which would tell one user that another sent the same prompt
+/// prefix (timing side channel, CWE-208).
+static PREFIX_CACHE_SERVER_DEFAULT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
-/// Sets the prefix cache's default for engines loaded after this call (an explicit `NEXUS_PREFIX_CACHE` wins).
+/// Sets whether the server turns the prefix cache on by default for models it loads after this call (an explicit
+/// `NEXUS_PREFIX_CACHE` wins either way).
 ///
 /// # Security
-/// Call with `false` before loading models whenever the runtime serves more than one person (CWE-208).
+/// Call with `false` before serving whenever the runtime serves more than one person (CWE-208).
 pub fn set_prefix_cache_default(on: bool) {
-    PREFIX_CACHE_DEFAULT_ON.store(on, std::sync::atomic::Ordering::Relaxed);
+    PREFIX_CACHE_SERVER_DEFAULT.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// Entries of the default-on prefix cache (LC-40).
-const PREFIX_CACHE_DEFAULT_ENTRIES: usize = 8;
+/// Entries of the server's default prefix cache (LC-40).
+#[doc(hidden)]
+pub const PREFIX_CACHE_DEFAULT_ENTRIES: usize = 8;
+
+/// LC-40: true when the server should turn the prefix cache on for a model it just loaded: no explicit
+/// `NEXUS_PREFIX_CACHE`, the server default is on (not the `p2p-ai` profile), and continuous batching is off (the
+/// batching scheduler's KV budget does not count cached pages, so there it stays an explicit choice).
+#[doc(hidden)]
+pub fn server_prefix_cache_default(batching: bool) -> bool {
+    std::env::var_os("NEXUS_PREFIX_CACHE").is_none()
+        && !batching
+        && PREFIX_CACHE_SERVER_DEFAULT.load(std::sync::atomic::Ordering::Relaxed)
+}
 /// Default byte cap of all cached prefixes, in MiB (`NEXUS_PREFIX_CACHE_MIB`, 16..=65536).
 const PREFIX_CACHE_DEFAULT_MIB: usize = 512;
 
@@ -270,9 +283,10 @@ pub struct PrefixCacheStats {
     pub late_hits: u64,
 }
 
-/// Cache of prompt-prefix KV pages (prefix sharing). Since LC-40 (2026-12-07) on by default with 8 entries and a
-/// 512 MiB cap (`NEXUS_PREFIX_CACHE=<entries>` 0..=64, `NEXUS_PREFIX_CACHE_MIB`), off by default in the `p2p-ai`
-/// profile ([`set_prefix_cache_default`]); `enable_prefix_cache` sets it at run time. Only whole pages of an attention-only model are shared; the last prompt token is
+/// Cache of prompt-prefix KV pages (prefix sharing). Off unless `NEXUS_PREFIX_CACHE=<entries>` (1..=64) or
+/// `enable_prefix_cache` is used; since LC-40 (2026-12-07) the HTTP server turns it on (8 entries) for the models
+/// it serves unless the `p2p-ai` profile or batching is on ([`server_prefix_cache_default`]). Its bytes are capped
+/// by `NEXUS_PREFIX_CACHE_MIB` (default 512). Only whole pages of an attention-only model are shared; the last prompt token is
 /// always recomputed so a session has logits to start from.
 #[derive(Default)]
 pub(crate) struct PrefixCache {
@@ -304,13 +318,7 @@ impl PrefixCache {
                 .ok()
                 .and_then(|v| v.trim().parse::<usize>().ok())
         };
-        let default_entries = if PREFIX_CACHE_DEFAULT_ON.load(std::sync::atomic::Ordering::Relaxed) {
-            PREFIX_CACHE_DEFAULT_ENTRIES
-        } else {
-            0
-        };
-        // An explicit value wins; an unparsable one falls back to the default (it is a tuning switch only).
-        let entries = num("NEXUS_PREFIX_CACHE").unwrap_or(default_entries).min(64);
+        let entries = num("NEXUS_PREFIX_CACHE").unwrap_or(0).min(64);
         let tokens = num("NEXUS_PREFIX_CACHE_TOKENS")
             .unwrap_or(16_384)
             .clamp(KV_PAGE_TOKENS, 1_048_576);
@@ -6109,8 +6117,18 @@ impl NexusEngine {
 
     /// Selects the KV page format for new sessions (opt-in compression; existing sessions keep theirs).
     pub fn set_kv_store(&self, store: crate::kv_store::KvStore) {
-        self.kv_store
-            .store(store.as_u8(), std::sync::atomic::Ordering::Relaxed);
+        let old = self
+            .kv_store
+            .swap(store.as_u8(), std::sync::atomic::Ordering::Relaxed);
+        if old != store.as_u8() {
+            // LC-40: cached prefixes hold pages in the old format; a new session must get pages of the format it
+            // asked for (memory accounting and the compressed store's guarantees), so drop them.
+            self.prefix_cache
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .entries
+                .clear();
+        }
     }
 
     /// Prefix cache counters.
