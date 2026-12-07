@@ -9,6 +9,9 @@
 //! measured ones or, before any measurement, from a prior slope (`c(W) = c(1) * (1 + 0.1 (W - 1))`,
 //! close to the measured cost of batched passes after the RTM-6 kernel).
 //!
+//! When the lookup matched, the caller keeps at least one draft even if `choose` returns 0, so the
+//! acceptance estimate keeps learning instead of locking in at zero drafts.
+//!
 //! Output is unchanged: the tuner only shortens a proposal, and drafts are verified greedily.
 //!
 //! Setting: opt-in, `NEXUS_SPEC_ADAPTIVE=1` (with `NEXUS_SPECULATIVE=prompt-lookup`); `NEXUS_SPEC_DRAFT`

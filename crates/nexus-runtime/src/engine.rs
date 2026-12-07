@@ -6984,9 +6984,10 @@ impl<'e> GenSession<'e> {
         } else if let Some(d) = &self.drafter {
             let mut v = d.draft(&self.history);
             v.truncate(remaining);
-            // RTM-6: shorten the proposal to the length with the best expected tokens per pass time.
+            // RTM-6: shorten the proposal to the length with the best expected tokens per pass time. At least
+            // one draft stays when the lookup matched, so the acceptance estimate keeps learning (no lock-in at 0).
             if let Some(t) = &self.draft_tuner {
-                v.truncate(t.choose(v.len()));
+                v.truncate(t.choose(v.len()).max(1));
             }
             tokens.extend_from_slice(&v);
         } else if let Some((exit, n)) = self.early_exit {
