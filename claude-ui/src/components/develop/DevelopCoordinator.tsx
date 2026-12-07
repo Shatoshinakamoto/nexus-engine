@@ -75,7 +75,7 @@ export default function DevelopCoordinator(props: DevPanelProps) {
 
   if (error) return <Callout tone="danger" title="Coordinator">{error}</Callout>;
   if (!view) return <Skeleton lines={6} />;
-  const settings = view.settings.find((x) => x.projectId === pj) ?? { projectId: pj, autoDecide: false, copyCoordinator: false };
+  const settings = view.settings.find((x) => x.projectId === pj) ?? { projectId: pj, autoDecide: false, copyCoordinator: false, replyBudget: 2 };
   const coordinator = view.roles.find((r) => r.role === "coordinator");
   const open = view.decisions.filter((d) => d.status === "open");
   const rules = view.rules.filter((r) => r.status !== "retired");
@@ -270,6 +270,22 @@ export default function DevelopCoordinator(props: DevPanelProps) {
           <div className="row">
             <Switch label="Copy to coordinator" checked={settings.copyCoordinator} onChange={(v) => void act("settingsSet", { projectId: pj, copyCoordinator: v })} />
             <span>Copy messages between workers to the coordinator.</span>
+          </div>
+          <div className="row">
+            {/* CWF-12 reply budget: bounded 0..20 here and again in coord.rs (CWE-20). */}
+            <label>
+              Reply budget{" "}
+              <select
+                aria-label="Reply budget"
+                value={String(settings.replyBudget ?? 2)}
+                onChange={(e) => void act("settingsSet", { projectId: pj, replyBudget: Number(e.target.value) })}
+              >
+                {[0, 1, 2, 3, 5, 10].map((n) => (
+                  <option key={n} value={n}>{n === 0 ? "off" : n}</option>
+                ))}
+              </select>
+            </label>
+            <span>Progress replies a thread may send you before you write again. Results, blockers and questions always reach you.</span>
           </div>
         </div>
       </Card>

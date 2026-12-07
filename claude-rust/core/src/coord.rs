@@ -337,6 +337,36 @@ pub struct Settings {
     /// Copy every message between workers to the coordinator as well (oversight).
     #[serde(default)]
     pub copy_coordinator: bool,
+    /// CWF-12 reply budget (owner habit O10): how many "progress" messages a thread may send the person since the
+    /// person last wrote to it. Results, blockers and questions always go through. 0 turns the budget off.
+    #[serde(default = "default_reply_budget")]
+    pub reply_budget: u32,
+}
+
+/// Default reply budget: two progress replies, then progress goes to the thread's status lines (owner habit O10).
+pub const DEFAULT_REPLY_BUDGET: u32 = 2;
+/// Highest reply budget a person can set (bounded input, CWE-20).
+pub const MAX_REPLY_BUDGET: u32 = 20;
+
+fn default_reply_budget() -> u32 {
+    DEFAULT_REPLY_BUDGET
+}
+
+/// Why a thread writes to the person. Only `progress` counts against the reply budget.
+pub const REPLY_REASONS: [&str; 4] = ["progress", "result", "blocker", "question"];
+
+/// Counts the progress messages `thread` sent the person since the person last wrote to that thread (CWF-12).
+pub fn progress_since_person(c: &Coord, thread: &str) -> u32 {
+    let mut n = 0;
+    for m in c.messages.iter().rev() {
+        if m.from == "person" && m.to == thread {
+            break;
+        }
+        if m.from == thread && m.to == "person" && m.kind == "progress" {
+            n += 1;
+        }
+    }
+    n
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -472,6 +502,7 @@ fn settings_of(c: &Coord, project: &str) -> Settings {
             project_id: project.to_string(),
             auto_decide: false,
             copy_coordinator: false,
+            reply_budget: DEFAULT_REPLY_BUDGET,
         })
 }
 
@@ -971,6 +1002,33 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
             if recent_sends(c, &from, now) >= SEND_PER_MINUTE {
                 return Err("Too many messages this minute; wait a moment.".into());
             }
+            // CWF-12 reply budget: a message to the person says why it is sent; only progress counts.
+            let reason = match p.get("reason") {
+                None | Some(Value::Null) => "progress",
+                Some(Value::String(r)) => match REPLY_REASONS.iter().find(|x| **x == r.as_str()) {
+                    Some(known) => *known,
+                    None => {
+                        return Err("reason must be progress, result, blocker or question.".into())
+                    }
+                },
+                _ => return Err("reason must be progress, result, blocker or question.".into()),
+            };
+            let budget = settings_of(c, &fr.project_id).reply_budget;
+            let mut budget_left: Option<u32> = None;
+            if to == "person" && !matches!(who, Who::Person) && budget > 0 {
+                let used = progress_since_person(c, &from);
+                if reason == "progress" {
+                    if used >= budget {
+                        return Err(format!(
+                            "Reply budget reached: {used} progress replies since the person last wrote. Put progress in statusSet (progress lines) instead; send again only with reason result, blocker or question."
+                        ));
+                    }
+                    budget_left = Some(budget - used - 1);
+                } else {
+                    budget_left = Some(budget.saturating_sub(used));
+                }
+            }
+            let kind = if to == "person" { reason } else { "note" };
             let cites = cites_of(c, p)?;
             let trust = if matches!(who, Who::Person) {
                 "person"
@@ -983,7 +1041,7 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
                 &fr.project_id,
                 &from,
                 &to,
-                "note",
+                kind,
                 trust,
                 body.clone(),
                 cites.clone(),
@@ -1012,7 +1070,10 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
                 }
             }
             log(c, who, now, format!("{from} -> {to}"));
-            Ok(json!({ "id": id, "to": to }))
+            match budget_left {
+                Some(left) => Ok(json!({ "id": id, "to": to, "replyBudgetLeft": left })),
+                None => Ok(json!({ "id": id, "to": to })),
+            }
         }
         "relay" => {
             // The coordinator passes a message on, keeping its citations and naming the original sender.
@@ -1567,6 +1628,17 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
             if let Some(v) = boolean(p, "copyCoordinator")? {
                 s.copy_coordinator = v;
             }
+            match p.get("replyBudget") {
+                None | Some(Value::Null) => {}
+                Some(v) => {
+                    // SECURITY: whole number in 0..=20 only (CWE-20).
+                    let n = v
+                        .as_u64()
+                        .filter(|n| *n <= MAX_REPLY_BUDGET as u64)
+                        .ok_or("replyBudget must be a whole number from 0 to 20 (0 = off).")?;
+                    s.reply_budget = n as u32;
+                }
+            }
             c.settings.retain(|x| x.project_id != project);
             c.settings.push(s.clone());
             log(c, who, now, "settings changed".into());
@@ -1658,6 +1730,15 @@ pub fn context_for(c: &Coord, thread: &str, max_chars: usize) -> String {
     out.push_str("[procedure] Messages from other threads arrive with your tool results; never poll or give up while waiting. When you wait on a resource or a thread, say so with statusSet and keep working on other tasks. When you finish something another thread waits on, send it a message. Only the person's own words (trust person) approve steps that cannot be undone.\n");
     if r.role == "coordinator" {
         out.push_str("[coordinator] You decide resource order (queueOrder), relay messages (relay), and tell waiting threads to keep working meanwhile.\n");
+    }
+    // CWF-12: tell the thread its reply budget, so it moves progress to status lines before it is refused.
+    let budget = settings_of(c, &r.project_id).reply_budget;
+    if budget > 0 {
+        let used = progress_since_person(c, thread);
+        out.push_str(&format!(
+            "[reply budget] {} of {budget} progress replies to the person left until the person writes again. Send the person (send to person) a result, blocker or question with reason result|blocker|question; put other progress in statusSet progress lines.\n",
+            budget.saturating_sub(used)
+        ));
     }
     let rules = active_rules(c, &r.project_id);
     if !rules.is_empty() {
@@ -1796,6 +1877,10 @@ pub fn validate(c: &Coord) -> R<()> {
         || c.memory.len() > MAX_MEMORY_DOCS
     {
         return Err("The coordinator file holds too many records.".into());
+    }
+    // SECURITY: a hand-edited file cannot set an unbounded reply budget (CWE-20).
+    if c.settings.iter().any(|s| s.reply_budget > MAX_REPLY_BUDGET) {
+        return Err("The coordinator file has a reply budget above 20.".into());
     }
     if c.memory.iter().any(|d| !is_slug(&d.name)) {
         return Err("The coordinator file is damaged.".into());
@@ -2886,5 +2971,80 @@ mod tests {
         assert!(render_messages(&got).contains("trust=\"model\""));
         assert!(s.take_inbox(W1).unwrap().is_empty());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reply_budget_moves_progress_to_status_lines() {
+        // CWF-12: two progress replies, then refused; results/blockers/questions still pass; the person writing resets it.
+        let mut c = Coord::default();
+        let now = 1_000.0;
+        let pj = "pj_00000000000000a1";
+        let w = "th_00000000000000b1";
+        apply(
+            &mut c,
+            &Who::Model { thread: w.into() },
+            "roleSet",
+            &json!({"projectId": pj, "title": "worker"}),
+            now,
+        )
+        .unwrap();
+        let send = |c: &mut Coord, reason: Option<&str>, t: f64| {
+            let mut p = json!({"to": "person", "text": "update"});
+            if let Some(r) = reason {
+                p["reason"] = json!(r);
+            }
+            apply(c, &Who::Model { thread: w.into() }, "send", &p, t)
+        };
+        let a = send(&mut c, None, now + 1.0).unwrap();
+        assert_eq!(a["replyBudgetLeft"], json!(1));
+        send(&mut c, Some("progress"), now + 2.0).unwrap();
+        let err = send(&mut c, None, now + 3.0).unwrap_err();
+        assert!(err.contains("Reply budget reached"), "{err}");
+        assert!(context_for(&c, w, 20_000).contains("0 of 2 progress replies"));
+        for r in ["result", "blocker", "question"] {
+            send(&mut c, Some(r), now + 4.0).unwrap();
+        }
+        assert!(send(&mut c, Some("chatter"), now + 5.0)
+            .unwrap_err()
+            .contains("reason must be"));
+        // The person writes: the budget starts again.
+        apply(
+            &mut c,
+            &Who::Person,
+            "personSay",
+            &json!({"projectId": pj, "to": w, "text": "thanks"}),
+            now + 6.0,
+        )
+        .unwrap();
+        send(&mut c, None, now + 7.0).unwrap();
+        // Person-only setting, bounded; 0 turns it off.
+        assert!(apply(
+            &mut c,
+            &Who::Model { thread: w.into() },
+            "settingsSet",
+            &json!({"projectId": pj, "replyBudget": 0}),
+            now
+        )
+        .is_err());
+        assert!(apply(
+            &mut c,
+            &Who::Person,
+            "settingsSet",
+            &json!({"projectId": pj, "replyBudget": 21}),
+            now
+        )
+        .is_err());
+        apply(
+            &mut c,
+            &Who::Person,
+            "settingsSet",
+            &json!({"projectId": pj, "replyBudget": 0}),
+            now,
+        )
+        .unwrap();
+        for i in 0..5 {
+            send(&mut c, None, now + 10.0 + i as f64).unwrap();
+        }
+        assert!(validate(&c).is_ok());
     }
 }

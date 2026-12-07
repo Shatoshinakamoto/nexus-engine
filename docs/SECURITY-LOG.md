@@ -10,6 +10,26 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** peers can run a layer range of a shared model for another node (residuals in, residuals out over the encrypted, compressed swarm session).
 - **Why it is secure now:** served only with `swarm.inference.enabled`, and every request is authorized against `run.cube.stage` with the current switches and peer scope (`trusted` by default; `all` writes one `stage-served-untrusted-peer` security event per peer, NIST AC-3 / AU-2, `SWM-D7`); the kill switch denies; stage ids come from the CSPRNG and are bound to the peer that opened them (CWE-330, CWE-639); positions must grow so cache rows cannot be rewritten (CWE-664); lengths are checked with checked arithmetic and values must be finite in both directions (CWE-20, CWE-190, CWE-125); stages per peer (4) and in total (32), items per call (512), width (16,384) and idle time are capped (CWE-400, CWE-770); models are loaded only from files the node already shares, one at a time, on the blocking pool. **Accepted risk:** a stage peer sees residuals from which prompt text can be inferred; this is the owner's decision for scope `all` (`SWM-D7`).
 - **Verification:** [`2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed (incl. `stage` unit tests for scope, refusals, caps and audit; `swarm_stage_lab` same tokens with injection in both scopes and via the manager).
+## 2026-12-07 — Coordinator reply budget: bounded setting, person-only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-770
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord.rs`, `claude-ui/src/components/develop/DevelopCoordinator.tsx`
+- **What changed:** `replyBudget` (0..20) limits progress messages a model thread sends the person; `reason` is an
+  allow-listed word. Only the person changes the setting (`settingsSet` is person-only); `validate` refuses a stored
+  budget above 20.
+- **Why it is secure now:** bounded, allow-listed input (CWE-20); limits model-driven message volume to the person
+  (CWE-770, NIST SC-5 spirit); results, blockers and questions are never suppressed, so safety-relevant asks still arrive.
+- **Verification:** `HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d` (unit + e2e 20/20).
+
+## 2026-12-07 — Auditor reads tool reports as untrusted data (QAH-9, QAH-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-400, CWE-502, CWE-117 addressed by design
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/audit_kit.rs` (`sarif_findings`, `collect_findings`), `audit_bridge.rs` (`quality.findings`), `DevelopQuality.tsx`
+- **What changed:** SARIF reports are read only at the catalog's fixed names under planned work folders via `docs_kit::confined` (no `..`, no link components), refused if not a plain file or over 8 MiB, parsed as JSON only, capped at 1,000 findings, every text cleaned. Findings go to the review prompt labelled as data. Scheduled re-audits run only approved checks (same digest rule) and only while the page is open; interval values are allow-listed. gitleaks runs with `--redact`, so its report holds no secret values (checked in the evidence run).
+- **Why it is secure now:** a hostile folder or tool cannot make NEXUS read outside the folder or exhaust memory, and cannot gain execution through the schedule (NIST AC-6, CM-7; OWASP LLM01 for the prompt).
+- **Verification:** [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md), [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md); tests `sarif_reports_become_findings_with_cwe`, `collect_reads_only_catalog_reports_inside_the_folder`, `audit_plan_reads_only_attached_folders`; gitleaks on the new runs: no leaks.
 
 ## 2026-12-07 — Auditor runs nothing itself; fixed commands only (QAH-1..8)
 - **Type:** hardening
@@ -131,6 +151,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** outside lab mode the nodes refused every rendezvous/relay entry at a non-public address, so two nodes behind different NATs of one PC (Windows host and its WSL/Podman VM) could not meet at a server on the LAN. `NEXUS_SWARM_PRIVATE_SERVERS=1` now admits private LAN addresses (RFC 1918, link-local, unique-local) for those key-pinned servers only.
 - **Why it is secure now:** off by default and read from the process environment only, never from `swarm.json` or an HTTP route, so a settings writer cannot widen what the node dials (CWE-918); loopback and reserved ranges stay refused; addresses from peer adverts still go through the public-only `connect`/`punch_connect`; the server must still prove its pinned key in TLS 1.3 (CWE-295); each start with it on is a security event (`private-servers-on`, NIST AU-2) and the status shows `private_servers: true`. **SECURITY-WARNING: INSECURE — DEV ONLY**; keep it unset in real use.
 - **Verification:** `cargo test -p nexus-swarm` 95 passed, 0 failed, incl. new `tests/private_servers.rs` (switch off: LAN refused; switch on: loopback and 192.0.2.0/24 refused, LAN dialed; plain `connect` unchanged).
+
+## 2026-12-07 — SD-Turbo tiny-preview decoder loading
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-400, CWE-502
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/image_diffusion_candle.rs`
+- **What changed:** `NEXUS_SD_DECODE=tiny` loads the TAESD decoder at engine load.
+- **Why it is secure now:** the file path is built from the models folder layout only, never from a request (CWE-22); the existing `TinyDecoder::load` caps the file at 64 MiB and reads safetensors from a buffer (CWE-400, CWE-502); a missing file is a named refusal, not a silent fallback (fail closed); latents keep the shape and size checks of `ogec_decode` (CWE-20).
+- **Verification:** [`2026-12-07_064249Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_064249Z_runtime-ogec_2604da3/RUN.md) (unit tests incl. finder refusal), [`2026-12-07_063404Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md).
 
 ## 2026-12-06 — OGEC-9b video loop: new settings stay bounded
 - **Type:** hardening

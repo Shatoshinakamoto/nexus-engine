@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "14647819ac52aa32fbf76e4df2a07fcdb2b64d19279e8055aa5d82f46c672d57",
+   "size": 1570
+  },
+  "command.txt": {
+   "sha256": "b65d40eaa10635ba97fa53f4562f325142ba3786cfe75e15da0dcb02e2bd78fe",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "8bc11b446ba680fad8d5d290a0a3db2f158b211216a8e4edf4e511535dea79f5",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "ccbcb16742d8a99038c69a2b68360539128552f77d584c3b4df1c04c2dfdcfa4",
+   "size": 216
+  },
+  "results/summary.txt": {
+   "sha256": "d17025e7b1bf5129157be188969af13bf73771449a9d6fafb290d9e5beb310cb",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "17d6f4fe9884df012c05ac15bf8915413b61112e8ad977b19c659a4e799babea",
+  "run_id": "2026-12-07_054638Z_audit-kit-links_9aae12d"
+ },
+ "run": {
+  "area": "ar12-dispatch",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "50a51ca31cf27400d5e5997e91b13917b59983c2",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:28:10Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_062810Z_ar12-dispatch_50a51ca",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-12: matvec_pool dispatch cost vs its per-call allocations",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -31,6 +31,36 @@ export interface AuditTool {
   needsNetwork: boolean;
   /** A file with the program's name is on PATH (it was not run). */
   installed: boolean;
+  /** SARIF report file the command writes in its work folder, or "" (plan QAH-9). */
+  report: string;
+}
+
+export interface SarifFinding {
+  level: "error" | "warning" | "note" | "none";
+  rule: string;
+  /** For example "CWE-78". */
+  cwe: string[];
+  file: string;
+  line: number;
+  message: string;
+}
+
+export interface ToolFindings {
+  checkName: string;
+  tool: string;
+  report: string;
+  present: boolean;
+  modifiedMs: number;
+  findings: SarifFinding[];
+  truncated: boolean;
+  error: string;
+}
+
+export interface AuditFindings {
+  ok: true;
+  schema: "nexus-audit-findings/1";
+  total: number;
+  reports: ToolFindings[];
 }
 
 export interface AuditRef {
