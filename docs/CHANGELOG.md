@@ -1,3 +1,23 @@
+## 2026-12-07 - Fourth mode: private knowledge mesh (Domain VI, CAP-537/538)
+
+### Added
+- New opt-in crate `crates/nexus-mesh` ([features/knowledge-mesh.md](features/knowledge-mesh.md)): strict
+  `nexus-mesh.toml` (off by default), Ed25519 node identities with CA-pinned certificates, a mutual signed handshake
+  and guest delegations; per-namespace AES-256-GCM keys (HKDF) and peer allow-lists; the mandatory fail-closed
+  pre-egress scrubber (secrets, entropy, PII, paths, trojan Unicode) and raw-conversation refusal; signed `.nxskill`
+  capsules (50 MiB cap); SQLite mesh store with content-addressed sealed items, 256 Merkle buckets, grow-only merge,
+  `contradicts` links, quarantine, reputation, CA / local tombstones, purge lineage, honey tokens, task claims and a
+  hash-chained `mesh_audit_log`; signed `.nxbundle` deltas (air gap, relays); 4 KiB page dedup and a static-folder
+  registry; `.nxbrain` encrypted backup; `nexus-mesh` CLI ([commands/nexus-mesh.md](commands/nexus-mesh.md)).
+- Runtime routes `GET/POST /v1/nexus/mesh/{config,peers,sync,audit}` and `POST /v1/nexus/skills/{export,import,inspect}`
+  (`mesh_routes.rs`), management token on all of them (GET included).
+- Contract tests: `crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs` (26) and the runtime API test; the evidence
+  script reads the new test file.
+- PC checks FM-PC-4..6 in `docs/qa/single-pc-pass-2026-12.md`.
+
+### Evidence
+- See the HistoryTest run linked in the follow-up entry below this one's commit (fourth-mode-caps, 2026-12-07).
+
 ## 2026-12-07 - `nexus image|music|voice|video` on the native runtime (CLI-5)
 
 ### Added
@@ -132,25 +152,6 @@
 - `HistoryTest/runs/2026-12-07_214456Z_qa01-corpus_b15044d` (154/154), `2026-12-07_210600Z_runtime-image-jobs_f41765d`
   (10/10), `2026-12-07_213253Z_runtime-jobs-unit_f41765d` (3/3), `2026-12-07_214230Z_qa05-sd-reference_b15044d`
   (partial: SSIM 0.9891, PSNR 37.8 dB), `2026-12-07_214318Z_nxllm-n3-decode_b15044d` (0.38x / 0.57x of llama.cpp).
-## 2026-12-07 - Fourth mode: private knowledge mesh (Domain VI, CAP-537/538)
-
-### Added
-- New opt-in crate `crates/nexus-mesh` ([features/knowledge-mesh.md](features/knowledge-mesh.md)): strict
-  `nexus-mesh.toml` (off by default), Ed25519 node identities with CA-pinned certificates, a mutual signed handshake
-  and guest delegations; per-namespace AES-256-GCM keys (HKDF) and peer allow-lists; the mandatory fail-closed
-  pre-egress scrubber (secrets, entropy, PII, paths, trojan Unicode) and raw-conversation refusal; signed `.nxskill`
-  capsules (50 MiB cap); SQLite mesh store with content-addressed sealed items, 256 Merkle buckets, grow-only merge,
-  `contradicts` links, quarantine, reputation, CA / local tombstones, purge lineage, honey tokens, task claims and a
-  hash-chained `mesh_audit_log`; signed `.nxbundle` deltas (air gap, relays); 4 KiB page dedup and a static-folder
-  registry; `.nxbrain` encrypted backup; `nexus-mesh` CLI ([commands/nexus-mesh.md](commands/nexus-mesh.md)).
-- Runtime routes `GET/POST /v1/nexus/mesh/{config,peers,sync,audit}` and `POST /v1/nexus/skills/{export,import,inspect}`
-  (`mesh_routes.rs`), management token on all of them (GET included).
-- Contract tests: `crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs` (26) and the runtime API test; the evidence
-  script reads the new test file.
-- PC checks FM-PC-4..6 in `docs/qa/single-pc-pass-2026-12.md`.
-
-### Evidence
-- See the HistoryTest run linked in the follow-up entry below this one's commit (fourth-mode-caps, 2026-12-07).
 
 ## 2026-12-07 - Swarm: profile gates on peer stages (SWM-17 part 3)
 

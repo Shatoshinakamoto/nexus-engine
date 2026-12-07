@@ -1352,24 +1352,6 @@ async fn domain_xiv_state_and_dataset_routes_over_http() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-// ---------------------------------------------------------------------------- Domain VI API
-
-/// CAP-537 CAP-538: over a loopback server with a management token, the knowledge mesh API
-/// (Related, NOT verified by this test: CAP-1209 CAP-1212 - no desktop UI panel yet.)
-/// answers GET/POST on /v1/nexus/mesh/{config,peers,sync,audit} and POST on
-/// /v1/nexus/skills/{export,import,inspect}: every route refuses a call without the token; config
-/// is validated and written; Merkle digests, deltas, item imports and signed bundles move rows
-/// between this node and a peer; revoking a peer tombstones its items; the audit chain verifies;
-/// a skill capsule is exported after scrubbing, inspected, and imported through quarantine
-/// (no measured bench = stays in quarantine); a disabled mesh answers 409.
-#[tokio::test]
-async fn cap537_538_mesh_and_skills_api_over_http() {
-    use nexus_mesh::config::MeshConfig;
-    use nexus_mesh::identity::MeshIdentity;
-    use nexus_mesh::namespace::Keyring;
-    use nexus_mesh::scrubber::GeneralizedRecord;
-    use nexus_mesh::skill::Builder;
-    use nexus_mesh::store::Store;
 // ------------------------------------------------------- Domain XI: cognitive workspace
 
 /// CAP-401 CAP-402 CAP-403 CAP-404: cognitive git with a real database side and KV anchor. Fork saves the
@@ -1564,28 +1546,6 @@ async fn cap527_528_529_state_routes_with_workspace_http() {
     use serde_json::{json, Value};
     use std::sync::Arc;
 
-    let dir = std::env::temp_dir().join(format!("nexus_fmv_mesh_api_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(dir.join(".nexus-mesh")).unwrap();
-    // The node's keys: identity + master key files, as a real install would create them.
-    let me = MeshIdentity::generate().unwrap();
-    std::fs::write(dir.join(".nexus-mesh/identity.pk8"), me.pkcs8()).unwrap();
-    let master = [3u8; 32];
-    std::fs::write(dir.join(".nexus-mesh/master.key"), master).unwrap();
-    let (ca, b, c) = (MeshIdentity::generate().unwrap(), MeshIdentity::generate().unwrap(), MeshIdentity::generate().unwrap());
-    let cfg_for = |enabled: bool, peers: &[&MeshIdentity]| {
-        let mut s = format!("enabled = {enabled}\n[node]\ntrusted_cluster_ca_pubkey = \"{}\"\n", ca.public_hex());
-        for p in peers {
-            s += &format!("[[peers]]\nnode_pubkey = \"{}\"\n", p.public_hex());
-        }
-        let l: Vec<String> = peers.iter().map(|p| format!("\"{}\"", p.public_hex())).collect();
-        s + &format!("[namespaces.team]\npeers = [{}]\nallow_export = true\n", l.join(","))
-    };
-    let toml = cfg_for(true, &[&me, &b, &c]).replacen(&format!("[[peers]]\nnode_pubkey = \"{}\"\n", me.public_hex()), "", 1);
-    let toml = toml.replace(&format!("\"{}\",", me.public_hex()), "");
-
-    let mut st = RuntimeAppState::new(&dir, Some(512));
-    st.management_token = Some("mesh-test-token".into());
     let dir = std::env::temp_dir().join(format!("nexus_fmv_ws_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -1596,11 +1556,6 @@ async fn cap527_528_529_state_routes_with_workspace_http() {
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     let client = reqwest::Client::new();
-    let call = |m: &str, path: &str, body: Option<Value>, auth: bool| {
-        let mut r = if m == "GET" { client.get(format!("{base}{path}")) } else { client.post(format!("{base}{path}")).json(&body.unwrap_or(json!({}))) };
-        if auth {
-            r = r.bearer_auth("mesh-test-token");
-        }
     let post = |path: &str, body: Value| {
         let r = client
             .post(format!("{base}{path}"))
@@ -1612,89 +1567,6 @@ async fn cap527_528_529_state_routes_with_workspace_http() {
             (s, r.json::<Value>().await.unwrap_or(Value::Null))
         }
     };
-
-    for (m, p) in [
-        ("GET", "/v1/nexus/mesh/config"), ("POST", "/v1/nexus/mesh/config"), ("GET", "/v1/nexus/mesh/peers"),
-        ("POST", "/v1/nexus/mesh/peers"), ("POST", "/v1/nexus/mesh/sync"), ("GET", "/v1/nexus/mesh/audit"),
-        ("POST", "/v1/nexus/mesh/audit"), ("POST", "/v1/nexus/skills/export"), ("POST", "/v1/nexus/skills/import"),
-        ("POST", "/v1/nexus/skills/inspect"),
-    ] {
-        assert_eq!(call(m, p, None, false).await.0, 401, "{m} {p}");
-    }
-    // Config.
-    assert_eq!(call("GET", "/v1/nexus/mesh/config", None, true).await.1["configured"], false);
-    let (s, v) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": "bogus = 1"})), true).await;
-    assert_eq!((s, v["error"].as_str()), (400, Some("config_parse")));
-    let (s, v) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": toml})), true).await;
-    assert_eq!(s, 200, "{v}");
-    let digest = MeshConfig::parse(&toml).unwrap().digest_hex();
-    assert_eq!(v["digest"], digest);
-    let (_, v) = call("GET", "/v1/nexus/mesh/config", None, true).await;
-    assert_eq!((v["configured"].as_bool(), v["digest"].as_str()), (Some(true), Some(digest.as_str())));
-    assert!(!v.to_string().contains("master"), "no secrets in the config view");
-
-    // Sync with peer b.
-    let bcfg = MeshConfig::parse(&cfg_for(true, &[&me])).unwrap();
-    let mut sb = Store::open(std::path::Path::new(":memory:"), Keyring::new(master), bcfg.clone(), MeshIdentity::from_pkcs8(b.pkcs8()).unwrap()).unwrap();
-    for i in 0..5 {
-        sb.append_row("team", &GeneralizedRecord { problem: format!("finding {i}"), solution_pattern: "fix".into(), verifier_receipt: "ab".repeat(16), tags: vec![] }, None).unwrap();
-    }
-    let (s, d) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "digest", "namespace": "team"})), true).await;
-    assert_eq!((s, d["buckets"].as_array().unwrap().len()), (200, 256));
-    let items = sb.export_items("team", None, None, None).unwrap();
-    let (s, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "import", "sender": b.public_hex(), "items": items})), true).await;
-    assert_eq!((s, v["report"]["accepted"].as_u64()), (200, Some(5)), "{v}");
-    let (_, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "delta", "namespace": "team", "peer": b.public_hex(), "buckets": sb.bucket_hashes("team").unwrap()})), true).await;
-    assert_eq!(v["items"].as_array().unwrap().len(), 0, "b already has everything");
-    let (_, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "export_bundle", "namespace": "team"})), true).await;
-    let bundle = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, v["bundle_b64"].as_str().unwrap()).unwrap();
-    let mut sb2 = Store::open(std::path::Path::new(":memory:"), Keyring::new(master), bcfg.clone(), MeshIdentity::from_pkcs8(b.pkcs8()).unwrap()).unwrap();
-    assert_eq!(nexus_mesh::bundle::import(&mut sb2, &bundle, &|_| true).unwrap().0.accepted, 5);
-    let (s, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "delta", "namespace": "team", "peer": ca.public_hex(), "buckets": sb.bucket_hashes("team").unwrap()})), true).await;
-    assert_eq!((s, v["error"].as_str()), (403, Some("peer_not_allowed")));
-
-    // Skills.
-    let (s, v) = call("POST", "/v1/nexus/skills/export", Some(json!({"namespace": "team", "name": "team-findings", "version": "1",
-        "tags": ["cwe"], "heldout": [{"input": "q", "expected": "a"}], "claims": [{"subject": "svc", "predicate": "owner", "object": "mail ops@example.com"}]})), true).await;
-    assert_eq!(s, 200, "{v}");
-    assert_eq!((v["rows"].as_u64(), v["redactions"]["email"].as_u64()), (Some(5), Some(1)));
-    let cap = v["capsule_b64"].as_str().unwrap().to_string();
-    let (_, v) = call("POST", "/v1/nexus/skills/inspect", Some(json!({"capsule_b64": cap})), true).await;
-    assert_eq!(v["manifest"]["name"], "team-findings");
-    assert!(!v.to_string().contains("ops@example.com"));
-    let ccfg = MeshConfig::parse(&cfg_for(true, &[&me])).unwrap();
-    let (cb, _) = Builder::new("c-skill", "1", "team", &[]).build(&MeshIdentity::from_pkcs8(c.pkcs8()).unwrap(), &ccfg, 1).unwrap();
-    let cb64 = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &cb);
-    let (_, v) = call("POST", "/v1/nexus/skills/import", Some(json!({"capsule_b64": cb64})), true).await;
-    assert_eq!((v["verdict"]["mounted"].as_bool(), v["verdict"]["reason"].as_str()), (Some(false), Some("not_measured")), "{v}");
-    let (_, v) = call("POST", "/v1/nexus/skills/import", Some(json!({"capsule_b64": cb64, "bench": {"heldout_delta": 0.02, "perplexity_regression": 0.0}})), true).await;
-    assert_eq!(v["verdict"]["mounted"].as_bool(), Some(true), "{v}");
-
-    // Peers and revocation.
-    let (_, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
-    assert_eq!(v["peers"].as_array().unwrap().len(), 2);
-    let (s, v) = call("POST", "/v1/nexus/mesh/peers", Some(json!({"action": "revoke", "peer": b.public_hex(), "reason": "left"})), true).await;
-    assert_eq!((s, v["items_tombstoned"].as_u64()), (200, Some(5)), "{v}");
-    let (_, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
-    let pb = v["peers"].as_array().unwrap().iter().find(|p| p["node_pubkey"] == b.public_hex()).unwrap().clone();
-    assert_eq!(pb["revoked"], true);
-    let (s, _) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "import", "sender": b.public_hex(), "items": items})), true).await;
-    assert_eq!(s, 403);
-
-    // Audit.
-    let (s, v) = call("GET", "/v1/nexus/mesh/audit", None, true).await;
-    assert_eq!((s, v["chain_ok"].as_bool()), (200, Some(true)), "{v}");
-    let events: Vec<&str> = v["tail"].as_array().unwrap().iter().map(|e| e["event"].as_str().unwrap()).collect();
-    for e in ["import", "export_bundle", "export_skill", "import_skill", "tombstone"] {
-        assert!(events.contains(&e), "{e} missing from {events:?}");
-    }
-    assert_eq!(call("POST", "/v1/nexus/mesh/audit", None, true).await.1["chain_ok"], true);
-
-    // Disabled mesh.
-    let (s, _) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": toml.replace("enabled = true", "enabled = false")})), true).await;
-    assert_eq!(s, 200);
-    let (s, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
-    assert_eq!((s, v["error"].as_str()), (409, Some("mesh_disabled")));
     for path in [
         "/v1/nexus/state/workspace/enable",
         "/v1/nexus/state/db/execute",
@@ -1802,6 +1674,153 @@ async fn cap527_528_529_state_routes_with_workspace_http() {
         json!([[1, "a1"], [2, "base2"], [3, "a3"]])
     );
     assert!((400..500).contains(&exec("ATTACH DATABASE 'x' AS x", json!([])).await.0));
+    server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ---------------------------------------------------------------------------- Domain VI API
+
+/// CAP-537 CAP-538: over a loopback server with a management token, the knowledge mesh API
+/// (Related, NOT verified by this test: CAP-1209 CAP-1212 - no desktop UI panel yet.)
+/// answers GET/POST on /v1/nexus/mesh/{config,peers,sync,audit} and POST on
+/// /v1/nexus/skills/{export,import,inspect}: every route refuses a call without the token; config
+/// is validated and written; Merkle digests, deltas, item imports and signed bundles move rows
+/// between this node and a peer; revoking a peer tombstones its items; the audit chain verifies;
+/// a skill capsule is exported after scrubbing, inspected, and imported through quarantine
+/// (no measured bench = stays in quarantine); a disabled mesh answers 409.
+#[tokio::test]
+async fn cap537_538_mesh_and_skills_api_over_http() {
+    use nexus_mesh::config::MeshConfig;
+    use nexus_mesh::identity::MeshIdentity;
+    use nexus_mesh::namespace::Keyring;
+    use nexus_mesh::scrubber::GeneralizedRecord;
+    use nexus_mesh::skill::Builder;
+    use nexus_mesh::store::Store;
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use serde_json::{json, Value};
+    use std::sync::Arc;
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_mesh_api_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join(".nexus-mesh")).unwrap();
+    // The node's keys: identity + master key files, as a real install would create them.
+    let me = MeshIdentity::generate().unwrap();
+    std::fs::write(dir.join(".nexus-mesh/identity.pk8"), me.pkcs8()).unwrap();
+    let master = [3u8; 32];
+    std::fs::write(dir.join(".nexus-mesh/master.key"), master).unwrap();
+    let (ca, b, c) = (MeshIdentity::generate().unwrap(), MeshIdentity::generate().unwrap(), MeshIdentity::generate().unwrap());
+    let cfg_for = |enabled: bool, peers: &[&MeshIdentity]| {
+        let mut s = format!("enabled = {enabled}\n[node]\ntrusted_cluster_ca_pubkey = \"{}\"\n", ca.public_hex());
+        for p in peers {
+            s += &format!("[[peers]]\nnode_pubkey = \"{}\"\n", p.public_hex());
+        }
+        let l: Vec<String> = peers.iter().map(|p| format!("\"{}\"", p.public_hex())).collect();
+        s + &format!("[namespaces.team]\npeers = [{}]\nallow_export = true\n", l.join(","))
+    };
+    let toml = cfg_for(true, &[&me, &b, &c]).replacen(&format!("[[peers]]\nnode_pubkey = \"{}\"\n", me.public_hex()), "", 1);
+    let toml = toml.replace(&format!("\"{}\",", me.public_hex()), "");
+
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some("mesh-test-token".into());
+    let app = build_router(Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let call = |m: &str, path: &str, body: Option<Value>, auth: bool| {
+        let mut r = if m == "GET" { client.get(format!("{base}{path}")) } else { client.post(format!("{base}{path}")).json(&body.unwrap_or(json!({}))) };
+        if auth {
+            r = r.bearer_auth("mesh-test-token");
+        }
+        async move {
+            let r = r.send().await.unwrap();
+            let s = r.status().as_u16();
+            (s, r.json::<Value>().await.unwrap_or(Value::Null))
+        }
+    };
+
+    for (m, p) in [
+        ("GET", "/v1/nexus/mesh/config"), ("POST", "/v1/nexus/mesh/config"), ("GET", "/v1/nexus/mesh/peers"),
+        ("POST", "/v1/nexus/mesh/peers"), ("POST", "/v1/nexus/mesh/sync"), ("GET", "/v1/nexus/mesh/audit"),
+        ("POST", "/v1/nexus/mesh/audit"), ("POST", "/v1/nexus/skills/export"), ("POST", "/v1/nexus/skills/import"),
+        ("POST", "/v1/nexus/skills/inspect"),
+    ] {
+        assert_eq!(call(m, p, None, false).await.0, 401, "{m} {p}");
+    }
+    // Config.
+    assert_eq!(call("GET", "/v1/nexus/mesh/config", None, true).await.1["configured"], false);
+    let (s, v) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": "bogus = 1"})), true).await;
+    assert_eq!((s, v["error"].as_str()), (400, Some("config_parse")));
+    let (s, v) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": toml})), true).await;
+    assert_eq!(s, 200, "{v}");
+    let digest = MeshConfig::parse(&toml).unwrap().digest_hex();
+    assert_eq!(v["digest"], digest);
+    let (_, v) = call("GET", "/v1/nexus/mesh/config", None, true).await;
+    assert_eq!((v["configured"].as_bool(), v["digest"].as_str()), (Some(true), Some(digest.as_str())));
+    assert!(!v.to_string().contains("master"), "no secrets in the config view");
+
+    // Sync with peer b.
+    let bcfg = MeshConfig::parse(&cfg_for(true, &[&me])).unwrap();
+    let mut sb = Store::open(std::path::Path::new(":memory:"), Keyring::new(master), bcfg.clone(), MeshIdentity::from_pkcs8(b.pkcs8()).unwrap()).unwrap();
+    for i in 0..5 {
+        sb.append_row("team", &GeneralizedRecord { problem: format!("finding {i}"), solution_pattern: "fix".into(), verifier_receipt: "ab".repeat(16), tags: vec![] }, None).unwrap();
+    }
+    let (s, d) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "digest", "namespace": "team"})), true).await;
+    assert_eq!((s, d["buckets"].as_array().unwrap().len()), (200, 256));
+    let items = sb.export_items("team", None, None, None).unwrap();
+    let (s, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "import", "sender": b.public_hex(), "items": items})), true).await;
+    assert_eq!((s, v["report"]["accepted"].as_u64()), (200, Some(5)), "{v}");
+    let (_, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "delta", "namespace": "team", "peer": b.public_hex(), "buckets": sb.bucket_hashes("team").unwrap()})), true).await;
+    assert_eq!(v["items"].as_array().unwrap().len(), 0, "b already has everything");
+    let (_, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "export_bundle", "namespace": "team"})), true).await;
+    let bundle = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, v["bundle_b64"].as_str().unwrap()).unwrap();
+    let mut sb2 = Store::open(std::path::Path::new(":memory:"), Keyring::new(master), bcfg.clone(), MeshIdentity::from_pkcs8(b.pkcs8()).unwrap()).unwrap();
+    assert_eq!(nexus_mesh::bundle::import(&mut sb2, &bundle, &|_| true).unwrap().0.accepted, 5);
+    let (s, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "delta", "namespace": "team", "peer": ca.public_hex(), "buckets": sb.bucket_hashes("team").unwrap()})), true).await;
+    assert_eq!((s, v["error"].as_str()), (403, Some("peer_not_allowed")));
+
+    // Skills.
+    let (s, v) = call("POST", "/v1/nexus/skills/export", Some(json!({"namespace": "team", "name": "team-findings", "version": "1",
+        "tags": ["cwe"], "heldout": [{"input": "q", "expected": "a"}], "claims": [{"subject": "svc", "predicate": "owner", "object": "mail ops@example.com"}]})), true).await;
+    assert_eq!(s, 200, "{v}");
+    assert_eq!((v["rows"].as_u64(), v["redactions"]["email"].as_u64()), (Some(5), Some(1)));
+    let cap = v["capsule_b64"].as_str().unwrap().to_string();
+    let (_, v) = call("POST", "/v1/nexus/skills/inspect", Some(json!({"capsule_b64": cap})), true).await;
+    assert_eq!(v["manifest"]["name"], "team-findings");
+    assert!(!v.to_string().contains("ops@example.com"));
+    let ccfg = MeshConfig::parse(&cfg_for(true, &[&me])).unwrap();
+    let (cb, _) = Builder::new("c-skill", "1", "team", &[]).build(&MeshIdentity::from_pkcs8(c.pkcs8()).unwrap(), &ccfg, 1).unwrap();
+    let cb64 = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &cb);
+    let (_, v) = call("POST", "/v1/nexus/skills/import", Some(json!({"capsule_b64": cb64})), true).await;
+    assert_eq!((v["verdict"]["mounted"].as_bool(), v["verdict"]["reason"].as_str()), (Some(false), Some("not_measured")), "{v}");
+    let (_, v) = call("POST", "/v1/nexus/skills/import", Some(json!({"capsule_b64": cb64, "bench": {"heldout_delta": 0.02, "perplexity_regression": 0.0}})), true).await;
+    assert_eq!(v["verdict"]["mounted"].as_bool(), Some(true), "{v}");
+
+    // Peers and revocation.
+    let (_, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
+    assert_eq!(v["peers"].as_array().unwrap().len(), 2);
+    let (s, v) = call("POST", "/v1/nexus/mesh/peers", Some(json!({"action": "revoke", "peer": b.public_hex(), "reason": "left"})), true).await;
+    assert_eq!((s, v["items_tombstoned"].as_u64()), (200, Some(5)), "{v}");
+    let (_, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
+    let pb = v["peers"].as_array().unwrap().iter().find(|p| p["node_pubkey"] == b.public_hex()).unwrap().clone();
+    assert_eq!(pb["revoked"], true);
+    let (s, _) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "import", "sender": b.public_hex(), "items": items})), true).await;
+    assert_eq!(s, 403);
+
+    // Audit.
+    let (s, v) = call("GET", "/v1/nexus/mesh/audit", None, true).await;
+    assert_eq!((s, v["chain_ok"].as_bool()), (200, Some(true)), "{v}");
+    let events: Vec<&str> = v["tail"].as_array().unwrap().iter().map(|e| e["event"].as_str().unwrap()).collect();
+    for e in ["import", "export_bundle", "export_skill", "import_skill", "tombstone"] {
+        assert!(events.contains(&e), "{e} missing from {events:?}");
+    }
+    assert_eq!(call("POST", "/v1/nexus/mesh/audit", None, true).await.1["chain_ok"], true);
+
+    // Disabled mesh.
+    let (s, _) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": toml.replace("enabled = true", "enabled = false")})), true).await;
+    assert_eq!(s, 200);
+    let (s, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
+    assert_eq!((s, v["error"].as_str()), (409, Some("mesh_disabled")));
     server.abort();
     let _ = std::fs::remove_dir_all(&dir);
 }
