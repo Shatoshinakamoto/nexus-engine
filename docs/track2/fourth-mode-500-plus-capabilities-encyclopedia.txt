@@ -1355,13 +1355,13 @@ Domain XI (CAP-401–CAP-440): Cognitive Operating System Primitives (Cognitive 
 417. [ ] CAP-417 — Cross-Session Episodic Skill Transfer (Remember How We Solved This Class of Bug 3 Weeks Ago):
      - *Gap Today*: Every new chat session starts with total amnesia of previous debugging sessions.
      - *NEXUS Mechanism*: Queries NexusStore::recall_memory (../../crates/nexus-store/src/lib.rs) at task start for verified subgoal_summary and decision episodes matching the current error signature or AST module.
-418. [ ] CAP-418 — Multi-Agent Swarm Shared Blackboard with Optimistic Concurrency Control (OCC):
+418. [x] CAP-418 — Multi-Agent Swarm Shared Blackboard with Optimistic Concurrency Control (OCC):
      - *Gap Today*: Multi-agent frameworks pass unstructured chat messages back and forth, causing race conditions when two agents edit the same plan.
      - *NEXUS Mechanism*: Coordinates concurrent #B slices through the transactional SQLite Task Graph with expected-revision CAS checks (compare-and-swap on node_version).
-419. [ ] CAP-419 — Deadlock-Free Resource & File-Lock Broker Across Concurrent #B Slices:
+419. [x] CAP-419 — Deadlock-Free Resource & File-Lock Broker Across Concurrent #B Slices:
      - *Gap Today*: Two parallel coding agents editing overlapping files corrupt the repository.
      - *NEXUS Mechanism*: Acquires hierarchical AST-symbol or file-level read/write leases in NexusStore before granting any concurrent #B slice write access to a file or git worktree.
-420. [ ] CAP-420 — Autonomous Hypothesis-Experiment-Falsification Loop (Scientific Method Engine):
+420. [x] CAP-420 — Autonomous Hypothesis-Experiment-Falsification Loop (Scientific Method Engine):
      - *Gap Today*: Debugging agents guess fixes randomly without formulating a falsifiable hypothesis first.
      - *NEXUS Mechanism*: Enforces a structured 3-state transition in the Task Graph for debugging tasks: HYPOTHESIS_FORMULATED -> MINIMAL_REPRO_TEST_RUN -> HYPOTHESIS_CONFIRMED_OR_REFUTED before permitting source code mutation.
 421. [ ] CAP-421 — Zero-Overhead Idle Suspension (Swap 100% of Model Pages to Clean Mmap When Idle > 60s):
@@ -1379,7 +1379,7 @@ Domain XI (CAP-401–CAP-440): Cognitive Operating System Primitives (Cognitive 
 425. [ ] CAP-425 — Self-Tuning Context-Packing Compression Ratio Based on Task Complexity:
      - *Gap Today*: Fixed context budgets either under-supply context on complex multi-file refactors or over-supply context on simple questions.
      - *NEXUS Mechanism*: Dynamically scales the ContextPacker (../../crates/nexus-packer/src/lib.rs) token budget between 250 words (fast Q&A) and 2,000 words (multi-file synthesis) while keeping sections 1–4 prefix-stabilized.
-426. [ ] CAP-426 — Deterministic Seed & Trajectory Replay Capsule for Bug Reporting:
+426. [x] CAP-426 — Deterministic Seed & Trajectory Replay Capsule for Bug Reporting:
      - *Gap Today*: When an AI agent misbehaves, reproducing the exact failure is nearly impossible.
      - *NEXUS Mechanism*: Packs (rng_seed, slice_ids, ssm_checkpoint, airlock_artifacts, prompt_envelope) into a compact .nxrepro file that replays the exact step deterministically on any machine.
 427. [ ] CAP-427 — Continuous Energy-per-Solved-Task (Joules / Verified Outcome) Telemetry:
