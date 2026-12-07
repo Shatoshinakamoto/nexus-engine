@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 11:04:41 | runtime-swarm-grants-lab | `3a3a184` | pass | [Swarm grant layer counts: lab + profile routes + lib](runs/2026-12-07_110441Z_runtime-swarm-grants-lab_3a3a184/RUN.md) |
+| 2026-12-07 10:56:27 | merge-check | `0089c13` | pass | [Post-merge check of latency work on current main before the PC pass](runs/2026-12-07_105627Z_merge-check_0089c13/RUN.md) |
 | 2026-12-07 10:52:41 | runtime-swarm-grants-lab | `1c6b40b` | pass | [ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --test p2p_profile --test swarm_stage_lab](runs/2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b/RUN.md) |
 | 2026-12-07 10:52:36 | drive-safeguards | `0089c13` | pass | [DRV-16: slice-run re-reads disagreeing ranges](runs/2026-12-07_105236Z_drive-safeguards_0089c13/RUN.md) |
 | 2026-12-07 10:52:16 | runtime-swarm-grants | `1c6b40b` | pass | [ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --lib swarm](runs/2026-12-07_105216Z_runtime-swarm-grants_1c6b40b/RUN.md) |
