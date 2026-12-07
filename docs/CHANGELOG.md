@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Project memory and settings copied into the repository
+
+### Added
+- `docs/project-memory/`: Markdown copy of the NexusEngine Claude project's memory (index + 44 topic files),
+  its configured instructions and the owner's standing workflow rules, with a per-repo README and a SHA-256
+  `manifest.json` (schema `nexus-project-memory/v1`). Redacted public copy (rules R01..R08).
+- `scripts/sync_project_memory.py` (refresh + `check`) and `scripts/test_sync_project_memory.py` (7 security tests);
+  the same two files are in all six project repositories.
+- Docs: [`features/project-memory-snapshot.md`](features/project-memory-snapshot.md), [`commands/sync-project-memory.md`](commands/sync-project-memory.md).
+
 ## 2026-12-07 - NT-12 research: DiLoCo-style rare sharing measured
 
 ### Added

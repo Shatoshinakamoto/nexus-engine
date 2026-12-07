@@ -1,0 +1,20 @@
+---
+name: universal-roadmaps
+description: Universal roadmaps with totals in P2P-AI, P2P-AI-IDE, P2P-AI-Private (2026-12-05); owner goal map G-01..G-30
+---
+Thread "Finish open roadmap goals across repos", 2026-12-05. Owner asked for direct commits to main (their own words).
+
+- Each of P2P-AI, P2P-AI-IDE, P2P-AI-Private has `docs/roadmap/UNIVERSAL-ROADMAP.md` (a `## Sources` table) +
+  generated `UNIVERSAL-ROADMAP-TOTALS.txt` / `-CHECKLIST.txt` from one shared script
+  `scripts/universal_roadmap_inventory.py` (same file in all three; `--check` for staleness; NOT in unit tests on
+  purpose, other threads edit MASTER-TODO constantly). Add a doc = add a row to Sources, then regenerate.
+- Cross-repo map of the 30 goals of the owner's 2026-12-05 mega-request: P2P-AI
+  `docs/roadmap/OWNER-GOALS-2026-12-05.md` (G-01..G-30, owner repo/doc/ids/status). IDE has its own filtered copy.
+- P2P-AI-Private now has `docs/ROADMAP.md` PRV-01..PRV-28.
+- Security audit 2026-12-05 pages: P2P-AI docs/security/audit-2026-12-05.md, nexus docs/security/audit-2026-12-05.md,
+  IDE docs/security-audit-2026-12-05.md, Private docs/security-audit-2026-12-05.md (AUD-* ids, open checklists).
+- Owner decided 2026-12-05: `P2P-AI-Private-main.zip` deleted from public P2P-AI main (ab8b4063), NO history rewrite.
+- RS-5 history scan: P2P-AI docs/security/history-scan-2026-12-05.md; HS-02 (throwaway fed hub key, 2026-11-10 test log) awaits owner confirmation.
+- IDE clone at /home/user/P2P-AI-IDE stays dirty from CRLF; work in a fresh clone (fixed upstream by 76391f0 .gitattributes).
+- Thread ownership 2026-12-05: restructure thread owns P2P-AI gateway routing NR-*; licence thread owns D29-D31; a
+  NEXUS Develop tab/CLI thread owns G-18..G-22. I8a needs the gateway to report which engine served (restructure thread).
