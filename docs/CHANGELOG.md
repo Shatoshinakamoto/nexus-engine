@@ -25,6 +25,25 @@
 - Video loop with numpy clips: trail 17.3 dB banded / 17.1 dB tiny, tiny 1.79x faster:
   `HistoryTest/runs/2026-12-07_213528Z_runtime-ogec_dc818f6`. Mimi codec: frame-by-frame RTF 0.92-1.06 on 4 vCPU,
   WER not worse than the input: `HistoryTest/runs/2026-12-07_213603Z_runtime-ogec_dc818f6`.
+## 2026-12-07 - Swarm: profile gates on peer stages (SWM-17 part 3)
+
+### Added
+- Gate setting `profile=<16 hex>` on stages and the generate / chat routes: names a verified `.nxn` gate profile by the SHA-256 of its bytes (`swarm_stage::profile_gate_setting`, `EngineStageBackend::add_profile` / `profile_for`, `install_autoloaded_profile`, `swarm_profile::offer_to_stages`, `StagedGeneration::set_gate_profile`).
+- Engine: a state may carry its own gate profile (crate-internal), used by stage states.
+- Tests: profile-gated split equals one node running the profile (synthetic and real Qwen3-0.6B); a peer without the profile refuses.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_213412Z_swarm_84b9f77`](../HistoryTest/runs/2026-12-07_213412Z_swarm_84b9f77/RUN.md) (72 passed).
+## 2026-12-07 - Fourth mode: CAP-441 image dimensions, CAP-323 arithmetic check (76 CAP ids)
+
+### Added
+- `nexus-airlock`: JPEG (first SOFn, baseline and progressive) and WEBP (`VP8 `, `VP8L`, `VP8X`) pixel dimensions in
+  the binary concept map; real Pillow-encoded fixtures in `crates/nexus-airlock/tests/fixtures/cap441/`.
+- Contract tests CAP-441 (airlock) and CAP-323 (proxy `eval_math_expression` vs a direct tree evaluation).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b` (all passed).
+
 ## 2026-12-07 - Signed fit cards (RTM-4, arena AR-08)
 
 ### Added

@@ -21,6 +21,22 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `HistoryTest/runs/2026-12-07_211643Z_runtime-ogec_dc818f6` (7/7, incl. bad decode 400, unknown
   field 422, missing TAESD refused), `2026-12-07_212141Z_claude-ui_dc818f6` (hostile base64 / SVG not shown),
   `2026-12-07_212144Z_claude-rust_dc818f6`.
+## 2026-12-07 — SWM-17: profile gates on peer stages
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-367, CWE-400
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`, `swarm_node.rs`, `swarm_profile.rs`, `engine.rs`
+- **What changed:** a peer may name a gate profile only by id (`profile=` + exactly 16 lowercase hex); the stage runs it only if this node holds that profile for that swarm, verified (trusted signer, model base digest) from the exact bytes whose SHA-256 is the id; ambiguous references are refused; at most 16 profiles per swarm; bare `profile` refused. The profile is per stage state, so the shared engine and other users are unchanged.
+- **Why it is secure now:** a peer cannot make this node run an unverified or arbitrary profile (CWE-345); read-once-then-verify-then-hash avoids a check/use gap (CWE-367); bounded store (CWE-400).
+- **Verification:** `swarm_stage_lab` profile tests (synthetic + real); run linked in the changelog.
+## 2026-12-07 — Airlock JPEG/WEBP header parsing (CAP-441)
+- **Type:** hardening (new parser of untrusted bytes, reviewed and fuzzed)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-835, CWE-20 considered
+- **Severity:** none known
+- **Affected:** `crates/nexus-airlock/src/lib.rs` (`jpeg_dimensions`, `webp_dimensions`)
+- **What changed:** new dimension readers for JPEG and WEBP tool outputs. All reads go through bounds-checked `get`; the JPEG marker walk is capped at 1,024 segments and advances with checked addition; WEBP chunk signatures are verified before sizes are read.
+- **Why it is secure now:** no out-of-bounds read or endless loop on hostile files (CWE-125, CWE-835); malformed headers give no dimensions instead of an error path (fail safe).
+- **Verification:** `HistoryTest/runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b`: every prefix (up to 400 bytes) and 192 single-byte corruptions of each of 8 real image/PDF fixtures, no panic; sizes match the encoder's.
 ## 2026-12-07 — Signed fit cards (RTM-4)
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-20, CWE-200, CWE-338, CWE-400, CWE-532, CWE-1286

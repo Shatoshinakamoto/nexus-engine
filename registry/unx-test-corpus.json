@@ -36,22 +36,22 @@
         {
           "rfilename": "config.json",
           "size": 608,
-          "sha256": null
+          "sha256": "486bedda3a6988332e60d9638a09ca4b260d34ebcf1b19e22cf3b140b63d8fe9"
         },
         {
           "rfilename": "model.safetensors",
           "size": 2200119864,
-          "sha256": null
+          "sha256": "6e6001da2106d4757498752a021df6c2bdc332c650aae4bae6b0c004dcf14933"
         },
         {
           "rfilename": "tokenizer.json",
           "size": 1842767,
-          "sha256": null
+          "sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e"
         },
         {
           "rfilename": "tokenizer_config.json",
           "size": 1289,
-          "sha256": null
+          "sha256": "7b41ba7d0eb91e77914ca3dafde559ea3e19878769b7e68409e89bed5222e77a"
         }
       ],
       "header_descriptors": [
@@ -109,27 +109,27 @@
         {
           "rfilename": ".gitattributes",
           "size": 1561,
-          "sha256": null
+          "sha256": "17f71b31ccd4fd9ca414244ed3226bd6048b297fa211f242b1f3317e012d16d9"
         },
         {
           "rfilename": "LICENSE",
           "size": 11343,
-          "sha256": null
+          "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
         },
         {
           "rfilename": "README.md",
           "size": 4856,
-          "sha256": null
+          "sha256": "fa1fede7f775a20f111cc098c00900092020572ce78976970a5b0ad9ca211999"
         },
         {
           "rfilename": "qwen2.5-0.5b-instruct-fp16.gguf",
           "size": 1266425696,
-          "sha256": null
+          "sha256": "8e0ae26000627ed62de0e78e41860af70094558b9d2913385c842a6aa06cf3fc"
         },
         {
           "rfilename": "qwen2.5-0.5b-instruct-q2_k.gguf",
           "size": 415182688,
-          "sha256": null
+          "sha256": "9ee36184e616dfc76df4f5dd66f908dbde6979524ae36e6cefb67f532f798cb8"
         }
       ],
       "header_descriptors": [
@@ -189,27 +189,27 @@
         {
           "rfilename": ".gitattributes",
           "size": 1229,
-          "sha256": null
+          "sha256": "98ccb431c012ebfe976280fbd45aea4cec7409935868ccecf3954370f96732a1"
         },
         {
           "rfilename": "1_Pooling/config.json",
           "size": 190,
-          "sha256": null
+          "sha256": "4be450dde3b0273bb9787637cfbd28fe04a7ba6ab9d36ac48e92b11e350ffc23"
         },
         {
           "rfilename": "README.md",
           "size": 10502,
-          "sha256": null
+          "sha256": "dcd602d2fd35c203a247304a06fec6654a12f7941b739f9221a064fe8dc3b7f0"
         },
         {
           "rfilename": "config.json",
           "size": 612,
-          "sha256": null
+          "sha256": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41"
         },
         {
           "rfilename": "config_sentence_transformers.json",
           "size": 116,
-          "sha256": null
+          "sha256": "061ca9d39661d6c6d6de5ba27f79a1cd5770ea247f8d46412a68a498dc5ac9f3"
         }
       ],
       "header_descriptors": [
@@ -267,27 +267,27 @@
         {
           "rfilename": ".gitattributes",
           "size": 1562,
-          "sha256": null
+          "sha256": "8ae7b365d432d1158942502ae33bd7b566db27b95424ea11675066b58d80fa65"
         },
         {
           "rfilename": "README.md",
           "size": 34111,
-          "sha256": null
+          "sha256": "b4223c8c1e95538f8c79168afc501f8b2da06c63221f013b79b28af78b59366d"
         },
         {
           "rfilename": "config.json",
           "size": 799,
-          "sha256": null
+          "sha256": "289adf7ada1eb6b4afa7589a48a032d45a076cf2e46dcdb3b4cabc33be14f708"
         },
         {
           "rfilename": "model.safetensors",
           "size": 1112206140,
-          "sha256": null
+          "sha256": "ced967c45fd1902eb92716c9ceeca7c95a936770ea9db611f5a841b926e33fbd"
         },
         {
           "rfilename": "onnx/model.onnx",
           "size": 1112459588,
-          "sha256": null
+          "sha256": "15b9a8c3da82eddf263df571281166e00e9308fe19d077084b642ebfcaf06d2b"
         }
       ],
       "header_descriptors": [
@@ -345,27 +345,27 @@
         {
           "rfilename": ".gitattributes",
           "size": 1438,
-          "sha256": null
+          "sha256": "20cb01c2bd9b0ae0863422f9da41b20f10f93e009e657f411a41402f51ccf391"
         },
         {
           "rfilename": "README.md",
           "size": 19787,
-          "sha256": null
+          "sha256": "57a3bbbbf1e79369e4d1ced790812a1723b43a256c1b43fc70cc2f3339ae9881"
         },
         {
           "rfilename": "added_tokens.json",
           "size": 34604,
-          "sha256": null
+          "sha256": "9715fd2243b6f06a5858b5e32950d2853f73dd5bc201aafcf76f5082a2d8acd1"
         },
         {
           "rfilename": "config.json",
           "size": 1983,
-          "sha256": null
+          "sha256": "ffdccec4f3211f4c63310f2b7098f309fe70f3952cedc5e4d11e43f5b2379b98"
         },
         {
           "rfilename": "flax_model.msgpack",
           "size": 151048591,
-          "sha256": null
+          "sha256": "a695f537d9f018eb43a9eb05bc22f4524351061bbf2890b2c01ac9b51b43ff4e"
         }
       ],
       "header_descriptors": [
@@ -422,27 +422,27 @@
         {
           "rfilename": ".gitattributes",
           "size": 690,
-          "sha256": null
+          "sha256": "98cf30ae2568ea1d18641cc0d1d9a2f9041cc43aea81f5d719654abd9e290e0d"
         },
         {
           "rfilename": "README.md",
           "size": 7942,
-          "sha256": null
+          "sha256": "8f0e8c678e0afe5f384f3bf8a6694c1cb53c41e52f86277967b6c5354cb0f9f4"
         },
         {
           "rfilename": "config.json",
           "size": 4186,
-          "sha256": null
+          "sha256": "b575ef3c36f2a057fa19e221650105052d61cc9c1a972ec15019c6261ec98770"
         },
         {
           "rfilename": "flax_model.msgpack",
           "size": 605123003,
-          "sha256": null
+          "sha256": "2a2994d89bebd77abba5a554789dd9152a7e25467b79d88f6bd237d2dec5051c"
         },
         {
           "rfilename": "merges.txt",
           "size": 524657,
-          "sha256": null
+          "sha256": "f526393189112391ce6f9795d4695f704121ce452c3aad1f5335cc41337eba85"
         }
       ],
       "header_descriptors": [
@@ -499,27 +499,27 @@
         {
           "rfilename": ".gitattributes",
           "size": 1519,
-          "sha256": null
+          "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
         },
         {
           "rfilename": "README.md",
           "size": 1512,
-          "sha256": null
+          "sha256": "205a1eccfad2a1999a6d29e8fbe106da1b39028bd1da0936a4a423a288843ef0"
         },
         {
           "rfilename": "comparision1.png",
           "size": 117118,
-          "sha256": null
+          "sha256": "2868c6b1fc3f948c57c7cb08997b54c1e2d96692eb7d7787c02d290255b9744a"
         },
         {
           "rfilename": "graph.png",
           "size": 20184,
-          "sha256": null
+          "sha256": "16d626c4d6e934457883eab5129026bb86966ed2f2fe2ac7da8a50e475760fc3"
         },
         {
           "rfilename": "grid_tiny.png",
           "size": 534777,
-          "sha256": null
+          "sha256": "ee6bcc579ceee4f6b2e93e63f6309ae241e302e5f49a437e291b2b5e95c1e697"
         }
       ],
       "header_descriptors": [
@@ -575,27 +575,27 @@
         {
           "rfilename": ".gitattributes",
           "size": 1581,
-          "sha256": null
+          "sha256": "34f5798d90ec945f5122ad255954a1aad5f307f5138721e30311c1a819d66ce4"
         },
         {
           "rfilename": "LICENSE.md",
           "size": 14143,
-          "sha256": null
+          "sha256": "58a5efadd5103ca0906bfc86817ad2d02ebd0856a79e5034756cadd02fa97066"
         },
         {
           "rfilename": "README.md",
           "size": 6527,
-          "sha256": null
+          "sha256": "fe10b815ff7182438e18512afd0679ec010a5fc8f0fb8112d5df0201b02dbc04"
         },
         {
           "rfilename": "comfyui/sdxl_lightning_workflow_full.jpg",
           "size": 269508,
-          "sha256": null
+          "sha256": "2a35aa743a287923b7470b4a6b4f26a3900225f189c07cb96d8b620177dde5d3"
         },
         {
           "rfilename": "comfyui/sdxl_lightning_workflow_full.json",
           "size": 6644,
-          "sha256": null
+          "sha256": "0483c7e5cfc4b4351f96692b106d12e528aba2ca1c869b2d7f3625264fbb4870"
         }
       ],
       "header_descriptors": [
@@ -638,22 +638,22 @@
         {
           "rfilename": ".gitattributes",
           "size": 1519,
-          "sha256": null
+          "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
         },
         {
           "rfilename": "README.md",
           "size": 918,
-          "sha256": null
+          "sha256": "1b6d7c676e0b959ac87d9322c797ded90e633663a23f221ff4c812a83ff55fe4"
         },
         {
           "rfilename": "adapter_config.json",
           "size": 763,
-          "sha256": null
+          "sha256": "57b713ddd5d9b4e663c97af785c83d1fe7567f21a187572b4643f1b8ef6c1595"
         },
         {
           "rfilename": "adapter_model.safetensors",
           "size": 23200,
-          "sha256": null
+          "sha256": "2218394edc1c87ce342d456a824eb0381bf85fbece3ef0accad7b1cbc74e6a82"
         }
       ],
       "header_descriptors": [
@@ -699,27 +699,27 @@
         {
           "rfilename": ".gitattributes",
           "size": 1477,
-          "sha256": null
+          "sha256": "db7c0371f46f0840b8f25794c1e3321c9b5820a8cb6ba9694a46fc64b8fae5a6"
         },
         {
           "rfilename": "README.md",
           "size": 1767,
-          "sha256": null
+          "sha256": "63ea99bf681a2e9eda4f6a537d5ed8fda95d1677111656da37e9cfd080c3af02"
         },
         {
           "rfilename": "config.json",
           "size": 650,
-          "sha256": null
+          "sha256": "7135149f7cffa1a573466c6e4d8423ed73b62fd2332c575bf738a0d033f70df7"
         },
         {
           "rfilename": "onnx/model.onnx",
           "size": 90387606,
-          "sha256": null
+          "sha256": "759c3cd2b7fe7e93933ad23c4c9181b7396442a2ed746ec7c1d46192c469c46e"
         },
         {
           "rfilename": "onnx/model_bnb4.onnx",
           "size": 53915448,
-          "sha256": null
+          "sha256": "106c4807d85ceaf3590d9da9c07b3a22ded29bcc0d47333da0b1b741410eb128"
         }
       ],
       "header_descriptors": [
@@ -762,27 +762,27 @@
         {
           "rfilename": ".gitattributes",
           "size": 1733,
-          "sha256": null
+          "sha256": "94f0c96ea55479a4f52e60cc4a9da71292236d8638c4924d4cd70e573be41790"
         },
         {
           "rfilename": "README.md",
           "size": 497,
-          "sha256": null
+          "sha256": "33e93643fce5180886300f9f0070eeeab8af148efb8e84361f8904def80fd9fb"
         },
         {
           "rfilename": "_script/old_names.txt",
           "size": 881,
-          "sha256": null
+          "sha256": "a4d1aa912c1a6ed213aabb67d37bf54ba61aeeb3ad4cd65749b1f435cbc1e4d5"
         },
         {
           "rfilename": "_script/voice_names.sh",
           "size": 267,
-          "sha256": null
+          "sha256": "b4f532c6cbbb1d25100eaa9d77866a5d0334b07f9761e5912ba677e151d904e5"
         },
         {
           "rfilename": "_script/voicefest.py",
           "size": 13558,
-          "sha256": null
+          "sha256": "3b8d4801fd98f266d0b58edb3e7adde890da248d4b3a4fdbd2eb87ccb178dd94"
         }
       ],
       "header_descriptors": [
@@ -826,22 +826,22 @@
         {
           "rfilename": "config.json",
           "size": 570,
-          "sha256": null
+          "sha256": "7160e1553ad2ca51d8c1cb066be533db31826e12d173824c1bb0cb1a4f187d20"
         },
         {
           "rfilename": "model.safetensors",
           "size": 440449768,
-          "sha256": null
+          "sha256": "68d45e234eb4a928074dfd868cead0219ab85354cc53d20e772753c6bb9169d3"
         },
         {
           "rfilename": "pytorch_model.bin",
           "size": 440473133,
-          "sha256": null
+          "sha256": "097417381d6c7230bd9e3557456d726de6e83245ec8b24f529f60198a67b203a"
         },
         {
           "rfilename": "tokenizer.json",
           "size": 466062,
-          "sha256": null
+          "sha256": "ce64fce797c24f68df90b40a3f74f579b336a493db14bd583fd520ea0d8c9a98"
         }
       ],
       "header_descriptors": [

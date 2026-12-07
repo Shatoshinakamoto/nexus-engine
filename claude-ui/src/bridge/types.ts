@@ -137,6 +137,7 @@ export const RUNTIME_ACTIONS = [
   "modelStores",
   "modelLabelSet",
   "taxonomyGet",
+  "generationSchemaGet",
   "offlineGet",
   "offlineSet",
   "backendsGet",

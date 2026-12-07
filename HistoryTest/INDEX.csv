@@ -1616,6 +1616,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_205445Z_runtime-latency_d4791e0,2026-12-07T20:54:45Z,runtime-latency,d4791e0,,cloud container,pass,6,0,,"LAT-12 two concurrent chat requests on nexus-runtime serve: same greedy answers, no stall"
 2026-12-07_205445Z_runtime-latency_d4791e0-2,2026-12-07T20:54:45Z,runtime-latency,d4791e0,,cloud container,pass,2,0,,LAT-13 cost of scalar exp in attention softmax (not built: gain too small for a lossy switch)
 2026-12-07_205522Z_claude-ui_4614edb,2026-12-07T20:55:22Z,claude-ui,4614edb,,cloud container,pass,357,0,0,claude-ui suite after CWF-9 export button
+2026-12-07_205614Z_claude-ui_3967d2c,2026-12-07T20:56:14Z,claude-ui,3967d2c,,cloud container,pass,362,0,1,UNX-DET-09 / UNX-API-13 desktop halves and UNX-QA-01 digests
 2026-12-07_205929Z_runtime-gemma4-batched_d763703,2026-12-07T20:59:29Z,runtime-gemma4-batched,d763703,,cloud container,pass,1,0,0,runtime-gemma4-batched
 2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0,2026-12-07T20:59:31Z,nt08-nt10-relay-pow,d4791e0,,cloud container,pass,121,0,0,NT-08 relay exchange + NT-10 proof-of-work on adverts
 2026-12-07_205935Z_runtime-adapter-export_d763703,2026-12-07T20:59:35Z,runtime-adapter-export,d763703,,cloud container,pass,1,0,0,runtime-adapter-export
@@ -1625,6 +1626,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_210309Z_fourth-mode-caps_5882677,2026-12-07T21:03:09Z,fourth-mode-caps,5882677,,cloud container,pass,47,0,0,"Fourth mode FM-V contract tests (SafeTensors-NX, Cell-Major, .nxm v2, domains, safeguards)"
 2026-12-07_210522Z_runtime-ogec_dc818f6,2026-12-07T21:05:22Z,runtime-ogec,dc818f6,,cloud container,pass,6,0,,OGEC-14 quick-preview image decode over HTTP (decode: preview|full)
 2026-12-07_210531Z_fourth-mode-caps_babe4c3,2026-12-07T21:05:31Z,fourth-mode-caps,babe4c3,,cloud container,pass,47,0,0,"Fourth mode FM-V contract tests, evidence run"
+2026-12-07_210600Z_runtime-image-jobs_f41765d,2026-12-07T21:06:00Z,runtime-image-jobs,f41765d,,cloud container,pass,10,0,0,"UNX-API-08 / UNX-RUN-08: real SD 2.1 image jobs, image preview and the fixed-seed DDIM picture"
 2026-12-07_210652Z_runtime-topology_8a315ea,2026-12-07T21:06:52Z,runtime-topology,8a315ea,,cloud container,pass,22,0,0,MDC-1/RTM-1 CPU topology + measured bandwidth unit tests and cloud values
 2026-12-07_210913Z_ternary-kernels_bd51ab3,2026-12-07T21:09:13Z,ternary-kernels,bd51ab3,,cloud container,pass,108,0,,ARM NEON twin for block-sparse Q8_0: all-blocks-active bit-identical under qemu-aarch64
 2026-12-07_210933Z_p2p-core_d794d28,2026-12-07T21:09:33Z,p2p-core,d794d28,,cloud container,pass,99,0,0,nexus-p2p-core copy + P2P control routes + supervisor + runtime lib
@@ -1653,8 +1655,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_212849Z_p2p-desktop_bed7bea,2026-12-07T21:28:49Z,p2p-desktop,bed7bea,,cloud container,pass,4,0,0,"Batch 2 re-run: Share compute card, bridge actions, --p2p sidecar staging"
 2026-12-07_212855Z_fourth-mode-caps_422028f,2026-12-07T21:28:55Z,fourth-mode-caps,422028f,,cloud container,pass,71,0,0,"Fourth mode contract tests: CAP-028, CAP-541, state API"
 2026-12-07_213051Z_fourth-mode-caps_7c235bd,2026-12-07T21:30:51Z,fourth-mode-caps,7c235bd,,cloud container,pass,71,0,0,"Fourth mode contract tests: CAP-028, CAP-541, state API (evidence run)"
+2026-12-07_213253Z_runtime-jobs-unit_f41765d,2026-12-07T21:32:53Z,runtime-jobs-unit,f41765d,,cloud container,pass,3,0,0,"RUN-08 job record unit tests (output_id, old records load)"
 2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1,2026-12-07T21:33:24Z,runtime-nns-tpred-real,5f10da1,,cloud container,fail,1,0,,NNS-5 trained neuron predictor (tpred) on Qwen2.5 0.5B Q8_0: negative
+2026-12-07_213412Z_swarm_84b9f77,2026-12-07T21:34:12Z,swarm,84b9f77,,cloud container,pass,72,0,1,SWM-17 profile gates on peer stages
 2026-12-07_213528Z_runtime-ogec_dc818f6,2026-12-07T21:35:28Z,runtime-ogec,dc818f6,,cloud container,pass,,,,"OGEC-9b video loop with the numpy clip backend (no ffmpeg): banded vs tiny decode, trail score"
 2026-12-07_213603Z_runtime-fitcards_f90dde7,2026-12-07T21:36:03Z,runtime-fitcards,f90dde7,,cloud container,pass,6,0,0,RTM-4 fit cards: unit tests (sign/verify/tamper/hostile/fixtures)
 2026-12-07_213603Z_runtime-ogec_dc818f6,2026-12-07T21:36:03Z,runtime-ogec,dc818f6,,cloud container,pass,,,,OGEC-11 step 1: Mimi speech codec natively on CPU (whole and 80 ms streaming)
 2026-12-07_213727Z_runtime-ogec_dc818f6,2026-12-07T21:37:27Z,runtime-ogec,dc818f6,,cloud container,fail,,,,fetch_models.py tests after adding the mimi lock entry
+2026-12-07_213751Z_fourth-mode-caps_1e4cf3b,2026-12-07T21:37:51Z,fourth-mode-caps,1e4cf3b,,cloud container,pass,73,0,0,"Fourth mode contract tests: + CAP-441, CAP-323 (evidence run)"

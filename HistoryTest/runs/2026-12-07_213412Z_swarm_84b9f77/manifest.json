@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f4e0cf483df566f069dd4fccc859dc71cccd873a99166029be015e9e14e2daf6",
+   "size": 1703
+  },
+  "command.txt": {
+   "sha256": "46dd0f81d9076e1db09dbc071ccff91e93a4f3f2573a0826bea7716ccaa5984a",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "44010772c8e3a3c65f917f3377c1ac18db1ce5a70d28bf73353892a66525febf",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "8ae67d82cb4d44edc9607b16ee4dab7cba9166547a5529dda9f93c34661661dc",
+   "size": 9146
+  },
+  "results/summary.txt": {
+   "sha256": "dfb8ad1812ef9f159626adc92032ec648bd73b2992bb80e049eedf8d9f10c300",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "02279dfc2c74b05538125d6114f058fe79cca0815cc3e613a846f5ed263624d3",
+  "run_id": "2026-12-07_212410Z_swarm_de73b27"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "84b9f7703e46ec51fb79907d70d1c2576f711aa9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:34:12Z",
+  "dirty": true,
+  "duration_s": 370.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_213412Z_swarm_84b9f77",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 72,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 3
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-17 profile gates on peer stages",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

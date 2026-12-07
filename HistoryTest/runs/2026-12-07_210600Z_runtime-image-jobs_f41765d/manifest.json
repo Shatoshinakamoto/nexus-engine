@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4702c3ab90460da457ab2d9c76f13fad029fc0acc8abca02bb12ef24668892ca",
+   "size": 2493
+  },
+  "artifacts/job_apple_256.png": {
+   "sha256": "c6b7599f8a7b5b21b9eac300062aff123513239476ebef7fa65ce9fbd39ecdef",
+   "size": 197642
+  },
+  "artifacts/qa05_nexus_request.json": {
+   "sha256": "2e567b1e427b38f0466fa707c5b14211c1f6b0fcfe0d29cd5aefe9d04332db3a",
+   "size": 325
+  },
+  "artifacts/qa05_nexus_seed42.png": {
+   "sha256": "fd91f8cb6e65ef985a2e2d78f7b3c65bcb99ed5cf07e6c9557fca539a50a4db3",
+   "size": 787767
+  },
+  "command.txt": {
+   "sha256": "56c8327e77210fc0982191403db2558c59922556aacd735858b73af923c31df3",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "6856c38dee4ef28cf5f0e52a8ca252b73d609bcf25f0c37def8fa98d1a6bbbca",
+   "size": 137
+  },
+  "logs/live_image_jobs.out": {
+   "sha256": "a549d14e984d1770eafac8333260d589c9033787e2031222a580a8b628339228",
+   "size": 3387
+  },
+  "results/summary.txt": {
+   "sha256": "6875a14dea311afecf90a48d059f412ebb89617322b060868462a386a4f34712",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a0bc8b33c10c0eeba6d4240bbb0e9bc18ae2c22fd9816aded400094fd3ab4011",
+  "run_id": "2026-12-07_205614Z_claude-ui_3967d2c"
+ },
+ "run": {
+  "area": "runtime-image-jobs",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T21:24:10Z",
+  "commit": "f41765da",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:06:00Z",
+  "dirty": false,
+  "duration_s": 1110.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_210600Z_runtime-image-jobs_f41765d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread Finish universal .nxm and NXLLM plan",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-API-08 / UNX-RUN-08: real SD 2.1 image jobs, image preview and the fixed-seed DDIM picture",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

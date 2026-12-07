@@ -1056,7 +1056,7 @@ Domain IX (CAP-321–CAP-360): Multi-Head Typed Output Ports, Neuro-Symbolic <CO
 322. [x] CAP-322 — Synchronous Mid-Forward-Pass <COMPUTE_TRAP> Interrupts (Like a CPU SYSCALL for Exact Math/Logic):
      - *Gap Today*: Even with tool calling, an LLM must stop generating, close a JSON response, wait for an HTTP round-trip, and re-prefill the entire prompt just to multiply two numbers.
      - *NEXUS Mechanism*: When H_compute_trap fires mid-sentence, the Rust runtime pauses token sampling for < 50 µs, runs the in-process deterministic evaluator, injects the exact result tokens + hidden-state embedding directly into the residual stream, and continues decoding the sentence without breaking flow!
-323. [ ] CAP-323 — Bounded Recursive-Descent AST Arithmetic & Algebraic Co-Processor (eval_math_expression (../../crates/nexus-proxy/src/executor.rs)):
+323. [x] CAP-323 — Bounded Recursive-Descent AST Arithmetic & Algebraic Co-Processor (eval_math_expression (../../crates/nexus-proxy/src/executor.rs)):
      - *Gap Today*: LLMs hallucinate multi-digit multiplication, floating-point division, and operator precedence (1 + 2 * 3).
      - *NEXUS Mechanism*: Evaluates arbitrary parenthesized arithmetic expressions (+, -, *, /, %, unary +/-, depth cap 32, length cap 1024) deterministically with explicit division-by-zero and overflow trapping.
 324. [x] CAP-324 — Exact Arbitrary-Precision Integer, Rational & Decimal Financial Math Trap (i128 / BigRat Co-Processor):
@@ -1431,7 +1431,7 @@ Domain XI (CAP-401–CAP-440): Cognitive Operating System Primitives (Cognitive 
 Domain XII (CAP-441–CAP-480): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & <OBSERVATION_GAP> Sensor Fusion
 ----------------------------------------------------------------------------------------------------
 
-441. [ ] CAP-441 — Lossless Binary Payload Interception & Magic-Byte Header Inspection (inspect_binary_magic_headers (../../crates/nexus-airlock/src/lib.rs)):
+441. [x] CAP-441 — Lossless Binary Payload Interception & Magic-Byte Header Inspection (inspect_binary_magic_headers (../../crates/nexus-airlock/src/lib.rs)):
      - *Gap Today*: Passing binary images or PDFs through text-only MCP pipelines corrupts UTF-8 or dumps megabytes of Base64 into the prompt.
      - *NEXUS Mechanism*: Detects binary payloads losslessly (std::str::from_utf8 + null-byte check), archives exact raw bytes in SQLite by SHA-256 (art_<hash12>), and extracts format & dimensions (mime:image/png, dimensions:640x480, GIF, JPEG, WEBP, PDF) into a ~30-token Concept Map.
 442. [ ] CAP-442 — Foveated Region-of-Interest (ROI) Vision Slicing (art_<hash12>#bbox(x,y,w,h)):

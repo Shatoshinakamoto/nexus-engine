@@ -436,6 +436,7 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "modelStores",
   "modelLabelSet",
   "taxonomyGet",
+  "generationSchemaGet",
   "offlineGet",
   "offlineSet",
   "backendsGet",
