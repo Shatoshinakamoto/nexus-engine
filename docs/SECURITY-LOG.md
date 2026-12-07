@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Credit comparison fetches only allow-listed raw files, robots-aware (DEV-12)
+- **Type:** hardening (new outbound fetch, person only)
+- **CVE / CWE / advisory:** none; addresses CWE-918 (SSRF), CWE-400, CWE-601, CWE-1333 (robots pattern matching)
+- **Severity:** n/a (new feature)
+- **Affected:** `claude-rust/core/src/credit_match.rs`, `develop_bridge.rs` (`creditCompare`), `DevelopCredits.tsx`
+- **What changed:** `creditCompare` refuses the model actor and works only with Connections on. URLs are rewritten
+  to raw-file addresses on five fixed hosts (https, no user info/port/query, host re-checked after rewriting). The
+  host's robots.txt is read first (RFC 9309; a 5xx or no answer means do not fetch). The no-redirect client fetches
+  at most 512 KiB, and at most 24 MiB of local source is compared through workspace reads confined to the attached
+  folder. The robots matcher is a linear-time table, not a regex. The audit log keeps the host only. The page-reading
+  button reuses `web.fetch` (public-IP pinned), and the page text goes into a note marked as data.
+- **Why it is secure now:** deny by default and least privilege (NIST AC-3, AC-6), boundary protection (SC-7),
+  input validation (SI-10), audit (AU-2).
+- **Verification:** core lib 319/319 incl. `credit_compare_finds_a_planted_copy_and_follows_the_rules` and the
+  credit_match refusal tests (`runs/2026-12-07_073656Z_claude-rust_9e11457`); UI 340/340 (`runs/2026-12-07_073727Z_claude-ui_9e11457`); click-through 8/8 (`runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457`).
+- **Accepted risk:** the plain `get` client resolves the five fixed public hosts without IP pinning; they are named
+  hosts, never addresses the person types.
+
 ## 2026-12-07 — Streamed proxy chats bounded by an idle limit instead of a 30 s total (LC-59)
 - **Type:** hardening (availability fix)
 - **CVE / CWE / advisory:** none; CWE-400
