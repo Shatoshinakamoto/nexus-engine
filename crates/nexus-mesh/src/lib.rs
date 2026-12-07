@@ -1,0 +1,140 @@
+//! File: crates/nexus-mesh/src/lib.rs
+//!
+//! Purpose: the opt-in fourth mode **private knowledge mesh** (encyclopedia Domain VI,
+//! `CAP-201`..`CAP-240`, API `CAP-537`/`CAP-538`). A small set of NEXUS nodes that one owner or
+//! team controls share verified dataset rows, knowledge-graph claims and `.nxskill` capsules
+//! without a cloud service:
+//!
+//! - [`config`]: the declarative `nexus-mesh.toml` (node, peers, namespaces, airlock, quarantine,
+//!   sync windows, bandwidth, subscriptions). Off unless `enabled = true`.
+//! - [`identity`]: per-node Ed25519 keys, certificates signed by the team's offline cluster CA,
+//!   a mutual signed handshake, and short-lived guest delegation certificates.
+//! - [`namespace`]: per-namespace AES-256-GCM keys derived with HKDF from one master key, plus
+//!   the per-namespace peer allow-list.
+//! - [`scrubber`]: the mandatory, fail-closed pre-egress scrubber (secrets, high entropy, PII,
+//!   paths) and the raw-conversation filter.
+//! - [`frame`]: the binary `NXMF` frame every mesh artefact travels in (length + SHA-256).
+//! - [`skill`]: signed `.nxskill` capsules (micro-cells, centroids, claims, rows, held-out tests).
+//! - [`store`]: the SQLite mesh store: encrypted rows, Merkle buckets, claims with conflict links,
+//!   quarantine, tombstones, reputation, honey tokens, task claims and the hash-chained audit log.
+//! - [`bundle`]: signed `.nxbundle` deltas for air-gapped transfer and store-and-forward relays.
+//! - [`cas`]: 4 KiB content-addressed page storage (dedup) and a static-folder skill registry.
+//! - [`brain`]: the passphrase-encrypted `.nxbrain` personal backup.
+//!
+//! Inputs/outputs and trust boundaries: peers, capsules and bundles are untrusted until their
+//! signature, certificate chain, namespace ACL and quarantine checks pass; the config file and
+//! master key are owner-controlled local inputs.
+//!
+//! Security controls (summary; details in each module and `docs/features/knowledge-mesh.md`):
+//! deny by default (mesh off, every peer must be CA-certified and listed per namespace, NIST AC-3,
+//! AC-6); signatures with domain separation `NEXUS-MESH-V1` (NIST SC-8, SC-13, SP 800-57 key
+//! separation from the swarm key `SWM-D2`); encryption at rest per namespace (SC-28); mandatory
+//! egress scrubbing (CWE-200, CWE-312, CWE-359); bounded sizes everywhere (CWE-400, CWE-770);
+//! hash-chained append-only audit (AU-9, AU-10); fixed error codes that never echo secrets
+//! (CWE-209, CWE-532).
+//!
+//! Dependencies: ring, rusqlite, serde/serde_json, sha2, hex, regex, toml (see Cargo.toml).
+
+pub mod brain;
+pub mod bundle;
+pub mod cas;
+pub mod config;
+pub mod frame;
+pub mod identity;
+pub mod namespace;
+pub mod node;
+pub mod scrubber;
+pub mod skill;
+pub mod store;
+
+/// A mesh error: a fixed reason code that is safe to show to users and log.
+///
+/// Security: codes never include key bytes, row contents, paths or peer input (CWE-209, CWE-532).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MeshError(pub &'static str);
+
+impl std::fmt::Display for MeshError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+impl std::error::Error for MeshError {}
+
+/// Result alias for the crate.
+pub type Result<T> = std::result::Result<T, MeshError>;
+
+/// Milliseconds since the Unix epoch (0 if the clock is before 1970).
+pub fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// SHA-256 helper returning the 32-byte digest.
+pub fn sha256(parts: &[&[u8]]) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    for p in parts {
+        // SECURITY: each part is length-prefixed so ("ab","c") and ("a","bc") never collide
+        // (canonicalisation flaw, CWE-345).
+        h.update((p.len() as u64).to_le_bytes());
+        h.update(p);
+    }
+    h.finalize().into()
+}
+
+/// Validates a lower-case hex string of exactly `bytes` bytes and decodes it.
+pub fn parse_hex<const N: usize>(s: &str) -> Result<[u8; N]> {
+    // SECURITY: strict allow-list (lower-case hex, exact length) at the trust boundary (CWE-20).
+    if s.len() != N * 2 || !s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+        return Err(MeshError("bad_hex"));
+    }
+    let v = hex::decode(s).map_err(|_| MeshError("bad_hex"))?;
+    let mut out = [0u8; N];
+    out.copy_from_slice(&v);
+    Ok(out)
+}
+
+/// Writes `bytes` to `path` atomically (temporary file in the same folder, then rename), so a
+/// crash never leaves a half-written file (CAP-1201..1208 crash recovery; CWE-367 avoided by
+/// creating the temporary file with `create_new`).
+pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<()> {
+    use std::io::Write;
+    let dir = path.parent().ok_or(MeshError("bad_path"))?;
+    std::fs::create_dir_all(dir).map_err(|_| MeshError("io"))?;
+    let mut rnd = [0u8; 8];
+    ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut rnd)
+        .map_err(|_| MeshError("rng"))?;
+    let tmp = dir.join(format!(".tmp-{}", hex::encode(rnd)));
+    {
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)
+            .map_err(|_| MeshError("io"))?;
+        restrict_file(&tmp);
+        f.write_all(bytes).map_err(|_| MeshError("io"))?;
+        f.sync_all().map_err(|_| MeshError("io"))?;
+    }
+    std::fs::rename(&tmp, path).map_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+        MeshError("io")
+    })
+}
+
+/// Restricts a file to the owner (0600) on Unix; on Windows the per-user profile ACL applies.
+///
+/// Security: key files and the store hold secrets (CWE-732, NIST AC-3).
+pub fn restrict_file(path: &std::path::Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+    }
+}

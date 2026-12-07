@@ -171,6 +171,7 @@ runs.
 | 2026-12-07 22:21:51 | develop-native-clickthrough | `816982b` | fail | [DEV-2/14/16 real-window checks, first run (found 32-token reply cap)](runs/2026-12-07_222151Z_develop-native-clickthrough_816982b/RUN.md) |
 | 2026-12-07 22:20:48 | fourth-mode-caps | `dc259db` | pass | [FM-V contract tests in five crates (CAP-543, CAP-545 added)](runs/2026-12-07_222048Z_fourth-mode-caps_dc259db/RUN.md) |
 | 2026-12-07 22:17:11 | fourth-mode-caps | `0ee4382` | pass | [FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests incl. SQLite-NX)](runs/2026-12-07_221711Z_fourth-mode-caps_0ee4382/RUN.md) |
+| 2026-12-07 22:16:03 | fourth-mode-caps | `5464f7d` | pass | [Fourth mode Domain VI knowledge mesh + mesh/skills API contract tests](runs/2026-12-07_221603Z_fourth-mode-caps_5464f7d/RUN.md) |
 | 2026-12-07 22:15:19 | fourth-mode-caps | `e26b244` | fail | [FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests)](runs/2026-12-07_221519Z_fourth-mode-caps_e26b244/RUN.md) |
 | 2026-12-07 22:13:22 | runtime-prefix-attn | `6021057` | pass | [RTM-10 shared-prefix attention lab: sessions 2/8/16 x prefix 1k/4k/8k](runs/2026-12-07_221322Z_runtime-prefix-attn_6021057/RUN.md) |
 | 2026-12-07 22:11:43 | fourth-mode-swarm-sweeps | `3b7fbf2` | pass | [Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)](runs/2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2/RUN.md) |

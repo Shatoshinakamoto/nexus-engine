@@ -653,37 +653,37 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
 
-201. [ ] **`CAP-201` — Declarative `nexus-mesh.toml` Zero-Trust Private Knowledge & Database Network Configuration**:
+201. [x] **`CAP-201` — Declarative `nexus-mesh.toml` Zero-Trust Private Knowledge & Database Network Configuration**:
      - *Gap Today*: Open-source LLM servers have zero built-in networking configuration for sharing learned datasets, vector/graph databases, or model adapters across a private team or multi-PC home lab.
      - *NEXUS Mechanism*: Configures node identity, `Noise_IK_X25519_ChaCha20Poly1305` encrypted transport, static/LAN peers, namespace ACLs, Airlock egress rules, and Quarantine ingress gates in a single declarative `nexus-mesh.toml` file.
-202. [ ] **`CAP-202` — Mutually Attested `Ed25519` Node Identity & Cluster Certificate Authority Pinning**:
+202. [x] **`CAP-202` — Mutually Attested `Ed25519` Node Identity & Cluster Certificate Authority Pinning**:
      - *Gap Today*: Internal dev servers often rely on unauthenticated HTTP or shared bearer tokens that leak across environments.
      - *NEXUS Mechanism*: Every NEXUS node generates an `Ed25519` identity keypair signed by the team's offline Cluster CA (`trusted_cluster_ca_pubkey`); peers reject any connection before completing a zero-knowledge mutual signature handshake.
-203. [ ] **`CAP-203` — Multi-Namespace Cryptographic Isolation Inside a Private Mesh (`[mesh.namespaces."<name>"]`)**:
+203. [x] **`CAP-203` — Multi-Namespace Cryptographic Isolation Inside a Private Mesh (`[mesh.namespaces."<name>"]`)**:
      - *Gap Today*: Shared RAG databases dump all team knowledge into one flat collection where every connected node sees everything.
      - *NEXUS Mechanism*: Supports independent cryptographic namespaces (e.g., `team-security-core`, `project-billing`, `personal-homelab`) where each namespace has its own peer public-key allow-list and its own `AES-256-GCM` at-rest encryption key.
 204. [x] **`CAP-204` — Merkle-CRDT Delta Synchronization for `.nxdataset` Self-Training Ledgers**:
      - *Gap Today*: Syncing SQLite or JSONL datasets across machines requires copying whole files or running complex external database replication servers.
      - *NEXUS Mechanism*: Indexes `.nxdataset` rows in a content-addressed **Merkle-Search-Tree (MST) Conflict-Free Replicated Data Type (CRDT)**; peers exchange 32-byte Merkle branch hashes and stream only the newly verified dataset rows added since their last sync.
-205. [ ] **`CAP-205` — Merkle-CRDT Delta Synchronization for Spatial Engram Databases (`SEG 4` Knowledge Graph Sync)**:
+205. [x] **`CAP-205` — Merkle-CRDT Delta Synchronization for Spatial Engram Databases (`SEG 4` Knowledge Graph Sync)**:
      - *Gap Today*: Knowledge graphs built on one developer's workstation cannot seamlessly merge with a teammate's knowledge graph without ID collisions.
      - *NEXUS Mechanism*: Uses content-addressed URI/hash IDs for all Engram entities, claims, and provenance spans (`supports`, `contradicts`, `supersedes`), enabling lock-free commutative graph union across private mesh peers.
-206. [ ] **`CAP-206` — Modular `.nxskill` Capsule Packaging (`5–50 MB` Signed Domain Micro-Cell + Engram + Dataset Bundles)**:
+206. [x] **`CAP-206` — Modular `.nxskill` Capsule Packaging (`5–50 MB` Signed Domain Micro-Cell + Engram + Dataset Bundles)**:
      - *Gap Today*: Sharing a model skill requires uploading a 15 GB checkpoint or a fragile LoRA adapter tied to one exact layer layout.
      - *NEXUS Mechanism*: Bundles domain-specific 4KB `Micro-Cells`, their 64-D Concept Centroids, supporting `SEG 4` Engram facts, and their held-out verification tests into a self-contained, cryptographically signed `.nxskill` capsule.
-207. [ ] **`CAP-207` — Mandatory Pre-Egress Airlock Secret, Credential, High-Entropy & PII Scrubber**:
+207. [x] **`CAP-207` — Mandatory Pre-Egress Airlock Secret, Credential, High-Entropy & PII Scrubber**:
      - *Gap Today*: Accidental export of API keys, `.env` secrets, SSH keys, or customer PII is the #1 blocker to shared model learning.
      - *NEXUS Mechanism*: Before any `.nxdataset` row, Engram claim, or `.nxskill` capsule can be queued for mesh sync or public export, it passes through a multi-stage fail-closed scrubber (RE2 secret patterns, Shannon entropy checks, AST literal stripping, and workspace-path normalization).
-208. [ ] **`CAP-208` — Raw-Conversation Prohibition Filter (`Sync Generalized Verified Rules & Code Patterns, Never Private Chat Prose`)**:
+208. [x] **`CAP-208` — Raw-Conversation Prohibition Filter (`Sync Generalized Verified Rules & Code Patterns, Never Private Chat Prose`)**:
      - *Gap Today*: Naive shared memory systems sync raw user chat transcripts across nodes.
      - *NEXUS Mechanism*: `block_raw_conversation_logs = true` strips conversational dialogue and exports only canonicalized `(Abstract_Problem_AST, Verified_Solution_Pattern, Verifier_Proof_Receipt)` tuples.
 209. [x] **`CAP-209` — Mandatory Post-Ingress Quarantine Sandbox & Held-Out Benchmark Regression Gate**:
      - *Gap Today*: Accepting weight updates or RAG entries from a compromised peer can poison the local model (`Byzantine Model Poisoning`).
      - *NEXUS Mechanism*: Incoming peer `.nxdataset` rows and `.nxskill` micro-cells land in an isolated SQLite `quarantine_ingress` table; the receiving node runs its local Verifier and Canary Regression Suite (`CAP-133`) with the candidate cells mounted in a shadow arena, rejecting any update where `benchmark_delta < 0.0`.
-210. [ ] **`CAP-210` — Instant One-Click Peer Lineage Revocation & Tombstone Propagation (`Revoke All Knowledge from Peer X`)**:
+210. [x] **`CAP-210` — Instant One-Click Peer Lineage Revocation & Tombstone Propagation (`Revoke All Knowledge from Peer X`)**:
      - *Gap Today*: If a peer machine is compromised or a contractor leaves, their contributions cannot be untangled from a shared model.
      - *NEXUS Mechanism*: Every synced `.nxdataset` row and `Micro-Cell` retains `origin_peer_pubkey` and `sync_batch_merkle_hash`; issuing a signed `<TOMBSTONE>` unmounts all cells and dataset rows derived from that peer across the mesh in milliseconds.
-211. [ ] **`CAP-211` — Air-Gapped / Classified Environment `.nxbundle` Sneakernet Synchronization**:
+211. [x] **`CAP-211` — Air-Gapped / Classified Environment `.nxbundle` Sneakernet Synchronization**:
      - *Gap Today*: Secure air-gapped labs with zero network connectivity cannot participate in collaborative model improvement.
      - *NEXUS Mechanism*: Exports signed, encrypted incremental Merkle delta bundles (`nexus-cli mesh export-bundle --since <merkle_root> --out update.nxbundle`) that can be carried across an air-gap on read-only media, verified offline, and imported through the Quarantine gate.
 212. [ ] **`CAP-212` — `OpenDiLoCo`-Inspired Low-Communication Federated Micro-Cell Training Across Private Clusters**:
@@ -710,19 +710,19 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 219. [ ] **`CAP-219` — Split-Knowledge Secret-Shared Inference (`MPC / Shamir-Gated Sensitive Micro-Cells`)**:
      - *Gap Today*: High-security enterprise models have no protection if a single laptop is stolen.
      - *NEXUS Mechanism*: Allows encrypting sensitive proprietary `SEG 7` `.nxdelta` cells with a threshold key ($t\text{-of-}n$ Shamir / FROST threshold decryption across the private mesh) so proprietary cells can only be mounted when the laptop is authenticated on the corporate mesh.
-220. [ ] **`CAP-220` — Bandwidth-Throttled & Schedule-Gated Mesh Replication (`Sync Only on LAN / Overnight`)**:
+220. [x] **`CAP-220` — Bandwidth-Throttled & Schedule-Gated Mesh Replication (`Sync Only on LAN / Overnight`)**:
      - *Gap Today*: Syncing model updates over metered mobile hotspots or during video calls saturates the network.
      - *NEXUS Mechanism*: `nexus-mesh.toml` supports interface binding, bandwidth rate limits (`max_kbps`), and cron sync windows (`02:00..06:00`) with resumable 4KB block transfers.
-221. [ ] **`CAP-221` — Byzantine-Resilient Reputation & Trust Scoring Across Mesh Peers**:
+221. [x] **`CAP-221` — Byzantine-Resilient Reputation & Trust Scoring Across Mesh Peers**:
      - *Gap Today*: Federated networks treat a brand-new peer with the same trust as a long-standing verified node.
      - *NEXUS Mechanism*: Tracks per-peer historical Canary pass rates and Verifier confirmation ratios; peers whose shared `.nxskill` cells repeatedly fail local quarantine checks have their trust weight automatically decayed and their sync priority quarantined.
-222. [ ] **`CAP-222` — Semantic Conflict Detection When Merging Two Peers' Engram Databases**:
+222. [x] **`CAP-222` — Semantic Conflict Detection When Merging Two Peers' Engram Databases**:
      - *Gap Today*: If Peer A records `"Service Auth uses port 8080"` and Peer B records `"Service Auth uses port 9443"`, naive DB sync silently overwrites one with Last-Write-Wins (`LWW`).
      - *NEXUS Mechanism*: Detects predicate-object collisions on the same subject entity during Merkle-CRDT merge and creates an explicit **`contradicts` / `branch_diverged` epistemic link** (`CAP-008`), preserving both claims with their peer provenance and timestamps until reconciled!
 223. [ ] **`CAP-223` — Schema-Versioned Forward & Backward Compatibility for Shared `.nxdataset` Records**:
      - *Gap Today*: Upgrading one node's runtime version breaks database sync with older nodes on the network.
      - *NEXUS Mechanism*: Uses self-describing protobuf/canonical-JSON schemas with strict unknown-field preservation and cryptographic schema fingerprints ([`schema-fingerprint.ts`](../../packages/mcp-gateway/src/security/schema-fingerprint.ts)).
-224. [ ] **`CAP-224` — Selective Domain Subscription (`Subscribe Only to "Rust + Security" Cells from the Team Mesh`)**:
+224. [x] **`CAP-224` — Selective Domain Subscription (`Subscribe Only to "Rust + Security" Cells from the Team Mesh`)**:
      - *Gap Today*: An embedded developer on a 256 GB SSD doesn't want their disk filled with the frontend team's CSS/React training datasets.
      - *NEXUS Mechanism*: Allows nodes to subscribe to specific Cortical Atlas domain tags (`subscribe_tags = ["rust", "cwe", "sqlite"]`), pulling only matching 4KB `Micro-Cells` and `.nxdataset` shards from the private mesh.
 225. [ ] **`CAP-225` — Zero-Knowledge Proof of Verifier Execution (`ZK / Signed Enclave Receipt for Untrusted Public Mesh Peers`)**:
@@ -734,22 +734,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 227. [ ] **`CAP-227` — Automated CVE & Security-Advisory Feed Ingestion into the Private Mesh Engram Store**:
      - *Gap Today*: Local models have a knowledge cutoff and don't know about CVEs published this morning.
      - *NEXUS Mechanism*: A designated sentinel node on the private mesh ingests signed NVD/OSV/RustSec advisories through the Airlock quarantine pipeline, compiles them into `SEG 4` Spatial Engram nodes, and replicates them to all offline team workstations.
-228. [ ] **`CAP-228` — Ephemeral Session-Scoped Guest Peer Access (`Time-Bounded Read-Only Collaboration Grants`)**:
+228. [x] **`CAP-228` — Ephemeral Session-Scoped Guest Peer Access (`Time-Bounded Read-Only Collaboration Grants`)**:
      - *Gap Today*: Giving a temporary reviewer access to a project's knowledge store risks permanent data exfiltration.
      - *NEXUS Mechanism*: Issues short-lived, capability-scoped `Ed25519` delegation certificates (`expires_at_ms`, `allow_export = false`, `namespace = "review-sandbox"`) that automatically expire and revoke at the end of the review window.
 229. [ ] **`CAP-229` — Cross-Model Skill Translation Over the Mesh (`Share Skills Between a 3B Laptop Node and a 70B Server Node`)**:
      - *Gap Today*: A LoRA trained on a 70B server cannot be loaded by a teammate's 3B laptop model.
      - *NEXUS Mechanism*: Shares knowledge over the mesh in two forms: (1) architecture-independent verified `.nxdataset` + `SEG 4` Engram records, and (2) Universal Anchor Subspace ($d_{\text{anchor}} = 512$) `Micro-Cells`, allowing both the 3B laptop and 70B server to absorb the exact same shared skill!
-230. [ ] **`CAP-230` — Deduplicated Mesh Blob Storage via Content-Addressed 4KB Chunking (`Rsync / Borg-Style Mesh Storage`)**:
+230. [x] **`CAP-230` — Deduplicated Mesh Blob Storage via Content-Addressed 4KB Chunking (`Rsync / Borg-Style Mesh Storage`)**:
      - *Gap Today*: Minor re-quantizations or cell updates re-transmit entire files.
      - *NEXUS Mechanism*: All mesh transfers operate on 4096-byte content-addressed pages (`sha256_page_id`); if 98% of pages in a new `.nxskill` release already exist in the local CAS pool, only the 2% changed 4KB pages cross the wire.
 231. [ ] **`CAP-231` — Full Offline-First Operation with Eventual Consistency (`Zero Cloud Dependency`)**:
      - *Gap Today*: Cloud-backed agent memory platforms stop working the moment internet connectivity drops.
      - *NEXUS Mechanism*: Every NEXUS node is 100% sovereign and offline-first; mesh synchronization is an asynchronous background gossip protocol that reconciles Merkle-CRDT branches whenever peers happen to be reachable on the LAN/VPN.
-232. [ ] **`CAP-232` — Cryptographic Audit Log of All Mesh Ingress & Egress Events (`SQLite mesh_audit_log`)**:
+232. [x] **`CAP-232` — Cryptographic Audit Log of All Mesh Ingress & Egress Events (`SQLite mesh_audit_log`)**:
      - *Gap Today*: Administrators cannot trace which bytes entered or left a developer's AI runtime.
      - *NEXUS Mechanism*: Logs every sync handshake, Merkle root exchanged, bytes transferred, Airlock redaction count, and Quarantine pass/fail verdict in an immutable local `mesh_audit_log` table inspectable via `nexus-cli mesh audit`.
-233. [ ] **`CAP-233` — Poisoning-Canary Honey-Tokens for Intrusion Detection on Private Meshes**:
+233. [x] **`CAP-233` — Poisoning-Canary Honey-Tokens for Intrusion Detection on Private Meshes**:
      - *Gap Today*: Compromised nodes probing a shared RAG store for secrets often go undetected.
      - *NEXUS Mechanism*: Allows security admins to seed synthetic canary Engram nodes that never match legitimate tasks; any peer query attempting to extract canary patterns triggers an immediate mesh alert and peer quarantine.
 234. [ ] **`CAP-234` — Git-Repository Branch-Bound Knowledge Namespaces (`Auto-Switch Mesh Knowledge View on git checkout`)**:
@@ -761,16 +761,16 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 236. [ ] **`CAP-236` — Hardware-Key / YubiKey / TPM 2.0 Sealed Private Namespace Decryption**:
      - *Gap Today*: Private datasets stored on disk in plaintext SQLite files can be read if a disk image is copied.
      - *NEXUS Mechanism*: Seals the `[mesh.namespaces]` AES-256-GCM master key inside the host OS TPM 2.0 / Secure Enclave or a hardware FIDO2/PKCS#11 token so private shared datasets cannot be decrypted outside the authorized physical machine.
-237. [ ] **`CAP-237` — Configurable Retention, TTL & GDPR/CCPA Right-to-Be-Forgotten Purge Propagation**:
+237. [x] **`CAP-237` — Configurable Retention, TTL & GDPR/CCPA Right-to-Be-Forgotten Purge Propagation**:
      - *Gap Today*: Deleting a document from a vector DB leaves ghostly traces in fine-tuned adapters and cached summaries.
      - *NEXUS Mechanism*: Traces the full forward dependency DAG from `source_doc_id -> engram_claim_ids -> nxdataset_row_ids -> microcell_ids`, purging all derived rows and unmounting affected 4KB `Micro-Cells` across every subscribed private mesh node upon a signed purge command.
-238. [ ] **`CAP-238` — Multi-Hop Mesh Relay & Store-and-Forward for Partitioned Subnets**:
+238. [x] **`CAP-238` — Multi-Hop Mesh Relay & Store-and-Forward for Partitioned Subnets**:
      - *Gap Today*: If Subnet A and Subnet C are only bridged periodically by a mobile laptop B, standard P2P sync fails.
      - *NEXUS Mechanism*: Because all Merkle-CRDT deltas and `.nxskill` pages are end-to-end encrypted and signed by the origin node's `Ed25519` key, authorized bridge nodes can store-and-forward encrypted delta bundles across partitioned subnets without being able to tamper with the payload.
-239. [ ] **`CAP-239` — Automatic Duplicate-Effort Prevention Across a Team Mesh (`Live Task-Claim Gossip`)**:
+239. [x] **`CAP-239` — Automatic Duplicate-Effort Prevention Across a Team Mesh (`Live Task-Claim Gossip`)**:
      - *Gap Today*: Three developers (or three autonomous background agents) on the same team can waste hours running the exact same deep security audit or bug hunt simultaneously.
      - *NEXUS Mechanism*: Broadcasts lightweight opt-in `<TASK_CLAIM ast_target_hash=... sweep_progress=...>` beacons across the private team mesh so teammates' Desktop UIs show `"Alice's node is currently at 420/600 slices auditing crate nexus-proxy — subscribe to live findings"`.
-240. [ ] **`CAP-240` — Sovereign Personal Knowledge Portability (`One-File Encrypted Personal Brain Backup & Restore`)**:
+240. [x] **`CAP-240` — Sovereign Personal Knowledge Portability (`One-File Encrypted Personal Brain Backup & Restore`)**:
      - *Gap Today*: A developer's years of accumulated AI context and coding preferences are locked inside proprietary cloud SaaS accounts.
      - *NEXUS Mechanism*: Exports the user's entire personal `.nxdataset` ledger, custom `.nxskill` micro-cells, and Spatial Engram graph into a single portable, Argon2id + AES-256-GCM encrypted `.nxbrain` archive that mounts on any new computer in seconds.
 
@@ -1701,10 +1701,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 536. [ ] **`CAP-536` — `POST /v1/nexus/chimera/graft` — Cross-Architecture Chimera Assembly API**:
      - *Gap Today*: No API exists to graft coding experts from Model A, math experts from Model B, and an $O(1)$ Mamba backbone from Model C into one model.
      - *NEXUS API Contract*: Aligns selected donor `.nxskill` / `Micro-Cell` partitions to the Universal Anchor Subspace (`CAP-405`) and packages a unified Chimera `.nxm` v2 container.
-537. [ ] **`CAP-537` — `GET/POST /v1/nexus/mesh/{config,peers,sync,audit}` — Private Shared Database & Knowledge Mesh Control API**:
+537. [x] **`CAP-537` — `GET/POST /v1/nexus/mesh/{config,peers,sync,audit}` — Private Shared Database & Knowledge Mesh Control API**:
      - *Gap Today*: Open-source LLM servers have zero built-in APIs for private peer-to-peer dataset and skill synchronization.
      - *NEXUS API Contract*: Manages `nexus-mesh.toml` private namespaces, `Ed25519` peer authorizations, on-demand Merkle-CRDT delta syncs, Quarantine regression verdicts, and cryptographic mesh audit logs.
-538. [ ] **`CAP-538` — `POST /v1/nexus/skills/{export,import,inspect}` — Modular `.nxskill` Capsule Lifecycle API**:
+538. [x] **`CAP-538` — `POST /v1/nexus/skills/{export,import,inspect}` — Modular `.nxskill` Capsule Lifecycle API**:
      - *Gap Today*: Sharing or mounting domain skills requires manual file copying and server restarts.
      - *NEXUS API Contract*: Exports selected domain `Micro-Cells` + Engrams + verified `.nxdataset` rows as a signed `.nxskill` capsule (after mandatory Airlock secret scrubbing), or imports a capsule through the local Quarantine gate.
 539. [x] **`CAP-539` — `POST /v1/nexus/db/twin/{index,query,impact}` — Holographic Codebase Digital Twin & Blast-Radius API**:
@@ -3631,7 +3631,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1171. [ ] **`CAP-1171` — Merkle-CRDT Delta Synchronizer for `.nxdataset` & `SEG 4` Engram Graphs: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
      - *Gap Today*: In current open-source LLM stacks, syncing databases across nodes requires copying multi-GB files, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for merkle-crdt delta synchronizer for `.nxdataset` & `seg 4` engram graphs, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1172. [ ] **`CAP-1172` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
+1172. [x] **`CAP-1172` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
      - *Gap Today*: In current open-source LLM stacks, sharing a learned capability requires redistributing a 20GB checkpoint, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for signed 5–50 mb `.nxskill` domain capsule exporter & importer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1173. [ ] **`CAP-1173` — Mandatory Pre-Egress Airlock Secret, Entropy & PII Scrubber: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
@@ -3643,7 +3643,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1175. [ ] **`CAP-1175` — `OpenDiLoCo` Low-Bandwidth Federated 1.58-Bit Outer-Momentum Sync: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
      - *Gap Today*: In current open-source LLM stacks, distributed training over LAN/VPN fails without InfiniBand bandwidth, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `opendiloco` low-bandwidth federated 1.58-bit outer-momentum sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1176. [ ] **`CAP-1176` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
+1176. [x] **`CAP-1176` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
      - *Gap Today*: In current open-source LLM stacks, compromised peer contributions cannot be surgically revoked from weights, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for one-click peer merkle lineage tombstone & air-gapped `.nxbundle` sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1177. [ ] **`CAP-1177` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
@@ -3670,16 +3670,16 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1184. [ ] **`CAP-1184` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
      - *Gap Today*: In current open-source LLM stacks, compromised peer contributions cannot be surgically revoked from weights, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for one-click peer merkle lineage tombstone & air-gapped `.nxbundle` sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1185. [ ] **`CAP-1185` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
+1185. [x] **`CAP-1185` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
      - *Gap Today*: In current open-source LLM stacks, open-source LLM servers have no private P2P dataset/skill sync network, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for declarative `nexus-mesh.toml` `noise_ik_x25519_chacha20poly1305` private mesh, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1186. [ ] **`CAP-1186` — Multi-Namespace Cryptographic Tenant & Team ACL Isolation: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
      - *Gap Today*: In current open-source LLM stacks, shared RAG stores mix all team data into one flat unisolated index, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for multi-namespace cryptographic tenant & team acl isolation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1187. [ ] **`CAP-1187` — Merkle-CRDT Delta Synchronizer for `.nxdataset` & `SEG 4` Engram Graphs: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
+1187. [x] **`CAP-1187` — Merkle-CRDT Delta Synchronizer for `.nxdataset` & `SEG 4` Engram Graphs: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
      - *Gap Today*: In current open-source LLM stacks, syncing databases across nodes requires copying multi-GB files, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for merkle-crdt delta synchronizer for `.nxdataset` & `seg 4` engram graphs, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1188. [ ] **`CAP-1188` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
+1188. [x] **`CAP-1188` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
      - *Gap Today*: In current open-source LLM stacks, sharing a learned capability requires redistributing a 20GB checkpoint, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for signed 5–50 mb `.nxskill` domain capsule exporter & importer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1189. [ ] **`CAP-1189` — Mandatory Pre-Egress Airlock Secret, Entropy & PII Scrubber: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
@@ -3691,7 +3691,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1191. [ ] **`CAP-1191` — `OpenDiLoCo` Low-Bandwidth Federated 1.58-Bit Outer-Momentum Sync: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
      - *Gap Today*: In current open-source LLM stacks, distributed training over LAN/VPN fails without InfiniBand bandwidth, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `opendiloco` low-bandwidth federated 1.58-bit outer-momentum sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1192. [ ] **`CAP-1192` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
+1192. [x] **`CAP-1192` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
      - *Gap Today*: In current open-source LLM stacks, compromised peer contributions cannot be surgically revoked from weights, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for one-click peer merkle lineage tombstone & air-gapped `.nxbundle` sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1193. [ ] **`CAP-1193` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]**:
@@ -3706,7 +3706,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1196. [ ] **`CAP-1196` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 28]**:
      - *Gap Today*: In current open-source LLM stacks, sharing a learned capability requires redistributing a 20GB checkpoint, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for signed 5–50 mb `.nxskill` domain capsule exporter & importer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1197. [ ] **`CAP-1197` — Mandatory Pre-Egress Airlock Secret, Entropy & PII Scrubber: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]**:
+1197. [x] **`CAP-1197` — Mandatory Pre-Egress Airlock Secret, Entropy & PII Scrubber: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]**:
      - *Gap Today*: In current open-source LLM stacks, shared learning risks leaking API keys or private code across peers, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for mandatory pre-egress airlock secret, entropy & pii scrubber, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1198. [ ] **`CAP-1198` — Post-Ingress Quarantine Sandbox & Held-Out Benchmark Regression Gate: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 30]**:
@@ -3724,7 +3724,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1202. [ ] **`CAP-1202` — Multi-Namespace Cryptographic Tenant & Team ACL Isolation: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 34]**:
      - *Gap Today*: In current open-source LLM stacks, shared RAG stores mix all team data into one flat unisolated index, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for multi-namespace cryptographic tenant & team acl isolation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1203. [ ] **`CAP-1203` — Merkle-CRDT Delta Synchronizer for `.nxdataset` & `SEG 4` Engram Graphs: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
+1203. [x] **`CAP-1203` — Merkle-CRDT Delta Synchronizer for `.nxdataset` & `SEG 4` Engram Graphs: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
      - *Gap Today*: In current open-source LLM stacks, syncing databases across nodes requires copying multi-GB files, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for merkle-crdt delta synchronizer for `.nxdataset` & `seg 4` engram graphs, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1204. [ ] **`CAP-1204` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]**:
@@ -3739,7 +3739,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1207. [ ] **`CAP-1207` — `OpenDiLoCo` Low-Bandwidth Federated 1.58-Bit Outer-Momentum Sync: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]**:
      - *Gap Today*: In current open-source LLM stacks, distributed training over LAN/VPN fails without InfiniBand bandwidth, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for `opendiloco` low-bandwidth federated 1.58-bit outer-momentum sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1208. [ ] **`CAP-1208` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
+1208. [x] **`CAP-1208` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
      - *Gap Today*: In current open-source LLM stacks, compromised peer contributions cannot be surgically revoked from weights, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for one-click peer merkle lineage tombstone & air-gapped `.nxbundle` sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1209. [ ] **`CAP-1209` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:

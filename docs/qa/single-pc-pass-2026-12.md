@@ -74,6 +74,19 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
   `.nxm` tensor list on A: (read-only) and record pinned bytes vs the 140-280 MB band; no GPU work.
 
+## Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+
+- [ ] FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
+      the runtime test `cap537_538_mesh_and_skills_api_over_http` on Windows (expect all pass; cloud run in the
+      CHANGELOG entry "Fourth mode: private knowledge mesh"). Check that `identity.pk8`, `master.key` and `mesh.db`
+      under `A:\nexus-tests\mesh\` are readable only by the owner's account (Windows has no 0600: confirm the
+      folder ACL inherits from the user profile, or note it). Time `brain-export` (PBKDF2 600 000 iterations) in a
+      release build. No GPU, no network listener.
+- [ ] FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
+      `import-bundle` on the other from a USB stick; then a CA-signed `revoke` that travels in the next bundle.
+- [ ] FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
+      master key (`tpm.msc` or `Get-Tpm` as the owner); this decides the CAP-236 design.
+
 ## Fourth mode Domains IX–X (added 2026-12-07)
 
 Numbered from 20 so parallel fourth mode threads do not collide.

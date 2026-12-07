@@ -258,6 +258,8 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 pub mod swarm_api;
+// Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
+pub mod mesh_routes;
 pub mod swarm_grants;
 pub mod swarm_node;
 pub mod swarm_chat;
