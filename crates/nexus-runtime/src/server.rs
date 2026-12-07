@@ -1038,6 +1038,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
 const MANAGEMENT_READ_EXACT: &[&str] = &[
     // SECURITY: the local diagnostics log describes this computer's runs (DIAG-4, CWE-200).
     "/v1/nexus/diagnostics",
+    // SECURITY: the last drive reports and the models drive's temperature describe this computer (DRV-11, CWE-200).
+    "/v1/nexus/storage/reports",
     "/v1/nexus/jobs",
     "/v1/nexus/supervisor",
     "/v1/nexus/adapters",
@@ -2259,6 +2261,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/diagnostics", get(crate::diagnostics_store::handle_get))
         .route("/v1/nexus/diagnostics/export", post(crate::diagnostics_store::handle_export))
         .route("/v1/nexus/diagnostics/delete", post(crate::diagnostics_store::handle_delete))
+        // DRV-11: last slice run / fuse drive reports and the models drive's temperature (management read).
+        .route("/v1/nexus/storage/reports", get(crate::storage_reports::handle_get))
         .route("/v1/nexus/safeguards", get(handle_v1_nexus_safeguards_get))
         .route(
             "/v1/nexus/safeguards/toggle",

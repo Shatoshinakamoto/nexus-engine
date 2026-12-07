@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/lan/lan_loopback_check.sh claude-rust/target/debug/nexus-settings

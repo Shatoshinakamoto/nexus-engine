@@ -127,7 +127,7 @@ lookup was needed on 2026-12-07.
   only while it has a coordinator role; the model is called only when there is mail.
 - The background runner needs a capable model: on 2026-12-07, 0.5B-1.5B models woke and replied but carried out only
   part of a two-step ask (wrong addressee, echoed text). A 7B+ check is PC-CWF-5 in the plan.
-- The store is per data folder (one machine). For queues across machines, turn on P2P-AI gateway coordinator queues (`CWF-11`, `GATEWAY_COORD_QUEUES=on`, P2P-AI `docs/features/coordinator-queues.md`); the desktop store does not sync with them yet.
+- The store is per data folder (one machine). For queues across machines, turn on P2P-AI gateway coordinator queues (`CWF-11`, `GATEWAY_COORD_QUEUES=on`, P2P-AI `docs/features/coordinator-queues.md`); the desktop store does not sync with them yet. Across sites, turn on `GATEWAY_COORD_QUEUES_FEDERATION` (`CWF-17`) so members join the hub's shared resources; `GATEWAY_COORD_QUEUES_FILE` (`CWF-16`) keeps them across restarts.
 - Memory notes written by models can be wrong or injected; they are shown as data, and the person should read them
   before exporting with `--privacy public`. The export does not redact; redaction is the "copy project memory" sync
   tool's job.

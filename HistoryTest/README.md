@@ -166,12 +166,16 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 08:07:17 | swarm | `0b9d1c2` | pass | [SWM-17: activation gate carried to peer stages](runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md) |
+| 2026-12-07 08:05:03 | claude-ui | `082076f` | pass | [DRV-11 drive-health card: claude-ui suite, desktop core, runtime storage_reports route](runs/2026-12-07_080503Z_claude-ui_082076f/RUN.md) |
+| 2026-12-07 07:55:39 | settings-share-e2e | `c03aaf6` | pass | [Settings share codes through a real P2P-AI gateway relay, incl. restart persistence](runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md) |
+| 2026-12-07 07:55:34 | settings-lan | `c03aaf6` | pass | [Settings share lookup by code over the LAN protocol (loopback)](runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md) |
 | 2026-12-07 07:55:03 | swarm | `35e957e` | pass | [Cloud real-window click-through: split-generation form, screenshot in view (SWM-11)](runs/2026-12-07_075503Z_swarm_35e957e/RUN.md) |
 | 2026-12-07 07:54:20 | swarm | `caed411` | pass | [Cloud real-window click-through: split-generation form on the Peer swarm screen (SWM-11)](runs/2026-12-07_075420Z_swarm_caed411/RUN.md) |
 | 2026-12-07 07:53:59 | drive-safeguards | `9f0ba74` | pass | [DRV-9 paging guard: nexus-ollama lib + nexus-runtime lib, nns_moe, hot_expert_cache](runs/2026-12-07_075359Z_drive-safeguards_9f0ba74/RUN.md) |
 | 2026-12-07 07:52:21 | runtime-prefix-flights | `e2383b9` | pass | [AR-20 prefix flights + counters: runtime_integration suite](runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md) |
 | 2026-12-07 07:51:39 | quality-ai-review-model | `c8e809d` | pass | [Optimization and latency review prompts on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)](runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) |
 | 2026-12-07 07:50:00 | runtime-prefix-flights | `e2383b9` | pass | [AR-20 prefix flights A/B: 8-request cold burst, flights off vs on (Qwen2.5-0.5B)](runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9/RUN.md) |
+| 2026-12-07 07:46:26 | settings-dict-v2-bench | `0a06c74` | pass | [Settings dictionary v2: candidate measured against v1, then shipped with both tried](runs/2026-12-07_074626Z_settings-dict-v2-bench_0a06c74/RUN.md) |
 | 2026-12-07 07:46:09 | claude-ui | `bb6e3b9` | pass | [DIAG-5 Runtime Diagnostics tab: claude-ui suite, typecheck, i18n, desktop core](runs/2026-12-07_074609Z_claude-ui_bb6e3b9/RUN.md) |
 | 2026-12-07 07:44:55 | coord-runner-real | `f776a54` | partial | [CWF-14 runner on real local models (Qwen2.5 0.5B, Coder 1.5B)](runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md) |
 | 2026-12-07 07:44:46 | coord-runner | `f776a54` | pass | [CWF-14 runner: unit tests + scripted e2e](runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md) |
@@ -188,6 +192,7 @@ runs.
 | 2026-12-07 07:37:27 | claude-ui | `9e11457` | pass | [DEV-12 credit comparison: UI tests](runs/2026-12-07_073727Z_claude-ui_9e11457/RUN.md) |
 | 2026-12-07 07:36:56 | claude-rust | `9e11457` | pass | [DEV-12 credit comparison: core lib tests](runs/2026-12-07_073656Z_claude-rust_9e11457/RUN.md) |
 | 2026-12-07 07:36:07 | diagnostics | `e64a958` | pass | [DIAG-1/DIAG-4 local diagnostics log and routes: unit, route and regression tests](runs/2026-12-07_073607Z_diagnostics_e64a958/RUN.md) |
+| 2026-12-07 07:36:00 | settings-qr-scan | `30f9538` | pass | [QR codes of settings codes decode back to the same code (zxing-cpp)](runs/2026-12-07_073600Z_settings-qr-scan_30f9538/RUN.md) |
 | 2026-12-07 07:33:33 | p2pg-stage | `9198954` | pass | [ADR-038 E4: nexus-p2pg vectors + nexus-runtime stage mTLS tests](runs/2026-12-07_073333Z_p2pg-stage_9198954/RUN.md) |
 | 2026-12-07 07:32:10 | proxy | `02dc556` | pass | [LC-59: plain streamed chats no longer cut at the 30 s client timeout; nexus-proxy suite](runs/2026-12-07_073210Z_proxy_02dc556/RUN.md) |
 | 2026-12-07 07:23:32 | work-loop-real | `b1f13d3` | pass | [CWF-10 real: local models run the 3-thread work loop (Qwen2.5-Coder 1.5B Q8_0, Qwen2.5 0.5B Q8_0), re-run](runs/2026-12-07_072332Z_work-loop-real_b1f13d3/RUN.md) |
@@ -207,6 +212,7 @@ runs.
 | 2026-12-07 07:03:05 | drive-safeguards | `f0504e3` | pass | [DRV-6 ordered reader: unit tests, engine bit-identity, MoE regression](runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md) |
 | 2026-12-07 07:02:20 | claude-rust | `821f9be` | pass | [DEV-20 channels: core lib + channel CLI tests](runs/2026-12-07_070220Z_claude-rust_821f9be/RUN.md) |
 | 2026-12-07 07:02:19 | claude-ui | `01fb43b` | pass | [claude-ui unit tests + type check with the Docs model-overview button](runs/2026-12-07_070219Z_claude-ui_01fb43b/RUN.md) |
+| 2026-12-07 07:02:18 | runtime-sweep-http | `e158430` | pass | [Sweep HTTP bench on Gemma 4 E2B (real docs, desktop route): ranked till-answered and doubling](runs/2026-12-07_070218Z_runtime-sweep-http_e158430/RUN.md) |
 | 2026-12-07 07:02:15 | claude-rust-docs-kit | `01fb43b` | pass | [docs_kit + docs_cli tests with the DOC-12 model-overview prompt](runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md) |
 | 2026-12-07 07:01:50 | runtime-gemma4-template | `e158430` | pass | [Real Gemma 4 E2B native test after the template-following chat prompt](runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md) |
 | 2026-12-07 07:01:36 | runtime-gemma4-template | `e158430` | pass | [Gemma 4: tokenizer unit tests + real E2B native test after the template-following chat prompt](runs/2026-12-07_070136Z_runtime-gemma4-template_e158430/RUN.md) |

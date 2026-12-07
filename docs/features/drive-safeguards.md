@@ -83,6 +83,12 @@ Where it applies today:
   "Drive safeguards" line, and the full report has a `storage` object.
 - **Desktop, fuse:** Model Workshop › Big models › fuse (`POST /v1/nexus/tasks/slice-fuse`) reads the two
   `storage_write_*` switches and `storage_auto_throttle`; the fuse summary has a "Drive safeguards" line and the report a `storage_write` object.
+- **Desktop, drive-health card (DRV-11):** Runtime › Safeguards shows a "Drive health" card above the switches: the
+  drive safeguards' summary of the last slice run (reads) and the last slice fuse (writes) since the runtime started,
+  and, only while "Read Drive Temperature During Long Reads" is on, the models drive's temperature, warning level and
+  NVMe wear, spare and media errors (or "needs administrator rights" / "not offered by this drive"). It reads
+  `GET /v1/nexus/storage/reports` (management read: token + local origin). With the switch off the runtime does not
+  touch the drive. Reports are kept in memory only, one per kind.
 - **CLI, fuse:** `nexus-ollama slice-fuse ... --min-free-gib N --write-slowdown-pause --auto-throttle` (off unless given).
 - **CLI, automatic throttle on reads:** `nexus-ollama slice-run ... --auto-throttle [--throttle-high-pct 80] [--throttle-low-pct 50]`.
 - **CLI:** `nexus-ollama slice-run --read-rate-mib N --slowdown-cooldown --read-volume-warn-gib N --hdd-single-reader`
@@ -237,3 +243,5 @@ DRV-5 (2026-12-07): `hot_cache.rs` (3 unit tests) and `tests/hot_expert_cache.rs
 DRV-8 (2026-12-07): `drive_health.rs` (6 tests: NVMe health log and Windows temperature descriptor parsing with bad buffers, Linux NVMe and drivetemp sysfs layouts, heat-pause watcher with limits) and the guard's `drive-hot` pause and report, plus regression (nexus-ollama lib 140, runtime lib 959 incl. the 22-entry registry) in [`2026-12-07_072332Z_drive-safeguards_ed7bb10`](../../HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10/RUN.md), 1,099 passed; Windows type-check clean. Real readings on the owner's PC wait for the full PC pass.
 
 DRV-9 (2026-12-07): `paging_guard.rs` decision tests (headroom, commit limit first, unknown readings never refuse, no overflow) and regression (nexus-ollama lib 142, runtime lib 968, `nns_moe` 3, `hot_expert_cache` 9) in [`2026-12-07_075359Z_drive-safeguards_9f0ba74`](../../HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74/RUN.md), 1,122 passed. The real low-page-file case waits for the full PC pass (PC-DRV-9).
+
+DRV-11 (2026-12-07): drive-health card (`claude-ui/src/lib/driveHealth.ts`, `views/RuntimeDriveHealth.tsx`, 6 tests incl. hostile and malformed answers) and the runtime route (`storage_reports.rs`, route test: token required, no drive read while the switch is off) in [`2026-12-07_080503Z_claude-ui_082076f`](../../HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f/RUN.md): claude-ui 351, desktop core 337, runtime 2 passed.
