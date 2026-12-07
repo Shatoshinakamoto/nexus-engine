@@ -1554,3 +1554,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_084617Z_proxy_d662fbd,2026-12-07T08:46:17Z,proxy,d662fbd,,cloud container,pass,83,0,0,nexus-proxy suite with load-only /api/generate (LC-43)
 2026-12-07_084636Z_claude-rust_d662fbd,2026-12-07T08:46:36Z,claude-rust,d662fbd,,cloud container,pass,343,0,0,claude-rust core tests incl. parity fixtures with the new modelWarm action (LC-43)
 2026-12-07_084721Z_claude-ui_d662fbd,2026-12-07T08:47:21Z,claude-ui,d662fbd,,cloud container,pass,356,0,0,claude-ui typecheck + unit tests with Chat model warm-up (LC-43)
+2026-12-07_085015Z_nt17-media-training-real_f219991,2026-12-07T08:50:15Z,nt17-media-training-real,f219991,,cloud container,partial,6,2,,NT-17 c/d real models: LoRA on picture/audio rows + receipt replay

@@ -59,6 +59,22 @@ Run: [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](
   means the current folder, and only folders the command creates are made owner-only; the key file is 0600 as before.
   Tests: [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md).
 
+## 6a. Follow-up: training on picture and audio rows (NT-17 c, 2026-12-07)
+
+Training rows can now carry one `"image"` or `"audio"` file; the frozen encoder's soft tokens are spliced into the
+decoder input and only decoder projections train. Test: invented code words per picture colour (red ALPHA, blue
+BRAVO) and per tone pitch (300 Hz LIMA, 1200 Hz HOTEL), so only reading the soft tokens gives the right word.
+
+| Model | Rows | Training | Unseen inputs right | Side effects |
+|---|---|---|---|---|
+| SmolVLM 256M | 8 pictures | 20 steps, 142 s, 2.5 GB | **4 of 4** | colour question still answered |
+| Voxtral Mini 3B | 6 tones | 12 steps swept, 1,428 s, 11.3 GB | 1 of 2 (LIMA for both) | JFK transcription broke (repeats code words) |
+
+The SmolVLM update replayed bit-for-bit from the data alone with its signed receipt, and a one-pixel change to a
+training picture was refused before training. Voxtral needs more steps and mixed-in normal rows; a 30-step run with
+one transcription row is the next check. Evidence:
+[`HistoryTest/runs/2026-12-07_085015Z_nt17-media-training-real_f219991`](../../HistoryTest/runs/2026-12-07_085015Z_nt17-media-training-real_f219991/RUN.md).
+
 ## 6. Limits
 
 - One prompt per probe, greedy decoding, tiny data; this shows the mechanism works, not quality at scale.

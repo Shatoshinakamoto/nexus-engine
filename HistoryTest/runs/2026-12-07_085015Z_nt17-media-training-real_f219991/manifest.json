@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "87b778fff3be0c9cf0907bc02746297e60f33a38365aff87cee2088334a104be",
+   "size": 2972
+  },
+  "artifacts/make_data.py": {
+   "sha256": "4f7cdb30beefc5955e97f37acd6e9a63a9911d957eed1e244c19a71e9fda08fa",
+   "size": 1946
+  },
+  "artifacts/pics.jsonl": {
+   "sha256": "3349b47f3143c102a93c9ce48c8f688231b3c9e85844ca9c079d75f27f32ebd1",
+   "size": 900
+  },
+  "artifacts/smol-pics.nxr": {
+   "sha256": "b663782d041f48b7d8893c225a062355a647bf69d90b8ec7822d294b816524f7",
+   "size": 819
+  },
+  "artifacts/tones.jsonl": {
+   "sha256": "5d72ff9db082661208e5d192d65fc003a82321bd39b2070c081c5b72a659997d",
+   "size": 660
+  },
+  "artifacts/update-digests.txt": {
+   "sha256": "694e978a3f85c19ee26c5f2fd0f47dad4f649303583b625ed2460fbfd542d5ee",
+   "size": 318
+  },
+  "artifacts/vox-tones.nxr": {
+   "sha256": "1a1018987f690be9a3d3dcf09c99441e493ba14ff11d33e03ab690af68ece920",
+   "size": 819
+  },
+  "artifacts/vox.sh": {
+   "sha256": "06507bde2d5c342a849241a2f23acce240ad0c8f785ca43450cd7849d0dc74da",
+   "size": 1212
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "52b9d20107b658e5dd021542b7590207e8b4f37c3dc0f165f7a12c6e498ebfbc",
+   "size": 143
+  },
+  "logs/smol-train.log": {
+   "sha256": "dd6fe5657c39e24995ce03bedb3c8a337cfb0f9fb5ec4c0d0da50b4dccbe5472",
+   "size": 1731
+  },
+  "logs/vox-run1.log": {
+   "sha256": "2db3a6e0fe91a3500a39c489e1bca46a94f5a8e17c89fd0671e0e7fdde24034b",
+   "size": 985
+  },
+  "results/smol-eval.txt": {
+   "sha256": "14c61ea7202c1ff0be5f257596da181b1b770d123c255545e889842489a73bf0",
+   "size": 816
+  },
+  "results/summary.txt": {
+   "sha256": "8496034069c52104f3839c38fb6b81e5290f9d206ef09054e85a55c4168455e2",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d0e00e79b5758a4cab563a4b027d9c67c7ac31244a3623b4bcec6da35ca11e0b",
+  "run_id": "2026-12-07_084721Z_claude-ui_d662fbd"
+ },
+ "run": {
+  "area": "nt17-media-training-real",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T08:50:15Z",
+  "commit": "f219991586f51cb8ceca9d916e3a91ede42fed96",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:50:15Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_085015Z_nt17-media-training-real_f219991",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-17 c/d real models: LoRA on picture/audio rows + receipt replay",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

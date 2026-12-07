@@ -1,0 +1,24 @@
+[nexus-runtime] loaded 'SmolVLM-256M-Instruct-Q8_0.gguf' directly (gguf-direct): 471 of 471 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] train-lora: base needs about 978 MiB resident, 121 MiB per swept layer + head; mode Resident
+[nexus-runtime] train-lora: 8 examples, 0 held out, 2442240 trainable parameters, eval loss before None
+[nexus-runtime] step 1 loss 3.6383 (7.2 s)
+[nexus-runtime] step 2 loss 2.8440 (13.2 s)
+[nexus-runtime] step 3 loss 2.3915 (21.2 s)
+[nexus-runtime] step 4 loss 2.0410 (29.8 s)
+[nexus-runtime] step 5 loss 1.7127 (38.1 s)
+[nexus-runtime] step 6 loss 1.3997 (46.6 s)
+[nexus-runtime] step 7 loss 0.9603 (55.0 s)
+[nexus-runtime] step 8 loss 0.5711 (60.5 s)
+[nexus-runtime] step 9 loss 0.2482 (64.6 s)
+[nexus-runtime] step 10 loss 0.2434 (68.8 s)
+[nexus-runtime] step 11 loss 0.1162 (73.0 s)
+[nexus-runtime] step 12 loss 0.0931 (77.3 s)
+[nexus-runtime] step 13 loss 0.0738 (81.6 s)
+[nexus-runtime] step 14 loss 0.2983 (85.7 s)
+[nexus-runtime] step 15 loss 0.0955 (90.0 s)
+[nexus-runtime] step 16 loss 0.0483 (94.4 s)
+[nexus-runtime] step 17 loss 0.1094 (98.9 s)
+[nexus-runtime] step 18 loss 0.0141 (103.2 s)
+[nexus-runtime] step 19 loss 0.0290 (107.5 s)
+[nexus-runtime] step 20 loss 0.0182 (111.8 s)
+{"alpha":16.0,"auto_tune":null,"bytes":4935832,"dp":null,"eval_loss_after":null,"eval_loss_before":null,"export_dtype":"bf16","first_loss":3.6382761001586914,"last_loss":0.01815567910671234,"lr":0.0005,"max_rel_norm":0.014613525260148762,"mode":"resident","peak_heap_mb":2201,"peak_rss_mb":2312,"rank":8,"resident_estimate_mb":978,"seconds":112.106002816,"steps":20,"swept_estimate_mb":121,"targets":210,"update_id":"40f171e3440762122897f7e45c6c38e5e985ca6f3caed796ce8cc284e4e4a06b"}
