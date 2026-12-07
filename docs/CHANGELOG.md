@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Video loop: gentler refine boxes (OGEC-9b)
+
+### Changed
+- `examples/ogec_video_loop.rs`: boxes smaller than the frame are refined at `OGEC_VIDEO_BOX_STRENGTH` (default min(strength, 0.2), range 0.05..=1); keyframes keep the requested strength. `ogec_video_measure.py` gains `--box-strength` and min boxes up to 512.
+
+### Evidence
+- [`2026-12-07_040226Z_runtime-ogec_90d925d`](../HistoryTest/runs/2026-12-07_040226Z_runtime-ogec_90d925d/RUN.md): trail score 14.8 dB (0.5) -> 16.8 (0.3) -> 17.6 (0.2); 384 px boxes 17.2 dB at twice the work.
+- [`2026-12-07_040242Z_runtime-ogec_90d925d`](../HistoryTest/runs/2026-12-07_040242Z_runtime-ogec_90d925d/RUN.md): still unchanged, pan steadier (29.7 -> 33.5 dB).
+
 ## 2026-12-06 - Video loop trail work (OGEC-9b)
 
 ### Added

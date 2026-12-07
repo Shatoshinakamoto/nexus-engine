@@ -183,7 +183,7 @@ video and audio fields.
 | `OGEC-7` | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait. | `image_produce.rs`, `audio_produce.rs`, `memory_arbiter.rs` | none | Idle RSS, first vs second request time, archived (claim `OGEC-C1`). | done 2026-12-01: release on idle timer or low free memory, status route; section 9.11 |
 | `OGEC-8` | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models. | `ogec_sampler.rs` | `NRT-7` (DiT engine) | Fixed-seed quality vs speed table, archived. | todo (blocked on `NRT-7`) |
 | `OGEC-9` | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. | new `ogec_video.rs` | `OGEC-2`, SD-Turbo img2img (exists) | fps, refined-patch fraction (claim `OGEC-C7`), frame-to-frame consistency on fixed clips; PC run on A: as well. | partial 2026-12-05: loop built and measured (section 9.12); still clips 7.7x, pan 2.3x and steadier than per-frame; moving objects leave a trail, so `OGEC-9b` (occlusion handling) and the PC run on A: remain |
-| `OGEC-9b` | Occlusion-aware video loop: detect uncovered background and moving objects (forward-backward motion check), refine them with context, keyframe on scene cuts; PC run on A:. | `ogec_video.rs` | `OGEC-9` | Moving-object clip steadier than per-frame with no visible trail, archived. | partial 2026-12-06: loop faults fixed and measured without a model (37.6 -> 52.6 dB, section 9.15); with SD-Turbo a trail remains because each small refine box is painted in its own style; settle pass helps a little; PC run on A: and a fix for the model side remain |
+| `OGEC-9b` | Occlusion-aware video loop: detect uncovered background and moving objects (forward-backward motion check), refine them with context, keyframe on scene cuts; PC run on A:. | `ogec_video.rs` | `OGEC-9` | Moving-object clip steadier than per-frame with no visible trail, archived. | partial: loop faults fixed (proxy 37.6 -> 52.6 dB); 2026-12-07 refine boxes at strength 0.2 cut the SD-Turbo trail (swept area 14.8 -> 17.6 dB) and steady pans, at the same cost (section 9.15); faint traces remain; PC run on A: remains |
 | `OGEC-10` | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA). | `lora_train.rs`, `ogec_connector.rs` | `NRT-9`, `OGEC-1b` | CLIP score vs the plain text encoder on a fixed prompt set; adopted only if it is not worse. | research |
 | `OGEC-11` | Research: full-duplex speech model (Moshi / Mimi class) natively. | new engine | `OGEC-5`, `NRT-8` | Native run with measured latency, archived. | research |
 | `OGEC-12` | Research: joint audio-video generation / lip sync (`OGEC-C8`). | PC / GPU only | `OGEC-9` | Sync offset measured on a joint model. | research |
@@ -587,6 +587,25 @@ painting of the background alone (higher = less trail; run [`225301Z`](../../His
 - Runs (8 frames): outlier check [`211809Z`](../../HistoryTest/runs/2026-12-06_211809Z_runtime-ogec_08ac318/RUN.md), OGEC-9 baseline [`213029Z`](../../HistoryTest/runs/2026-12-06_213029Z_runtime-ogec_08ac318/RUN.md), per-frame [`213417Z`](../../HistoryTest/runs/2026-12-06_213417Z_runtime-ogec_08ac318/RUN.md),
   outlier + settle + memory [`215433Z`](../../HistoryTest/runs/2026-12-06_215433Z_runtime-ogec_9c3bf8a/RUN.md). 16 frames: baseline [`221734Z`](../../HistoryTest/runs/2026-12-06_221734Z_runtime-ogec_bd267c8/RUN.md), outlier + settle + memory
   [`222403Z`](../../HistoryTest/runs/2026-12-06_222403Z_runtime-ogec_bd267c8/RUN.md), plus painted context [`223926Z`](../../HistoryTest/runs/2026-12-06_223926Z_runtime-ogec_12c8ddf/RUN.md).
+
+**Model side, 2026-12-07.** Two ideas measured on the 16-frame moving-object clip (shipped loop settings; trail
+score as above; steadiness = temporal PSNR, higher = less flicker; trail scores in run [`040226Z`](../../HistoryTest/runs/2026-12-07_040226Z_runtime-ogec_90d925d/RUN.md)):
+
+| Refine boxes | Trail score | Far pixels | Steadiness | Pixels refined | fps | Run |
+|---|---|---|---|---|---|---|
+| 256 px, strength 0.5 (before) | 14.8 dB | 27% | 19.2 dB | 30% | 0.038 | [`222403Z`](../../HistoryTest/runs/2026-12-06_222403Z_runtime-ogec_bd267c8/RUN.md) |
+| 256 px, strength 0.3 | 16.8 dB | 15% | 22.1 dB | 30% | 0.033 | [`032808Z`](../../HistoryTest/runs/2026-12-07_032808Z_runtime-ogec_90d925d/RUN.md) |
+| **256 px, strength 0.2 (now the harness default)** | **17.6 dB** | **13%** | **23.2 dB** | 30% | 0.031 | [`035330Z`](../../HistoryTest/runs/2026-12-07_035330Z_runtime-ogec_90d925d/RUN.md) |
+| 384 px, strength 0.5 | 17.2 dB | 13% | 22.3 dB | 59% | 0.020 | [`033915Z`](../../HistoryTest/runs/2026-12-07_033915Z_runtime-ogec_90d925d/RUN.md) |
+
+- A lower strength on boxes (keyframes keep 0.5) keeps the photo's structure, so neighbouring boxes agree and the
+  object no longer smears into the background. Same pixels refined; fps differences are run-to-run noise on a shared
+  4 vCPU box. Bigger boxes help as much but double the work (close to per-frame cost), so they stay off.
+- Still and pan clips at 0.2 (8 frames, run [`040242Z`](../../HistoryTest/runs/2026-12-07_040242Z_runtime-ogec_90d925d/RUN.md)): still unchanged (nothing refined after the keyframe); pan
+  steadier, 29.7 -> 33.5 dB, and the junk at the entering edge is gone.
+- Trade-off: refined parts look a little less painterly than the keyframe. Faint traces of the object remain at the
+  start of its path. The strength belongs to the refine closure, so it is set in the harness
+  (`OGEC_VIDEO_BOX_STRENGTH`, default min(strength, 0.2)); a server route would use the same rule.
 
 ---
 
