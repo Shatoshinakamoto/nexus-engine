@@ -776,6 +776,14 @@ export function createMockBridge(): Bridge {
         return ok({ ok: true, loop_enabled: false, tick_seconds: 30, swarm_running: false, models: [] });
       case "generationsGet":
         return ok({ models: [] });
+      case "catdbConfig":
+        // Honest preview: no runtime, so the category database is off and holds nothing.
+        return ok({ enabled: false, auto_bound: false });
+      case "catdbList":
+        return ok({ enabled: false, auto_bound: false, databases: [] });
+      case "catdbConfigSet":
+      case "catdbOp":
+        return { ok: false, error: "The category database lives in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "networkTrainingSet":
       case "generationsSet":
         return { ok: false, error: "Network training and adapter generations run on real models; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };

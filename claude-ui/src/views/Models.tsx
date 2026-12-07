@@ -71,6 +71,7 @@ const FORMAT_LABEL: Record<ModelFormat, string> = {
   safetensors: "SafeTensors",
   "nexus-ternary": ".nexus ternary",
   nxm: ".nxm v2 / v2.1",
+  dbrt: ".dbrt database runtime",
   onnx: "ONNX",
   pytorch: "PyTorch",
   numpy: "NumPy",
@@ -440,7 +441,7 @@ function OnDisk() {
                         {m.name}
                       </td>
                       <td>
-                        <Badge tone={m.format === "nxm" || m.format === "nexus-ternary" ? "accent" : "neutral"}>{FORMAT_LABEL[m.format]}</Badge>
+                        <Badge tone={m.format === "nxm" || m.format === "nexus-ternary" || m.format === "dbrt" ? "accent" : "neutral"}>{FORMAT_LABEL[m.format]}</Badge>
                       </td>
                       <td>
                         <Badge tone={safety.tone}>{safety.label}</Badge>

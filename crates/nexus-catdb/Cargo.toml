@@ -1,0 +1,44 @@
+# =============================================================================
+# File: crates/nexus-catdb/Cargo.toml
+# Purpose: Cargo manifest for `nexus-catdb`, the opt-in category database ("catdb") that sits
+#          next to a `.dbrt` (or any NEXUS) model: a category > sub-category tree learned from
+#          taught passages, prompt routing down that tree, routed context for chat prompts, exact
+#          teach/forget without retraining, and a research cache so a link is read once.
+#          Native Rust port of the CatDB/dbrt ideas prototyped in arena-nexus-engine (catdb/, dbrt/).
+# Inputs/Outputs: compiles the `nexus_catdb` library (used by nexus-runtime's catdb routes) and the
+#          `nexus-catdb` CLI.
+# Security Controls:
+#   - NIST SP 800-218 PW.4 / SP 800-161: no new third-party crate; every dependency is already
+#     pinned in Cargo.lock and used by other workspace crates.
+#   - CWE-89: every SQL value is bound as a parameter; FTS5 MATCH text is built only from
+#     allow-listed tokens (CWE-74).
+#   - CWE-918: this crate never fetches anything; the research cache stores what the caller
+#     already fetched (no SSRF surface).
+# =============================================================================
+
+[package]
+name = "nexus-catdb"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+# The `nexus-catdb` CLI (docs/commands/nexus-catdb.md). Runs as the normal user; never needs root.
+name = "nexus-catdb"
+path = "src/bin/nexus_catdb.rs"
+
+[dependencies]
+# SQLite store with FTS5 and JSON1 (workspace pin 0.43.0, bundled SQLite 3.54.1; CWE-89 safe binding).
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# SHA-256 (FIPS 180-4) for passage de-duplication and research-cache keys.
+sha2.workspace = true
+hex.workspace = true
+# CLI argument parsing (workspace pin).
+clap.workspace = true
+
+[dev-dependencies]
+# Used only by tests to tamper with a database file (workspace pin).
+rusqlite.workspace = true

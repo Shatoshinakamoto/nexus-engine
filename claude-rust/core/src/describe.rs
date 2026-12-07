@@ -863,6 +863,26 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if on { "Turn on" } else { "Turn off" },
             )
         }
+        "catdbConfigSet" => {
+            let on = b.get("enabled").and_then(Value::as_bool).unwrap_or(false);
+            let auto = b.get("auto_bound").and_then(Value::as_bool).unwrap_or(false);
+            req(
+                act,
+                body,
+                if on { "on".into() } else { "off".into() },
+                if on { "Turn on the category database?".into() } else { "Turn off the category database?".into() },
+                vec![
+                    "The category database keeps passages you teach (and pages you research) on this computer and gives chats the passages related to each prompt.".into(),
+                    if on && auto {
+                        "Chats with a bound model get its database's context automatically, without asking each time.".into()
+                    } else {
+                        "Chats only get its context when they name a database.".into()
+                    },
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                if on { "Turn on" } else { "Turn off" },
+            )
+        }
         "generationsSet" => {
             let action = b.get("action").and_then(Value::as_str).unwrap_or("");
             let (title, detail, allow): (&str, &str, &str) = match action {

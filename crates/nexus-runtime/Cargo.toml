@@ -37,6 +37,8 @@ nexus-swarm.workspace = true
 # Opt-in fourth mode private knowledge mesh (Domain VI) for the /v1/nexus/mesh and /v1/nexus/skills routes
 # (mesh_routes.rs). Workspace crate; its only new third-party code is the toml parser already in Cargo.lock.
 nexus-mesh.workspace = true
+# Opt-in category database (routed context, teach/forget, research cache) for .dbrt / NEXUS models.
+nexus-catdb.workspace = true
 # P2P-AI split-model stage protocol (ADR-038 E4): `nexus-runtime stage worker|head`. Workspace crate.
 nexus-p2pg.workspace = true
 # Shared P2P-AI desktop core (options list, setup arguments, join files) for the owner-local

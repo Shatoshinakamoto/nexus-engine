@@ -170,7 +170,7 @@ pub const PROXY_ACTIONS: [&str; 46] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 107] = [
+pub const RUNTIME_ACTIONS: [&str; 111] = [
     "health",
     "models",
     "safeguardsGet",
@@ -293,6 +293,11 @@ pub const RUNTIME_ACTIONS: [&str; 107] = [
     "networkTrainingSet",
     "generationsGet",
     "generationsSet",
+    // Category database for .dbrt / NEXUS models (docs/features/catdb-context.md): switch, list, operations.
+    "catdbConfig",
+    "catdbConfigSet",
+    "catdbList",
+    "catdbOp",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -313,7 +318,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 37] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 38] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -361,6 +366,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 37] = [
     // disabling or deleting a generation changes every later answer of that model.
     "networkTrainingSet",
     "generationsSet",
+    // catdb: turning it on (or on for bound models) changes what every chat of those models is given as context.
+    "catdbConfigSet",
 ];
 
 /// Named slots of the encrypted vault.

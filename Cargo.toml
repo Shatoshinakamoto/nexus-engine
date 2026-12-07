@@ -36,6 +36,8 @@ members = [
     "crates/nexus-p2p-core",
     # Opt-in fourth mode private knowledge mesh (Domain VI, CAP-201..240): docs/features/knowledge-mesh.md
     "crates/nexus-mesh",
+    # Opt-in category database for .dbrt / NEXUS models (routed context, teach/forget, research cache): docs/features/catdb-context.md
+    "crates/nexus-catdb",
 ]
 
 [workspace.package]
@@ -59,6 +61,7 @@ nexus-p2p-profile = { path = "crates/nexus-p2p-profile" }
 nexus-detect = { path = "crates/nexus-detect" }
 nexus-swarm = { path = "crates/nexus-swarm" }
 nexus-mesh = { path = "crates/nexus-mesh" }
+nexus-catdb = { path = "crates/nexus-catdb" }
 nexus-router9 = { path = "crates/nexus-router9" }
 nexus-p2pg = { path = "crates/nexus-p2pg" }
 nexus-p2p-core = { path = "crates/nexus-p2p-core" }

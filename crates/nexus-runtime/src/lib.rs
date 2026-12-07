@@ -266,6 +266,10 @@ pub mod video_audio_backend;
 pub mod swarm_api;
 // Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
 pub mod mesh_routes;
+/// Thread "Add .dbrt database model format to desktop" (2026-12-07): `.dbrt` output and repacking between NEXUS containers in conversion jobs.
+pub mod convert_repack;
+/// Opt-in category database routes (`/v1/nexus/catdb/*`) and the chat context hook (crate nexus-catdb).
+pub mod catdb_routes;
 pub mod swarm_grants;
 pub mod swarm_node;
 pub mod swarm_chat;
