@@ -420,6 +420,8 @@ export function createMockBridge(): Bridge {
           ],
           nexus_execution_mode: "mock",
         });
+      case "modelWarm":
+        return ok({ model: String(b.model ?? ""), done: true, done_reason: "load", load_ms: 0 });
       case "show":
         return ok({ modelfile: "FROM llama3.2", parameters: "temperature 0.7", details: { family: "llama" } });
       case "openaiModels":

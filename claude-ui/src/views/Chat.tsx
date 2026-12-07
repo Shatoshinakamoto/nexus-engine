@@ -13,7 +13,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { activeStream, canUndo, conversationMarkdown, deleteConversation, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, type AddKind } from "../lib/chat";
+import { activeStream, canUndo, conversationMarkdown, deleteConversation, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
@@ -277,6 +277,13 @@ export function ChatView() {
     setConversationModel(conv.id, served[0]);
     toast("info", `Model changed to ${served[0]}`, `${conv.model} is not available from the proxy now.`);
   }, [models.data, conv?.id, conv?.model, streaming]);
+
+  // LC-43: load the chosen model while the person is still typing (once per model per app run).
+  useEffect(() => {
+    if ((proxyState === "running" || proxyState === "external") && selectedModel && models.data?.includes(selectedModel)) {
+      warmModel(bridge, selectedModel);
+    }
+  }, [proxyState, selectedModel, models.data]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });

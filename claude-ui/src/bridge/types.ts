@@ -78,6 +78,8 @@ export const PROXY_ACTIONS = [
   "tags",
   "ps",
   "show",
+  // LC-43: load the chat model when Chat opens (`/api/generate` without a prompt), so the first message does not wait.
+  "modelWarm",
   "openaiModels",
   "embed",
   "configGet",
