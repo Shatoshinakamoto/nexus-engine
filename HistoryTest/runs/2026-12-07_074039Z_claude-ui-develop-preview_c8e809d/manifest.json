@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "24ffeaa042739e9372f922774a46338e23de30904f3879de739f19dfd7367bcc",
+   "size": 2294
+  },
+  "artifacts/results.json": {
+   "sha256": "9dfc3b64f58fe4dd05c7c9a8f9db214cd8b7f77bf88331b8f886ac7200a4507a",
+   "size": 763
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "786abd8c88f125c3ab230a93eb14e795b0bbbe4e13100042599d97f4179cd085",
+   "size": 4677
+  },
+  "command.txt": {
+   "sha256": "6fa87016013848190dfeebf81c4133bdb068eeb4379f470501220cc42b693c4e",
+   "size": 42
+  },
+  "environment.md": {
+   "sha256": "03e3ac73c1e2448ea009e46bcef7b7965e8e05f578bfd0205bb586fcc8ee1856",
+   "size": 144
+  },
+  "logs/build.log": {
+   "sha256": "c6fb1bcba39725d34e4c6c860d7ea93316abd1f910db22a993e193292f4d7cab",
+   "size": 4185
+  },
+  "results/summary.txt": {
+   "sha256": "a294529c6d1c7670a950ce52e1ef279f2d789a5749be2314e40eb2438d9958a1",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07ff399705779d0cc7920299b6c0dfd4aaa1b2fa6652220c7d9447c69483e769",
+  "run_id": "2026-12-07_074008Z_claude-ui_c8e809d"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T07:40:39Z",
+  "commit": "c8e809d0d40f60547a1f4aae70b21bd1b47ed867",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:40:39Z",
+  "dirty": false,
+  "duration_s": 90.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_074039Z_claude-ui-develop-preview_c8e809d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "imported",
+  "redactions": {
+   "artifacts/shoot.mjs": {
+    "username": 1
+   }
+  },
+  "requested_by": "QAH-15 QAH-16",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop \u203a Quality after-commit re-audit and .gitignore notice, browser preview click-through (10/10)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

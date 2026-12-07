@@ -203,6 +203,32 @@ async fn real_gguf_split_across_two_nodes_matches_local() {
     eprintln!("RESULT prefill_tokens={} split_prefill_plus_4_s={:.2}", long.len(), t.elapsed().as_secs_f64());
     g.close().await;
     assert_eq!(got, reference(&engine, &long, 4, None), "long prompt split across two nodes gives different tokens");
+    // Chat messages through the model's own template, sampled with a seed: same tokens as a local session.
+    let msgs = vec![
+        nexus_runtime::tokenizer::ChatMessageInput { role: "system".into(), content: "Answer briefly.".into() },
+        nexus_runtime::tokenizer::ChatMessageInput { role: "user".into(), content: "Name a planet.".into() },
+    ];
+    let chat_ids = engine.chat_prompt_token_ids(&msgs).unwrap();
+    let params = GenParams { max_tokens: 12, temperature: 0.8, top_k: 40, top_p: 0.9, repetition_penalty: 1.0, seed: 1234, ..GenParams::default() };
+    let mut s = engine.begin_session(chat_ids.clone(), &params, SpecOptions::off()).unwrap();
+    while s.needs_prefill() {
+        s.prefill(64).unwrap();
+    }
+    let mut want_chat = Vec::new();
+    while !s.is_done() && want_chat.len() < params.max_tokens {
+        let mut cb = |t: u32, _: &str| {
+            want_chat.push(t);
+            true
+        };
+        s.step(&mut cb).unwrap();
+    }
+    let sess = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+    let remote = RemoteStage::open(sess, &SWARM, (total / 2) as u32..total as u32, dim).await.unwrap();
+    let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..total / 2), Segment::Remote(remote)]).unwrap();
+    let got_chat = g.generate(&chat_ids, &params, None).await.unwrap();
+    g.close().await;
+    assert_eq!(got_chat, want_chat, "sampled chat split across two nodes differs from local");
+    eprintln!("RESULT chat_sampled_tokens={} text={:?}", got_chat.len(), engine.tokenizer().decode(&got_chat, true));
 }
 
 /// Through the swarm managers: B shares the model with inference on (scope all) and advertises `run.cube.stage`;
@@ -342,4 +368,99 @@ fn batched_stage_rows_equal_rows_one_at_a_time() {
     assert!(run_rows(&engine, &mut st2, &[max], &mut row, layers.clone()).is_err());
     assert!(run_rows(&engine, &mut st2, &[7, 8], &mut row, layers).is_err(), "row count must match positions");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Sampled generation split across two nodes gives the tokens of a local session with the same parameters and seed
+/// (temperature, top-k, top-p, repetition penalty), and a different seed gives a different run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sampled_generation_split_across_two_nodes_matches_local() {
+    let dir = tmp("sampled");
+    let engine = Arc::new(NexusEngine::load(&synthetic(&dir), None).unwrap());
+    let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
+    let me = endpoint(Arc::clone(&me_id));
+    let (p, _) = peer(Arc::clone(&engine), PeerScope::Trusted, [me_id.public_key()].into_iter().collect());
+    let prompt = [1u32, 17, 42, 5, 99];
+    let total = engine.manifest().layers.len();
+    let mut runs = Vec::new();
+    for seed in [7u64, 8] {
+        let params = GenParams { max_tokens: 24, temperature: 1.3, top_k: 50, top_p: 0.95, repetition_penalty: 1.1, seed, ..GenParams::default() };
+        let mut s = engine.begin_session(prompt.to_vec(), &params, SpecOptions::off()).unwrap();
+        while s.needs_prefill() {
+            s.prefill(64).unwrap();
+        }
+        let mut want = Vec::new();
+        while !s.is_done() && want.len() < params.max_tokens {
+            let mut cb = |t: u32, _: &str| {
+                want.push(t);
+                true
+            };
+            s.step(&mut cb).unwrap();
+        }
+        let key: [u8; 32] = hex::decode(p.node_id()).unwrap().try_into().unwrap();
+        let sess = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+        let remote = RemoteStage::open(sess, &SWARM, 1..total as u32, engine.embedding_dim() as u32).await.unwrap();
+        let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..1), Segment::Remote(remote)]).unwrap();
+        let got = g.generate(&prompt, &params, None).await.unwrap();
+        g.close().await;
+        assert_eq!(got, want, "sampled split differs from the local session (seed {seed})");
+        runs.push(got);
+    }
+    assert_ne!(runs[0], runs[1], "different seeds should sample different tokens");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// SWM-17: a split run with an activation gate (local layers through `StagedGeneration::set_gate`, peer layers
+/// through `RemoteStage::open_gated`) gives the tokens of one node running that gate engine-wide, while the shared
+/// engine's own gate stays off; gates a stage must not run are refused before any model is touched.
+async fn gated_split_matches_one_gated_node(path: &Path, cut: usize, gate: &str, max: usize) -> Vec<u32> {
+    let engine = Arc::new(NexusEngine::load(path, None).unwrap());
+    // One node with the gate on for the whole engine (the NNSR reference).
+    let one = NexusEngine::load(path, None).unwrap();
+    let g = nexus_runtime::swarm_stage::stage_gate(gate).unwrap();
+    one.set_activation_gate(g);
+    let ids = engine.tokenizer().encode("The capital of France is", true);
+    let want = reference(&one, &ids, max, None);
+    let dense = reference(&engine, &ids, max, None);
+    let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
+    let me = endpoint(Arc::clone(&me_id));
+    let (p, _) = peer(Arc::clone(&engine), PeerScope::Trusted, [me_id.public_key()].into_iter().collect());
+    let total = engine.manifest().layers.len();
+    let key: [u8; 32] = hex::decode(p.node_id()).unwrap().try_into().unwrap();
+    let dim = engine.embedding_dim() as u32;
+    let s = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+    let remote = RemoteStage::open_gated(s, &SWARM, cut as u32..total as u32, dim, Some(gate)).await.unwrap();
+    let mut g2 = StagedGeneration::new(&engine, vec![Segment::Local(0..cut), Segment::Remote(remote)]).unwrap();
+    g2.set_gate(Some(g));
+    let got = g2.generate_greedy(&ids, max, None).await.unwrap();
+    g2.close().await;
+    assert_eq!(got, want, "gated split differs from one node with the gate on");
+    assert_eq!(engine.activation_gate(), nexus_runtime::neuro_gate::ActivationGate::default(), "the shared engine's gate changed");
+    // Refused gates: profile (needs the requester's .nxn), research and measurement modes, out of range.
+    for bad in ["profile", "lpred=0.5", "ekeep=0.5", "sffn=2"] {
+        let s = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+        assert_eq!(RemoteStage::open_gated(s, &SWARM, cut as u32..total as u32, dim, Some(bad)).await.err(), Some(Status::BadRequest), "{bad}");
+    }
+    eprintln!("RESULT gate={gate} cut={cut}/{total} tokens={} same_as_one_gated_node=true differs_from_dense={}", got.len(), got != dense);
+    got
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn gated_split_across_two_nodes_matches_one_gated_node() {
+    let dir = tmp("gated");
+    let path = synthetic(&dir);
+    for gate in ["sffn=0.6", "sdown=0.5", "keep=0.5"] {
+        gated_split_matches_one_gated_node(&path, 1, gate, 12).await;
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn real_gguf_gated_split_matches_one_gated_node() {
+    let Some(src) = std::env::var_os("NEXUS_SWARM_REAL_GGUF").map(PathBuf::from).filter(|p| p.is_file() && p.extension().is_some_and(|e| e == "gguf")) else {
+        eprintln!("skipped: set NEXUS_SWARM_REAL_GGUF to a .gguf file");
+        return;
+    };
+    for gate in ["sffn=0.75", "pred=0.5"] {
+        gated_split_matches_one_gated_node(&src, 14, gate, 12).await;
+    }
 }

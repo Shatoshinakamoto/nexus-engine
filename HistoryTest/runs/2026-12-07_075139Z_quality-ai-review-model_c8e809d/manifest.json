@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0788e3f6abd675e8eb1376c4947a68de471066c6bca644f2356e657897705535",
+   "size": 3695
+  },
+  "artifacts/run_model.sh": {
+   "sha256": "cc95d72c7a808a2332f597161b412efda32575e12f4e821af2d5bcda9a9953e7",
+   "size": 399
+  },
+  "command.txt": {
+   "sha256": "073418f62e4e4cddcd9db877f4bd23553081a492adad09916ee6a666ca3d8d73",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "7c636861b9bb5f7684fc349dfb3f7e1443f3cb8b1273ac2af306c7e356943e0e",
+   "size": 142
+  },
+  "logs/qah17_latency_err.log": {
+   "sha256": "7c908b6d8e3e6df7b868568efa7ea735511379bfb708cf08f14228c93f157396",
+   "size": 180
+  },
+  "logs/qah17_optimize_err.log": {
+   "sha256": "5a253fb4dfba3226b8318042d07c0acdb56b76fd97369f74951c018ba3df4824",
+   "size": 180
+  },
+  "projects/diff.patch": {
+   "sha256": "9b69bc26dd0beac46f05e6af7f89413c349acd8664c140db40379353196ca417",
+   "size": 45334
+  },
+  "projects/input/qah17_latency.txt": {
+   "sha256": "f171caf5aad985be9b94d202b849299c7154dcc710c08a0df340d1a3606ef9d6",
+   "size": 2032
+  },
+  "projects/input/qah17_optimize.txt": {
+   "sha256": "b4e6317531d6db0911acb8bb88302f5fdc8091243067dfbd73c9d593543e0e5e",
+   "size": 1834
+  },
+  "projects/output/qah17_latency_answer.md": {
+   "sha256": "85c9aba4fa98781542ae03e068c416ed8f7dcf5b236a48c057194cbe68d464ff",
+   "size": 4079
+  },
+  "projects/output/qah17_latency_out.json": {
+   "sha256": "9c71dc4f2005808bc81ec20c4daef2c91e3c53c3d5494b904fe79c9c15cf691a",
+   "size": 15143
+  },
+  "projects/output/qah17_optimize_answer.md": {
+   "sha256": "ee358f98e07f47157ac6cddd6ae9162a38a74f1fb5e5d4d07a3d18d983bef67c",
+   "size": 4227
+  },
+  "projects/output/qah17_optimize_out.json": {
+   "sha256": "dede2e2b9cdbf2df1c35cf3972f379fd81c26433cde99093630585f01fe38c0e",
+   "size": 15354
+  },
+  "results/summary.txt": {
+   "sha256": "265823e77f43437e3132660b74b558f7cdaf3eeb4246e1edf1ff6d7f8e972b6f",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1457a5fb7bde6895d59d70269518cefc273e15557b533d35bd9658c57d95f50",
+  "run_id": "2026-12-07_074039Z_claude-ui-develop-preview_c8e809d"
+ },
+ "run": {
+  "area": "quality-ai-review-model",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T07:51:39Z",
+  "commit": "c8e809d0d40f60547a1f4aae70b21bd1b47ed867",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:51:39Z",
+  "dirty": true,
+  "duration_s": 742.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": 6,
+  "harness_commit": "",
+  "id": "2026-12-07_075139Z_quality-ai-review-model_c8e809d",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "QAH-17",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Optimization and latency review prompts on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

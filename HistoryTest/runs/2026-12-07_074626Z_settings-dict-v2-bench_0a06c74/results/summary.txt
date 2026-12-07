@@ -1,0 +1,11 @@
+id: 2026-12-07_074626Z_settings-dict-v2-bench_0a06c74
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.5
+commit: 0a06c74953d72a3343396d35dda0d503072787e9
+machine: cloud

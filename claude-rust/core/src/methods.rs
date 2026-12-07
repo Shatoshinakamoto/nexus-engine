@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 82] = [
+pub const BRIDGE_METHODS: [&str; 85] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -89,6 +89,7 @@ pub const BRIDGE_METHODS: [&str; 82] = [
     "settings.bundlePreview",
     "settings.bundleApply",
     "settings.shareRevoke",
+    "settings.lanServe",
     "develop.get",
     "develop.act",
     // Coordinator workflows panel (plan CWF-9, 2026-12-07).
@@ -99,6 +100,8 @@ pub const BRIDGE_METHODS: [&str; 82] = [
     "docs.act",
     "quality.plan",
     "quality.findings",
+    "quality.head",
+    "quality.gitignore",
     // GitHub repositories in Develop (plan DEV-25, 2026-12-06): read-only, fixed host api.github.com.
     "github.repo",
     "github.tree",
@@ -164,7 +167,7 @@ pub const PROXY_ACTIONS: [&str; 45] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 95] = [
+pub const RUNTIME_ACTIONS: [&str; 100] = [
     "health",
     "models",
     "safeguardsGet",
@@ -241,6 +244,12 @@ pub const RUNTIME_ACTIONS: [&str; 95] = [
     // Neuro-Synaptic settings (NNS-13): show and change a loaded model's activation gate and expert mass.
     "neuroGet",
     "neuroSet",
+    // DIAG-5: read, export and delete the local diagnostics log (off by default; numbers only).
+    "diagnosticsGet",
+    "diagnosticsExport",
+    "diagnosticsDelete",
+    // DRV-11: last drive reports and the models drive's temperature (read only).
+    "storageReports",
     // Desktop parity part 2 (owner 2026-12-01): peer swarm settings, consent, kill switch and fetch (SWM-5/SWM-9).
     "swarmStatus",
     "swarmSettingsGet",
@@ -249,6 +258,8 @@ pub const RUNTIME_ACTIONS: [&str; 95] = [
     "swarmFetch",
     // SWM-10: the peer list (no addresses).
     "swarmPeers",
+    // SWM-11: a shared model split between this computer and peer stages.
+    "swarmGenerate",
     // Big-model slices (plan, run, fuse), GPU single-tensor offload, `.nxu` sign/pack/unpack, music and speech
     // streams; long work runs as runtime tasks the window polls and can cancel.
     "slicesPlan",
@@ -291,7 +302,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 34] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 36] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -318,10 +329,14 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 34] = [
     "aggregateStart",
     // Changing a gate or expert mass changes every later answer of that model.
     "neuroSet",
+    // Deleting the diagnostics log cannot be undone.
+    "diagnosticsDelete",
     // Turning the peer swarm on (or widening who may use this machine) changes what it exposes to the internet;
     // a fetch downloads a model from peers into the models folder. Turning it off (swarmKill) needs no dialog.
     "swarmSettingsSet",
     "swarmFetch",
+    // SWM-11: a split run sends the prompt's residuals to the stage peers.
+    "swarmGenerate",
     // Long, heavy local work: a slice run fills RAM, a fuse writes a new model, a GPU benchmark loads a model twice,
     // signing uses this computer's key.
     "sliceRunStart",

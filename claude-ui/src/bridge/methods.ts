@@ -88,6 +88,7 @@ export const BRIDGE_METHODS = [
   "settings.bundlePreview",
   "settings.bundleApply",
   "settings.shareRevoke",
+  "settings.lanServe",
   // The Develop tab (owner 2026-12-05, plan DEV-1..DEV-9): board read and allow-listed board actions.
   "develop.get",
   "develop.act",
@@ -99,6 +100,8 @@ export const BRIDGE_METHODS = [
   "docs.act",
   "quality.plan",
   "quality.findings",
+  "quality.head",
+  "quality.gitignore",
   // GitHub repositories in Develop (plan DEV-25, 2026-12-06): read-only, fixed host api.github.com.
   "github.repo",
   "github.tree",

@@ -1,0 +1,11 @@
+id: 2026-12-07_081254Z_diagnostics_a37aedc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 19
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 17.2
+commit: a37aedc920a6b76a095cfbc9472a70ce4dc77801
+machine: cloud

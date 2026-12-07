@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0b13f4a7ecd941cf151af2f2f04521d6a1f8eab48d40689b223d28abca581392",
+   "size": 2007
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d5b3f3c8de86794fab005f2eef189db1f919ffbed035f2a24916a2d2a0162db9",
+   "size": 149
+  },
+  "results/fl1/flight1.jsonl": {
+   "sha256": "f63be5418ff05cba33d7e3a88d208d1dd3bbfb006d5b5d6c0c9e90235ce46cb1",
+   "size": 1870
+  },
+  "results/summary.txt": {
+   "sha256": "4d8dcee914be41d2ca28b1d232506b1736a791b58a6d5636d8f7dd67e76c25c2",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7124edf4f513ea4583e8f05ba5988f475302e977abfc5439af8ac96d0daa8099",
+  "run_id": "2026-12-07_075221Z_runtime-prefix-flights_e2383b9"
+ },
+ "run": {
+  "area": "runtime-prefix-instrumentation",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T07:52:39Z",
+  "commit": "bb30674a",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:40:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-20 patch A: cold duplicate prefix fills in an 8-request burst (Qwen2.5-0.5B)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

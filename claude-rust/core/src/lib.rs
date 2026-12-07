@@ -47,6 +47,7 @@ pub mod redact;
 pub mod settings_bundle;
 pub mod settings_cm;
 pub mod settings_pack;
+pub mod settings_lan;
 pub mod settings_share;
 pub mod setup;
 pub mod stream;
@@ -64,6 +65,7 @@ pub mod connections;
 pub mod crypto;
 // Develop tab board (owner 2026-12-05, plan DEV-1..DEV-9); remove this line to drop the feature.
 pub mod coord;
+pub mod coord_runner;
 pub mod credit_match;
 pub mod develop;
 pub mod develop_channel;

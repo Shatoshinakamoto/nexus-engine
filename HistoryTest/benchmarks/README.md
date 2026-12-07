@@ -68,9 +68,35 @@ came from and the line it came from, because a bare number can mislead: `0.02 to
 disk and `46 tok/s` on a 1B model in RAM measure different things. A row is what the run reported, not a verified
 claim; the source run's verdict and its "Failures and analysis" section say how far to trust it.
 
-Energy is the gap in this archive: no backfilled benchmark measured power. The opt-in diagnostics plan
-([docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md](../../docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md), `DIAG-*`) adds
-CPU energy counters where the OS exposes them and a field for a wall meter reading.
+Energy is the gap in this archive: no backfilled benchmark measured power. Since 2026-12-07 (DIAG-2/3) wrap the
+benchmark command in `nexus-ollama energy-measure --out results/energy.json --tokens N -- <command>` (Linux RAPL when
+readable; it says `not_permitted` or `not_available` otherwise) and/or pass a wall-meter reading with `--energy`. The
+archive picks up `energy_j` (J), `avg_power_w` (W) and `joules_per_token` from the run's results.
+
+## Comparing two benchmarks (matched protocol, BENCH-6)
+
+A "faster" or "uses less energy" claim compares two entries. It only counts when both runs tick every box below.
+Copy the list into the newer entry's `NOTES.md` and tick it there; a box that cannot be ticked is named in the
+comparison as a reason the numbers may differ.
+
+- [ ] **Same binary or a stated difference:** both runs name their commit (`manifest.json`); the build profile
+      (`--release`, features, target CPU flags) is the same, and the only code difference is the change under test.
+- [ ] **Same model file:** the SHA-256 (or the `.nexus`/GGUF header digest) of every shard matches; same quantization.
+- [ ] **Same prompt set:** the same prompt file (by SHA-256), same order, same sampling (temperature, seed, top-k/p),
+      same maximum new tokens and the same stop rules.
+- [ ] **Same machine and drive:** same computer, same drive for the model (A: on the owner's PC), same power plan,
+      no other heavy job running (check the run's `environment.md`; note antivirus scans and other threads' runs).
+- [ ] **Same cache state, named:** *cold* = first read after the model file has not been read since a reboot or after
+      the OS cache was dropped; *warm* = the same command run once before and discarded. Both runs use the same one.
+- [ ] **Same repetitions:** at least 3 timed repetitions each, reporting the median and the spread (min-max); a single
+      run is a smoke check, not a comparison.
+- [ ] **Same switches:** the same safeguards and opt-in features (e.g. `NEXUS_ORDERED_READER`,
+      `NEXUS_HOT_EXPERT_CACHE`, `NEXUS_PAGING_GUARD`, drive safeguards) except the one being compared.
+- [ ] **Same energy method** when energy is compared: both `energy-measure` (same sensor) or both the same wall meter.
+- [ ] **Correctness held:** both runs pass their own output checks (same tokens for greedy decoding, or the stated
+      quality bar); a faster run with different output is not a speed-up.
+
+Owner rule (2026-12-06): an idea is built only when a comparison that passes this checklist shows a real improvement.
 
 ## Security
 

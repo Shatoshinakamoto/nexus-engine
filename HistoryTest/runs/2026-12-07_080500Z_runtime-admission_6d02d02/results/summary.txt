@@ -1,0 +1,11 @@
+id: 2026-12-07_080500Z_runtime-admission_6d02d02
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6d02d023
+machine: cloud

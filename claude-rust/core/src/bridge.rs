@@ -98,7 +98,9 @@ use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 6] = [
+const LONG_ACTIONS: [&str; 7] = [
+    // SWM-11: a split generation waits for peer stages (up to 256 tokens).
+    "runtime.swarmGenerate",
     "proxy.toolsExecute",
     "proxy.workflowsExecute",
     "runtime.formatVerify",
@@ -604,6 +606,7 @@ impl Bridge {
             "settings.bundlePreview" => self.settings_bundle_preview(&p).await,
             "settings.bundleApply" => self.settings_bundle_apply(&p).await,
             "settings.shareRevoke" => self.settings_share_revoke(&p).await,
+            "settings.lanServe" => self.settings_lan_serve(&p).await,
             "develop.get" => self.develop_get(&p).await,
             "develop.act" => self.develop_act(&p).await,
             // Coordinator workflows panel (plan CWF-9, 2026-12-07): the window acts as the person.
@@ -614,6 +617,8 @@ impl Bridge {
             "docs.act" => self.docs_act(&p).await,
             "quality.plan" => self.audit_plan(&p).await,
             "quality.findings" => self.audit_findings(&p).await,
+            "quality.head" => self.audit_head(&p).await,
+            "quality.gitignore" => self.audit_gitignore(&p).await,
             // GitHub repositories in Develop (plan DEV-25): read-only, behind the Connections switch.
             "github.repo" => self.github_repo(&p).await,
             "github.tree" => self.github_tree(&p).await,
@@ -1458,6 +1463,9 @@ impl Bridge {
             return Ok(failure(&e));
         }
         if !on {
+            // SECURITY: the privacy switch must close every outward channel, so a running home-network share
+            // listener (settings.lanServe) stops too (NIST AC-4, deny by default).
+            settings_bridge::stop_lan().await;
             self.audit(NewAuditEntry {
                 action: "connections.setEnabled".into(),
                 target: "connections".into(),
@@ -2318,6 +2326,39 @@ mod tests {
             clock,
             fetcher,
         }
+    }
+
+    /// settings.lanServe is locked behind Connections and stops when Connections are switched off
+    /// (privacy switch covers the home-network listener; NIST AC-4).
+    #[tokio::test]
+    async fn lan_share_listener_follows_the_connections_switch() {
+        let s = setup("bridge-lan-serve", vec![]);
+        assert_eq!(
+            code(&s.ok("settings.lanServe", json!({"on": true})).await),
+            "E_PRIVACY_LOCK"
+        );
+        assert_eq!(s.ok("settings.lanServe", json!({})).await["on"], false);
+        s.answers(Some(true));
+        assert_eq!(
+            s.ok("connections.setEnabled", json!({"enabled": true})).await["enabled"],
+            true
+        );
+        let on = s.ok("settings.lanServe", json!({"on": true})).await;
+        if on["ok"] != true {
+            // A host without a free UDP port 47731 or multicast cannot run this part; the lock check above still ran.
+            eprintln!("lan listener could not start here: {on}");
+            return;
+        }
+        assert_eq!(on["on"], true);
+        assert_eq!(
+            s.ok("connections.setEnabled", json!({"enabled": false})).await["enabled"],
+            false
+        );
+        assert_eq!(
+            s.ok("settings.lanServe", json!({})).await["on"],
+            false,
+            "switching Connections off stops the listener"
+        );
     }
 
     fn code(v: &Value) -> &str {
@@ -3678,6 +3719,14 @@ mod tests {
         assert_eq!(f["ok"], true, "{f}");
         assert_eq!(f["total"], 1);
         assert_eq!(code(&s.ok("quality.findings", json!({"id": "ws_0123456789abcdef"})).await), "E_BAD_REQUEST");
+        // QAH-15/16: head + gitignore on the attached folder only.
+        let h = s.ok("quality.head", json!({"id": ws})).await;
+        assert_eq!(h["ok"], true, "{h}");
+        assert_eq!(h["gitignored"], false, "{h}");
+        let g = s.ok("quality.gitignore", json!({"id": ws})).await;
+        assert_eq!(g["added"], true, "{g}");
+        assert_eq!(s.ok("quality.head", json!({"id": ws})).await["gitignored"], true);
+        assert_eq!(code(&s.ok("quality.gitignore", json!({"id": "/etc"})).await), "E_BAD_REQUEST");
     }
 
     #[tokio::test]

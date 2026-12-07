@@ -1,0 +1,58 @@
+
+running 13 tests
+.............
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 960 filtered out; finished in 0.00s
+
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 969 filtered out; finished in 0.00s
+
+
+running 68 tests
+...........i.....i.............i................................... 67/68
+serving_batching::tight_kv_budget_preempts_and_still_matches_serial --- FAILED
+
+failures:
+
+---- serving_batching::tight_kv_budget_preempts_and_still_matches_serial stdout ----
+
+thread '<unnamed>' (8201) panicked at crates/nexus-runtime/tests/runtime_integration.rs:6563:26:
+called `Result::unwrap()` on an `Err` value: InvalidInput("request does not fit the batching KV budget (preempted repeatedly)")
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: runtime_integration::serving_batching::concurrent::{closure#0}::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'serving_batching::tight_kv_budget_preempts_and_still_matches_serial' (8171) panicked at crates/nexus-runtime/tests/runtime_integration.rs:6573:50:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: runtime_integration::serving_batching::concurrent::{closure#1}
+   4: core::iter::adapters::map::map_fold::<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>, (alloc::vec::Vec<u32>, alloc::string::String), (), runtime_integration::serving_batching::concurrent::{closure#1}, core::iter::traits::iterator::Iterator::for_each::call<(alloc::vec::Vec<u32>, alloc::string::String), <alloc::vec::Vec<(alloc::vec::Vec<u32>, alloc::string::String)>>::extend_trusted<core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}>>::{closure#0}>::{closure#0}>::{closure#0}
+   5: <alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::adapters::map::map_fold<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>, (alloc::vec::Vec<u32>, alloc::string::String), (), runtime_integration::serving_batching::concurrent::{closure#1}, core::iter::traits::iterator::Iterator::for_each::call<(alloc::vec::Vec<u32>, alloc::string::String), <alloc::vec::Vec<(alloc::vec::Vec<u32>, alloc::string::String)>>::extend_trusted<core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}>>::{closure#0}>::{closure#0}>::{closure#0}>
+   6: <core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::traits::iterator::Iterator::for_each::call<(alloc::vec::Vec<u32>, alloc::string::String), <alloc::vec::Vec<(alloc::vec::Vec<u32>, alloc::string::String)>>::extend_trusted<core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}>>::{closure#0}>::{closure#0}>
+   7: <core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}> as core::iter::traits::iterator::Iterator>::for_each::<<alloc::vec::Vec<(alloc::vec::Vec<u32>, alloc::string::String)>>::extend_trusted<core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}>>::{closure#0}>
+   8: <alloc::vec::Vec<(alloc::vec::Vec<u32>, alloc::string::String)>>::extend_trusted::<core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}>>
+   9: <alloc::vec::Vec<(alloc::vec::Vec<u32>, alloc::string::String)> as alloc::vec::spec_extend::SpecExtend<(alloc::vec::Vec<u32>, alloc::string::String), core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}>>>::spec_extend
+  10: <alloc::vec::Vec<(alloc::vec::Vec<u32>, alloc::string::String)> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<(alloc::vec::Vec<u32>, alloc::string::String), core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}>>>::from_iter
+  11: <alloc::vec::Vec<(alloc::vec::Vec<u32>, alloc::string::String)> as alloc::vec::spec_from_iter::SpecFromIter<(alloc::vec::Vec<u32>, alloc::string::String), core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}>>>::from_iter
+  12: <alloc::vec::Vec<(alloc::vec::Vec<u32>, alloc::string::String)> as core::iter::traits::collect::FromIterator<(alloc::vec::Vec<u32>, alloc::string::String)>>::from_iter::<core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}>>
+  13: <core::iter::adapters::map::Map<alloc::vec::into_iter::IntoIter<std::thread::join_handle::JoinHandle<(alloc::vec::Vec<u32>, alloc::string::String)>>, runtime_integration::serving_batching::concurrent::{closure#1}> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<(alloc::vec::Vec<u32>, alloc::string::String)>>
+  14: runtime_integration::serving_batching::concurrent
+  15: runtime_integration::serving_batching::tight_kv_budget_preempts_and_still_matches_serial
+  16: runtime_integration::serving_batching::tight_kv_budget_preempts_and_still_matches_serial::{closure#0}
+  17: <runtime_integration::serving_batching::tight_kv_budget_preempts_and_still_matches_serial::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    serving_batching::tight_kv_budget_preempts_and_still_matches_serial
+
+test result: FAILED. 64 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 5.25s
+
+error: test failed, to rerun pass `-p nexus-runtime --test runtime_integration`

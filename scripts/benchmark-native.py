@@ -191,6 +191,28 @@ def write_report(output: Path, report: dict[str, Any], no_clobber: bool = False)
             os.unlink(name)
 
 
+def write_standard_metrics(path: Path, report: dict[str, Any], tokens: int) -> None:
+    """BENCH-4: the standard metrics file (scripts/bench_metrics.py). Context names the model file name only, never
+    its folder (CWE-200: no user paths in archived results). Refuses an existing file (CWE-73)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bench_metrics", Path(__file__).resolve().parent / "bench_metrics.py")
+    bm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bm)
+    m = bm.BenchMetrics("benchmark-native")
+    for item in report.get("models", []):
+        s = item.get("summary", {})
+        ctx = "%s, %d tokens, %d full-length trials" % (Path(str(item.get("path", ""))).name, tokens,
+                                                       s.get("successful_full_length_trials", 0))
+        m.push("tokens_out", tokens, "tokens", ctx)
+        for key, name, unit in (("median_tokens_per_second", "total_tokens_per_s", "tok/s"),
+                                ("min_tokens_per_second", "total_tokens_per_s_min", "tok/s"),
+                                ("max_tokens_per_second", "total_tokens_per_s_max", "tok/s"),
+                                ("median_ttft_ms", "ttft_ms", "ms")):
+            if key in s:
+                m.push(name, s[key], unit, ctx)
+    m.write_new(str(path))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Measure repeated CPU native inference and optionally compare supplied variants; no GPU execution or runtime tuning.")
     parser.add_argument("--runtime", type=Path, required=True, help="Built nexus-runtime executable")
@@ -205,6 +227,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=3600, help="Timeout per subprocess in seconds")
     parser.add_argument("--target-tps", type=positive_float, help="Desired end-to-end generated tokens per second")
     parser.add_argument("--hash-models", action="store_true", help="Hash model files before and after trials (reads each full file twice)")
+    parser.add_argument("--metrics-out", type=Path, help="BENCH-4: also write the standard benchmark metrics file here (must not exist)")
     parser.add_argument("--recommend-variant", action="store_true", help="Compare existing variants against the first model's declared source and tokens for this prompt only")
     args = parser.parse_args()
     if not 1 <= args.tokens <= 4096 or not 0 <= args.warmups <= 5 or not 2 <= args.repetitions <= 10 or args.timeout <= 0 or not 0 <= args.seed <= 2**64 - 1:
@@ -330,6 +353,8 @@ def main() -> int:
         print(f"Benchmark incomplete: {type(exc).__name__}", file=sys.stderr)
         return 1
     write_report(args.output, report)
+    if args.metrics_out:
+        write_standard_metrics(args.metrics_out, report, args.tokens)
     print(f"{report['status']}: {args.output}")
     return 0 if report["status"] == "completed" else 1
 

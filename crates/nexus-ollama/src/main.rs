@@ -172,6 +172,24 @@ enum Commands {
         path: PathBuf,
     },
 
+    /// DIAG-2/3: run COMMAND and measure the CPU package energy it used (Linux RAPL; Windows and macOS report
+    /// "not_available"). Prints a JSON report to stderr and, with --out, writes it to a new file. Never asks for
+    /// administrator rights: a root-only counter is reported as "not_permitted".
+    EnergyMeasure {
+        /// Write the JSON report to this new file (refused if it exists), e.g. a HistoryTest run's results/energy.json
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Tokens the command generated, to report joules per token
+        #[arg(long)]
+        tokens: Option<u64>,
+        /// How often to read the counter in milliseconds (100..=60000; it must be read before it wraps)
+        #[arg(long, default_value_t = 1000)]
+        interval_ms: u64,
+        /// The command and its arguments (run directly, never through a shell)
+        #[arg(trailing_var_arg = true, required = true)]
+        command: Vec<String>,
+    },
+
     // ==== Big-model slicing and fusing (`big_model`, 2026-11-29) ====
     /// Plan forward-order slices of a GGUF (single or split) or a linked `.nxm` composite
     SlicePlan {
@@ -275,6 +293,9 @@ enum Commands {
         /// Write the full report JSON here (must not exist; stdout gets a summary)
         #[arg(long)]
         out: Option<PathBuf>,
+        /// BENCH-4: also write the standard benchmark metrics file here (must not exist)
+        #[arg(long)]
+        metrics_out: Option<PathBuf>,
     },
 
     /// Stream a linear / SLERP weight merge of two same-architecture GGUF shard sets
@@ -722,6 +743,12 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             println!("{}", serde_json::to_string_pretty(&h)?);
             Ok(())
         }
+        Commands::EnergyMeasure {
+            out,
+            tokens,
+            interval_ms,
+            command,
+        } => energy_measure(out, tokens, interval_ms, &command),
         Commands::ListLmstudio { models_dir } => {
             let models = match nexus_ollama::discover_lmstudio_dir(models_dir.as_deref()) {
                 Some(d) => nexus_ollama::list_lmstudio_models(&d)?,
@@ -1022,6 +1049,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             component,
             roots,
             out,
+            metrics_out,
         } => {
             let set = open_big_model(&model, store.as_deref(), component.as_deref(), &roots)?;
             // Drive safeguards (DRV-1..4): off unless a flag asks; values are range-checked by the guard.
@@ -1079,6 +1107,9 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             )?;
             if let Some(o) = &out {
                 write_new_json(o, &rep)?;
+            }
+            if let Some(p) = &metrics_out {
+                nexus_ollama::bench_metrics::from_slice_run(&rep).write_new(p)?;
             }
             let mut summary = serde_json::to_value(&rep)?;
             if let Some(obj) = summary.as_object_mut() {
@@ -1895,4 +1926,92 @@ fn inspect_source(
         "tensors": gguf.tensors.iter().take(10_000).collect::<Vec<_>>(),
         "tensor_listing_truncated": gguf.tensors.len() > 10_000,
     }))
+}
+
+/// DIAG-2/3: runs `command` (no shell) while following the CPU package energy counter; returns the child's failure
+/// as an error so scripts notice it.
+///
+/// Security: the command is the caller's own (this is a local CLI, same rights as the caller; no shell, so no
+/// metacharacter injection, CWE-78); the report file is created new, never overwritten (CWE-73); no extra rights
+/// are requested (CWE-250).
+fn energy_measure(
+    out: Option<PathBuf>,
+    tokens: Option<u64>,
+    interval_ms: u64,
+    command: &[String],
+) -> nexus_ollama::Result<()> {
+    use nexus_ollama::energy;
+    if !(100..=60_000).contains(&interval_ms) {
+        return Err(nexus_ollama::Error::Format(
+            "--interval-ms must be 100 to 60000".into(),
+        ));
+    }
+    let Some((prog, args)) = command.split_first() else {
+        return Err(nexus_ollama::Error::Format(
+            "give the command to measure after --".into(),
+        ));
+    };
+    // SECURITY: create the report file before the run so a clash is found early and nothing is overwritten.
+    let mut out_file = match &out {
+        Some(p) => Some(
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(p)?,
+        ),
+        None => None,
+    };
+    let meter = energy::EnergyMeter::start();
+    let started = std::time::Instant::now();
+    let mut child = std::process::Command::new(prog).args(args).spawn()?;
+    let (status, report) = match meter {
+        Ok(mut m) => {
+            // Poll the child often (quick exit), read the counter every `interval_ms` (before it can wrap).
+            let interval = std::time::Duration::from_millis(interval_ms);
+            let mut last = std::time::Instant::now();
+            let status = loop {
+                if let Some(s) = child.try_wait()? {
+                    break s;
+                }
+                std::thread::sleep(interval.min(std::time::Duration::from_millis(100)));
+                if last.elapsed() >= interval {
+                    m.sample();
+                    last = std::time::Instant::now();
+                }
+            };
+            (status, m.finish())
+        }
+        Err(why) => {
+            let status = child.wait()?;
+            (
+                status,
+                energy::unavailable(why, started.elapsed().as_secs_f64()),
+            )
+        }
+    };
+    let mut v = serde_json::to_value(&report)?;
+    if let Some(o) = v.as_object_mut() {
+        o.insert("schema".into(), serde_json::json!(1));
+        o.insert("exit_code".into(), serde_json::json!(status.code()));
+        if let Some(t) = tokens {
+            o.insert("tokens".into(), serde_json::json!(t));
+            if let Some(jpt) = energy::joules_per_token(&report, t) {
+                o.insert("joules_per_token".into(), serde_json::json!(jpt));
+            }
+        }
+    }
+    let text = serde_json::to_string_pretty(&v)?;
+    eprintln!("{text}");
+    if let Some(f) = out_file.as_mut() {
+        use std::io::Write;
+        f.write_all(text.as_bytes())?;
+        f.write_all(b"\n")?;
+    }
+    if status.success() {
+        Ok(())
+    } else {
+        Err(nexus_ollama::Error::Format(format!(
+            "the measured command failed ({status})"
+        )))
+    }
 }

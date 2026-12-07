@@ -12,6 +12,177 @@
 - Evidence: `HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568` (bench),
   `HistoryTest/runs/2026-12-07_081318Z_runtime-latency_f2a6568` (suite: 1,330 passed, 2 known old failures).
 
+## 2026-12-07 - R9 shortest-first admission, AR-11 benchmark provenance labels
+
+### Changed
+- Batching scheduler admission is now shortest-prompt-first (arena R9): a preempted request, or one passed over 8
+  times, is admitted first in queue order, so nothing starves. `NEXUS_BATCH_ADMIT=fifo` restores arrival order.
+  Short requests queued behind long prompts: mean 73-78 s -> 11.3-11.5 s, long ones and total time unchanged.
+- `scripts/bench_archive.py add --provenance measured|simulated|imported` (AR-11): label in REPORT.md, metrics.json
+  and a new `provenance` index column; older entries show `unlabelled`.
+
+### Added
+- `scripts/real/admission_order_probe.py` (FIFO versus shortest-first A/B).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_080500Z_runtime-admission_6d02d02` (A/B),
+  `HistoryTest/runs/2026-12-07_081245Z_runtime-admission_777042b` (82 passed, 0 failed). Two earlier suite runs are
+  marked invalid: one hit the 16 GiB drive-write floor (host disk), one found the preemption bug fixed in 777042b.
+
+## 2026-12-07 - BENCH-4: standard benchmark metrics file
+
+### Added
+- `nexus-bench-metrics/1` rows `{name, value, unit, context}`: `nexus_ollama::bench_metrics` and
+  `scripts/bench_metrics.py`. Written by `nexus-ollama slice-run --metrics-out`, `serve_bench` / `cube_bench`
+  (`NEXUS_BENCH_METRICS=<file>`), `scripts/benchmark-native.py --metrics-out` and `tests/real/runtime/sweep_bench.py`
+  (`metrics.json`); `bench_archive.py` reads the file directly with its units.
+- Evidence: `HistoryTest/runs/2026-12-07_081952Z_benchmarks_18b33fa`.
+
+## 2026-12-07 - DIAG-2/3: CPU energy per benchmark; BENCH-6 matched-protocol checklist
+
+### Added
+- `nexus_ollama::energy` (Linux RAPL package energy, wrap-aware; `not_permitted` / `not_available` stated plainly) and
+  `nexus-ollama energy-measure [--out F] [--tokens N] [--interval-ms MS] -- <command>`: joules, average watts and
+  joules per token for any benchmark command (run without a shell).
+- `bench_archive.py` reads `energy_j` (J), `avg_power_w` (W) and `joules_per_token` (J/token) from results and points
+  to `energy-measure` when a run has no energy.
+- `HistoryTest/benchmarks/README.md`: "Comparing two benchmarks (matched protocol)" checklist (BENCH-6).
+- Evidence: `HistoryTest/runs/2026-12-07_081254Z_diagnostics_a37aedc`.
+
+## 2026-12-07 - Swarm: activation gate carried to peer stages (SWM-17 part 2)
+
+### Added
+- Stage open may carry an activation-gate setting (`stage::gate_setting_ok`, `RemoteStage::open_gated`, `StageBackend::open_gated`, `SwarmManager::open_stage_gated`); `swarm_stage::stage_gate` (allowed: `off`, `keep=`, `tau=`, `sdown=`, `sffn=`, `pred=`); `StagedGeneration::set_gate`; generate route field `gate`.
+- Engine: a state may carry its own activation gate (crate-internal `InferenceState::set_gate`), used by stage states so the shared engine's gate stays as it is.
+- Tests: gated splits equal one node with the gate on (synthetic and real Qwen3-0.6B), refused gates.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2`](../HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md).
+## 2026-12-07 - DRV-11: drive-health card on Runtime › Safeguards
+
+### Added
+- NEXUS Desktop Runtime › Safeguards **Drive health** card (`claude-ui/src/views/RuntimeDriveHealth.tsx`,
+  `src/lib/driveHealth.ts`): the last slice run's and slice fuse's drive-safeguard summaries, and the models drive's
+  temperature and NVMe health while the `storage_drive_health` switch is on. New bridge action `storageReports`
+  (claude-ui and desktop core; parity fixtures regenerated).
+- Runtime `GET /v1/nexus/storage/reports` (`crates/nexus-runtime/src/storage_reports.rs`, management read); slice run
+  and slice fuse tasks remember their drive reports in memory.
+- Evidence: `HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f`.
+## 2026-12-07 - Settings sharing extras: QR codes, dictionary v2, home network lookup
+
+### Added
+- QR codes for offline and share codes up to 1,500 characters: `settings_pack::qr_rows` (qrcodegen =1.8.0, medium
+  error correction), **Show QR code** in Settings › Backup (one SVG path), `nexus-settings code --qr` (terminal).
+- Frozen dictionary v2 (`claude-rust/core/src/settings_dict/v2.txt`, id 2); packing tries v1 and v2 and keeps the
+  smaller, so codes never grow. `nexus-settings bench --dict FILE` measures a candidate dictionary.
+- Home network lookup by code (`settings_lan.rs`, opt-in): `nexus-settings serve --lan [--port]`,
+  `import --lan [--lan-target ADDRESS:PORT]`; desktop switch **Offer my shares on this network** (bridge method
+  `settings.lanServe`, needs Connections on) and the import preview asks the home network when Connections are on.
+- `scripts/real/settings_share_e2e.sh` section 6: shares survive a P2P-AI gateway restart (`GATEWAY_SETTINGS_SHARES_DIR`).
+
+### Changed
+- Switching Connections off now also stops the home-network share listener.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538`, `2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`,
+  `2026-12-07_075534Z_settings-lan_c03aaf6` (6/6), `2026-12-07_075539Z_settings-share-e2e_c03aaf6` (24/24).
+
+## 2026-12-07 - Desktop: run a shared model split across peers (SWM-11 part 5)
+
+### Added
+- Swarm & Graph › Peer swarm: **Run a model split across peers** (model file, message, 1-4 peer stages, longest answer, temperature, seed); the answer shows as text with the layer plan (no addresses).
+- Runtime action `swarmGenerate` (`POST /v1/nexus/swarm/generate`) in both endpoint tables (TypeScript and Rust), marked sensitive (native confirmation) and long (120 s); parity fixtures regenerated; `claude-ui/src/lib/desktopTasks.ts` `swarmGenerateProblem` / `swarmGenerateBody` / `swarmGenerateResult` with tests.
+- Click-through: the Peer swarm check also checks the split form (disabled when empty, a model path with a folder refused before sending).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e`](../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md).
+
+## 2026-12-07 - DRV-9: paging guard for optional weight copies
+
+### Added
+- `nexus_ollama::paging_guard` (on by default, `NEXUS_PAGING_GUARD=0|off|false` turns it off): before the native
+  runtime makes an optional private weight copy (NNS input-major copies, DRV-5 hot expert copies) it checks free RAM
+  and the OS commit limit; a copy that would page or fail (the 30B `os error 1455` case) is skipped and the plain path
+  runs with the same output. `MemSample.commit_avail` (Windows `ullAvailPageFile`, Linux `MemAvailable + SwapFree`).
+- Evidence: `HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74` (1,122 passed).
+## 2026-12-07 - AR-20: prefix flights for cold bursts of the same prompt
+
+### Added
+- Prefix-cache counters (Arena ch.53 patch A): `cold_overlaps`, `overlap_tokens`, `duplicate_fills`,
+  `duplicate_tokens`, `ready_count`, `ready_ms_total`, `ready_ms_max`, `flight_followers`, `flight_wait_ticks` in
+  `/api/ps` -> `nexus_serving.prefix_cache`.
+- Prefix flights (patch D): in the serving loop, a request that has not started its prompt waits while an earlier
+  request computes the same prefix (at least 64 more shared tokens, at most twice that left), then attaches the pages
+  via the late lookup. `GenSession::prefix_wait`, `NEXUS_PREFIX_FLIGHTS=0` to turn off; acts only with the prefix cache on.
+- `scripts/real/prefix_flight_probe.py`: cold versus warm burst probe.
+
+### Measured
+- 8 requests sharing an ~880-token system prompt, Qwen2.5-0.5B, 4 vCPU: 84.8/87.6 s -> 12.7/13.8 s (6.3-6.7x), equal to a
+  warm cache; 0 duplicate tokens instead of 6,048. Evidence:
+  `HistoryTest/runs/2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674`,
+  `HistoryTest/runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9`,
+  `HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9` (65 passed, 0 failed).
+## 2026-12-07 - Optional extras: after-commit re-audits, .gitignore for audit reports, quieter docs check (QAH-15..17, DOC-14/15)
+
+### Added
+- Develop › Quality Overview: "Also re-run after each new commit" (QAH-15, bridge `quality.head`, `nexus-develop audit
+  head`) and an "Add to .gitignore" notice for the `nexus-audit-*.sarif` reports (QAH-16, bridge `quality.gitignore`,
+  `nexus-develop audit gitignore --write`). Bridge now 84 methods.
+- `docs changes` drafts gain an "Areas" list: files per code area (DOC-15).
+
+### Changed
+- `docs check` (`DK-C09`) reports numbered script families once and accepts a command page that names the pattern
+  (DOC-14): 108 -> 13 reports on nexus-engine.
+- DOC-9 marked done: settings bundles carry the documenter settings (settings thread's round-trip test).
+
+### Evidence
+- [`2026-12-07_073914Z_claude-rust_c8e809d`](../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md) (core 314 + parity),
+  [`2026-12-07_074008Z_claude-ui_c8e809d`](../HistoryTest/runs/2026-12-07_074008Z_claude-ui_c8e809d/RUN.md),
+  [`2026-12-07_074039Z_claude-ui-develop-preview_c8e809d`](../HistoryTest/runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md) (10/10),
+  [`2026-12-07_075139Z_quality-ai-review-model_c8e809d`](../HistoryTest/runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) (QAH-17 real model).
+## 2026-12-07 - Coordinator workflows: background thread runner (CWF-14)
+
+### Added
+- `nexus-develop runner` (`claude-rust/core/src/coord_runner.rs`): keeps 1-16 coordinator threads alive without a
+  window; wakes on changes of the coordinator file and runs a thread's turn on a local model only when it has unread
+  mail. Actions through allow-listed `nexus-coord` blocks, including runner-only `reply {to, text, status?}`.
+  Options `--max-turns`, `--once`, `--max-tokens`, `--show-answer`.
+- `scripts/coord_runner_e2e.py` (scripted, 7 checks) and `scripts/coord_runner_real.py` (real model).
+- Plan rows CWF-14..17 and PC check PC-CWF-5 in `docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md`.
+
+### Evidence
+- [`2026-12-07_074446Z_coord-runner_f776a54`](../HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md) pass;
+  [`2026-12-07_074455Z_coord-runner-real_f776a54`](../HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md) partial (small models).
+## 2026-12-07 - DIAG-5: Runtime › Diagnostics tab
+
+### Added
+- NEXUS Desktop **Runtime › Diagnostics** (`claude-ui/src/views/RuntimeDiagnostics.tsx`, `src/lib/diagnostics.ts`): what the
+  local log collects, its on/off switch, the latest 50 records with medians, an export preview, Save to file and
+  Delete all. New bridge actions `diagnosticsGet`, `diagnosticsExport`, `diagnosticsDelete` (sensitive, native
+  confirm) in claude-ui and the desktop core; parity fixtures regenerated; honest browser preview.
+- Evidence: `HistoryTest/runs/2026-12-07_074609Z_claude-ui_bb6e3b9` (343 UI tests, desktop core 333).
+## 2026-12-07 - Passive training: steps-per-round cap
+
+### Added
+- `TrainParams.max_steps` (1-1,000,000) stops native MLP training after N optimizer steps; `TrainReport.steps` reports
+  the steps actually taken. Passive models gain `max_steps_per_run` and `passive enable --max-steps-per-run N`, for
+  short federated rounds (see docs/research/nt12-diloco.md).
+
+### Security
+- With DP-SGD the privacy accountant composes only the steps actually taken, so a capped run spends less budget; the
+  value is bounded (CWE-400) and the norm cap and growth limits still apply.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13`.
+## 2026-12-07 - Swarm: chat messages and seeded sampling on split models (SWM-11 part 4)
+
+### Added
+- `StagedGeneration::generate(prompt, &GenParams, inject)`: the runtime sampler (temperature, top-k, top-p, repetition penalty, seed) over split models; same tokens as a local session with the same settings. `generate_greedy` now calls it.
+- `POST /v1/nexus/swarm/generate`: `messages` (rendered with the model's chat template), `temperature`, `top_p`, `top_k`, `seed`; answer carries `finish_reason`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d`](../HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d/RUN.md).
+
 ## 2026-12-07 - DIAG-1 / DIAG-4: local diagnostics log (opt-in)
 
 ### Added
@@ -174,6 +345,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - P2P-AI split-model stage worker (ADR-038 E4)
+
+### Added
+- New crate `crates/nexus-p2pg`: P2P-AI's P2PG v0.1 frames, gateway-signed P2PGPU-PLAN-V1 plans (Ed25519, canonical
+  bytes only), P2PGPU-STAGE-V1 sealed stage messages, error codes, a persistent replay ledger and SPIFFE peer-id
+  parsing. Byte-identical to the Go and C++ shared vectors (`crates/nexus-p2pg/tests/vectors/`).
+- `nexus-runtime stage worker` (tail stage) and `nexus-runtime stage head` (head stage, one-shot or `--serve` with the
+  `P2PHEAD1` line protocol), `stage print-public-key`. Same flags as the C++ `p2p_stage_worker` / `p2p_stage_head`, so
+  P2P-AI's `p2pshard` / `p2psplit` can start either engine. Mutual TLS 1.3 (rustls), CRLs, pinned model SHA-256.
+- Tests: `crates/nexus-runtime/tests/p2pg_stage.rs` (mutual TLS session, replay after restart, wrong peer, foreign CA,
+  expired plan, wrong layers, forged Open) with a throw-away test PKI; fuzz targets `fuzz_p2pg_frame`,
+  `fuzz_p2pg_plan`; real-model script `scripts/p2pg_stage_e2e.py`.
+- Docs: `docs/features/p2pg-stage-worker.md`, `docs/commands/stage.md`.
+
+### Evidence
+- [`2026-12-07_073333Z_p2pg-stage_9198954`](../HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954/RUN.md): 19 tests passed (13 `nexus-p2pg` incl. shared vectors, 6 mutual-TLS stage tests).
+- [`2026-12-07_073727Z_p2pg-stage-e2e_9198954`](../HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954/RUN.md): qwen2.5 0.5B q8_0, split 12/24, all four NEXUS/C++ head-tail pairings
+  exit 0 on raw and ChatML prompts; ChatML answers identical in all four; NEXUS+NEXUS equals `nexus-runtime run` and
+  C++ + C++ equals llama.cpp `infer_cli`; mixed pairs match for the first ~15-20 greedy tokens, then drift (different
+  kernels); a replayed plan is refused (`PlanReplay`). C++ side built against a non-pinned llama.cpp (see run notes).
+
 ## 2026-12-07 - Shared-prefix attention tiles (arena NX-15)
 
 ### Added
@@ -330,6 +522,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - Sweep real-docs fixture: question 1 also accepts "1500 ms" (the same value as "1.5 s"; seen in the stopped E2B run).
+
+### Added
+- Sweep benchmark on real documents with Gemma 4 E2B through the desktop's route: ranked till-answered 6/7 correct with 1,898 prompt tokens per question, ranked doubling 7/7 with 783 (about 9% of the corpus), 13 of 14 answered in the first cycle. [Run](../HistoryTest/runs/2026-12-07_070218Z_runtime-sweep-http_e158430/RUN.md).
 
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 

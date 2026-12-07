@@ -1,4 +1,4 @@
-# Local diagnostics log (DIAG-1, DIAG-4)
+# Local diagnostics log (DIAG-1, DIAG-4, DIAG-5)
 
 ## 1. Overview
 
@@ -58,12 +58,31 @@ flowchart LR
 
 ## 4. How to use it
 
+In NEXUS Desktop: **Runtime › Diagnostics** (DIAG-5) shows what is collected, the on/off switch, the latest 50
+records with medians, **Preview export** (the whole bundle, exactly as it would be saved), **Save to file** (the
+browser save dialog; nothing is uploaded) and **Delete all** (asks for confirmation in a native dialog). The tab
+reads the records through `diagnosticsGet` and drops any malformed record before showing it.
+
+From a script or terminal:
+
 1. Runtime › Safeguards: turn on **Keep a Local Log of Run Facts (Diagnostics)** (or
    `POST /v1/nexus/safeguards/toggle {"id":"diagnostics_local_log","enabled":true}`).
 2. Chat as usual (non-streamed requests are recorded).
 3. Read: `curl -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" http://127.0.0.1:<port>/v1/nexus/diagnostics`.
 4. Export for a benchmark: `curl -X POST -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" http://127.0.0.1:<port>/v1/nexus/diagnostics/export > bundle.json`.
 5. Delete: `curl -X POST -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" http://127.0.0.1:<port>/v1/nexus/diagnostics/delete`.
+
+### CPU energy per benchmark (DIAG-2, DIAG-3)
+
+`nexus-ollama energy-measure [--out results/energy.json] [--tokens N] [--interval-ms 1000] -- <command> [args]`
+runs a command directly (no shell) and reports the CPU package energy it used: `energy_j`, `avg_power_w`,
+`joules_per_token` (with `--tokens`), `wall_s`, the zone names and the command's exit code. It reads Linux RAPL
+(`/sys/class/powercap/intel-rapl:N/energy_uj`, top-level package zones only, wrap-aware). Since Linux 5.10 that
+counter is root-only (the PLATYPUS side channel, CVE-2020-8694), so as a normal user the report says
+`"energy_j": {"status": "not_permitted", ...}`; NEXUS never asks for more rights, and loosening the file's permissions
+is not recommended because it re-opens the side channel for every program. Windows and macOS report `not_available`
+for now: use a wall meter and pass the reading to `bench_archive.py add --energy "..."`. Recorded with
+`history_test.py run`, a `results/energy.json` is picked up by `bench_archive.py` with units (J, W, J/token).
 
 ## 5. Dependencies
 
@@ -72,10 +91,12 @@ workspace lock. No CVE lookup was needed for this change (no dependency added or
 
 ## 6. Limitations and known risks
 
+- CPU energy counts the CPU packages only (not RAM, GPU, drives or the power supply's losses), and only on Linux with
+  a readable RAPL counter; a wall meter measures the whole machine.
 - Streamed answers and desktop task runs are not recorded yet; the drive reports (`storage`) are not in the log yet.
 - The pseudonym is stable for a model name, so two bundles from the same person can be linked by it; it is not
   meant to hide which model from someone who can guess names (hash a guessed name and compare).
-- The desktop Diagnostics page (DIAG-5) is not built yet; use the routes.
+- The Diagnostics tab has been checked in the browser preview and by unit tests; a check in the real desktop window waits for the full PC pass.
 
 ## 7. Troubleshooting
 
@@ -88,6 +109,12 @@ workspace lock. No CVE lookup was needed for this change (no dependency added or
 
 ## 8. Test evidence
 
+DIAG-5 (desktop tab): [`{R}`](../../HistoryTest/runs/{R}/RUN.md): claude-ui typecheck, i18n check and 343 unit
+tests (incl. `tests/diagnostics.test.ts`: hostile records dropped, no body forwarded, delete is a confirmed action,
+honest preview) and the desktop core's 333 tests (incl. regenerated parity fixtures) passed.
+
 [`2026-12-07_073607Z_diagnostics_e64a958`](../../HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958/RUN.md): runtime lib 963 passed (incl. 4 `diagnostics_store` unit tests and the
 23-entry registry), `tests/diagnostics_routes.rs` 1 passed (off by default, numbers only, 401/403 on all routes,
 export redaction, delete).
+
+DIAG-2/3 (2026-12-07): `energy.rs` (4 tests: package sum with wrap, sub-zones skipped, hostile names, root-only and missing counters), `energy-measure` CLI smoke and the archive's energy keys in [`2026-12-07_081254Z_diagnostics_a37aedc`](../../HistoryTest/runs/2026-12-07_081254Z_diagnostics_a37aedc/RUN.md): nexus-ollama lib 146, bench_archive 19 passed; Windows type-check clean. This container has no RAPL, so a real reading waits for a Linux machine with a readable counter (or a wall meter on the PC).

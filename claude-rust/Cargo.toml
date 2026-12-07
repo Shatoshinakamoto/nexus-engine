@@ -54,6 +54,9 @@ pbkdf2 = { version = "=0.13.0", default-features = false, features = ["hmac"] }
 hkdf = "=0.13.0"
 # SECURITY: pure-Rust DEFLATE (no C code) for compact settings codes; every inflate is size-capped (CWE-409).
 miniz_oxide = { version = "=0.9.1", default-features = false, features = ["with-alloc"] }
+# QR codes for settings codes (Settings › Backup): Project Nayuki's reference encoder, no dependencies, MIT.
+# OSV checked 2026-12-07: no advisories for 1.8.0.
+qrcodegen = "=1.8.0"
 # Base64 for vault files (`{v, alg, iv, ct}`) and random tokens.
 base64 = "=0.23.1"
 # CSPRNG access (OS randomness) for vault keys, IVs, gateway tokens and stream ids. 0.4.3 is the version aes-gcm
