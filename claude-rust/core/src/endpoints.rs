@@ -370,10 +370,13 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         }
         // Sweep modes and retrieval settings (owner 2026-11-30).
         // SECURITY: only the documented keys are forwarded (CWE-20, CWE-915); the runtime checks again.
-        "sweepRun" => EndpointCall::post("/v1/nexus/sweep/run", Value::Object(pick_keys(&o, &["model", "question", "slices", "text", "slice_chars", "options", "state"]))),
+        // SWP-15/16 `source` and the opt-in `extras` block (sweep_plus.rs).
+        "sweepRun" => EndpointCall::post("/v1/nexus/sweep/run", Value::Object(pick_keys(&o, &["model", "question", "slices", "text", "source", "slice_chars", "options", "extras", "state"]))),
         "retrievalSettingsGet" => EndpointCall::get("/v1/nexus/retrieval/settings"),
         "retrievalSettingsSet" => EndpointCall::post("/v1/nexus/retrieval/settings", Value::Object(pick_keys(&o, &["profile", "allow_model_defaults"]))),
         "retrievalResolve" => EndpointCall::post("/v1/nexus/retrieval/resolve", Value::Object(pick_keys(&o, &["model", "options"]))),
+        // SWP-C6: writes a new model file with retrieval defaults; a sensitive action (confirmation + audit).
+        "retrievalModelDefaultsSet" => EndpointCall::post("/v1/nexus/retrieval/model-defaults", Value::Object(pick_keys(&o, &["model", "retrieval", "out"]))),
         // Direct model loading (NFL-1). SECURITY: documented keys only (CWE-20, CWE-915); a sensitive action.
         "directLoadGet" => EndpointCall::get("/v1/nexus/direct-load"),
         "directLoadSet" => EndpointCall::post("/v1/nexus/direct-load", Value::Object(pick_keys(&o, &["enabled", "transcode", "max_transcoded_mb", "ollama", "lmstudio", "verify_ollama_digest"]))),

@@ -180,6 +180,29 @@ export function setConversationModel(id: string, model: string): void {
   update(id, (c) => ({ ...c, model }));
 }
 
+/**
+ * SWP-C7 "Answer from a document": adds the question and a finished sweep answer to a conversation as one user
+ * turn and one assistant turn (no model call here; the sweep already ran in the runtime).
+ * @param convId conversation to add to (a missing id does nothing).
+ * @param question the person's question (capped like any message).
+ * @param answer text built by `documentAnswerText` (lib/documentAnswer.ts): answer + verbatim evidence + slice id.
+ * @param model runtime model that ran the sweep (shown on the turn).
+ * Security: plain text only; rendering goes through lib/markdown.tsx as React nodes (CWE-79).
+ */
+export function appendDocumentAnswer(bridge: Bridge, convId: string, question: string, answer: string, model: string): void {
+  const now = Date.now();
+  const q = question.slice(0, MAX_PROMPT_CHARS);
+  const userTurn: ChatTurn = { id: newId("turn"), role: "user", content: q, ts: now };
+  const reply: ChatTurn = { id: newId("turn"), role: "assistant", content: answer.slice(0, MAX_PROMPT_CHARS), ts: now, model, receipt: null };
+  update(convId, (c) => ({
+    ...c,
+    title: c.turns.length === 0 ? q.replace(/\s+/g, " ").slice(0, 60) || "New chat" : c.title,
+    updatedAt: now,
+    turns: [...c.turns, userTurn, reply],
+  }));
+  persist(bridge);
+}
+
 /** Sends `text` in conversation `convId`; returns the stream id or null when the shell refused. */
 export async function sendMessage(
   bridge: Bridge,

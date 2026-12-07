@@ -825,6 +825,7 @@ export function createMockBridge(): Bridge {
       case "taskCancel":
         return { ok: false, error: "This runs in the NEXUS runtime on your computer; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "retrievalResolve":
+      case "retrievalModelDefaultsSet":
       case "sweepRun":
         // Honest preview: a sweep runs a real model, which the browser preview does not have (mock audit rule).
         return { ok: false, error: "Sweeps run a real model; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };

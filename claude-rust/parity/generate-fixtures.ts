@@ -466,6 +466,7 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "retrievalSettingsGet",
   "retrievalSettingsSet",
   "retrievalResolve",
+  "retrievalModelDefaultsSet",
   "directLoadGet",
   "directLoadSet",
   "directLoadModels",

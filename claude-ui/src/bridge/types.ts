@@ -171,6 +171,7 @@ export const RUNTIME_ACTIONS = [
   "retrievalSettingsGet",
   "retrievalSettingsSet",
   "retrievalResolve",
+  "retrievalModelDefaultsSet",
   "directLoadGet",
   "directLoadSet",
   "directLoadModels",
@@ -273,6 +274,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "stateFork",
   "growthLimitsSet",
   "retrievalSettingsSet",
+  // SWP-C6: writes a new model file into the models folder.
+  "retrievalModelDefaultsSet",
   // Direct model loading decides which local model files the runtime opens.
   "directLoadSet",
   // Training uses the machine for a long time and installing an adapter changes every answer of a model.
