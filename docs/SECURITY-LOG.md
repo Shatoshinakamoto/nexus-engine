@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-16: bounded stage failover
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-400, CWE-664
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`, `swarm_node.rs`, `crates/nexus-swarm/src/manager.rs`, `stage.rs`
+- **What changed:** a failed peer stage can be re-opened on another peer. Kept inputs are capped at 256 MiB per generation (past it, failover is off for that run); at most 2 replacement peers per failure and 4 failovers per generation; a replacement must run exactly the failed layer range; peers that failed are excluded before dialing. Accepted risk: the replacement peer sees all residuals of the sequence so far (same exposure as the first peer, owner decision SWM-D7; scope and gate checks unchanged).
+- **Why it is secure now:** memory and retries are bounded (CWE-400); each layer still runs once, in order (CWE-664); the replacement is picked under the same scope rules as any stage (NIST AC-3).
+- **Verification:** `cargo test -p nexus-runtime --test swarm_stage_lab`; see the HistoryTest run linked in the changelog.
+
+## 2026-12-07 — DRV-10: integrity watch for model files
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-354 (improper validation of integrity check value), CWE-367, CWE-59, CWE-400, CWE-200
+- **Severity:** n/a (integrity: silently damaged model files could give wrong answers)
+- **Affected:** `crates/nexus-ollama/src/integrity_watch.rs` (new), `src/main.rs` (`integrity-check`), `crates/nexus-runtime/src/fourth_mode_safeguards.rs` (switch), `server/desktop_task_routes.rs` (gate), `storage_reports.rs`; `claude-ui/src/lib/driveHealth.ts`, `src/views/RuntimeDriveHealth.tsx`
+- **What changed:** SHA-256 baselines in a bounded local ledger (atomic writes, 4 MiB / 4,096 entries); a mismatch is confirmed by a second read before a file is called damaged; size/time are read before and after hashing so a concurrent rewrite is never reported as damage; canonical paths and regular files only; the run stops before the model is used; the route and card show file names only. Off by default (it reads every byte once).
+- **Why it is secure now:** NIST SP 800-53 SI-7 integrity verification of the model files before use, fail-closed on a confirmed change.
+- **Verification:** nexus-ollama lib 152, runtime lib 969, integrity_watch_task 1, storage_reports_route 1, CLI smoke, claude-ui 353 passed: `HistoryTest/runs/2026-12-07_083114Z_drive-safeguards_956790c`.
+
 ## 2026-12-07 — Prompt-prefix cache on for local serving, off for shared serving (LC-40)
 - **Type:** hardening (accepted risk recorded)
 - **CVE / CWE / advisory:** none; CWE-208, CWE-400, CWE-770

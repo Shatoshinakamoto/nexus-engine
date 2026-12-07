@@ -283,6 +283,19 @@ pub(super) async fn handle_task_slice_run(
         return refuse(StatusCode::UNPROCESSABLE_ENTITY, "read_rate_mib must be 1 to 65536");
     }
     let storage_cfg = storage_config(&*state.safeguards.read().await, read_rate_mib);
+    // DRV-10: the integrity ledger lives next to the runtime's state file (switch `storage_integrity_watch`, off).
+    let integrity_ledger = state
+        .safeguards
+        .read()
+        .await
+        .is_enabled("storage_integrity_watch")
+        .then(|| {
+            state
+                .state_file
+                .as_ref()
+                .and_then(|p| p.parent())
+                .map(|d| d.join(nexus_ollama::integrity_watch::LEDGER_FILE))
+        });
     let path = match gguf_input(&req.model) {
         Ok(p) => p,
         Err(e) => return refuse(StatusCode::UNPROCESSABLE_ENTITY, e),
@@ -290,6 +303,10 @@ pub(super) async fn handle_task_slice_run(
     started(tasks::start_blocking("slice-run", move |ctx| {
         use nexus_ollama::big_model as bm;
         let set = bm::ShardSet::open(&path).map_err(|e| short(&e.to_string()))?;
+        // DRV-10: re-check the model files before reading them (only while the switch is on).
+        if let Some(ledger_path) = &integrity_ledger {
+            check_integrity(&set.paths, ledger_path.as_deref(), &ctx)?;
+        }
         let storage = if storage_cfg.any_on() {
             let kind = nexus_ollama::storage_guard::drive_kind(&path);
             Some(Arc::new(
@@ -336,6 +353,57 @@ pub(super) async fn handle_task_slice_run(
         }
         Ok(v)
     }))
+}
+
+/// Re-check age for DRV-10: a file hashed within the last 7 days is not read again.
+const INTEGRITY_MAX_AGE_S: u64 = 7 * 24 * 3600;
+
+/// DRV-10: hashes each model file whose last check is older than 7 days against the local ledger (in memory when
+/// the runtime has no state file) and remembers the outcomes for the Safeguards page. A file changed on the drive
+/// stops the run; a read that differed once is a warning only (the file itself matched on the second read).
+///
+/// Security: file names only leave this function (CWE-200); the ledger is local; hashing stops with the task.
+fn check_integrity(
+    paths: &[std::path::PathBuf],
+    ledger_path: Option<&std::path::Path>,
+    ctx: &tasks::TaskCtx,
+) -> std::result::Result<(), String> {
+    use nexus_ollama::integrity_watch::{Ledger, Outcome};
+    let mut ledger = match ledger_path {
+        Some(p) => Ledger::load(p)?,
+        None => Ledger { schema: 1, entries: Vec::new() },
+    };
+    ctx.set_total(Some(paths.len() as u64), "model files checked");
+    let stop = ctx.stop_flag();
+    let mut items = Vec::with_capacity(paths.len());
+    let mut changed = Vec::new();
+    for p in paths {
+        let outcome = ledger.check_file(p, INTEGRITY_MAX_AGE_S, Some(stop.as_ref()))?;
+        let file = p
+            .file_name()
+            .map(|n| n.to_string_lossy().chars().take(120).collect::<String>())
+            .unwrap_or_default();
+        if matches!(outcome, Outcome::Changed { .. }) {
+            changed.push(file.clone());
+        }
+        items.push(crate::storage_reports::IntegrityItem { file, outcome });
+        ctx.done_counter().fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+    if let Some(p) = ledger_path {
+        ledger.save(p)?;
+    }
+    // The slice run that follows counts its own progress from zero.
+    ctx.done_counter().store(0, std::sync::atomic::Ordering::Relaxed);
+    crate::storage_reports::remember_integrity(items);
+    if changed.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "{} changed on the drive without being written (SHA-256 differs from the first check). Copy the model again \
+             from its source, and check the drive (Windows: chkdsk; the drive maker's tool) before the next long run.",
+            changed.join(", ")
+        ))
+    }
 }
 
 /// `POST /v1/nexus/tasks/slice-fuse` body.

@@ -172,6 +172,20 @@ enum Commands {
         path: PathBuf,
     },
 
+    /// DRV-10: re-check model files against a local SHA-256 ledger (first run records a baseline). Exits non-zero
+    /// when a file changed on the drive without being written, or a read came back different once
+    IntegrityCheck {
+        /// Ledger file (created when missing), e.g. A:\nexus-tests\integrity-ledger.json
+        #[arg(long)]
+        ledger: PathBuf,
+        /// Skip files checked within this many days (0 = always re-hash)
+        #[arg(long, default_value_t = 7)]
+        max_age_days: u64,
+        /// Model files to check (each shard of a split model)
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
+    },
+
     /// DIAG-2/3: run COMMAND and measure the CPU package energy it used (Linux RAPL; Windows and macOS report
     /// "not_available"). Prints a JSON report to stderr and, with --out, writes it to a new file. Never asks for
     /// administrator rights: a root-only counter is reported as "not_permitted".
@@ -743,6 +757,11 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             println!("{}", serde_json::to_string_pretty(&h)?);
             Ok(())
         }
+        Commands::IntegrityCheck {
+            ledger,
+            max_age_days,
+            files,
+        } => integrity_check(&ledger, max_age_days, &files),
         Commands::EnergyMeasure {
             out,
             tokens,
@@ -2012,6 +2031,45 @@ fn energy_measure(
     } else {
         Err(nexus_ollama::Error::Format(format!(
             "the measured command failed ({status})"
+        )))
+    }
+}
+
+/// DRV-10: checks `files` against the ledger and prints one JSON line per file.
+///
+/// Security: read-only on the model files (CWE-732: nothing is changed); the ledger is written atomically; the
+/// output shows the paths the person gave and hashes only.
+fn integrity_check(
+    ledger_path: &Path,
+    max_age_days: u64,
+    files: &[PathBuf],
+) -> nexus_ollama::Result<()> {
+    use nexus_ollama::integrity_watch::Ledger;
+    if max_age_days > 3650 {
+        return Err(nexus_ollama::Error::Format(
+            "--max-age-days must be 0 to 3650".into(),
+        ));
+    }
+    let mut ledger = Ledger::load(ledger_path).map_err(nexus_ollama::Error::Format)?;
+    let mut problems = 0usize;
+    for f in files {
+        let out = ledger
+            .check_file(f, max_age_days.saturating_mul(86_400), None)
+            .map_err(nexus_ollama::Error::Format)?;
+        problems += usize::from(out.is_problem());
+        println!(
+            "{}",
+            serde_json::json!({ "file": f.display().to_string(), "outcome": out })
+        );
+    }
+    ledger
+        .save(ledger_path)
+        .map_err(nexus_ollama::Error::Format)?;
+    if problems == 0 {
+        Ok(())
+    } else {
+        Err(nexus_ollama::Error::Format(format!(
+            "{problems} file(s) need attention: see the lines above"
         )))
     }
 }

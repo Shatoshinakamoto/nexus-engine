@@ -1230,6 +1230,22 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             policy_note: None,
         },
         SafeguardEntry {
+            id: "storage_integrity_watch".into(),
+            title: "Re-Check Model Files Before Long Reads".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Before a sliced load, each model file is hashed (SHA-256) if its last check is older than 7 days and compared with the hash recorded the first time, so bytes that changed on the drive without a write are reported before the model is used.".into(),
+            description: "Keeps a local ledger of each model file's size, time and SHA-256 next to the runtime's state. A file whose bytes changed while its size and time stayed the same is damaged on the drive: the run stops and says so. If one read differs but a second read matches, the file is fine and the report warns that memory or the read path returned a wrong answer (seen once on the owner's PC: 2-3 of 484 slices read differently in one sweep). A file rewritten on purpose (new size or time) simply gets a new baseline. Hashing reads the whole file once (about 3 minutes for 400 GB on a fast NVMe), so it is off by default.".into(),
+            examples_when_on: "A 671B model last checked 9 days ago is hashed before the slice run; the hash matches and the run starts. Had a shard changed without a write, the run would stop with 'changed on the drive' and the Safeguards page would show it.".into(),
+            examples_when_off: "Model files are not re-hashed before sliced loads; the loaders' own checks (tensor sizes, non-finite values, sweep digests) still run.".into(),
+            configurable: true,
+            default_enabled: false,
+            enabled: false,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
             id: "storage_write_free_floor".into(),
             title: "Free-Space Floor for Model Writes".into(),
             category: SafeguardCategory::StorageHealth,
@@ -1291,8 +1307,8 @@ mod tests {
     fn test_default_safeguards_have_rich_metadata_and_toggle_controls() {
         let mut reg = SafeguardPolicyRegistry::new();
         assert_eq!(reg.active_profile, "standard_safe");
-        assert_eq!(reg.safeguards.len(), 23);
-        assert_eq!(reg.compact_summaries().len(), 23);
+        assert_eq!(reg.safeguards.len(), 24);
+        assert_eq!(reg.compact_summaries().len(), 24);
 
         for entry in &reg.safeguards {
             assert!(!entry.title.is_empty());
@@ -1520,7 +1536,7 @@ mod tests {
             .unwrap()
             .retain(|e| e["id"] != "core_runtime_memory_and_sandbox_integrity");
         let loaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
-        assert_eq!(loaded.safeguards.len(), 23);
+        assert_eq!(loaded.safeguards.len(), 24);
         let mut loaded = loaded;
         let d = loaded
             .evaluate_action("core_runtime_memory_and_sandbox_integrity", "x", None, true)

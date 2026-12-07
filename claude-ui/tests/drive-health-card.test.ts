@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ago, asDriveHealth, driveSummary, driveTone, readStorageReports } from "../src/lib/driveHealth";
+import { ago, asDriveHealth, asIntegrity, driveSummary, driveTone, integritySummary, readStorageReports } from "../src/lib/driveHealth";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
 import { RUNTIME_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types";
 import { createMockBridge } from "../src/bridge/mock";
@@ -55,8 +55,8 @@ test("malformed and hostile parts are dropped", () => {
     drive: [],
     drive_note: "<img>",
   });
-  assert.deepEqual(r, { read: null, write: null, drive: null, drive_note: "off" });
-  assert.deepEqual(readStorageReports(null), { read: null, write: null, drive: null, drive_note: "off" });
+  assert.deepEqual(r, { read: null, write: null, integrity: null, drive: null, drive_note: "off" });
+  assert.deepEqual(readStorageReports(null), { read: null, write: null, integrity: null, drive: null, drive_note: "off" });
   const long = asDriveHealth({ temperature_c: { status: "not_available", detail: "x".repeat(5000) }, warning_c: 70, nvme });
   assert.equal((long!.temperature_c as { detail: string }).detail.length, 200);
 });
@@ -82,5 +82,22 @@ test("the browser preview is honest: no run, no drive read", async () => {
   await b.services.start("runtime");
   const r = await b.runtime.call<unknown>("storageReports");
   assert.ok(r.ok);
-  assert.deepEqual(readStorageReports(r.data), { read: null, write: null, drive: null, drive_note: "off" });
+  assert.deepEqual(readStorageReports(r.data), { read: null, write: null, integrity: null, drive: null, drive_note: "off" });
+});
+
+test("integrity outcomes are checked and summarised (DRV-10)", () => {
+  const ok = asIntegrity({ finished_at: 5, report: [
+    { file: "a-00001-of-00002.gguf", outcome: { verdict: "unchanged", sha256: "x" } },
+    { file: "a-00002-of-00002.gguf", outcome: { verdict: "fresh", checked_at: 1 } },
+    { file: "C:/Users/x/evil.gguf", outcome: { verdict: "changed" } },
+    { file: "b.gguf", outcome: { verdict: "<script>" } },
+  ] });
+  assert.equal(ok!.items.length, 2, "folders and unknown verdicts are dropped");
+  assert.deepEqual(integritySummary(ok), { text: "2 files match their recorded hash (1 checked within 7 days, not re-read)", problem: null });
+  const bad = asIntegrity({ finished_at: 5, report: [{ file: "m.gguf", outcome: { verdict: "changed" } }, { file: "n.gguf", outcome: { verdict: "read_mismatch" } }] });
+  assert.equal(integritySummary(bad).problem, "changed");
+  const warn = asIntegrity({ finished_at: 5, report: [{ file: "n.gguf", outcome: { verdict: "read_mismatch" } }] });
+  assert.equal(integritySummary(warn).problem, "read_mismatch");
+  assert.match(integritySummary(null).text, /Not checked/);
+  assert.equal(asIntegrity({ finished_at: 0, report: [] }), null);
 });

@@ -9,6 +9,26 @@
   `LC-50`, `LC-58`, `LC-62`, `LC-69`).
 - Evidence: `HistoryTest/runs/2026-12-07_083656Z_claude-ui_8115f24`, `HistoryTest/runs/2026-12-07_083302Z_runtime-latency_8115f24`.
 
+## 2026-12-07 - Swarm: stage failover when a peer leaves (SWM-16 first step)
+
+### Added
+- `StagedGeneration::set_reopen` / `failovers` (`swarm_stage::Reopen`, `MAX_REPLAY_BYTES` 256 MiB, `MAX_REOPEN_ATTEMPTS` 2, `MAX_FAILOVERS` 4): a failed peer stage is opened again on another peer, the kept inputs are replayed to rebuild its KV cache, and the failed call runs there; tokens equal an uninterrupted run.
+- `RemoteStage::peer_key`; `SwarmManager::open_stage_excluding` / `FetchHandle::open_stage_excluding` (peers in the list are never dialed).
+- `POST /v1/nexus/swarm/generate` turns failover on and answers `failovers`.
+- Test `a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change` (peer failing mid-prompt, after the prompt and mid-answer; greedy with an injection and sampled).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576`](../HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576/RUN.md) (116 passed, real Qwen3-0.6B included).
+## 2026-12-07 - DRV-10: integrity watch for model files
+
+### Added
+- `nexus_ollama::integrity_watch`: local SHA-256 ledger of model files with verdicts `baseline`, `fresh`, `unchanged`,
+  `modified`, `changed` (bytes changed without a write, confirmed by a second read) and `read_mismatch`.
+- Safeguard switch `storage_integrity_watch` (Storage health, off by default; 24 entries): desktop slice runs re-check
+  files not checked for 7 days and stop on a damaged file; outcomes (file names only) in `GET /v1/nexus/storage/reports`
+  and on the Drive health card with what to do.
+- `nexus-ollama integrity-check --ledger F [--max-age-days N] FILES...`.
+- Evidence: `HistoryTest/runs/2026-12-07_083114Z_drive-safeguards_956790c` (first attempt `2026-12-07_082845Z_drive-safeguards_956790c` failed on a hard-coded count, fixed).
 ## 2026-12-07 - Runtime: chat turns reuse the earlier turns' work (LC-40)
 
 ### Changed

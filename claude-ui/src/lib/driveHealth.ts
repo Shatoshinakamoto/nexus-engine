@@ -34,10 +34,20 @@ export interface DriveHealth {
   nvme: NvmeHealth | MissingReading;
 }
 
+/** DRV-10 integrity verdicts the runtime reports (anything else is dropped). */
+export type IntegrityVerdict = "baseline" | "fresh" | "unchanged" | "modified" | "changed" | "read_mismatch";
+
+/** One model file's integrity outcome from the last checked slice run (file name only). */
+export interface IntegrityItem {
+  file: string;
+  verdict: IntegrityVerdict;
+}
+
 /** The route's answer, after checking. */
 export interface StorageReports {
   read: { finished_at: number; report: Record<string, unknown> } | null;
   write: { finished_at: number; report: Record<string, unknown> } | null;
+  integrity: { finished_at: number; items: IntegrityItem[] } | null;
   drive: DriveHealth | null;
   drive_note: "off" | "read" | "unavailable";
 }
@@ -88,11 +98,45 @@ const readOk = (r: Record<string, unknown>) =>
 const writeOk = (r: Record<string, unknown>) =>
   isNum(r.bytes_written) && isNum(r.write_s) && isNum(r.min_free_seen) && isNum(r.slow_windows) && isNum(r.cooldowns) && isObj(r.config);
 
+const VERDICTS: readonly string[] = ["baseline", "fresh", "unchanged", "modified", "changed", "read_mismatch"];
+
+/** Checks the integrity part: file names are plain names (no folders), at most 120 characters, at most 64 items. */
+export function asIntegrity(v: unknown): { finished_at: number; items: IntegrityItem[] } | null {
+  if (!isObj(v) || !isNum(v.finished_at) || v.finished_at <= 0 || !Array.isArray(v.report)) return null;
+  const items: IntegrityItem[] = [];
+  for (const it of v.report.slice(0, 64)) {
+    if (!isObj(it) || typeof it.file !== "string" || !isObj(it.outcome)) continue;
+    const verdict = it.outcome.verdict;
+    // SECURITY: a name with a folder separator is not what the runtime sends; drop it (CWE-20, CWE-200).
+    if (typeof verdict !== "string" || !VERDICTS.includes(verdict) || /[\\/]/.test(it.file) || it.file.length > 120) continue;
+    items.push({ file: it.file, verdict: verdict as IntegrityVerdict });
+  }
+  return { finished_at: v.finished_at, items };
+}
+
+/** One line about the last integrity check, and whether it needs attention. */
+export function integritySummary(i: { items: IntegrityItem[] } | null): { text: string; problem: "changed" | "read_mismatch" | null } {
+  if (!i) return { text: "Not checked since the runtime started (turn on \u201cRe-Check Model Files Before Long Reads\u201d).", problem: null };
+  const changed = i.items.filter((x) => x.verdict === "changed").map((x) => x.file);
+  const mismatch = i.items.filter((x) => x.verdict === "read_mismatch").map((x) => x.file);
+  if (changed.length) return { text: `Changed on the drive without being written: ${changed.join(", ")}`, problem: "changed" };
+  if (mismatch.length) return { text: `One read came back different, the second matched: ${mismatch.join(", ")}`, problem: "read_mismatch" };
+  const fresh = i.items.filter((x) => x.verdict === "fresh").length;
+  const n = i.items.length;
+  return { text: `${n} file${n === 1 ? "" : "s"} match their recorded hash${fresh ? ` (${fresh} checked within 7 days, not re-read)` : ""}`, problem: null };
+}
+
 /** Checks the whole answer; malformed parts become null rather than failing the card. */
 export function readStorageReports(v: unknown): StorageReports {
   const o = isObj(v) ? v : {};
   const note = o.drive_note === "read" || o.drive_note === "unavailable" ? o.drive_note : "off";
-  return { read: asStamped(o.read, readOk), write: asStamped(o.write, writeOk), drive: asDriveHealth(o.drive), drive_note: note };
+  return {
+    read: asStamped(o.read, readOk),
+    write: asStamped(o.write, writeOk),
+    integrity: asIntegrity(o.integrity),
+    drive: asDriveHealth(o.drive),
+    drive_note: note,
+  };
 }
 
 function missingText(m: MissingReading): string {

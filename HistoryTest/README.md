@@ -167,7 +167,10 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 08:36:56 | claude-ui | `8115f24` | pass | [LC-66 content-visibility on finished chat messages, 200-turn A/B (kept); LC-65 Markdown cost (dropped)](runs/2026-12-07_083656Z_claude-ui_8115f24/RUN.md) |
 | 2026-12-07 08:33:02 | runtime-latency | `8115f24` | pass | [LC-21 huge pages and LC-22 load prefetch: cloud check (no change)](runs/2026-12-07_083302Z_runtime-latency_8115f24/RUN.md) |
+| 2026-12-07 08:31:14 | drive-safeguards | `956790c` | pass | [DRV-10 integrity watch (re-run after the registry count fix)](runs/2026-12-07_083114Z_drive-safeguards_956790c/RUN.md) |
+| 2026-12-07 08:28:45 | drive-safeguards | `956790c` | fail | [DRV-10 integrity watch: ledger, desktop slice-run gate, CLI, drive-health card](runs/2026-12-07_082845Z_drive-safeguards_956790c/RUN.md) |
 | 2026-12-07 08:28:00 | runtime-admission | `777042b` | pass | [R9 confirmation: default (shortest-first) vs NEXUS_BATCH_ADMIT=fifo after the preemption fix (Qwen2.5-0.5B)](runs/2026-12-07_082800Z_runtime-admission_777042b/RUN.md) |
+| 2026-12-07 08:24:51 | swarm | `3c96576` | pass | [SWM-16 stage failover: peer leaving mid-prompt / mid-answer replaced, same tokens](runs/2026-12-07_082451Z_swarm_3c96576/RUN.md) |
 | 2026-12-07 08:21:37 | runtime-latency | `f2a6568` | pass | [LC-40 prefix cache: 5-turn chat time to first token, cache off vs on (Qwen2.5 0.5B Q8_0)](runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md) |
 | 2026-12-07 08:19:52 | benchmarks | `18b33fa` | pass | [BENCH-4 standard metrics file: Rust + Python writers, harness wiring, archive reader](runs/2026-12-07_081952Z_benchmarks_18b33fa/RUN.md) |
 | 2026-12-07 08:13:18 | runtime-latency | `f2a6568` | fail | [nexus-runtime full suite: server-side default prefix cache (LC-40, second build)](runs/2026-12-07_081318Z_runtime-latency_f2a6568/RUN.md) |
