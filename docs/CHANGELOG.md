@@ -15,6 +15,18 @@
   300 s idle limit per chunk, as injectable streams already did. Non-streamed requests are unchanged.
 - Evidence: `HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556` (82 passed, 0 failed; 2 new tests).
 
+## 2026-12-07 - Credits: compare with an upstream file (DEV-12)
+
+### Added
+- Develop › Quality › Credits: **Compare with an upstream file**. The app reads the host's robots.txt, fetches one
+  file from GitHub, GitLab, Codeberg or Gitea (512 KiB cap, no redirects) and finds copied code in the attached
+  folder with winnowing fingerprints (k=30, w=20), with lines, share and **Suggest credit**. **Read the page into a
+  Credits thread** (AI scraper mode) gives a local model a public page's text to summarise. Person only, Connections
+  on. Code `claude-rust/core/src/credit_match.rs`, bridge action `develop.act creditCompare`.
+
+### Evidence
+- Core lib 319/319 [`HistoryTest/runs/2026-12-07_073656Z_claude-rust_9e11457`](../HistoryTest/runs/2026-12-07_073656Z_claude-rust_9e11457/RUN.md); UI 340/340 [`HistoryTest/runs/2026-12-07_073727Z_claude-ui_9e11457`](../HistoryTest/runs/2026-12-07_073727Z_claude-ui_9e11457/RUN.md); preview click-through 8/8 [`HistoryTest/runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457`](../HistoryTest/runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457/RUN.md).
+
 ## 2026-12-07 - DRV-8: drive temperature and health readings (opt-in)
 
 ### Added

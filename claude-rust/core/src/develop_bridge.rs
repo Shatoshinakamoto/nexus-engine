@@ -90,6 +90,9 @@ impl Bridge {
             // SECURITY: the Bypass window itself is never the model's to open or close (NIST AC-6).
             "bypassSet" if actor == Actor::Model => Ok(bad_request("Only the person can do that.")),
             "bypassSet" => self.develop_bypass_set(&payload).await,
+            // SECURITY: fetching from the internet is the person's choice only, never a model's (AC-6, SC-7).
+            "creditCompare" if actor == Actor::Model => Ok(bad_request("Only the person can do that.")),
+            "creditCompare" => self.develop_credit_compare(&payload).await,
             "checkApprove" | "checkRun" | "creditScan" | "importWorkflows"
                 if actor == Actor::Model =>
             {
@@ -530,6 +533,94 @@ impl Bridge {
         let root = w.root.clone();
         let r = blocking(move || Ok(develop::scan_credits(&root))).await?;
         Ok(json!({ "ok": true, "scan": r }))
+    }
+
+    /// `creditCompare {workspaceId, url}` (plan DEV-12): fetches one upstream file from an allow-listed code host
+    /// (crate::credit_match::SOURCE_HOSTS) after checking that host's robots.txt, then compares it with the
+    /// attached folder's source files by winnowing fingerprints. Returns `{ok, compare: {url, matches, …}}`.
+    ///
+    /// Security: person only (checked by the caller); Connections must be on (the person's network switch);
+    /// https only, no redirects (the plain `get` client), fixed public hosts (CWE-918); robots.txt honoured;
+    /// 512 KiB upstream and 24 MiB local caps (CWE-400); the fetch is audited with the host only (AU-2).
+    async fn develop_credit_compare(&self, p: &Value) -> Result<Value, BridgeError> {
+        use crate::credit_match as cm;
+        let w = match self.develop_workspace(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let url = match cm::raw_source_url(field(p, "url").and_then(Value::as_str).unwrap_or("")) {
+            Ok(u) => u,
+            Err(e) => return Ok(bad_request(e)),
+        };
+        let st = self.connections_state().await?;
+        if !st.enabled {
+            return Ok(json!({ "ok": false, "error": "Connections are off. Switch them on in Connections to compare with an upstream file.", "code": "E_PRIVACY_LOCK" }));
+        }
+        let host = url.host_str().unwrap_or("").to_string();
+        let timeout = Duration::from_secs(15);
+        // robots.txt first: a 4xx means no rules (RFC 9309 §2.3.1.3); a 5xx or no answer means "assume disallowed".
+        let robots = match self.deps.catalog.get(cm::robots_url(&url), timeout, cm::MAX_ROBOTS_BYTES).await {
+            Ok(r) if (200..300).contains(&r.status) => Some(r.text),
+            Ok(r) if (400..500).contains(&r.status) => Some(String::new()),
+            _ => None,
+        };
+        let outcome: Result<String, String> = match robots {
+            None => Err(format!("{host} did not answer for robots.txt, so nothing was fetched.")),
+            Some(rb) if !cm::robots_allows(&rb, url.path()) => {
+                Err(format!("{host}'s robots.txt asks robots not to fetch that address, so it was not fetched."))
+            }
+            Some(_) => match self.deps.catalog.get(url.to_string(), timeout, cm::MAX_UPSTREAM_BYTES).await {
+                Ok(r) if (200..300).contains(&r.status) => Ok(r.text),
+                Ok(r) if (300..400).contains(&r.status) => Err("The host answered with a redirect; use the file's final raw address.".into()),
+                Ok(r) => Err(format!("{host} answered with HTTP {}.", r.status)),
+                Err(crate::catalog_search::FetchError::TooLarge) => Err("The upstream file is larger than 512 KiB.".into()),
+                Err(_) => Err(format!("{host} could not be reached.")),
+            },
+        };
+        self.audit(NewAuditEntry {
+            action: "develop.creditCompare".into(),
+            target: utf16_prefix(&host, 200),
+            decision: "auto".into(),
+            detail: if outcome.is_ok() { "Fetched one upstream file".into() } else { "Not fetched".into() },
+            digest: NO_DIGEST.into(),
+        })
+        .await;
+        let upstream = match outcome {
+            Ok(t) => t,
+            Err(e) => return Ok(json!({ "ok": false, "error": e, "code": "E_UNAVAILABLE" })),
+        };
+        let root = w.root.clone();
+        let shown = url.to_string();
+        let r = blocking(move || {
+            let listing = crate::workspace::files(&root);
+            let mut files = Vec::new();
+            let mut total = 0usize;
+            let mut truncated = listing["truncated"].as_bool().unwrap_or(false);
+            for f in listing["files"].as_array().cloned().unwrap_or_default() {
+                let rel = f["path"].as_str().unwrap_or("").to_string();
+                let bytes = f["bytes"].as_u64().unwrap_or(0) as usize;
+                if !cm::worth_comparing(&rel) || bytes > crate::workspace::MAX_READ_BYTES {
+                    continue;
+                }
+                if total + bytes > cm::MAX_LOCAL_BYTES {
+                    truncated = true;
+                    break;
+                }
+                total += bytes;
+                // SECURITY: workspace::read keeps reads inside the attached folder (CWE-22, CWE-59).
+                if let Ok(doc) = crate::workspace::read(&root, &rel) {
+                    files.push((rel, doc["text"].as_str().unwrap_or("").to_string()));
+                }
+            }
+            let mut v = cm::compare(&upstream, &files);
+            v["url"] = json!(shown);
+            if truncated {
+                v["truncated"] = json!(true);
+            }
+            Ok(v)
+        })
+        .await?;
+        Ok(json!({ "ok": true, "compare": r }))
     }
 
     async fn develop_import_workflows(&self, p: &Value) -> Result<Value, BridgeError> {
