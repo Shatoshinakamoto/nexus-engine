@@ -1,0 +1,11 @@
+id: 2026-12-07_070150Z_runtime-gemma4-template_e158430
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 17.2
+commit: e158430b253700ea4969bb769ee0df44abef6395
+machine: cloud

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Gemma 4 chat prompt opens the reply as the model's template does
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-74 context (control tokens in prompts)
+- **Severity:** n/a (correctness fix; no known vulnerability); KEV no
+- **Affected:** `crates/nexus-runtime/src/tokenizer.rs` (`encode_gemma4_chat`, `gemma4_empty_thought`)
+- **What changed:** the empty thought channel after `<|turn>model\n` is written only when the model file's chat template contains it as one literal.
+- **Why it is secure now:** control tokens are still inserted only by code from exact vocabulary names, and message text is still encoded as plain text, so content cannot forge a turn or channel (CWE-74, OWASP LLM01). The template is only searched for a fixed string; it is never executed.
+- **Verification:** unit tests `gemma4_turns_open_an_empty_thought_channel` and `gemma4_turns_follow_a_template_without_an_empty_thought_channel`; real E2B test [`2026-12-07_070150Z_runtime-gemma4-template_e158430`](../HistoryTest/runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md).
+
 ## 2026-12-07 — Auditor runs nothing itself; fixed commands only (QAH-1..8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new feature); CWE-78, CWE-88, CWE-22, CWE-59, CWE-117, CWE-1007, CWE-400, CWE-601, CWE-862, CWE-20, OWASP LLM01 addressed by design

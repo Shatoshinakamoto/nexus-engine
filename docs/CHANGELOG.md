@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Gemma 4 chat prompt follows the model's own template
+
+### Fixed
+- Gemma 4 replies opened after an empty thought channel that the canonical Gemma 4 template (2026-07-09, in the E2B GGUF) does not write. E2B then reasoned in plain text and ran out of reply tokens in sweeps (7 of 9 cycles unparsed, [run](../HistoryTest/runs/2026-12-07_055305Z_runtime-sweep-http_80f9480/RUN.md)). The channel is now added only when the file's template writes it. E2B answers "Paris" directly ([real test](../HistoryTest/runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md)); tokenizer unit tests 41 passed ([run](../HistoryTest/runs/2026-12-07_070136Z_runtime-gemma4-template_e158430/RUN.md), its skipped E2B test is noted there).
+
+### Changed
+- Sweep real-docs fixture: question 1 also accepts "1500 ms" (the same value as "1.5 s"; seen in the stopped E2B run).
+
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 
 ### Added
