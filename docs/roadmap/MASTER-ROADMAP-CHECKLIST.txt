@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 633.
+      field: only 3 item(s) are marked independently verified, not 634.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -373,7 +373,7 @@ docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan tas
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=12 | needs review=8 | independently verified=0 | not independently verified=20
 docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=15 | source-claimed complete=9 | needs review=6 | independently verified=0 | not independently verified=15
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
-docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
+docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=4 | needs review=16 | independently verified=0 | not independently verified=20
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=7 | needs review=23 | independently verified=0 | not independently verified=30
 docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=21 | needs review=24 | independently verified=0 | not independently verified=45
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
@@ -815,7 +815,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=381 | source-claimed complete=171 | needs review=210 | independently verified=0 | not independently verified=381 =====
+===== Feature-plan task rows | total=381 | source-claimed complete=172 | needs review=209 | independently verified=0 | not independently verified=381 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1424,8 +1424,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:62 | source-unchecked | independently-verified=no | status=todo
 [ ] RTM-17 | Rewind-and-inject repair and best-of-N forks: checkpoint before an edit, tests after the answer, rollback + inject failure, N forks from one checkpoint batched.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:63 | source-unchecked | independently-verified=no | status=todo
-[ ] RTM-18 | Re-measure the speculation rows (`RCR-8` early exit, prompt lookup) after `RTM-5`, with `RTM-6` choosing `k`.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:64 | source-unchecked | independently-verified=no | status=todo
+[x] RTM-18 | Re-measure the speculation rows (`RCR-8` early exit, prompt lookup) after `RTM-5`, with `RTM-6` choosing `k`.
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:64 | source-claims-done | independently-verified=no | status=done (2026-12-07, cloud): same tokens in all 56 cases. Prompt lookup never slower: SmolLM2 copy/summary 1.13-1.36x (k=4-8), Qwen2.5 0.5B 1.04-1.08x; early exit
 [ ] RTM-19 | Fit cards in swarm and P2P-AI adverts so gateways route heavy jobs to nodes whose fit card says the big model fits and is fast, light jobs to small brute-force models (see `arena-nexus-engine/P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`). Coordinate with the P2P-AI restructure thread.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:65 | source-unchecked | independently-verified=no | status=todo
 [x] BENCH-1 | `scripts/bench_archive.py` and `HistoryTest/benchmarks/`: REPORT.md, metrics.json, raw.zip, manifest, index, verify

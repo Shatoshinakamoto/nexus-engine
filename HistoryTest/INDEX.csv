@@ -1442,3 +1442,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_054600Z_claude-ui-develop-preview_9aae12d,2026-12-07T05:46:00Z,claude-ui-develop-preview,9aae12d,,cloud container,pass,,,,Develop > Quality and app-wide hubs click-through in the browser preview (QAH-5..8)
 2026-12-07_054627Z_audit-kit-six-repos_9aae12d,2026-12-07T05:46:27Z,audit-kit-six-repos,9aae12d,,cloud container,pass,,,,nexus-develop audit plan on the six attached repositories (QAH-2)
 2026-12-07_054638Z_audit-kit-links_9aae12d,2026-12-07T05:46:38Z,audit-kit-links,9aae12d,,cloud container,partial,,,,Reachability of the 81 auditor reference and tool-guide URLs (QAH-3)
+2026-12-07_062920Z_runtime-spec_763d3c7,2026-12-07T06:29:20Z,runtime-spec,763d3c7,,cloud container,pass,,,,Speculative decoding re-measured after the faster CPU kernels
+2026-12-07_063944Z_runtime-spec_7ad7a61,2026-12-07T06:39:44Z,runtime-spec,7ad7a61,,cloud container,pass,,,,"Prompt-lookup speculation, 3 repetitions, after the faster CPU kernels"

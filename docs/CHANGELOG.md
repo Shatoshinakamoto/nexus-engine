@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Speculative decoding re-measured after the faster kernels (RTM-18)
+
+### Added
+- `tests/real/runtime/spec_remeasure.py`: plain vs prompt lookup (k = 2, 4, 8) vs early exit on real GGUF models, alternating repetitions, token-equality check.
+
+### Evidence
+- [`062920Z`](../HistoryTest/runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md), [`063944Z`](../HistoryTest/runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md): same tokens everywhere; prompt lookup 1.04-1.36x and never slower; early exit 0.19-0.22x (stays off). No default changed.
+
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 
 ### Added
