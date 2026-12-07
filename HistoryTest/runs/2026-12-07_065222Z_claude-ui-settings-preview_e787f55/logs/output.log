@@ -1,0 +1,14 @@
+checks: 13/13 passed
+PASS export card shown
+PASS import card shown
+PASS offline code shown
+PASS save plain file offered
+PASS share code shown
+PASS revoke token shown
+PASS section switches have visible names
+PASS passphrase field appears
+PASS short passphrase blocks share
+PASS long passphrase allows share
+PASS plan shown
+PASS apply reports what changed
+PASS no page errors

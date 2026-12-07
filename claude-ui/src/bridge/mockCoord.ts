@@ -129,7 +129,7 @@ export function mockCoordGet(projectId?: string): { ok: true; coord: CoordView }
   return {
     ok: true,
     coord: JSON.parse(
-      JSON.stringify({ ...x, roles: keep(x.roles), messages: keep(x.messages).slice().reverse(), resources: keep(x.resources), rules: x.rules.filter((r) => !r.projectId || !projectId || r.projectId === projectId), decisions: keep(x.decisions), memory: keep(x.memory), settings: keep(x.settings) }),
+      JSON.stringify({ ...x, unread: Object.fromEntries(keep(x.roles).map((r) => [r.threadId, x.messages.filter((m) => m.to === r.threadId && !m.deliveredAt).length])), roles: keep(x.roles), messages: keep(x.messages).slice().reverse(), resources: keep(x.resources), rules: x.rules.filter((r) => !r.projectId || !projectId || r.projectId === projectId), decisions: keep(x.decisions), memory: keep(x.memory), settings: keep(x.settings) }),
     ),
   };
 }
@@ -227,6 +227,15 @@ export function mockCoordAct(action: CoordAction, p: Record<string, unknown>): C
       if (!name) return fail("name is missing.");
       x.resources.push({ id: id("rs"), projectId: str(p.projectId), name, capacity: Number(p.capacity) || 1, leaseSecs: 3600, order: (str(p.order) as "fifo" | "fair" | "manual") || "fifo", backfill: true, holders: [], queue: [], heldMs: [], createdAt: now });
       return { ok: true };
+    }
+    case "inbox": {
+      // CWF-8 demo: same shape as coord.rs (messages, trust-labelled text, how many are left).
+      const t = str(p.threadId);
+      const mine = x.messages.filter((m) => m.to === t && !m.deliveredAt).slice(0, 8);
+      for (const m of mine) m.deliveredAt = now;
+      const esc = (v: string) => v.replace(/</g, "&lt;");
+      const rendered = mine.map((m) => `<message id="${m.id}" from="${m.from}" trust="${m.trust}" kind="${m.kind}">\n${esc(m.text)}\n</message>\n`).join("");
+      return { ok: true, value: { messages: mine, rendered, more: x.messages.filter((m) => m.to === t && !m.deliveredAt).length } };
     }
     case "memoryRemove":
       x.memory = x.memory.filter((d) => !(d.projectId === p.projectId && d.name === p.name));

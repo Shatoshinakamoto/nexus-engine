@@ -145,8 +145,13 @@ pub struct RuntimeTokenizer {
     uses_harmony: bool,
     /// Granite 3/4 turns (`<|start_of_role|>role<|end_of_role|>...<|end_of_text|>\n`; MA-25).
     uses_granite_turns: bool,
-    /// Gemma 4 turns (`<|turn>role\n...<turn|>\n`, reply opened after an empty thought channel).
+    /// Gemma 4 turns (`<|turn>role\n...<turn|>\n`).
     uses_gemma4_turns: bool,
+    /// Gemma 4: whether the model's own template opens the reply with an empty thought channel
+    /// (`<|channel>thought\n<channel|>`). The canonical Gemma 4 template (2026-07-09) does not: its generation prompt is
+    /// only `<|turn>model\n`, and adding the channel anyway made Gemma 4 E2B write its reasoning as plain text before
+    /// the answer (sweep bench, 2026-12-07).
+    gemma4_empty_thought: bool,
     /// GLM-4 turns (`[gMASK]<sop>`, then `<|role|>\n...`; the reply opens with an empty `<think></think>`).
     uses_glm_turns: bool,
     /// DeepSeek-V2 / V2-Lite chat turns (`User: ...\n\n`, `Assistant: ...<｜end▁of▁sentence｜>`, reply opened with
@@ -465,6 +470,11 @@ impl RuntimeTokenizer {
             && ["<|turn>", "<turn|>", "<|channel>", "<channel|>"]
                 .iter()
                 .all(|t| token_to_id.contains_key(*t));
+        // The empty thought channel is written only when the template itself writes it as one literal (the Jinja
+        // source spells the newline as `\n`; a pre-rendered template may hold a real newline).
+        let gemma4_empty_thought = uses_gemma4_turns
+            && (template.contains("<|channel>thought\\n<channel|>")
+                || template.contains("<|channel>thought\n<channel|>"));
         let uses_glm_turns = spec.chat_renderer.is_none()
             && template.starts_with("[gMASK]<sop>")
             && ["[gMASK]", "<sop>", "<|system|>", "<|user|>", "<|assistant|>"]
@@ -537,6 +547,7 @@ impl RuntimeTokenizer {
             uses_harmony,
             uses_granite_turns,
             uses_gemma4_turns,
+            gemma4_empty_thought,
             uses_glm_turns,
             uses_deepseek_turns,
             uses_smolvlm_turns,
@@ -1702,8 +1713,8 @@ impl RuntimeTokenizer {
     }
 
     /// Gemma 4 renderer, following the model's template without tools or thinking: `<bos>`, an optional
-    /// `<|turn>system\n...<turn|>\n`, `<|turn>user|model\n...<turn|>\n` turns, then `<|turn>model\n` and an empty
-    /// thought channel `<|channel>thought\n<channel|>` so the reply is the answer.
+    /// `<|turn>system\n...<turn|>\n`, `<|turn>user|model\n...<turn|>\n` turns, then `<|turn>model\n`, followed by an
+    /// empty thought channel `<|channel>thought\n<channel|>` only when the model's template writes one.
     ///
     /// # Security
     /// Control tokens come from code only and message text is plain text (CWE-74).
@@ -1738,9 +1749,11 @@ impl RuntimeTokenizer {
         }
         ids.push(open);
         ids.extend(self.encode("model\n", false));
-        ids.push(self.token_to_id["<|channel>"]);
-        ids.extend(self.encode("thought\n", false));
-        ids.push(self.token_to_id["<channel|>"]);
+        if self.gemma4_empty_thought {
+            ids.push(self.token_to_id["<|channel>"]);
+            ids.extend(self.encode("thought\n", false));
+            ids.push(self.token_to_id["<channel|>"]);
+        }
         ids
     }
 
@@ -3116,7 +3129,10 @@ mod tests {
     #[test]
     fn gemma4_turns_open_an_empty_thought_channel() {
         let controls = ["<|turn>", "<turn|>", "<|channel>", "<channel|>"];
-        let tok = turn_tokenizer(&controls, "{{- '<|turn>' + role + '\\n' }}");
+        let tok = turn_tokenizer(
+            &controls,
+            "{{- '<|turn>' + role + '\\n' }}{{- '<|turn>model\\n<|channel>thought\\n<channel|>' -}}",
+        );
         let t = |n: &str| tok.token_to_id[n];
         let msgs = vec![
             ChatMessageInput { role: "system".into(), content: " Be brief. ".into() },
@@ -3138,6 +3154,24 @@ mod tests {
         assert_eq!(tok.encode_chat(&msgs), want);
         assert_eq!(want.iter().filter(|&&i| i == t("<turn|>")).count(), 2);
         assert!(tok.is_stop_token(t("<turn|>")));
+    }
+
+    /// Gemma 4 canonical template (2026-07-09): the generation prompt is only `<|turn>model\n`, so no thought channel
+    /// is added; the channel inside the reasoning branch (`'<|channel>thought\n' + thinking_text`) does not count.
+    #[test]
+    fn gemma4_turns_follow_a_template_without_an_empty_thought_channel() {
+        let controls = ["<|turn>", "<turn|>", "<|channel>", "<channel|>"];
+        let tok = turn_tokenizer(
+            &controls,
+            "{{- '<|turn>' + role + '\\n' }}{{- '<|channel>thought\\n' + thinking_text + '\\n<channel|>' -}}",
+        );
+        let t = |n: &str| tok.token_to_id[n];
+        let msgs = vec![ChatMessageInput { role: "user".into(), content: "hi".into() }];
+        let ids = tok.encode_chat(&msgs);
+        let mut tail = vec![t("<|turn>")];
+        tail.extend(tok.encode("model\n", false));
+        assert!(ids.ends_with(&tail), "reply must open right after <|turn>model\\n");
+        assert!(!ids.contains(&t("<|channel>")) && !ids.contains(&t("<channel|>")));
     }
 
     /// GLM-4 turns: `[gMASK]<sop>` prefix, `/nothink` on user turns, an empty think block opens the reply, and user

@@ -276,6 +276,7 @@ sequenceDiagram
 - Mid-answer injection (`MPI`): the injected tokens are fed through the same stages at the next step boundary, where
   `GenSession::inject_tokens` puts them; peers only see more positions.
 - Served only while `swarm.inference.enabled` is on; scope `trusted` (default) or `all` per request.
+- `POST /v1/nexus/swarm/generate` (management token) runs a shared model with its layers split between this node and up to four peer stages (greedy, up to 256 tokens); see `docs/commands/swarm.md`.
 
 ### Blob topics for training updates (`SWM-14`, transport half)
 
@@ -620,6 +621,8 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
 ## 8. Test evidence
+
+- [`2026-12-07_065628Z_swarm_c6b1f56`](../../HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md): `SWM-11` part 2: generate route checks, splits across two peers; real Qwen3-0.6B 14/14 and 9/9/10 give the local tokens.
 
 - [`2026-12-07_064044Z_swarm_f203b5c`](../../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): `SWM-11` 108 of 108 (swarm suite, runtime swarm tests, `swarm_stage_lab`), real Qwen3-0.6B split across two nodes with an injection gives the local tokens.
 

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "066651e3c90f66d9994f5cef7ab4e729cc10a1ab1aba15ef3ed90e70b632205c",
+   "size": 1562
+  },
+  "command.txt": {
+   "sha256": "cf9e152fffd2f82f942c9666e156f61785bfc33076eff50453b7db76f22f7aaa",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "bec18005248acf5c7cc461f5176c047e99aee99b3967b9a56464de5075106067",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "5336f9a9223d070de08b112ccb40843e56a4d7499d2c1d7087870406969435a7",
+   "size": 1415
+  },
+  "results/summary.txt": {
+   "sha256": "e7917131640a5d4881847a6989abe9343f2ecf0a5ab5444d9d6e94b0819343ad",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06af97cc923f0a9e89a0d030e3d3273c97ee7b0157a87c4475949e1a95c94d1b",
+  "run_id": "2026-12-07_065611Z_nt12-vision-audio-adapters_5957343"
+ },
+ "run": {
+  "area": "train-fixes",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "5957343561bb721ef5b2134b29f16f97ce570a16",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:56:15Z",
+  "dirty": true,
+  "duration_s": 3.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065615Z_train-fixes_5957343",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "media_signing + lora_train unit tests and lora_native after auto swept mode and key-folder fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
