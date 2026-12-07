@@ -11,6 +11,7 @@
 //!   nexus-develop coord context --thread=ID                what that thread is told each turn
 //!   nexus-develop coord export --project ID --to DIR [--privacy public|private]
 //!                                                          project memory in the shared docs/project-memory layout
+//!   nexus-develop coord import --project ID --from DIR     another project's verified export as read-only notes
 //!   nexus-develop docs ...                                 the documenter and summaries (crate::docs_cli, plan DOC)
 //! Options: --nexus-data-dir=<absolute path> (default: the NEXUS Desktop data folder of this user),
 //!          --thread=<thread id> (mcp: bind the model to that thread for the coordinator tools), --help.
@@ -72,7 +73,7 @@ fn default_data_dir() -> Option<PathBuf> {
 fn usage() -> &'static str {
     "nexus-develop: the NEXUS Develop board from a terminal or an MCP client\n\
      \n\
-     usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID]\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n\
+     usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID]\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
        \x20\x20nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n\
        \x20\x20nexus-develop docs memory-verify DIR | docs settings show|set --project=ID ['JSON']\n\
      \n\
@@ -529,6 +530,23 @@ fn coord_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str], thread: O
             match cstore.load() {
                 Ok(c) => {
                     println!("{}", coord::context_for(&c, t, 20_000));
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("nexus-develop: {e}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ["import", ..] => {
+            // CWF-13: learn from another project's exported memory (verified first, refused on any problem).
+            let (Some(project), Some(from)) = (flag("--project"), flag("--from")) else {
+                eprintln!("nexus-develop: coord import needs --project ID --from DIR");
+                return ExitCode::from(2);
+            };
+            match cstore.import_memory(&project, &PathBuf::from(&from)) {
+                Ok(v) => {
+                    println!("{v}");
                     ExitCode::SUCCESS
                 }
                 Err(e) => {

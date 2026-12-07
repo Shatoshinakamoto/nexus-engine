@@ -1,0 +1,11 @@
+id: 2026-12-07_051119Z_claude-rust-coord-e2e_a45200b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.2
+commit: a45200b562c5f20cdb47d5484e3127035b96ef4c
+machine: cloud

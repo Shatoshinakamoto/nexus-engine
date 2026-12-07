@@ -1,0 +1,16 @@
+FAIL master_roadmap_index_check :: 71 problem(s)
+      FIND: not linked from the roadmap: docs/commands/gen-provider-catalog.md
+      FIND: not linked from the roadmap: docs/commands/nexus-ollama-compile.md
+      FIND: not linked from the roadmap: docs/commands/nexus-router9.md
+      FIND: not linked from the roadmap: docs/commands/nexus-weightpack.md
+      FIND: not linked from the roadmap: docs/commands/sync-project-memory.md
+      FIND: not linked from the roadmap: docs/configuration/router9-json.md
+      FIND: not linked from the roadmap: docs/features/answer-confidence.md
+      FIND: not linked from the roadmap: docs/features/documenter.md
+      FIND: not linked from the roadmap: docs/features/kv-store.md
+      FIND: not linked from the roadmap: docs/features/model-load-singleflight.md
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+FAIL test_t1_f20_02_docs_features_seven_sections :: AssertionError 
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness

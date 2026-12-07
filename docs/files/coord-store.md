@@ -56,13 +56,21 @@ Times are milliseconds since the Unix epoch.
 <DIR>/README.md                 how to read the folder, privacy level
 <DIR>/PROJECT-INSTRUCTIONS.md   the board's project instructions (person-written)
 <DIR>/STANDING-RULES.md         active rules, dated, with the person's words as > quotes
-<DIR>/memory/MEMORY.md          index: - [name](name.md): description
+<DIR>/memory/MEMORY.md          index: one line per note, a Markdown link to the note file plus its description
 <DIR>/memory/<name>.md          front matter name/description/metadata.modified, then the body
 <DIR>/manifest.json             {"schema":"nexus-project-memory/v1","snapshot_utc","privacy","redaction_rules":[],"files":[{"path","sha256","bytes"}]}
 ```
 
 Agreed 2026-12-07 with the thread that copies Claude's project memory into each repository
 (`scripts/sync_project_memory.py` there handles redaction for public repositories).
+
+## Import (`coord import`)
+
+`nexus-develop coord import --project ID --from DIR` reads another project's export (this layout). The folder must
+pass `docs_kit::verify_memory_folder` (schema, allow-listed names, SHA-256 of every file, no unlisted files or links);
+any problem refuses the whole folder. Each topic note becomes a memory note `imp-<name>` of the project, front matter
+removed, control and bidi characters dropped, cut to 4 KB, `updatedBy: "import:<source>"`; threads see it marked
+"imported from another project". Re-importing updates the same notes.
 
 ## Changing it safely
 

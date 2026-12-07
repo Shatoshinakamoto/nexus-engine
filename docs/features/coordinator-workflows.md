@@ -88,7 +88,9 @@ there except picking the coordinator thread and exporting (terminal for now).
 6. Optional: `coord act settingsSet '{"projectId":…,"autoDecide":true}'` to auto-pick recommended options of
    reversible decisions; `copyCoordinator: true` to copy worker-to-worker messages to the coordinator.
 7. Answer open decisions: `coord show --json` lists them; `coord act decisionAnswer '{"id":"dc_…","chosen":1}'`.
-8. Export memory for other models: `coord export --project pj_… --to /abs/repo/docs/project-memory --privacy private`.
+8. Learn from another project: `coord import --project pj_… --from /abs/other-repo/docs/project-memory` (verified
+   first; notes arrive as `imp-<name>`, marked as imported).
+9. Export memory for other models: `coord export --project pj_… --to /abs/repo/docs/project-memory --privacy private`.
 
 ## 5. Dependencies
 

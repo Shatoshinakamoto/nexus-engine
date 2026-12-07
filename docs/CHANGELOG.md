@@ -19,6 +19,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - Preview click-through 17/17: [`2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6`](../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md); UI suite 320 passed:
   [`2026-12-07_051407Z_claude-ui_9f8d6d6`](../HistoryTest/runs/2026-12-07_051407Z_claude-ui_9f8d6d6/RUN.md); core suite 277 passed: [`2026-12-07_051420Z_claude-rust_9f8d6d6`](../HistoryTest/runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md).
+## 2026-12-07 - Learn from another project's memory (CWF-13)
+
+### Added
+- `nexus-develop coord import --project ID --from DIR`: reads another project's `docs/project-memory/` export, checks it with `docs_kit::verify_memory_folder` (refused whole on any problem), re-checks each note's SHA-256, and adds its topic notes as read-only `imp-<name>` memory notes that threads see as "imported from another project".
+
+### Fixed
+- `docs/files/coord-store.md`: a sample index line was read as a broken relative link.
+
+### Evidence
+- [`2026-12-07_051114Z_claude-rust_a45200b`](../HistoryTest/runs/2026-12-07_051114Z_claude-rust_a45200b/RUN.md): 17 coord tests passed. [`2026-12-07_051119Z_claude-rust-coord-e2e_a45200b`](../HistoryTest/runs/2026-12-07_051119Z_claude-rust-coord-e2e_a45200b/RUN.md): 18/18 checks. [`2026-12-07_051120Z_docs_a45200b`](../HistoryTest/runs/2026-12-07_051120Z_docs_a45200b/RUN.md): docs tests, verdict fail from two failures that also fail on the parent commit (roadmap index problems 73 -> 71; feature-page sections); the link test now passes.
 
 ## 2026-12-07 - Documenter and project summaries (DOC-0..9)
 
