@@ -9,6 +9,7 @@ file removes it.
 ```text
 cargo run --release -p nexus-runtime --example latency_lab -- MODEL [REPS]
 LAT_ONLY=prefill [LAT_TOKENS=N] cargo run --release -p nexus-runtime --example latency_lab -- MODEL
+cargo run --release -p nexus-runtime --example mla_pool_lab   # LAT-9: synthetic DeepSeek MLA, NEXUS_MLA_POOL=0|1
 LAT_ONLY=sampler cargo run --release -p nexus-runtime --example latency_lab
 LAT_ONLY=pool cargo run --release -p nexus-runtime --example latency_lab
 LAT_ONLY=decode cargo run --release -p nexus-runtime --example latency_lab -- MODEL [REPS]

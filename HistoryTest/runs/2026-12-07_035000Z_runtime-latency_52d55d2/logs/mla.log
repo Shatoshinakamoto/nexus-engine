@@ -1,0 +1,7 @@
+mla_pool_lab (synthetic DeepSeek-V2 fixture, 512 positions, median us/token over second half), interleaved:
+round 1 NEXUS_MLA_POOL=1 {"positions":512,"median_us_second_half":84.4,"logits_fnv":"41f27a7e304dab94"}
+round 1 NEXUS_MLA_POOL=0 {"positions":512,"median_us_second_half":116.0,"logits_fnv":"41f27a7e304dab94"}
+round 2 NEXUS_MLA_POOL=1 {"positions":512,"median_us_second_half":62.4,"logits_fnv":"41f27a7e304dab94"}
+round 2 NEXUS_MLA_POOL=0 {"positions":512,"median_us_second_half":69.5,"logits_fnv":"41f27a7e304dab94"}
+round 3 NEXUS_MLA_POOL=1 {"positions":512,"median_us_second_half":91.2,"logits_fnv":"41f27a7e304dab94"}
+round 3 NEXUS_MLA_POOL=0 {"positions":512,"median_us_second_half":125.7,"logits_fnv":"41f27a7e304dab94"}

@@ -1,4 +1,5 @@
 bench_id,date_utc,category,area,machine,verdict,headline,metrics,raw_zip,title
+2026-12-07_035000Z_runtime-latency_52d55d2,2026-12-07T03:50:00Z,token-speed,runtime-latency,cloud container,pass,see report,0,yes,LAT-9 MLA heads on the matvec pool vs scoped threads (synthetic DeepSeek-V2)
 2026-12-07_033300Z_claude-ui_1524579,2026-12-07T03:33:00Z,other,claude-ui,cloud container,pass,see report,0,yes,"LAT-D1 chat render benchmark: 50-turn chat, memoised messages vs before"
 2026-12-06_221000Z_runtime-latency_7cf0781,2026-12-06T22:10:00Z,token-speed,runtime-latency,user PC (Windows),pass,see report,0,yes,PC decode re-check of exact hsum variants 0/1/rows
 2026-12-06_210000Z_runtime-latency_ffa8190-2,2026-12-06T21:00:00Z,prefill-latency,runtime-latency,user PC (Windows),partial,see report,0,yes,"PC latency round 3: LAT-11 and transposed hsum A/B, tests"
