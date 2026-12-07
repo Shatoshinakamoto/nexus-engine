@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NEXUS_GROWTH_MIN_FREE_GIB=1 cargo test --release -p nexus-runtime --no-fail-fast

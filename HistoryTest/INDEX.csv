@@ -1506,3 +1506,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_073746Z_claude-ui-develop-preview_9e11457,2026-12-07T07:37:46Z,claude-ui-develop-preview,9e11457,,cloud container,pass,,,,DEV-12 Credits compare click-through (browser preview)
 2026-12-07_073904Z_claude-ui_9e11457,2026-12-07T07:39:04Z,claude-ui,9e11457,,cloud container,pass,8,0,,"LC-64 chat: streamed text re-rendered at most once per frame, A/B"
 2026-12-07_073904Z_claude-ui_9e11457-2,2026-12-07T07:39:04Z,claude-ui,9e11457,,cloud container,pass,342,0,0,claude-ui unit tests with LC-64 deferred stream updates
+2026-12-07_075346Z_runtime-latency_793ad7a,2026-12-07T07:53:46Z,runtime-latency,793ad7a,,cloud container,fail,1326,6,8,nexus-runtime full test suite with the prefix cache on by default (LC-40)
+2026-12-07_081318Z_runtime-latency_f2a6568,2026-12-07T08:13:18Z,runtime-latency,f2a6568,,cloud container,fail,1330,2,8,"nexus-runtime full suite: server-side default prefix cache (LC-40, second build)"
+2026-12-07_082137Z_runtime-latency_f2a6568,2026-12-07T08:21:37Z,runtime-latency,f2a6568,,cloud container,pass,,,,"LC-40 prefix cache: 5-turn chat time to first token, cache off vs on (Qwen2.5 0.5B Q8_0)"

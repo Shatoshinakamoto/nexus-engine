@@ -1,3 +1,17 @@
+## 2026-12-07 - Runtime: chat turns reuse the earlier turns' work (LC-40)
+
+### Changed
+- The HTTP server turns the prompt-prefix cache on (8 entries) for the models it serves, unless `NEXUS_PREFIX_CACHE`
+  is set, batching is on, or the `p2p-ai` profile runs. A 5-turn chat on Qwen2.5 0.5B: first token of turns 2-5
+  7.4-9.0 s to 0.44-0.56 s, same tokens. New byte cap `NEXUS_PREFIX_CACHE_MIB` (default 512). Changing the KV page
+  format drops cached pages. `latency_lab` gained `LAT_ONLY=chat`.
+
+### Fixed
+- `crates/nexus-runtime/tests/lat_prefill_logits.rs`: both tests shared one scratch folder and could delete each
+  other's model while running in parallel.
+- Evidence: `HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568` (bench),
+  `HistoryTest/runs/2026-12-07_081318Z_runtime-latency_f2a6568` (suite: 1,330 passed, 2 known old failures).
+
 ## 2026-12-07 - DIAG-1 / DIAG-4: local diagnostics log (opt-in)
 
 ### Added

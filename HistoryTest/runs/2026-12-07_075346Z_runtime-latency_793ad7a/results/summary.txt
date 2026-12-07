@@ -1,0 +1,11 @@
+id: 2026-12-07_075346Z_runtime-latency_793ad7a
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 1326
+failed: 6
+skipped: 8
+count_unit: tests
+exit_code: 101
+duration_s: 527.7
+commit: 793ad7a30f734138ef1fa8bc6e97dc33fc5a9e38
+machine: cloud

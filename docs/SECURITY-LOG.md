@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Prompt-prefix cache on for local serving, off for shared serving (LC-40)
+- **Type:** hardening (accepted risk recorded)
+- **CVE / CWE / advisory:** none; CWE-208, CWE-400, CWE-770
+- **Severity:** n/a (no known vulnerability); KEV no
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`PrefixCache`, `server_prefix_cache_default`, `set_kv_store`), `crates/nexus-runtime/src/server.rs` (model load), `crates/nexus-runtime/src/main.rs` (`--profile p2p-ai`)
+- **What changed:** the HTTP server turns the prompt-prefix cache on for the models it serves when `NEXUS_PREFIX_CACHE` is unset and batching is off. The `p2p-ai` profile, the only mode that serves other people, turns that default off before serving. The cache gained a byte cap (`NEXUS_PREFIX_CACHE_MIB`, default 512) on top of the entry and token caps, and a KV page-format switch drops cached pages.
+- **Why it is secure now:** a cache hit is visible in the time to first token; where one person uses the runtime (loopback default) that reveals nothing new, and where several people share it the cache stays off unless the operator sets it (accepted-risk note in `docs/features/serving-runtime.md` section 8; CWE-208). Held memory is bounded by entries, tokens and bytes (NIST SC-5, CWE-400/770). Answers are unchanged (exact page reuse, tested).
+- **Verification:** `tests/lc40_prefix_cache_default.rs`; full runtime suite 1,330 passed, 2 known old failures ([`2026-12-07_081318Z_runtime-latency_f2a6568`](../HistoryTest/runs/2026-12-07_081318Z_runtime-latency_f2a6568/RUN.md)); speed and byte cap on a real model ([`2026-12-07_082137Z_runtime-latency_f2a6568`](../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)).
+
 ## 2026-12-07 — DIAG-1 / DIAG-4: opt-in local diagnostics log
 - **Type:** hardening (new privacy-sensitive feature, off by default)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-200, CWE-306, CWE-346, CWE-359, CWE-400, CWE-502, CWE-532

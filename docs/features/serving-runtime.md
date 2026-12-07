@@ -332,9 +332,18 @@ Runs: [`2026-11-28_164451Z_runtime-health-probe_d74bd20`](../../HistoryTest/runs
 
 ### Overview
 Chat requests often start with the same long system prompt. Recomputing its KV for every request wastes the most
-expensive part of a short answer. With `NEXUS_PREFIX_CACHE=<entries>` (1..=64; default off) the engine keeps the KV
+expensive part of a short answer. With `NEXUS_PREFIX_CACHE=<entries>` (0..=64) the engine keeps the KV
 pages of recent prompts and a new session whose prompt starts the same way **shares** those pages and prefills only the
-rest. `NEXUS_PREFIX_CACHE_TOKENS` (default 16384) caps the total cached prompt tokens.
+rest. `NEXUS_PREFIX_CACHE_TOKENS` (default 16384) caps the total cached prompt tokens and `NEXUS_PREFIX_CACHE_MIB`
+(default 512, 16..=65536) caps their bytes (counted as f32 keys and values, an upper bound).
+
+**Server default (`LC-40`, 2026-12-07): the HTTP server turns it on (8 entries) for every model it loads, unless
+`NEXUS_PREFIX_CACHE` is set, continuous batching is on (its KV budget does not count cached pages), or the runtime
+runs the `p2p-ai` profile.** Engines loaded as a library keep it off. A desktop chat re-sends the whole conversation
+every turn, so without the cache every turn re-ran the system prompt and all earlier turns. Measured on Qwen2.5 0.5B
+Q8_0 (cloud, 4 vCPU), a 5-turn chat after a ~870-token system prompt: time to first token of turns 2-5 went from
+7.4-9.0 s to 0.44-0.56 s, same tokens ([run](../../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)).
+Changing the KV page format (`set_kv_store`) drops cached prefixes. `NEXUS_PREFIX_CACHE=0` turns it off.
 
 ### How it works
 `KvLayerCache` pages are `Arc`-shared. At the end of prefill a session offers its whole-page prompt prefix to the
@@ -357,9 +366,11 @@ It does not wait for an in-flight prefix (arena patch D); that stays open as `AR
 Bounded by entry count and total tokens with LRU eviction (CWE-400). Reuse is exact: causal attention makes a token's
 KV depend only on the tokens before it, and the batched pass is bit-identical to the serial one, so output equals a cold
 run (tested). Copy-on-write prevents cross-request writes (CWE-362). **Accepted risk:** a request that reuses another
-user's prefix is faster, a timing signal that can reveal that a prompt prefix was seen before (CWE-208). It is off by
-default and meant for a single-user or single-tenant server; do not enable it where mutually distrusting users share
-one model without accepting that.
+user's prefix is faster, a timing signal that can reveal that a prompt prefix was seen before (CWE-208). The server turns it
+on only where one person uses the runtime (the default loopback bind); `--profile p2p-ai`, the only mode that
+serves other people, calls `set_prefix_cache_default(false)` before serving, so there it stays off unless
+`NEXUS_PREFIX_CACHE` is set. Do not set it there without accepting that risk. Memory is bounded by entries, tokens
+and bytes (CWE-400, CWE-770).
 
 **Hot sessions (`MPX-10`, `NEXUS_LINGER_SESSIONS`, `NEXUS_LINGER_TOKENS`).** A request can also keep its finished
 answer's KV for its own next turn (`nexus_linger_secs`, then `nexus_resume`). That store has no content lookup: an
