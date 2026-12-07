@@ -2192,6 +2192,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/state/fork", post(handle_v1_nexus_state_fork))
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
+        // CAP-528: checkout moves HEAD to a commit without recording a lesson.
+        .route("/v1/nexus/state/checkout", post(handle_v1_nexus_state_checkout))
         .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
         .route("/v1/nexus/state/merge", post(handle_v1_nexus_state_merge))
         .route(
@@ -8519,6 +8521,24 @@ async fn handle_v1_nexus_state_revert(
 }
 
 #[derive(Debug, Deserialize)]
+struct StateCheckoutRequest {
+    target_commit_id: String,
+}
+
+/// `POST /v1/nexus/state/checkout` (`CAP-528`): moves HEAD to an existing commit, unchanged.
+/// Management route (prefix `/v1/nexus/state/`), so it needs the management token.
+async fn handle_v1_nexus_state_checkout(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<StateCheckoutRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateCommit>, ApiError> {
+    let mut git = state.cognitive_git.write().await;
+    let commit = git.revert(&req.target_commit_id, None)?;
+    drop(git);
+    let _ = state.persist_fourth_mode_state().await;
+    Ok(Json(commit))
+}
+
+#[derive(Debug, Deserialize)]
 struct StateDiffRequest {
     commit_a: String,
     commit_b: String,
@@ -8550,10 +8570,15 @@ async fn handle_v1_nexus_state_merge(
     Json(req): Json<StateMergeRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     let mut git = state.cognitive_git.write().await;
-    let merged_id = git.merge(&req.commit_a, &req.commit_b, req.fisher_weight_a)?;
+    let (merged_id, conflicting_keys) =
+        git.merge_reporting_conflicts(&req.commit_a, &req.commit_b, req.fisher_weight_a)?;
     drop(git);
     let _ = state.persist_fourth_mode_state().await;
-    Ok(Json(serde_json::json!({ "merged_commit_id": merged_id })))
+    Ok(Json(serde_json::json!({
+        "merged_commit_id": merged_id,
+        // Keys bound differently in the two branches: kept at branch A's value, not merged.
+        "conflicting_keys": conflicting_keys,
+    })))
 }
 
 async fn handle_v1_nexus_state_commits(

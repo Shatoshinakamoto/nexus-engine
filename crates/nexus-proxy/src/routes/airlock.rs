@@ -6,7 +6,7 @@
 //   - FIPS 180-4: SHA-256 deterministic artifact hashing.
 // =============================================================================
 
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use axum::response::IntoResponse;
 use axum::Json;
 use nexus_airlock::{AirlockError, AirlockOutcome};
@@ -127,6 +127,48 @@ pub async fn airlock_query_handler(
     let res = state
         .airlock
         .query(&state.store, &req.artifact_id, &req.query, now_ms)
+        .map_err(|err| match err {
+            AirlockError::NotFound(msg) => ProxyError::NotFound(msg),
+            AirlockError::Expired(msg) | AirlockError::InvalidQuery(msg) => {
+                ProxyError::BadRequest(msg)
+            }
+            AirlockError::Store(e) => ProxyError::Store(e),
+        })?;
+    Ok(Json(res))
+}
+
+/// Query string for `GET /v1/nexus/artifacts/{id}/slice?q=<query>` (fourth mode `CAP-541`).
+#[derive(Debug, Deserialize)]
+pub struct ArtifactSliceQuery {
+    /// One structural query: `lines:`, `head:`, `tail:`, `bbox:`, `jsonpath:`, `section:`,
+    /// `regex:`, `bytes:` or `<COPY_SPAN start end>`.
+    pub q: String,
+}
+
+/// `GET /v1/nexus/artifacts/{id}/slice` (also `/nexus/artifacts/{id}/slice`): resolves one
+/// structural slice or byte pointer against an archived Airlock artifact without re-running the
+/// tool (fourth mode `CAP-541`). Same engine, bounds and error mapping as
+/// `POST /nexus/airlock/query`.
+///
+/// # Security
+/// The id and query are untrusted: the query length is capped at 2 KiB before parsing
+/// (`CWE-400`) and every mode is bounds-checked in `nexus_airlock` (`CWE-20`, `CWE-125`,
+/// `CWE-1333`). Errors carry no internals.
+pub async fn artifact_slice_handler(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<ArtifactSliceQuery>,
+) -> Result<impl IntoResponse, ProxyError> {
+    // SECURITY: bound untrusted input sizes before any work (CWE-400).
+    if id.len() > 128 || query.q.len() > 2048 {
+        return Err(ProxyError::BadRequest(
+            "artifact id or query too long".to_string(),
+        ));
+    }
+    let now_ms = now_epoch_ms();
+    let res = state
+        .airlock
+        .query(&state.store, &id, &query.q, now_ms)
         .map_err(|err| match err {
             AirlockError::NotFound(msg) => ProxyError::NotFound(msg),
             AirlockError::Expired(msg) | AirlockError::InvalidQuery(msg) => {
