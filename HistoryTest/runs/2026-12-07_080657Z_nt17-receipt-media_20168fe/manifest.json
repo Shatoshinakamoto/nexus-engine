@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9d093ed9ea516e1775ca60b71bad09d38f2cc12289fe814b01eebc01ca554c15",
+   "size": 1747
+  },
+  "command.txt": {
+   "sha256": "b3eae22282e0615cf2598f58a2c9325e4de4ea5b4e1bf5a1abcc5919967177e5",
+   "size": 291
+  },
+  "environment.md": {
+   "sha256": "66162635c97d21f96bb69dec3c04d374a404c3fc1794c1adc4e0accda79ab906",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "a4c469d150d2be000ef11d337a01fa091d69c02a06a64cfb424a1227ea717a54",
+   "size": 1488
+  },
+  "results/summary.txt": {
+   "sha256": "691a4a2703b93ea7c10aaf86a41857d6208b21ad3575b7ef8b82bd609b088c92",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1e97cc6600c0db7c363ac838811fb99e6bfe104b232e6c5fe08274a82fcf9aca",
+  "run_id": "2026-12-07_073931Z_passive-max-steps_5ecfc13"
+ },
+ "run": {
+  "area": "nt17-receipt-media",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "20168fece335e75ef419e5508f6e0e0653e33417",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:06:57Z",
+  "dirty": true,
+  "duration_s": 235.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_080657Z_nt17-receipt-media_20168fe",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-17 b/c/d: replay receipts, DP replay refusal, media training rows",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

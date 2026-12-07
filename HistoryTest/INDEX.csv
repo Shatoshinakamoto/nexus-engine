@@ -1532,6 +1532,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_080500Z_runtime-admission_6d02d02,2026-12-07T08:05:00Z,runtime-admission,6d02d02,,cloud container,pass,1,,,"R9 A/B: FIFO vs shortest-prompt-first admission, 4 long + 8 short requests (Qwen2.5-0.5B)"
 2026-12-07_080503Z_claude-ui_082076f,2026-12-07T08:05:03Z,claude-ui,082076f,,cloud container,pass,351,0,1,"DRV-11 drive-health card: claude-ui suite, desktop core, runtime storage_reports route"
 2026-12-07_080655Z_runtime-admission_c7ae05c,2026-12-07T08:06:55Z,runtime-admission,c7ae05c,,cloud container,invalid,80,2,3,"INVALID (Host disk had 14 GB free, below the 16 GiB drive-write safeguard floor (DRV-15), so the two model-convert tests got 422 by design; not a code failure. Re-run after freeing space.): R9 shortes"
+2026-12-07_080657Z_nt17-receipt-media_20168fe,2026-12-07T08:06:57Z,nt17-receipt-media,20168fe,,cloud container,pass,15,0,0,"NT-17 b/c/d: replay receipts, DP replay refusal, media training rows"
 2026-12-07_080717Z_swarm_0b9d1c2,2026-12-07T08:07:17Z,swarm,0b9d1c2,,cloud container,pass,173,0,1,SWM-17: activation gate carried to peer stages
 2026-12-07_080906Z_runtime-admission_c7ae05c,2026-12-07T08:09:06Z,runtime-admission,c7ae05c,,cloud container,invalid,81,1,3,"INVALID (Superseded: found a real bug (preempted requests were not re-admitted first under shortest-first, so tight_kv_budget_preempts_and_still_matches_serial hit MAX_PREEMPTIONS); fixed in the next"
 2026-12-07_081245Z_runtime-admission_777042b,2026-12-07T08:12:45Z,runtime-admission,777042b,,cloud container,pass,82,0,3,R9 shortest-first admission (preempted first) + runtime_integration
@@ -1553,4 +1554,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_084617Z_proxy_d662fbd,2026-12-07T08:46:17Z,proxy,d662fbd,,cloud container,pass,83,0,0,nexus-proxy suite with load-only /api/generate (LC-43)
 2026-12-07_084636Z_claude-rust_d662fbd,2026-12-07T08:46:36Z,claude-rust,d662fbd,,cloud container,pass,343,0,0,claude-rust core tests incl. parity fixtures with the new modelWarm action (LC-43)
 2026-12-07_084721Z_claude-ui_d662fbd,2026-12-07T08:47:21Z,claude-ui,d662fbd,,cloud container,pass,356,0,0,claude-ui typecheck + unit tests with Chat model warm-up (LC-43)
+2026-12-07_085015Z_nt17-media-training-real_f219991,2026-12-07T08:50:15Z,nt17-media-training-real,f219991,,cloud container,partial,6,2,,NT-17 c/d real models: LoRA on picture/audio rows + receipt replay
 2026-12-07_090952Z_runtime-latency_a0b97e2,2026-12-07T09:09:52Z,runtime-latency,a0b97e2,,cloud container,pass,24,0,,"LC-72 PGO build vs normal release build, interleaved A/B (rejected)"

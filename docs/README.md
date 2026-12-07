@@ -348,6 +348,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/files/claude-rust-capabilities.md`](./files/claude-rust-capabilities.md) | The Tauri variant's window capability (`capabilities/main.json`): the three permissions it grants and why, what it does not grant, and how to change it safely. |
 | [`docs/files/gitleaks-ignore.md`](./files/gitleaks-ignore.md) | The secret-scan ignore list (`.gitleaksignore`): format, every reviewed finding with its date and reason, and how to change it safely. |
 | [`docs/files/nxz-format.md`](./files/nxz-format.md) | `.nxz` compressed-update wrapper: layout, codecs, reason codes. |
+| [`docs/files/replay-receipt.md`](./files/replay-receipt.md) | `.nxr` signed replay receipt: settings and data hash so `update replay` needs only the data (NT-17). |
 | [`docs/files/nxu-format.md`](./files/nxu-format.md) | `.nxu` v1 layout, manifest fields, target allow-list (every entry with reason and date), reason codes. |
 | [`docs/files/signpath-artifact-configuration.md`](./files/signpath-artifact-configuration.md) | `claude-rust/signpath/artifact-configuration.xml`: what SignPath signs in the MSI, every entry with its reason and date, and how to change it safely. |
 | [`docs/files/gitattributes.md`](./files/gitattributes.md) | Line-ending rules (`.gitattributes`, `HistoryTest/.gitattributes`) for files that are compared byte for byte: every entry with its date and reason, and the Windows check. |

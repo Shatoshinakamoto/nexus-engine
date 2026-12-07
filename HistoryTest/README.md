@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 09:09:52 | runtime-latency | `a0b97e2` | pass | [LC-72 PGO build vs normal release build, interleaved A/B (rejected)](runs/2026-12-07_090952Z_runtime-latency_a0b97e2/RUN.md) |
+| 2026-12-07 08:50:15 | nt17-media-training-real | `f219991` | partial | [NT-17 c/d real models: LoRA on picture/audio rows + receipt replay](runs/2026-12-07_085015Z_nt17-media-training-real_f219991/RUN.md) |
 | 2026-12-07 08:47:21 | claude-ui | `d662fbd` | pass | [claude-ui typecheck + unit tests with Chat model warm-up (LC-43)](runs/2026-12-07_084721Z_claude-ui_d662fbd/RUN.md) |
 | 2026-12-07 08:46:36 | claude-rust | `d662fbd` | pass | [claude-rust core tests incl. parity fixtures with the new modelWarm action (LC-43)](runs/2026-12-07_084636Z_claude-rust_d662fbd/RUN.md) |
 | 2026-12-07 08:46:17 | proxy | `d662fbd` | pass | [nexus-proxy suite with load-only /api/generate (LC-43)](runs/2026-12-07_084617Z_proxy_d662fbd/RUN.md) |
@@ -187,6 +188,7 @@ runs.
 | 2026-12-07 08:12:45 | runtime-admission | `777042b` | pass | [R9 shortest-first admission (preempted first) + runtime_integration](runs/2026-12-07_081245Z_runtime-admission_777042b/RUN.md) |
 | 2026-12-07 08:09:06 | runtime-admission | `c7ae05c` | invalid | [INVALID (Superseded: found a real bug (preempted requests were not re-admitted first under shortest-first, so tight_kv_budget_preempts_and_still_matches_serial hit MAX_PREEMPTIONS); fixed in the next](runs/2026-12-07_080906Z_runtime-admission_c7ae05c/RUN.md) |
 | 2026-12-07 08:07:17 | swarm | `0b9d1c2` | pass | [SWM-17: activation gate carried to peer stages](runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md) |
+| 2026-12-07 08:06:57 | nt17-receipt-media | `20168fe` | pass | [NT-17 b/c/d: replay receipts, DP replay refusal, media training rows](runs/2026-12-07_080657Z_nt17-receipt-media_20168fe/RUN.md) |
 | 2026-12-07 08:06:55 | runtime-admission | `c7ae05c` | invalid | [INVALID (Host disk had 14 GB free, below the 16 GiB drive-write safeguard floor (DRV-15), so the two model-convert tests got 422 by design; not a code failure. Re-run after freeing space.): R9 shortes](runs/2026-12-07_080655Z_runtime-admission_c7ae05c/RUN.md) |
 | 2026-12-07 08:05:03 | claude-ui | `082076f` | pass | [DRV-11 drive-health card: claude-ui suite, desktop core, runtime storage_reports route](runs/2026-12-07_080503Z_claude-ui_082076f/RUN.md) |
 | 2026-12-07 08:05:00 | runtime-admission | `6d02d02` | pass | [R9 A/B: FIFO vs shortest-prompt-first admission, 4 long + 8 short requests (Qwen2.5-0.5B)](runs/2026-12-07_080500Z_runtime-admission_6d02d02/RUN.md) |

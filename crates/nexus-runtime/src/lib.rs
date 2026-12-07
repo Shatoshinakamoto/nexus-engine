@@ -146,6 +146,7 @@ pub mod neuro_thalamus;
 pub mod nxn;
 pub mod nxu;
 pub mod nxu_wire;
+pub mod replay_receipt;
 pub mod ogec_barge;
 pub mod ogec_lazy;
 pub mod ogec_profile;

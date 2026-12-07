@@ -7,6 +7,25 @@
   already done in the code). No code change.
 - Evidence: `HistoryTest/runs/2026-12-07_090952Z_runtime-latency_a0b97e2`.
 
+## 2026-12-07 - Network training extras: replay receipts, DP replay test, picture/audio training rows (NT-17)
+
+### Added
+- `train-lora --receipt FILE` writes a signed replay receipt (`.nxr`, [format](files/replay-receipt.md)): data and
+  media SHA-256 plus every training setting, signed with the update's key. `update replay --receipt FILE` then needs
+  only the data. Module `replay_receipt.rs`; the `.nxu` format is unchanged.
+- Training rows may carry one `"image"` (PNG) or `"audio"` (WAV) file next to the data file (`lora_train.rs`
+  `chat_media_example`, `check_spans`, `dataset_media_sha256`): the frozen encoder's soft tokens are spliced into the
+  decoder input; only decoder projections train. Real SmolVLM 256M learned picture code words (4 of 4 unseen
+  pictures right) and the receipt replay matched from the data alone.
+- Test: `update replay` refuses DP updates, and `train-lora` refuses `--receipt` with `--dp-noise`.
+
+### Security
+- Receipts: domain-separated Ed25519 (`NEXUS-NXR-V1\n`), bound to one update, canonical JSON, exact keys, 16 KiB cap.
+- Media rows: names must stay inside the data folder (no `..`, absolute paths or links, CWE-22/CWE-59), size caps,
+  bounded decoders, 1 GiB cap on encoder output per file, non-finite encoder output refused.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_080657Z_nt17-receipt-media_20168fe` (unit + CLI tests).
 ## 2026-12-07 - Desktop chat loads its model while you type (LC-43)
 
 ### Added

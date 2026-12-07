@@ -207,6 +207,10 @@ enum Commands {
         /// Folder of the privacy ledgers (default: `dp-ledger` next to the growth limits file).
         #[arg(long)]
         dp_ledger: Option<PathBuf>,
+        /// Also write a signed replay receipt here (must not exist): the data hash and every training setting, signed
+        /// with the update's key, so `update replay --receipt` needs only the data. Not with --dp-noise.
+        #[arg(long)]
+        receipt: Option<PathBuf>,
     },
 
     /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
@@ -1411,6 +1415,10 @@ enum UpdateAction {
         /// Largest accepted update file in MiB (default 256).
         #[arg(long)]
         max_mib: Option<u64>,
+        /// Signed replay receipt written by `train-lora --receipt` (untrusted): its settings replace --lr, --batch,
+        /// --seed and --role, and the data must have the SHA-256 it names.
+        #[arg(long)]
+        receipt: Option<PathBuf>,
     },
     /// Check structure, canonical form, signature, validity and body hash
     /// without a base model, then print the manifest.
@@ -1678,8 +1686,8 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 }
             }
         }
-        UpdateAction::Replay { file, model, data, lr, batch, seed, roles, sweep, max_resident_mb, max_mib } => {
-            update_replay(&file, &model, &data, lr, batch, seed, roles, sweep, max_resident_mb, cap(max_mib)?)
+        UpdateAction::Replay { file, model, data, lr, batch, seed, roles, sweep, max_resident_mb, max_mib, receipt } => {
+            update_replay(&file, &model, &data, lr, batch, seed, roles, sweep, max_resident_mb, cap(max_mib)?, receipt.as_deref())
         }
         UpdateAction::Inspect { file, max_mib } => {
             let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
@@ -1888,6 +1896,7 @@ fn update_replay(
     sweep: bool,
     max_resident_mb: Option<u64>,
     max_bytes: u64,
+    receipt: Option<&std::path::Path>,
 ) -> Result<(), String> {
     use nexus_runtime::nxu;
     let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
@@ -1902,11 +1911,37 @@ fn update_replay(
     if sha != m.base.sha256 {
         return Err("the model is not the base this update was trained on (SHA-256 differs)".into());
     }
+    let (mut lr, mut batch, mut seed, mut roles) = (lr, batch, seed, roles);
+    let mut receipt_dtype = None;
+    if let Some(r) = receipt {
+        use std::io::Read as _;
+        // SECURITY: read at most the cap plus one byte, so an oversize file is refused without reading it all (CWE-400).
+        let mut text = String::new();
+        std::fs::File::open(r)
+            .map_err(|_| "the receipt could not be opened".to_string())?
+            .take(nexus_runtime::replay_receipt::MAX_RECEIPT_BYTES + 1)
+            .read_to_string(&mut text)
+            .map_err(|_| "the receipt is not UTF-8 text".to_string())?;
+        let rs = nexus_runtime::replay_receipt::parse_and_check(&text, m)?;
+        let data_sha = nexus_runtime::lora_overlay::file_sha256(data).map_err(|_| "the data could not be read".to_string())?;
+        if data_sha != rs.data_sha256 {
+            return Err("the data is not the data the receipt names (SHA-256 differs)".into());
+        }
+        let media_sha = nexus_runtime::lora_train::dataset_media_sha256(data).map_err(|e| e.to_string())?;
+        if media_sha != rs.media_sha256 {
+            return Err("the pictures or audio are not the ones the receipt names (SHA-256 differs)".into());
+        }
+        (lr, batch, seed, roles) = (rs.lr, rs.batch, rs.seed, rs.roles);
+        receipt_dtype = Some(rs.export_dtype);
+    }
     let dtypes: std::collections::BTreeSet<&str> = claimed.tensors.values().map(|t| t.dtype.name()).collect();
     let export = match dtypes.iter().next() {
         Some(d) if dtypes.len() == 1 => d.to_ascii_lowercase(),
         _ => return Err("the update mixes number formats; it was not made by train-lora".into()),
     };
+    if receipt_dtype.is_some_and(|d| d != export) {
+        return Err("the receipt's number format differs from the update's tensors".into());
+    }
     let steps = usize::try_from(m.stats.steps).map_err(|_| "step count out of range".to_string())?;
     let mut cfg = nexus_runtime::lora_train::LoraConfig {
         rank: usize::try_from(m.rank).map_err(|_| "rank out of range".to_string())?,
@@ -1923,7 +1958,7 @@ fn update_replay(
     let key = dir.join("throwaway-key.pk8");
     let out = dir.join("replay.nxu");
     let res = train_lora_command(
-        model, data, None, &out, cfg, steps, batch, Some(key), 1, sweep, max_resident_mb, &export, None, None,
+        model, data, None, &out, cfg, steps, batch, Some(key), 1, sweep, max_resident_mb, &export, None, None, None,
     )
     .map_err(|e| e.to_string())
     .and_then(|_| {
@@ -1965,6 +2000,7 @@ fn train_lora_command(
     export_dtype: &str,
     auto: Option<AutoTune>,
     dp: Option<(nexus_runtime::dp::DpParams, f64, Option<PathBuf>)>,
+    receipt: Option<&std::path::Path>,
 ) -> nexus_runtime::Result<()> {
     use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
     use nexus_runtime::lora_train::{
@@ -1993,6 +2029,16 @@ fn train_lora_command(
     // SECURITY: never overwrite an existing file (write_update_file also refuses, CWE-59).
     if std::fs::symlink_metadata(out).is_ok() {
         return Err(RuntimeError::InvalidInput("the output file already exists".into()));
+    }
+    if let Some(r) = receipt {
+        // A DP run's noise comes from the OS CSPRNG and cannot be re-created, so a receipt would promise a replay
+        // that can never match (NT-16).
+        if dp.is_some() {
+            return Err(RuntimeError::InvalidInput("--receipt cannot be combined with --dp-noise (DP runs cannot be replayed)".into()));
+        }
+        if std::fs::symlink_metadata(r).is_ok() || r == out {
+            return Err(RuntimeError::InvalidInput("the receipt file already exists".into()));
+        }
     }
     let mut cfg = cfg;
     let engine = NexusEngine::load(model, None)?;
@@ -2232,6 +2278,28 @@ fn train_lora_command(
     let verified = nxu::verify(&bytes, &base, &policy)
         .map_err(|r| RuntimeError::Security(format!("trained update refused by the verifier: {}", r.code())))?;
     nxu::write_update_file(out, &bytes).map_err(RuntimeError::InvalidInput)?;
+    if let Some(r) = receipt {
+        let settings = nexus_runtime::replay_receipt::ReplaySettings {
+            data_sha256: file_sha256(data)?,
+            media_sha256: nexus_runtime::lora_train::dataset_media_sha256(data)?,
+            lr: tr.config().lr,
+            batch,
+            seed: tr.config().seed,
+            roles: tr.config().roles.clone(),
+            export_dtype: export_dtype.to_string(),
+            runtime: env!("CARGO_PKG_VERSION").to_string(),
+        };
+        let text = nexus_runtime::replay_receipt::build(&signing, &verified.manifest, &settings)
+            .map_err(RuntimeError::InvalidInput)?;
+        // SECURITY: create_new never follows or replaces an existing path (CWE-59, CWE-367).
+        use std::io::Write as _;
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(r)
+            .and_then(|mut f| f.write_all(text.as_bytes()).and_then(|_| f.sync_all()))
+            .map_err(|_| RuntimeError::InvalidInput("the receipt file could not be written".into()))?;
+    }
     if let Some((dir, mut l, run, _)) = ledger.clone() {
         nexus_runtime::dp_ledger::record(&dir, &mut l, nexus_runtime::dp::DpRun { steps: tr.steps(), ..run })
             .map_err(RuntimeError::InvalidInput)?;
@@ -2490,6 +2558,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             dp_delta,
             dp_max_epsilon,
             dp_ledger,
+            receipt,
         } => {
             // SECURITY: `auto` or a plain finite number; anything else is refused (CWE-20). The range is checked by
             // LoraConfig::validate.
@@ -2533,6 +2602,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 dp_noise.map(|n| {
                     (nexus_runtime::dp::DpParams { noise_multiplier: n, clip_norm: dp_clip, delta: dp_delta }, dp_max_epsilon, dp_ledger)
                 }),
+                receipt.as_deref(),
             )
         }
         Commands::Serve {

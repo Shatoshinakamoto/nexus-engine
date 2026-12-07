@@ -1,0 +1,11 @@
+id: 2026-12-07_080657Z_nt17-receipt-media_20168fe
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 15
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 235.6
+commit: 20168fece335e75ef419e5508f6e0e0653e33417
+machine: cloud
