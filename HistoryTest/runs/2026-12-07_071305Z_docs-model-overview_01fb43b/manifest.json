@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4e549c0d3b8a99623321008836202dbeed2a46a1d6bca8f2ee6d64079b27d9c6",
+   "size": 3378
+  },
+  "artifacts/run_model.sh": {
+   "sha256": "cc95d72c7a808a2332f597161b412efda32575e12f4e821af2d5bcda9a9953e7",
+   "size": 399
+  },
+  "command.txt": {
+   "sha256": "a7082bf3e4c5e6fb9918d7a8efc98c7a3fc76b5e90d8564123f5ec427017f713",
+   "size": 68
+  },
+  "environment.md": {
+   "sha256": "9f635ffabbd3dd2e0eebdbd39e2d03b8dc5f2b260b34bf02d164a10471906a09",
+   "size": 138
+  },
+  "logs/doc12_err.log": {
+   "sha256": "c49f53e2b10bf505237eb7d59ff918007356d68e4954326c8544c9834c4196a8",
+   "size": 180
+  },
+  "logs/doc12_err_400.log": {
+   "sha256": "2680639d07d2ca8d9fcf514b482efe176ad18aba7a5ba46f14dfcb31466a5535",
+   "size": 179
+  },
+  "projects/diff.patch": {
+   "sha256": "53907a6f139d86c968ef13bce05277df4ac6c3dd0b9649a1607261edafad4863",
+   "size": 19943
+  },
+  "projects/input/doc12_prompt.txt": {
+   "sha256": "8b71bda48fac027056eee3e3bef4fbb7464d9f905d809fc1cbe4662441c03ea7",
+   "size": 2899
+  },
+  "projects/output/doc12_answer.md": {
+   "sha256": "88932e657934c68a5195ba812bf9144ff70c603e89449b1ed6c7b5885df691e9",
+   "size": 1778
+  },
+  "projects/output/doc12_out.json": {
+   "sha256": "7b9face5855596b090591898b76c7c1b03b242e76c8b4d5305b730ee971e8fd3",
+   "size": 7534
+  },
+  "projects/output/doc12_out_400.json": {
+   "sha256": "ecd9af086377cc5112d510206985b93818ec00daadb8aa939b0104291e45710f",
+   "size": 6438
+  },
+  "results/summary.txt": {
+   "sha256": "45639ea94612c793313e4ebdde68c2946b3f4e5c755712a6495be2e854a4ab0f",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "329d3fe7e40810c18a091d97072855356f27af72de2163e55a67db258d59e017",
+  "run_id": "2026-12-07_070850Z_quality-ai-review-model_01fb43b"
+ },
+ "run": {
+  "area": "docs-model-overview",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T07:13:05Z",
+  "commit": "01fb43bcc53eaf7c6a4bff7237e204faf4ad541b",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:13:05Z",
+  "dirty": true,
+  "duration_s": 273.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": 4,
+  "harness_commit": "",
+  "id": "2026-12-07_071305Z_docs-model-overview_01fb43b",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "DOC-12",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DOC-12 model-written project overview on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

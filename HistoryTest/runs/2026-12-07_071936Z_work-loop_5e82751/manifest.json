@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "240056b78cbccdee9560efe57e832897e7d5840e09f09192c311fc6861f77d21",
+   "size": 1589
+  },
+  "command.txt": {
+   "sha256": "da036afa68456bbb6f32fa6196dc34fbc7d7dd63cff3002f667faccd1cc35e49",
+   "size": 469
+  },
+  "environment.md": {
+   "sha256": "e7257c895ccda331904bc693f2251df776a5b282c8259f40eb12bf1fca211e8c",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "3b4eb94878e7737fb5ad2570acb202e1889d1df118e551136d7adbcecb286920",
+   "size": 600
+  },
+  "results/summary.txt": {
+   "sha256": "7fd2cdd31002fbd6b0aa6b4c9f8241ac9fcbbbb29f111abe999360cba2ef56b4",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b6ecf4f6b12784eefc2af3adfbf72dc24a3883e9cae19e1002641d98ef6d7c95",
+  "run_id": "2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140"
+ },
+ "run": {
+  "area": "work-loop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5e82751987ed56a8035169a9f6aa46c28823a4bc",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:19:36Z",
+  "dirty": true,
+  "duration_s": 31.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071936Z_work-loop_5e82751",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CWF-10 work loop: unit tests + scripted 3-thread e2e",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

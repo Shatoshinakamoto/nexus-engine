@@ -69,6 +69,8 @@ export interface DocsView {
   ok: true;
   summary: DocsSummary;
   summaryMarkdown: string;
+  /** DOC-12: prompt for an optional model-written overview (summary fenced as data); sent only on the person's click. */
+  modelPrompt: string;
   findings: DocsFinding[];
   findingCount: number;
   roadmap: {

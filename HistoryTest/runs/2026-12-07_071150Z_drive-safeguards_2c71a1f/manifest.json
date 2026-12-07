@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "24cb2083137ed23487b00827f2681d73b404de4c2bde1081c1da8c5aad258c35",
+   "size": 2008
+  },
+  "command.txt": {
+   "sha256": "f64dfc4ee05cdb641516a8ff36acd6175805940573918e44cb0e4c915c5b2bff",
+   "size": 349
+  },
+  "environment.md": {
+   "sha256": "e893a5b075fc8eba86dda05145b27a729a6e06739dabd8abc4e0881858e2af75",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "d5b53afbb1f1e740e21d7d3f4e9b69bdc51652841db5616d0275cf5abe375ca1",
+   "size": 4418
+  },
+  "results/summary.txt": {
+   "sha256": "eed69d8e0446319eba9e69ad08daf3b0a88b4f78c8f718d08ed12d8795290ea1",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "24ed4071130873cf19be1c4f44f88c1a909bcf1fcfeb53196bcb32b1d0da2808",
+  "run_id": "2026-12-07_070415Z_runtime-nns_7f8dd79"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2c71a1f9275881595f0ff23c018ddbdb2025fe4a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:11:50Z",
+  "dirty": true,
+  "duration_s": 172.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071150Z_drive-safeguards_2c71a1f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1105,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-5 hot expert RAM cache: unit, engine and regression tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

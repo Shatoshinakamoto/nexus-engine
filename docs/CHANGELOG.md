@@ -10,6 +10,51 @@
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_072240Z_swarm_726be87`](../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md).
 
+## 2026-12-07 - Coordinator workflows: local-model work loop (CWF-10)
+
+### Added
+- `claude-rust/core/src/work_loop.rs` and `nexus-develop work`: a local model plans board items as coordinator,
+  1-4 worker threads write one item each in a fresh context, the person-approved check decides, failures go back
+  (up to 5 rounds). `scripts/work_loop_e2e.py` (scripted model; `--real ENDPOINT MODEL`), `scripts/work_loop_show.py`.
+  `scripts/real/fetch_models.py` pins `qwen2.5-coder-1.5b-instruct-gguf` (Apache-2.0).
+- Evidence: `HistoryTest/runs/2026-12-07_071936Z_work-loop_5e82751` (unit 3, e2e 9/9), `HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3` (Qwen2.5-Coder 1.5B passed in round 1; 0.5B failed). Run
+  `2026-12-07_072008Z` marked invalid (its log lacked the reports).
+
+## 2026-12-07 - `update replay`: verify an update by re-training it (NT-16)
+
+### Added
+- `nexus-runtime update replay X.nxu --model M --data D`: authenticates the update, checks the base hash, re-trains with the update's rank/alpha/steps/format and the given settings, and accepts only identical adapter bytes. DP updates are refused (not replayable by design). Test `update_replay_accepts_only_the_same_training`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12`](../HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md): lora_native 10 passed; real SmolVLM updates replay to the same bytes (resident and swept); wrong lr and other data refused.
+
+## 2026-12-07 - DRV-5: RAM copies of hot MoE experts (opt-in)
+
+### Added
+- `crates/nexus-ollama/src/hot_cache.rs` and `NexusFile::enable_hot_cache`: a routed-expert tensor read at least 3
+  times is copied into RAM once, within a byte budget, and later reads use the copy. `NexusEngine::enable_hot_expert_cache`,
+  env `NEXUS_HOT_EXPERT_CACHE=<GiB>` (budget clamped to half the RAM) and `NEXUS_HOT_EXPERT_CACHE_MIN_HITS`; counters in
+  `hot_expert_cache_stats()`. Off by default; refused together with NNS-9 elastic precision.
+
+### Changed
+- `NexusFile::tensor_file_bytes` returns the mapped bytes only; NNS-9 page release and the Q2A sidecar builder use it, so
+  RAM copies are never advised away.
+- Evidence: `HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f` (1,105 passed).
+## 2026-12-07 - Model-written project overview (DOC-12) and AI review on a real model (QAH-13)
+
+### Added
+- `docs_kit::model_summary_prompt`, `nexus-develop docs summary --model-prompt`, bridge `docs.get` field `modelPrompt` and
+  the Develop › Docs button "Ask a model for an overview": opt-in, opens a chat titled "Docs · Project summary
+  (model-written)"; the extractive summary stays the checked one. Docs: [documenter](features/documenter.md),
+  [nexus-develop](commands/nexus-develop.md).
+- "PC checks for the later full pass" sections in the documenter and quality-hub plans (owner paused PC runs).
+
+### Evidence
+- Real native-model runs (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU): overview
+  [`2026-12-07_071305Z_docs-model-overview_01fb43b`](../HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md),
+  security review [`2026-12-07_070850Z_quality-ai-review-model_01fb43b`](../HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md).
+- Tests: [`2026-12-07_070215Z_claude-rust-docs-kit_01fb43b`](../HistoryTest/runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md),
+  [`2026-12-07_070219Z_claude-ui_01fb43b`](../HistoryTest/runs/2026-12-07_070219Z_claude-ui_01fb43b/RUN.md).
 ## 2026-12-07 - Swarm: shared `.nxn` profiles (SWM-17 part 1)
 
 ### Added

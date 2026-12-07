@@ -220,7 +220,8 @@ pub fn build(file: &NexusFile, out: &Path, mut progress: impl FnMut(usize, usize
                     let mut src = [&[][..]; 3];
                     for (i, s) in src.iter_mut().enumerate() {
                         let e = file.tensor_entry(&x.names[i]).ok_or("sidecar: expert tensor missing")?;
-                        *s = file.tensor_bytes(e).map_err(|e| format!("sidecar: {e}"))?;
+                        // SECURITY: mapped bytes, never a DRV-5 RAM copy; they are advised away below (CWE-119).
+                        *s = file.tensor_file_bytes(e).map_err(|e| format!("sidecar: {e}"))?;
                     }
                     let c = crate::neuro_elastic::build_copy(x.dtype == NexusTensorDtype::Q8_0, 2, src)?;
                     let read: u64 = src.iter().map(|s| s.len() as u64).sum();

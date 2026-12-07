@@ -1480,9 +1480,18 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070005Z_shared-prefix-tiles_e79f082,2026-12-07T07:00:05Z,shared-prefix-tiles,e79f082,,cloud container,pass,,,,"Shared-prefix tiles in the engine: prefill and shared-prompt batch, on vs off"
 2026-12-07_070136Z_runtime-gemma4-template_e158430,2026-12-07T07:01:36Z,runtime-gemma4-template,e158430,,cloud container,pass,42,0,0,Gemma 4: tokenizer unit tests + real E2B native test after the template-following chat prompt
 2026-12-07_070150Z_runtime-gemma4-template_e158430,2026-12-07T07:01:50Z,runtime-gemma4-template,e158430,,cloud container,pass,1,0,0,Real Gemma 4 E2B native test after the template-following chat prompt
+2026-12-07_070215Z_claude-rust-docs-kit_01fb43b,2026-12-07T07:02:15Z,claude-rust-docs-kit,01fb43b,,cloud container,pass,17,0,0,docs_kit + docs_cli tests with the DOC-12 model-overview prompt
+2026-12-07_070219Z_claude-ui_01fb43b,2026-12-07T07:02:19Z,claude-ui,01fb43b,,cloud container,pass,326,0,0,claude-ui unit tests + type check with the Docs model-overview button
 2026-12-07_070220Z_claude-rust_821f9be,2026-12-07T07:02:20Z,claude-rust,821f9be,,cloud container,pass,308,0,0,DEV-20 channels: core lib + channel CLI tests
 2026-12-07_070305Z_drive-safeguards_f0504e3,2026-12-07T07:03:05Z,drive-safeguards,f0504e3,,cloud container,pass,15,0,0,"DRV-6 ordered reader: unit tests, engine bit-identity, MoE regression"
 2026-12-07_070415Z_runtime-nns_7f8dd79,2026-12-07T07:04:15Z,runtime-nns,7f8dd79,main,cloud container,pass,4,,,"nns_nxn tests incl. .nxn fuzz corpus replay + 20,000 mutations"
 2026-12-07_070607Z_swarm_8827081,2026-12-07T07:06:07Z,swarm,8827081,,cloud container,pass,114,0,0,SWM-17: .nxn profile sharing over swarm topics
 2026-12-07_070829Z_nt12-replay-determinism_821f9be,2026-12-07T07:08:29Z,nt12-replay-determinism,821f9be,main,cloud container,pass,11,0,,"NT-12 research: native LoRA training is bit-reproducible (runs, thread counts, resident vs swept)"
+2026-12-07_070850Z_quality-ai-review-model_01fb43b,2026-12-07T07:08:50Z,quality-ai-review-model,01fb43b,,cloud container,pass,,,,"AI security review prompt on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
+2026-12-07_071150Z_drive-safeguards_2c71a1f,2026-12-07T07:11:50Z,drive-safeguards,2c71a1f,,cloud container,pass,1105,0,4,"DRV-5 hot expert RAM cache: unit, engine and regression tests"
+2026-12-07_071305Z_docs-model-overview_01fb43b,2026-12-07T07:13:05Z,docs-model-overview,01fb43b,,cloud container,pass,,,,"DOC-12 model-written project overview on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
+2026-12-07_071511Z_nt16-update-replay_024bf12,2026-12-07T07:15:11Z,nt16-update-replay,024bf12,main,cloud container,pass,10,0,0,NT-16 update replay: lora_native (10 tests incl. CLI replay) + real SmolVLM replay checks
+2026-12-07_071936Z_work-loop_5e82751,2026-12-07T07:19:36Z,work-loop,5e82751,,cloud container,pass,3,0,0,CWF-10 work loop: unit tests + scripted 3-thread e2e
+2026-12-07_072008Z_work-loop-real_5e82751,2026-12-07T07:20:08Z,work-loop-real,5e82751,,cloud container,invalid,,,,"INVALID (Harness mistake: the inline python that printed each model's report had a syntax error, so the log lacks the reports. Re-run with a script file follows.): CWF-10 real: local models run the 3-"
 2026-12-07_072240Z_swarm_726be87,2026-12-07T07:22:40Z,swarm,726be87,,cloud container,pass,14,0,0,SWM-11: batched compute inside swarm stages
+2026-12-07_072332Z_work-loop-real_b1f13d3,2026-12-07T07:23:32Z,work-loop-real,b1f13d3,,cloud container,pass,,,,"CWF-10 real: local models run the 3-thread work loop (Qwen2.5-Coder 1.5B Q8_0, Qwen2.5 0.5B Q8_0), re-run"

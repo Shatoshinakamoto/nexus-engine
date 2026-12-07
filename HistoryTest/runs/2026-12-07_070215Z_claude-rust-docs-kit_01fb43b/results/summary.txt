@@ -1,0 +1,11 @@
+id: 2026-12-07_070215Z_claude-rust-docs-kit_01fb43b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 17
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.7
+commit: 01fb43bcc53eaf7c6a4bff7237e204faf4ad541b
+machine: cloud

@@ -51,6 +51,10 @@ the board lives in your own data folder.
 | `coord context` | needs `--thread=ID` | – | Prints what that thread is told each turn (role, procedure, standing rules, queues, memory index). | Read-only. |
 | `coord import` | `--project ID --from DIR` | – | Learns from another project's export: verifies the folder first, then adds each topic note as a read-only `imp-<name>` memory note. | Any verification problem refuses the whole folder; notes are another project's data, shown as imported. |
 | `coord export` | `--project ID --to DIR [--privacy public\|private]` | privacy `private` | Writes the project's memory to `DIR` in the shared `docs/project-memory/` layout plus `manifest.json` (SHA-256 per file). | `DIR` must exist, be absolute and not a link; only generated file names are written; a link in place of a file is refused. Review before committing a `public` export. |
+| `work` | `--project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME` | – | The local-model work loop (`CWF-10`, `crate::work_loop`): the model plans up to 6 board items as coordinator, worker threads (1-4) write one item each in a fresh context, the approved check decides, failures go back. Prints a JSON report; exit 0 when the check passed. | Runs **only** the check you approved in Develop (its argv + work folder digest must match), without a shell, environment cleared except PATH/HOME/LANG. Model files are written only to the item's paths inside `DIR`, never to the check's own files, never through links. `--endpoint` must be https or http on 127.0.0.1/localhost; a key comes only from `NEXUS_WORK_API_KEY`. |
+| `work --workers N` | 1-4 | 2 | Worker threads (items are handed out in turn). | Bounded. |
+| `work --rounds N` | 1-5 | 3 | Check rounds; after a failure the check output (as data) goes to every worker. | Bounded. |
+| `work --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
 | `--nexus-data-dir=PATH` | absolute path | Linux `$XDG_DATA_HOME` or `~/.local/share` + `/dev.nexusengine.nexus-desktop`; macOS `~/Library/Application Support/dev.nexusengine.nexus-desktop`; Windows `%APPDATA%\dev.nexusengine.nexus-desktop` | The NEXUS Desktop data folder (Develop › Project shows the exact path). | Relative paths are refused (CWE-427). |
 | `-h`, `--help` | – | – | Usage. | – |
 
@@ -76,7 +80,7 @@ top of the changelog / security log, or the region between `nexus-docs:index` ma
 | `docs scaffold` | `--name=TEXT` | folder name | Lists (or with `--write` creates) the layout: `docs/README.md` with index markers, `CHANGELOG.md`, `SECURITY-LOG.md`, `_TEMPLATE.md` pages for features/commands/configuration/files, `roadmap/ROADMAP.md`, `HistoryTest/README.md`. | New files only (`O_EXCL`); an existing file is never touched. |
 | `docs index` | – | – | Prints (or with `--write` saves) a generated table of the layout's pages that the index does not link yet, between `<!-- nexus-docs:index:start -->` and `:end -->` in `docs/README.md` (appended once when the markers are missing). | Only the marked region is replaced; `\|` escaped in cells (CWE-74). |
 | `docs changes` | `--base=REV` (required) | – | Drafts from `git log`/`git diff BASE..HEAD`: a dated changelog section (Added/Changed/Removed/Commits/Evidence), stub pages for new top-level scripts, `src/bin/*.rs` and config files, and a security-log DRAFT when security-relevant paths changed. `--write` inserts them; `--json` prints them. | `REV` must be a plain revision (no leading `-`, no `..`), git runs with a fixed argument list and `core.fsmonitor=false` (CWE-78, CWE-88). Drafts are marked `TODO(docs)` / `TODO(security)` and `docs check` reports them until a person finishes them. |
-| `docs summary` | `--days=N` | 7 | Project summary in Markdown (or `--json`): what it is (README), docs coverage, roadmap totals, changelog sections and HistoryTest runs in the window, security-log totals, layout findings. Extractive: no model writes it. | Read-only. |
+| `docs summary` | `--days=N`, `--model-prompt` | 7, off | Project summary in Markdown (or `--json`): what it is (README), docs coverage, roadmap totals, changelog sections and HistoryTest runs in the window, security-log totals, layout findings. Extractive: no model writes it. `--model-prompt` prints instead the DOC-12 prompt that asks a model for a short overview from this summary (nothing is sent; paste it into a chat or use the Docs panel button). | Read-only. The prompt fences the summary and names it as data, not instructions (OWASP LLM01); lines are cleaned (CWE-117) and the digest is capped at 24,000 characters (CWE-400). |
 | `docs changelog` | `--since=YYYY-MM-DD`, `--limit=N` | all, 20 | Changelog digest as JSON (sections with item counts per kind and evidence links). | Read-only. |
 | `docs runs` | `--since=YYYY-MM-DD` | all | Run digest from `HistoryTest/INDEX.csv` as JSON (verdicts, top areas, latest failed or partial runs). | Read-only; CSV parsed with quotes (RFC 4180). |
 | `docs roadmap` | `--json`, `--totals` | text | Roadmap census with the same rules as P2P-AI `scripts/universal_roadmap_inventory.py` (Sources table of `docs/roadmap/UNIVERSAL-ROADMAP.md`, else every page in `docs/roadmap/`), task ids and goal rows (`G-nn`). | Source links that leave the project or pass a link are refused (CWE-22/59). |
@@ -100,6 +104,7 @@ nexus-develop docs changes --base=v1.2.0
 nexus-develop docs changes --base=v1.2.0 --write
 # One-page project summary for the last two weeks
 nexus-develop docs summary --days=14
+nexus-develop docs summary --model-prompt > overview-prompt.txt   # DOC-12: prompt for a model-written overview
 # Roadmap totals in the census format, and a project-memory integrity check
 nexus-develop docs roadmap --totals
 nexus-develop docs memory-verify "$PWD/docs/project-memory"
@@ -185,3 +190,19 @@ nexus-develop $D coord act ruleAdd '{"projectId":"pj_0123456789abcdef","text":"T
 nexus-develop $D --thread=th_0000000000000001 mcp
 nexus-develop $D coord export --project pj_0123456789abcdef --to /home/me/repo/docs/project-memory --privacy private
 ```
+
+### Local-model work loop (`work`, CWF-10)
+
+```bash
+# 1. the person adds and approves the check in Develop (or: act checkAdd, then approve in the window)
+# 2. serve a local model on this computer
+nexus-runtime serve --models-dir ~/models --port 11500 &
+# 3. run the loop: coordinator + 2 workers, up to 3 check rounds
+nexus-develop work --project pj_0123456789abcdef --check ck_0123456789abcdef --root /abs/path/to/project \
+  --goal "Write calc.py and strutil.py so check.py passes." --endpoint http://127.0.0.1:11500 --model coder15
+```
+
+Exit codes for `work`: 0 the check passed, 1 refused (unapproved check, no usable plan, endpoint error) or the check
+still failed after the last round, 2 usage. Measured 2026-12-07 on CPU: Qwen2.5-Coder 1.5B Q8_0 passed a two-file
+task in round 1 with 3 model calls (about 1-2 minutes); Qwen2.5 0.5B did not produce a usable plan
+([run](../../HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3/RUN.md)).

@@ -1,0 +1,11 @@
+id: 2026-12-07_071511Z_nt16-update-replay_024bf12
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 10
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 65.9
+commit: 024bf121a643114ac0ee47f82ed94ede00b69d39
+machine: cloud

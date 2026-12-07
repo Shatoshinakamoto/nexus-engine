@@ -1365,6 +1365,41 @@ enum UpdateAction {
         #[arg(long)]
         key: Option<PathBuf>,
     },
+    /// Re-run the training an update claims and check it gives the same adapter bytes (roadmap NT-16, from the
+    /// NT-12 finding that native LoRA training is bit-reproducible). Needs the exact base and data file and the
+    /// original settings; rank, alpha, steps and number format are read from the update. Exit code 1 when the bytes
+    /// differ or the update cannot be replayed (DP updates never can: their noise is unrecoverable by design).
+    Replay {
+        /// The `.nxu` file to check (untrusted).
+        file: PathBuf,
+        /// The base model the update claims (`.nexus` or GGUF); its SHA-256 must match the update's base.
+        #[arg(long)]
+        model: PathBuf,
+        /// The JSONL training data the update claims to come from.
+        #[arg(long)]
+        data: PathBuf,
+        /// AdamW learning rate used for the original run (a number; `auto` runs cannot be replayed).
+        #[arg(long, default_value_t = 1e-3)]
+        lr: f64,
+        /// Batch size used for the original run.
+        #[arg(long, default_value_t = 4)]
+        batch: usize,
+        /// Seed of the adapter initialisation used for the original run.
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Projections adapted in the original run (repeatable; default: the trainer's default roles).
+        #[arg(long = "role")]
+        roles: Vec<String>,
+        /// Slice-swept training (gives the same bytes as resident; only memory use differs).
+        #[arg(long, default_value_t = false)]
+        sweep: bool,
+        /// Memory budget for the base weights in MiB.
+        #[arg(long)]
+        max_resident_mb: Option<u64>,
+        /// Largest accepted update file in MiB (default 256).
+        #[arg(long)]
+        max_mib: Option<u64>,
+    },
     /// Check structure, canonical form, signature, validity and body hash
     /// without a base model, then print the manifest.
     Inspect {
@@ -1631,6 +1666,9 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 }
             }
         }
+        UpdateAction::Replay { file, model, data, lr, batch, seed, roles, sweep, max_resident_mb, max_mib } => {
+            update_replay(&file, &model, &data, lr, batch, seed, roles, sweep, max_resident_mb, cap(max_mib)?)
+        }
         UpdateAction::Inspect { file, max_mib } => {
             let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
             policy.max_update_bytes = cap(max_mib)?;
@@ -1814,6 +1852,92 @@ struct AutoTune {
 }
 
 #[allow(clippy::too_many_arguments)]
+/// `update replay` (NT-16): re-trains what `file` claims and compares the adapter bytes.
+///
+/// Steps: authenticate the update (signature, validity, body hash); refuse a DP update (its noise came from the OS
+/// CSPRNG and cannot be reproduced, by design); check the model's SHA-256 equals the update's base; re-run
+/// [`train_lora_command`] with the update's rank, alpha, steps and number format into a fresh private temp folder
+/// with a throw-away key; compare the two `body_sha256` values (they cover every tensor byte, not the signer or
+/// times). Prints one JSON line `{"replay": {...}}` after the trainer's own report.
+///
+/// # Security
+/// The update is fully authenticated before any training starts and the base hash is checked first, so a forged or
+/// mismatched file costs no compute (CWE-345, CWE-400). The temp folder is created owner-only and removed afterwards;
+/// the throw-away key never signs anything that leaves it. Counts are range-checked by the trainer (CWE-20).
+#[allow(clippy::too_many_arguments)]
+fn update_replay(
+    file: &std::path::Path,
+    model: &std::path::Path,
+    data: &std::path::Path,
+    lr: f64,
+    batch: usize,
+    seed: u64,
+    roles: Vec<String>,
+    sweep: bool,
+    max_resident_mb: Option<u64>,
+    max_bytes: u64,
+) -> Result<(), String> {
+    use nexus_runtime::nxu;
+    let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
+    policy.max_update_bytes = max_bytes;
+    let bytes = nxu::read_update_file(file, max_bytes).map_err(|r| r.to_string())?;
+    let claimed = nxu::parse_and_authenticate(&bytes, &policy).map_err(|r| r.to_string())?;
+    let m = &claimed.manifest;
+    if m.stats.dp_epsilon_milli.is_some() {
+        return Err("this update was trained with differential privacy; its noise cannot be replayed (by design)".into());
+    }
+    let sha = nexus_runtime::lora_overlay::file_sha256(model).map_err(|_| "the model could not be read".to_string())?;
+    if sha != m.base.sha256 {
+        return Err("the model is not the base this update was trained on (SHA-256 differs)".into());
+    }
+    let dtypes: std::collections::BTreeSet<&str> = claimed.tensors.values().map(|t| t.dtype.name()).collect();
+    let export = match dtypes.iter().next() {
+        Some(d) if dtypes.len() == 1 => d.to_ascii_lowercase(),
+        _ => return Err("the update mixes number formats; it was not made by train-lora".into()),
+    };
+    let steps = usize::try_from(m.stats.steps).map_err(|_| "step count out of range".to_string())?;
+    let mut cfg = nexus_runtime::lora_train::LoraConfig {
+        rank: usize::try_from(m.rank).map_err(|_| "rank out of range".to_string())?,
+        alpha: m.alpha_milli as f32 / 1000.0,
+        lr,
+        seed,
+        ..Default::default()
+    };
+    if !roles.is_empty() {
+        cfg.roles = roles;
+    }
+    // SECURITY: a fresh folder under the system temp dir, created owner-only by the key loader (0700), removed after.
+    let dir = std::env::temp_dir().join(format!("nexus-replay-{}-{}", std::process::id(), nxu::unix_now()));
+    let key = dir.join("throwaway-key.pk8");
+    let out = dir.join("replay.nxu");
+    let res = train_lora_command(
+        model, data, None, &out, cfg, steps, batch, Some(key), 1, sweep, max_resident_mb, &export, None, None,
+    )
+    .map_err(|e| e.to_string())
+    .and_then(|_| {
+        let rb = nxu::read_update_file(&out, max_bytes).map_err(|r| r.to_string())?;
+        nxu::parse_and_authenticate(&rb, &nxu::VerifyPolicy::at(nxu::unix_now())).map_err(|r| r.to_string())
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+    let replayed = res?;
+    let same = replayed.manifest.body_sha256 == m.body_sha256 && replayed.manifest.targets == m.targets;
+    println!(
+        "{}",
+        serde_json::json!({"replay": {
+            "ok": same,
+            "update_id": claimed.update_id,
+            "claimed_body_sha256": m.body_sha256,
+            "replayed_body_sha256": replayed.manifest.body_sha256,
+            "steps": steps, "rank": m.rank, "export_dtype": export,
+        }})
+    );
+    if same {
+        Ok(())
+    } else {
+        Err("replay gave different adapter bytes: the update does not match this data and these settings".into())
+    }
+}
+
 fn train_lora_command(
     model: &std::path::Path,
     data: &std::path::Path,

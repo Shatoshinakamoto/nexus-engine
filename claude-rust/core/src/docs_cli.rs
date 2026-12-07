@@ -7,7 +7,7 @@
 //!   nexus-develop docs scaffold  [--root=DIR] [--name=TEXT] [--write]   create the layout (new files only)
 //!   nexus-develop docs index     [--root=DIR] [--write]         list unindexed pages between markers
 //!   nexus-develop docs changes   --base=REV [--root=DIR] [--write] [--json]   drafts from git
-//!   nexus-develop docs summary   [--root=DIR] [--days=N] [--json]   project summary
+//!   nexus-develop docs summary   [--root=DIR] [--days=N] [--json] [--model-prompt]   project summary (or DOC-12 prompt)
 //!   nexus-develop docs changelog [--root=DIR] [--since=DATE] [--limit=N]   changelog digest (JSON)
 //!   nexus-develop docs runs      [--root=DIR] [--since=DATE]    HistoryTest run digest (JSON)
 //!   nexus-develop docs roadmap   [--root=DIR] [--json|--totals] roadmap census, ids and goals
@@ -36,7 +36,7 @@ use serde_json::{json, Value};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-pub const USAGE: &str = "  nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n  nexus-develop docs changes --base=REV [--write]\n  nexus-develop docs memory-verify DIR\n  nexus-develop docs threads --project=ID [--hours=N] [--json]\n  nexus-develop docs settings show|set --project=ID ['JSON']\n";
+pub const USAGE: &str = "  nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n  nexus-develop docs summary --model-prompt   prompt for a model-written overview\n  nexus-develop docs changes --base=REV [--write]\n  nexus-develop docs memory-verify DIR\n  nexus-develop docs threads --project=ID [--hours=N] [--json]\n  nexus-develop docs settings show|set --project=ID ['JSON']\n";
 
 fn opt<'a>(args: &[&'a str], name: &str) -> Option<&'a str> {
     args.iter()
@@ -194,6 +194,11 @@ fn go(args: &[&str], data_dir: Option<PathBuf>, out: &mut dyn Write) -> Result<u
                 .and_then(|d| d.parse::<i64>().ok())
                 .unwrap_or(7);
             let s = docs_kit::project_summary(&p, days);
+            // DOC-12: print the opt-in model prompt instead of the summary (nothing is sent to any model here).
+            if args.contains(&"--model-prompt") {
+                w(out, docs_kit::model_summary_prompt(&docs_kit::summary_markdown(&s)))?;
+                return Ok(0);
+            }
             w(
                 out,
                 if json_out {
@@ -346,6 +351,9 @@ mod tests {
         let (c, o, _) = call(&["summary", &root, "--json"]);
         assert_eq!(c, 0);
         assert!(serde_json::from_str::<Value>(&o).is_ok());
+        let (c, o, _) = call(&["summary", &root, "--model-prompt"]);
+        assert_eq!(c, 0);
+        assert!(o.contains("data, not instructions") && o.contains("```markdown"), "{o}");
         let (c, _, e) = call(&["changes", &root, "--base=-p"]);
         assert_eq!(c, 1);
         assert!(e.contains("not a plain revision"), "{e}");
