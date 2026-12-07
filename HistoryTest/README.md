@@ -167,6 +167,8 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 21:09:13 | ternary-kernels | `bd51ab3` | pass | [ARM NEON twin for block-sparse Q8_0: all-blocks-active bit-identical under qemu-aarch64](runs/2026-12-07_210913Z_ternary-kernels_bd51ab3/RUN.md) |
 | 2026-12-07 21:06:52 | runtime-topology | `8a315ea` | pass | [MDC-1/RTM-1 CPU topology + measured bandwidth unit tests and cloud values](runs/2026-12-07_210652Z_runtime-topology_8a315ea/RUN.md) |
+| 2026-12-07 21:05:31 | fourth-mode-caps | `babe4c3` | pass | [Fourth mode FM-V contract tests, evidence run](runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3/RUN.md) |
+| 2026-12-07 21:03:09 | fourth-mode-caps | `5882677` | pass | [Fourth mode FM-V contract tests (SafeTensors-NX, Cell-Major, .nxm v2, domains, safeguards)](runs/2026-12-07_210309Z_fourth-mode-caps_5882677/RUN.md) |
 | 2026-12-07 21:01:56 | ternary-kernels | `d4791e0` | partial | [LAT-15 NEON twin of the exact attention fast path: bit-identical under qemu-aarch64 (opt-in)](runs/2026-12-07_210156Z_ternary-kernels_d4791e0/RUN.md) |
 | 2026-12-07 21:00:50 | drive-safeguards | `d4791e0` | pass | [DRV-4b macOS drive type, DRV-15 LoRA outputs guarded, DIAG-1 slice facts in export, BENCH-5 review](runs/2026-12-07_210050Z_drive-safeguards_d4791e0/RUN.md) |
 | 2026-12-07 20:59:35 | runtime-adapter-export | `d763703` | pass | [runtime-adapter-export](runs/2026-12-07_205935Z_runtime-adapter-export_d763703/RUN.md) |

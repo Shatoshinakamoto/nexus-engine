@@ -1347,7 +1347,44 @@ pub struct CapabilityExecutionReceipt {
     pub status: &'static str,
     /// What `verified` covers. W5-F14: it is the domain's one shared self-test, NOT a check of this capability.
     pub scope: &'static str,
+    /// FM-V 2026-12-07: true only when this exact CAP id has archived contract-test evidence
+    /// in `docs/track2/fourth-mode-cap-evidence.json` (embedded at build time).
+    pub contract_verified: bool,
+    /// The HistoryTest run folder that holds that evidence, when there is one.
+    pub evidence_run: Option<String>,
     pub receipt_hash: String,
+}
+
+/// The Fourth Mode evidence map, embedded at build time so the runtime reports exactly what
+/// the repository can prove (FM-V 2026-12-07). Written only by `scripts/fourth_mode_cap_evidence.py`.
+const FOURTH_MODE_CAP_EVIDENCE_JSON: &str =
+    include_str!("../../../docs/track2/fourth-mode-cap-evidence.json");
+
+/// CAP id -> HistoryTest run folder for every capability with archived contract-test evidence.
+///
+/// # Security
+/// Parsed from a build-time constant, never from request data; a malformed file yields an
+/// empty map (fail closed: nothing is reported verified), CWE-20 / CWE-1059.
+pub fn contract_verified_capabilities() -> &'static BTreeMap<u32, String> {
+    static MAP: std::sync::OnceLock<BTreeMap<u32, String>> = std::sync::OnceLock::new();
+    MAP.get_or_init(|| {
+        let mut out = BTreeMap::new();
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(FOURTH_MODE_CAP_EVIDENCE_JSON) {
+            if let Some(ev) = v.get("evidence").and_then(|e| e.as_object()) {
+                for (k, run) in ev {
+                    if let (Some(id), Some(run)) = (
+                        k.strip_prefix("CAP-").and_then(|n| n.parse::<u32>().ok()),
+                        run.as_str(),
+                    ) {
+                        if (1..=TOTAL_FOURTH_MODE_CAPABILITIES).contains(&id) {
+                            out.insert(id, run.to_string());
+                        }
+                    }
+                }
+            }
+        }
+        out
+    })
 }
 
 const DOMAIN_TITLES: [&str; 14] = [
@@ -1599,6 +1636,8 @@ pub fn verify_and_execute_capability(cap_id: u32) -> Result<CapabilityExecutionR
         // the check does not give. The label now says what ran.
         status: if domain_ok { "DOMAIN_SELF_TEST_PASSED" } else { "FAILED" },
         scope: "domain-wide self-test shared by every capability of this domain; not specific to this capability",
+        contract_verified: contract_verified_capabilities().contains_key(&cap_id),
+        evidence_run: contract_verified_capabilities().get(&cap_id).cloned(),
         receipt_hash,
     })
 }

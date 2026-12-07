@@ -9098,9 +9098,13 @@ async fn handle_v1_nexus_capabilities_checklist() -> impl IntoResponse {
         "cataloged": crate::fourth_mode_domains::TOTAL_FOURTH_MODE_CAPABILITIES,
         "domains_count": 14,
         "domain_self_tests": 14,
-        "individually_verified": null,
+        // FM-V 2026-12-07: ids with archived contract-test evidence (unit scale, not the
+        // encyclopedia's scale claims); the list comes from the embedded evidence file.
+        "individually_verified": crate::fourth_mode_domains::contract_verified_capabilities().len(),
+        "individually_verified_scope": "contract (unit-scale behaviour vs an independent reference)",
+        "individually_verified_ids": crate::fourth_mode_domains::contract_verified_capabilities().keys().collect::<Vec<_>>(),
         "api_endpoints_count": crate::fourth_mode_domains::V1_NEXUS_API_ENDPOINTS.len(),
-        "status": "CATALOGED_WITH_DOMAIN_SELF_TESTS_NOT_INDIVIDUALLY_VERIFIED",
+        "status": "CATALOGED_SOME_CONTRACT_VERIFIED",
     }))
 }
 

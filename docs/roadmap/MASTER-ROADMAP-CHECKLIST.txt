@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-403 reachable local Markdown documents traced recursively from
+404 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 686.
+      field: only 3 item(s) are marked independently verified, not 758.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -193,6 +193,7 @@ docs/features/direct-model-loading.md | checkbox-only | total=0 | source-claimed
 docs/features/documenter.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/drive-safeguards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fit-predictor.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/fourth-mode-verification.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/gpu-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/gpu-safety.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -423,7 +424,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=0 | needs review=16860 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=72 | needs review=16788 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -3077,41 +3078,41 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=0 | needs review=16860 | independently verified=0 | not independently verified=16860 =====
-[ ] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=72 | needs review=16788 | independently verified=0 | not independently verified=16860 =====
+[x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:34 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-003 | **`CAP-003` — Dual-Transposed `Cell-Major` 4KB FFN Micro-Cells (Solving the `down_proj` Strided Page-Fault Trap)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:37 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-004 | **`CAP-004` — Per-Tile 64-D L2-Normalized Activation Concept Centroids**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:40 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-003 | **`CAP-003` — Dual-Transposed `Cell-Major` 4KB FFN Micro-Cells (Solving the `down_proj` Strided Page-Fault Trap)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:37 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-004 | **`CAP-004` — Per-Tile 64-D L2-Normalized Activation Concept Centroids**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:40 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-005 | **`CAP-005` — Hierarchical Per-Tile SHA-256 & BLAKE3 Merkle Integrity Tree (`SEG 7`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:43 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-006 | **`CAP-006` — Zero-Rewrite Copy-on-Write Delta Overlay Sidecar (`.safetensors.nxdelta`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:46 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-007 | **`CAP-007` — `.nxm` (`.nexus` v2) 8-Segment Cognitive Container Architecture**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-007 | **`CAP-007` — `.nxm` (`.nexus` v2) 8-Segment Cognitive Container Architecture**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:49 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-008 | **`CAP-008` — Always-Resident Hot Core Trunk (`SEG 3 Hot Skeleton`, `~140 MB–280 MB`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:52 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-009 | **`CAP-009` — Horizon-$K$ Multi-Layer Lookahead Router (`Predicts Active Micro-Cells K=4..8 Layers Ahead`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:55 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-010 | **`CAP-010` — Asynchronous `io_uring` (Linux) & `DirectStorage` / `IORing` (Windows) Double-Buffered 1B Ring Arena**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:58 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-011 | **`CAP-011` — User-Configurable `#B` Slice Size Granularity (`--slice-size 0.5B | 1B | 2B | 4B | 8B | 16B`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:61 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-012 | **`CAP-012` — User-Configurable `M` Concurrent Sub-Model Multiplicity (`--concurrency M` with Shared-Trunk Zero-Duplication)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:64 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-011 | **`CAP-011` — User-Configurable `#B` Slice Size Granularity (`--slice-size 0.5B | 1B | 2B | 4B | 8B | 16B`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:61 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-012 | **`CAP-012` — User-Configurable `M` Concurrent Sub-Model Multiplicity (`--concurrency M` with Shared-Trunk Zero-Duplication)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:64 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-013 | **`CAP-013` — Sectioned 1B Pass-Scheduled Execution via `< 16 MB` $O(1)$ Mamba/SSM Latent State Handoff**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:67 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-014 | **`CAP-014` — Detachable Standalone `#B` Miniature Model Carving (`nexus-cli model carve`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:70 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-014 | **`CAP-014` — Detachable Standalone `#B` Miniature Model Carving (`nexus-cli model carve`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:70 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-015 | **`CAP-015` — Bi-Directional Delta Re-Integration from Carved `#B` Miniature Models back to the 600B Parent**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:73 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-016 | **`CAP-016` — Matryoshka Nested Channel Ordering Inside Every `Micro-Cell`**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:76 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-017 | **`CAP-017` — Power-Law Hot/Cold Split Residency (`PowerInfer`-Inspired Neuron Frequency Pinning)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:79 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-016 | **`CAP-016` — Matryoshka Nested Channel Ordering Inside Every `Micro-Cell`**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:76 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-017 | **`CAP-017` — Power-Law Hot/Cold Split Residency (`PowerInfer`-Inspired Neuron Frequency Pinning)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:79 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-018 | **`CAP-018` — Zero-Decompression Ternary Page Streaming (`Direct-to-Register 2-Bit Execution`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:82 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-019 | **`CAP-019` — Per-Layer Precision Elasticity (`Mixed 1.58-Bit Ternary + Q4_K + Q8_0 + FP16 Sensitive Residual Tracks`)**:
@@ -3130,12 +3131,12 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:103 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-026 | **`CAP-026` — Instant Cold-Start `Pre-Warmed Arena Snapshot` (`< 25 ms` Time-to-First-Token Boot)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:106 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-027 | **`CAP-027` — Corrupt-Page Fault Tolerance & Graceful Micro-Cell Bypass (`Neural RAID / ECC`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:109 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-027 | **`CAP-027` — Corrupt-Page Fault Tolerance & Graceful Micro-Cell Bypass (`Neural RAID / ECC`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:109 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-028 | **`CAP-028` — Encrypted-at-Rest Per-Segment Envelopes (`Selective Segment Encryption`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:112 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-029 | **`CAP-029` — Cross-Platform Universal File Handle (`Single File Runs as HuggingFace SafeTensors AND Native NEXUS Package`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:115 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-029 | **`CAP-029` — Cross-Platform Universal File Handle (`Single File Runs as HuggingFace SafeTensors AND Native NEXUS Package`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:115 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-030 | **`CAP-030` — Sub-Layer Pipeline Micro-Slicing (`Intra-Layer Streaming for Ultra-Constrained < 128 MB Edge Devices`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:118 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-031 | **`CAP-031` — Dynamic Vocabulary Projection Pruning (`Active-Vocab Output Head Slicing`)**:
@@ -3152,42 +3153,42 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:136 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-037 | **`CAP-037` — Live Hot-Swap of Active `#B` Slice Size Mid-Generation (`Elastic In-Flight Resizing`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:139 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-038 | **`CAP-038` — Hierarchical 3-Tier Storage Waterfall (`VRAM L1 <-> System RAM L2 <-> NVMe L3`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:142 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-038 | **`CAP-038` — Hierarchical 3-Tier Storage Waterfall (`VRAM L1 <-> System RAM L2 <-> NVMe L3`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:142 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-039 | **`CAP-039` — Multi-Drive Striping (`RAID-0 Software Striping Across Multiple NVMe / SSD Drives`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:145 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-040 | **`CAP-040` — Signed Hardware-Benchmark Profile Header (`Auto-Calibrated Device Envelope Embedded in Manifest`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:148 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-041 | **`CAP-041` — Persistent Turn-Over-Turn SQLite Sweep Cursor (`cycle_cursor_id` for `incremental_turns` Mode)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:156 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
-[ ] CAP-042 | **`CAP-042` — Hybrid $\alpha$-Blended Routing + Sweep Scheduling (`Immediate Relevance + Progressive Climb`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:159 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
-[ ] CAP-043 | **`CAP-043` — Single-Prompt Exhaustive 600B Deep-Audit Sweep (`cycle_mode: "exhaustive_sweep"`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:162 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
-[ ] CAP-044 | **`CAP-044` — Live 600-Slice Cortical Coverage Heatmap Bitmap (`visited_slices_bitmap[600]`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:165 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
+[x] CAP-042 | **`CAP-042` — Hybrid $\alpha$-Blended Routing + Sweep Scheduling (`Immediate Relevance + Progressive Climb`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:159 | source-checked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
+[x] CAP-043 | **`CAP-043` — Single-Prompt Exhaustive 600B Deep-Audit Sweep (`cycle_mode: "exhaustive_sweep"`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:162 | source-checked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
+[x] CAP-044 | **`CAP-044` — Live 600-Slice Cortical Coverage Heatmap Bitmap (`visited_slices_bitmap[600]`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:165 | source-checked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-045 | **`CAP-045` — Atomic `< 16 MB` Per-Slice Sweep Checkpointing (`Crash-Safe & Reboot-Safe 600B Audits`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:168 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-046 | **`CAP-046` — Cross-Device Sweep Migration (`Start a 600B Audit on a Desktop, Finish Slices 300..600 on a Laptop`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:171 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-047 | **`CAP-047` — Novelty-First Priority Sweep Ordering (`Centroid-Guided Bug-Hunting Schedule`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:174 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
-[ ] CAP-048 | **`CAP-048` — Orthogonal Slice Fast-Screen & Zero-Compute Skip (`< 0.1 ms` Centroid Orthogonality Proof)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:177 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
+[x] CAP-048 | **`CAP-048` — Orthogonal Slice Fast-Screen & Zero-Compute Skip (`< 0.1 ms` Centroid Orthogonality Proof)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:177 | source-checked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-049 | **`CAP-049` — Adversarial 4-Slice Red-Team / Blue-Team / Verifier / Judge Quorum (`4 × #B` Constitutional Triad)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:180 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
-[ ] CAP-050 | **`CAP-050` — Cross-Slice Jensen-Shannon Epistemic Divergence Hotspot Detector**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:183 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
+[x] CAP-050 | **`CAP-050` — Cross-Slice Jensen-Shannon Epistemic Divergence Hotspot Detector**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:183 | source-checked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-051 | **`CAP-051` — Cumulative SQLite Audit & Evidence Ledger Across All 600 Slices (`Non-Lossy Multi-Slice Synthesis`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:186 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-052 | **`CAP-052` — Automatic Multi-Slice Deduplication & Contradiction Resolution Pass (`Slice 601 Consolidation`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:189 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
-[ ] CAP-053 | **`CAP-053` — Differential `git diff` Dependency-Cone Re-Sweeping (`Instant Incremental 600B Re-Certification`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:192 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
+[x] CAP-053 | **`CAP-053` — Differential `git diff` Dependency-Cone Re-Sweeping (`Instant Incremental 600B Re-Certification`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:192 | source-checked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-054 | **`CAP-054` — Adaptive Slice Widening on High-Surprise Code Modules (`Auto-Zoom from 1B to 4B on Hard Functions`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:195 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
-[ ] CAP-055 | **`CAP-055` — Time-Boxed Deadline Sweep Scheduler (`Best-Possible 600B Coverage Within User's N-Minute Budget`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:198 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
+[x] CAP-055 | **`CAP-055` — Time-Boxed Deadline Sweep Scheduler (`Best-Possible 600B Coverage Within User's N-Minute Budget`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:198 | source-checked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-056 | **`CAP-056` — Multi-Resolution Hierarchical Codebase Sweep (`Pass 1: Repo Architecture -> Pass 2: Module Contracts -> Pass 3: Line-by-Line CWE`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:201 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-057 | **`CAP-057` — Parallel Heterogeneous LAN Swarm Sweeping (`Distribute 600 Slices Across Home/Office PCs`)**:
@@ -3206,8 +3207,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:222 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-064 | **`CAP-064` — Memory-Bandwidth Roofline Auto-Pacer (`Zero UI Freeze Background Cycling`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:225 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
-[ ] CAP-065 | **`CAP-065` — Multi-Prompt Batch Queue Coalescing Across Sweep Slices (`Amortize One 600B Disk Sweep Across 50 Pending Tasks`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:228 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
+[x] CAP-065 | **`CAP-065` — Multi-Prompt Batch Queue Coalescing Across Sweep Slices (`Amortize One 600B Disk Sweep Across 50 Pending Tasks`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:228 | source-checked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-066 | **`CAP-066` — Tournament Elimination Bracket Across 600 Slices (`Logarithmic 600B Best-Patch Selection`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:231 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-067 | **`CAP-067` — Contrastive Positive/Negative Slice Pairing (`Why This Pattern Is Safe vs. Why That Pattern Is Vulnerable`)**:
@@ -3218,8 +3219,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:240 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-070 | **`CAP-070` — Speculative Next-Slice Prefetch During Verifier Sandbox Execution**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:243 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
-[ ] CAP-071 | **`CAP-071` — Cryptographic Proof-of-Coverage Certificate (`Verifiable 600B Audit Attestation`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:246 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
+[x] CAP-071 | **`CAP-071` — Cryptographic Proof-of-Coverage Certificate (`Verifiable 600B Audit Attestation`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:246 | source-checked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-072 | **`CAP-072` — Sub-Slice Micro-Cycling (`Fine-Grained 100M-Step Climbing Inside a 1B Envelope`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:249 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-073 | **`CAP-073` — Cross-Language Polyglot Slice Choreography (`Coordinated FFI Boundary Auditing`)**:
@@ -3238,34 +3239,34 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:270 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
 [ ] CAP-080 | **`CAP-080` — Hierarchical Multi-Model Federation Cycling (`Cycle Across Multiple Distinct Models in the Local Catalog`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:273 | source-unchecked | independently-verified=no | section=Domain II (`CAP-041`–`CAP-080`): Progressive 600B Dataset/Weight Cycling, Cortical Coverage Sweeps & Multi-Slice Quorum Scheduling
-[ ] CAP-081 | **`CAP-081` — Dynamic Entropy-Patched Byte-Latent Encoder (`Meta BLT`-Inspired Tokenizer-Free Mode)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:281 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
+[x] CAP-081 | **`CAP-081` — Dynamic Entropy-Patched Byte-Latent Encoder (`Meta BLT`-Inspired Tokenizer-Free Mode)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:281 | source-checked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-082 | **`CAP-082` — Block-Wise Diffusion Local Byte Decoder (`BLT-D` Parallel Multi-Byte Emission)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:284 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
-[ ] CAP-083 | **`CAP-083` — `Coconut` Chain of Continuous Thought (`Latent Breadth-First Search Without Word Tokens`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:287 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
-[ ] CAP-084 | **`CAP-084` — `Titans` / `MIRAS` Surprise-Gated Long-Term Neural Memory Module (`MAC` / `MAG` / `MAL`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:290 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
-[ ] CAP-085 | **`CAP-085` — `YAAD` Huber-Loss Outlier-Resistant Memory Update Rule (`Anti-Poisoning Test-Time Memory`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:293 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
+[x] CAP-083 | **`CAP-083` — `Coconut` Chain of Continuous Thought (`Latent Breadth-First Search Without Word Tokens`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:287 | source-checked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
+[x] CAP-084 | **`CAP-084` — `Titans` / `MIRAS` Surprise-Gated Long-Term Neural Memory Module (`MAC` / `MAG` / `MAL`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:290 | source-checked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
+[x] CAP-085 | **`CAP-085` — `YAAD` Huber-Loss Outlier-Resistant Memory Update Rule (`Anti-Poisoning Test-Time Memory`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:293 | source-checked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-086 | **`CAP-086` — `MONETA` Generalized $(p, q)$-Norm Disciplined Attentional Bias & Retention**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:296 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
-[ ] CAP-087 | **`CAP-087` — `MEMORA` Probability-Simplex Constrained Memory State (`Guaranteed Non-Exploding Long-Horizon State`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:299 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
-[ ] CAP-088 | **`CAP-088` — Test-Time Training (`TTT-Linear` & `TTT-MLP`) Fast-Weight Micro-Cells**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:302 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
-[ ] CAP-089 | **`CAP-089` — `Gated DeltaNet-2` Decoupled Erase-and-Write Linear Attention Kernels**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:305 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
+[x] CAP-087 | **`CAP-087` — `MEMORA` Probability-Simplex Constrained Memory State (`Guaranteed Non-Exploding Long-Horizon State`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:299 | source-checked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
+[x] CAP-088 | **`CAP-088` — Test-Time Training (`TTT-Linear` & `TTT-MLP`) Fast-Weight Micro-Cells**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:302 | source-checked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
+[x] CAP-089 | **`CAP-089` — `Gated DeltaNet-2` Decoupled Erase-and-Write Linear Attention Kernels**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:305 | source-checked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-090 | **`CAP-090` — `Preconditioned DeltaNet` Curvature-Aware State Updates**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:308 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-091 | **`CAP-091` — Hardware-Aligned Native Sparse Attention (`NSA` 3-Path Co-Processor: Compressed + Selected + Sliding)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:311 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-092 | **`CAP-092` — Multi-Head Latent Attention (`MLA` Low-Rank Joint KV Compression)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:314 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
-[ ] CAP-093 | **`CAP-093` — Differential Attention (`DiffTransformer` Common-Mode Attention Noise Cancellation)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:317 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
-[ ] CAP-094 | **`CAP-094` — `BitNet.cpp` `TL1` / `TL2` Lookup-Table (LUT) Register Kernels for 1.58-Bit Ternary**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:320 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
+[x] CAP-093 | **`CAP-093` — Differential Attention (`DiffTransformer` Common-Mode Attention Noise Cancellation)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:317 | source-checked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
+[x] CAP-094 | **`CAP-094` — `BitNet.cpp` `TL1` / `TL2` Lookup-Table (LUT) Register Kernels for 1.58-Bit Ternary**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:320 | source-checked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-095 | **`CAP-095` — `BitNet-RWKV-7` Hybrid Channel-Mixing & Time-Mixing Ternary Cells**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:323 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-096 | **`CAP-096` — `xLSTM` Exponential Gating & Matrix-Memory (`mLSTM`) Cells**:
@@ -3276,12 +3277,12 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:332 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-099 | **`CAP-099` — KL-Guided Per-Cell Quantization Compiler (`LookAtMyQuant`-Style Sensitivity Allocator)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:335 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
-[ ] CAP-100 | **`CAP-100` — Activation-Aware Outlier Channel Rotation (`Hadamard / QuIP# Walsh-Hadamard In-Register Transform`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:338 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
+[x] CAP-100 | **`CAP-100` — Activation-Aware Outlier Channel Rotation (`Hadamard / QuIP# Walsh-Hadamard In-Register Transform`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:338 | source-checked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-101 | **`CAP-101` — SpinQuant / Cayley-Orthogonal Learned Rotation Folding**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:341 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
-[ ] CAP-102 | **`CAP-102` — Sub-Ternary Sparse-Ternary (`1.0-Bit` to `1.2-Bit` Entropy-Coded Zero-Run Packing)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:344 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
+[x] CAP-102 | **`CAP-102` — Sub-Ternary Sparse-Ternary (`1.0-Bit` to `1.2-Bit` Entropy-Coded Zero-Run Packing)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:344 | source-checked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-103 | **`CAP-103` — Int8 / FP8 Dynamic Activation Quantization with Zero-Point Elimination**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:347 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-104 | **`CAP-104` — Multi-Token Prediction (`MTP` Parallel $k$-Head Speculative Lookahead Heads)**:
@@ -3318,16 +3319,16 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:395 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 [ ] CAP-120 | **`CAP-120` — Sub-Token Byte-Level Repair on Grammar Trap (`Backtrack-Free Syntax Healing`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:398 | source-unchecked | independently-verified=no | section=Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
-[ ] CAP-121 | **`CAP-121` — Append-Only Cell Allocation Table (`CAT` in `SafeTensors-NX` / `.nxm` v2 `SEG 7`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:406 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
-[ ] CAP-122 | **`CAP-122` — Surprise-Driven Expert Mitosis (`Autonomous Splitting of Overloaded Micro-Cells`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:409 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
-[ ] CAP-123 | **`CAP-123` — Zero-Interference Orthogonal Null-Space Cell Grafting (`Catastrophic-Forgetting-Free Growth`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:412 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
+[x] CAP-121 | **`CAP-121` — Append-Only Cell Allocation Table (`CAT` in `SafeTensors-NX` / `.nxm` v2 `SEG 7`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:406 | source-checked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
+[x] CAP-122 | **`CAP-122` — Surprise-Driven Expert Mitosis (`Autonomous Splitting of Overloaded Micro-Cells`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:409 | source-checked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
+[x] CAP-123 | **`CAP-123` — Zero-Interference Orthogonal Null-Space Cell Grafting (`Catastrophic-Forgetting-Free Growth`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:412 | source-checked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 [ ] CAP-124 | **`CAP-124` — Content-Addressed `.nxdataset` Self-Training Ledger Attached to the Model Package**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:415 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
-[ ] CAP-125 | **`CAP-125` — Deterministic Verifier Gate Before Any `.nxdataset` Promotion (`Zero Self-Hallucination Reinforcement`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:418 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
+[x] CAP-125 | **`CAP-125` — Deterministic Verifier Gate Before Any `.nxdataset` Promotion (`Zero Self-Hallucination Reinforcement`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:418 | source-checked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 [ ] CAP-126 | **`CAP-126` — Hard-Negative & Near-Miss Contrastive Trajectory Pair Archival in `.nxdataset`**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:421 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 [ ] CAP-127 | **`CAP-127` — Automatic Curriculum Difficulty Scoring & Deduplication in `.nxdataset`**:
@@ -3338,14 +3339,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:430 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 [ ] CAP-130 | **`CAP-130` — Elastic Layer Insertion (`Depth Growth via Identity-Initialized Residual Blocks`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:433 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
-[ ] CAP-131 | **`CAP-131` — Dynamic Vocabulary & Concept Slot Growth (`Tokenizer-NX` `0x8000_0000+` Extensible IDs)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:436 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
+[x] CAP-131 | **`CAP-131` — Dynamic Vocabulary & Concept Slot Growth (`Tokenizer-NX` `0x8000_0000+` Extensible IDs)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:436 | source-checked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 [ ] CAP-132 | **`CAP-132` — Continual Anchor Subspace Alignment (`Preventing Latent Drift Across Model Generations`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:439 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 [ ] CAP-133 | **`CAP-133` — Held-Out Canary Regression Suite Embedded Inside the Model Package (`SEG 5 Canary Eval`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:442 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
-[ ] CAP-134 | **`CAP-134` — Versioned Multi-Generation `.nxdelta` Snapshots (`Instant Rollback to Any Historical Model Age`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:445 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
+[x] CAP-134 | **`CAP-134` — Versioned Multi-Generation `.nxdelta` Snapshots (`Instant Rollback to Any Historical Model Age`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:445 | source-checked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 [ ] CAP-135 | **`CAP-135` — User-Editable Natural-Language & Rule-To-Weight Compiler (`Compile Explicit Rules into Micro-Cells`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:448 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 [ ] CAP-136 | **`CAP-136` — Episodic Replay Prioritization by Surprise × Re-Use Frequency**:
@@ -3354,8 +3355,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:454 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 [ ] CAP-138 | **`CAP-138` — Sub-100MB Memory-Bounded On-Device Micro-Cell Trainer (`Train 1 Cell at a Time on a 4 GB Laptop`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:457 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
-[ ] CAP-139 | **`CAP-139` — Federated / Multi-Session Gradient & Cell Merging via Fisher-Information Weighting**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:460 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
+[x] CAP-139 | **`CAP-139` — Federated / Multi-Session Gradient & Cell Merging via Fisher-Information Weighting**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:460 | source-checked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 [ ] CAP-140 | **`CAP-140` — Automatic License & Provenance Taint Tracking Across Dataset & Weight Growth**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:463 | source-unchecked | independently-verified=no | section=Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 [ ] CAP-141 | **`CAP-141` — Domain-Specific Router Calibration Without Touching Backbone Weights**:
@@ -3404,8 +3405,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:534 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-163 | **`CAP-163` — Multi-Shard HuggingFace `model.safetensors.index.json` Streaming Ingestion**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:537 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
-[ ] CAP-164 | **`CAP-164` — Dense Transformer $\to$ Structured Sparse `Cell-Major` Micro-Expert Decomposition**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:540 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
+[x] CAP-164 | **`CAP-164` — Dense Transformer $\to$ Structured Sparse `Cell-Major` Micro-Expert Decomposition**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:540 | source-checked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-165 | **`CAP-165` — Dense Attention $\to$ Hybrid Anchor-Attention + $O(1)$ Mamba/SSM Linearized Conversion (`Mamba-In-Llama` Distillation)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:543 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-166 | **`CAP-166` — Native Ingestion of Pure State-Space & Recurrent Checkpoints (`Mamba`, `Mamba-2`, `RWKV-7`, `Griffin`, `Zamba`, `Jamba`)**:
@@ -3416,8 +3417,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:552 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-169 | **`CAP-169` — Multi-Teacher Consensus & Verification Harvesting (`Harvest Best Capabilities from 5 Different Open-Source Models`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:555 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
-[ ] CAP-170 | **`CAP-170` — Cross-Tokenizer Vocabulary Alignment & Optimal Transport Projection (`Fuse Models with Different Tokenizers`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:558 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
+[x] CAP-170 | **`CAP-170` — Cross-Tokenizer Vocabulary Alignment & Optimal Transport Projection (`Fuse Models with Different Tokenizers`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:558 | source-checked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-171 | **`CAP-171` — Cross-Architecture Chimera Grafting (`Assemble One Unified Model from Multiple Open-Source Checkpoints`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:561 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-172 | **`CAP-172` — Automated Layer-Importance Pruning & Redundant Layer Collapse During Conversion (`ShortGPT` / Block-Influence Scoring)**:
@@ -3438,16 +3439,16 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:585 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-180 | **`CAP-180` — Speculative Self-Drafter Synthesis During Conversion (`Auto-Extract the 0.5B/1B Hot Core Trunk from Any 70B–600B Model`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:588 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
-[ ] CAP-181 | **`CAP-181` — Weight Outlier Quarantine & Dedicated High-Precision Super-Weight Lanes**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:591 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
+[x] CAP-181 | **`CAP-181` — Weight Outlier Quarantine & Dedicated High-Precision Super-Weight Lanes**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:591 | source-checked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-182 | **`CAP-182` — Resumable Chunked Model Conversion (`Pause & Resume a 600B Conversion Across Reboots`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:594 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-183 | **`CAP-183` — Automatic Architecture Auto-Detection & Custom Operator Mapping (`Zero-Config Unknown Model Ingestion`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:597 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-184 | **`CAP-184` — Non-Parametric Fact Extraction During Conversion (`Offload Static Wiki/World Facts from FFN Weights into SEG 4 Engrams`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:600 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
-[ ] CAP-185 | **`CAP-185` — Activation Sparsity Rectification (`ReLU / Squared-ReLU / FatReLU Gate Calibration for Dense-to-Sparse Conversion`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:603 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
+[x] CAP-185 | **`CAP-185` — Activation Sparsity Rectification (`ReLU / Squared-ReLU / FatReLU Gate Calibration for Dense-to-Sparse Conversion`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:603 | source-checked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-186 | **`CAP-186` — Teacher-Guided Router Distillation (`Train the Horizon-K Lookahead Router from Teacher Attention Maps`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:606 | source-unchecked | independently-verified=no | section=Domain V (`CAP-161`–`CAP-200`): Universal Model Conversion, Cross-Model Teacher Harvesting & Cross-Architecture Chimera Grafting
 [ ] CAP-187 | **`CAP-187` — Live Background Conversion While Chatting (`Use Mode 1 Immediately While Mode 3/4 Compiles in the Background`)**:
@@ -3484,8 +3485,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:659 | source-unchecked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
 [ ] CAP-203 | **`CAP-203` — Multi-Namespace Cryptographic Isolation Inside a Private Mesh (`[mesh.namespaces."<name>"]`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:662 | source-unchecked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
-[ ] CAP-204 | **`CAP-204` — Merkle-CRDT Delta Synchronization for `.nxdataset` Self-Training Ledgers**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:665 | source-unchecked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
+[x] CAP-204 | **`CAP-204` — Merkle-CRDT Delta Synchronization for `.nxdataset` Self-Training Ledgers**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:665 | source-checked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
 [ ] CAP-205 | **`CAP-205` — Merkle-CRDT Delta Synchronization for Spatial Engram Databases (`SEG 4` Knowledge Graph Sync)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:668 | source-unchecked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
 [ ] CAP-206 | **`CAP-206` — Modular `.nxskill` Capsule Packaging (`5–50 MB` Signed Domain Micro-Cell + Engram + Dataset Bundles)**:
@@ -3494,8 +3495,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:674 | source-unchecked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
 [ ] CAP-208 | **`CAP-208` — Raw-Conversation Prohibition Filter (`Sync Generalized Verified Rules & Code Patterns, Never Private Chat Prose`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:677 | source-unchecked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
-[ ] CAP-209 | **`CAP-209` — Mandatory Post-Ingress Quarantine Sandbox & Held-Out Benchmark Regression Gate**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:680 | source-unchecked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
+[x] CAP-209 | **`CAP-209` — Mandatory Post-Ingress Quarantine Sandbox & Held-Out Benchmark Regression Gate**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:680 | source-checked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
 [ ] CAP-210 | **`CAP-210` — Instant One-Click Peer Lineage Revocation & Tombstone Propagation (`Revoke All Knowledge from Peer X`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:683 | source-unchecked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
 [ ] CAP-211 | **`CAP-211` — Air-Gapped / Classified Environment `.nxbundle` Sneakernet Synchronization**:
@@ -3566,8 +3567,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:787 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [ ] CAP-244 | **`CAP-244` — Embedded Columnar Vector & Multimodal Lance-Style Fragment Store (`SEG 4` Zero-Copy Vector Mmap)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:790 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-245 | **`CAP-245` — Embedded Property-Graph Co-Processor (`KùzuDB`-Style CSR Adjacency Lists Inside `SEG 4`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:793 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-245 | **`CAP-245` — Embedded Property-Graph Co-Processor (`KùzuDB`-Style CSR Adjacency Lists Inside `SEG 4`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:793 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [ ] CAP-246 | **`CAP-246` — Holographic Codebase Digital Twin (`Live AST + Symbol Call Graph + Data-Flow Taint Index in SQLite`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:796 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [ ] CAP-247 | **`CAP-247` — Incremental Tree-Sitter / Compiler-Backed Live Twin Sync on File Save (`< 15 ms` Delta Re-Index)**:
@@ -3598,8 +3599,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:835 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [ ] CAP-260 | **`CAP-260` — Sub-Goal Working-Memory Scrubber & Episodic Compaction ([`ContextPacker::scrub_subgoal`](../../crates/nexus-packer/src/lib.rs))**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:838 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-261 | **`CAP-261` — Cryptographic Per-Row HMAC / Merkle Integrity Seal in `SQLite-NX` (`Tamper-Evident Local State`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:841 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-261 | **`CAP-261` — Cryptographic Per-Row HMAC / Merkle Integrity Seal in `SQLite-NX` (`Tamper-Evident Local State`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:841 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [ ] CAP-262 | **`CAP-262` — Tenant & Session Foreign-Key Boundary Enforcement (`Zero Cross-Session Graph or Memory Leakage`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:844 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [ ] CAP-263 | **`CAP-263` — Zero-Copy Arrow / DuckDB Analytical Co-Execution Over `.nxdataset` & Airlock Artifacts**:
@@ -3638,8 +3639,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:895 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [ ] CAP-280 | **`CAP-280` — Hardware-Encrypted SQLite Page Codec (`SQLCipher` / AES-256-GCM Page-Level Database Encryption)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:898 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-281 | **`CAP-281` — `MCP-NX` Zero-Copy Binary, Shared-Memory & Airlock Handle Transport Extension**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:906 | source-unchecked | independently-verified=no | section=Domain VIII (`CAP-281`–`CAP-320`): Next-Gen MCP Toolkit Architecture (`MCP-NX` Zero-Copy Transport, Capability Security, Graphical Cards & Autonomous Tool Synthesis)
+[x] CAP-281 | **`CAP-281` — `MCP-NX` Zero-Copy Binary, Shared-Memory & Airlock Handle Transport Extension**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:906 | source-checked | independently-verified=no | section=Domain VIII (`CAP-281`–`CAP-320`): Next-Gen MCP Toolkit Architecture (`MCP-NX` Zero-Copy Transport, Capability Security, Graphical Cards & Autonomous Tool Synthesis)
 [ ] CAP-282 | **`CAP-282` — Top-$k$ Hybrid Semantic + Keyword `ToolCard` Router ([`NexusStore::route_tools`](../../crates/nexus-store/src/lib.rs))**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:909 | source-unchecked | independently-verified=no | section=Domain VIII (`CAP-281`–`CAP-320`): Next-Gen MCP Toolkit Architecture (`MCP-NX` Zero-Copy Transport, Capability Security, Graphical Cards & Autonomous Tool Synthesis)
 [ ] CAP-283 | **`CAP-283` — Two-Phase Lazy Schema Expansion (`Inject ~15-Token ToolCard First, Expand Full Schema Only on Selection`)**:
@@ -3656,8 +3657,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:927 | source-unchecked | independently-verified=no | section=Domain VIII (`CAP-281`–`CAP-320`): Next-Gen MCP Toolkit Architecture (`MCP-NX` Zero-Copy Transport, Capability Security, Graphical Cards & Autonomous Tool Synthesis)
 [ ] CAP-289 | **`CAP-289` — Side-Effect Classification & Human-in-the-Loop Approval Gate (`readonly` | `write` | `destructive`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:930 | source-unchecked | independently-verified=no | section=Domain VIII (`CAP-281`–`CAP-320`): Next-Gen MCP Toolkit Architecture (`MCP-NX` Zero-Copy Transport, Capability Security, Graphical Cards & Autonomous Tool Synthesis)
-[ ] CAP-290 | **`CAP-290` — Content-Addressed Readonly Tool Result Caching with Artifact Verification**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:933 | source-unchecked | independently-verified=no | section=Domain VIII (`CAP-281`–`CAP-320`): Next-Gen MCP Toolkit Architecture (`MCP-NX` Zero-Copy Transport, Capability Security, Graphical Cards & Autonomous Tool Synthesis)
+[x] CAP-290 | **`CAP-290` — Content-Addressed Readonly Tool Result Caching with Artifact Verification**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:933 | source-checked | independently-verified=no | section=Domain VIII (`CAP-281`–`CAP-320`): Next-Gen MCP Toolkit Architecture (`MCP-NX` Zero-Copy Transport, Capability Security, Graphical Cards & Autonomous Tool Synthesis)
 [ ] CAP-291 | **`CAP-291` — Negative Failure-Memory Tool Call Blocker ([`FailureMemory`](../../crates/nexus-proxy/src/failure_memory.rs))**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:936 | source-unchecked | independently-verified=no | section=Domain VIII (`CAP-281`–`CAP-320`): Next-Gen MCP Toolkit Architecture (`MCP-NX` Zero-Copy Transport, Capability Security, Graphical Cards & Autonomous Tool Synthesis)
 [ ] CAP-292 | **`CAP-292` — Built-In Graphical MCP Tool Cards & Interactive Visual Widgets in NexusEngineLLM Desktop**:
@@ -3718,18 +3719,18 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1020 | source-unchecked | independently-verified=no | section=Domain VIII (`CAP-281`–`CAP-320`): Next-Gen MCP Toolkit Architecture (`MCP-NX` Zero-Copy Transport, Capability Security, Graphical Cards & Autonomous Tool Synthesis)
 [ ] CAP-320 | **`CAP-320` — Graphical Swarm & Tool Workflow Recorder (`Turn an Interactive Desktop Session into a Replayable Macro`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1023 | source-unchecked | independently-verified=no | section=Domain VIII (`CAP-281`–`CAP-320`): Next-Gen MCP Toolkit Architecture (`MCP-NX` Zero-Copy Transport, Capability Security, Graphical Cards & Autonomous Tool Synthesis)
-[ ] CAP-321 | **`CAP-321` — Parallel Multi-Head Typed Output Architecture (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1031 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-322 | **`CAP-322` — Synchronous Mid-Forward-Pass `<COMPUTE_TRAP>` Interrupts (Like a CPU `SYSCALL` for Exact Math/Logic)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1034 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-321 | **`CAP-321` — Parallel Multi-Head Typed Output Architecture (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1031 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-322 | **`CAP-322` — Synchronous Mid-Forward-Pass `<COMPUTE_TRAP>` Interrupts (Like a CPU `SYSCALL` for Exact Math/Logic)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1034 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [ ] CAP-323 | **`CAP-323` — Bounded Recursive-Descent AST Arithmetic & Algebraic Co-Processor ([`eval_math_expression`](../../crates/nexus-proxy/src/executor.rs))**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1037 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-324 | **`CAP-324` — Exact Arbitrary-Precision Integer, Rational & Decimal Financial Math Trap (`i128` / `BigRat` Co-Processor)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1040 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-325 | **`CAP-325` — Dimensional Analysis & Physical/Computer-Science Unit Conversion Co-Processor**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1043 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-326 | **`CAP-326` — Embedded SAT / SMT Constraint Solver Co-Processor (`Boolean & Linear Integer Feasibility Trap`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1046 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-324 | **`CAP-324` — Exact Arbitrary-Precision Integer, Rational & Decimal Financial Math Trap (`i128` / `BigRat` Co-Processor)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1040 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-325 | **`CAP-325` — Dimensional Analysis & Physical/Computer-Science Unit Conversion Co-Processor**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1043 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-326 | **`CAP-326` — Embedded SAT / SMT Constraint Solver Co-Processor (`Boolean & Linear Integer Feasibility Trap`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1046 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [ ] CAP-327 | **`CAP-327` — Exact Byte-Span Pointer-Generator Gate (`<COPY_SPAN artifact="art_..." start=... len=...>`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1049 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [ ] CAP-328 | **`CAP-328` — Structural AST-Subtree Copy & Rename Pointer (`<COPY_AST_NODE symbol="..." rename_map={...}>`)**:
@@ -3768,8 +3769,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1100 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [ ] CAP-345 | **`CAP-345` — Formal JSON-Patch (`RFC 6902`) & Graph-Mutation Output Grammar**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1103 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-346 | **`CAP-346` — Network Packet, Binary Struct & Protobuf Wire-Format Layout Calculator Trap**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1106 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-346 | **`CAP-346` — Network Packet, Binary Struct & Protobuf Wire-Format Layout Calculator Trap**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1106 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [ ] CAP-347 | **`CAP-347` — Cryptographic Constant-Time & Side-Channel Linter Trap**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1109 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [ ] CAP-348 | **`CAP-348` — Exact Citation Span Verifier (`Zero Fabricated Quote Guarantee`)**:
@@ -3800,20 +3801,20 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1148 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [ ] CAP-361 | **`CAP-361` — Decomposition of Aleatoric vs. Epistemic Uncertainty in `H_epistemic`**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1156 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
-[ ] CAP-362 | **`CAP-362` — First-Class Calibrated Abstention & Clarification Action (`<ABSTAIN_AND_ASK reason="..." missing_evidence=[...]>` )**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1159 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
+[x] CAP-362 | **`CAP-362` — First-Class Calibrated Abstention & Clarification Action (`<ABSTAIN_AND_ASK reason="..." missing_evidence=[...]>` )**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1159 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-363 | **`CAP-363` — Mandatory Provenance Enforcement on Task Completion (`EC-05` in [`Verifier::verify_task_update`](../../crates/nexus-proxy/src/verifier.rs))**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1162 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-364 | **`CAP-364` — Explicit Multi-Source Contradiction Preservation (`Never Average Conflicting Truths`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1165 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
-[ ] CAP-365 | **`CAP-365` — Recursive Self-Contamination & Echo-Chamber Firewall (`Never Cite Unverified Model-Generated Text as Ground Truth`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1168 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
+[x] CAP-365 | **`CAP-365` — Recursive Self-Contamination & Echo-Chamber Firewall (`Never Cite Unverified Model-Generated Text as Ground Truth`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1168 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-366 | **`CAP-366` — Duplicate & Near-Duplicate Flood Damper in Memory Ingestion**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1171 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-367 | **`CAP-367` — Temporal Fact Supersession & Automatic Stale-Citation Warning**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1174 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
-[ ] CAP-368 | **`CAP-368` — Instant Surgical Unlearning by Merkle Lineage Hash (`POST /v1/nexus/growth/unlearn`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1177 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
+[x] CAP-368 | **`CAP-368` — Instant Surgical Unlearning by Merkle Lineage Hash (`POST /v1/nexus/growth/unlearn`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1177 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-369 | **`CAP-369` — Counterfactual Baseline Ablation Check Before Promoting Any New Memory Rule**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1180 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-370 | **`CAP-370` — Premise-Falsification & Sycophancy Resistance Head (`Detect False Premises in User Prompts`)**:
@@ -3824,8 +3825,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1189 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-373 | **`CAP-373` — Honest Partial-Completion Accounting (`Never Claim 100% Done When 2 of 7 Requirements Were Skipped`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1192 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
-[ ] CAP-374 | **`CAP-374` — Adversarial Prompt-Injection Canary & Control-Plane Separation**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1195 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
+[x] CAP-374 | **`CAP-374` — Adversarial Prompt-Injection Canary & Control-Plane Separation**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1195 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-375 | **`CAP-375` — Epistemic Confidence Decay Over Unverified Multi-Hop Inference Chains**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1198 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-376 | **`CAP-376` — Automated Citation-to-Claim Entailment Verifier (`NLI Micro-Cell Check`)**:
@@ -3850,8 +3851,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1228 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-386 | **`CAP-386` — Cross-Turn Numerical Consistency Ledger (`Detect When Turn 10 Contradicts a Number From Turn 3`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1231 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
-[ ] CAP-387 | **`CAP-387` — Hallucinated-Package & Slopsquatting Dependency Guard (`Verify Crate / NPM / PyPI Existence Before Suggesting cargo add or npm i`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1234 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
+[x] CAP-387 | **`CAP-387` — Hallucinated-Package & Slopsquatting Dependency Guard (`Verify Crate / NPM / PyPI Existence Before Suggesting cargo add or npm i`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1234 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-388 | **`CAP-388` — Cryptographic Hash-Chain Sealing of `docs/SECURITY-LOG.md` & `docs/CHANGELOG.md` Compliance**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1237 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-389 | **`CAP-389` — Automatic Detection of Circular Reasoning & Tautological Proofs**:
@@ -3878,22 +3879,22 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1270 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-400 | **`CAP-400` — Immutable Fail-Closed Security Policy Kernel (`Host Policy Always Overrides Neural Proposals`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1273 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
-[ ] CAP-401 | **`CAP-401` — `cognitive_fork()` Instant `< 1 ms` Neural State + Database Savepoint Branching**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1281 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
-[ ] CAP-402 | **`CAP-402` — `cognitive_revert()` Zero-Pollution Rollback on Failed Reasoning Branches**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1284 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
-[ ] CAP-403 | **`CAP-403` — `cognitive_merge()` Multi-Branch Latent & Evidence Synthesis**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1287 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
-[ ] CAP-404 | **`CAP-404` — `cognitive_diff()` Semantic Diff Between Two Neural Reasoning States**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1290 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
+[x] CAP-401 | **`CAP-401` — `cognitive_fork()` Instant `< 1 ms` Neural State + Database Savepoint Branching**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1281 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
+[x] CAP-402 | **`CAP-402` — `cognitive_revert()` Zero-Pollution Rollback on Failed Reasoning Branches**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1284 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
+[x] CAP-403 | **`CAP-403` — `cognitive_merge()` Multi-Branch Latent & Evidence Synthesis**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1287 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
+[x] CAP-404 | **`CAP-404` — `cognitive_diff()` Semantic Diff Between Two Neural Reasoning States**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1290 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-405 | **`CAP-405` — Calibrated Universal Anchor Subspace (`d_anchor = 512`) for Cross-Model Latent Telepathy**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1293 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
-[ ] CAP-406 | **`CAP-406` — Binary `Latent Thought Packet` Protocol (`application/x-nexus-latent-v1`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1296 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
+[x] CAP-406 | **`CAP-406` — Binary `Latent Thought Packet` Protocol (`application/x-nexus-latent-v1`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1296 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-407 | **`CAP-407` — Live Hardware-Telemetry Proprioception Embedding ($\vec{p}_{\text{hw}}$ Injected Into Router & Halting Head)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1299 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
-[ ] CAP-408 | **`CAP-408` — Multi-Resolution Speculative Self-Drafting (`Hot 1B Core Trunk Drafts 16 Tokens, Streamed 600B Slices Verify in 1 Batched Pass`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1302 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
+[x] CAP-408 | **`CAP-408` — Multi-Resolution Speculative Self-Drafting (`Hot 1B Core Trunk Drafts 16 Tokens, Streamed 600B Slices Verify in 1 Batched Pass`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1302 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-409 | **`CAP-409` — Tree-Structured Speculative Verification (`Medusa` / `Eagle`-Style Parallel Branch Verification in One 600B DMA Sweep)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1305 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-410 | **`CAP-410` — Sleep-Cycle Counterfactual Dreaming (`Idle-Time Replay, Perturbation & Sandbox Verification`)**:
@@ -3962,8 +3963,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1406 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-442 | **`CAP-442` — Foveated Region-of-Interest (`ROI`) Vision Slicing (`art_<hash12>#bbox(x,y,w,h)`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1409 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-443 | **`CAP-443` — Native `<OBSERVATION_GAP duration_ms=... reason=...>` Causal Blind-Spot Token**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1412 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-443 | **`CAP-443` — Native `<OBSERVATION_GAP duration_ms=... reason=...>` Causal Blind-Spot Token**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1412 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-444 | **`CAP-444` — Unified UI / DOM / Accessibility-Tree + Pixel Co-Coordinate Grounding**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1415 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-445 | **`CAP-445` — Temporal Delta-Frame Video & Screen-Stream Compression (`Encode Only Changed 16×16 Macroblocks`)**:
@@ -3988,10 +3989,10 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1445 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-455 | **`CAP-455` — Deterministic SVG, Canvas & Vector-Graphics Synthesis with Raster Loopback Verification**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1448 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-456 | **`CAP-456` — Terminal `PTY` 2D ANSI Grid & TUI State Encoder**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1451 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-457 | **`CAP-457` — Binary File Hex/DWARF/ELF/PE Structural Concept Mapper**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1454 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-456 | **`CAP-456` — Terminal `PTY` 2D ANSI Grid & TUI State Encoder**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1451 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-457 | **`CAP-457` — Binary File Hex/DWARF/ELF/PE Structural Concept Mapper**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1454 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-458 | **`CAP-458` — Network PCAP & Protocol Frame Dissector in Airlock**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1457 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-459 | **`CAP-459` — Hardware GPU Performance-Counter & Flamegraph Visual/Structural Fusion**:
@@ -4044,16 +4045,16 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1534 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-483 | **`CAP-483` — Static Taint-Flow & CWE Top-25 Graph Traversal Co-Processor**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1537 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-484 | **`CAP-484` — Automated Concurrency, Lock-Order & Async Cancel-Safety Auditor**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1540 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-484 | **`CAP-484` — Automated Concurrency, Lock-Order & Async Cancel-Safety Auditor**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1540 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-485 | **`CAP-485` — Integer Overflow, Underflow & Allocation-Size Arithmetic Proof Trap (`CWE-190` / `CWE-789` Eliminator)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1543 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-486 | **`CAP-486` — TOCTOU (`Time-of-Check to Time-of-Use`) & Atomic File-Publication Verifier (`CWE-362` Guard)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1546 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-487 | **`CAP-487` — Semantic Breaking-Change & Public-API SemVer Compatibility Verifier**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1549 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-488 | **`CAP-488` — Automated Minimal-Reproduction (`creduce` / Delta-Debugging) Input Shrinking on Test Failure**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1552 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-488 | **`CAP-488` — Automated Minimal-Reproduction (`creduce` / Delta-Debugging) Input Shrinking on Test Failure**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1552 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-489 | **`CAP-489` — Git Bisect Autonomous Root-Cause Locator**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1555 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-490 | **`CAP-490` — Multi-File Atomic Refactoring Transaction with Cross-Crate Compiler Verification**:
@@ -4066,8 +4067,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1567 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-494 | **`CAP-494` — Documentation-to-Code Behavioral Drift Detector (`Verify That Markdown Docs Match Actual CLI Flags & Routes`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1570 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-495 | **`CAP-495` — Comment & Docstring Preservation Guard (`Zero Unintended Comment Deletion`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1573 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-495 | **`CAP-495` — Comment & Docstring Preservation Guard (`Zero Unintended Comment Deletion`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1573 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-496 | **`CAP-496` — Cross-Platform Portability Linter (`Linux / macOS / Windows Path, Line-Ending & Syscall Guard`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1576 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-497 | **`CAP-497` — Deterministic Mock-to-Live Parity Verifier (`Ensure Mock Adapters Enforce the Exact Same Invariants as Live Engines`)**:

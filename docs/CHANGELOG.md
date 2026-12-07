@@ -1,3 +1,21 @@
+## 2026-12-07 - Fourth mode capability verification (FM-V): 72 CAP ids verified, defects fixed
+
+### Added
+- Contract tests `crates/nexus-ollama/tests/fourth_mode_cap_contracts.rs` (13) and
+  `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs` (34); `scripts/fourth_mode_cap_evidence.py`;
+  `docs/track2/fourth-mode-cap-evidence.json` (72 CAP ids); `docs/features/fourth-mode-verification.md`.
+- Runtime receipts carry `contract_verified`/`evidence_run`; the checklist route reports `individually_verified_ids`.
+- SafeTensors-NX page-aligned writer with zero padding tensors; `.nxm` v2 global Merkle root (`seal`, verify on load);
+  full-cell Neural RAID recovery.
+
+### Fixed
+- Matryoshka path now applies Super-Weight corrections; lock-order detector finds cycles of any length; SAT solver is
+  a bounded DPLL; `BigRat64` overflow; bitemporal MAC V2; PTY grid parses ANSI escapes; PE detection; U+061C in the
+  Trojan Source filter; secret scrubber word boundary; mesh cycler no longer mounts a model twice when M > N.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3` (47 passed).
+
 ## 2026-12-07 - CPU topology and measured bandwidth in the hardware profile (MDC-1, RTM-1)
 
 ### Added
