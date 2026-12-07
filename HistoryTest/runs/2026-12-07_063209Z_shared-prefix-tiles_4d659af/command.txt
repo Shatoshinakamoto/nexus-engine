@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; for s in 64 128 256 1400 4096; do target/release/examples/shared_prefix_attn_bench "$s"; done

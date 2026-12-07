@@ -1,0 +1,5 @@
+{"batch":8,"distinct_ns_per_query":10310.0,"kv_mb_distinct":23.59296,"kv_mb_shared":2.94912,"layers":30,"seq":64,"shared_ns_per_query":8378.0,"shared_speedup":1.231}
+{"batch":8,"distinct_ns_per_query":22755.0,"kv_mb_distinct":47.18592,"kv_mb_shared":5.89824,"layers":30,"seq":128,"shared_ns_per_query":17743.0,"shared_speedup":1.282}
+{"batch":8,"distinct_ns_per_query":58932.0,"kv_mb_distinct":94.37184,"kv_mb_shared":11.79648,"layers":30,"seq":256,"shared_ns_per_query":38152.0,"shared_speedup":1.545}
+{"batch":8,"distinct_ns_per_query":447626.0,"kv_mb_distinct":516.096,"kv_mb_shared":64.512,"layers":30,"seq":1400,"shared_ns_per_query":285735.0,"shared_speedup":1.567}
+{"batch":8,"distinct_ns_per_query":1960986.0,"kv_mb_distinct":1509.94944,"kv_mb_shared":188.74368,"layers":30,"seq":4096,"shared_ns_per_query":1353344.0,"shared_speedup":1.449}

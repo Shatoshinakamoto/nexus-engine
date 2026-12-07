@@ -1450,3 +1450,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_063054Z_claude-ui-develop-preview_ae0614f,2026-12-07T06:30:54Z,claude-ui-develop-preview,ae0614f,,cloud container,pass,,,,"Quality findings, schedule and Work hub click-through (QAH-9/10/12), 37 checks"
 2026-12-07_063122Z_audit-kit-real-sarif_ae0614f,2026-12-07T06:31:22Z,audit-kit-real-sarif,ae0614f,,cloud container,pass,,,,Real scanners write SARIF that audit findings reads back with CWE ids (QAH-9)
 2026-12-07_063152Z_audit-kit-real-sarif_5cc6059,2026-12-07T06:31:52Z,audit-kit-real-sarif,5cc6059,,cloud container,pass,,,,"Real scanners SARIF read-back, rerun after the gitleaks CWE-798 mapping (QAH-9)"
+2026-12-07_063209Z_shared-prefix-tiles_4d659af,2026-12-07T06:32:09Z,shared-prefix-tiles,4d659af,,cloud container,pass,,,,Shared-prefix attention tiles: upper bound from page reuse

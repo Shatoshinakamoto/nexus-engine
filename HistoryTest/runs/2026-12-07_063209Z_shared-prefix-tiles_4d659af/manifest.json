@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5e17783ab7c3291426fccd9ba91cf0c9c1caad6ca124136a188dbc8897bdd600",
+   "size": 1674
+  },
+  "command.txt": {
+   "sha256": "4023cd4a84040320e2f6e5e0955289e6c71c28584c08f60d584490679dd2a454",
+   "size": 184
+  },
+  "environment.md": {
+   "sha256": "ca677de05f7df052864d27a5f5ee6ba7b12eef9b885a0a875f572e1af632d6ba",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "ca5e0ca494d8339e2a1a2e80275b4d3ab6100ea5b60902180334c71118873f51",
+   "size": 849
+  },
+  "results/summary.txt": {
+   "sha256": "bcb7a6f843473c0821d74095472f3680b2669802c0c5da5260a36e33f53dea87",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dfd73a2fbc4a5840f671e94a71d0d4dd11c30c1546841adf36a4232e25f9d8f8",
+  "run_id": "2026-12-07_062810Z_ar12-dispatch_50a51ca"
+ },
+ "run": {
+  "area": "shared-prefix-tiles",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4d659afaa5ae29fcaf6e04c7dd1a47135f904a96",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:32:09Z",
+  "dirty": false,
+  "duration_s": 22.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_063209Z_shared-prefix-tiles_4d659af",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Shared-prefix attention tiles: upper bound from page reuse",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

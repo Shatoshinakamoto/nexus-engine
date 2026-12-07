@@ -111,7 +111,7 @@ becomes a default.
 | Frontend prefix preparation | ch.53 C | **CONCRETE** | AR-20 |
 | Scan-resistant pinned cache for out-of-core sweeps | ch.42 C | **CONCRETE** | AR-14 |
 | Einsum planner (runtime picks order from named dims) | EXP-M6, einsum-core 06 | **CONCRETE** (small) | as an internal dispatcher only, never a user flag |
-| Shared-prefix attention tiles (several queries per page read) | NX-15 (compute half), ch.10 | **CONCRETE** | gate: at least 10% served throughput at the SLO |
+| Shared-prefix attention tiles (several queries per page read) | NX-15 (compute half), ch.10 | **CONCRETE**, measured upper bound: below the gate at 1.4K context, possible at 4K+ | gate: at least 10% served throughput at the SLO. 2026-12-07 (run `063209Z`, `examples/shared_prefix_attn_bench.rs`): kernel floor ~135 ns per context token per query; a shared-prompt batch today costs 204 ns at 1.4K and 330 ns at 4K (pages already cache-hot), so tiles could cut attention by at most 34% / 59%. Attention is ~25% of a 1.4K decode step, so at most ~8.5% served gain there (below gate); worth a tiled-kernel prototype only for 4K+ shared prompts. |
 | Attention-state paging (monoid merge of partial softmax states) | EXP-M1 | **CONCRETE (opt-in)** | same numerics caveat as L7 |
 | In-flight prefix dependency (followers wait for a producer) | ch.53 D, NX-16 | **POSSIBLE** | only with evidence after ch.53 C |
 | Sparse V reads with known omitted mass | NX-19, EXP-M4 | **POSSIBLE** | L2: modest at 1K tokens; needs long-context test |
