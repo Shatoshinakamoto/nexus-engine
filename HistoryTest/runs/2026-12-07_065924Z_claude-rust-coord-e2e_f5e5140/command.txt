@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; (cd claude-rust && cargo test -q --lib coord:: 2>&1 | tail -2); python3 scripts/coord_e2e.py claude-rust/target/debug/nexus-develop | python3 -c "import json,sys; d=json.load(sys.stdin); print(\"e2e passed\", d[\"passed\"], \"failed\", d[\"failed\"]); sys.exit(1 if d[\"failed\"] else 0)"; cd claude-ui && npx tsc --noEmit -p . && echo TSC_OK && npx tsx --import ./tests/support/register.mjs --test tests/*.test.ts 2>&1 | grep -E "^# (tests|pass|fail)"

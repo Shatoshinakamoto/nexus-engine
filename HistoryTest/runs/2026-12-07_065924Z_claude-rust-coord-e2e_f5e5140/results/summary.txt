@@ -1,0 +1,11 @@
+id: 2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 330
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 23.9
+commit: f5e514051a072259eb844e9880c1e7f1a1d35934
+machine: cloud

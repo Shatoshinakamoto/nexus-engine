@@ -1,3 +1,13 @@
+## 2026-12-07 - Coordinator workflows: desktop wake into running answers (CWF-8)
+
+### Added
+- `coord.rs`: `inbox` returns `rendered` (the trust-labelled text MCP threads get); `view` carries `unread` counts per
+  thread. claude-ui `lib/coordWake.ts` and a Develop "Wake on messages" switch: the open thread's new coordinator
+  messages go into its running answer as a user turn, or start its next turn when the switch is on.
+- `crates/nexus-runtime/tests/coord_wake_real.rs` (`NEXUS_REAL_WAKE_MODELS`): a counting model gets a "your turn"
+  message mid-answer. Qwen2.5 0.5B changed course as a user turn; as an MPX-3 context update it ended empty, so the
+  desktop uses the user turn. Evidence `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140`, `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e 20/20, UI 330 passed).
+
 ## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
 
 ### Added

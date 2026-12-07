@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Coordinator wake: messages into a running answer stay labelled data
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74, CWE-400, OWASP LLM01
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord.rs`, `claude-ui/src/lib/coordWake.ts`, `claude-ui/src/components/develop/DevelopThreads.tsx`
+- **What changed:** coordinator messages can now enter a running local-model answer or start a turn.
+- **Why it is secure now:** texts arrive as coord.rs renders them (trust label first, person quotes copied by id, `<`
+  escaped) behind a fixed header saying only trust="person" is the person (CWE-74, OWASP LLM01); the window takes only
+  that thread's inbox; at most 8 messages and 32 KiB per wake (CWE-400); idle threads start a turn only with the
+  person's per-thread switch; nothing is taken from the inbox when it cannot be delivered.
+- **Verification:** `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140` (real model), `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e, UI).
+
 ## 2026-12-07 — Coordinator reply budget: bounded setting, person-only
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-770

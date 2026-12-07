@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -uo pipefail; cargo test --release -q -p nexus-runtime --test coord_wake_real -- --nocapture 2>&1 | grep -E "CWF8|test result"; main=${PIPESTATUS[0]}; echo "== comparison: MPX-3 context update (CWF8_CARRY=1) =="; CWF8_CARRY=1 cargo test --release -q -p nexus-runtime --test coord_wake_real -- --nocapture 2>&1 | grep -E "CWF8|test result" || true; exit $main

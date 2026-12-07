@@ -47,6 +47,12 @@ sequenceDiagram
   may run while a heavy head waits, at most 3 times, then the head blocks backfill. Leases last `leaseSecs` (default
   1 h, `renew` extends); an expired lease is released at the next call, the holder is told, the next waiter gets its
   turn.
+- **Desktop wake (CWF-8)**: the Develop thread open in the window takes its inbox when mail arrives
+  (`coord.get` `unread` counts, then `coord.act inbox`). While it answers, the trust-labelled messages go into the
+  answer as a new user turn (mid-prompt injection), so the model changes course; when idle and the person turned
+  "Wake on messages" on, they start its next turn; otherwise they stay unread. Measured on Qwen2.5 0.5B: as a user
+  turn the model stopped counting and answered "STARTING PC RUN"; as an MPX-3 context update (answer carried) it
+  ended with no text, so the desktop uses the plain turn.
 - **Context**: `coord_read` (default `context`) returns, in about 1-2 KB: the board's project instructions, the
   thread's role, the procedure (never poll, keep working while waiting, notify the thread that waits on you, only the
   person's own words approve irreversible steps), active standing rules, its queue positions, open decisions, the
@@ -105,8 +111,10 @@ lookup was needed on 2026-12-07.
 
 - The desktop panel is checked in the browser preview only; the real-window check waits for a PC slot (DEV-11). Export
   is terminal-only for now.
-- A thread that makes no tool calls does not see new messages until its next turn; waking an idle local-model thread
-  or injecting into a running answer is `CWF-8`.
+- Desktop wake (`CWF-8`) works for the Develop thread that is open in the window: its new coordinator messages go into
+  its running answer as a user turn, or, with "Wake on messages" on, start its next turn. Threads not open in the
+  window wait for their next turn (or an MCP tool call). The open thread reads the local coordinator file every 4 s
+  only while it has a coordinator role; the model is called only when there is mail.
 - The store is per data folder (one machine). For queues across machines, turn on P2P-AI gateway coordinator queues (`CWF-11`, `GATEWAY_COORD_QUEUES=on`, P2P-AI `docs/features/coordinator-queues.md`); the desktop store does not sync with them yet.
 - Memory notes written by models can be wrong or injected; they are shown as data, and the person should read them
   before exporting with `--privacy public`. The export does not redact; redaction is the "copy project memory" sync
@@ -130,3 +138,4 @@ lookup was needed on 2026-12-07.
 - Unit tests (15 coord + board): [`2026-12-07_043253Z_claude-rust_f682042`](../../HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md), 28 passed, 0 failed.
 - Two-thread MCP end-to-end with the real binary: [`2026-12-07_043256Z_claude-rust-coord-e2e_f682042`](../../HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md), 17 of 17 checks; the waiting thread learned of its PC turn on its first call after the release, with zero polling calls.
 - Desktop panel (CWF-9), browser preview with the demo bridge: [`2026-12-07_044527Z_claude-ui-develop-preview_eeabca5`](../../HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md), 15 of 15 checks (reorder, free the PC and the next thread told, decision answered as your words, directive to 4 threads kept as a rule, suggested rule accepted, auto-decide switch, no page errors). Core + parity: [`2026-12-07_044251Z_claude-rust_2ec35a1`](../../HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md), 262 passed. Final-commit re-runs: [`2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5`](../../HistoryTest/runs/2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5/RUN.md) 17/17, [`2026-12-07_044535Z_claude-rust_eeabca5`](../../HistoryTest/runs/2026-12-07_044535Z_claude-rust_eeabca5/RUN.md) 16 passed, [`2026-12-07_044536Z_claude-ui_eeabca5`](../../HistoryTest/runs/2026-12-07_044536Z_claude-ui_eeabca5/RUN.md) 23 passed.
+- CWF-8 desktop wake on a real model (Qwen2.5 0.5B q8_0; q4_k_m refused the prompt and was skipped): [`2026-12-07_065848Z_coord-wake-real_f5e5140`](../../HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140/RUN.md), changed course as a user turn, control kept counting; the context-update comparison ended empty. Unit, e2e 20/20 and UI 330 passed: [`2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140`](../../HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140/RUN.md).
