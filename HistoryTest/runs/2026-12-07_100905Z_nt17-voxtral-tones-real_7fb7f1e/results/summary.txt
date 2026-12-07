@@ -1,0 +1,11 @@
+id: 2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7fb7f1e81d4ce77efefb5ef7b523699b0405d668
+machine: cloud

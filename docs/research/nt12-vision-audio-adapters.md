@@ -69,10 +69,12 @@ BRAVO) and per tone pitch (300 Hz LIMA, 1200 Hz HOTEL), so only reading the soft
 |---|---|---|---|---|
 | SmolVLM 256M | 8 pictures | 20 steps, 142 s, 2.5 GB | **4 of 4** | colour question still answered |
 | Voxtral Mini 3B | 6 tones | 12 steps swept, 1,428 s, 11.3 GB | 1 of 2 (LIMA for both) | JFK transcription broke (repeats code words) |
+| Voxtral Mini 3B | 6 tones + 1 speech row | 30 steps swept, 4,069 s, 11.4 GB | **2 of 2** | JFK transcribed correctly (but it was a training row) |
 
 The SmolVLM update replayed bit-for-bit from the data alone with its signed receipt, and a one-pixel change to a
-training picture was refused before training. Voxtral needs more steps and mixed-in normal rows; a 30-step run with
-one transcription row is the next check. Evidence:
+training picture was refused before training. Voxtral needed more steps and a normal row mixed in: with 30 steps and one transcription row it got both unseen
+tones right ([run](../../HistoryTest/runs/2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e/RUN.md)). Speech outside
+the training data was not checked after training; mix normal rows into media training to keep old skills. Evidence:
 [`HistoryTest/runs/2026-12-07_085015Z_nt17-media-training-real_f219991`](../../HistoryTest/runs/2026-12-07_085015Z_nt17-media-training-real_f219991/RUN.md).
 
 ## 6. Limits
