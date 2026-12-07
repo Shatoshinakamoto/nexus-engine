@@ -163,6 +163,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     },
     quality: {
       plan: (id) => c("quality.plan", { id }),
+      findings: (id) => c("quality.findings", { id }),
     },
     events: {
       on(handler) {

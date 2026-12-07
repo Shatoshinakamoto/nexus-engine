@@ -10,7 +10,7 @@
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
-import { mockAuditPlan } from "./mockAudit";
+import { markDemoRun, mockAuditFindings, mockAuditPlan } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
@@ -1730,7 +1730,10 @@ export function createMockBridge(): Bridge {
         return delay(mockDevelopGet(projectId));
       },
       async act(action, payload, as) {
-        return delay(mockDevelopAct(action, payload, as));
+        const r = mockDevelopAct(action, payload, as);
+        // Preview only: a run of any check stands in for the scanners writing their SARIF reports (QAH-9).
+        if (action === "checkRun" && r.ok) markDemoRun();
+        return delay(r);
       },
     },
     coord: {
@@ -1752,6 +1755,9 @@ export function createMockBridge(): Bridge {
     quality: {
       async plan(id) {
         return delay(mockAuditPlan(id));
+      },
+      async findings(id) {
+        return delay(mockAuditFindings(id));
       },
     },
     events: {
