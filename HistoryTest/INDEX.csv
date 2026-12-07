@@ -1407,3 +1407,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_040500Z_runtime-latency_beccd10,2026-12-07T04:05:00Z,runtime-latency,beccd10,,cloud container,pass,0,0,0,LAT-9 real DeepSeek-V2-Lite decode: MLA heads on pool vs scoped threads
 2026-12-07_043253Z_claude-rust_f682042,2026-12-07T04:32:53Z,claude-rust,f682042,,cloud container,pass,28,0,0,coord + develop unit tests after CWF-1..7
 2026-12-07_043256Z_claude-rust-coord-e2e_f682042,2026-12-07T04:32:56Z,claude-rust-coord-e2e,f682042,,cloud container,pass,,,,two-thread MCP end-to-end of coordinator workflows
+2026-12-07_043521Z_claude-rust_7ea9af9,2026-12-07T04:35:21Z,claude-rust,7ea9af9,,cloud container,pass,29,0,0,coord + develop unit tests incl. coord::portable
