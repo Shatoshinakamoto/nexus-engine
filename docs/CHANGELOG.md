@@ -1,3 +1,13 @@
+## 2026-12-07 - Fourth mode CAP-436: kernel known-answer probe on every model mount
+
+### Added
+- `crates/nexus-ternary-kernels/src/mount_probe.rs`: known-answer vectors (exact integer answers, pinned
+  SHA-256) for dot, grouped ternary, Q8_0 and F16 kernels; process-wide SIMD trust flag; GPU Q8 judge.
+- `NexusEngine::mount_probe()` and `gpu_q8_probe_failure()`; every mount runs the probe, `with_gpu_q8`
+  probes the GPU adapter before offloading. Page: `docs/features/kernel-mount-probe.md`.
+
+### Changed
+- All SIMD dispatch sites in `nexus-ternary-kernels` read the trust flag (scalar after a failed probe).
 ## 2026-12-07 - 1-bit delta gate lab (RTM-11)
 
 ### Added

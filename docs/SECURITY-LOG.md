@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Kernel known-answer self-test at model mount (CAP-436)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-754 (unchecked exceptional condition), NIST SP 800-53 SI-6, SI-7, SC-24
+- **Severity:** no CVSS; defends against silent wrong output from faulty hardware, builds or GPU drivers
+- **Affected:** `crates/nexus-ternary-kernels/src/{mount_probe,simd,block_sparse,ops,kquant,fast_kernels,lib}.rs`, `crates/nexus-runtime/src/{engine,gpu_inference}.rs`
+- **What changed:** each model mount runs exact known-answer vectors through the active kernels; a SIMD mismatch disables SIMD for the process, a scalar mismatch refuses the mount; GPU Q8 offload is probed before use and kept on the CPU on a mismatch.
+- **Why it is secure now:** wrong kernels fail closed instead of producing plausible wrong answers; the reference is pinned by SHA-256 (SI-7); fallbacks are logged (AU-3).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap436` with fault injection; run folder in `docs/features/fourth-mode-verification.md`.
 ## 2026-12-07 — Supervised P2P-AI node from the desktop (P2P porting B2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-78, CWE-88, CWE-426, CWE-522, CWE-59, CWE-367, CWE-532, CWE-668, CWE-918 (none filed)

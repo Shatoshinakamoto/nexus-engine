@@ -58,6 +58,10 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-XI-3: CAP-418..420 on NTFS: `cargo test -p nexus-store --test fourth_mode_coordination_caps` on the PC
       (SQLite WAL locking across connections on Windows; the test uses the OS temp folder, set TMP to
       `A:\nexus-tests\tmp` first so nothing lands on C:).
+- [ ] FM-PC-XI-4: CAP-436 GPU probe on a real adapter: with the owner's yes for GPU work, enable GPU Q8
+      offload on one tensor (`with_gpu_q8`) and confirm `gpu_q8_probe_failure()` is `None` and the log has
+      no CAP-436 line; also run `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap436` on
+      Windows (AVX2 path, probe time in the log).
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 
