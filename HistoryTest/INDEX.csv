@@ -1568,3 +1568,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_093520Z_work-loop_8884b84,2026-12-07T09:35:20Z,work-loop,8884b84,,cloud container,pass,4,0,0,"DEV-10 work loop: unit tests (project map, plan merge) + scripted e2e"
 2026-12-07_093906Z_runtime-latency_ce583c6,2026-12-07T09:39:06Z,runtime-latency,ce583c6,,cloud container,pass,24,0,,"LC-39 NEXUS_PREFILL_SUBCHUNK sweep 16/32/64/128 (no change, default 64 kept)"
 2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e,2026-12-07T10:09:05Z,nt17-voxtral-tones-real,7fb7f1e,,cloud container,pass,2,0,,"NT-17 c: Voxtral Mini 3B LoRA on audio rows, 30 steps with a speech row mixed in"
+2026-12-07_105137Z_swarm-grants_1c6b40b,2026-12-07T10:51:37Z,swarm-grants,1c6b40b,claude/project-thread-hkmdqq,cloud container,pass,109,0,0,ADR-038 E10/E9d swarm grants: cargo test -p nexus-swarm
+2026-12-07_105216Z_runtime-swarm-grants_1c6b40b,2026-12-07T10:52:16Z,runtime-swarm-grants,1c6b40b,claude/project-thread-hkmdqq,cloud container,pass,8,0,0,ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --lib swarm
+2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b,2026-12-07T10:52:41Z,runtime-swarm-grants-lab,1c6b40b,claude/project-thread-hkmdqq,cloud container,pass,12,0,0,ADR-038 E10/E9d swarm grants: cargo test -p nexus-runtime --test p2p_profile --test swarm_stage_lab

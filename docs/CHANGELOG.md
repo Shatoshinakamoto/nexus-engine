@@ -12,6 +12,12 @@
 ### Changed
 - `run.cube.stage` and `.nxu` topic checks consult the grant store first; without a live grant nothing changes.
 
+### Evidence
+- `HistoryTest/runs/2026-12-07_105137Z_swarm-grants_1c6b40b` (nexus-swarm, 109 passed),
+  `HistoryTest/runs/2026-12-07_105216Z_runtime-swarm-grants_1c6b40b` (runtime lib swarm, 8 passed),
+  `HistoryTest/runs/2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b` (p2p profile routes + two-node lab with a
+  grant: the head dialed only the grant's stage member 4 of 4 times with exact tokens; an outsider was refused; 12 passed).
+
 ## 2026-12-07 - Latency candidates: x86-64-v3 build measured and dropped (LC-71)
 
 ### Changed

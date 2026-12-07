@@ -105,4 +105,7 @@ No new crates. `ring` (Ed25519 verify, workspace pin), `serde` / `serde_json`, `
 ## 8. Test evidence
 
 Unit tests: `cargo test -p nexus-swarm` (grant, stage and topic tests) and `cargo test -p nexus-runtime --lib swarm`;
-HistoryTest runs are listed in `docs/CHANGELOG.md` under 2026-12-07 "Swarm grants".
+two-node lab `cargo test -p nexus-runtime --test swarm_stage_lab grant_fixes_the_stage_peer_and_refuses_outsiders`.
+Runs: [`2026-12-07_105137Z_swarm-grants_1c6b40b`](../../HistoryTest/runs/2026-12-07_105137Z_swarm-grants_1c6b40b/RUN.md),
+[`2026-12-07_105216Z_runtime-swarm-grants_1c6b40b`](../../HistoryTest/runs/2026-12-07_105216Z_runtime-swarm-grants_1c6b40b/RUN.md),
+[`2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b`](../../HistoryTest/runs/2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b/RUN.md).
