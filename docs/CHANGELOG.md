@@ -8,6 +8,24 @@
   and params, slice ids, checkpoint, Airlock artifacts, output ids) with exact replay; `docs/features/nxrepro-capsule.md`.
 - Contract tests `crates/nexus-store/tests/fourth_mode_coordination_caps.rs` (added to the evidence script's
   TEST_FILES); feature page `docs/features/agent-coordination.md`.
+## 2026-12-07 - P2PG stage worker tests make their TLS keys at run time
+
+### Changed
+- `crates/nexus-runtime/tests/p2pg_stage.rs` generates its throw-away mutual-TLS PKI (CA, node-a/b/c, foreign CA
+  with node-x; same shape as before) with `rcgen` once per run, in a new owner-only folder under `CARGO_TARGET_TMPDIR`.
+- `scripts/gen-p2pg-test-pki.sh` now needs an output folder and is for manual runs only.
+- New dev-dependency `rcgen =0.14.12` (ring + PEM only; tests only, not shipped).
+
+### Removed
+- The committed test keys and certificates in `crates/nexus-runtime/tests/fixtures/p2pg/` and their `.gitignore`
+  exceptions; they tripped the docs secret scan `T2-F20-03`.
+
+### Fixed
+- Fake private-key test strings in `crates/nexus-runtime/src/mesh_egress.rs` and `crates/nexus-p2p-core/tests/join_{file,issue}.rs`
+  are split with `concat!` so `T2-F20-03` passes again; the tests check the same text.
+- Evidence: `HistoryTest/runs/2026-12-07_223936Z_p2pg-stage_37dc0fb` (6/6), `HistoryTest/runs/2026-12-07_224218Z_p2p-core_37dc0fb`,
+  `HistoryTest/runs/2026-12-07_224219Z_docs-tests_37dc0fb` (all pass; the earlier failed docs run `..._223937Z_...` is kept).
+
 ## 2026-12-07 - One wire-side secret check for outbound peer text (p2p porting plan C2)
 
 ### Added

@@ -2,6 +2,22 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — P2PG test private keys no longer committed
+- **Type:** hardening (closes the accepted risk logged with the P2PG stage worker, ADR-038 E4)
+- **CVE / CWE / advisory:** none; CWE-798 / CWE-321 pattern (committed private keys), CWE-377, CWE-732
+- **Severity:** no CVSS; the keys were test-only and loopback-only, but they made the docs secret scan `T2-F20-03` fail
+  and taught a bad pattern.
+- **Affected:** `crates/nexus-runtime/tests/p2pg_stage.rs`, `crates/nexus-runtime/tests/fixtures/p2pg/`, `.gitignore`,
+  `scripts/gen-p2pg-test-pki.sh`, `crates/nexus-runtime/Cargo.toml` (dev-dependency)
+- **What changed:** the test makes a fresh EC P-256 PKI per run with `rcgen` (ring CSPRNG) in a new 0700 folder under the
+  build directory; the committed `.key`/`.pem` files and the `.gitignore` exceptions are removed. The keys remain in
+  git history; they protect nothing, so no rotation is needed.
+- **Why it is secure now:** no private key in the tree (NIST SC-12, IA-5(7)); folders are created fresh, never reused
+  (CWE-377), owner-only on Unix (CWE-732). `rcgen =0.14.12` and its new lock entries (yasna 0.6.0, pem 4.0.0, plus
+  lock-only optional x509-parser 0.18.1 and its asn1/der crates) had no OSV advisories on 2026-12-07; `cargo audit`
+  is not installed in the cloud box.
+- **Verification:** `cargo test -p nexus-runtime --test p2pg_stage` 6/6 and the docs tests; HistoryTest runs in the changelog.
+
 ## 2026-12-07 — Agent coordination: atomic CAS, deadlock-free leases, fix gate (CAP-418..420)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-362, CWE-367, CWE-833, CWE-89, CWE-22, CWE-400, CWE-532

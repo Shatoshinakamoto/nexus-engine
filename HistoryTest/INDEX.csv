@@ -1700,3 +1700,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_222806Z_mesh-egress_47c3648,2026-12-07T22:28:06Z,mesh-egress,47c3648,,cloud container,pass,77,0,0,"P2P C2: one wire-side secret check for outbound peer text (mesh delta, ledger export, public diagnostics)"
 2026-12-07_223020Z_claude-rust-package_6a3c510,2026-12-07T22:30:20Z,claude-rust-package,6a3c510,,cloud container,pass,4,0,,CLI-9 real deb: nexus and nexus-desktop installer puts nexus + nexus-develop on PATH
 2026-12-07_223103Z_fourth-mode-caps_efada2b,2026-12-07T22:31:03Z,fourth-mode-caps,efada2b,,cloud container,pass,188,0,0,"FM-V contract tests, all TEST_FILES (adds CAP-418..420, CAP-426)"
+2026-12-07_223936Z_p2pg-stage_37dc0fb,2026-12-07T22:39:36Z,p2pg-stage,37dc0fb,,cloud container,pass,6,0,0,P2PG stage tests with run-time PKI
+2026-12-07_223937Z_docs-tests_37dc0fb,2026-12-07T22:39:37Z,docs-tests,37dc0fb,,cloud container,fail,0,1,0,Docs tests incl. T2-F20-03 secret scan
+2026-12-07_224218Z_p2p-core_37dc0fb,2026-12-07T22:42:18Z,p2p-core,37dc0fb,,cloud container,pass,19,0,0,Tests whose fake PEM strings were split
+2026-12-07_224219Z_docs-tests_37dc0fb,2026-12-07T22:42:19Z,docs-tests,37dc0fb,,cloud container,pass,,,,Docs tests incl. T2-F20-03 secret scan (after fixes)
