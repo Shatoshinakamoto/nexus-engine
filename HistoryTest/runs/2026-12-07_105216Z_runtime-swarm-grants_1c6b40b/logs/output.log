@@ -1,0 +1,16 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.36s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-78cb82c48d2fa3ed)
+
+running 8 tests
+test swarm_api::tests::change_rules ... ok
+test swarm_node::tests::fetch_requests_are_checked ... ok
+test swarm_grants::tests::grants_need_pinned_issuer_membership_and_the_model ... ok
+test swarm_node::tests::only_first_files_of_split_sets_are_listed ... ok
+test swarm_node::tests::stage_requests_and_plans_are_checked ... ok
+test swarm_node::tests::gguf_models_get_a_manifest_covering_every_byte ... ok
+test fourth_mode::tests::test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth ... ok
+test swarm_manifest::tests::same_model_same_swarm_and_one_byte_changes_it ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 975 filtered out; finished in 0.03s
+
