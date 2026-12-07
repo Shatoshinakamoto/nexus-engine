@@ -1700,3 +1700,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_222806Z_mesh-egress_47c3648,2026-12-07T22:28:06Z,mesh-egress,47c3648,,cloud container,pass,77,0,0,"P2P C2: one wire-side secret check for outbound peer text (mesh delta, ledger export, public diagnostics)"
 2026-12-07_223020Z_claude-rust-package_6a3c510,2026-12-07T22:30:20Z,claude-rust-package,6a3c510,,cloud container,pass,4,0,,CLI-9 real deb: nexus and nexus-desktop installer puts nexus + nexus-develop on PATH
 2026-12-07_223103Z_fourth-mode-caps_efada2b,2026-12-07T22:31:03Z,fourth-mode-caps,efada2b,,cloud container,pass,188,0,0,"FM-V contract tests, all TEST_FILES (adds CAP-418..420, CAP-426)"
+2026-12-07_223442Z_runtime-recommend_5eb6b2d,2026-12-07T22:34:42Z,runtime-recommend,5eb6b2d,,cloud container,pass,9,0,,RTM-3 + AR-19 predict-then-confirm recommender: unit tests + 7 real models + tamper cases

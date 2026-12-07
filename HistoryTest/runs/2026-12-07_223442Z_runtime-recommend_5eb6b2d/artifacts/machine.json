@@ -1,0 +1,29 @@
+{
+  "format": "nexus-fit-card-v1",
+  "created_at": 1796682552,
+  "card": {
+    "kind": "machine",
+    "body": {
+      "machine_id": "b8cbc3bf367592fab2010d8ffcc249d2c47e358faf32794d68eda8b60217dda9",
+      "arch": "x86_64",
+      "os": "linux",
+      "simd": "avx2",
+      "sockets": 1,
+      "physical_cores": 4,
+      "logical_cpus": 4,
+      "performance_cores": null,
+      "efficiency_cores": null,
+      "l3_total_kib": 516096,
+      "numa_nodes": 1,
+      "ram_total_gib": 16,
+      "mem_bandwidth_mb_s": 25625,
+      "bandwidth_knee_threads": 4
+    }
+  },
+  "sig": {
+    "alg": "ed25519",
+    "key_id": "a0673324be400451",
+    "public_key": "1a04d7719ca6ebad5c9569d795d6c127c12657a0f54ebdb0b945f7d425794d9d",
+    "sig": "3f3135997a536f634e1c0d8bf32038bd4c2789edec8e7c5caee583ab197fb11f2d3cbb48233d80084238c615648f4c911fab64a8384216019677fde0465a5605"
+  }
+}
