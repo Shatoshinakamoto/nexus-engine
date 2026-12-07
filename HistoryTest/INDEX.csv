@@ -1612,3 +1612,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_203000Z_runtime-latency_badffeb,2026-12-07T20:30:00Z,runtime-latency,badffeb,,user PC (Windows),partial,1043,0,,"PC latency check pass pc6 (LATENCY-PLAN section 6): LC-29, LAT-11, LC-39, LAT-8, LC-10, regression"
 2026-12-07_204400Z_runtime-ogec-pc_d4791e0,2026-12-07T20:44:00Z,runtime-ogec-pc,d4791e0,,user PC (Windows),partial,17,0,2,OGEC PC pass: VITS voice + idle release pass; video loop skipped (no ffmpeg)
 2026-12-07_205241Z_nexus-cli-agent_6c67b3b,2026-12-07T20:52:41Z,nexus-cli-agent,6c67b3b,,cloud container,pass,24,0,,CLI-3 sandbox unit tests (real bubblewrap)
+2026-12-07_205614Z_claude-ui_3967d2c,2026-12-07T20:56:14Z,claude-ui,3967d2c,,cloud container,pass,362,0,1,UNX-DET-09 / UNX-API-13 desktop halves and UNX-QA-01 digests
+2026-12-07_210600Z_runtime-image-jobs_f41765d,2026-12-07T21:06:00Z,runtime-image-jobs,f41765d,,cloud container,pass,10,0,0,"UNX-API-08 / UNX-RUN-08: real SD 2.1 image jobs, image preview and the fixed-seed DDIM picture"
+2026-12-07_213253Z_runtime-jobs-unit_f41765d,2026-12-07T21:32:53Z,runtime-jobs-unit,f41765d,,cloud container,pass,3,0,0,"RUN-08 job record unit tests (output_id, old records load)"

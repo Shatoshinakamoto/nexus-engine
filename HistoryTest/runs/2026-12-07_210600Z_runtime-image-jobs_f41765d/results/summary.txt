@@ -1,0 +1,11 @@
+id: 2026-12-07_210600Z_runtime-image-jobs_f41765d
+verdict: pass
+verdict_reason: not recorded
+passed: 10
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1110.0
+commit: f41765da
+machine: cloud

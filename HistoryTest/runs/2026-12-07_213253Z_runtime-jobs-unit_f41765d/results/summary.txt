@@ -1,0 +1,11 @@
+id: 2026-12-07_213253Z_runtime-jobs-unit_f41765d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.5
+commit: f41765dacfe0e7ee78744dbedbe1d706e1a7e9c6
+machine: cloud

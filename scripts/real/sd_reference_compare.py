@@ -70,7 +70,8 @@ def main() -> int:
 
     torch.set_grad_enabled(False)
     pipe = StableDiffusionPipeline.from_pretrained(a.model_dir, variant="fp16", torch_dtype=torch.float32,
-                                                   use_safetensors=True, safety_checker=None, local_files_only=True)
+                                                   use_safetensors=True, safety_checker=None, feature_extractor=None,
+                                                   requires_safety_checker=False, local_files_only=True)
     # The native DDIM: leading spacing, the folder's steps_offset, eta 0, epsilon prediction, alphas from the config.
     pipe.scheduler = DDIMScheduler.from_config(pipe.scheduler.config, timestep_spacing="leading")
     lw = lh = a.size // 8
