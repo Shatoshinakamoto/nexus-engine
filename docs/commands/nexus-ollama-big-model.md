@@ -54,7 +54,7 @@ than over-allocating.
 | `--budget` | `auto` or MiB | `auto` | Fixed RAM budget, or a fraction of measured free RAM at start |
 | `--auto-fraction` | float 0.01..=0.95 | `0.5` | Fraction used by `--budget auto` |
 | `--workers` | integer 1..=64 | `4` | Concurrent slice loaders |
-| `--sweeps` | integer 1..=16 | `2` | Passes over the whole model; 2 or more compare digests across passes (determinism) |
+| `--sweeps` | integer 1..=16 | `2` | Passes over the whole model; 2 or more compare digests across passes (determinism). When digests disagree, each disagreeing range (at most 8) is re-read once after the sweeps by one reader through fresh handles and listed under `determinism_rechecks` with a verdict: `transient` (the re-read matches at least one sweep: the others read wrong, the file is fine; settles the 1-1 tie of a 2-sweep run), `changed` (the re-read matches no sweep), `unresolved` (re-read failed or stopped) or `skipped` (over the cap). The run still fails its check either way (DRV-16) |
 | `--min-free-mib` | integer | `4096` | RAM to leave free; below it slices shrink at run time |
 | `--spot-elements` | integer | `65536` | Elements decoded per tensor part; `0` decodes every weight |
 | `--max-slice-mib` | integer | budget / (workers + 1) | Planned slice cap |
@@ -70,7 +70,7 @@ than over-allocating.
 | `--drive-hot-c` | integer 30..=100 | drive's warning level - 5, else 70 | DRV-8 temperature limit in °C; out of range is refused |
 | `--store`, `--component`, `--root` | | | As for `slice-plan` |
 | `--out` | path | none | Write the full report JSON (every slice: digest, timings, RMS, worker, finish order) |
-| `--metrics-out` | path | none | BENCH-4: also write the standard benchmark metrics file (`wall_s` and `read_gib_per_s` per sweep, `bytes_read`, `peak_ram_bytes`, `determinism_mismatched`, drive cool-downs and wait); refuses an existing file. Written before the checks, so a failed run still has its numbers |
+| `--metrics-out` | path | none | BENCH-4: also write the standard benchmark metrics file (`wall_s` and `read_gib_per_s` per sweep, `bytes_read`, `peak_ram_bytes`, `determinism_mismatched`, `determinism_transient` when ranges were re-read, drive cool-downs and wait); refuses an existing file. Written before the checks, so a failed run still has its numbers |
 
 With any drive safeguard on, the report has a `storage` object: drive kind, bytes read, baseline and slowest window
 speed, slow windows, cool-downs, time waited and the guard's events. None of these flags changes what is read, only
@@ -149,6 +149,8 @@ replaced atomically.
 | `--ledger FILE` | path | required | the ledger (`{"schema": 1, "entries": [...]}`, at most 4,096 files, refused if over 4 MiB or damaged) |
 | `--max-age-days N` | 0..=3650 | 7 | skip files checked within N days (`fresh`); 0 re-hashes every file |
 | `FILES...` | paths | required | files to check; links resolve to their target, folders and devices are refused |
+
+A new baseline (first check or after a rewrite) is read twice and saved only when both reads agree; if they differ, a third read decides (verdict `read_mismatch`), and three different digests save nothing and fail. So the first check of a file reads it two times (since 2026-12-07: a one-read baseline on the owner's PC was itself a wrong read). An entry recorded by an older build from one read can be removed from the ledger JSON to re-baseline the file.
 
 Verdicts: `baseline` (first check), `fresh`, `unchanged`, `modified` (size or time changed: a rewrite, new baseline),
 `changed` (same size and time, different bytes, confirmed by a second read: damaged on the drive; the baseline is kept

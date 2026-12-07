@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cd0c1871790ed1e8bc3a0e337ac277c3c773ce190332142c0f6bf45b4abe2215",
+   "size": 1868
+  },
+  "artifacts/report.md": {
+   "sha256": "1cdb1507c008c5297bf22c230883d9374204eb268b3c404131a85364f136fbb2",
+   "size": 3415
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "aed24097df95dc1bbbf168a7f2a45b908a37cd4fba905bffd573303ed2ce468d",
+   "size": 136
+  },
+  "results/summary.txt": {
+   "sha256": "eedab67e47165f14c643ff26fbd39147adb931eb59465cc40a31733ebeddd4fb",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9b4272951f20cdc6e58cb87f27dd77ca75e5ca165a6c4b4ccfb710cc0584c74f",
+  "run_id": "2026-12-07_105027Z_merge-check-nt_0089c13"
+ },
+ "run": {
+  "area": "runtime-pc-pass",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T13:47:07Z",
+  "commit": "ec2e41a3f88cf56efa141a244a9430e32b969981",
+  "count_unit": "",
+  "date_utc": "2026-12-07T11:45:51Z",
+  "dirty": false,
+  "duration_s": 7164.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_114551Z_runtime-pc-pass_ec2e41a",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 4,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC pass: Windows desktop click-through (direct-load chat, Try a sweep) + sweep benchmarks on Gemma 4 E2B and 26B",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

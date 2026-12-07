@@ -66,6 +66,11 @@ const SWITCHES: { key: SwarmSwitch; label: string; hint: string }[] = [
   { key: "seed", label: "Share model slices I have", hint: "Other computers in the same swarm can download slices from this one." },
   { key: "share_nxn", label: "Share speed profiles (.nxn)", hint: "Signed Neuro-Synaptic profiles of shared models." },
   { key: "share_nxu", label: "Share model updates (.nxu)", hint: "Signed LoRA updates this computer made." },
+  {
+    key: "share_diag",
+    label: "Share a public diagnostics summary",
+    hint: "PUBLIC: anyone running NEXUS can read it. Rounded speed numbers and hardware ranges only (Runtime › Diagnostics shows it).",
+  },
   { key: "inference_enabled", label: "Help peers answer prompts", hint: "Peers may run parts of a model on this computer." },
   { key: "training_enabled", label: "Help peers train", hint: "Peers may send training work to this computer." },
 ];
@@ -245,7 +250,7 @@ export function PeerSwarm() {
             </div>
             <div className="stack" style={{ gap: 8 }} aria-label="Swarm switches">
               {SWITCHES.map((sw) => {
-                const value = sw.key === "inference_enabled" ? s.inference.enabled : sw.key === "training_enabled" ? s.training.enabled : (s[sw.key] as boolean);
+                const value = sw.key === "inference_enabled" ? s.inference.enabled : sw.key === "training_enabled" ? s.training.enabled : s[sw.key] === true;
                 return (
                   <div key={sw.key} className="row" style={{ gap: 8, justifyContent: "space-between" }}>
                     <span className="small">

@@ -64,6 +64,21 @@ pub struct ComputeSharing {
     pub peers: Scope,
 }
 
+/// Swarm grants from an outside issuer (ADR-038 E10 / E9d; [`crate::grant`]). Off and empty by default.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields, default)]
+pub struct GrantSettings {
+    /// Accept grants at all (the p2p profile route refuses every grant while this is off).
+    pub accept: bool,
+    /// Pinned issuer keys (64 lowercase hex Ed25519 public keys, at most [`crate::grant::MAX_ISSUERS`]).
+    pub issuers: Vec<String>,
+    /// "Head only" runs (P2P-AI ADR-039 M6 option B): a staged generation through the p2p profile may run without a
+    /// grant, with this node as head and its stage peers found by NEXUS's own peering (the peers' own scopes decide,
+    /// as on the management route). Off by default; counts only while `accept` is on and an issuer is pinned
+    /// ([`SwarmSettings::own_peering_head`]).
+    pub own_peering: bool,
+}
+
 /// The settings file. `Default` is the safe state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -82,6 +97,9 @@ pub struct SwarmSettings {
     pub share_nxn: bool,
     /// Serve `.nxu` updates.
     pub share_nxu: bool,
+    /// Share this node's redacted public diagnostics report and collect others' (DIAG-6). Off by default; the
+    /// report is public to every authenticated peer.
+    pub share_diag: bool,
     /// Distributed inference.
     pub inference: ComputeSharing,
     /// Swarmed training.
@@ -95,6 +113,8 @@ pub struct SwarmSettings {
     pub relays: Vec<String>,
     /// Trusted peer node ids (64 lowercase hex).
     pub trusted_peers: Vec<String>,
+    /// Swarm grants (off by default): who may name trusted members for one swarm or training topic.
+    pub grants: GrantSettings,
     /// UDP port for the swarm socket; 0 = any free port.
     pub port: u16,
     /// Disk the swarm may use for slices of models the user did not load (MiB).
@@ -113,12 +133,14 @@ impl Default for SwarmSettings {
             seed: true,
             share_nxn: false,
             share_nxu: false,
+            share_diag: false,
             inference: ComputeSharing::default(),
             training: ComputeSharing::default(),
             stun_servers: DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect(),
             rendezvous: Vec::new(),
             relays: Vec::new(),
             trusted_peers: Vec::new(),
+            grants: GrantSettings::default(),
             port: 0,
             max_disk_mb: 50 * 1024,
             max_upload_kbps: 20_000,
@@ -206,6 +228,13 @@ impl SwarmSettings {
                 "swarm settings: a trusted peer is not a 64-character lowercase hex node id".into(),
             );
         }
+        // SECURITY: few, well-formed pinned issuers (CWE-20, CWE-347); a grant from any other key is refused.
+        if self.grants.issuers.len() > crate::grant::MAX_ISSUERS {
+            return Err(format!("swarm settings: at most {} grant issuers", crate::grant::MAX_ISSUERS));
+        }
+        if !self.grants.issuers.iter().all(|p| valid_node_id(p)) {
+            return Err("swarm settings: a grant issuer is not a 64-character lowercase hex key".into());
+        }
         if self.max_disk_mb > 100 * 1024 * 1024 {
             return Err("swarm settings: max_disk_mb is above 100 TiB".into());
         }
@@ -232,10 +261,25 @@ impl SwarmSettings {
             seed: on && self.seed,
             share_nxn: on && self.share_nxn,
             share_nxu: on && self.share_nxu,
+            share_diag: on && self.share_diag,
             inference: if on { scope(&self.inference) } else { None },
             training: if on { scope(&self.training) } else { None },
             ogec_gate_ready,
         }
+    }
+
+    /// Pinned grant issuers as keys; empty while `grants.accept` is off (deny by default).
+    pub fn grant_issuers(&self) -> Vec<[u8; 32]> {
+        if !self.grants.accept {
+            return Vec::new();
+        }
+        self.grants.issuers.iter().filter_map(|h| hex::decode(h).ok()?.try_into().ok()).collect()
+    }
+
+    /// Whether grantless "head only" runs are allowed through the p2p profile: `grants.own_peering` **and** grants
+    /// accepted with at least one pinned issuer, so the switch alone never opens the route (fail closed, CWE-636).
+    pub fn own_peering_head(&self) -> bool {
+        self.grants.own_peering && !self.grant_issuers().is_empty()
     }
 
     /// Trusted peers as keys.
@@ -366,6 +410,24 @@ mod tests {
 
     /// Tests that read `switches()` or touch the global kill switch run one at a time.
     static KILL_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// P2P-AI ADR-039 M6 option B: the own-peering switch counts only with grants on and an issuer pinned.
+    #[test]
+    fn own_peering_needs_grants_on_and_an_issuer() {
+        let mut s = SwarmSettings::default();
+        assert!(!s.own_peering_head(), "off by default");
+        s.grants.own_peering = true;
+        assert!(!s.own_peering_head(), "switch alone, grants off");
+        s.grants.accept = true;
+        assert!(!s.own_peering_head(), "grants on, no issuer");
+        s.grants.issuers.push("ab".repeat(32));
+        assert!(s.own_peering_head());
+        s.grants.accept = false;
+        assert!(!s.own_peering_head(), "grants off again");
+        // Older files without the field still load (serde default), as off.
+        let old: SwarmSettings = serde_json::from_str(r#"{"grants":{"accept":true,"issuers":[]}}"#).unwrap();
+        assert!(!old.grants.own_peering);
+    }
 
     fn tmpfile(tag: &str) -> std::path::PathBuf {
         let d =

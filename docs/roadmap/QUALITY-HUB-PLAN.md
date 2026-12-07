@@ -1,6 +1,6 @@
 # Quality hub plan: security auditor, optimization, latency, and universal views (QAH)
 
-- **Status:** QAH-0..QAH-13 and the optional extras QAH-15..17 done on `main` 2026-12-07; QAH-14 (real desktop window) waits for the later PC pass (section 8).
+- **Status:** QAH-0..QAH-13 and the optional extras QAH-15..17 done on `main` 2026-12-07; QAH-14 real-window check passed on the PC 2026-12-07.
 - **Asked by:** the owner, 2026-12-07 (thread "Build native documenter and project summaries"):
   1. "include built in security auditor, and optimizations, and latency improvements … automate doing these things
      properly using all potential security related links … language specific … security audit links … automate
@@ -90,7 +90,7 @@ reaches them. Default layout is unchanged, so nothing moves for people who do no
 | QAH-11 | Reference hosts on the external allow-list (owner chose "Add the reference sites" 2026-12-07): 33 exact hosts in `links.ts` / `links.rs`, documented in files/claude-desktop-allowlists.md; test keeps every reference URL allowed | done |
 | QAH-12 | Develop Work hub: Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels of one tab; the sub-panel follows the section so the rail still filters chats | done |
 | QAH-13 | Model run of the AI review on a real local model: Gemma 4 E2B on the native runtime (cloud CPU) answered the security prompt with real SARIF findings in the asked format, 5-row table, no invented CVEs; one OWASP mapping slip (CWE-798 as A04) ([run](../../HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md)) | done |
-| QAH-14 | Real desktop window check of Quality + hubs (joins the DEV-11 PC click-through) | open |
+| QAH-14 | Real desktop window check of Quality + hubs: passed in the DEV-11 Windows PC pass 2026-12-07 (panel, attach, add + approve check, AI review, Show beside, Runtime hub strip; `HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a*`). The after-commit re-run was skipped because no audit tool is installed on the PC | done |
 | QAH-15 | Optional extra (owner 2026-12-07): re-audit after each new commit while the Quality page is open. `audit_kit::git_head` reads `.git` files (git not run, ref names allow-listed, links refused), bridge `quality.head`, `nexus-develop audit head`, Overview option polled every 60 s | done ([tests](../../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md), [preview 10/10](../../HistoryTest/runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md)) |
 | QAH-16 | Optional extra: keep the tools' SARIF reports out of git. Overview notice + "Add to .gitignore" (bridge `quality.gitignore`, `nexus-develop audit gitignore --write`), append-only, linked `.gitignore` refused | done (same runs) |
 | QAH-17 | Optional extra: optimization and latency review prompts on a real native model (Gemma 4 E2B, cloud CPU): structured, honest "hypothetical" rows without tool results, no invented numbers ([run](../../HistoryTest/runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md)) | done |

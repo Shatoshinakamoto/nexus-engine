@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9e86b14a62dbae7fd81b515fcbe81aaf80f486c662edbd4fb84e0619b9028765",
+   "size": 2009
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e5d00a45c6808af28514de43eb1468e5f8a856b1d5ce6ea21d2063118bfaa010",
+   "size": 131
+  },
+  "results/summary.txt": {
+   "sha256": "468522d37c3e120ed02e36b4fdabf0a88b79769a66646b81a1c4ff89a3c0d25d",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12fd69cf13a406607c9dcefd28c41f9ae8081a18101a1021aa8bc07a8cd44db9",
+  "run_id": "2026-12-07_193220Z_nt-pc-pass_6e29c12"
+ },
+ "run": {
+  "area": "benchmarks",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T19:42:41Z",
+  "commit": "62eb706e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T10:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_100000Z_benchmarks_62eb706",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Archive benchmarks and protect drives",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-DRV-12: summary of the earlier DRV-12/DRV-16 PC runs (text only)",
+  "verdict": "pass",
+  "verdict_reason": "owner-requested full PC pass (drive checks)"
+ },
+ "schema": 1
+}

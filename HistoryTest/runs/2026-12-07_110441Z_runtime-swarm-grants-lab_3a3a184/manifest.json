@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ae63647dd44a4b1ba5ca301ff3050033b6419d43f22cda7cff9d1173b7d1742f",
+   "size": 1482
+  },
+  "command.txt": {
+   "sha256": "a53970b7e42fe103b0ab47d8a423d282a11d0d6cc067e17878160d26e1a9879f",
+   "size": 133
+  },
+  "environment.md": {
+   "sha256": "bb089f64954702cb78bc51b5378c1228974f70c8042b1f4cea2c9cadd3bd7dd0",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "4c75b86ce27d4b9009629956c299ec4094bb3ecbc5ba3d3e2baf0433b6f8fc03",
+   "size": 1184
+  },
+  "results/summary.txt": {
+   "sha256": "37f5bd9043758344da002d92aa24e919673608452f60398c3883b4e816b40ae1",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2ef13ff3212d12aa04bf7fa96f4e914f091645b3ad439092bc938750a8c60794",
+  "run_id": "2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b"
+ },
+ "run": {
+  "area": "runtime-swarm-grants-lab",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "3a3a1841883e440bfdf7e5dd8790f9ca1e996ee4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T11:04:41Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_110441Z_runtime-swarm-grants-lab_3a3a184",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Swarm grant layer counts: lab + profile routes + lib",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

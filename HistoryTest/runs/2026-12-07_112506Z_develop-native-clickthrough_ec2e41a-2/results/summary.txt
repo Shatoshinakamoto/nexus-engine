@@ -1,0 +1,11 @@
+id: 2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2
+verdict: partial
+verdict_reason: not recorded
+passed: 8
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ec2e41a3f88cf56efa141a244a9430e32b969981
+machine: pc

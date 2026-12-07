@@ -96,3 +96,53 @@ export function exportFileName(now: Date): string {
   const d = now.toISOString().slice(0, 10).replace(/[^0-9-]/g, "");
   return `nexus-diagnostics-${d}.json`;
 }
+
+/**
+ * DIAG-6: public sharing of a redacted summary over the NEXUS swarm (`share_diag`, off by default). The runtime's
+ * `GET /v1/nexus/diagnostics` adds `public_share: { status, preview, min_runs }`.
+ */
+export interface PublicShare {
+  /** `share_diag` is on in the swarm settings. */
+  switchOn: boolean;
+  /** A summary is being shared right now. */
+  sharing: boolean;
+  /** UTC day of the shared summary (`YYYY-MM-DD`), when sharing. */
+  sharedDay: string | null;
+  /** Why nothing is shared while the switch is on (fixed code), if any. */
+  note: string | null;
+  /** The exact summary that would be shared now, pretty JSON; `null` when there is too little to share. */
+  preview: string | null;
+  minRuns: number;
+}
+
+const NOTES: Record<string, string> = {
+  local_log_off: "Nothing is shared: the local log above is off.",
+  too_few_runs: "Nothing is shared yet: a model needs at least 5 recorded runs.",
+  self_check_failed: "Nothing is shared: the summary failed its own safety check.",
+  swarm_restart_needed: "Waiting for the swarm to restart with sharing on.",
+  swarm_not_running: "Nothing is shared: the peer swarm is off (Swarm page).",
+};
+
+/** Plain words for a publisher note; unknown codes get a generic line (never runtime text, CWE-79/CWE-116). */
+export function publicNoteText(note: string | null): string | null {
+  if (!note) return null;
+  return NOTES[note] ?? "Nothing is shared right now.";
+}
+
+/** Reads `public_share` from a `diagnosticsGet` answer (untrusted shape, CWE-20). */
+export function readPublicShare(v: unknown): PublicShare {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const p = (o.public_share && typeof o.public_share === "object" ? o.public_share : {}) as Record<string, unknown>;
+  const s = (p.status && typeof p.status === "object" ? p.status : {}) as Record<string, unknown>;
+  const day = typeof s.shared_day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.shared_day) ? s.shared_day : null;
+  const note = typeof s.note === "string" && /^[a-z_]{1,40}$/.test(s.note) ? s.note : null;
+  const preview = p.preview && typeof p.preview === "object" ? JSON.stringify(p.preview, null, 2) : null;
+  return {
+    switchOn: s.switch_on === true,
+    sharing: s.sharing === true,
+    sharedDay: day,
+    note,
+    preview,
+    minRuns: typeof p.min_runs === "number" && Number.isFinite(p.min_runs) ? p.min_runs : 5,
+  };
+}

@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8f1966f6393436d8cb4c3ea817a3b61547d8fd81c81d5ed6137c22d0a96a0540",
+   "size": 2084
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "32e94dcdd25aabad29a71d8c05ba6982dd1b92eb95e0538e143a32d5f7229715",
+   "size": 137
+  },
+  "results/summary.txt": {
+   "sha256": "9f7a28ef65cbac1eff9a32f6ff28c837770c4a756e78152feae1a7af368a503a",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12fd69cf13a406607c9dcefd28c41f9ae8081a18101a1021aa8bc07a8cd44db9",
+  "run_id": "2026-12-07_193220Z_nt-pc-pass_6e29c12"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T19:42:41Z",
+  "commit": "62eb706e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:30:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_083000Z_drive-safeguards_62eb706",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 8,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Archive benchmarks and protect drives",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-DRV-10: integrity-check twice on the 671B shards",
+  "verdict": "fail",
+  "verdict_reason": "owner-requested full PC pass (drive checks)"
+ },
+ "schema": 1
+}

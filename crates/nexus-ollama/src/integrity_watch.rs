@@ -265,19 +265,45 @@ impl Ledger {
             checked_at: now,
             verdict: verdict.into(),
         };
+        // DRV-10 fix (owner-PC pass 2026-12-07): a baseline taken from ONE read was once wrong (a bad read on a PC
+        // with suspect RAM), and the ledger then called a healthy file "changed" on every later check. A new
+        // baseline is now confirmed by a second read; when the two disagree, a third read decides, and with no two
+        // agreeing nothing is saved (fail closed, CWE-754).
+        let confirm = |first: String| settle(first, || hash_file(&canon, stop));
+        let new_baseline = match &prev {
+            None => Some("baseline"),
+            Some(p) if rewritten || p.size != size || p.mtime_ns != mtime => Some("modified"),
+            Some(_) => None,
+        };
         let out = match prev {
-            None => {
-                self.put(entry(&got, "baseline"));
-                Outcome::Baseline { sha256: got }
-            }
-            Some(p) if rewritten || p.size != size || p.mtime_ns != mtime => {
-                self.put(entry(&got, "modified"));
-                Outcome::Modified { sha256: got }
+            _ if new_baseline.is_some() => {
+                let verdict = new_baseline.unwrap_or("baseline");
+                let (sha, odd) = confirm(got)?;
+                match odd {
+                    // The file is fine; one of the reads was wrong.
+                    Some(o) => {
+                        self.put(entry(&sha, "read_mismatch"));
+                        Outcome::ReadMismatch {
+                            expected: sha,
+                            got_once: o,
+                        }
+                    }
+                    None if verdict == "baseline" => {
+                        self.put(entry(&sha, verdict));
+                        Outcome::Baseline { sha256: sha }
+                    }
+                    None => {
+                        self.put(entry(&sha, verdict));
+                        Outcome::Modified { sha256: sha }
+                    }
+                }
             }
             Some(p) if p.sha256 == got => {
                 self.put(entry(&got, "unchanged"));
                 Outcome::Unchanged { sha256: got }
             }
+            // Covered by `new_baseline` above; kept so the match is exhaustive.
+            None => return Err("internal: missing ledger entry".into()),
             Some(p) => {
                 // Read once more before calling the file damaged: a wrong read is not a wrong file.
                 let again = hash_file(&canon, stop)?;
@@ -301,6 +327,26 @@ impl Ledger {
     }
 }
 
+/// Confirms a first digest with more reads: `(agreed digest, the odd read if one disagreed)`. A second read that
+/// matches settles it; otherwise a third read decides; three different digests are an error (nothing saved).
+fn settle(
+    first: String,
+    mut read: impl FnMut() -> Result<String>,
+) -> Result<(String, Option<String>)> {
+    let second = read()?;
+    if second == first {
+        return Ok((first, None));
+    }
+    let third = read()?;
+    if third == first {
+        Ok((first, Some(second)))
+    } else if third == second {
+        Ok((second, Some(first)))
+    } else {
+        Err("three reads of the file gave three different digests; no baseline was saved".into())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -320,6 +366,31 @@ mod tests {
         std::fs::write(p, &b).unwrap();
         let f = std::fs::OpenOptions::new().write(true).open(p).unwrap();
         f.set_modified(t).unwrap();
+    }
+
+    /// DRV-10 fix: a wrong first read never becomes the baseline (owner-PC pass 2026-12-07).
+    #[test]
+    fn baseline_is_confirmed_by_a_second_read() {
+        let seq = |v: &[&str]| {
+            let mut it = v
+                .iter()
+                .map(|s| s.to_string())
+                .collect::<Vec<_>>()
+                .into_iter();
+            move || it.next().ok_or_else(|| "no more reads".to_string())
+        };
+        assert_eq!(settle("a".into(), seq(&["a"])).unwrap(), ("a".into(), None));
+        // First read wrong: the second and third agree on the real digest.
+        assert_eq!(
+            settle("bad".into(), seq(&["good", "good"])).unwrap(),
+            ("good".into(), Some("bad".into()))
+        );
+        // Second read wrong.
+        assert_eq!(
+            settle("good".into(), seq(&["bad", "good"])).unwrap(),
+            ("good".into(), Some("bad".into()))
+        );
+        assert!(settle("x".into(), seq(&["y", "z"])).is_err());
     }
 
     #[test]

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4240bd41bdcd732a286c9829584cb5fc03f32b7d387276f83968d5328abac018",
+   "size": 1922
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "909317108e5cce1da713cb65ef0f4a7a988eb517ec7f38f15e23f73fb51e46ea",
+   "size": 128
+  },
+  "logs/nexus-cargo-test.clean.log": {
+   "sha256": "e42f5559b9ea4fd2a1d145d892ae08d89d2db4b564ac2485b590a2aa99eceabd",
+   "size": 184172
+  },
+  "results/summary.txt": {
+   "sha256": "a32a7770f16d94193a0fbd13defdfc0b1af10b3eec69d3121b9484451001a272",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fb13d54b28f118a95ee8545ffd09714d5273efa4c41dd9cb19104b05258a87c",
+  "run_id": "2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e"
+ },
+ "run": {
+  "area": "workspace",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T11:08:59Z",
+  "commit": "0089c137521f3e62d66028f257af36ab3dd536b9",
+  "count_unit": "",
+  "date_utc": "2026-12-07T10:52:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_105200Z_workspace_0089c13",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2162,
+  "record": "imported",
+  "redactions": {
+   "logs/nexus-cargo-test.clean.log": {
+    "secret": 44
+   }
+  },
+  "requested_by": "main verification 2026-12-07",
+  "shortened_logs": [],
+  "skipped": 18,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "main verification: cargo test --workspace (all crates)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

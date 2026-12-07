@@ -93,6 +93,8 @@ owner's PC.
 
 ### Later full PC pass (owner 2026-12-07: PC runs paused, one full local pass of everything later)
 
+Run 2026-12-07 ([`2026-12-07_114551Z_runtime-pc-pass_ec2e41a`](../../HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md)): items 1-3 done and passed (click-through 4/4; E2B sweep all seven configurations, 26B reduced 6/6; the 26B template does open an empty thought channel and the runtime keeps it). Item 4 (full click-through) stays for the hardening pass.
+
 Checks this thread needs in that pass, all CPU only, on the A: drive:
 
 1. Desktop click-through on Windows with the 2026-12-07 checks:

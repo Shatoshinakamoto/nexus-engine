@@ -12,6 +12,9 @@ nexus-runtime swarm [--settings FILE] disable
 nexus-runtime swarm [--settings FILE] kill
 nexus-runtime swarm [--settings FILE] set KEY VALUE
 nexus-runtime swarm [--settings FILE] trust add|remove NODE_ID
+nexus-runtime swarm [--settings FILE] grants on|off
+nexus-runtime swarm [--settings FILE] grants add|remove ISSUER_KEY
+nexus-runtime swarm [--settings FILE] grants own-peering-on|own-peering-off
 nexus-runtime swarm [--settings FILE] stun default|HOST:PORT[,HOST:PORT...]
 nexus-runtime swarm [--settings FILE] identity
 ```
@@ -70,6 +73,7 @@ Only these keys can be changed here; other keys (limits, port, rendezvous list) 
 | `seed` | `on` / `off` | `on` | Uploads verified slices of models you allow, within your upload and disk limits. |
 | `share_nxn` | `on` / `off` | `off` | Shares `.nxn` neuro-synaptic containers. |
 | `share_nxu` | `on` / `off` | `off` | Shares signed `.nxu` training updates. |
+| `share_diag` | `on` / `off` | `off` | DIAG-6: shares this computer's redacted public diagnostics summary and lets it collect others'. **Public**: any authenticated NEXUS peer can read it. See [public-diagnostics.md](../features/public-diagnostics.md). |
 | `inference` | `on` / `off` | `off` | Lets peers run inference stages on this machine and lets you use theirs. **Peers see the prompts involved.** |
 | `training` | `on` / `off` | `off` | Lets swarm training use this machine. **Peers see the training data involved.** |
 | `inference_peers` | `trusted` / `all` | `trusted` | `all` lets any authenticated NEXUS peer compute for you or with you. Prints a warning and writes an audit event. |
@@ -103,13 +107,39 @@ The runtime server offers the same controls. POST routes need the management tok
 |---|---|---|---|
 | `GET /v1/nexus/swarm/status` | no | none | `state`, `kill_engaged`, `node_id`, `networking` (`running` / `not running`), `peers`, `swarms` (ids), `public_address` (port only), `banned_peers`, `downloaded_bytes`, `relay_connected` (registered at a NEXUS relay, `SWM-12`), `last_event` |
 | `GET /v1/nexus/swarm/settings` | no | none | settings view (no file paths) and the consent text |
-| `POST /v1/nexus/swarm/settings` | yes | any of `enabled`, `accept_consent`, `lan_listen`, `seed`, `share_nxn`, `share_nxu`, `inference_enabled`, `inference_peers`, `training_enabled`, `training_peers` | 200 with the new view; 422 for missing consent or a bad value; unknown keys refused |
+| `POST /v1/nexus/swarm/settings` | yes | any of `enabled`, `accept_consent`, `lan_listen`, `seed`, `share_nxn`, `share_nxu`, `share_diag`, `inference_enabled`, `inference_peers`, `training_enabled`, `training_peers` | 200 with the new view; 422 for missing consent or a bad value; unknown keys refused |
 | `POST /v1/nexus/swarm/kill` | yes | none | `{"ok": true, "state": "killed"}`; the manager stops at once |
 | `GET /v1/nexus/swarm/peers` | yes (a read, but it shows which nodes are in which swarms) | none | `running`, `peers`: up to 200 of `{node_id, lan, models: [{swarm, caps}], expires_in_s}`, newest advert first. No addresses (CWE-200). Empty while the swarm is off (`SWM-10`) |
 | `POST /v1/nexus/swarm/generate` | yes | `model` (plain `.gguf` name in the models folder, shared by this node), `prompt` (1 to 16 KiB) or `messages` (1 to 64 of role `system`/`user`/`assistant` + `content`, at most 16 KiB of text, rendered with the model's chat template), `temperature` (0 to 2, default 0 = greedy), `top_p` ((0, 1], default 0.9), `top_k` (0 to 1000, default 40), `seed` (default 42), `gate` (optional activation gate for every layer, here and on the peers: `off`, `keep=`, `tau=`, `sdown=`, `sffn=` or `pred=`; `SWM-17`), `max_tokens` (1 to 256, default 32), `stages` (1 to 4 peer stages, default 1), `local_layers` (optional; default an equal share, 0 = all layers on peers) | 200 with `text`, `finish_reason` (`stop` or `length`), `token_ids`, `plan` (layer ranges, `here` or `peer`, no peer addresses), `failovers` (stages moved to another peer after one failed, `SWM-16`) and `seconds`; 409 when the swarm is not running; 422 for a bad body; 429 while another runs; 502 when no stage peer was found or one failed. Peers see the prompt's residuals (`SWM-11`, `SWM-D7`) |
 | `POST /v1/nexus/swarm/fetch` | yes | `swarm` (64 lowercase hex), `names` (1 to 16 plain file names, one per file of the model) | 202 and the download runs in the background into the models folder; 409 when the swarm is not running; 422 for a bad id or name; 429 while another fetch runs. The result shows in `last_event` (`swarm-fetch-complete`, `swarm-fetch-failed: swarm-no-peers`, `...exchange-too-large`) |
 
-Trusted peers, the STUN and rendezvous lists cannot be changed over HTTP. A fetch never overwrites a file and never
+## `grants`
+
+Swarm grants (ADR-038 E10 / E9d; feature page [`features/swarm-grants.md`](../features/swarm-grants.md)).
+
+| Form | What it does |
+|---|---|
+| `grants on` / `grants off` | Sets `grants.accept`. Off (the default) refuses every grant. |
+| `grants add KEY` / `grants remove KEY` | Pins or unpins an issuer: a 64-character lowercase hex Ed25519 public key, at most 4. |
+| `grants own-peering-on` / `grants own-peering-off` | Sets `grants.own_peering` (off by default): allows grantless "head only" runs through the p2p profile (P2P-AI ADR-039 M6 option B). Counts only while grants are on and an issuer is pinned. **Security:** the prompt's activations then go to stage peers found by NEXUS's own peering, not only to gateway-named members; turn it on only if you accept that. |
+
+**Security:** a pinned issuer can name who computes stages with this node (or reads one training topic) within the
+switches you set, for at most 1 h (inference) or 24 h (training). Pin only your own P2P-AI gateway's node-command key
+(the key your P2P-AI node already pins). Each change is a security event. The grant routes read the file on every
+request, so changes apply at once.
+
+### p2p-ai profile routes (local P2P-AI node only)
+
+Served only with `serve --profile p2p-ai`, behind the profile's bearer token (`--p2p-token-file`); 404 otherwise.
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /nexus/p2p/swarm` | none | `running`; when running: `key` (this node's swarm key), `inference`, `training` (training sharing and `share_nxu` on), `grants_accept` (accept on and an issuer pinned), `own_peering` (`grants.own_peering` on and grants accepted), `models` (up to 16 of `swarm_id`, `base_sha256`, `name`, `layers`: the layer count from the manifest's `blk.N.*` groups, 0 when none), `grants` (id, kind, member count, expiry; never member keys) |
+| `POST /nexus/p2p/swarm/grant` | `{"grant": "<canonical JSON>", "sig": "<128 hex>"}`, at most 16 KiB | 200 `{grant_id, kind, expires, members}`; 403 `grants-not-accepted` / `grant-issuer-not-pinned` / `grant-not-a-member`; 404 `grant-model-not-here`; 409 `grant-replayed` or swarm not running; 413; 422 for other refusals (`grant-bad-signature`, `grant-not-canonical`, `grant-not-valid-now`, `grant-window-too-long`, `grant-bad-members`, `grant-malformed`); 429 `grant-store-full` |
+| `POST /nexus/p2p/swarm/revoke` | `{"grant_id": "<32 hex>"}` | `{"ok": true, "revoked": bool}` |
+| `POST /nexus/p2p/swarm/generate` | as `POST /v1/nexus/swarm/generate` | as that route, but refused (502 with a fixed text) unless a live inference grant names this node as head for the model's swarm (the stages then go only to the grant's stage members), or `own_peering` is on (a "head only" run: stages found by NEXUS's own peering, whose own scopes decide; security event `swarm-own-peering-run`) |
+
+Trusted peers, grant issuers, the STUN and rendezvous lists cannot be changed over HTTP. A fetch never overwrites a file and never
 writes outside the models folder (names are single file names, CWE-22 / CWE-367).
 
 ## Examples

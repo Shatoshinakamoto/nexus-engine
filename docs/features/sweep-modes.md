@@ -307,6 +307,27 @@ read only two slices first, got `NOT FOUND` and found the right sentence in its 
 above EXP-SWP-02's 5% target, on a small set; the larger set with the one-shot and full sweeps for comparison is in
 the later PC pass (Gemma 4 26B), because E2B prefills token by token here (about 5 minutes per four-slice cycle).
 
+### Results: owner's PC, real documents through the desktop's route, Gemma 4 E2B and 26B-A4B (2026-12-07)
+
+Run [`2026-12-07_114551Z_runtime-pc-pass_ec2e41a`](../../HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md), all seven configurations on E2B (7 questions each):
+
+| config | correct | mean cycles | mean prompt tokens | mean wall s |
+|---|---|---|---|---|
+| oneshot_full | 7/7 | 1.0 | 9,521 | 259 |
+| full_k4 | 7/7 | 6.0 | 10,753 | 254 |
+| cycles2_k4 | 5/7 | 2.0 | 3,766 | 79 |
+| until_seq_k4 | 7/7 | 2.3 | 4,354 | 91 |
+| until_ranked_k4 | 6/7 | 1.0 | 1,898 | 45 |
+| until_ranked_doubling | 7/7 | 1.1 | 783 | 18 |
+| incremental_ranked_k4 | 6/7 | 1.0 | 1,898 | 46 |
+
+EXP-SWP-01 is met on real documents: ranked doubling matches the full sweep's 7/7 with 7.3% of its prompt tokens and
+a fourteenth of the one-shot's time. EXP-SWP-02: ranked with four slices stopped once on a wrong but grounded answer
+(the same question as in the cloud), doubling never. Incremental over HTTP used exactly the tokens of till-answered.
+`cycles2_k4` missed the two answers that sit past slice 8, as expected for a fixed budget. Gemma 4 26B-A4B (two
+configurations, three questions) answered 6/6 in one cycle each. The desktop click-through on the same PC passed its
+direct-load chat and "Try a sweep" checks.
+
 Gemma 4 E2B found two bugs first. The second: the runtime opened its replies with an empty thought channel that the
 model's own template does not write, so it reasoned out loud and ran out of reply tokens (fixed in e158430, see
 [native Gemma 4](native-gemma4.md)). The first: it writes its reasoning as plain text, closes it with `<channel|>` and writes

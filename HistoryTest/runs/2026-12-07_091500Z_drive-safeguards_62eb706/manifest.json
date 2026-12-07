@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c880b1dcd50f7464164732da54541fb0c004156740ecb8c44490ca2b5e0f5434",
+   "size": 2465
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d7f87b6630f8803a6dac4e0563636422d8f8c721f661045e79015c1476e997f1",
+   "size": 137
+  },
+  "results/summary.txt": {
+   "sha256": "5fedf086d41034926c76616eeca5a45f74447a80415f32a6a720fddedd5803a0",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12fd69cf13a406607c9dcefd28c41f9ae8081a18101a1021aa8bc07a8cd44db9",
+  "run_id": "2026-12-07_193220Z_nt-pc-pass_6e29c12"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T19:42:41Z",
+  "commit": "62eb706e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T09:15:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_091500Z_drive-safeguards_62eb706",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 117,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Archive benchmarks and protect drives",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-DRV-13/8/16: 671B slice-run 4 workers x 2 sweeps, auto-throttle, drive temperature, recheck",
+  "verdict": "fail",
+  "verdict_reason": "owner-requested full PC pass (drive checks)"
+ },
+ "schema": 1
+}

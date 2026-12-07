@@ -88,8 +88,9 @@ trained with differential privacy (its noise comes from the OS CSPRNG and cannot
 number formats.
 
 Security: the replay trains into a fresh owner-only temp folder with a throw-away key and deletes it afterwards; the
-throw-away key signs nothing that leaves that folder. Not yet measured: whether different machines (CPU instruction
-sets, operating systems) give the same bytes; check that before relying on replay across machines.
+throw-away key signs nothing that leaves that folder. Measured 2026-12-07: different machines do NOT give the same
+bytes (AMD Ryzen 9 5900X on Windows vs Intel Xeon on Linux differ at the 7th digit of the first loss), so replay only
+verifies on the same CPU and OS class as the trainer ([run](../../HistoryTest/runs/2026-12-07_193220Z_nt-pc-pass_6e29c12/RUN.md)).
 
 ```bash
 nexus-runtime update replay round.nxu --model base.nexus --data public-rows.jsonl --lr 5e-4 --batch 2

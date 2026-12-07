@@ -10,6 +10,10 @@
  *  - Nothing is uploaded: "Save to file" uses the browser save dialog on this computer; the preview shows the whole
  *    bundle before it is saved (NIST PT-2 / PT-4).
  *  - Runtime data is shape-checked by lib/diagnostics.ts (CWE-20) and rendered as React text only (CWE-79).
+ *  - DIAG-6 public sharing (off by default): the card says plainly that the summary is PUBLIC to anyone running
+ *    NEXUS and decentralized (no NEXUS server holds it), shows the exact summary before and while it is shared, and
+ *    its switch is the swarm setting `share_diag`, changed through `swarmSettingsSet` (sensitive: confirmed natively
+ *    and audited). Turning it off or deleting the log stops sharing within a minute.
  * Dependencies: React, the shared component kit, lib/diagnostics.ts.
  */
 
@@ -17,7 +21,7 @@ import { useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Skeleton, Stat, Switch, TableWrap, fmtBytes, fmtNumber } from "../components/ui";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useAsync } from "../lib/store";
-import { DIAGNOSTICS_SWITCH, exportFileName, readDiagnostics, summarize } from "../lib/diagnostics";
+import { DIAGNOSTICS_SWITCH, exportFileName, publicNoteText, readDiagnostics, readPublicShare, summarize } from "../lib/diagnostics";
 
 /** Save text through the browser's save dialog (nothing is uploaded). */
 function saveText(name: string, text: string) {
@@ -33,11 +37,19 @@ function saveText(name: string, text: string) {
 export function Diagnostics() {
   const bridge = useBridge();
   const got = useAsync(() => asLoad(bridge.runtime.call<unknown>("diagnosticsGet")), []);
-  const [busy, setBusy] = useState<"toggle" | "export" | "delete" | null>(null);
+  const [busy, setBusy] = useState<"toggle" | "export" | "delete" | "public" | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   if (got.loading && !got.data) return <Skeleton lines={6} />;
   const st = readDiagnostics(got.data);
   const sum = summarize(st.records);
+  const pub = readPublicShare(got.data);
+
+  const togglePublic = async (on: boolean) => {
+    setBusy("public");
+    const r = await act(bridge.runtime.call("swarmSettingsSet", { share_diag: on }), `Public diagnostics sharing turned ${on ? "on" : "off"}`);
+    setBusy(null);
+    if (r !== null) got.refresh();
+  };
 
   const toggle = async (enabled: boolean) => {
     setBusy("toggle");
@@ -67,7 +79,7 @@ export function Diagnostics() {
         When on, each finished chat or completion that is not streamed adds one record of numbers: tokens in and out, time
         to the first token, tokens per second, cache sizes and peak memory. No prompt, answer, file name, user name or
         address is kept, and the model is stored only as a short hash. At most {fmtNumber(st.max_records || 2000)} records
-        are kept on this computer. Nothing is sent anywhere.
+        are kept on this computer. Nothing is sent anywhere unless you turn on public sharing below.
       </Callout>
       <Card
         title="Keep a local log of run facts"
@@ -133,6 +145,29 @@ export function Diagnostics() {
               </tbody>
             </table>
           </TableWrap>
+        )}
+      </Card>
+      <Card
+        title="Share a public summary (off by default)"
+        subtitle={pub.sharing ? `Shared now (summary of ${pub.sharedDay ?? "today"}).` : pub.switchOn ? (publicNoteText(pub.note) ?? "Starting…") : "Off: nothing is shared."}
+        actions={<Switch label="Share a public diagnostics summary" checked={pub.switchOn} disabled={busy !== null} onChange={(v) => void togglePublic(v)} />}
+      >
+        <Callout tone="warn" title="This summary is public and decentralized">
+          When on, this computer offers a small summary of the log on the NEXUS peer swarm. ANYONE running NEXUS can read it,
+          including the NEXUS developers and you yourself: there is no NEXUS server that collects it, and it cannot be taken
+          back from someone who already read it. It holds only rounded speed numbers per model (models are called m1, m2,
+          never by name), a run-count range, your operating system family, CPU type and ranges of CPU threads and memory, and
+          the last model-loading check. No prompts, answers, model or file names, user or computer names, or addresses.
+          Peers that read it can see this computer's swarm id and network address, as with any swarm traffic. It needs the
+          peer swarm on (Swarm page) and at least {pub.minRuns} recorded runs of a model. Turning this off, or deleting the
+          log, stops sharing within a minute.
+        </Callout>
+        {pub.preview ? (
+          <CodeBlock code={pub.preview} label="Public diagnostics summary" />
+        ) : (
+          <EmptyState icon="activity" title="Nothing to share yet">
+            The summary appears here once a model has at least {pub.minRuns} recorded runs.
+          </EmptyState>
         )}
       </Card>
       {preview !== null ? (

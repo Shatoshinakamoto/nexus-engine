@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a78be7c40afebd138652cab94e23d0703a519832e9d7c5d3542bb1312714d7c0",
+   "size": 2172
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "456ef51ad3be342a5b5bccbe7459e6053d7804de92862b7be37c06c9949b7a32",
+   "size": 222
+  },
+  "results/run2.tap": {
+   "sha256": "7f0b6df1f2707702ecf43166ee0161d5335d85e0477eafe55c540effb39d3105",
+   "size": 371
+  },
+  "results/summary.txt": {
+   "sha256": "2e7deb392126f0d54619b6eb77732d4f2f366a8eb0ce0717fa41efe66d39d5ca",
+   "size": 281
+  }
+ },
+ "previous": {
+  "manifest_sha256": "805bc4e1055ef9dae5ca55099a94bec7f27be4dc600023ded587b8fbf4ad3a19",
+  "run_id": "2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2"
+ },
+ "run": {
+  "area": "develop-native-clickthrough",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T11:47:09Z",
+  "commit": "ec2e41a3f88cf56efa141a244a9430e32b969981",
+  "count_unit": "",
+  "date_utc": "2026-12-07T11:25:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-3",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Build Develop tab and NEXUS CLI (DEV-11 PC pass)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DEV-11 PC low-integrity connector run",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

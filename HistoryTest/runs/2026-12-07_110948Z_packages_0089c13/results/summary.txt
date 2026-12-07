@@ -1,0 +1,11 @@
+id: 2026-12-07_110948Z_packages_0089c13
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 34
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 23.9
+commit: 0089c137521f3e62d66028f257af36ab3dd536b9
+machine: cloud
