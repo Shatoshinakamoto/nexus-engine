@@ -1,3 +1,11 @@
+## 2026-12-07 - JPEG pictures for vision models (NRT-1)
+
+### Added
+- `image_codec::decode_jpeg_rgb`: JPEG input for vision models and image routes through the pinned `zune-jpeg`
+  =0.5.15 (8192 px / 40 MP caps from the header, exact RGB8 size, panics caught). Data URLs accept
+  `data:image/jpeg;base64,`. Real test case 7 in `tests/real/runtime/test_vision_real.py`
+  (`HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010`, 7/7).
+
 ## 2026-12-07 - P2P porting phases B/D: packaged P2P sidecars, Share compute card; no-overwrite conversion output
 
 ### Added

@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — New dependency zune-jpeg for JPEG pictures (NRT-1)
+- **Type:** hardening (new dependency at a trust boundary)
+- **CVE / CWE / advisory:** none known; CWE-400, CWE-409, CWE-190, CWE-787, CWE-248, CWE-209
+- **Severity:** none (no known vulnerability). OSV.dev query for `zune-jpeg` and `zune-core` (crates.io): no
+  advisories (2026-12-07). Pinned `=0.5.15` (latest stable; 0.5.16 is a release candidate).
+- **Affected:** Cargo.toml, crates/nexus-runtime (image_codec.rs, vision_input.rs)
+- **What changed:** JPEG bytes from clients are decoded by a pure-Rust, fuzzed decoder. Width and height are read
+  from the header and refused above 8192 px or 40 MP before any pixel buffer is allocated; the decoder's own limits
+  are set to the same cap; the output must be exactly w*h*3 bytes; a panic inside the decoder is caught and becomes
+  a fixed refusal string.
+- **Why it is secure now:** bounded resources and fail-closed parsing of untrusted input (NIST SI-10, SC-5;
+  SSDF PW.4 reuse of a well-tested component).
+- **Verification:** `cargo test -p nexus-runtime --lib image_codec` (6 passed, incl. truncated / oversized /
+  corrupted JPEGs); real run `HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010` (7/7). Recommended: `cargo audit` in CI.
+
 ## 2026-12-07 — No-overwrite conversion publish; checked P2P sidecars in the desktop package
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-367, CWE-73, CWE-494, CWE-532 (none filed)
