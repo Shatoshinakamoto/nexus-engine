@@ -1663,3 +1663,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_213603Z_runtime-ogec_dc818f6,2026-12-07T21:36:03Z,runtime-ogec,dc818f6,,cloud container,pass,,,,OGEC-11 step 1: Mimi speech codec natively on CPU (whole and 80 ms streaming)
 2026-12-07_213727Z_runtime-ogec_dc818f6,2026-12-07T21:37:27Z,runtime-ogec,dc818f6,,cloud container,fail,,,,fetch_models.py tests after adding the mimi lock entry
 2026-12-07_213751Z_fourth-mode-caps_1e4cf3b,2026-12-07T21:37:51Z,fourth-mode-caps,1e4cf3b,,cloud container,pass,73,0,0,"Fourth mode contract tests: + CAP-441, CAP-323 (evidence run)"
+2026-12-07_214409Z_claude-rust_7c5bd96,2026-12-07T21:44:09Z,claude-rust,7c5bd96,,cloud container,pass,362,0,0,"Desktop core tests after merging main (RUNTIME_ACTIONS 107, parity fixtures regenerated)"
