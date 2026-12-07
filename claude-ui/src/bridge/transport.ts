@@ -130,6 +130,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     voice: {
       arm: (on) => c("voice.arm", { on }),
       transcribe: (audio) => c("voice.transcribe", { audio }),
+      speak: (text) => c("voice.speak", { text }),
     },
     localMcp: {
       list: () => c("localMcp.list"),

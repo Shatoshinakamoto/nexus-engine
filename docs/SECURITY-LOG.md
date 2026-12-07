@@ -64,6 +64,20 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new `unsafe` AVX2 code reads 8 rows or 8 items per step. It runs only behind the existing exact length checks of the entry points (weights, inputs, outputs, block alignment); rows beyond the last full group of 8 go to the old per-row kernel, so no read passes `rows * row_bytes`. The new switch `NEXUS_EXACT_TRANSPOSED_HSUM` is only compared with `0`.
 - **Why it is secure now:** a malformed model still cannot make the kernels read or write outside their slices (ASVS V5.1, NIST SI-10); the output is bit-identical, so answers cannot change silently (NIST SSDF PW.8).
 - **Verification:** `transposed_hsum_is_bit_identical` (row tails, 1-8 items, wide-range inputs) and the suite [`2026-12-06_204815Z_runtime_c2d67a3`](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md); real models [`2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3`](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md).
+## 2026-12-07 — Read aloud output checks (DEV-29b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-532 controls
+- **Severity:** n/a
+- **Affected:** claude-rust/core/src/voice.rs, voice_bridge.rs, http.rs, limits.rs; claude-ui lib/voice.ts, DevelopThreads.tsx
+- **What changed:** `voice.speak` cleans text (control characters out, at most 1000 characters, own 16 KiB payload
+  cap), sends it only to the loopback runtime, reads at most 5 MiB back and accepts only a 16-bit PCM WAV of at most
+  300 s. The page decodes PCM itself with bounds checks and plays it through Web Audio, so the CSP is unchanged (no
+  `media-src`, no blob: URLs). The activity log keeps the character count only. No microphone or approval is
+  involved: the text is already on screen and stays on this computer.
+- **Why it is secure now:** input validation at both trust boundaries (ASVS V5.1), bounded resources (CWE-400),
+  no sensitive data in logs (NIST AU-9).
+- **Verification:** HistoryTest/runs/2026-12-07_033056Z_claude-rust_1524579 (243 pass), HistoryTest/runs/2026-12-07_033122Z_claude-ui_1524579 (315 pass), HistoryTest/runs/2026-12-07_033134Z_claude-ui-develop-preview_1524579 (5/5).
+
 ## 2026-12-06 — Microphone for Develop dictation (DEV-29)
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-250, CWE-359, CWE-20, CWE-400, CWE-532 controls

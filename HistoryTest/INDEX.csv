@@ -1379,3 +1379,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_225241Z_runtime-ogec_6c0d66c,2026-12-06T22:52:41Z,runtime-ogec,6c0d66c,,cloud container,pass,,,,OGEC-9b model-free proxy matrix (3 clips x 5 loop settings)
 2026-12-06_225301Z_runtime-ogec_6c0d66c,2026-12-06T22:53:01Z,runtime-ogec,6c0d66c,,cloud container,pass,,,,OGEC-9b trail score: swept area vs a painting of the background alone
 2026-12-07_030556Z_swarm_5aa1f18,2026-12-07T03:05:56Z,swarm,5aa1f18,,cloud container,pass,101,0,0,nexus-swarm suite + runtime swarm unit tests with NEXUS_SWARM_PRIVATE_SERVERS
+2026-12-07_033056Z_claude-rust_1524579,2026-12-07T03:30:56Z,claude-rust,1524579,,cloud container,pass,243,0,0,"Core tests with read aloud (DEV-29b): voice.speak, speech WAV checks, binary replies"
+2026-12-07_033122Z_claude-ui_1524579,2026-12-07T03:31:22Z,claude-ui,1524579,,cloud container,pass,315,0,0,UI tests with read aloud (DEV-29b)
+2026-12-07_033134Z_claude-ui-develop-preview_1524579,2026-12-07T03:31:34Z,claude-ui-develop-preview,1524579,,cloud container,pass,,,,Develop read-aloud click-through (DEV-29b)

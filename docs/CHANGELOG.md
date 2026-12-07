@@ -116,6 +116,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
+## 2026-12-07 - Develop read aloud (DEV-29b)
+
+### Added
+- **Read aloud** button on each Develop answer: plain sentences (no code blocks) go in pieces of at most 500
+  characters to the local runtime's `/v1/audio/speech`; the WAV plays through Web Audio; press again to stop.
+- Bridge method `voice.speak` (71 methods); `HttpRequest.binary_reply` returns 2xx bodies as base64.
+
+Tests: [Rust](../HistoryTest/runs/2026-12-07_033056Z_claude-rust_1524579/RUN.md), [UI](../HistoryTest/runs/2026-12-07_033122Z_claude-ui_1524579/RUN.md),
+[click-through 5/5](../HistoryTest/runs/2026-12-07_033134Z_claude-ui-develop-preview_1524579/RUN.md).
+
 ## 2026-12-06 - Develop dictation (DEV-29)
 
 ### Added

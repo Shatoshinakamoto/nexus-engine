@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "79a98879995a5a94506f49bd50a58d44588c0c1ccc1ac6dfe353037018121da4",
+   "size": 1764
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "f88622c0aaad354e6e82b4beb9aae7f7bcc7a98cf410389f22e2f018199c763d",
+   "size": 3354
+  },
+  "command.txt": {
+   "sha256": "d1e3a10758d522a6db6ce3836a452ed52bf19c476eb177e1fec4d5dc0c0db33b",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "b70dfc53b703d20d1456b8252b05d1fc357a9775f95d961e47dea7f46d3cdc4e",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "680ba940766a25f5f97209dd47a546f96b699af69f026a5f26e8cd893a2e189b",
+   "size": 18
+  },
+  "results/run/01-reading.png": {
+   "sha256": "0a85d86a5b5b3ff8280f9a6ae566d5a0b2808899ca884a937a0320509bbd975d",
+   "size": 325027
+  },
+  "results/run/02-stopped.png": {
+   "sha256": "eb67dac60d90b5656d19899a40a81260c64448eedbd25b123a5cbc71d327723d",
+   "size": 324717
+  },
+  "results/run/results.json": {
+   "sha256": "4e9078228edd5e8b17b335e50ed792d532e9d8d68975c0b16ce432c63693b94f",
+   "size": 418
+  },
+  "results/summary.txt": {
+   "sha256": "6f9e6b4552c410441c24c7840f444f90b6defae998b5254f09fbefaf28dbbfaf",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9617038bdca99774aad192d5a9db72271d021c46f3cbb97663b2f131bf8264d",
+  "run_id": "2026-12-07_033122Z_claude-ui_1524579"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1524579958809b3dc7822b5647d24843638b4962",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:31:34Z",
+  "dirty": true,
+  "duration_s": 9.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033134Z_claude-ui-develop-preview_1524579",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop read-aloud click-through (DEV-29b)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

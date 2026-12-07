@@ -205,6 +205,7 @@ plan P26), then `models.pick` (2026-11-30, Model Workshop intake), so there are 
 | `localMcp.stop` | Stop a running local connector. Added 2026-12-06, DEV-36. | 4 KiB |
 | `voice.arm` | Open (or close) the 130 s microphone window for dictation; asks once per app run. Added 2026-12-06, DEV-29. | 4 KiB |
 | `voice.transcribe` | Send a checked WAV (base64, at most 4 MiB decoded) to the local runtime's transcription route. Added 2026-12-06, DEV-29. | 6 MiB |
+| `voice.speak` | Read up to 1000 characters aloud through the local runtime's text-to-speech; returns a checked WAV (base64). Added 2026-12-07, DEV-29b. | 16 KiB |
 
 Caps are in `method_payload_bytes` and `DEFAULT_PAYLOAD_BYTES` in `claude-rust/core/src/limits.rs` (the removed
 Electron shell kept them in `src/main/limits.ts`; the caps of methods added after it was removed are listed in
