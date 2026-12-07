@@ -1,0 +1,11 @@
+id: 2026-12-07_074455Z_coord-runner-real_f776a54
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 104.2
+commit: f776a54e6e6245deff27b94d935044f6b28ba7a9
+machine: cloud

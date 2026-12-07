@@ -1,3 +1,17 @@
+## 2026-12-07 - Coordinator workflows: background thread runner (CWF-14)
+
+### Added
+- `nexus-develop runner` (`claude-rust/core/src/coord_runner.rs`): keeps 1-16 coordinator threads alive without a
+  window; wakes on changes of the coordinator file and runs a thread's turn on a local model only when it has unread
+  mail. Actions through allow-listed `nexus-coord` blocks, including runner-only `reply {to, text, status?}`.
+  Options `--max-turns`, `--once`, `--max-tokens`, `--show-answer`.
+- `scripts/coord_runner_e2e.py` (scripted, 7 checks) and `scripts/coord_runner_real.py` (real model).
+- Plan rows CWF-14..17 and PC check PC-CWF-5 in `docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md`.
+
+### Evidence
+- [`2026-12-07_074446Z_coord-runner_f776a54`](../HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md) pass;
+  [`2026-12-07_074455Z_coord-runner-real_f776a54`](../HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md) partial (small models).
+
 ## 2026-12-07 - DRV-8: drive temperature and health readings (opt-in)
 
 ### Added

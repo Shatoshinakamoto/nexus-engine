@@ -55,6 +55,11 @@ the board lives in your own data folder.
 | `work --workers N` | 1-4 | 2 | Worker threads (items are handed out in turn). | Bounded. |
 | `work --rounds N` | 1-5 | 3 | Check rounds; after a failure the check output (as data) goes to every worker. | Bounded. |
 | `work --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
+| `runner` | `--project ID --threads ID[,ID..] --endpoint URL --model NAME` | – | Background thread runner (`CWF-14`, `crate::coord_runner`): keeps 1-16 coordinator threads alive without a window. It watches the coordinator file and, only when one of its threads has unread mail, runs that thread's next turn on the model (coordination context + trust-labelled new messages). The model acts through ```` ```nexus-coord ```` JSON blocks: `reply {to, text, status?}`, `send`, `statusSet`, `queueJoin`, `queueLeave`, `release`, `renew`, `decisionAsk`, `ruleSuggest`, `memoryWrite`, `relay`. Text outside blocks goes to the coordinator as a note. Threads without a role get a worker role. Prints `{"turns", "modelCalls"}` at the end. | Each block is applied as `Who::Model{thread}`: no speaking for other threads, no person-only actions (rules, directives, resources, settings, decision answers), store send limits apply. Allow-list first (CWE-20); 8 blocks per answer, 6 turns per thread per minute (CWE-400). Runs no commands. Endpoint and key rules as for `work`. |
+| `runner --max-turns N` | whole number | 0 (forever) | Stop after N turns in total. | – |
+| `runner --once` | flag | off | One pass over the threads' unread mail, then exit (for scripts and cron-free tests). | – |
+| `runner --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
+| `runner --show-answer` | flag | off | Writes each raw model answer to stderr (debugging). | The answer may repeat message text: keep such logs local. Control characters are escaped (CWE-117). |
 | `--nexus-data-dir=PATH` | absolute path | Linux `$XDG_DATA_HOME` or `~/.local/share` + `/dev.nexusengine.nexus-desktop`; macOS `~/Library/Application Support/dev.nexusengine.nexus-desktop`; Windows `%APPDATA%\dev.nexusengine.nexus-desktop` | The NEXUS Desktop data folder (Develop › Project shows the exact path). | Relative paths are refused (CWE-427). |
 | `-h`, `--help` | – | – | Usage. | – |
 
@@ -201,6 +206,23 @@ nexus-runtime serve --models-dir ~/models --port 11500 &
 nexus-develop work --project pj_0123456789abcdef --check ck_0123456789abcdef --root /abs/path/to/project \
   --goal "Write calc.py and strutil.py so check.py passes." --endpoint http://127.0.0.1:11500 --model coder15
 ```
+
+### Background thread runner (`runner`, CWF-14)
+
+```bash
+# keep the desktop-check thread alive while nobody has it open; it answers when mail arrives
+nexus-develop runner --project pj_0123456789abcdef --threads th_00000000000000d1 \
+  --endpoint http://127.0.0.1:11500 --model qwen2.5-7b-instruct
+# one pass only (scripts): answer whatever is waiting, then exit
+nexus-develop runner --project pj_0123456789abcdef --threads th_00000000000000d1,th_00000000000000d2 \
+  --endpoint http://127.0.0.1:11500 --model coder15 --once --show-answer
+```
+
+Exit codes for `runner`: 0 stopped normally (`--once` done or `--max-turns` reached), 1 store or endpoint error, 2
+usage. Measured 2026-12-07 on CPU: the runner wakes and applies a turn in about 20 s with Qwen2.5-Coder 1.5B, but
+0.5B-1.5B models carry out only part of a two-step ask (one block per answer; wrong addressee or echoed text), so
+use a 7B or larger model for real threads ([run](../../HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md),
+[scripted checks](../../HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md)).
 
 Exit codes for `work`: 0 the check passed, 1 refused (unapproved check, no usable plan, endpoint error) or the check
 still failed after the last round, 2 usage. Measured 2026-12-07 on CPU: Qwen2.5-Coder 1.5B Q8_0 passed a two-file

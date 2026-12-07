@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — CWF-14: background runner applies model output only as its own thread
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-117, CWE-214; OWASP LLM01/LLM06/LLM08)
+- **Severity:** n/a (new opt-in command)
+- **Affected:** `claude-rust/core/src/coord_runner.rs`, `nexus-develop runner`
+- **What changed:** the runner turns untrusted model answers into store actions only through an allow-list
+  (`RUNNER_ACTIONS`), at most 8 blocks per answer and 6 turns per thread per minute, each applied as
+  `Who::Model{thread}` so the store refuses forged senders and person-only actions. It runs no commands. The key
+  comes only from `NEXUS_WORK_API_KEY`; the endpoint must be https or loopback http. `--show-answer` escapes control characters.
+- **Why it is secure now:** least privilege for model-driven threads (NIST AC-6), input validation (CWE-20), bounded
+  work (CWE-400).
+- **Verification:** `cargo test -p claude-rust-core --lib coord_runner` (2 passed) and `scripts/coord_runner_e2e.py`
+  7/7 incl. forged-sender and person-only refusals: HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54.
+
 ## 2026-12-07 — Adaptive draft length is bounded and output-neutral (RTM-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-400
