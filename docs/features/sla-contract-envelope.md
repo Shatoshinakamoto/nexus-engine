@@ -34,7 +34,7 @@ flowchart LR
 | `max_latency_ms` | integer | 1..=3,600,000 | handler cancelled at the deadline (504 `sla_latency_exceeded`). |
 | `target_tok_per_sec` | number | > 0, <= 100,000 | measured from `usage.completion_tokens` or `eval_count`; verdict `violated` when below (answer kept). |
 | `min_epistemic_confidence` | number | 0..=1 | the answer's `nexus_telemetry.confidence.mean_top1` (or `confidence.mean_top1`) must reach it; otherwise the answer is withheld (422 `sla_confidence_below_minimum`, or `sla_confidence_unavailable` when the route reports none). |
-| `require_proof_receipt` | bool | | `x-nexus-sla-receipt: nxsla_<sha256>` over the request body (without the contract), the answer body and the report. |
+| `require_proof_receipt` | bool | | `x-nexus-sla-receipt: nxsla_<sha256>` over the request body (without the contract), the answer body and the exact report header text. |
 | `power_profile` | string | `performance`, `balanced`, `battery_saver` | echoed in `x-nexus-sla-power-profile`; `battery_saver` halves the RAM cap. |
 
 Every answer with a contract carries `x-nexus-sla-verdict` (`met` or `violated`) and `x-nexus-sla-report` (JSON:
@@ -62,7 +62,8 @@ curl -sS -i http://127.0.0.1:PORT/v1/chat/completions -H 'Content-Type: applicat
 ```
 
 To check a receipt: remove `sla_contract` from your request JSON, re-encode it compactly with sorted keys (as
-`serde_json` does), then compute `sla_envelope::receipt(request, answer_bytes, report_from_header)`.
+`serde_json` does), then compute `sla_envelope::receipt(request, answer_bytes, report_header_bytes)` with the `x-nexus-sla-report`
+header text exactly as received (not re-encoded).
 
 ## 5. Dependencies
 

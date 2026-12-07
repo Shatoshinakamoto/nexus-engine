@@ -194,12 +194,14 @@ pub fn answer_metrics(body: &[u8]) -> (Option<u64>, Option<f64>) {
 }
 
 /// `nxsla_` + SHA-256 over a domain tag, the request body (without the contract), the response
-/// body and the report JSON, each length-prefixed.
-pub fn receipt(request_body: &[u8], response_body: &[u8], report: &SlaReport) -> String {
-    let report_json = serde_json::to_vec(report).unwrap_or_default();
+/// body and the exact `x-nexus-sla-report` header bytes, each length-prefixed.
+///
+/// The report is hashed as the header text, not re-encoded, so a verifier needs no float
+/// re-formatting to reproduce the receipt.
+pub fn receipt(request_body: &[u8], response_body: &[u8], report_json: &[u8]) -> String {
     let mut h = Sha256::new();
     h.update(b"NXSLA_RECEIPT_V1:");
-    for part in [request_body, response_body, report_json.as_slice()] {
+    for part in [request_body, response_body, report_json] {
         h.update((part.len() as u64).to_le_bytes());
         h.update(part);
     }
@@ -341,7 +343,8 @@ pub async fn sla_contract_middleware(request: Request, next: Next) -> Response {
     report.verdict = if report.violations.is_empty() { "met" } else { "violated" }.into();
     let h = &mut rparts.headers;
     h.insert("x-nexus-sla-verdict", HeaderValue::from_static(if report.violations.is_empty() { "met" } else { "violated" }));
-    if let Ok(v) = HeaderValue::from_str(&serde_json::to_string(&report).unwrap_or_default()) {
+    let report_json = serde_json::to_string(&report).unwrap_or_default();
+    if let Ok(v) = HeaderValue::from_str(&report_json) {
         h.insert("x-nexus-sla-report", v);
     }
     if let Some(p) = env.power_profile {
@@ -355,7 +358,7 @@ pub async fn sla_contract_middleware(request: Request, next: Next) -> Response {
     match out_body {
         Some(b) => {
             if env.require_proof_receipt {
-                if let Ok(v) = HeaderValue::from_str(&receipt(&new_body, &b, &report)) {
+                if let Ok(v) = HeaderValue::from_str(&receipt(&new_body, &b, report_json.as_bytes())) {
                     rparts.headers.insert("x-nexus-sla-receipt", v);
                 }
             }

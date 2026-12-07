@@ -1834,17 +1834,18 @@ async fn cap545_sla_contract_envelope() {
     let (s, h, body) = call("/fast", req.clone()).await;
     assert_eq!(s, 200);
     assert_eq!(hdr(&h, "x-nexus-sla-verdict").as_deref(), Some("met"));
-    let report: SlaReport = serde_json::from_str(&hdr(&h, "x-nexus-sla-report").unwrap()).unwrap();
+    let report_json = hdr(&h, "x-nexus-sla-report").unwrap();
+    let report: SlaReport = serde_json::from_str(&report_json).unwrap();
     assert_eq!(report.confidence, Some(0.9));
     assert!(report.tok_per_sec.unwrap() >= 1.0);
     let mut stripped = req.clone();
     stripped.as_object_mut().unwrap().remove("sla_contract");
-    let expect = receipt(&serde_json::to_vec(&stripped).unwrap(), &body, &report);
+    let expect = receipt(&serde_json::to_vec(&stripped).unwrap(), &body, report_json.as_bytes());
     assert_eq!(hdr(&h, "x-nexus-sla-receipt"), Some(expect));
     // Tampering with the answer changes the receipt.
     let mut tampered = body.clone();
     tampered[0] = b' ';
-    assert_ne!(receipt(&serde_json::to_vec(&stripped).unwrap(), &tampered, &report), hdr(&h, "x-nexus-sla-receipt").unwrap());
+    assert_ne!(receipt(&serde_json::to_vec(&stripped).unwrap(), &tampered, report_json.as_bytes()), hdr(&h, "x-nexus-sla-receipt").unwrap());
 
     // Unreachable speed target: answer kept, verdict violated.
     // `/paced` emits 10 tokens in at least 50 ms, so it can never reach 1,000 tok/s.
