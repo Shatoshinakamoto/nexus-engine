@@ -10,6 +10,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** without a memory budget the trainer now sweeps when the resident base would exceed 3/4 of available memory, before any weight is dequantised. The key loader no longer chmods an existing parent folder to 0700 (it did so for any folder the user passed, including the working folder); it still creates new folders 0700 and the key file 0600, atomically and never replaced. A bare file name resolves to the current folder.
 - **Why it is secure now:** memory use is bounded by mode choice (NIST SC-5); the private key keeps owner-only file permissions (NIST SC-12, CWE-732) without side effects on the user's folders.
 - **Verification:** `cargo test --release -p nexus-runtime --lib media_signing` (4 passed) and `--test lora_native` (9 passed), run [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md); Voxtral swept at 8.6 GB in [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](../HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md).
+## 2026-12-07 — SWM-11: staged generation route
+- **Type:** hardening (new management route)
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-306, CWE-20, CWE-400, CWE-770, CWE-209
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_node.rs` (`handle_stage_generate`), `server.rs` route
+- **What changed:** `POST /v1/nexus/swarm/generate` splits a shared model across peer stages.
+- **Why it is secure now:** management route under `/v1/nexus/swarm/` (token required, CWE-306, test updated); model is an allow-listed plain `.gguf` name in the models folder (CWE-22); prompt, tokens and stage count bounded, one run at a time (CWE-20, CWE-400, CWE-770); fixed error texts and no peer addresses in the answer (CWE-209, CWE-200); each run is a security event.
+- **Verification:** [`2026-12-07_065628Z_swarm_c6b1f56`](../HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md).
+
 ## 2026-12-07 — Studio barge-in uses the microphone only inside the consent window
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-359, CWE-915

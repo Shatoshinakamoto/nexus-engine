@@ -1,3 +1,11 @@
+## 2026-12-07 - Swarm: staged generation route (SWM-11 part 2)
+
+### Added
+- `POST /v1/nexus/swarm/generate` (management token): greedy generation of a shared GGUF with its layers split between this node and 1 to 4 peer stages; answers the text, ids, the plan and the time. `FetchHandle::open_stage`.
+- Tests: splits across two peers (synthetic, every layer remote, with an injection); real-model three-way split.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56`](../HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md).
 # Changelog
 
 All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documented in this file.

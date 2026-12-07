@@ -208,6 +208,14 @@ impl FetchHandle {
     pub async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
         self.inner.fetch(swarm, dest, names, deadline).await
     }
+
+    /// Same as [`SwarmManager::open_stage`].
+    ///
+    /// # Errors
+    /// As [`SwarmManager::open_stage`].
+    pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline).await
+    }
 }
 
 /// The running swarm manager. Dropping it stops its tasks.
@@ -438,19 +446,7 @@ impl SwarmManager {
     /// The peer is authenticated by its advert key; it sees this sequence's residuals (`SWM-D7`). The kill switch
     /// stops it.
     pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
-        if kill::is_engaged() {
-            return Err(ManagerError::Killed);
-        }
-        let inner = &self.inner;
-        if !inner.cfg.settings.rendezvous.is_empty() {
-            inner.rendezvous(None, &[swarm]).await;
-        }
-        for s in inner.dial_offering(&swarm, &Capability::RunCubeStage, deadline).await {
-            if let Ok(st) = crate::stage::RemoteStage::open(s, &swarm, layers.clone(), dim).await {
-                return Ok(st);
-            }
-        }
-        Err(ManagerError::NoPeers)
+        self.inner.open_stage(swarm, layers, dim, deadline).await
     }
 
     /// A handle that can run [`FetchHandle::fetch`] without holding the manager (it does not stop the swarm when
@@ -696,6 +692,21 @@ impl Inner {
         let id = self.slices.add_complete(manifest, files.clone())?;
         self.joined.lock().unwrap_or_else(|p| p.into_inner()).insert(id, Joined { files });
         Ok(id)
+    }
+
+    async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
+        if kill::is_engaged() {
+            return Err(ManagerError::Killed);
+        }
+        if !self.cfg.settings.rendezvous.is_empty() {
+            self.rendezvous(None, &[swarm]).await;
+        }
+        for s in self.dial_offering(&swarm, &Capability::RunCubeStage, deadline).await {
+            if let Ok(st) = crate::stage::RemoteStage::open(s, &swarm, layers.clone(), dim).await {
+                return Ok(st);
+            }
+        }
+        Err(ManagerError::NoPeers)
     }
 
     async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
