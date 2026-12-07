@@ -57,6 +57,13 @@ It keeps, per project:
   "Blocked & triage") over a four-column split view, each item linked to the threads working on it.
 - **Checks**: commands that prove a goal is done, including your GitHub Actions steps run locally. Since 2026-12-07 Checks, Credits and Docs & summaries are sub-panels of the **Quality · Security · Speed** tab, next to the security, optimization and latency auditors ([quality hub](quality-hub.md)).
 - **Credits**: a scan for borrowed code and ideas, AI review on a local model, and a CREDITS.md export.
+- **Compare with an upstream file** (Credits, DEV-12): paste a link to one file on GitHub, GitLab, Codeberg or Gitea;
+  the app reads that host's robots.txt, fetches only that file (512 KiB at most) and finds copied code in the
+  attached folder with winnowing fingerprints (the MOSS method), even when no link or attribution was left. Matches
+  show the file, lines and share of the upstream file, with **Suggest credit**. **Read the page into a Credits
+  thread** (AI scraper mode) puts a public page's text into a note for a local model to summarise. Both need
+  Connections on and the person's click; a model cannot start them. Limits: whitespace and letter case are ignored,
+  but renamed variables hide a copy; only the one file you name is compared.
 - **Routing** (only with a P2P-AI gateway connection or dev-orchestrator mode): routing modes and tier ladders.
 - **Project**: name, workspace folders, docs folder, dev-orchestrator switch, terminal and MCP setup.
 
@@ -337,6 +344,8 @@ This is code written to these controls; it is not an assessment or a compliance 
    each check you trust and **Run**. Goals with linked checks can now be finished.
 5. In **Credits**, choose **AI review** (default) or **Local scan only**, press **Scan**, confirm the suggestions,
    and copy the CREDITS.md table.
+   To check a suspected copy, paste the upstream file's link under **Compare with an upstream file** and press
+   **Compare with folder** (Connections must be on).
 6. On a P2P-AI gateway (or with dev-orchestrator mode on), set the **Routing** mode and tier ladder and copy the JSON
    into the gateway's routing config.
 

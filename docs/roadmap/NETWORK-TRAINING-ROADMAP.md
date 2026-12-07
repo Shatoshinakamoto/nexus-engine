@@ -29,6 +29,24 @@ Status legend: `[x]` merged with the PR named, `[~]` in progress, `[ ]` not star
 | NT-15 | Per-model automatic training settings: learning-rate sweep, refinement over time, norm-cap-safe rate bound (owner ask 2026-11-30) | Tuner tested on synthetic and real passive runs; tampered profile clamped; LLM trainer uses it | `[x]` tuner + passive (MLP) integration, #374 ([feature](../features/auto-tuning.md)); `train-lora --lr auto` #375 (runtime thread): 3 runs on Qwen 2.5 0.5B all improved, probe 4e-5 → 1.06e-4 → 2.83e-4, max weight change 1.05 % ([run](../../HistoryTest/runs/2026-12-01_003752Z_runtime-training_9248539/RUN.md)) |
 | NT-16 | Replay receipts (proposed 2026-12-07 from NT-12): optional signed block with data SHA-256, seed, settings, runtime version; `update replay` re-trains and compares `body_sha256` | Cross-machine determinism measured (Windows PC vs Linux cloud) first; replay matches on public data; DP runs refused for replay by design | `[~]` `update replay` built 2026-12-07 (bytes match on SmolVLM 256M, wrong lr / other data / other base refused; [run](../../HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md)). Left: cross-machine check (Windows PC vs Linux cloud) in the full PC pass; a signed receipt block in the manifest is not built (settings are passed on the command line) |
 
+## Checks for the later full PC pass (owner 2026-12-07: one full local PC test pass later)
+
+Run on the owner's PC from `A:` with the commit then on `main`; archive each with `scripts/history_test.py`.
+
+1. **NT-14 standalone verify:** `nexus-runtime update verify A:\nexus-tests\nt14\nt14.nxu --base A:\nexus-tests\nt14\model\deepseek-v3-671b.nexus`
+   (read-only; the update was accepted by the trainer's own verifier on 2026-12-06, but the standalone command could
+   not read a `.nexus` base until 2026-12-07).
+2. **NT-16 cross-machine replay:** copy a cloud-trained SmolVLM 256M update and its `rows.jsonl` to the PC and run
+   `update replay` there (and the reverse). Same bytes on Windows and Linux would let replay work between machines;
+   different bytes would limit replay to one machine type. Repeat for Qwen 2.5 0.5B.
+3. **NT-12 vision/audio adapters on larger models:** repeat [`research/nt12-vision-audio-adapters.md`](../research/nt12-vision-audio-adapters.md)
+   with Qwen2-VL 2B and Gemma 3 4B (vision) on the PC.
+4. Network serve test `tests/real/runtime/test_network_serve_real.py` again on the commit of the pass (it needs a LAN
+   address, which the cloud box lacks).
+
+Swarm-side items still open for NT-08 / NT-10 (relay and hole-punch lab, optional proof-of-work on adverts, project
+directory entry) belong to the peering thread and its PEER-SWARM-PLAN section 8a.
+
 ## Related threads (do not duplicate)
 
 - **Build full native NEXUS runtime**: native inference for all model types. NT-07 depends on its kernels.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ca2a7b7f8802ca9242b023f76362d1228e6ffeb9cd82f99a6c43fbfefaceba82",
+   "size": 2082
+  },
+  "command.txt": {
+   "sha256": "fd597ddee0ead33dfa7ffcd6b31ed15deca11fd35d18bd2f64535969d0ee2821",
+   "size": 260
+  },
+  "environment.md": {
+   "sha256": "ecc25f889f6a6c8272a889960e513074cbd903c0dd83e3f265680c9d5b35a728",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "241c6a0526392673c6d4547b86695dab8abb104e71015dd719cee38924c80841",
+   "size": 1845
+  },
+  "results/summary.txt": {
+   "sha256": "de439679d34dbd18514fcc2103352be3eba8ef18297bf50a450bc393467e5aad",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "17970466d1a48c46f49572a50d55356b4e34cf0917fdad554aa4a5d02aa3d46f",
+  "run_id": "2026-12-07_071305Z_docs-model-overview_01fb43b"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ed7bb102988090d655c8d0ae15dc186fa3dd793a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:23:32Z",
+  "dirty": true,
+  "duration_s": 147.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_072332Z_drive-safeguards_ed7bb10",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1099,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-8 drive temperature and health readings: unit, guard, registry and route tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

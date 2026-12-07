@@ -19,9 +19,62 @@ This log records every security control, hardening change, vulnerability check, 
   committed on purpose; it protects nothing, is loopback-only and is documented as TEST ONLY.
 - **Why it is secure now:** NIST IA-3 / SC-8 / SC-23 (mutual device authentication, protected sessions), SI-7 / SI-10
   (signed and validated inputs), AU-9 (no secrets in logs), ASVS V9 (TLS), CWE controls above.
-- **Verification:** unit, vector and mutual-TLS tests plus the real-model run with every NEXUS/C++ pairing; see the
+- **Verification:** unit, vector and mutual-TLS tests plus the real-model run with every NEXUS/C++ pairing:
   `HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954`, `HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954`.
 
+## 2026-12-07 — Credit comparison fetches only allow-listed raw files, robots-aware (DEV-12)
+- **Type:** hardening (new outbound fetch, person only)
+- **CVE / CWE / advisory:** none; addresses CWE-918 (SSRF), CWE-400, CWE-601, CWE-1333 (robots pattern matching)
+- **Severity:** n/a (new feature)
+- **Affected:** `claude-rust/core/src/credit_match.rs`, `develop_bridge.rs` (`creditCompare`), `DevelopCredits.tsx`
+- **What changed:** `creditCompare` refuses the model actor and works only with Connections on. URLs are rewritten
+  to raw-file addresses on five fixed hosts (https, no user info/port/query, host re-checked after rewriting). The
+  host's robots.txt is read first (RFC 9309; a 5xx or no answer means do not fetch). The no-redirect client fetches
+  at most 512 KiB, and at most 24 MiB of local source is compared through workspace reads confined to the attached
+  folder. The robots matcher is a linear-time table, not a regex. The audit log keeps the host only. The page-reading
+  button reuses `web.fetch` (public-IP pinned), and the page text goes into a note marked as data.
+- **Why it is secure now:** deny by default and least privilege (NIST AC-3, AC-6), boundary protection (SC-7),
+  input validation (SI-10), audit (AU-2).
+- **Verification:** core lib 319/319 incl. `credit_compare_finds_a_planted_copy_and_follows_the_rules` and the
+  credit_match refusal tests (`runs/2026-12-07_073656Z_claude-rust_9e11457`); UI 340/340 (`runs/2026-12-07_073727Z_claude-ui_9e11457`); click-through 8/8 (`runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457`).
+- **Accepted risk:** the plain `get` client resolves the five fixed public hosts without IP pinning; they are named
+  hosts, never addresses the person types.
+
+## 2026-12-07 — Streamed proxy chats bounded by an idle limit instead of a 30 s total (LC-59)
+- **Type:** hardening (availability fix)
+- **CVE / CWE / advisory:** none; CWE-400
+- **Severity:** n/a (functional bug, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-proxy/src/routes/chat.rs` (`send_upstream`, `stream_with_deferred_vision_commit_idle`)
+- **What changed:** plain streamed chats (`/api/chat`, `/v1/chat/completions` without `nexus_inject`) used the client's whole-request timeout (default 30 s), which cut long answers mid-stream. They now get the same bounds as injectable streams: `STREAM_MAX` (4 h) overall, response head and every chunk within `STREAM_IDLE` (300 s). Non-streamed requests keep `NEXUS_UPSTREAM_TIMEOUT_SECS`.
+- **Why it is secure now:** every wait is still bounded, so a silent upstream cannot hold a connection open (NIST SC-5, CWE-400); the upstream URL choice is unchanged (startup-validated, CWE-918).
+- **Verification:** two new tests (a 2 s stream with a 1 s client timeout reaches its last line; a stalled upstream is dropped at the idle limit); `cargo test -p nexus-proxy` 82 passed, 0 failed ([`2026-12-07_073210Z_proxy_02dc556`](../HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556/RUN.md)).
+
+## 2026-12-07 — Adaptive draft length is bounded and output-neutral (RTM-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-400
+- **Severity:** n/a (new opt-in code, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-runtime/src/spec_adaptive.rs`, `GenSession` in `crates/nexus-runtime/src/engine.rs`
+- **What changed:** an opt-in tuner shortens prompt-lookup proposals. Widths are clamped to a fixed 64-entry table, no allocation per round, the switch is matched against an allow-list, and it can only shorten a proposal; greedy verification still decides every token, so answers cannot change.
+- **Why it is secure now:** bounded indexing and work per round (NIST SI-10, SC-6); correctness preserved by construction (NIST SSDF PW.8).
+- **Verification:** 5 unit tests in `spec_adaptive.rs` (formula, choice, decay, clamping); real models [`2026-12-07_071159Z_runtime-spec_3c8c7fb`](../HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md) (same tokens in all cases).
+
+## 2026-12-07 — DRV-8: drive temperature and health readings
+- **Type:** hardening (new opt-in sensor, OS buffer parsing)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-73, CWE-125, CWE-359, CWE-400, CWE-772
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/drive_health.rs` (new), `storage_guard.rs` (`drive_health` config, `watch_drive`, heat pause, report), `main.rs` (`drive-health`, `slice-run --drive-health/--drive-hot-c`), `crates/nexus-runtime/src/fourth_mode_safeguards.rs` (`storage_drive_health`, off), `server/desktop_task_routes.rs`
+- **What changed:** the runtime can read drive temperature and the NVMe health log and pause sliced reads while the drive is hot.
+- **Why it is secure now:** least privilege (NIST AC-6): Windows opens only `\\.\<letter>:` with desired access 0 and sends storage property queries, never `PhysicalDrive` read/write; nothing is elevated and refusals are reported as `not_permitted`; device names come from one OS-returned letter and sysfs paths from two integers (CWE-22, CWE-73); every driver offset and length is checked against the bytes actually returned, and implausible temperatures are dropped (CWE-125, CWE-20); handles are closed on every path (CWE-772); pauses (120), samples (720, thinned) and sampling rate (30 s) are bounded (CWE-400); no serial or model strings are collected and readings stay local (CWE-359, DIAG rules); off by default.
+- **Verification:** [`2026-12-07_072332Z_drive-safeguards_ed7bb10`](../HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10/RUN.md): 1,099 passed, 0 failed; Windows `clippy --target x86_64-pc-windows-gnu` of the guard modules clean.
+
+## 2026-12-07 — SWM-11: stage positions bounded by the context length
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20
+- **Severity:** n/a (found in review; a trusted-scope peer could grow a stage's KV cache by sending ever larger positions until the idle timeout)
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs` (`EngineStage::run`, `StagedGeneration::feed`)
+- **What changed:** `run_rows` refuses positions at or past `max_seq_len` or the RoPE limit before any compute, and caps each batched call at `MAX_BATCH_ITEMS` rows.
+- **Why it is secure now:** with the swarm layer's strictly-growing positions, a stage holds at most one context of KV per sequence (CWE-400); bad positions fail closed (CWE-20).
+- **Verification:** [`2026-12-07_072240Z_swarm_726be87`](../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md) (`batched_stage_rows_equal_rows_one_at_a_time`).
 ## 2026-12-07 — Local-model work loop: approved check only, confined writes
 - **Type:** hardening (new command surface)
 - **CVE / CWE / advisory:** none; CWE-78, CWE-22, CWE-59, CWE-73, CWE-400, CWE-319, CWE-214, OWASP LLM01/LLM02

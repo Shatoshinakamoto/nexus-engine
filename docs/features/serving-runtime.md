@@ -124,6 +124,15 @@ in all 56 cases. `prompt-lookup` was never slower: SmolLM2-135M copy/summary pro
 `NEXUS_SPEC_DRAFT` 4-8, 71-97 % accepted), Qwen2.5-0.5B 1.04-1.08x (it paraphrases, so few drafts). `early-exit`
 stays 0.19-0.22x with 3-6 % accepted. Harness: `tests/real/runtime/spec_remeasure.py --reps 3`.
 
+**Adaptive draft length (RTM-6, opt-in, 2026-12-07).** `NEXUS_SPEC_ADAPTIVE=1` (with `prompt-lookup`) picks the draft
+length each round to maximise expected tokens per pass time, `E[A(k)] / c(k+1)` with `E[A(k)] = (1 - a^(k+1)) / (1 - a)`;
+`a` is the session's decayed acceptance and `c(W)` the measured time of passes of width `W` (`spec_adaptive.rs`).
+`NEXUS_SPEC_DRAFT` stays the upper bound; when the lookup matches, at least one draft is kept so the estimate keeps
+learning. Output is unchanged (drafts are verified greedily). Measured: SmolLM2-135M 1.36x / 1.28x on copy / summary
+prompts (fixed k=4: 1.19x / 1.18x, k=8: 1.23x / 1.30x) with 97 % of drafts accepted; Qwen2.5-0.5B within noise
+([run](../../HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md); the first version stuck at zero
+drafts, [run](../../HistoryTest/runs/2026-12-07_065857Z_runtime-spec_d6352ea/RUN.md)).
+
 ### How it is secure
 Speculation only runs for greedy decoding (temperature 0, repetition penalty 1) on attention-only models; otherwise
 the request silently decodes plainly, so it can never change a sampled or penalised answer (correctness, CWE-754).
