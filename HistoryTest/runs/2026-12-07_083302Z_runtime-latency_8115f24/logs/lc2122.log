@@ -1,0 +1,17 @@
+LC-22 cold vs warm load + first decode, Qwen2.5 0.5B Q8_0 (675,710,816 bytes), echo 1 > /proc/sys/vm/drop_caches before cold runs:
+cold: 4.073188409
+seqread: 3.393089176 + run 3.029281069
+warm: 2.867028535
+cold: 3.372115406
+seqread: .351974883 + run 3.117082092
+warm: 2.851019947
+(round 2 seqread 0.35 s: the virtual disk's host cache still held the file, so cold numbers here do not represent a real drive)
+
+LC-21 transparent huge pages, Qwen2.5 0.5B Q4_K_M (transcoded to Q8_0 in RAM = anonymous memory), THP enabled=madvise vs always, LAT_ONLY=decode REPS=2:
+1 madvise: decode_short_tok_s 23.32 ids da7622eb94e6bb28 AnonHugePages 0 kB
+1 always: decode_short_tok_s 23.37 ids da7622eb94e6bb28 AnonHugePages 0 kB
+2 madvise: decode_short_tok_s 28.91 ids da7622eb94e6bb28
+2 always: decode_short_tok_s 27.73 ids da7622eb94e6bb28
+3 madvise: decode_short_tok_s 28.71 ids da7622eb94e6bb28
+3 always: decode_short_tok_s 30.50 ids da7622eb94e6bb28
+(THP setting restored to madvise afterwards)

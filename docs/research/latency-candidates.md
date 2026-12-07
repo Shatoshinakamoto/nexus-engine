@@ -38,14 +38,14 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-04 | More row shards than threads (work stealing for preempted workers), `NEXUS_MATVEC_SHARDS_PER_THREAD`. | exact | M | kept as `LAT-A12` (default 2: no gain on 4 vCPU, 1.14x long decode on the 12-core PC) |
 | LC-05 | Fuse the q, k and v projections into one pool dispatch (three matvecs, one fork/join). | exact | M | built, opt-in `NEXUS_GROUP_PROJECTIONS=1` (no gain on 4 vCPU; PC check open, `LAT-8`) |
 | LC-06 | Fuse gate and up projections into one dispatch. | exact | M | built with LC-05, same switch |
-| LC-07 | A spin pool that serves two concurrent requests (two job slots) instead of falling back to rayon. | exact | M | todo |
+| LC-07 | A spin pool that serves two concurrent requests (two job slots) instead of falling back to rayon. | exact | M | deferred: concurrent requests are batched into one forward by the batching scheduler (`NEXUS_BATCHING=1`); without it, one person rarely runs two at once, and the busy pool already runs small matvecs inline (`LAT-21`) |
 | LC-08 | Pin pool workers to physical cores, one per core (skip SMT siblings) on big CPUs. | ops | M | todo (PC) |
 | LC-09 | Raise worker thread priority while a job is queued (Windows `SetThreadPriority`, Linux nice unchanged). | ops | L | todo (PC) |
 | LC-10 | Default thread count: physical cores rather than `min(cpus, 8)` on 12+ core machines. | exact | M | todo (PC) |
 | LC-11 | MoE experts of one token in one dispatch (all selected experts' rows), not one dispatch per expert. | exact | M | kept (`LAT-9` MLA heads on the pool, +23 % DeepSeek-V2-Lite decode) |
 | LC-12 | MLA attention split by head on the pool (DeepSeek path still serial). | exact | M | dropped (`LAT-9` MoE grouping: same tokens, no gain) |
 | LC-13 | Prefill attention split across chunk items x heads (short prompts with few heads). | exact | M | kept (`LAT-11`) |
-| LC-14 | LM head (vocab x hidden, the largest matvec) split into more shards than threads for better tail balance. | exact | L | todo |
+| LC-14 | LM head (vocab x hidden, the largest matvec) split into more shards than threads for better tail balance. | exact | L | kept (already so): the LM head uses the same 2 shards per thread as every matvec (`LAT-A12`) |
 | LC-15 | Spin duration adapts to the measured gap between jobs (shorter spin when idle, saves power on laptops). | ops | L | todo |
 
 ## B. Kernels and memory traffic
@@ -56,9 +56,9 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-17 | Make `NEXUS_CPU_KERNELS=fast` default after a quality sweep (1.5-1.7x, same greedy tokens on 6 models). | lossy | H | deferred (RTM-D2) |
 | LC-18 | GQA K/V reuse: score all query heads of one KV head per key row. | exact | M | dropped (`LAT-10`: no gain on the PC) |
 | LC-19 | RoPE angle table per position cached across layers (powf + sin_cos per layer, per q and k). | exact | L | kept (`LAT-A3`, PC) |
-| LC-20 | Software prefetch of the next weight rows in the Q8 row loop. | exact | L | todo |
-| LC-21 | `madvise(MADV_HUGEPAGE)` / large pages for the mmapped weights to cut TLB misses. | ops | M | todo |
-| LC-22 | `MADV_WILLNEED` / `PrefetchVirtualMemory` on load so the first prompt does not page-fault the weights in. | ops | M | todo (first-token latency after cold start) |
+| LC-20 | Software prefetch of the next weight rows in the Q8 row loop. | exact | L | deferred (RTM): the Q8 row loop is in `fast_kernels.rs`, owned by the runtime-methods thread |
+| LC-21 | `madvise(MADV_HUGEPAGE)` / large pages for the mmapped weights to cut TLB misses. | ops | M | dropped 2026-12-07: transparent huge pages always vs madvise within noise on a transcoded model; the kernel formed none ([run](../../HistoryTest/runs/2026-12-07_083302Z_runtime-latency_8115f24/RUN.md)) |
+| LC-22 | `MADV_WILLNEED` / `PrefetchVirtualMemory` on load so the first prompt does not page-fault the weights in. | ops | M | deferred to the PC pass: the cloud disk keeps a host cache, so cold loads cannot be measured here; must respect the drive-safety read guards ([run](../../HistoryTest/runs/2026-12-07_083302Z_runtime-latency_8115f24/RUN.md)) |
 | LC-23 | Residual add, RMSNorm and the next matvec's input quantisation fused into one pass. | exact | L | todo |
 | LC-24 | SwiGLU (silu x up) fused into the down-projection input pass. | exact | L | todo |
 | LC-25 | Vectorised `exp` in softmax and SiLU. | lossy | M | todo (`LAT-13`) |
@@ -87,7 +87,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 |---|---|---|---|---|
 | LC-39 | Prefill sub-chunk size tuning, `NEXUS_PREFILL_SUBCHUNK` (8..128, default 64). | exact | M | switch built (`LAT-19`); sweep todo |
 | LC-40 | Prefix cache on by default for chat (system prompt reused across turns). | exact | H | kept 2026-12-07: the server turns the prefix cache on for served models (not with batching or `p2p-ai`); turns 2-5 first token 7.4-9.0 s to 0.44-0.56 s ([run](../../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)) |
-| LC-41 | Chunked prefill interleaved with decode of other requests (fairness, lower p99). | exact | M | todo |
+| LC-41 | Chunked prefill interleaved with decode of other requests (fairness, lower p99). | exact | M | kept (already so): the batching scheduler prefills in chunks (`prefill_chunk` 32) between decode steps, with an optional global budget (`AR-18`) |
 | LC-42 | Start prefill while the request body is still being parsed for long prompts. | exact | L | todo |
 | LC-43 | Warm the model (load + one tiny forward) when the desktop app starts, behind the existing "keep loaded" switch. | UX | H (first token after start) | todo |
 | LC-44 | Keep-alive default long enough that the second chat message does not reload the model. | UX | H | kept (already so): the runtime keeps a loaded chat model until it is unloaded (Ollama `keep_alive: 0`) or replaced; only UNX helpers unload after 900 s idle |
@@ -125,11 +125,11 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 |---|---|---|---|---|
 | LC-63 | Memoise finished chat messages (`React.memo`) so only the streaming one re-renders. | UX | H (long chats) | kept (`LAT-D1`: 159 to 40 ms per reply at 50 turns) |
 | LC-64 | Batch streamed tokens per animation frame before setting state. | UX | M | kept 2026-12-07: `setStateDeferred`, script -30 % / layout -40 % per reply on fast streams ([run](../../HistoryTest/runs/2026-12-07_073904Z_claude-ui_9e11457/RUN.md)) |
-| LC-65 | Incremental Markdown: re-parse only the last block of the streaming message. | UX | M | todo |
-| LC-66 | Virtualise long chat lists. | UX | M | todo |
+| LC-65 | Incremental Markdown: re-parse only the last block of the streaming message. | UX | M | dropped 2026-12-07: parsing a 20 KB answer costs about 1.2 ms, at most once per frame since LC-64 ([run](../../HistoryTest/runs/2026-12-07_083656Z_claude-ui_8115f24/RUN.md)) |
+| LC-66 | Virtualise long chat lists. | UX | M | kept 2026-12-07 as `content-visibility: auto` on finished messages (lighter than a virtual list): 200-turn chat, main-thread time per reply about -37 % ([run](../../HistoryTest/runs/2026-12-07_083656Z_claude-ui_8115f24/RUN.md)) |
 | LC-67 | Replace status polling with pushed events (Tauri/Electron IPC). | UX | L | todo |
 | LC-68 | Batch Tauri `emit` calls per frame. | UX | L | todo |
-| LC-69 | Lazy-load heavy tabs (Studio, Develop) and syntax highlighters. | UX | M (start-up) | todo |
+| LC-69 | Lazy-load heavy tabs (Studio, Develop) and syntax highlighters. | UX | M (start-up) | kept (already so): every view is a lazy chunk (`React.lazy` in `claude-ui/src/App.tsx`) |
 
 ## H. Build and platform
 

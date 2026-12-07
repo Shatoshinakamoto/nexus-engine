@@ -1,3 +1,14 @@
+## 2026-12-07 - Desktop chat: long chats skip off-screen messages (LC-66)
+
+### Changed
+- `claude-ui/src/styles/app.css`: finished chat messages use `content-visibility: auto`, so off-screen ones are not
+  laid out or painted until scrolled to. In a 200-turn chat, main-thread time per streamed reply fell about 37 %.
+  Same DOM, so find-in-page, copy and screen readers are unchanged.
+- Measured and not changed: Markdown re-parsing (`LC-65`, about 1.2 ms for 20 KB), huge pages (`LC-21`, no gain);
+  load prefetch (`LC-22`) moved to the PC pass. Several list items were already in place (`LC-14`, `LC-41`, `LC-44`,
+  `LC-50`, `LC-58`, `LC-62`, `LC-69`).
+- Evidence: `HistoryTest/runs/2026-12-07_083656Z_claude-ui_8115f24`, `HistoryTest/runs/2026-12-07_083302Z_runtime-latency_8115f24`.
+
 ## 2026-12-07 - Runtime: chat turns reuse the earlier turns' work (LC-40)
 
 ### Changed
