@@ -12,6 +12,7 @@
 
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
+import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
 
 /** Services the desktop app can supervise or detect. */
 export type ServiceId = "proxy" | "runtime" | "gateway" | "ollama";
@@ -900,6 +901,14 @@ export interface Bridge {
   coord: {
     get(projectId?: string): Promise<{ ok: true; coord: CoordView } | CoordFail>;
     act(action: CoordAction, payload: Record<string, unknown>): Promise<CoordActResult>;
+  };
+  /**
+   * Documenter and project summaries (plan DOC-10, 2026-12-07) for an attached folder (`id` = workspace id).
+   * `get` is read-only; `act` runs as the person, and writes need the project's documenter switched on.
+   */
+  docs: {
+    get(id: string, projectId?: string): Promise<DocsView | DocsFail>;
+    act(id: string, projectId: string, action: DocsAction, payload?: Record<string, unknown>): Promise<DocsActResult>;
   };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }

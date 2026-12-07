@@ -604,6 +604,9 @@ impl Bridge {
             // Coordinator workflows panel (plan CWF-9, 2026-12-07): the window acts as the person.
             "coord.get" => self.coord_get(&p).await,
             "coord.act" => self.coord_act(&p).await,
+            // Documenter panel (plan DOC-10, 2026-12-07): attached folders only; writes need the project's opt-in.
+            "docs.get" => self.docs_get(&p).await,
+            "docs.act" => self.docs_act(&p).await,
             // GitHub repositories in Develop (plan DEV-25): read-only, behind the Connections switch.
             "github.repo" => self.github_repo(&p).await,
             "github.tree" => self.github_tree(&p).await,
@@ -1780,6 +1783,10 @@ mod develop_bridge;
 // Coordinator workflows panel (plan CWF-9); remove with its two match arms to drop it.
 #[path = "coord_bridge.rs"]
 mod coord_bridge;
+
+// Documenter panel (plan DOC-10); remove with its two match arms to drop it.
+#[path = "docs_bridge.rs"]
+mod docs_bridge;
 
 // GitHub repository support for the Develop tab (plan DEV-25); remove with its three match arms to drop it.
 #[path = "github_bridge.rs"]
@@ -3585,6 +3592,48 @@ mod tests {
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("develop.checkRun"), "the run is in the activity log");
     }
+    /// Documenter panel (DOC-10): reads only attached folders; writes need the project's opt-in and only add.
+    #[tokio::test]
+    async fn docs_get_and_act_use_attached_folders_and_opt_in() {
+        let s = setup("bridge-docs", vec![]);
+        let project = s.dir.join("docproj");
+        std::fs::create_dir_all(project.join("docs")).unwrap();
+        std::fs::write(project.join("README.md"), "# Doc project\n\nA test project.\n").unwrap();
+        // Not attached: refused.
+        assert_eq!(code(&s.ok("docs.get", json!({"id": "ws_0123456789abcdef"})).await), "E_BAD_REQUEST");
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let got = s.ok("docs.get", json!({"id": ws})).await;
+        assert_eq!(got["ok"], true, "{got}");
+        assert_eq!(got["summary"]["title"], "Doc project");
+        assert!(got["findings"].to_string().contains("DK-C01"));
+        let pj = s
+            .ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "P"}}))
+            .await["value"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        // Writes are refused until the person turns the documenter on.
+        let r = s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "scaffold", "payload": {"name": "D"}})).await;
+        assert_eq!(code(&r), "E_BAD_REQUEST");
+        assert!(!project.join("docs/CHANGELOG.md").exists());
+        let on = json!({"schema": "nexus-docs-settings/1", "enabled": true});
+        assert_eq!(s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "settingsSet", "payload": on})).await["ok"], true);
+        let r = s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "scaffold", "payload": {"name": "D"}})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        assert!(project.join("docs/CHANGELOG.md").exists());
+        let got = s.ok("docs.get", json!({"id": ws, "projectId": pj})).await;
+        assert_eq!(got["settings"]["enabled"], true);
+        assert!(!got["findings"].to_string().contains("DK-C01"), "{}", got["findings"]);
+        // Bad settings and unknown actions are refused.
+        let bad = json!({"schema": "nexus-docs-settings/1", "docsDir": "../../etc"});
+        assert_eq!(code(&s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "settingsSet", "payload": bad})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "rmrf"})).await), "E_BAD_REQUEST");
+    }
+
     /// The bridge runs one check at a time (a process-wide flag), so the tests that run checks take turns.
     static DEVELOP_RUNS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 

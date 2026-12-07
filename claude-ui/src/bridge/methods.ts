@@ -88,6 +88,9 @@ export const BRIDGE_METHODS = [
   // Coordinator workflows panel (plan CWF-9, 2026-12-07).
   "coord.get",
   "coord.act",
+  // Documenter panel (plan DOC-10, 2026-12-07).
+  "docs.get",
+  "docs.act",
   // GitHub repositories in Develop (plan DEV-25, 2026-12-06): read-only, fixed host api.github.com.
   "github.repo",
   "github.tree",

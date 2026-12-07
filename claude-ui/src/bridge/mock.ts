@@ -9,6 +9,7 @@
  */
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
+import { mockDocsAct, mockDocsGet } from "./mockDocs";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
@@ -1717,6 +1718,14 @@ export function createMockBridge(): Bridge {
       },
       async act(action, payload) {
         return delay(mockCoordAct(action, payload));
+      },
+    },
+    docs: {
+      async get(id, projectId) {
+        return delay(mockDocsGet(id, projectId));
+      },
+      async act(id, projectId, action, payload) {
+        return delay(mockDocsAct(id, projectId, action, payload ?? {}));
       },
     },
     events: {

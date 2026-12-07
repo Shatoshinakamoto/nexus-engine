@@ -286,7 +286,7 @@ export const BACKEND_LABEL: Record<string, string> = {
 // ---------------------------------------------------------------------------------------------------------------
 
 /** The Develop sections, picked with the mode switcher at the top (like Claude desktop's Chat / Cowork switch). */
-export type DevSection = "chats" | "projects" | "artifacts" | "agents" | "ideas" | "plan" | "checks" | "credits" | "routing" | "coordinator" | "settings";
+export type DevSection = "chats" | "projects" | "artifacts" | "agents" | "ideas" | "plan" | "checks" | "credits" | "routing" | "coordinator" | "docs" | "settings";
 
 /** Thread kinds each section lists in the rail; sections without an entry list every kind. */
 export const SECTION_KINDS: Partial<Record<DevSection, readonly ThreadKind[]>> = {
