@@ -1610,3 +1610,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_194248Z_drive-safeguards_975f1bb,2026-12-07T19:42:48Z,drive-safeguards,975f1bb,,cloud container,pass,158,0,0,"Fix two labelling defects found by the PC pass (integrity baseline, slice recheck)"
 2026-12-07_202800Z_arena-pc-pass_59b3b11,2026-12-07T20:28:00Z,arena-pc-pass,59b3b11,,user PC (Windows),partial,3,1,1,"Arena PC pass: prefix flights, shortest-first admission, compressed KV, shared tiles, AR-C4 disk gate (5900X)"
 2026-12-07_203000Z_runtime-latency_badffeb,2026-12-07T20:30:00Z,runtime-latency,badffeb,,user PC (Windows),partial,1043,0,,"PC latency check pass pc6 (LATENCY-PLAN section 6): LC-29, LAT-11, LC-39, LAT-8, LC-10, regression"
+2026-12-07_205929Z_runtime-gemma4-batched_d763703,2026-12-07T20:59:29Z,runtime-gemma4-batched,d763703,,cloud container,pass,1,0,0,runtime-gemma4-batched
+2026-12-07_205935Z_runtime-adapter-export_d763703,2026-12-07T20:59:35Z,runtime-adapter-export,d763703,,cloud container,pass,1,0,0,runtime-adapter-export

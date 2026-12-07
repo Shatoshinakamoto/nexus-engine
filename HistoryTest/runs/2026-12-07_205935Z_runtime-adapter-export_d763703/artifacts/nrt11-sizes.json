@@ -1,0 +1,40 @@
+{
+  "nrt11_sizes": [
+    [
+      {
+        "dtype": "f32",
+        "model": "synthetic",
+        "nxu_bytes": 69416,
+        "nxz_round_delta_bytes": 60926,
+        "nxz_shuffle_bytes": 59166,
+        "trainable_params": 16384
+      },
+      {
+        "dtype": "bf16",
+        "model": "synthetic",
+        "nxu_bytes": 36672,
+        "nxz_round_delta_bytes": 27756,
+        "nxz_shuffle_bytes": 25416,
+        "trainable_params": 16384
+      }
+    ],
+    [
+      {
+        "dtype": "f32",
+        "model": "qwen2.5-0.5b.nexus",
+        "nxu_bytes": 17637648,
+        "nxz_round_delta_bytes": 15144952,
+        "nxz_shuffle_bytes": 14836789,
+        "trainable_params": 4399104
+      },
+      {
+        "dtype": "bf16",
+        "model": "qwen2.5-0.5b.nexus",
+        "nxu_bytes": 8839448,
+        "nxz_round_delta_bytes": 6338141,
+        "nxz_shuffle_bytes": 6033558,
+        "trainable_params": 4399104
+      }
+    ]
+  ]
+}

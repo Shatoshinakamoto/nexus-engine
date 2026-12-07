@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c67dfd0a986385107362c5ced1372366d326c4a055825cf3d3aa1dd73989c9e6",
+   "size": 1594
+  },
+  "command.txt": {
+   "sha256": "5ce66ee64659bc106bdaff06461ce17b0da97a4fda77b680320df920dc0425af",
+   "size": 144
+  },
+  "environment.md": {
+   "sha256": "c276d589b9ad1122b9778613149ec121576055916b1dfbc4af70619e5b876727",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "157b29059269e8d297120803a24f7066c19bb9b72ab6d92b5c8c658e7c3a9b44",
+   "size": 404
+  },
+  "results/summary.txt": {
+   "sha256": "74f97b68b72d3f77846c94573b87de7a6b2559e641985a5829267e66753c8727",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06188a3334126900de006c39773041b38b038efe4762c2a29093d24de6f860b0",
+  "run_id": "2026-12-07_203000Z_runtime-latency_badffeb"
+ },
+ "run": {
+  "area": "runtime-gemma4-batched",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d763703ace2f936d832acb8bdb353ded81a6beec",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T20:59:29Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_205929Z_runtime-gemma4-batched_d763703",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime-gemma4-batched",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -2,6 +2,22 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Batched Gemma 4 26B layer and adapter export checks (NRT-4, NRT-11)
+- **Type:** hardening (new code path and tests)
+- **CVE / CWE / advisory:** CWE-125, CWE-129, CWE-20, CWE-345, CWE-362, CWE-400, CWE-409, CWE-73
+- **Severity:** none (no known vulnerability)
+- **Affected:** crates/nexus-runtime/src/engine.rs (`batch_gemma4_moe_ffn`), tests/gemma4_moe_synthetic.rs,
+  tests/nrt11_adapter_export.rs
+- **What changed:** the batched 26B layer checks that every residual / adapter slot matches the batch and is
+  hidden-sized, checks each router choice against the router's rows and the expert-scale vector before an expert
+  name is built or a scale indexed, looks experts up by role (fails closed), and bounds expert worker threads to
+  `matvec_threads()` (joined before return). The NRT-11 test proves a signed update cannot change on its way through
+  `.nxu` / `.nxz` (bit-exact factors and logits; a corrupted stream and a wrong declared hash are refused) and never
+  overwrites an existing output file. Noted: a flip in the final DEFLATE byte's unused padding bits decodes to the
+  same bytes; this is harmless because the decoded `.nxu` is SHA-256 checked and then signature-verified.
+- **Why it is secure now:** input validation and bounded resources (NIST SI-10, SC-5); integrity of updates (SI-7).
+- **Verification:** `HistoryTest/runs/2026-12-07_205929Z_runtime-gemma4-batched_d763703` (pass), `HistoryTest/runs/2026-12-07_205935Z_runtime-adapter-export_d763703` (pass, real Qwen 2.5 0.5B).
+
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02

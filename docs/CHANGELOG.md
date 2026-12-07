@@ -1,3 +1,19 @@
+## 2026-12-07 - Native runtime: Gemma 4 26B layer batches (NRT-4); adapter export closed (NRT-11)
+
+### Added
+- `NexusEngine::batch_gemma4_moe_ffn`: the Gemma 4 26B-A4B dense + expert layer (`pre_ffn_norm_2`) runs in the batched
+  pass (dense branch and router shared, experts expert-major, per-token sum in routing order). `batched_forward_supported`
+  no longer excludes it. Bit-identical to the token path on the synthetic 26B layout, same counters
+  (`HistoryTest/runs/2026-12-07_205929Z_runtime-gemma4-batched_d763703`).
+- `crates/nexus-runtime/tests/nrt11_adapter_export.rs`: signed `.nxu` export of a trained adapter (f32, bf16) loads back
+  bit-exact; `.nxz` codecs round-trip; measured sizes (`NEXUS_NRT11_OUT` JSON). Real Qwen 2.5 0.5B run
+  `HistoryTest/runs/2026-12-07_205935Z_runtime-adapter-export_d763703`.
+
+### Changed
+- `docs/architecture/network-training-design.md` 17.2: real-adapter compression sizes (bf16 + shuffle best; XOR round
+  delta not smaller two steps apart).
+- `docs/roadmap/NATIVE-RUNTIME-PLAN.md`: `NRT-4` part done (what is built), `NRT-11` done, PC check 5 (26B prefill speed).
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed
