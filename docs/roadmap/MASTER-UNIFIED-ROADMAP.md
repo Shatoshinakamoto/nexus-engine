@@ -361,6 +361,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [`registry/router9-providers.json` — 9router provider catalogue](../files/router9-providers.md)
 - [Settings bundle, code, envelope and share-store formats](../files/settings-bundle-format.md)
 - [Settings dictionaries v1 and v2 (`claude-rust/core/src/settings_dict/`)](../files/settings-dictionary.md)
+- [Fit cards (`nexus-fit-card-v1`)](../files/fit-cards.md)
 
 ## Release & signing
 
