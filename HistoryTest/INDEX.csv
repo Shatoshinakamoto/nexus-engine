@@ -1631,3 +1631,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_211204Z_swarm_d4791e0,2026-12-07T21:12:04Z,swarm,d4791e0,,cloud container,pass,123,0,0,SWM-14 training updates through the relay; SWM-11 chat parser and text stream
 2026-12-07_211205Z_security-scan_d794d28,2026-12-07T21:12:05Z,security-scan,d794d28,,cloud container,pass,,,,cargo-audit on all four lockfiles after the 2026-12-07 updates
 2026-12-07_211211Z_runtime_d794d28,2026-12-07T21:12:11Z,runtime,d794d28,,cloud container,pass,1695,0,4,"Runtime lib, small crates and claude-rust-core after serde_json 1.0.157"
+2026-12-07_212410Z_swarm_de73b27,2026-12-07T21:24:10Z,swarm,de73b27,,cloud container,pass,23,0,0,SWM-16 slow-peer re-placement and several sessions per stage peer

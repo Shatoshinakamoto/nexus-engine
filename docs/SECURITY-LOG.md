@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-16: concurrent staged runs and slow-peer moves
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-770, CWE-400, CWE-664
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`, `swarm_node.rs`, `swarm_chat.rs`
+- **What changed:** the one-run lock became a counter capped at 4 runs, released by a drop guard even when a client disconnects mid-run; slow-peer moves share the 4-per-generation cap with failovers and must cover the same layer range. Accepted risk: up to 4 runs each load the model (memory-mapped GGUF, shared pages) and hold their own KV state; a moved stage's new peer sees the run's residuals so far, as the first peer did (SWM-D7).
+- **Why it is secure now:** bounded concurrency and moves (CWE-770, CWE-400); each layer still once, in order (CWE-664).
+- **Verification:** `swarm_stage_lab` slow-peer and sessions tests; run linked in the changelog.
+
 ## 2026-12-07 — SWM-11: OpenAI-style chat route on peer splits
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-306, CWE-400, CWE-209
