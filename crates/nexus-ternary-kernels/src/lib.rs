@@ -27,6 +27,8 @@ pub mod fast_kernels;
 pub mod gpu_q8;
 pub mod gpu_safety;
 pub mod grouped;
+// NFL-2 (opt-in, NEXUS_KQUANT_NATIVE=1): native Q4_K / Q6_K / BF16 matvec; remove this line and the NFL-2 arms in nexus-runtime to drop it.
+pub mod kquant;
 pub mod ops;
 pub mod simd;
 pub mod ssm;

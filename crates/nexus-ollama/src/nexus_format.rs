@@ -157,6 +157,14 @@ pub enum NexusTensorDtype {
     Q4_0,
     /// NEXUS 1.58-bit grouped ternary: `[scales_le_f32 || row_aligned_2bit_packed]`.
     Ternary2BitGrouped,
+    /// NFL-2 (opt-in): GGML Q4_K kept in place (256 weights per 144-byte super-block).
+    #[allow(non_camel_case_types)]
+    Q4_K,
+    /// NFL-2 (opt-in): GGML Q6_K kept in place (256 weights per 210-byte super-block).
+    #[allow(non_camel_case_types)]
+    Q6_K,
+    /// NFL-2 (opt-in): bfloat16 kept in place (2 bytes per weight).
+    BF16,
 }
 
 impl NexusTensorDtype {
@@ -168,6 +176,9 @@ impl NexusTensorDtype {
             Self::Q8_0 => "Q8_0",
             Self::Q4_0 => "Q4_0",
             Self::Ternary2BitGrouped => "Ternary2BitGrouped",
+            Self::Q4_K => "Q4_K",
+            Self::Q6_K => "Q6_K",
+            Self::BF16 => "BF16",
         }
     }
 }
@@ -1353,6 +1364,9 @@ impl NexusFile {
             NexusTensorDtype::F16 => dequantize(GgmlType::F16, raw, num_elems),
             NexusTensorDtype::Q8_0 => dequantize(GgmlType::Q8_0, raw, num_elems),
             NexusTensorDtype::Q4_0 => dequantize(GgmlType::Q4_0, raw, num_elems),
+            NexusTensorDtype::Q4_K => dequantize(GgmlType::Q4_K, raw, num_elems),
+            NexusTensorDtype::Q6_K => dequantize(GgmlType::Q6_K, raw, num_elems),
+            NexusTensorDtype::BF16 => dequantize(GgmlType::BF16, raw, num_elems),
             NexusTensorDtype::Ternary2BitGrouped => {
                 if entry.shape.len() != 2 {
                     return fmt_err(format!(
