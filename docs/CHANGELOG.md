@@ -1,3 +1,9 @@
+## 2026-12-07 - One-click repro capsule route (fourth mode CAP-553)
+
+### Added
+- `POST /v1/nexus/repro/pack` (runtime, management route): runs one step and returns a secret-scrubbed `.nxrepro`
+  capsule (seed, slice ids, checkpoint, tool fixtures, token trajectory). Page: `docs/features/nxrepro-capsule.md`.
+
 ## 2026-12-07 - Direct raw Airlock ingest and context pack routes (fourth mode CAP-555, CAP-556)
 
 ### Added

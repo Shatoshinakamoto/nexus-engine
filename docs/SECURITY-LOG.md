@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Repro capsule route (CAP-553)
+- **Type:** hardening (new management route)
+- **CVE / CWE / advisory:** CWE-306, CWE-200, CWE-532, CWE-22, CWE-400 (no CVE)
+- **Severity:** none assigned
+- **Affected:** `crates/nexus-runtime/src/repro_route.rs`, `server.rs` (MANAGEMENT_PATHS, route), `api_surface.rs`
+- **What changed:** `POST /v1/nexus/repro/pack` is a management route (token required when configured); body
+  limited to 4 MiB by its api_surface row; fixture text scrubbed with the outbound secret scrubber before packing;
+  prompts with credential-like strings refused (422); model resolved inside the models folder only; generation on
+  a blocking thread.
+- **Why it is secure now:** capsules hold prompts and tool output, so creating one needs management rights
+  (CWE-306) and known secret shapes never enter it (CWE-200/532); path traversal is refused (CWE-22); input sizes
+  are bounded (CWE-400). Residual risk: the scrubber is pattern based; review capsules before sharing.
+- **Verification:** `cap553_repro_pack_route_returns_scrubbed_replayable_capsule`; run folder in
+  `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Context pack route (CAP-555)
 - **Type:** hardening (new route with its own limits)
 - **CVE / CWE / advisory:** CWE-400, CWE-20, CWE-209 (no CVE)

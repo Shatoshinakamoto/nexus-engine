@@ -1164,6 +1164,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/datasets/",
     "/v1/nexus/converter/",
     "/v1/nexus/growth/unlearn",
+    // SECURITY: a repro capsule contains prompts and tool output (CAP-553, CWE-306/CWE-200).
+    "/v1/nexus/repro/",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
@@ -1492,6 +1494,11 @@ impl From<nexus_ollama::Error> for ApiError {
     fn from(e: nexus_ollama::Error) -> Self {
         Self(RuntimeError::from(e))
     }
+}
+
+/// CAP-553: maps a runtime error to the same JSON error response as every other route.
+pub(crate) fn api_error_response(e: RuntimeError) -> Response {
+    ApiError(e).into_response()
 }
 
 impl IntoResponse for ApiError {
@@ -2318,6 +2325,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
         .route("/v1/nexus/state/merge", post(handle_v1_nexus_state_merge))
         .route("/v1/nexus/latent/exchange", post(handle_v1_nexus_latent_exchange))
+        // Fourth mode CAP-553: one-click .nxrepro failure-reproduction bundle (management route).
+        .route("/v1/nexus/repro/pack", post(crate::repro_route::handle_v1_nexus_repro_pack))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),
