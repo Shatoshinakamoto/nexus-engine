@@ -1476,3 +1476,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140,2026-12-07T06:59:24Z,claude-rust-coord-e2e,f5e5140,,cloud container,pass,330,0,0,"CWF-8: coord unit tests (inbox rendered, unread view) + MCP e2e + UI suite"
 2026-12-07_070136Z_runtime-gemma4-template_e158430,2026-12-07T07:01:36Z,runtime-gemma4-template,e158430,,cloud container,pass,42,0,0,Gemma 4: tokenizer unit tests + real E2B native test after the template-following chat prompt
 2026-12-07_070150Z_runtime-gemma4-template_e158430,2026-12-07T07:01:50Z,runtime-gemma4-template,e158430,,cloud container,pass,1,0,0,Real Gemma 4 E2B native test after the template-following chat prompt
+2026-12-07_070218Z_runtime-sweep-http_e158430,2026-12-07T07:02:18Z,runtime-sweep-http,e158430,,cloud container,pass,13,1,,"Sweep HTTP bench on Gemma 4 E2B (real docs, desktop route): ranked till-answered and doubling"

@@ -128,6 +128,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - Sweep real-docs fixture: question 1 also accepts "1500 ms" (the same value as "1.5 s"; seen in the stopped E2B run).
 
+### Added
+- Sweep benchmark on real documents with Gemma 4 E2B through the desktop's route: ranked till-answered 6/7 correct with 1,898 prompt tokens per question, ranked doubling 7/7 with 783 (about 9% of the corpus), 13 of 14 answered in the first cycle. [Run](../HistoryTest/runs/2026-12-07_070218Z_runtime-sweep-http_e158430/RUN.md).
+
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 
 ### Added
