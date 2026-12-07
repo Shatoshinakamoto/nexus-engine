@@ -11,6 +11,9 @@ import assert from "node:assert/strict";
 import {
   absPath,
   audioParts,
+  imageBody,
+  imagePart,
+  imageProblem,
   fetchNames,
   gpuBenchProblem,
   joinPcm,
@@ -243,4 +246,24 @@ test("split generation (SWM-11): form checks, body, endpoint keys and answer par
   assert.deepEqual(out, { text: "Mars", seconds: 1.25, finish: "stop", plan: [{ layers: [0, 14], where: "here" }, { layers: [14, 28], where: "peer" }] });
   assert.equal(swarmGenerateResult({ ok: false }), null);
   assert.equal(swarmGenerateResult("x"), null);
+});
+
+test("OGEC-14 image: form checks, documented body keys, and only a real PNG becomes a picture", () => {
+  assert.equal(imageProblem("a lighthouse", ""), null);
+  assert.equal(imageProblem("a lighthouse", "4"), null);
+  assert.ok(imageProblem("", ""));
+  assert.ok(imageProblem("x".repeat(2001), ""));
+  for (const bad of ["0", "5", "1.5", "-1", "x"]) assert.ok(imageProblem("a", bad), bad);
+  assert.deepEqual(imageBody("a", 512, "preview", "", 7), { prompt: "a", width: 512, height: 512, decode: "preview", seed: 7 });
+  assert.deepEqual(imageBody("a", 256, "full", "2"), { prompt: "a", width: 256, height: 256, decode: "full", steps: 2 });
+  const call = resolveEndpoint(RUNTIME_ENDPOINTS, "imageStart", { ...imageBody("a", 512, "preview", ""), consent_id: "c", init_image_base64: "x" });
+  assert.equal(call.method, "POST");
+  assert.equal(call.path, "/v1/nexus/tasks/image");
+  assert.deepEqual(Object.keys(call.body as object).sort(), ["decode", "height", "prompt", "width"], "unknown keys are dropped");
+  assert.equal(imagePart([]), null);
+  assert.equal(imagePart([{ image_base64: "PHN2Zz48L3N2Zz4=" }]), null, "an SVG (markup) is not shown");
+  assert.equal(imagePart([{ image_base64: "iVBORw0KGgo\"><script>" }]), null, "characters outside base64 are refused");
+  const p = imagePart([{ type: "x" }, { image_base64: "iVBORw0KGgoAAAA=", decode: "preview", seed: 11, output: { id: "out_1" } }]);
+  assert.deepEqual(p, { src: "data:image/png;base64,iVBORw0KGgoAAAA=", decode: "preview", seed: 11, output: { id: "out_1" } });
+  assert.equal(imagePart([{ image_base64: "iVBORw0KGgo=", decode: "weird" }])?.decode, "full");
 });

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c3bc05e654b66a97069e8d9a2b8e09fdbd9cd5eaa5e05a5a7d1698db10508e1a",
+   "size": 3251
+  },
+  "artifacts/agdrive_approve.py": {
+   "sha256": "bf93b65d674618424d4bbbd949361b7e7fbbde7f96660cbdce790d48823de065",
+   "size": 1653
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d37b22056f92edb8aad3363dbaf4bf998c235cfc549dbcc130ea7e94ab5ef404",
+   "size": 136
+  },
+  "logs/run1-agent.log": {
+   "sha256": "ccafa5554531d0bfa1cb86fb7225f7378768ea9cab8b55271c0d277151d1768f",
+   "size": 1304
+  },
+  "logs/run2-agent.log": {
+   "sha256": "9a0e65276570cffb933cb8c1bcc81f6036a9bdd3c0b6a5ab6e8e9f62f8b1574a",
+   "size": 2369
+  },
+  "logs/run3-agent.log": {
+   "sha256": "d4248914ffa228615148cc46b489e11ecc7de9870edd8ee90b18bc5b4ec858ee",
+   "size": 2497
+  },
+  "results/summary.txt": {
+   "sha256": "c23108527cfa56a58853b8a587704bcf92406de4b29c52e830ab568f0d54bab1",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "94fec8f460fa1b250552f38225951c1abcb76fc95ca001b6c797be92a20a5fdb",
+  "run_id": "2026-12-07_214941Z_nexus-cli-agent_8b0f7b1"
+ },
+ "run": {
+  "area": "nexus-cli-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T21:49:41Z",
+  "commit": "8b0f7b1690d90fd9e31f6ae77f274f6248cfbea1",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:49:41Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build Develop tab and NEXUS CLI (CLI-6)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CLI-6 real: nexus --tools with Qwen2.5-Coder 7B, nexus-proxy and MCP gateway (filesystem server)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c ./target/release/examples/tensor_dedup --json /home/user/fitmodels > /tmp/rtm12/dedup.json && cat /tmp/rtm12/dedup.json

@@ -60,6 +60,10 @@ pub struct ImageRequest {
     /// NRT-7: an AUTOMATIC1111 sampler name; "DDIM" runs DDIM, every other name UniPC
     /// (the two deterministic schedulers the native backend has).
     pub sampler: Option<String>,
+    /// OGEC-14: decode with the TAESD tiny decoder (quick, lower-quality
+    /// preview). SD-Turbo only; the multi-step backend refuses it
+    /// (`preview-needs-sd-turbo`) rather than ignoring it.
+    pub preview: bool,
 }
 
 /// Which native backend serves a request, with its model folder.
@@ -234,6 +238,11 @@ async fn run(
     req: ImageRequest,
 ) -> Result<ImageOut, (StatusCode, String)> {
     // SECURITY: each backend's own limits are checked before any consent, gate or model work (CWE-20, CWE-400).
+    // SECURITY: a preview the backend cannot make is refused, never silently
+    // turned into a full decode (CWE-20, honest refusal).
+    if req.preview && matches!(backend, Backend::MultiStep(_)) {
+        return Err((StatusCode::BAD_REQUEST, "preview-needs-sd-turbo".into()));
+    }
     let limits = match &backend {
         Backend::Turbo(_) => check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1)),
         Backend::MultiStep(_) => check_limits_multistep(&req),
@@ -373,7 +382,10 @@ async fn run(
     let negative = req.negative.clone().unwrap_or_default();
     let guidance = req.guidance.unwrap_or(MULTISTEP_DEFAULT_GUIDANCE);
     let scheduler = scheduler_for(req.sampler.as_deref());
+    let preview = req.preview;
     let (model_name, runtime_name) = match &backend {
+        // OGEC-14: the provenance record names the preview decoder.
+        Backend::Turbo(_) if preview => ("sd-turbo", "candle-sd-turbo-tiny-decode"),
         Backend::Turbo(_) => ("sd-turbo", "candle-sd-turbo"),
         Backend::MultiStep(_) => ("sd2-multistep", "candle-sd2-multistep"),
     };
@@ -393,6 +405,10 @@ async fn run(
                 }
                 let engine = slot.as_ref().ok_or("engine-missing")?;
                 let rgb = match init_px.as_deref() {
+                    Some(px) if preview => {
+                        engine.generate_preview(&prompt, w, h, steps, seed, Some((px, strength)))?
+                    }
+                    None if preview => engine.generate_preview(&prompt, w, h, steps, seed, None)?,
                     Some(px) => engine.generate_img2img(&prompt, w, h, steps, seed, px, strength)?,
                     None => engine.generate(&prompt, w, h, steps, seed)?,
                 };
@@ -551,6 +567,7 @@ mod tests {
             negative: None,
             guidance: None,
             sampler: None,
+            preview: false,
         }
     }
 

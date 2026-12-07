@@ -225,6 +225,7 @@ export const RUNTIME_ACTIONS = [
   "nxuUnpack",
   "musicStart",
   "speechStart",
+  "imageStart",
   "tasksList",
   "taskGet",
   "taskCancel",
@@ -362,6 +363,11 @@ export interface ChatRequest {
    * natively on the NEXUS runtime or by cancel-and-resume on other upstreams. The shell keeps the proxy's session id.
    */
   inject?: boolean;
+  /**
+   * DEV-18 Think: the least number of tokens the model thinks before it may answer (MPX-7 `nexus_min_think_tokens`,
+   * 1..16384). Only for models the NEXUS runtime serves; the proxy refuses it for Ollama models.
+   */
+  thinkTokens?: number;
 }
 
 /** How a streaming reply takes an added message: the runtime continues it, or the proxy re-prompts the upstream. */

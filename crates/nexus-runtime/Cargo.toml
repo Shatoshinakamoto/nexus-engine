@@ -53,6 +53,8 @@ nexus-detect.workspace = true
 memmap2.workspace = true
 # Compressed `.nxu` transport (roadmap NT-13); see the workspace pin.
 miniz_oxide.workspace = true
+# NRT-1 JPEG pictures for vision models; see the workspace pin.
+zune-jpeg.workspace = true
 bytemuck.workspace = true
 axum.workspace = true
 tokio.workspace = true

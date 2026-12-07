@@ -63,13 +63,16 @@ fn usage() -> &'static str {
      \x20 --show-answers          print each model answer (control characters removed)\n\
      \x20 --live                  stream answers and type into them: text = add context, !text = interrupt now,\n\
      \x20                         >text = after this answer (mid-prompt injection; nexus-runtime or the NEXUS proxy)\n\
+     \x20 --tools URL             MCP tools through a NEXUS proxy (https, or http on this computer): the task is routed to\n\
+     \x20                         the fitting tools; the model calls them with TOOL lines and you approve every call\n\
      \x20 --warm                  keep the model's KV between steps (nexus-runtime only; same answers, less prefill)\n\
      \x20 --resume ID             continue session ID (task, folder, endpoint, model, mode and check come from it unless given)\n\
      \x20 --no-save               do not save this run as a session\n\
      \x20 --nexus-data-dir=PATH   NEXUS Desktop data folder (absolute; default: this user's)\n\
      \x20 -h, --help              this text\n\
      \n\
-     environment: NEXUS_API_KEY  bearer key for the endpoint, if it needs one\n"
+     environment: NEXUS_API_KEY  bearer key for the endpoint, if it needs one\n\
+     \x20            NEXUS_TOOLS_KEY  bearer key for the --tools proxy, if it needs one\n"
 }
 
 fn sessions_cmd(store: &SessionStore, rest: &[String]) -> ExitCode {
@@ -144,7 +147,7 @@ fn main() -> ExitCode {
         return sessions_cmd(st, &rest);
     }
     // Flags with a value; the one argument left over is the task.
-    let valued = ["--resume", "--sandbox", "--check", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout"];
+    let valued = ["--resume", "--sandbox", "--check", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools"];
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
     let (mut warm, mut show, mut net, mut no_save, mut auto, mut auto_refresh, mut live) = (false, false, false, false, false, false, false);
@@ -313,6 +316,15 @@ fn main() -> ExitCode {
     };
     // CLI-4 --live: the answer streams and typed lines go into it; one stdin reader serves both the typed lines and
     // the yes/no questions. Needs a terminal (piped input would be sent to the model unseen).
+    // CLI-6 --tools: MCP tools through the NEXUS proxy (its router, policy and gateway).
+    let mut tools = match opts.get("--tools") {
+        None => None,
+        Some(u) => match claude_rust_core::agent_tools::HttpTools::new(u, std::env::var("NEXUS_TOOLS_KEY").ok().filter(|k| !k.is_empty())) {
+            Ok(t) => Some(t),
+            Err(e) => return fail(&e),
+        },
+    };
+    let tools_ref = tools.as_mut().map(|t| t as &mut dyn claude_rust_core::agent_tools::ToolGateway);
     let outcome = if live {
         use std::io::IsTerminal;
         if !std::io::stdin().is_terminal() {
@@ -325,9 +337,9 @@ fn main() -> ExitCode {
             Err(e) => return fail(&e),
         };
         let mut ap = claude_rust_core::agent_stream::LineApprover { lines: &lines };
-        agent_cli::run_state(&spec, &mut sm, &mut ap, store.as_ref(), &mut io::stderr(), &mut state, &mut save)
+        agent_cli::run_state_tools(&spec, &mut sm, &mut ap, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref)
     } else {
-        agent_cli::run_state(&spec, &mut m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save)
+        agent_cli::run_state_tools(&spec, &mut m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref)
     };
     match outcome {
         Ok(()) => {

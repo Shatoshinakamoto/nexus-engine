@@ -1,3 +1,63 @@
+## 2026-12-07 - Model fetch lock: licence notes and gate tests fixed
+
+### Fixed
+- `scripts/real/models.lock.json`: `deepseek-v2-lite-chat-gguf` now records licence `deepseek` with its note (the
+  override never applied because the card says `other`); `lfm2-350m-gguf` carries its licence note.
+- `scripts/real/fetch_models.py`: `deepseek` added to `OPT_IN_LICENCES` (terms recorded, not accepted: the gate still
+  skips it without `--accept-licence`); an override now applies when the card says only `other`.
+- `tests/real/runtime/test_fetch_models.py`: checks that every opt-in model and every pickle entry is skipped by its
+  gate, instead of forbidding the documented `arch-families` + `--accept-licence` use and the MA-10 sandbox pickles.
+  9/9 (`HistoryTest/runs/2026-12-07_215232Z_runtime-fetch-models_9242d55`; failures were reported in `2026-12-07_213727Z_runtime-ogec_dc818f6`).
+
+## 2026-12-07 - `nexus` MCP tools through the gateway (CLI-6) and Think's runtime thinking budget (DEV-18)
+
+### Added
+- CLI-6: `nexus --tools URL` (`agent_tools.rs`). The task is routed once through the NEXUS proxy's tool router
+  (`GET /nexus/tools/route`, 8 tools listed by compact signature). The model calls `TOOL: <id> {json}` and asks for
+  others with `TOOLS: <words>`. Calls go to `POST /nexus/tools/execute` (proxy policy, then MCP gateway). The person
+  approves every call; plan mode calls readonly tools only; calls the gateway holds for owner approval are sent again
+  with the approval id after the person approves in NEXUS Desktop and answers yes. Report field `toolCalls`;
+  environment `NEXUS_TOOLS_KEY`.
+- DEV-18: Develop's Think on a NEXUS runtime model sends the runtime thinking budget (`chat.start` `thinkTokens`,
+  passed as MPX-7 `nexus_min_think_tokens`, 1,024 tokens; shell checks 0..=16384). Ollama models keep the Think
+  prompt only.
+
+### Changed
+- `nexus`: READ/LIST on a path outside the project folder now says to use a tool when tools are connected.
+
+## 2026-12-07 - Tensor dedup measurement (RTM-12)
+
+### Added
+- `crates/nexus-runtime/examples/tensor_dedup.rs`: SHA-256 per tensor across GGUF files; cloud catalog 3.0 % identical
+  (`HistoryTest/runs/2026-12-07_214541Z_runtime-dedup_a9de22c`), below the 5 % bar, so no loader change. Docs: `commands/tensor-dedup.md`.
+## 2026-12-07 - OGEC-14 quick-preview images in Studio; OGEC PC pass; video tests without ffmpeg
+
+### Added
+- `decode` on `POST /v1/nexus/image/generate`: `"preview"` decodes with the TAESD tiny decoder (loaded on first use,
+  `tiny-decoder-missing` when not installed, no silent fallback), `"full"` or absent keeps the engine's decoder; any
+  other value is a 400 `decode-invalid`. SD-Turbo only (`preview-needs-sd-turbo` from the multi-step backend). The
+  output record names `candle-sd-turbo-tiny-decode`. `SdTurbo::generate_preview` (same latents as `generate`).
+- `POST /v1/nexus/tasks/image`: one SD-Turbo picture as a desktop task (same path, gates and mark as the public route),
+  and the `imageStart` action in both desktop shells.
+- Studio › Image card: prompt, size 256/384/512, Quick preview / Full quality, "Full quality, same seed", Stop.
+- `tests/real/runtime/_ogec_clips.py`: the video-loop test clips built with numpy (own PNG reader, Pillow optional);
+  `ogec_video_measure.py` / `ogec_video_trail.py --backend auto|ffmpeg|numpy` (auto = numpy when ffmpeg is missing,
+  raw `.rgb` outputs). `tests/real/production/live_ogec_image_preview.py` (7 checks).
+- OGEC-11 step 1: `examples/ogec_mimi_codec.rs` runs Kyutai's Mimi speech codec (CC-BY-4.0, `fetch_models.py fetch
+  mimi`, pinned in `models.lock.json`) natively on CPU, whole and in 80 ms frames.
+- Plan sections 9.19-9.22: preview results, numpy-backend video reference, research decisions for OGEC-10/11/12
+  (blocked on a diffusion trainer / GPU path / an allow-listed joint model).
+
+### Evidence
+- Preview over HTTP 7/7, 512 px picture 15.2 s vs 49.0 s (3.2x), 26.5 dB vs full:
+  `HistoryTest/runs/2026-12-07_211643Z_runtime-ogec_dc818f6`. UI `2026-12-07_212141Z_claude-ui_dc818f6`, desktop core
+  `2026-12-07_212144Z_claude-rust_dc818f6`.
+- PC pass (Ryzen 9 5900X): VITS voice 16/16, RTF 0.30, idle release pass; video loop not run (no ffmpeg):
+  `HistoryTest/runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0`.
+- Video loop with numpy clips: trail 17.3 dB banded / 17.1 dB tiny, tiny 1.79x faster:
+  `HistoryTest/runs/2026-12-07_213528Z_runtime-ogec_dc818f6`. Mimi codec: frame-by-frame RTF 0.92-1.06 on 4 vCPU,
+  WER not worse than the input: `HistoryTest/runs/2026-12-07_213603Z_runtime-ogec_dc818f6`.
+
 ## 2026-12-07 - Universal roadmap: page-09 evidence, NXLLM section 6 checkboxes, page-07 derived status
 
 ### Added
@@ -91,6 +151,14 @@
 ### Evidence
 - `HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4`, `HistoryTest/runs/2026-12-07_212129Z_claude-ui_772f8d4`,
   `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; the cloud benchmark run follows in the next commit.
+## 2026-12-07 - JPEG pictures for vision models (NRT-1)
+
+### Added
+- `image_codec::decode_jpeg_rgb`: JPEG input for vision models and image routes through the pinned `zune-jpeg`
+  =0.5.15 (8192 px / 40 MP caps from the header, exact RGB8 size, panics caught). Data URLs accept
+  `data:image/jpeg;base64,`. Real test case 7 in `tests/real/runtime/test_vision_real.py`
+  (`HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010`, 7/7).
+
 ## 2026-12-07 - P2P porting phases B/D: packaged P2P sidecars, Share compute card; no-overwrite conversion output
 
 ### Added

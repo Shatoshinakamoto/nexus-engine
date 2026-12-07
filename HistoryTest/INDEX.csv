@@ -1624,6 +1624,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_210100Z_nexus-cli-agent_8be56f9,2026-12-07T21:01:00Z,nexus-cli-agent,8be56f9,,cloud container,pass,1,0,,CLI-8 resume after restart (Qwen2.5-Coder 7B)
 2026-12-07_210156Z_ternary-kernels_d4791e0,2026-12-07T21:01:56Z,ternary-kernels,d4791e0,,cloud container,partial,109,1,,LAT-15 NEON twin of the exact attention fast path: bit-identical under qemu-aarch64 (opt-in)
 2026-12-07_210309Z_fourth-mode-caps_5882677,2026-12-07T21:03:09Z,fourth-mode-caps,5882677,,cloud container,pass,47,0,0,"Fourth mode FM-V contract tests (SafeTensors-NX, Cell-Major, .nxm v2, domains, safeguards)"
+2026-12-07_210522Z_runtime-ogec_dc818f6,2026-12-07T21:05:22Z,runtime-ogec,dc818f6,,cloud container,pass,6,0,,OGEC-14 quick-preview image decode over HTTP (decode: preview|full)
 2026-12-07_210531Z_fourth-mode-caps_babe4c3,2026-12-07T21:05:31Z,fourth-mode-caps,babe4c3,,cloud container,pass,47,0,0,"Fourth mode FM-V contract tests, evidence run"
 2026-12-07_210600Z_runtime-image-jobs_f41765d,2026-12-07T21:06:00Z,runtime-image-jobs,f41765d,,cloud container,pass,10,0,0,"UNX-API-08 / UNX-RUN-08: real SD 2.1 image jobs, image preview and the fixed-seed DDIM picture"
 2026-12-07_210652Z_runtime-topology_8a315ea,2026-12-07T21:06:52Z,runtime-topology,8a315ea,,cloud container,pass,22,0,0,MDC-1/RTM-1 CPU topology + measured bandwidth unit tests and cloud values
@@ -1635,12 +1636,15 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_211204Z_swarm_d4791e0,2026-12-07T21:12:04Z,swarm,d4791e0,,cloud container,pass,123,0,0,SWM-14 training updates through the relay; SWM-11 chat parser and text stream
 2026-12-07_211205Z_security-scan_d794d28,2026-12-07T21:12:05Z,security-scan,d794d28,,cloud container,pass,,,,cargo-audit on all four lockfiles after the 2026-12-07 updates
 2026-12-07_211211Z_runtime_d794d28,2026-12-07T21:12:11Z,runtime,d794d28,,cloud container,pass,1695,0,4,"Runtime lib, small crates and claude-rust-core after serde_json 1.0.157"
+2026-12-07_211643Z_runtime-ogec_dc818f6,2026-12-07T21:16:43Z,runtime-ogec,dc818f6,,cloud container,pass,7,0,,OGEC-14 quick-preview image decode: HTTP field + Studio task route
 2026-12-07_211723Z_nexus-cli-agent_8be56f9,2026-12-07T21:17:23Z,nexus-cli-agent,8be56f9,,cloud container,pass,21,0,,agent_ + work_loop unit tests after CLI-4/7/8
 2026-12-07_211759Z_claude-ui_bed7bea,2026-12-07T21:17:59Z,claude-ui,bed7bea,,cloud container,pass,356,0,1,claude-ui unit tests for the desktop plan review
 2026-12-07_211926Z_runtime-threads_4d154e7,2026-12-07T21:19:26Z,runtime-threads,4d154e7,,cloud container,pass,,,,"MDC-2 matvec thread curve (1,2,4,8,topology) on Qwen 0.5B and SmolLM2 Q8_0"
 2026-12-07_212006Z_release_bda41c2,2026-12-07T21:20:06Z,release,bda41c2,,cloud container,invalid,,,,"README Option A quick start, verbatim, fresh clone (cloud Docker)"
 2026-12-07_212114Z_runtime-sweep_772f8d4,2026-12-07T21:21:14Z,runtime-sweep,772f8d4,,cloud container,pass,44,0,0,Sweep roadmap 2026-12-07: sweep_exec/sweep_plus/sweep_sources unit tests + sweep route test
 2026-12-07_212129Z_claude-ui_772f8d4,2026-12-07T21:21:29Z,claude-ui,772f8d4,,cloud container,pass,361,0,1,"Desktop UI tests after sweep extras, model defaults card and Answer from a document"
+2026-12-07_212141Z_claude-ui_dc818f6,2026-12-07T21:21:41Z,claude-ui,dc818f6,,cloud container,pass,16,0,0,OGEC-14 Studio Image card: UI unit tests + typecheck
+2026-12-07_212144Z_claude-rust_dc818f6,2026-12-07T21:21:44Z,claude-rust,dc818f6,,cloud container,pass,354,0,0,OGEC-14 imageStart action: desktop core tests incl. parity fixtures
 2026-12-07_212151Z_claude-rust_772f8d4,2026-12-07T21:21:51Z,claude-rust,772f8d4,,cloud container,pass,354,0,0,claude-rust core tests after retrievalModelDefaultsSet and sweepRun key changes
 2026-12-07_212410Z_swarm_de73b27,2026-12-07T21:24:10Z,swarm,de73b27,,cloud container,pass,23,0,0,SWM-16 slow-peer re-placement and several sessions per stage peer
 2026-12-07_212451Z_kernels-kquant_3ea4556,2026-12-07T21:24:51Z,kernels-kquant,3ea4556,,cloud container,pass,3,0,0,kernels-kquant
@@ -1654,8 +1658,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_213253Z_runtime-jobs-unit_f41765d,2026-12-07T21:32:53Z,runtime-jobs-unit,f41765d,,cloud container,pass,3,0,0,"RUN-08 job record unit tests (output_id, old records load)"
 2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1,2026-12-07T21:33:24Z,runtime-nns-tpred-real,5f10da1,,cloud container,fail,1,0,,NNS-5 trained neuron predictor (tpred) on Qwen2.5 0.5B Q8_0: negative
 2026-12-07_213412Z_swarm_84b9f77,2026-12-07T21:34:12Z,swarm,84b9f77,,cloud container,pass,72,0,1,SWM-17 profile gates on peer stages
+2026-12-07_213528Z_runtime-ogec_dc818f6,2026-12-07T21:35:28Z,runtime-ogec,dc818f6,,cloud container,pass,,,,"OGEC-9b video loop with the numpy clip backend (no ffmpeg): banded vs tiny decode, trail score"
 2026-12-07_213603Z_runtime-fitcards_f90dde7,2026-12-07T21:36:03Z,runtime-fitcards,f90dde7,,cloud container,pass,6,0,0,RTM-4 fit cards: unit tests (sign/verify/tamper/hostile/fixtures)
+2026-12-07_213603Z_runtime-ogec_dc818f6,2026-12-07T21:36:03Z,runtime-ogec,dc818f6,,cloud container,pass,,,,OGEC-11 step 1: Mimi speech codec natively on CPU (whole and 80 ms streaming)
+2026-12-07_213727Z_runtime-ogec_dc818f6,2026-12-07T21:37:27Z,runtime-ogec,dc818f6,,cloud container,fail,,,,fetch_models.py tests after adding the mimi lock entry
 2026-12-07_213751Z_fourth-mode-caps_1e4cf3b,2026-12-07T21:37:51Z,fourth-mode-caps,1e4cf3b,,cloud container,pass,73,0,0,"Fourth mode contract tests: + CAP-441, CAP-323 (evidence run)"
+2026-12-07_214024Z_runtime-vision_d5f8010,2026-12-07T21:40:24Z,runtime-vision,d5f8010,,cloud container,pass,7,0,0,runtime-vision
 2026-12-07_214230Z_qa05-sd-reference_b15044d,2026-12-07T21:42:30Z,qa05-sd-reference,b15044d,,cloud container,partial,0,1,,UNX-QA-05 NEXUS SD 2.1 DDIM vs diffusers reference from identical noise
 2026-12-07_214318Z_nxllm-n3-decode_b15044d,2026-12-07T21:43:18Z,nxllm-n3-decode,b15044d,,cloud container,pass,,,,NXLLM N3: NEXUS vs llama.cpp b13055 decode tok/s on the same GGUF
+2026-12-07_214409Z_claude-rust_7c5bd96,2026-12-07T21:44:09Z,claude-rust,7c5bd96,,cloud container,pass,362,0,0,"Desktop core tests after merging main (RUNTIME_ACTIONS 107, parity fixtures regenerated)"
 2026-12-07_214456Z_qa01-corpus_b15044d,2026-12-07T21:44:56Z,qa01-corpus,b15044d,,cloud container,pass,,,,UNX-QA-01 corpus check with per-file digests filled
+2026-12-07_214541Z_runtime-dedup_a9de22c,2026-12-07T21:45:41Z,runtime-dedup,a9de22c,,cloud container,pass,,,,RTM-12 identical tensor bytes across the cloud model files (9 GGUF)
+2026-12-07_214941Z_nexus-cli-agent_8b0f7b1,2026-12-07T21:49:41Z,nexus-cli-agent,8b0f7b1,,cloud container,pass,65,0,,CLI-6 tool client + DEV-18 think budget unit tests
+2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2,2026-12-07T21:49:41Z,nexus-cli-agent,8b0f7b1,,cloud container,pass,1,2,,"CLI-6 real: nexus --tools with Qwen2.5-Coder 7B, nexus-proxy and MCP gateway (filesystem server)"
+2026-12-07_215232Z_runtime-fetch-models_9242d55,2026-12-07T21:52:32Z,runtime-fetch-models,9242d55,,cloud container,pass,9,0,0,runtime-fetch-models

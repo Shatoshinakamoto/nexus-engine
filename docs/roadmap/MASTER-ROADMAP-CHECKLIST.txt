@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-427 reachable local Markdown documents traced recursively from
+428 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 891.
+      field: only 3 item(s) are marked independently verified, not 894.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -148,6 +148,7 @@ docs/commands/swarm.md | checkbox-only | total=0 | source-claimed complete=0 | n
 docs/commands/sweep.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/sync-p2p-core.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/sync-project-memory.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/tensor-dedup.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/train-lora.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-fetch-headers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-plan-check.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -393,7 +394,7 @@ docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-cla
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
-docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=32 | needs review=15 | independently verified=0 | not independently verified=47
+docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=34 | needs review=13 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=15 | needs review=1 | independently verified=0 | not independently verified=16
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -407,7 +408,7 @@ docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | tota
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=17 | needs review=1 | independently verified=0 | not independently verified=18
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=10 | needs review=8 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=51 | needs review=12 | independently verified=0 | not independently verified=63
-docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=10 | needs review=9 | independently verified=0 | not independently verified=19
+docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=11 | needs review=8 | independently verified=0 | not independently verified=19
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=14 | needs review=6 | independently verified=0 | not independently verified=20
 docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
@@ -855,7 +856,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=388 | source-claimed complete=237 | needs review=151 | independently verified=0 | not independently verified=388 =====
+===== Feature-plan task rows | total=388 | source-claimed complete=240 | needs review=148 | independently verified=0 | not independently verified=388 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -954,8 +955,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:73 | source-partial | independently-verified=no | status=partial: built on lib/chat; real runtime run open
 [x] DEV-17 | Compare two models side by side on one prompt (Google AI Studio compare mode, Arena), with the receipts, and "use this one" for the chat.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:74 | source-claims-done | independently-verified=no | status=done (preview) 2026-12-07: lib/compare.ts + DevelopCompare.tsx, HistoryTest/runs/2026-12-07_062652Z_claude-ui_6688bd9, 2026-12-07_062709Z_claude-ui-develop-prev
-[ ] DEV-18 | Think and Research toggles in the composer (Grok's Think / DeepSearch, ChatGPT deep research): Think raises the minimum thinking budget (MPX-7); Research runs a research chat that must save notes with sources.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:75 | source-unchecked | independently-verified=no | status=Research done as DEV-26; Think as a prompt (DEV-23); runtime thinking budget not wired
+[x] DEV-18 | Think and Research toggles in the composer (Grok's Think / DeepSearch, ChatGPT deep research): Think raises the minimum thinking budget (MPX-7); Research runs a research chat that must save notes with sources.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:75 | source-claims-done | independently-verified=no | status=done 2026-12-07: Research as DEV-26; Think as a prompt (DEV-23) plus, on NEXUS runtime models, the runtime thinking budget (`chat.start` `thinkTokens` → `nexus_
 [x] DEV-19 | Task cards with diffs (Codex): a chat working on an item shows the files it changed as a diff with Keep / Undo, and runs the item's checks before it may move to done.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:76 | source-claims-done | independently-verified=no | status=done (preview) 2026-12-07: lib/fileChanges.ts + DevelopChanges.tsx (```nexus-file blocks, Keep/Discard/Undo via workspace.apply, Run checks), HistoryTest/runs/2
 [x] DEV-20 | Reach the board from other channels (OpenClaw-style personal assistant): optional, off by default, through the MCP server (`nexus-develop mcp`) so any channel bot is the model actor with the same limits.
@@ -1002,8 +1003,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:97 | source-claims-done | independently-verified=no | status=done 2026-12-07: `nexus --live` (agent_stream.rs), real 7B run: a typed context line changed the file the model wrote (HistoryTest/runs/*_nexus-cli-agent_*)
 [ ] CLI-5 | `nexus image` (SD-Turbo / SD 2.1 native), `nexus music` (MusicGen), `nexus voice` (Parler-TTS, Voxtral), `nexus video` (when the runtime has a video backend); outputs signed with media provenance.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:98 | source-unchecked | independently-verified=no | status=not started
-[ ] CLI-6 | MCP client in the CLI (uses the gateway's ToolCards, token-thrifty tool routing).
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:99 | source-unchecked | independently-verified=no | status=not started
+[x] CLI-6 | MCP client in the CLI (uses the gateway's ToolCards, token-thrifty tool routing).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:99 | source-claims-done | independently-verified=no | status=done 2026-12-07: `nexus --tools URL` (`agent_tools.rs`): proxy tool routing, `TOOL:`/`TOOLS:` lines, a yes per call, plan = readonly, gateway-held calls resent
 [x] CLI-7 | Auto setup: benchmark the machine once, pick the model and settings ("run with Auto"), reuse the desktop's auto-tune.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:100 | source-claims-done | independently-verified=no | status=done 2026-12-07 (RAM; VRAM not read): agent_auto.rs, real pick + cache on the native runtime; PC check: pick from the owner's Ollama list
 [x] CLI-8 | Sessions, resume, `/compact` with board summaries, cost and token receipts like the desktop's.
@@ -1205,7 +1206,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] NFL-8 | Research
     source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:151 | source-unchecked | independently-verified=no | status=todo
 [ ] NRT-1 | Vision: Gemma 3
-    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:52 | source-partial | independently-verified=no | status=part done 2026-11-30: Gemma 3 with PNG input is native (archived run); JPEG input and pan-and-scan open
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:52 | source-partial | independently-verified=no | status=part done: Gemma 3 with PNG input native (2026-11-30); JPEG input native 2026-12-07 (zune-jpeg, size-capped; camera-size photo answered, 7/7). Open: pan-and-sca
 [ ] NRT-2 | Real embeddings
     source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:53 | source-partial | independently-verified=no | status=done: EmbeddingGemma and Qwen3-Embedding native 2026-11-30; BERT family (`bert`, `nomic-bert`, `NRT-2b`) native 2026-12-05. Open: cross-encoder rerank, nomic-be
 [ ] NRT-3 | Missing text architectures
@@ -1308,8 +1309,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:176 | source-claims-done | independently-verified=no | status=**done, mostly negative** 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in `OGEC-8`
 [x] OGEC-3 | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:177 | source-claims-done | independently-verified=no | status=done (2026-12-01): audio (#388) and text (`nexus_timestamps`, `nexus_clock` {seq, tokens, t_ms}); picture / frame ids follow with `OGEC-9`
-[ ] OGEC-4 | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:178 | source-partial | independently-verified=no | status=**done** 2026-12-01 (section 9.3); HTTP streaming route still to add with `OGEC-3`
+[x] OGEC-4 | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups.
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:178 | source-claims-done | independently-verified=no | status=**done** 2026-12-01 (section 9.3); the HTTP stream route `POST /v1/nexus/audio/generate/stream` is served (`OGEC-3`) and Studio plays it while it streams (`OGEC
 [ ] OGEC-5 | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:179 | source-partial | independently-verified=no | status=done (2026-12-01, section 9.9); the realtime channel itself (`UNX-D6`) and the desktop UI (`OGEC-14`) are still to come
 [x] OGEC-6 | Native streaming TTS (Parler-TTS tiny v1, Apache-2.0) on candle, chunked like the music stream, through the text gate (text and voice description) and provenance mark; `/v1/audio/speech` uses it when no Piper worker is installed.
@@ -1327,15 +1328,15 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] OGEC-9b | Occlusion-aware video loop: detect uncovered background and moving objects (forward-backward motion check), refine them with context, keyframe on scene cuts; PC run on A:.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:186 | source-partial | independently-verified=no | status=partial: loop faults fixed (proxy 37.6 -> 52.6 dB); 2026-12-07 refine boxes at strength 0.2 cut the SD-Turbo trail (swept area 14.8 -> 17.6 dB) and steady pans,
 [ ] OGEC-10 | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA).
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:187 | source-unchecked | independently-verified=no | status=research
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:187 | source-unchecked | independently-verified=no | status=blocked 2026-12-07 after research (section 9.20): needs a native diffusion trainer and a GPU slot
 [ ] OGEC-11 | Research: full-duplex speech model (Moshi / Mimi class) natively.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:188 | source-unchecked | independently-verified=no | status=research
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:188 | source-unchecked | independently-verified=no | status=blocked 2026-12-07 after research (section 9.21): Mimi codec runs natively on CPU (step 1); the 7B Moshi model needs a GPU path (`MDC`)
 [ ] OGEC-12 | Research: joint audio-video generation / lip sync (`OGEC-C8`).
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:189 | source-unchecked | independently-verified=no | status=research
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:189 | source-unchecked | independently-verified=no | status=blocked 2026-12-07 after research (section 9.22): no allow-listed joint audio-video model fits; timestamps (`OGEC-3`) cover alignment of separate outputs
 [x] OGEC-13 | Efferent profile record writer: measured `steps_default`, `tau_vis`, decode tile, audio chunk size per component, stored through `NNS-6`.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:190 | source-claims-done | independently-verified=no | status=done 2026-12-05: `.nxn` kind 7 + `ogec_profile.rs`, `nxn efferent` / `inspect-efferent`, real SD-Turbo profile (section 9.13)
 [ ] OGEC-14 | Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:191 | source-partial | independently-verified=no | status=partial 2026-12-07: Studio speech has engine choice (fast VITS / Parler), speed, Stop and "stop when I start talking" (section 9.17); preview toggle waits for a
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:191 | source-partial | independently-verified=no | status=partial 2026-12-07: everything is built in the cloud: Studio speech (engine, speed, Stop, barge-in, section 9.17) and Studio Image with the Quick preview / Full
 [x] SWM-0 | This plan, index links, changelog.
     source=docs/roadmap/PEER-SWARM-PLAN.md:162 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [x] SWM-1 | `nexus-swarm` crate: STUN codec (RFC 8489 Binding, XOR-MAPPED-ADDRESS, FINGERPRINT), client (CSPRNG transaction id, retransmit schedule, source check), responder (no amplification, rate limit, reserved-range drop). Fuzz target.
@@ -1467,7 +1468,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] RTM-11 | 1-bit delta models over a shared base (BitDelta-style sign + per-matrix scale), loaded as a session overlay like adapters; converter in `nexus-runtime`.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:57 | source-unchecked | independently-verified=no | status=todo
 [ ] RTM-12 | Tensor dedup across loaded models by SHA-256 of tensor bytes; identical tensors mapped once. Measure the dedup ratio over the owner's model folders first.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:58 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:58 | source-partial | independently-verified=no | status=partial (2026-12-07, cloud): `examples/tensor_dedup.rs`; cloud catalog (9 GGUF, 10 GiB) 3.0 % identical, only between quantisations of one model ([run](../../Hi
 [ ] RTM-13 | Superposed drafts for "give me k alternatives" and short completions, gated by `RTM-6` width cost.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:59 | source-unchecked | independently-verified=no | status=research
 [ ] RTM-14 | Threads at the bandwidth knee and an "Eco" mode reporting joules per token where Linux powercap or Windows energy counters are readable (read-only).
