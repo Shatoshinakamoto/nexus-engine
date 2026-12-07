@@ -1,0 +1,4 @@
+drwxr-xr-x 0/0               0 2026-12-07 22:29 usr/bin
+-rwxr-xr-x 0/0        10077176 2026-12-07 22:29 usr/bin/nexus-develop
+-rwxr-xr-x 0/0        26216856 2026-12-07 22:29 usr/bin/nexus-desktop
+-rwxr-xr-x 0/0         7256320 2026-12-07 22:29 usr/bin/nexus
