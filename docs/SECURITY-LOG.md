@@ -2,6 +2,51 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — P2PG test private keys no longer committed
+- **Type:** hardening (closes the accepted risk logged with the P2PG stage worker, ADR-038 E4)
+- **CVE / CWE / advisory:** none; CWE-798 / CWE-321 pattern (committed private keys), CWE-377, CWE-732
+- **Severity:** no CVSS; the keys were test-only and loopback-only, but they made the docs secret scan `T2-F20-03` fail
+  and taught a bad pattern.
+- **Affected:** `crates/nexus-runtime/tests/p2pg_stage.rs`, `crates/nexus-runtime/tests/fixtures/p2pg/`, `.gitignore`,
+  `scripts/gen-p2pg-test-pki.sh`, `crates/nexus-runtime/Cargo.toml` (dev-dependency)
+- **What changed:** the test makes a fresh EC P-256 PKI per run with `rcgen` (ring CSPRNG) in a new 0700 folder under the
+  build directory; the committed `.key`/`.pem` files and the `.gitignore` exceptions are removed. The keys remain in
+  git history; they protect nothing, so no rotation is needed.
+- **Why it is secure now:** no private key in the tree (NIST SC-12, IA-5(7)); folders are created fresh, never reused
+  (CWE-377), owner-only on Unix (CWE-732). `rcgen =0.14.12` and its new lock entries (yasna 0.6.0, pem 4.0.0, plus
+  lock-only optional x509-parser 0.18.1 and its asn1/der crates) had no OSV advisories on 2026-12-07; `cargo audit`
+  is not installed in the cloud box.
+- **Verification:** `cargo test -p nexus-runtime --test p2pg_stage` 6/6 and the docs tests; HistoryTest runs in the changelog.
+
+## 2026-12-07 — Fourth mode Domains IX–X: airlock invisible-character stripping, signed receipts, new routes
+- **Type:** hardening
+- **CVE / CWE / advisory:** CVE-2021-42574 class (Trojan Source), CWE-1007, CWE-347, CWE-306, CWE-400, CWE-502
+- **Severity:** no CVSS; new opt-in features, no known exploited issue
+- **Affected:** `crates/nexus-airlock/src/lib.rs`, `crates/nexus-runtime/src/{fourth_mode_typed_output,fourth_mode_traps,fourth_mode_provenance,fourth_mode_routes,fourth_mode_profiles,server}.rs`, `crates/nexus-runtime/Cargo.toml`
+- **What changed:** pass-through tool text loses Unicode tag characters, bidi controls, U+200B / U+200E / U+200F,
+  U+061C and U+FEFF (ZWJ / ZWNJ kept); proof receipts, approval receipts and lineage records are ECDSA P-256 signed
+  over length-prefixed canonical messages (`ring`); binary frames are length-, alignment- and SHA-256-checked before
+  CBOR decoding (1 MiB cap); `/v1/nexus/contracts/` and `/v1/nexus/verify/` POSTs are management routes; custom trap
+  registry and every trap input are size-bounded. New pinned dependencies: `blake3` =1.8.9 (pure Rust) and
+  `ciborium` =0.2.2 (already in Cargo.lock); OSV queries 2026-12-07 found no advisories for either.
+- **Why it is secure now:** hidden instructions cannot ride in on tool output (OWASP LLM01); receipts cannot be forged
+  or moved to another subject (NIST SC-13, AU-10); hostile frames are refused before parsing (CWE-20, CWE-502);
+  state-changing routes need authentication (NIST AC-3, ASVS V4).
+- **Accepted risk:** the oracle signing key is per process and not persisted (receipts from an earlier process cannot
+  be re-verified); custom traps are process-wide, not per user. Tracked as FM-PC-21 / TODO(security) in the feature page.
+- **Verification:** `HistoryTest/runs/2026-12-07_223344Z_fourth-mode-caps_debe048` (65 passed); gitleaks 8.30.1 (built from source) over the run: no leaks.
+
+## 2026-12-07 — Context packer: bounded working memory and scoped skill transfer (CAP-414, CAP-417)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-200
+- **Severity:** n/a
+- **Affected:** `crates/nexus-packer/src/lib.rs`
+- **What changed:** oversized turns go to the Airlock store instead of the prompt; cross-session recall is opt-in,
+  limited to 3 provenance-backed summary/decision episodes and still budgeted; `pack_prompt` stays session-filtered.
+- **Why it is secure now:** prompt size is bounded regardless of tool output (NIST SC-5); information crosses
+  sessions only on request and only with provenance (NIST AC-4).
+- **Verification:** `cargo test -p nexus-packer` (11 unit + 2 contract tests passed); evidence run in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Recommender only trusts verified fit cards and a frozen confirmation (RTM-3, AR-19)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-345, CWE-20, CWE-400, CWE-1284 addressed by design)
@@ -145,6 +190,36 @@ This log records every security control, hardening change, vulnerability check, 
   SHA-256 before it is restored (CWE-345); every route needs the management token (CWE-285, NIST AC-3).
 - **Why it is secure now:** deny-by-default SQL surface and bounded resources (ASVS V5, NIST SC-5, SI-7).
 - **Verification:** `HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b` (contract tests + runtime lib, pass).
+## 2026-12-07 — Tool-call parsing per family and OpenAI tool history (NRT-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** OWASP LLM07 / LLM01, CWE-20, CWE-74, CWE-400, CWE-1333 (none filed)
+- **Severity:** none (new parsing paths, hardened before use)
+- **Affected:** crates/nexus-runtime/src/tool_calls.rs, embed_rerank.rs, tokenizer.rs, server.rs
+- **What changed:** model output in Mistral, Llama 3.x and Harmony call syntax is parsed with linear scans and goes
+  through the same allow-list, `tool_choice` and JSON-schema checks as `<tool_call>` tags. History `tool_calls` are
+  validated (name allow-list, JSON-object arguments up to 64 KiB, at most 16 per message, assistant messages only)
+  and re-serialised. Only caller-written system/assistant turns may carry tool tags as control tokens; user and tool
+  text never can. The internal `nexus.tools` message role is refused from clients.
+- **Why it is secure now:** model text cannot trigger an undeclared tool or invalid arguments in any family syntax
+  (OWASP LLM07), and tool output cannot forge `[/TOOL_RESULTS]`, `</tool_response>` or a turn marker (CWE-74).
+- **Verification:** unit tests (forged tokens, refused calls, caps)
+  [`2026-12-07_220317Z_runtime-tool-calls_3ba26a2`](../HistoryTest/runs/2026-12-07_220317Z_runtime-tool-calls_3ba26a2/RUN.md);
+  real tool loop [`2026-12-07_220317Z_runtime-tool-calls_3ba26a2-2`](../HistoryTest/runs/2026-12-07_220317Z_runtime-tool-calls_3ba26a2-2/RUN.md).
+
+## 2026-12-07 — Identity and verify-on-load for directly loaded models (NFL-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** NIST SI-7, CWE-345, CWE-367, CWE-400, CWE-209 (none filed)
+- **Severity:** none (new opt-in control)
+- **Affected:** crates/nexus-runtime/src/direct_identity.rs, direct_load.rs, unx_routes.rs; crates/nexus-ollama/src/direct.rs, nexus_format.rs
+- **What changed:** GGUF / safetensors models can be fingerprinted (`identity: digest`, sha256 cached by size + mtime)
+  or verified on every load (`identity: verify`) against a `<file>.sha256` pin before they are mapped. Verify never
+  trusts the cache, refuses a missing pin or a mismatch, and refuses a file that changes while it is hashed. Errors
+  name files, not paths. Default stays `off` (a first digest reads the whole model).
+- **Why it is secure now:** an operator can bind a direct model to a known digest and have tampered or swapped files
+  refused (NIST SI-7, fail closed); the cache is only an identification shortcut and a poisoned cache cannot pass
+  verify (tested).
+- **Verification:** [`2026-12-07_224122Z_runtime-direct-identity_3ba26a2`](../HistoryTest/runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md) (unit),
+  [`2026-12-07_224123Z_runtime-direct-identity_3ba26a2`](../HistoryTest/runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md) (real GGUF over the server).
 
 ## 2026-12-07 — Model fetch licence and pickle gates tested directly
 - **Type:** hardening (test and policy record)

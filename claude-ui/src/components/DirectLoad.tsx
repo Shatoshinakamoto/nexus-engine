@@ -29,6 +29,8 @@ export interface DirectLoadSettings {
   ollama: boolean;
   lmstudio: boolean;
   verify_ollama_digest: boolean;
+  /** NFL-6: identity of GGUF / safetensors models (off, cached sha256, or verify against `<file>.sha256`). */
+  identity: "off" | "digest" | "verify";
 }
 
 /** One model the runtime can load directly. */
@@ -46,12 +48,19 @@ export const DIRECT_DEFAULTS: DirectLoadSettings = {
   ollama: true,
   lmstudio: true,
   verify_ollama_digest: false,
+  identity: "off",
 };
 
 const TRANSCODE = [
   { value: "q8_0", label: "8-bit (Q8_0): near lossless, about 1 byte per weight" },
   { value: "q4_0", label: "4-bit (Q4_0): half the memory, a little less accurate" },
   { value: "f16", label: "16-bit (F16): most accurate, 2 bytes per weight" },
+] as const;
+
+const IDENTITY = [
+  { value: "off", label: "Off: load at once" },
+  { value: "digest", label: "Fingerprint once: sha256 on the first load, remembered until the file changes" },
+  { value: "verify", label: "Verify every load against the model's .sha256 file (refuses without one)" },
 ] as const;
 
 const SOURCE_LABEL: Record<DirectModel["source"], string> = {
@@ -68,11 +77,13 @@ export const MAX_CAP_MB = 16 * 1024 * 1024;
  * Builds the `directLoadSet` body from the form.
  * @param s current settings, with the cap as typed (empty = no cap)
  * @returns the body, or an error sentence when a value is out of range
- * Security: only the six documented keys; the policy comes from a fixed list and the cap must be a whole number in
+ * Security: only the seven documented keys; identity from a fixed list; the policy comes from a fixed list and the cap must be a whole number in
  *           1..MAX_CAP_MB (CWE-20, CWE-915).
  */
 export function directLoadBody(s: Omit<DirectLoadSettings, "max_transcoded_mb">, capText: string): { body: DirectLoadSettings } | { error: string } {
   if (!TRANSCODE.some((t) => t.value === s.transcode)) return { error: "Choose one of the listed precisions." };
+  const identity = s.identity ?? "off";
+  if (!IDENTITY.some((t) => t.value === identity)) return { error: "Choose one of the listed identity checks." };
   let cap: number | null = null;
   const t = capText.trim();
   if (t !== "") {
@@ -88,6 +99,7 @@ export function directLoadBody(s: Omit<DirectLoadSettings, "max_transcoded_mb">,
       ollama: Boolean(s.ollama),
       lmstudio: Boolean(s.lmstudio),
       verify_ollama_digest: Boolean(s.verify_ollama_digest),
+      identity,
     },
   };
 }
@@ -196,6 +208,9 @@ export function DirectLoadPanel() {
         <SettingRow title="Check Ollama files before loading" description="Compares each Ollama file with its sha256 name first. Safer, but reads the whole file once.">
           <Switch label="Check Ollama files" checked={form.verify_ollama_digest} onChange={(v) => setForm({ ...form, verify_ollama_digest: v })} />
         </SettingRow>
+        <Field label="Model fingerprint (GGUF and safetensors)" htmlFor="direct-identity" hint="Gives each model a stable sha256 id for adapters and records. Verify refuses a model whose file does not match its .sha256 file.">
+          <Select id="direct-identity" value={form.identity ?? "off"} onChange={(e) => setForm({ ...form, identity: e.target.value as DirectLoadSettings["identity"] })} options={IDENTITY.map((t) => ({ value: t.value, label: t.label }))} />
+        </Field>
         {problem ? <Badge tone="danger">{problem}</Badge> : null}
         <div className="row">
           <Button variant="primary" onClick={() => void save()}>

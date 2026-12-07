@@ -1,0 +1,11 @@
+id: 2026-12-07_223344Z_fourth-mode-caps_debe048
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 65
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 71.1
+commit: debe0482efa3f1cc80d604134632e050ec3f09e1
+machine: cloud

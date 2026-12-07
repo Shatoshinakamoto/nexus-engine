@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 0.21s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-446bb37aa564be33)
+
+running 5 tests
+test direct_load::tests::settings_validate_policy_and_cap ... ok
+test direct_load::tests::slug_is_a_valid_server_name ... ok
+test direct_identity::tests::set_identity_is_order_sensitive_and_name_free ... ok
+test direct_identity::tests::digest_is_cached_and_follows_file_changes ... ok
+test direct_identity::tests::verify_needs_a_matching_pin_and_ignores_a_poisoned_cache ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1032 filtered out; finished in 0.00s
+

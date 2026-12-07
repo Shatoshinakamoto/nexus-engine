@@ -116,7 +116,7 @@ pub struct ApiShowRequest {
 /// # Security
 /// The GGUF reader bounds every count and length (CWE-400, CWE-125); `config.json` is read only up to 1 MiB; only
 /// the label and metadata values leave the machine, never paths (CWE-200).
-fn direct_show(m: &crate::direct_load::DirectModel) -> serde_json::Value {
+fn direct_show(m: &crate::direct_load::DirectModel, models_dir: Option<&std::path::Path>) -> serde_json::Value {
     use crate::direct_load::DirectSource;
     let (mut family, mut ctx, mut template) = (String::new(), None::<u64>, String::new());
     let mut quant = "source".to_string();
@@ -163,6 +163,16 @@ fn direct_show(m: &crate::direct_load::DirectModel) -> serde_json::Value {
         capabilities.push("tools");
     }
     let mut model_info = json!({ "general.architecture": family, "nexus.direct_label": m.label });
+    // NFL-6 provenance: where the model comes from and its content digest when one is known without reading the
+    // model (Ollama's manifest digest, or the identity cache for GGUF / safetensors). Never a full path (CWE-200).
+    model_info["nexus.source"] = serde_json::to_value(&m.source).unwrap_or_default();
+    let digest = match m.source {
+        DirectSource::Ollama => m.path.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("sha256-")).map(str::to_string),
+        _ => models_dir.and_then(|d| crate::direct_identity::cached_identity(d, &m.path)),
+    };
+    if let Some(d) = digest {
+        model_info["nexus.source_digest"] = json!(format!("sha256:{d}"));
+    }
     if let Some(c) = ctx {
         model_info[format!("{family}.context_length")] = json!(c);
     }
@@ -208,7 +218,7 @@ pub async fn handle_api_show(
             let dir = state.models_dir.clone();
             let name = clean.clone();
             let found = tokio::task::spawn_blocking(move || {
-                crate::direct_load::resolve_direct_name(&dir, &name).map(|m| direct_show(&m))
+                crate::direct_load::resolve_direct_name(&dir, &name).map(|m| direct_show(&m, Some(&dir)))
             })
             .await
             .ok()

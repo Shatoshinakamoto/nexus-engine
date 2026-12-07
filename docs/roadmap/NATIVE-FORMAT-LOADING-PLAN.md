@@ -146,7 +146,7 @@ archived in `HistoryTest/runs/`.
 | `NFL-3` Big models directly | Transcode lazily per slice (only the slice being swept is held in RAM), default RAM cap from `memory_arbiter` / sweep budget, split GGUF join (done 2026-11-30); 70B Q4_K_M on the PC (A:), then the 671B DeepSeek GGUF set directly (coordinate with the native runtime thread, which owns the 671B run). | todo |
 | `NFL-4` Pre-quantised HF formats | FP8 block-scaled, GPTQ / AWQ int4 (incl. `g_idx`), MLX affine 4/8-bit, bitsandbytes NF4: dequant to Q8_0 at load; names mapped in `canonicalize_tensor_name`. | todo |
 | `NFL-5` More places models live | HF hub cache listing (symlinks resolved inside the cache root only), llamafile, split GGUF (**done** 2026-11-30: `GgufFile::open_split`, direct loader and converter), `NEXUS_DIRECT_DIRS` extra folders. | partly done |
-| `NFL-6` Identity and integrity of direct models | Stable base id for `.nxu` adapters and generation records (source digest or a streamed sha256 computed once and cached by size+mtime); optional "verify on load" for any file; provenance in `/api/show`. | todo |
+| `NFL-6` Identity and integrity of direct models | Stable base id for `.nxu` adapters and generation records (source digest or a streamed sha256 computed once and cached by size+mtime); optional "verify on load" for any file; provenance in `/api/show`. | done 2026-12-07: `direct_identity.rs`, setting `identity` (`off` default, `digest`, `verify` against `<file>.sha256`), `NEXUS_DIRECT_IDENTITY`, desktop select; `/api/show` reports `nexus.source` and `nexus.source_digest` ([unit](../../HistoryTest/runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md), [real](../../HistoryTest/runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md)). Desktop select unrun (no node_modules in the cloud): PC pass |
 | `NFL-7` Non-LLM folders | Diffusers folders for SD 1.5 / SDXL / FLUX through the region reader into the candle pipelines; Whisper GGUF/GGML; ONNX exports of known models (read weights, native graph). | todo |
 | `NFL-8` Research | EXL2/EXL3 transcode, AQLM/QuIP#; decide yes/no per measured demand. | todo |
 
@@ -182,6 +182,7 @@ The same switch, with the transcode policy and RAM cap, is on the Runtime page. 
 
 ## 9. Progress log and later PC pass
 
+- 2026-12-07: `NFL-6` done: direct models get a sha256 identity (`identity: digest`, cached by size + mtime) or are verified on every load against `<file>.sha256` (`identity: verify`, fail closed); `/api/show` shows `nexus.source` and `nexus.source_digest` ([`2026-12-07_224122Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md), [`2026-12-07_224123Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md)).
 - 2026-12-07: `NFL-2` Q4_K / Q6_K / BF16 native kernels, opt-in ([`2026-12-07_212451Z_kernels-kquant_3ea4556`](../../HistoryTest/runs/2026-12-07_212451Z_kernels-kquant_3ea4556/RUN.md), [`2026-12-07_212451Z_runtime-kquant-native_3ea4556`](../../HistoryTest/runs/2026-12-07_212451Z_runtime-kquant-native_3ea4556/RUN.md), [`2026-12-07_212515Z_runtime-kquant-native_3ea4556`](../../HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md)).
 
 Checks for the later full PC pass (CPU only, A: drive):
@@ -189,3 +190,5 @@ Checks for the later full PC pass (CPU only, A: drive):
 1. `NEXUS_KQUANT_NATIVE=1` vs default on a 7B-14B `Q4_K_M` GGUF (`tests/kquant_native.rs` with `NEXUS_KQUANT_MODEL`,
    `NEXUS_KQUANT_SKIP_F16=1`, `NEXUS_KQUANT_GEN=32`): decode tok/s warm, load time and peak RAM. If decode is at least
    as fast on the memory-bound PC, turn it on by default.
+2. `NFL-6` on the PC: `identity: digest` on a large GGUF (first-load hash time on NVMe, cached reload), `verify` with a
+   `sha256sum` pin file, and the desktop Runtime › Direct loading "Model fingerprint" select (save, reload, value kept).

@@ -1,0 +1,5 @@
+# Notes for 2026-12-07_223048Z_runtime-tool-bench_3ba26a2
+
+## 2026-12-07 22:38 UTC
+
+Scores (calls right / loop answers right): Qwen2.5 0.5B Q8_0 5/5, 4/4; Qwen3.5 0.8B Q8_0 5/5, 4/4; Gemma 4 E2B Q4_0 5/5, 4/4 (generic [NEXUS_TOOLS] block); Voxtral Mini 3B Q4_K_M with its projector (own Mistral renderer, native [AVAILABLE_TOOLS]/[TOOL_CALLS] tokens) 1/5, 0/1, and it answered '2' to 2+2. Side measurement in the same session with a temporary build that forced the generic block under the same Voxtral renderer (not archived as its own run; the build was not kept): 1/5 calls, 2+2 answered '**4**'; Voxtral wrote calls as XML-ish <tool_call name=...> that the allow-list parser rightly refuses. Without the projector the renderer falls back to free text and scored 2/5. Conclusion: Voxtral Mini is weak at tools in every form; Mistral token rendering kept as the model's own format, Mistral instruct models to be measured on the PC (plan item 6). Model sha256: qwen2.5-0.5b c5396e06af29..., others recorded by file name in command.txt.

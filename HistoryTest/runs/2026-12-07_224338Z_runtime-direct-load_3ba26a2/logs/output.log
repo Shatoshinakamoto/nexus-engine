@@ -1,0 +1,35 @@
+    Finished `release` profile [optimized] target(s) in 0.18s
+     Running tests/direct_load.rs (target/release/deps/direct_load-a2f6183d0334caa0)
+
+running 14 tests
+test incomplete_or_mixed_split_sets_are_refused ... ok
+test engine_load_takes_a_gguf_path_directly ... ok
+test links_leading_outside_the_models_folder_are_not_listed ... ok
+test gguf_direct_transcoded_equals_compiled_file_exactly ... ok
+test non_model_files_are_not_direct_sources ... ok
+test gguf_direct_zero_copy_uses_source_bytes_and_matches_compiled ... ok
+test ollama_store_model_loads_directly_with_its_template ... ok
+test ram_cap_refuses_before_allocating ... ok
+test packed_moe_experts_are_borrowed_per_expert ... ok
+test server_lists_and_loads_a_gguf_by_name_and_refuses_paths ... ok
+test split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file ... ok
+test split_sets_are_listed_once_and_a_linked_shard_hides_the_set ... ok
+test truncated_gguf_is_refused ... ok
+test safetensors_folder_loads_directly_and_matches_compiled ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mpx_tool_result.rs (target/release/deps/mpx_tool_result-5b97d663b16aa4ed)
+
+running 1 test
+test late_tool_result_is_answered_in_the_same_stream ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ollama_direct_compat.rs (target/release/deps/ollama_direct_compat-5a31ee99093d7360)
+
+running 1 test
+test direct_models_show_and_load_unload_like_ollama ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

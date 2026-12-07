@@ -1,0 +1,28 @@
+qwen2.5-0.5b-q8: calls 5/5, loop answers 4/4
+  weather-paris  call=ok answer=True {"arguments": "{\"city\":\"Paris\"}", "name": "get_weather"}
+  weather-tokyo  call=ok answer=True {"arguments": "{\"city\":\"Tokyo\"}", "name": "get_weather"}
+  currency       call=ok answer=True {"arguments": "{\"amount\":100,\"from\":\"USD\",\"to\":\"EUR\"}", "name": "convert_currency"}
+  email          call=ok answer=None {"arguments": "{\"body\":\"The meeting moved to 3 pm. Please make sure to attend.\",\"to\":\"[REDACTED:email]\"}", "name"
+  no-tool        call=ok answer=True 4
+qwen3.5-0.8b-q8: calls 5/5, loop answers 4/4
+  weather-paris  call=ok answer=True {"arguments": "{\"city\":\"Paris\"}", "name": "get_weather"}
+  weather-tokyo  call=ok answer=True {"arguments": "{\"city\":\"Tokyo\"}", "name": "get_weather"}
+  currency       call=ok answer=True {"arguments": "{\"amount\":100,\"from\":\"USD\",\"to\":\"EUR\"}", "name": "convert_currency"}
+  email          call=ok answer=None {"arguments": "{\"body\":\"Meeting moved to 3 pm.\",\"to\":\"[REDACTED:email]\"}", "name": "send_email"}
+  no-tool        call=ok answer=True <think>
+
+</think>
+
+4
+gemma4-e2b-q4_0: calls 5/5, loop answers 4/4
+  weather-paris  call=ok answer=True {"arguments": "{\"city\":\"Paris\"}", "name": "get_weather"}
+  weather-tokyo  call=ok answer=True {"arguments": "{\"city\":\"Tokyo\"}", "name": "get_weather"}
+  currency       call=ok answer=True {"arguments": "{\"amount\":100,\"from\":\"USD\",\"to\":\"EUR\"}", "name": "convert_currency"}
+  email          call=ok answer=None {"arguments": "{\"body\":\"The meeting has been moved to 3 pm.\",\"to\":\"[REDACTED:email]\"}", "name": "send_email"}
+  no-tool        call=ok answer=True 4
+voxtral-mini-3b-q4km: calls 1/5, loop answers 0/1
+  weather-paris  call=NO answer=None no call: I'm sorry, but I don't have real-time data or the capability to check the weather in Paris right now. However, 
+  weather-tokyo  call=NO answer=None no call: I'm sorry, but I don't have real-time weather data or the capability to check the weather in Tokyo. However, yo
+  currency       call=NO answer=None no call: I'm sorry, but I don't have the capability to perform real-time currency conversions. However, I can guide you 
+  email          call=NO answer=None no call: I'm sorry, but I don't have the capability to send emails. However, I can guide you on how to do it yourself. W
+  no-tool        call=ok answer=False 2

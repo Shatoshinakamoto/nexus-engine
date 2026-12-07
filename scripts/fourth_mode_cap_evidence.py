@@ -49,6 +49,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
     # Domain XI multi-agent coordination on the task graph (CAP-418..420).
     ROOT / "crates/nexus-store/tests/fourth_mode_coordination_caps.rs",
+    # Domain XI working memory and skill transfer in the context packer (CAP-414, CAP-417).
+    ROOT / "crates/nexus-packer/tests/fourth_mode_cap_contracts.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"

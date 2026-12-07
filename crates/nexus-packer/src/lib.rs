@@ -417,6 +417,149 @@ impl ContextPacker {
         });
     }
 
+    /// Pushes a turn and keeps the working-memory budget strict even for one huge turn
+    /// (fourth mode `CAP-414`).
+    ///
+    /// A turn that alone would take more than half of the word or token budget is stored whole
+    /// as an Airlock artifact in `store` (content-addressed SHA-256 id); the turn keeps its first 40 words plus a
+    /// pointer line, so the raw payload stays recoverable with `artifact.query` while the
+    /// working memory stays within ~500 words / ~650 tokens. Returns the artifact id when the
+    /// turn was offloaded.
+    ///
+    /// # Errors
+    /// [`PackerError::Airlock`] when the artifact cannot be stored.
+    ///
+    /// # Security
+    /// Bounds the prompt the model sees regardless of tool output size (`CWE-400`); the payload
+    /// goes through the Airlock path (content-addressed id, invisible-control stripping on
+    /// read-back) instead of entering the prompt raw.
+    pub fn push_turn_offloading(
+        &mut self,
+        mut turn: WorkingMemoryTurn,
+        store: &NexusStore,
+    ) -> Result<Option<String>, PackerError> {
+        let words = turn.content.split_whitespace().count();
+        let tokens = estimate_tokens(&turn.content);
+        let word_cap = (self.config.working_memory_word_budget.max(2)) / 2;
+        let token_cap = (self.config.working_memory_token_budget.max(2)) / 2;
+        let mut offloaded = None;
+        if words > word_cap || tokens > token_cap {
+            let args = serde_json::json!({ "turn_id": turn.id, "role": turn.role }).to_string();
+            // Threshold 0: always intercept; the caller already decided this turn is too large.
+            let outcome = Airlock::with_threshold(0).intercept(
+                "working_memory_offload",
+                &args,
+                turn.content.as_bytes(),
+                None,
+                store,
+            )?;
+            if let nexus_airlock::AirlockOutcome::Intercepted { artifact_id, byte_size, .. } = outcome {
+                let head: Vec<&str> = turn.content.split_whitespace().take(40).collect();
+                turn.content = format!(
+                    "{} ...\n[OFFLOADED {artifact_id}: {words} words, {byte_size} bytes; read slices with artifact.query]",
+                    head.join(" ")
+                );
+                offloaded = Some(artifact_id);
+            }
+        }
+        self.push_turn(turn);
+        Ok(offloaded)
+    }
+
+    /// Completes a subgoal like [`Self::scrub_subgoal`] and also stores the distilled summary as an
+    /// episodic memory (`entry_type = "summary"`) so later sessions can recall it (`CAP-414`,
+    /// `CAP-417`). Returns `(fact_id, memory_id)`.
+    ///
+    /// # Errors
+    /// The errors of [`Self::scrub_subgoal`], plus store validation errors.
+    ///
+    /// # Security
+    /// Provenance is still mandatory (`CWE-345`, `NIST AU-10`); the memory links the provenance
+    /// artifact when it names a stored Airlock artifact.
+    pub fn scrub_subgoal_to_memory(
+        &mut self,
+        session_id: &str,
+        subgoal_id: &str,
+        distilled_summary: &str,
+        provenance_id: &str,
+        store: &NexusStore,
+    ) -> Result<(String, String), PackerError> {
+        let fact_id = self.scrub_subgoal(session_id, subgoal_id, distilled_summary, provenance_id, store)?;
+        let memory_id = format!("mem_{fact_id}");
+        let prov = provenance_id.trim();
+        let now = current_unix_ms_i64();
+        // Link only an Airlock artifact that exists (the column is a foreign key).
+        let linked = if store.artifact_exists(prov, now)? {
+            Some(prov.to_string())
+        } else {
+            None
+        };
+        store.insert_memory(&nexus_store::EpisodicMemory {
+            id: memory_id.clone(),
+            session_id: session_id.to_string(),
+            entry_type: "summary".to_string(),
+            content: distilled_summary.to_string(),
+            source_artifact_id: linked,
+            confidence: 1.0,
+            embedding: Some(compute_deterministic_embedding(distilled_summary, self.config.embedding_dims)),
+            created_at: now,
+        })?;
+        Ok((fact_id, memory_id))
+    }
+
+    /// Most episodes one task start brings over from earlier sessions (`CAP-417`).
+    pub const MAX_TRANSFERRED_SKILLS: usize = 3;
+
+    /// Cross-session episodic skill transfer at task start (fourth mode `CAP-417`).
+    ///
+    /// Recalls, from OTHER sessions, verified `summary` / `decision` episodes whose text matches
+    /// `signature` (an error signature or module name) by keyword, and pushes them as one
+    /// `memory` turn so the new task starts from how a similar problem was solved before.
+    /// "Verified" means the episode links a stored Airlock artifact as provenance (as written by
+    /// [`Self::scrub_subgoal_to_memory`]). Returns the transferred memory ids (best first).
+    ///
+    /// # Errors
+    /// Store errors.
+    ///
+    /// # Security
+    /// Opt-in: the ordinary [`Self::pack_prompt`] never mixes sessions. Only provenance-backed
+    /// episodes cross over, at most [`Self::MAX_TRANSFERRED_SKILLS`], and they go through the same
+    /// working-memory budget as any turn (`CWE-400`). Use a store that belongs to one user: the
+    /// transfer crosses sessions, not users (`CWE-200`).
+    pub fn start_task_with_skill_transfer(
+        &mut self,
+        session_id: &str,
+        signature: &str,
+        store: &NexusStore,
+    ) -> Result<Vec<String>, PackerError> {
+        let recalled = store.recall_memories(None, signature, None, self.config.episodic_recall_budget_tokens.max(64))?;
+        let mut picked: Vec<&nexus_store::ScoredMemory> = recalled
+            .iter()
+            .filter(|m| {
+                m.memory.session_id != session_id
+                    && (m.memory.entry_type == "summary" || m.memory.entry_type == "decision")
+                    && m.memory.source_artifact_id.is_some()
+                    && m.bm25_score > 0.0
+            })
+            .collect();
+        picked.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+        picked.truncate(Self::MAX_TRANSFERRED_SKILLS);
+        if picked.is_empty() {
+            return Ok(Vec::new());
+        }
+        let lines: Vec<String> = picked
+            .iter()
+            .map(|m| format!("- [from session {} memory {}] {}", m.memory.session_id, m.memory.id, m.memory.content))
+            .collect();
+        self.push_turn(WorkingMemoryTurn {
+            id: format!("skill-transfer:{session_id}"),
+            role: "memory".to_string(),
+            content: format!("[SKILL_TRANSFER] earlier verified solutions for: {signature}\n{}", lines.join("\n")),
+            subgoal_id: None,
+        });
+        Ok(picked.iter().map(|m| m.memory.id.clone()).collect())
+    }
+
     /// Clears all turns and preserved signals from active Working Memory.
     pub fn clear_working_memory(&mut self) {
         self.working_memory.clear();
@@ -1680,4 +1823,12 @@ mod tests {
         assert!(m_resp.success);
         assert_eq!(m_resp.output_json["memories"][0]["memory"]["id"], "m-port");
     }
+}
+
+/// Milliseconds since the Unix epoch (0 if the clock is before 1970).
+fn current_unix_ms_i64() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
 }

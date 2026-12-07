@@ -103,6 +103,10 @@ ciborium = "=0.2.2"
 
 [dev-dependencies]
 reqwest.workspace = true
+# TEST ONLY: tests/p2pg_stage.rs makes its mutual-TLS PKI at run time instead of committing private keys (docs test
+# T2-F20-03). rcgen is the rustls project's certificate generator; ring provider (already in the lock) and PEM only.
+# Exact pin; checked with cargo audit / OSV on 2026-12-07 (see docs/SECURITY-LOG.md).
+rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"] }
 
 # Growth limits (growth_limits.rs): free disk space via statvfs on Unix. libc 0.2.191 is already in the
 # lock (tokio, mio) and pinned the same way in claude-rust; no new crate is downloaded.

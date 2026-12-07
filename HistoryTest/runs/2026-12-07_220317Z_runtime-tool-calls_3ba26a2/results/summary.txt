@@ -1,0 +1,11 @@
+id: 2026-12-07_220317Z_runtime-tool-calls_3ba26a2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.3
+commit: 3ba26a2a68b14c607b581a9c204fb8655b336b93
+machine: cloud

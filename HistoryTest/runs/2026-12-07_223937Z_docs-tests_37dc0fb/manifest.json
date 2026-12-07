@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "21b67dddc221f34fdf77473a1fc1a51c290d873eca5a390bf9335c124fbfabd2",
+   "size": 1417
+  },
+  "command.txt": {
+   "sha256": "5d68f16e30adb1af8f35f14f2fead1b18cd60b720bdb9e91bc209f643a5bac1e",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "c9ce239224ec5ae912f81dcb568490369427640c7e4b0ef70226aa19e22f88c2",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "456b478011a50bb4761d9602fa48755c5a76b0a7bfa24e4085512c5c17784ea2",
+   "size": 419
+  },
+  "results/summary.txt": {
+   "sha256": "5b79d08525c61b46da814c581cc98679d9e7d7b14c576c923212c6f019e23db7",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3f8d8405efd2e69a16760ab867cfdc32c042e6261cd042e70fa0f29260522b12",
+  "run_id": "2026-12-07_223936Z_p2pg-stage_37dc0fb"
+ },
+ "run": {
+  "area": "docs-tests",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "37dc0fbe860e2657ef3531af54d1ef01e55163e9",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T22:39:37Z",
+  "dirty": true,
+  "duration_s": 1.2,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_223937Z_docs-tests_37dc0fb",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs tests incl. T2-F20-03 secret scan",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
