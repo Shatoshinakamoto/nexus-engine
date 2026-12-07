@@ -1,3 +1,11 @@
+## 2026-12-07 - Fit facts in swarm adverts (RTM-19)
+
+### Added
+- `crates/nexus-swarm/src/fit_route.rs` + `advert::build_full`: optional signed `fit` key in swarm adverts (machine
+  fit card hash, bandwidth, RAM, measured decode per swarm) and `fit_route::rank` (heavy jobs to the fastest node,
+  light jobs to the cheapest, unmeasured nodes last). Not sent by default (older readers refuse unknown keys).
+  Evidence: `HistoryTest/runs/2026-12-07_224927Z_swarm-fitroute_c37cad1`.
+
 ## 2026-12-07 - Fit facts match the engine (RTM-2)
 
 ### Fixed

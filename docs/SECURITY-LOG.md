@@ -47,6 +47,18 @@ This log records every security control, hardening change, vulnerability check, 
   sessions only on request and only with provenance (NIST AC-4).
 - **Verification:** `cargo test -p nexus-packer` (11 unit + 2 contract tests passed); evidence run in `docs/features/fourth-mode-verification.md`.
 
+## 2026-12-07 — Strict parsing of fit facts in swarm adverts (RTM-19)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-345 addressed by design)
+- **Severity:** n/a (new optional advert key, off by default)
+- **Affected:** `crates/nexus-swarm/src/fit_route.rs`, `crates/nexus-swarm/src/advert.rs`
+- **What changed:** adverts may carry `fit`; it is parsed only after the envelope signature check, with an exact key
+  set, 64-hex ids, numeric ranges, at most 64 rows, rows only for swarms the advert lists and no duplicates. The
+  builder runs the same check so a node never sends what readers refuse. Ranking orders nodes but never drops one.
+- **Why it is secure now:** input validation at the trust boundary (ASVS V5, CWE-20), bounded sizes (CWE-400),
+  signed claims only (CWE-345); self-reported speed is an accepted risk mitigated by latency-based re-placement.
+- **Verification:** `cargo test -p nexus-swarm` all pass (`HistoryTest/runs/2026-12-07_224927Z_swarm-fitroute_c37cad1`).
+
 ## 2026-12-07 — Recommender only trusts verified fit cards and a frozen confirmation (RTM-3, AR-19)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-345, CWE-20, CWE-400, CWE-1284 addressed by design)
