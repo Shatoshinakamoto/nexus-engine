@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-07: **518 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-07: **570 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -86,6 +86,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-07_232242Z_fourth-mode-caps_a39c5cb`](../../HistoryTest/runs/2026-12-07_232242Z_fourth-mode-caps_a39c5cb) (301 tests, all 570 ids in one run; adds 52 Domain VIII MCP-NX ids, [mcp-nx.md](./mcp-nx.md))
 - [`HistoryTest/runs/2026-12-07_231521Z_fourth-mode-caps_ed27f62`](../../HistoryTest/runs/2026-12-07_231521Z_fourth-mode-caps_ed27f62) (235 tests, all 518 ids in one run; adds CAP-423 RAM ceiling)
 - [`HistoryTest/runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566`](../../HistoryTest/runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566) (234 tests, all 517 ids in one run; adds CAP-421 idle suspension, CAP-424 QoS lanes)
 - [`HistoryTest/runs/2026-12-07_224927Z_fourth-mode-caps_d732770`](../../HistoryTest/runs/2026-12-07_224927Z_fourth-mode-caps_d732770) (232 tests, all 515 ids in one run; adds CAP-436 kernel mount probe, probe median 96 us debug build on AVX2)

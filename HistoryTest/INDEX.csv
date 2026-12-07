@@ -1734,3 +1734,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_230739Z_runtime_c35dfb5,2026-12-07T23:07:39Z,runtime,c35dfb5,,cloud container,pass,34,0,0,LoRA trainer stable sigmoid: Qwen3-0.6B NaN fix
 2026-12-07_231521Z_fourth-mode-caps_ed27f62,2026-12-07T23:15:21Z,fourth-mode-caps,ed27f62,,cloud container,pass,267,0,0,Fourth mode CAP contracts incl. CAP-423 RAM ceiling
 2026-12-07_231548Z_runtime-auto_eb32c5b,2026-12-07T23:15:48Z,runtime-auto,eb32c5b,,cloud container,pass,6,0,,RTM-16 nexus-fit --auto: unit tests + A/B vs defaults on 3 models
+2026-12-07_232242Z_fourth-mode-caps_a39c5cb,2026-12-07T23:22:42Z,fourth-mode-caps,a39c5cb,,cloud container,pass,301,0,0,"FM-V contract tests, all TEST_FILES (adds Domain VIII MCP-NX ids)"

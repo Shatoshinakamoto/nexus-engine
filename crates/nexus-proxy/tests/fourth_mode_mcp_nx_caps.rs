@@ -635,10 +635,10 @@ fn cap299_quarantine_wrapping_and_taint_guard() {
     );
 }
 
+#[cfg(unix)]
 /// CAP-300: streaming tool output. Lines reach the caller while the command still runs,
 /// are appended to an `art_stream_` artifact, and a sentinel rule for a fatal compiler
 /// error on line 10 kills the command long before its 30 s sleep ends.
-#[cfg(unix)]
 #[test]
 fn cap300_streaming_partial_output_with_sentinel_abort() {
     use nexus_proxy::mcp_nx::proc::run_streaming;
