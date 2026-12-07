@@ -1460,3 +1460,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_064400Z_claude-ui_4d9966d,2026-12-07T06:44:00Z,claude-ui,4d9966d,,cloud container,pass,326,0,0,claude-ui full unit suite after CWF-12 reply-budget switch
 2026-12-07_064739Z_claude-rust-links_a80489d,2026-12-07T06:47:39Z,claude-rust-links,a80489d,,cloud container,pass,318,0,0,claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)
 2026-12-07_064815Z_claude-ui_a80489d,2026-12-07T06:48:15Z,claude-ui,a80489d,,cloud container,pass,326,0,0,claude-ui tests after the allow-list change (QAH-11)
+2026-12-07_065628Z_swarm_c6b1f56,2026-12-07T06:56:28Z,swarm,c6b1f56,,cloud container,pass,112,0,0,"SWM-11: generate route, two-peer splits, real Qwen3-0.6B three-way"
