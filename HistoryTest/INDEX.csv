@@ -1565,3 +1565,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_092048Z_ternary-kernels_55df329,2026-12-07T09:20:48Z,ternary-kernels,55df329,,cloud container,pass,1035,0,,"LC-29 ternary AVX2 matvec decodes 16 weights per load: 1.24x, bit-identical"
 2026-12-07_093514Z_dev10-project-map_8884b84,2026-12-07T09:35:14Z,dev10-project-map,8884b84,,cloud container,partial,,,,DEV-10 project map on a 40-module project (Qwen2.5-Coder 1.5B): --map-chars 6000 vs off
 2026-12-07_093520Z_work-loop_8884b84,2026-12-07T09:35:20Z,work-loop,8884b84,,cloud container,pass,4,0,0,"DEV-10 work loop: unit tests (project map, plan merge) + scripted e2e"
+2026-12-07_095145Z_work-loop_43bc1e0,2026-12-07T09:51:45Z,work-loop,43bc1e0,,cloud container,pass,6,0,0,"Work loop: unit tests + scripted e2e (AR-15 replay, DEV-10 EDIT on a long file)"

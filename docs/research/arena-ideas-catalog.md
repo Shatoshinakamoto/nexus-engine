@@ -200,16 +200,16 @@ becomes a default.
 | Quorum / committee sizing | F13, EXP-N7, EXP-A5 | **DONE** (fixed quorums) | adaptive sizing open |
 | Resumable projects, living repos | P1, P2 | **DONE** (partly) | Develop board |
 | Oversight by exception, privacy by architecture, offline first | P5, P7, P8 | **DONE** (partly) | |
-| Small-model task capsules with hidden tests | NX-11, EXP-S1 | **CONCRETE** | DEV-10 |
-| Fix-after-prompt loop: tests in the graph, failure localization, delta repair | T1-T3, EXP-S2 | **CONCRETE** | |
-| Revision-guarded replay of tool receipts | ch.46 | **CONCRETE** | AR-15 |
+| Small-model task capsules with hidden tests | NX-11, EXP-S1 | **DONE** (partly) | DEV-10 `work`: one item per fresh context with only its files = the capsule. Tests stay visible read-only on purpose: CWF-10 runs showed the 1.5B worker needs the check's text to pass, so hiding them was not built |
+| Fix-after-prompt loop: tests in the graph, failure localization, delta repair | T1-T3, EXP-S2 | **DONE** (partly) | DEV-10 2026-12-07: check failures fed back per round (CWF-10), long files shown as outline + relevant blocks and changed by `EDIT:` search/replace (6f4404d8); measurement in the DEV-10 delta-repair run |
+| Revision-guarded replay of tool receipts | ch.46 | **DONE** | AR-15 in `work` (43bc1e06): unchanged tree hash replays the check result and tells workers nothing changed |
 | Incremental build semantics for agents (content-addressed facts) | R10, ch.30 | **CONCRETE** | |
 | Quantified when-to-ask (escalation) | F7, EXP-A4, EXP-S5 | **DONE** (signal, L9) | `confidence` in results |
-| Budgeted branch-aware checkpoint retention | ch.48 | **CONCRETE** | |
-| Protected intent section | F6 | **CONCRETE** | |
-| Pairwise drift alarm for co-editing | F8 | **CONCRETE** | |
+| Budgeted branch-aware checkpoint retention | ch.48 | **CONCRETE** | not built 2026-12-07: `work` keeps no checkpoints yet (MPX-10 linger store already has its own budget); revisit with a checkpoint store |
+| Protected intent section | F6 | **DONE** (partly) | Develop project instructions and coordinator rules are person-only; `work` puts the goal in the fixed prompt head, workers cannot change it |
+| Pairwise drift alarm for co-editing | F8 | **CONCRETE** | not needed in `work` 2026-12-07: the planner gives each file to one item only, so workers never co-edit a file |
 | Storage-aware agent repair fleet | NX-30, P4 | **CONCRETE** | after AR-06 |
-| Adaptive committee sizing | EXP-A5 | **CONCRETE** | policy only |
+| Adaptive committee sizing | EXP-A5 | **CONCRETE** | policy only; not built 2026-12-07 (no measured case where a larger committee helped a small model) |
 | Playbook cards (procedural memory) | F1, EXP-A1, T4 | **POSSIBLE** | collapse guard needed |
 | Flat-context long-horizon loops, artifact-as-disk | F2/F3, EXP-A2 | **POSSIBLE** | |
 | Autonomy ladder L0-L3 gated by verifiers | F4, EXP-A3 | **POSSIBLE** | |

@@ -1,3 +1,20 @@
+## 2026-12-07 - Develop work loop: delta repair and receipt replay (DEV-10 arena rows)
+
+### Added
+- Delta repair: files over 12 KiB are shown to workers as an outline plus the blocks matching their item, and changed
+  with `EDIT: <path>` search/replace blocks (`work_loop::parse_edits`, `apply_edits`, at most 16 per answer). A SEARCH
+  that matches zero or several times is refused and the reason goes back next round. `work --whole-files` keeps the old
+  whole-file behaviour for comparison.
+- Arena AR-15 receipt replay: the loop hashes the project before each check and replays the earlier result when
+  nothing changed, telling the workers so. Report counts `editsApplied` and `checksReplayed`.
+
+### Fixed
+- The check runs with `PYTHONDONTWRITEBYTECODE=1`, so bytecode cached from a file rewritten in the same second never
+  judges the new file.
+
+### Evidence
+- [`2026-12-07_095145Z_work-loop_43bc1e0`](../HistoryTest/runs/2026-12-07_095145Z_work-loop_43bc1e0/RUN.md) (scripted e2e 11/11). Real-model comparison (Qwen2.5-Coder 1.5B, 30 KB module) still running; added when done.
+
 ## 2026-12-07 - Develop work loop: projects larger than the model's context (DEV-10)
 
 ### Added
