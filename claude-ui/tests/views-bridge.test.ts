@@ -372,6 +372,7 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.coord.act("personSay", { projectId: "pj_0123456789abcdef", text: "x" }),
     bridge.docs.get("ws_0123456789abcdef"),
     bridge.docs.act("ws_0123456789abcdef", "pj_0123456789abcdef", "index"),
+    bridge.quality.plan("ws_0123456789abcdef"),
   ]);
   assert.deepEqual([...sent].sort(), [...BRIDGE_METHODS].sort(), "each method is used once and only allow-listed names are sent");
 

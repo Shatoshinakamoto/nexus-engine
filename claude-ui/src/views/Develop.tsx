@@ -35,13 +35,12 @@ import { ensureConversation } from "./developConversation";
 const DevelopThreads = lazy(() => import("../components/develop/DevelopThreads"));
 const DevelopNotes = lazy(() => import("../components/develop/DevelopNotes"));
 const DevelopQueue = lazy(() => import("../components/develop/DevelopQueue"));
-const DevelopChecks = lazy(() => import("../components/develop/DevelopChecks"));
-const DevelopCredits = lazy(() => import("../components/develop/DevelopCredits"));
 const DevelopRouting = lazy(() => import("../components/develop/DevelopRouting"));
 // Coordinator workflows (plan CWF-9, 2026-12-07); remove this line and its tab/route to drop the panel.
 const DevelopCoordinator = lazy(() => import("../components/develop/DevelopCoordinator"));
-// Documenter and summaries (plan DOC-10, 2026-12-07); remove this line and its tab/route to drop the panel.
-const DevelopDocs = lazy(() => import("../components/develop/DevelopDocs"));
+// Quality hub (plan QAH-5, 2026-12-07): Security / Optimization / Latency auditors with Docs, Checks and Credits as
+// sub-panels. The old sections stay reachable (rail, links) and open the hub on their own sub-panel.
+const DevelopQuality = lazy(() => import("../components/develop/DevelopQuality"));
 const DevelopAgents = lazy(() => import("../components/develop/DevelopAgents"));
 const DevelopProject = lazy(() => import("../components/develop/DevelopProject"));
 const ProjectHome = lazy(() => import("../components/develop/DevelopHome").then((m) => ({ default: m.ProjectHome })));
@@ -246,13 +245,14 @@ export function DevelopView() {
     { value: "agents", label: "Agents & swarm", count: counts?.agents },
     { value: "ideas", label: "Brainstorm & Research", count: counts?.ideas },
     { value: "plan", label: "Plan · Todos · Goals · Roadmap", count: counts?.plan },
-    { value: "checks", label: "Checks", count: counts?.checks },
-    { value: "credits", label: "Credits", count: counts?.credits },
+    { value: "quality", label: "Quality · Security · Speed", count: counts?.checks },
     { value: "coordinator", label: "Coordinator" },
-    { value: "docs", label: "Docs & summaries" },
     ...(routingVisible ? [{ value: "routing" as const, label: "Routing" }] : []),
   ];
-  const inMode = modeTabs.some((t) => t.value === section);
+  // Checks, Credits and Docs are sub-panels of the Quality hub now; their sections still work and light up its tab.
+  const QUALITY_PARTS: readonly DevSection[] = ["checks", "credits", "docs"];
+  const modeValue: DevSection = QUALITY_PARTS.includes(section) ? "quality" : section;
+  const inMode = modeTabs.some((t) => t.value === modeValue);
 
   return (
     <div className={`dev-shell${theme === "claude" ? " theme-claude" : ""}${railOpen ? "" : " rail-closed"}`}>
@@ -296,7 +296,7 @@ export function DevelopView() {
               {project.name}
               {project.archived ? <Badge tone="neutral">Archived</Badge> : null}
             </span>
-            <Tabs<DevSection> label="Develop sections" value={inMode ? section : "chats"} onChange={openSection} tabs={modeTabs} />
+            <Tabs<DevSection> label="Develop sections" value={inMode ? modeValue : "chats"} onChange={openSection} tabs={modeTabs} />
           </div>
         ) : null}
         <Suspense fallback={<Skeleton lines={6} />}>
@@ -316,14 +316,10 @@ export function DevelopView() {
             <DevelopNotes {...panel} />
           ) : section === "plan" ? (
             <DevelopQueue {...panel} />
-          ) : section === "checks" ? (
-            <DevelopChecks {...panel} />
-          ) : section === "credits" ? (
-            <DevelopCredits {...panel} />
+          ) : section === "quality" || section === "checks" || section === "credits" || section === "docs" ? (
+            <DevelopQuality {...panel} initial={section === "quality" ? undefined : section} />
           ) : section === "coordinator" ? (
             <DevelopCoordinator {...panel} />
-          ) : section === "docs" ? (
-            <DevelopDocs {...panel} />
           ) : section === "routing" && routingVisible ? (
             <DevelopRouting {...panel} gateway={gateway} />
           ) : section === "settings" ? (

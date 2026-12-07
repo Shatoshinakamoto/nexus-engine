@@ -1,0 +1,447 @@
+/**
+ * File: claude-ui/src/components/develop/DevelopQuality.tsx
+ * Purpose: Develop › Quality (plan QAH-5..QAH-7, owner request 2026-12-07): one hub for everything that checks a
+ *          project, with sub-panels Overview, Security, Optimization, Latency, Docs & summaries, Checks and Credits.
+ *          The three audit panels show the plan from the native auditor (claude-rust core/src/audit_kit.rs): the
+ *          stacks found, the tools that fit them, the references, and a live pipeline that says what is done, what
+ *          is happening now and what comes next. Tools become Develop checks; the AI review starts a Develop chat
+ *          with a prepared prompt (the model then proposes fixes and more checks through ```nexus-develop blocks).
+ *          Docs, Checks and Credits are the existing panels, embedded unchanged.
+ * Inputs: bridge `quality.plan`, the Develop board (checks, threads), attached folders. Outputs: person actions only
+ *         (checkAdd, checkApprove, checkRun, threadCreate) through the Develop bridge.
+ * Security:
+ *  - Nothing runs without the person: every tool is added as a check that needs approval of its exact command in a
+ *    native dialog (bound to SHA-256 of argv + folder, crate::develop); "Run approved" runs only approved checks
+ *    (NIST AC-6, CM-7). Commands come from the core's fixed catalog, never from the folder (CWE-78/88).
+ *  - All text renders as React text (CWE-79). Reference links open only on allow-listed hosts
+ *    (shared/links.ts isAllowedExternal, CWE-601); others can be copied.
+ *  - The review prompt tells the model repository text is data, not instructions (OWASP LLM01).
+ */
+
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { AuditKind, AuditPlan, AuditRef, AuditTool } from "../../bridge/audit-types";
+import type { DevCheck } from "../../bridge/develop-types";
+import { useBridge } from "../../lib/bridge-context";
+import { toast } from "../../lib/store";
+import { isAllowedExternal } from "../../shared/links";
+import { SubPanelHub, type SubPanel } from "../SubPanelHub";
+import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Input, Skeleton } from "../ui";
+import type { DevPanelProps } from "../../views/Develop";
+
+const DevelopDocs = lazy(() => import("./DevelopDocs"));
+const DevelopChecks = lazy(() => import("./DevelopChecks"));
+const DevelopCredits = lazy(() => import("./DevelopCredits"));
+
+export type QualityPanel = "overview" | AuditKind | "docs" | "checks" | "credits";
+const KIND_LABEL: Record<AuditKind, string> = { security: "Security", optimize: "Optimization", latency: "Latency" };
+
+/** One pipeline step and its state. */
+export interface Step {
+  key: string;
+  label: string;
+  state: "done" | "failed" | "waiting" | "todo" | "running";
+  detail: string;
+}
+
+/** The review chat title of a kind (also how the panel finds it again). */
+export const reviewTitle = (k: AuditKind) => `Audit · ${KIND_LABEL[k]} review`;
+
+/**
+ * Works out the pipeline of one audit kind from the board: detect → each tool (added, approved, ran) → AI review →
+ * re-run after fixes. Pure, so it is unit-tested (tests/quality.test.ts).
+ */
+export function pipeline(kind: AuditKind, tools: AuditTool[], checks: DevCheck[], reviewStarted: boolean, running: string | null): Step[] {
+  const steps: Step[] = [{ key: "detect", label: "Find languages and stacks", state: "done", detail: "Done when the plan loaded." }];
+  for (const t of tools) {
+    const c = checks.find((x) => x.name === t.checkName);
+    let state: Step["state"];
+    let detail: string;
+    if (running && c && running === c.id) {
+      state = "running";
+      detail = "Running now.";
+    } else if (!c) {
+      state = "todo";
+      detail = t.installed ? "Not added as a check yet." : "Not added; the tool is not installed on this computer.";
+    } else if (!c.approved) {
+      state = "waiting";
+      detail = "Added. Waiting for you to approve the exact command.";
+    } else if (!c.lastRun) {
+      state = "waiting";
+      detail = "Approved. Not run yet.";
+    } else if (c.passed) {
+      state = "done";
+      detail = `Passed in ${Math.round(c.lastRun.durationMs / 100) / 10} s.`;
+    } else {
+      state = "failed";
+      detail = c.lastRun.timedOut ? "Timed out." : `Found problems (exit ${c.lastRun.exitCode ?? "?"}).`;
+    }
+    steps.push({ key: `tool:${t.checkName}`, label: t.name + (t.workdir ? ` (${t.workdir})` : ""), state, detail });
+  }
+  steps.push({ key: "review", label: `AI review (${KIND_LABEL[kind].toLowerCase()})`, state: reviewStarted ? "done" : "todo", detail: reviewStarted ? "Review chat started; its findings and proposed fixes are in the chat and on the plan." : "Start a chat that reads the results and the references and proposes fixes." });
+  const toolSteps = steps.filter((s) => s.key.startsWith("tool:"));
+  const allPassed = toolSteps.length > 0 && toolSteps.every((s) => s.state === "done");
+  steps.push({ key: "rerun", label: "Fix and re-run until every check passes", state: allPassed && reviewStarted ? "done" : "todo", detail: allPassed ? "Every check passed with the command you approved." : "Checks that found problems run again after the fixes." });
+  return steps;
+}
+
+/** The step happening now (first not done) and the next two. */
+export function nowNext(steps: Step[]): { now: Step | null; next: Step[] } {
+  const i = steps.findIndex((s) => s.state !== "done");
+  if (i < 0) return { now: null, next: [] };
+  return { now: steps[i]!, next: steps.slice(i + 1).filter((s) => s.state !== "done").slice(0, 2) };
+}
+
+const STEP_TONE = { done: "ok", failed: "danger", waiting: "warn", todo: "neutral", running: "info" } as const;
+const STEP_WORD = { done: "Done", failed: "Problems", waiting: "Waiting", todo: "To do", running: "Running" } as const;
+
+export default function DevelopQuality(props: DevPanelProps & { initial?: QualityPanel }) {
+  const bridge = useBridge();
+  const [panel, setPanel] = useState<QualityPanel>(props.initial ?? "overview");
+  const [wsId, setWsId] = useState<string>(props.workspaces[0]?.id ?? "");
+  const [plan, setPlan] = useState<AuditPlan | null>(null);
+  const [error, setError] = useState("");
+  const [running, setRunning] = useState<string | null>(null);
+  const [log, setLog] = useState<string[]>([]);
+  const [attachPath, setAttachPath] = useState("");
+  const pj = props.projectId;
+
+  useEffect(() => {
+    if (props.initial) setPanel(props.initial);
+  }, [props.initial]);
+  useEffect(() => {
+    if (!wsId && props.workspaces[0]) setWsId(props.workspaces[0].id);
+  }, [props.workspaces, wsId]);
+
+  const load = useCallback(async () => {
+    if (!wsId) return;
+    const r = await bridge.quality.plan(wsId);
+    if (r.ok) {
+      setPlan(r);
+      setError("");
+    } else setError(r.error);
+  }, [bridge, wsId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const note = (line: string) => setLog((l) => [`${new Date().toLocaleTimeString()} ${line}`, ...l].slice(0, 50));
+  const checks = useMemo(() => props.board.checks.filter((c) => c.projectId === pj), [props.board.checks, pj]);
+  const threads = useMemo(() => props.board.threads.filter((t) => t.projectId === pj), [props.board.threads, pj]);
+  const steps = useMemo(() => {
+    const out = {} as Record<AuditKind, Step[]>;
+    for (const k of ["security", "optimize", "latency"] as AuditKind[]) {
+      out[k] = plan ? pipeline(k, plan.kinds[k].tools, checks, threads.some((t) => t.title === reviewTitle(k)), running) : [];
+    }
+    return out;
+  }, [plan, checks, threads, running]);
+
+  const addTools = async (tools: AuditTool[]) => {
+    let added = 0;
+    for (const t of tools) {
+      if (checks.some((c) => c.name === t.checkName)) continue;
+      // SECURITY: a new check is never approved; the person approves the exact command afterwards.
+      const r = await props.act("checkAdd", { projectId: pj, name: t.checkName, argv: t.argv, workdir: t.workdir, timeout: 900 });
+      if (r.ok) {
+        added++;
+        note(`Added check: ${t.checkName}`);
+      } else toast("danger", "Quality", r.error ?? "Could not add the check.");
+    }
+    if (added) await props.refresh();
+    return added;
+  };
+
+  const approve = async (c: DevCheck) => {
+    // The native dialog shows the exact command and folder; the approval is bound to their digest.
+    const r = await props.act("checkApprove", { id: c.id });
+    if (r.ok) note(`Approved: ${c.name}`);
+    await props.refresh();
+  };
+
+  const runApproved = async (kind: AuditKind) => {
+    if (!plan || !wsId) return;
+    const names = new Set(plan.kinds[kind].tools.map((t) => t.checkName));
+    const todo = checks.filter((c) => names.has(c.name) && c.approved);
+    if (!todo.length) {
+      toast("info", "Quality", "Approve at least one check first.");
+      return;
+    }
+    for (const c of todo) {
+      setRunning(c.id);
+      note(`Running: ${c.name}`);
+      const r = await props.act("checkRun", { id: c.id, workspaceId: wsId });
+      note(r.ok ? `Finished: ${c.name}` : `Could not run ${c.name}: ${r.error ?? "error"}`);
+      await props.refresh();
+    }
+    setRunning(null);
+  };
+
+  const startReview = async (kind: AuditKind) => {
+    if (!plan) return;
+    const names = new Set(plan.kinds[kind].tools.map((t) => t.checkName));
+    const results = checks
+      .filter((c) => names.has(c.name) && c.lastRun)
+      .map((c) => `${c.name}: ${c.passed ? "passed" : `exit ${c.lastRun?.exitCode ?? "?"}`}. Output tail: ${(c.lastRun?.outputTail ?? "").slice(-400)}`);
+    const text = plan.kinds[kind].prompt + (results.length ? `\nTool results so far (from approved checks):\n${results.map((r) => `- ${r}`).join("\n")}\n` : "\nNo tool has run yet; say which checks to run first.\n");
+    note(`Starting the ${KIND_LABEL[kind].toLowerCase()} review chat`);
+    await props.startThread("chat", reviewTitle(kind), null, text);
+  };
+
+  if (!props.workspaces.length) {
+    return (
+      <EmptyState
+        icon="folder"
+        title="Attach the project's folder"
+        action={
+          <div className="row">
+            <Input aria-label="Folder path" value={attachPath} maxLength={4096} onChange={(e) => setAttachPath(e.target.value)} placeholder="Full path of the project folder" />
+            <Button
+              size="sm"
+              disabled={!attachPath.trim()}
+              onClick={async () => {
+                // SECURITY: the app asks in a native dialog before the folder is attached (workspace.attach, CWE-862).
+                const r = await bridge.workspace.attach(attachPath.trim());
+                if (r.ok) await props.refreshWorkspaces();
+                else toast("danger", "Folder", r.error);
+              }}
+            >
+              Attach
+            </Button>
+          </div>
+        }
+      >
+        The auditors, Docs and Checks read only folders you attach. NEXUS asks you before it attaches one.
+      </EmptyState>
+    );
+  }
+
+  const kindPanel = (k: AuditKind) => () => (
+    <AuditKindPanel
+      kind={k}
+      plan={plan}
+      steps={steps[k]}
+      checks={checks}
+      running={running}
+      onAdd={(tools) => void addTools(tools)}
+      onApprove={(c) => void approve(c)}
+      onRun={() => void runApproved(k)}
+      onReview={() => void startReview(k)}
+      openReview={() => {
+        const t = threads.find((x) => x.title === reviewTitle(k));
+        if (t) props.openThread(t.id);
+      }}
+    />
+  );
+
+  const embedded = (node: ReactNode) => () => <Suspense fallback={<Skeleton lines={4} />}>{node}</Suspense>;
+  const failed = (k: AuditKind) => steps[k].filter((s) => s.state === "failed").length;
+  const panels: SubPanel<QualityPanel>[] = [
+    { id: "overview", label: "Overview", render: () => <Overview plan={plan} steps={steps} log={log} open={setPanel} /> },
+    { id: "security", label: "Security", count: failed("security") || undefined, render: kindPanel("security") },
+    { id: "optimize", label: "Optimization", render: kindPanel("optimize") },
+    { id: "latency", label: "Latency", render: kindPanel("latency") },
+    { id: "docs", label: "Docs & summaries", render: embedded(<DevelopDocs {...props} />) },
+    { id: "checks", label: "Checks", count: checks.length, render: embedded(<DevelopChecks {...props} />) },
+    { id: "credits", label: "Credits", render: embedded(<DevelopCredits {...props} />) },
+  ];
+
+  return (
+    <div className="stack" aria-label="Quality">
+      <div className="row">
+        <label className="small muted" htmlFor="quality-folder">
+          Folder
+        </label>
+        <select id="quality-folder" className="input" value={wsId} onChange={(e) => setWsId(e.target.value)} aria-label="Project folder for the auditors">
+          {props.workspaces.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.name}
+            </option>
+          ))}
+        </select>
+        <Button size="sm" variant="ghost" icon="refresh" onClick={() => void load()}>
+          Look again
+        </Button>
+        {plan ? (
+          <span className="small muted">
+            {plan.detection.stacks.map((s) => s.name).join(" · ") || "No stack found"} · {plan.detection.files} files
+          </span>
+        ) : null}
+      </div>
+      {error ? <Callout tone="danger" title="Quality">{error}</Callout> : null}
+      <SubPanelHub<QualityPanel> label="Quality sections" panels={panels} value={panel} onChange={setPanel} storageKey="nexus.develop.quality" />
+    </div>
+  );
+}
+
+function Overview({ plan, steps, log, open }: { plan: AuditPlan | null; steps: Record<AuditKind, Step[]>; log: string[]; open: (p: QualityPanel) => void }) {
+  if (!plan) return <Skeleton lines={5} />;
+  return (
+    <div className="stack">
+      <div className="quality-grid">
+        {(["security", "optimize", "latency"] as AuditKind[]).map((k) => {
+          const s = steps[k];
+          const { now, next } = nowNext(s);
+          const done = s.filter((x) => x.state === "done").length;
+          return (
+            <Card key={k} title={KIND_LABEL[k]} subtitle={`${done} of ${s.length} steps done · ${plan.kinds[k].tools.length} tools · ${plan.kinds[k].references.length} references`} actions={<Button size="sm" onClick={() => open(k)}>Open</Button>}>
+              <NowNext now={now} next={next} />
+            </Card>
+          );
+        })}
+      </div>
+      <Card title="What happened in this window" subtitle="Newest first. Kept until you leave the page.">
+        {log.length ? (
+          <ul className="small" aria-label="Quality activity">
+            {log.map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="small muted">Nothing yet. Open Security, Optimization or Latency to add tools and start a review.</p>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function NowNext({ now, next }: { now: Step | null; next: Step[] }) {
+  if (!now) return <Badge tone="ok">Every step is done</Badge>;
+  return (
+    <div className="stack small" aria-label="Now and next">
+      <div>
+        <strong>Now:</strong> {now.label} <Badge tone={STEP_TONE[now.state]}>{STEP_WORD[now.state]}</Badge>
+        <div className="muted">{now.detail}</div>
+      </div>
+      {next.length ? (
+        <div>
+          <strong>Next:</strong> {next.map((n) => n.label).join(", then ")}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function AuditKindPanel({
+  kind,
+  plan,
+  steps,
+  checks,
+  running,
+  onAdd,
+  onApprove,
+  onRun,
+  onReview,
+  openReview,
+}: {
+  kind: AuditKind;
+  plan: AuditPlan | null;
+  steps: Step[];
+  checks: DevCheck[];
+  running: string | null;
+  onAdd: (tools: AuditTool[]) => void;
+  onApprove: (c: DevCheck) => void;
+  onRun: () => void;
+  onReview: () => void;
+  openReview: () => void;
+}) {
+  const bridge = useBridge();
+  if (!plan) return <Skeleton lines={6} />;
+  const kp = plan.kinds[kind];
+  const { now, next } = nowNext(steps);
+  const reviewDone = steps.find((s) => s.key === "review")?.state === "done";
+  const missing = kp.tools.filter((t) => t.installed && !checks.some((c) => c.name === t.checkName));
+  const copy = (r: AuditRef) => {
+    void navigator.clipboard?.writeText(r.url).then(
+      () => toast("ok", "Copied", r.url),
+      () => toast("danger", "Copy", "The clipboard is not available."),
+    );
+  };
+  return (
+    <div className="stack">
+      <Card title={`${KIND_LABEL[kind]} pipeline`} subtitle="Live: worked out from this project's checks and chats each time the board changes.">
+        <NowNext now={now} next={next} />
+        <ol className="quality-steps small" aria-label={`${KIND_LABEL[kind]} steps`}>
+          {steps.map((s) => (
+            <li key={s.key} data-state={s.state}>
+              <Badge tone={STEP_TONE[s.state]}>{STEP_WORD[s.state]}</Badge> {s.label} <span className="muted">· {s.detail}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="row">
+          <Button size="sm" variant="primary" icon="plus" disabled={!missing.length} onClick={() => onAdd(missing)}>
+            Add {missing.length || ""} installed tools as checks
+          </Button>
+          <Button size="sm" icon="play" busy={running !== null} onClick={onRun}>
+            Run approved checks
+          </Button>
+          <Button size="sm" icon="sparkles" onClick={onReview}>
+            {reviewDone ? "Start a fresh AI review" : "Start AI review"}
+          </Button>
+          {reviewDone ? (
+            <Button size="sm" variant="ghost" onClick={openReview}>
+              Open the review chat
+            </Button>
+          ) : null}
+        </div>
+        <p className="small muted">
+          The review chat gets the tool results and the references below, reads the code, and answers with a findings table, what it will do next, and plan items and checks you can accept. Nothing runs until you approve it.
+        </p>
+      </Card>
+
+      <Card title="Tools for this project" subtitle="Chosen from the stacks found. Commands are fixed; you approve each one before it runs.">
+        {kp.tools.length ? (
+          <ul className="stack small" aria-label={`${KIND_LABEL[kind]} tools`}>
+            {kp.tools.map((t) => {
+              const c = checks.find((x) => x.name === t.checkName);
+              return (
+                <li key={t.checkName} className="quality-tool">
+                  <div className="row">
+                    <strong>{t.name}</strong>
+                    {t.workdir ? <Badge tone="neutral">in {t.workdir}</Badge> : null}
+                    <Badge tone={t.installed ? "ok" : "warn"}>{t.installed ? "installed" : "not installed"}</Badge>
+                    {t.needsNetwork ? <Badge tone="info">uses the network</Badge> : null}
+                    <span style={{ flex: 1 }} />
+                    {!c ? (
+                      <Button size="sm" onClick={() => onAdd([t])}>
+                        Add as check
+                      </Button>
+                    ) : !c.approved ? (
+                      <Button size="sm" variant="primary" icon="shield" onClick={() => onApprove(c)}>
+                        Approve…
+                      </Button>
+                    ) : (
+                      <Badge tone={c.lastRun ? (c.passed ? "ok" : "danger") : "neutral"}>{c.lastRun ? (c.passed ? "passed" : "problems") : "approved"}</Badge>
+                    )}
+                  </div>
+                  <div className="muted">{t.purpose}</div>
+                  <CodeBlock code={t.argv.join(" ")} label={`${t.name} command`} />
+                  <div className="muted">Install guide: {t.homepage}</div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="small muted">No tool in the catalog fits this folder for this kind; the AI review still works.</p>
+        )}
+      </Card>
+
+      <Card title="References" subtitle="Security, language and performance guides that apply to these stacks. The review chat checks against them.">
+        <ul className="small" aria-label={`${KIND_LABEL[kind]} references`}>
+          {kp.references.map((r) => (
+            <li key={r.url}>
+              {r.title} {r.stack !== "*" ? <Badge tone="neutral">{r.stack}</Badge> : null}{" "}
+              {isAllowedExternal(r.url) ? (
+                <button type="button" className="linklike" onClick={() => void bridge.app.openExternal(r.url)}>
+                  Open
+                </button>
+              ) : (
+                <button type="button" className="linklike" onClick={() => copy(r)} title={r.url}>
+                  Copy link
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </div>
+  );
+}

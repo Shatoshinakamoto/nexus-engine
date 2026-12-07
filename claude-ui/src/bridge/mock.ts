@@ -10,6 +10,7 @@
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
+import { mockAuditPlan } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
@@ -1726,6 +1727,11 @@ export function createMockBridge(): Bridge {
       },
       async act(id, projectId, action, payload) {
         return delay(mockDocsAct(id, projectId, action, payload ?? {}));
+      },
+    },
+    quality: {
+      async plan(id) {
+        return delay(mockAuditPlan(id));
       },
     },
     events: {

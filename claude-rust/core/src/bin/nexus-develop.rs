@@ -13,6 +13,7 @@
 //!                                                          project memory in the shared docs/project-memory layout
 //!   nexus-develop coord import --project ID --from DIR     another project's verified export as read-only notes
 //!   nexus-develop docs ...                                 the documenter and summaries (crate::docs_cli, plan DOC)
+//!   nexus-develop audit plan|prompt|links                  security/optimization/latency auditor plans (crate::audit_kit, QAH)
 //! Options: --nexus-data-dir=<absolute path> (default: the NEXUS Desktop data folder of this user),
 //!          --thread=<thread id> (mcp: bind the model to that thread for the coordinator tools), --help.
 //! Inputs: arguments, and in `mcp` mode one JSON-RPC message per stdin line (untrusted: a model writes them).
@@ -76,6 +77,7 @@ fn usage() -> &'static str {
      usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID]\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
        \x20\x20nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n\
        \x20\x20nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']\n\
+       \x20\x20nexus-develop audit plan|prompt|links [--root=DIR] [--kind=security|optimize|latency] [--json]\n\
      \n\
      options:\n  --nexus-data-dir=PATH   the NEXUS Desktop data folder (absolute; default: this user's)\n  --thread=ID             bind an MCP model (or coord context) to one thread\n  -h, --help              this text\n"
 }
@@ -100,6 +102,11 @@ fn main() -> ExitCode {
         let data = data_dir_from_args(args.iter().map(String::as_str)).or_else(default_data_dir);
         let rest: Vec<&str> = plain[1..].to_vec();
         let code = claude_rust_core::docs_cli::run(&rest, data, &mut io::stdout(), &mut io::stderr());
+        return ExitCode::from(code);
+    }
+    // The auditor (plan QAH) only lists a project folder and prints plans; it needs no data folder.
+    if plain.first() == Some(&"audit") {
+        let code = claude_rust_core::audit_kit::cli_run(&plain[1..], &mut io::stdout(), &mut io::stderr());
         return ExitCode::from(code);
     }
     let Some(root) = data_dir_from_args(args.iter().map(String::as_str)).or_else(default_data_dir)

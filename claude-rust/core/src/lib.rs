@@ -62,6 +62,7 @@ pub mod crypto;
 pub mod coord;
 pub mod develop;
 pub mod docs_cli;
+pub mod audit_kit;
 pub mod docs_kit;
 pub mod diagnostics;
 pub mod fsutil;

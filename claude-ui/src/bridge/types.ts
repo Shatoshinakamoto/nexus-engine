@@ -13,6 +13,7 @@
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
+import type { AuditFail, AuditPlan } from "./audit-types";
 
 /** Services the desktop app can supervise or detect. */
 export type ServiceId = "proxy" | "runtime" | "gateway" | "ollama";
@@ -909,6 +910,13 @@ export interface Bridge {
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;
     act(id: string, projectId: string, action: DocsAction, payload?: Record<string, unknown>): Promise<DocsActResult>;
+  };
+  /**
+   * Security, optimization and latency auditor (plan QAH-4, 2026-12-07) for an attached folder (`id` = workspace id).
+   * Read-only: it lists the folder and returns tools to add as Develop checks, references and AI review prompts.
+   */
+  quality: {
+    plan(id: string): Promise<AuditPlan | AuditFail>;
   };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }

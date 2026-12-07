@@ -607,6 +607,7 @@ impl Bridge {
             // Documenter panel (plan DOC-10, 2026-12-07): attached folders only; writes need the project's opt-in.
             "docs.get" => self.docs_get(&p).await,
             "docs.act" => self.docs_act(&p).await,
+            "quality.plan" => self.audit_plan(&p).await,
             // GitHub repositories in Develop (plan DEV-25): read-only, behind the Connections switch.
             "github.repo" => self.github_repo(&p).await,
             "github.tree" => self.github_tree(&p).await,
@@ -1787,6 +1788,8 @@ mod coord_bridge;
 // Documenter panel (plan DOC-10); remove with its two match arms to drop it.
 #[path = "docs_bridge.rs"]
 mod docs_bridge;
+#[path = "audit_bridge.rs"]
+mod audit_bridge;
 
 // GitHub repository support for the Develop tab (plan DEV-25); remove with its three match arms to drop it.
 #[path = "github_bridge.rs"]
@@ -3593,6 +3596,25 @@ mod tests {
         assert!(log.contains("develop.checkRun"), "the run is in the activity log");
     }
     /// Documenter panel (DOC-10): reads only attached folders; writes need the project's opt-in and only add.
+    #[tokio::test]
+    async fn audit_plan_reads_only_attached_folders() {
+        let s = setup("bridge-audit", vec![]);
+        assert_eq!(code(&s.ok("quality.plan", json!({"id": "ws_0123456789abcdef"})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("quality.plan", json!({"id": "/etc"})).await), "E_BAD_REQUEST");
+        let project = s.dir.join("auditproj");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(project.join("Cargo.toml"), "[package]\n").unwrap();
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let got = s.ok("quality.plan", json!({"id": ws})).await;
+        assert_eq!(got["ok"], true);
+        assert_eq!(got["schema"], "nexus-audit-plan/1");
+        assert!(got["kinds"]["security"]["tools"].as_array().unwrap().iter().any(|t| t["id"] == "cargo-audit"));
+    }
+
     #[tokio::test]
     async fn docs_get_and_act_use_attached_folders_and_opt_in() {
         let s = setup("bridge-docs", vec![]);
