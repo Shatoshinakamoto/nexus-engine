@@ -3764,6 +3764,10 @@ mod tests {
         let got = s.ok("docs.get", json!({"id": ws, "projectId": pj})).await;
         assert_eq!(got["settings"]["enabled"], true);
         assert!(!got["findings"].to_string().contains("DK-C01"), "{}", got["findings"]);
+        // A project without docs/project-memory gets a plain "nothing to verify" answer (DEV-11 PC pass note).
+        let m = s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "memoryVerify"})).await;
+        assert_eq!(m["value"]["missing"], true, "{m}");
+        assert!(m["value"]["problems"][0].as_str().unwrap().contains("no docs/project-memory folder yet"), "{m}");
         // Bad settings and unknown actions are refused.
         let bad = json!({"schema": "nexus-docs-settings/1", "docsDir": "../../etc"});
         assert_eq!(code(&s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "settingsSet", "payload": bad})).await), "E_BAD_REQUEST");

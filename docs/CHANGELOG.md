@@ -1,3 +1,13 @@
+## 2026-12-07 - Documenter and Quality pass the Windows window check (DOC-10, QAH-14)
+
+### Fixed
+- Develop › Docs "Verify project memory" on a project without `docs/project-memory` now says there is nothing to
+  verify yet (info) instead of the verifier's path-rule error (note from the DEV-11 PC pass).
+
+### Evidence
+- DEV-11 PC pass (Windows window): `HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a*`;
+  fix: [`2026-12-07_114935Z_claude-rust_c68e3bf`](../HistoryTest/runs/2026-12-07_114935Z_claude-rust_c68e3bf/RUN.md).
+
 ## 2026-12-07 - Develop DEV-11 PC pass fixes
 
 ### Fixed

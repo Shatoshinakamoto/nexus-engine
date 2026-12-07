@@ -135,6 +135,13 @@ impl Bridge {
                 "memoryVerify" => {
                     let rel = format!("{}/project-memory", proj.docs);
                     match docs_kit::confined(&proj.root, &rel) {
+                        // DEV-11 PC pass: a project without the folder gets a plain answer instead of the
+                        // verifier's path-rule message. A link still goes to the verifier, which refuses it (CWE-59).
+                        Some(dir) if std::fs::symlink_metadata(&dir).is_err() => Ok(json!({
+                            "ok": false,
+                            "missing": true,
+                            "problems": [format!("This project has no {rel} folder yet, so there is nothing to verify. Create it with the project-memory sync tool or copy one in.")],
+                        })),
                         Some(dir) => Ok(docs_kit::verify_memory_folder(&dir)),
                         None => Err("No project-memory folder.".into()),
                     }
