@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a2b6896c5bb1f006b497c2408628570321e58fc49e2e31c8ad5c600ba487695f",
+   "size": 3096
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "754d233c57250bff6147689e286175463335911778ddc4cc46a47e0372645636",
+   "size": 136
+  },
+  "logs/media-apple.png.provenance.json": {
+   "sha256": "95d4b3b720870edc19f2d7b632c64eb8e570256b9d0f12b1165cd96c395dd041",
+   "size": 1003
+  },
+  "logs/media-digests.txt": {
+   "sha256": "8b0dc97cd45217c617c4d7dc174320cdb1d833a2015d7e8f1447828831f60816",
+   "size": 152
+  },
+  "logs/media-image.out": {
+   "sha256": "70d4d02b36848a50868eb25690216dfff36b1d59518fe5bbe1d234e379602c2a",
+   "size": 178
+  },
+  "logs/media-music.out": {
+   "sha256": "1ad7170dcc06f3b72107930b6ab9ea0c7e53dcbeece0a06369066c279d902b90",
+   "size": 189
+  },
+  "logs/media-overwrite.out": {
+   "sha256": "e8739aa2a48a010d873bd6be2ca0d3defbf8ff54662fcd797175b3c196df759b",
+   "size": 100
+  },
+  "logs/media-video.out": {
+   "sha256": "1ad7170dcc06f3b72107930b6ab9ea0c7e53dcbeece0a06369066c279d902b90",
+   "size": 189
+  },
+  "logs/media-voice.out": {
+   "sha256": "7689f3c1d777cf870039561aaa9dcf05e87b4bbe381faef77c7f0f33afe51e19",
+   "size": 134
+  },
+  "logs/media-voice.wav.provenance.json": {
+   "sha256": "e9b42decba734950a553b4d47eaa99fee85e2494f991f8ca0e01dee92b8c98c0",
+   "size": 584
+  },
+  "results/summary.txt": {
+   "sha256": "489e49183ff05e47c16a23c571367b60282e46cbafccac839ee5d1c848d32dbe",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "00934f9e0a3e2bcdf322683a24fa4ef75334208b92222e29fe6b7bc0bb0422f3",
+  "run_id": "2026-12-07_220622Z_nexus-cli-agent_ce38533"
+ },
+ "run": {
+  "area": "nexus-cli-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:06:22Z",
+  "commit": "ce385332699763532fe865b5433175df55550fc0",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:06:22Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_220622Z_nexus-cli-agent_ce38533-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build Develop tab and NEXUS CLI (CLI-5)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CLI-5 real: nexus image/voice/music/video on the native runtime with provenance verification",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

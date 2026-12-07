@@ -1,0 +1,30 @@
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+    Finished `test` profile [unoptimized] target(s) in 6.31s
+     Running unittests src/lib.rs (target/debug/deps/claude_rust_core-79af03caaaf02803)
+
+running 22 tests
+test agent_auto::tests::ranks_fitting_coder_models_first_then_largest ... ok
+test agent_auto::tests::memory_is_read_and_endpoints_follow_the_rule ... ok
+test agent_cli::tests::ask_mode_no_means_no_change_and_plan_mode_is_read_only ... ok
+test agent_cli::tests::edit_without_markers_becomes_a_whole_file ... ok
+test agent_cli::tests::parses_actions_outside_fences ... ok
+test agent_cli::tests::long_files_must_be_edited_and_transcript_is_bounded ... ok
+test agent_cli::tests::paths_stay_inside_and_secrets_are_refused ... ok
+test agent_cli::tests::agent_writes_keep_the_file_mode ... ok
+test agent_cli::tests::plan_mode_todo_goes_on_the_board_as_the_model ... ok
+test agent_cli::tests::shells_and_escapes_are_refused_without_asking ... ok
+test agent_media::tests::answers_are_sniffed_and_refusals_reported ... ok
+test agent_media::tests::files_are_new_and_typed ... ok
+test agent_media::tests::requests_are_checked_and_shaped_per_kind ... ok
+test agent_cli::tests::sessions_save_resume_and_compact ... ok
+test agent_stream::tests::typed_lines_map_to_inject_bodies ... ok
+test agent_tools::tests::endpoint_rule ... ok
+test agent_tools::tests::held_calls_are_sent_again_with_the_approval_id_only_after_a_yes ... ok
+test agent_tools::tests::only_routed_tools_run_after_a_yes_and_plan_mode_is_readonly ... ok
+test agent_tools::tests::parses_tool_lines ... ok
+test agent_cli::tests::auto_edit_fixes_a_file_and_runs_an_approved_test ... ok
+test agent_stream::tests::approver_drops_lines_typed_before_the_question ... ok
+test agent_cli::tests::sandboxed_commands_cannot_write_outside_or_into_git_or_reach_the_network ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 334 filtered out; finished in 0.28s
+
