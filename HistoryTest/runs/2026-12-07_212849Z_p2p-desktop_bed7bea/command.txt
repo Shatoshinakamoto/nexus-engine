@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; cd claude-ui && npx tsx --import ./tests/support/register.mjs --test tests/share-compute.test.ts; cd ../claude-rust && node --test tests/scripts/p2p-sidecars.test.mjs

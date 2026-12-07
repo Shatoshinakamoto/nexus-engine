@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b573f021c5cd9f7b87430b009f196faa465515536bf343bf05caa99323ad322d",
+   "size": 1981
+  },
+  "command.txt": {
+   "sha256": "0ea709726561cab5a398be85effdc1d3a3986222fb12c6c03b2a92e043e2c578",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "184f8afe85d0ecad6abcb50d9634129ba173b26226ece8268dc3cc5a4532e288",
+   "size": 126
+  },
+  "logs/compose.log": {
+   "sha256": "e90dd0c281890133e10f70e1bab2243cc0bfb4c484e6ef327521969b45f2b4e6",
+   "size": 27983
+  },
+  "logs/run-clean.log": {
+   "sha256": "eb18ddaed321124e3e97607065fb62e269c3d1a4e6b9779c2a097bd5327e3274",
+   "size": 146
+  },
+  "results/summary.txt": {
+   "sha256": "33ea4fadf76dcf117edfbd89a95e64f35ff45ef513b9c3dc73b0f755aa6ec0c6",
+   "size": 375
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5132df2066b96ecf7b037c65b8a460cbb4f7538a7e34116decc9894c7b902bf4",
+  "run_id": "2026-12-07_211759Z_claude-ui_bed7bea"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T21:20:06Z",
+  "commit": "bda41c2a",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:20:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_212006Z_release_bda41c2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Finish desktop redesign and release checklists",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "README Option A quick start, verbatim, fresh clone (cloud Docker)",
+  "verdict": "invalid",
+  "verdict_reason": "Cloud network proxy breaks TLS inside docker build; the quick start could not be exercised. Re-run on the owner's PC (PC pass list)."
+ },
+ "schema": 1
+}

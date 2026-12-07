@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ed478dd141c4f95236792df4efdb97cc0a18ab21c96ca39cc70ecdb627b8dff1",
+   "size": 1474
+  },
+  "command.txt": {
+   "sha256": "d556801352547836b190c60dfa6e154216619663e2a8f109c18dfc679167b5fa",
+   "size": 232
+  },
+  "environment.md": {
+   "sha256": "046dcf254c5e61d8e13e8a94fa6b86f23ead7ac2c65e6f3cfda0419b7b4c980e",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "dd7b7647d73539b5a75c588008c38fff66317c13bbc6747d81e28c849e435df6",
+   "size": 631
+  },
+  "results/summary.txt": {
+   "sha256": "e0239f8853ab7b9da948028a479f60b040bd29d41debac8e6e18da5f562b7a39",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c6b387d11f60fda8e4a8f22167ea1dbf68ec450610b4bb710e83eee4bc96242e",
+  "run_id": "2026-12-07_212006Z_release_bda41c2"
+ },
+ "run": {
+  "area": "p2p-desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bed7bead90c5af0b37fdbac5eb8e7146d096ddeb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:28:29Z",
+  "dirty": true,
+  "duration_s": 9.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_212829Z_p2p-desktop_bed7bea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Batch 2: Share compute card, bridge actions, --p2p sidecar staging",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -21,6 +21,27 @@ This log records every security control, hardening change, vulnerability check, 
   (refusals for unapproved folder, `..`, two sources, unknown extras, overwrite); HistoryTest
   `2026-12-07_212114Z_runtime-sweep_772f8d4`.
 - **Accepted risk:** files under an approved root are shown to the model as is; the operator chooses the roots.
+## 2026-12-07 — No-overwrite conversion publish; checked P2P sidecars in the desktop package
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-367, CWE-73, CWE-494, CWE-532 (none filed)
+- **Severity:** no CVSS; local integrity issues found in the 2026-11-20 remediation plan (item 5)
+- **Affected:** `crates/nexus-ollama/src/nexus_format.rs`; `claude-rust/scripts/p2p-sidecars.mjs`, `package.mjs`;
+  `claude-ui/src/components/ShareCompute.tsx`
+- **What changed:** conversion outputs publish through a hard link that fails if the target exists (no check-then-rename
+  race); the packager refuses P2P binaries that do not answer like `p2p-node` / `p2p-gateway` and an options list whose
+  SHA-256 differs from the recorded upstream copy; the Share compute card never shows join tokens.
+- **Why it is secure now:** existing outputs cannot be replaced by a racing writer (NIST SI-7); only checked sidecars ship
+  (SSDF PS.2, SLSA provenance by hash); secrets stay out of the UI (NIST SC-28).
+- **Verification:** `HistoryTest/runs/2026-12-07_212842Z_nexus-ollama_bed7bea`, `HistoryTest/runs/2026-12-07_212849Z_p2p-desktop_bed7bea`.
+
+## 2026-12-07 — SWM-16: concurrent staged runs and slow-peer moves
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-770, CWE-400, CWE-664
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`, `swarm_node.rs`, `swarm_chat.rs`
+- **What changed:** the one-run lock became a counter capped at 4 runs, released by a drop guard even when a client disconnects mid-run; slow-peer moves share the 4-per-generation cap with failovers and must cover the same layer range. Accepted risk: up to 4 runs each load the model (memory-mapped GGUF, shared pages) and hold their own KV state; a moved stage's new peer sees the run's residuals so far, as the first peer did (SWM-D7).
+- **Why it is secure now:** bounded concurrency and moves (CWE-770, CWE-400); each layer still once, in order (CWE-664).
+- **Verification:** `swarm_stage_lab` slow-peer and sessions tests; run linked in the changelog.
 ## 2026-12-07 — Matvec thread cap raised to 64 (MDC-2)
 - **Type:** hardening (bounded limit change)
 - **CVE / CWE / advisory:** CWE-20, CWE-400

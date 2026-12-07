@@ -1634,7 +1634,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_211205Z_security-scan_d794d28,2026-12-07T21:12:05Z,security-scan,d794d28,,cloud container,pass,,,,cargo-audit on all four lockfiles after the 2026-12-07 updates
 2026-12-07_211211Z_runtime_d794d28,2026-12-07T21:12:11Z,runtime,d794d28,,cloud container,pass,1695,0,4,"Runtime lib, small crates and claude-rust-core after serde_json 1.0.157"
 2026-12-07_211723Z_nexus-cli-agent_8be56f9,2026-12-07T21:17:23Z,nexus-cli-agent,8be56f9,,cloud container,pass,21,0,,agent_ + work_loop unit tests after CLI-4/7/8
+2026-12-07_211759Z_claude-ui_bed7bea,2026-12-07T21:17:59Z,claude-ui,bed7bea,,cloud container,pass,356,0,1,claude-ui unit tests for the desktop plan review
 2026-12-07_211926Z_runtime-threads_4d154e7,2026-12-07T21:19:26Z,runtime-threads,4d154e7,,cloud container,pass,,,,"MDC-2 matvec thread curve (1,2,4,8,topology) on Qwen 0.5B and SmolLM2 Q8_0"
+2026-12-07_212006Z_release_bda41c2,2026-12-07T21:20:06Z,release,bda41c2,,cloud container,invalid,,,,"README Option A quick start, verbatim, fresh clone (cloud Docker)"
 2026-12-07_212114Z_runtime-sweep_772f8d4,2026-12-07T21:21:14Z,runtime-sweep,772f8d4,,cloud container,pass,44,0,0,Sweep roadmap 2026-12-07: sweep_exec/sweep_plus/sweep_sources unit tests + sweep route test
 2026-12-07_212129Z_claude-ui_772f8d4,2026-12-07T21:21:29Z,claude-ui,772f8d4,,cloud container,pass,361,0,1,"Desktop UI tests after sweep extras, model defaults card and Answer from a document"
 2026-12-07_212151Z_claude-rust_772f8d4,2026-12-07T21:21:51Z,claude-rust,772f8d4,,cloud container,pass,354,0,0,claude-rust core tests after retrievalModelDefaultsSet and sweepRun key changes
+2026-12-07_212410Z_swarm_de73b27,2026-12-07T21:24:10Z,swarm,de73b27,,cloud container,pass,23,0,0,SWM-16 slow-peer re-placement and several sessions per stage peer
+2026-12-07_212829Z_p2p-desktop_bed7bea,2026-12-07T21:28:29Z,p2p-desktop,bed7bea,,cloud container,invalid,4,0,0,"INVALID (Wrong runner: share-compute uses node:test via tsx, not vitest, so that half found no suite; the pipe through tail hid the failure. Re-run in the next run folder.): Batch 2: Share compute car"
+2026-12-07_212842Z_nexus-ollama_bed7bea,2026-12-07T21:28:42Z,nexus-ollama,bed7bea,,cloud container,pass,2,0,0,No-overwrite publish for .nexus/.nxm conversion outputs (CWE-367)
+2026-12-07_212849Z_p2p-desktop_bed7bea,2026-12-07T21:28:49Z,p2p-desktop,bed7bea,,cloud container,pass,4,0,0,"Batch 2 re-run: Share compute card, bridge actions, --p2p sidecar staging"

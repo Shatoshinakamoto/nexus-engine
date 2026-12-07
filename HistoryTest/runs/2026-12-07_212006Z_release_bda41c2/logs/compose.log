@@ -1,0 +1,403 @@
+ Image nexus-engine:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 516B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 4.67kB done
+#2 DONE 0.0s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1.7
+#3 DONE 0.9s
+
+#4 docker-image://docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+#4 resolve docker.io/docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e 0.0s done
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 3.15MB / 11.98MB 0.2s
+#4 sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 11.98MB / 11.98MB 0.2s done
+#4 extracting sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416
+#4 extracting sha256:96918c57e42509b97f10c074d80672ecdbd3bb7dcd38c1bd95960cf291207416 0.2s done
+#4 DONE 0.4s
+
+#5 [internal] load metadata for docker.io/library/node:22-bookworm-slim
+#5 DONE 0.5s
+
+#6 [internal] load metadata for docker.io/library/rust:1.90-bookworm
+#6 DONE 0.5s
+
+#7 [internal] load .dockerignore
+#7 transferring context: 648B done
+#7 DONE 0.0s
+
+#8 [rust 1/7] FROM docker.io/library/rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f
+#8 resolve docker.io/library/rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f 0.0s done
+#8 DONE 0.1s
+
+#9 [js  1/12] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#9 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb 0.0s done
+#9 ...
+
+#10 [internal] load build context
+#10 transferring context: 57.88MB 0.4s done
+#10 DONE 0.4s
+
+#8 [rust 1/7] FROM docker.io/library/rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f
+#8 sha256:42cabf358425b152d1908f63c0d4471be829cdbdb7e870867b6ff0d00609ccbb 30.41MB / 211.09MB 0.3s
+#8 sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 8.39MB / 211.45MB 0.3s
+#8 sha256:5daa5a418829f3daa90a80438cd84706b5f7fa0c795eb7936874864ef1ab7b0c 1.05MB / 64.40MB 0.3s
+#8 sha256:f279d33abc52c7384e0cbbb666ea22064ea29b50a968ec29ae3ad817f62e16e7 24.03MB / 24.03MB 0.4s done
+#8 sha256:42cabf358425b152d1908f63c0d4471be829cdbdb7e870867b6ff0d00609ccbb 56.62MB / 211.09MB 0.5s
+#8 sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 34.60MB / 211.45MB 0.5s
+#8 sha256:5daa5a418829f3daa90a80438cd84706b5f7fa0c795eb7936874864ef1ab7b0c 14.68MB / 64.40MB 0.5s
+#8 sha256:cd01849e3cbdfc6993640303768edbb56372cf9f1ae101d516334c8d462341af 13.63MB / 48.48MB 0.2s
+#8 sha256:42cabf358425b152d1908f63c0d4471be829cdbdb7e870867b6ff0d00609ccbb 87.03MB / 211.09MB 0.6s
+#8 sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 58.72MB / 211.45MB 0.6s
+#8 sha256:5daa5a418829f3daa90a80438cd84706b5f7fa0c795eb7936874864ef1ab7b0c 42.99MB / 64.40MB 0.6s
+#8 sha256:cd01849e3cbdfc6993640303768edbb56372cf9f1ae101d516334c8d462341af 37.75MB / 48.48MB 0.3s
+#8 sha256:42cabf358425b152d1908f63c0d4471be829cdbdb7e870867b6ff0d00609ccbb 112.20MB / 211.09MB 0.8s
+#8 sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 77.59MB / 211.45MB 0.8s
+#8 sha256:5daa5a418829f3daa90a80438cd84706b5f7fa0c795eb7936874864ef1ab7b0c 64.40MB / 64.40MB 0.8s done
+#8 sha256:cd01849e3cbdfc6993640303768edbb56372cf9f1ae101d516334c8d462341af 48.48MB / 48.48MB 0.5s
+#8 sha256:42cabf358425b152d1908f63c0d4471be829cdbdb7e870867b6ff0d00609ccbb 158.33MB / 211.09MB 1.1s
+#8 sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 94.37MB / 211.45MB 0.9s
+#8 sha256:cd01849e3cbdfc6993640303768edbb56372cf9f1ae101d516334c8d462341af 48.48MB / 48.48MB 0.5s done
+#8 extracting sha256:cd01849e3cbdfc6993640303768edbb56372cf9f1ae101d516334c8d462341af
+#8 sha256:42cabf358425b152d1908f63c0d4471be829cdbdb7e870867b6ff0d00609ccbb 185.60MB / 211.09MB 1.2s
+#8 sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 119.54MB / 211.45MB 1.1s
+#8 sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 143.65MB / 211.45MB 1.2s
+#8 sha256:42cabf358425b152d1908f63c0d4471be829cdbdb7e870867b6ff0d00609ccbb 206.57MB / 211.09MB 1.4s
+#8 sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 168.82MB / 211.45MB 1.4s
+#8 sha256:42cabf358425b152d1908f63c0d4471be829cdbdb7e870867b6ff0d00609ccbb 211.09MB / 211.09MB 1.6s done
+#8 sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 195.04MB / 211.45MB 1.7s
+#8 sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 211.45MB / 211.45MB 1.8s
+#8 sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 211.45MB / 211.45MB 2.0s done
+#8 extracting sha256:cd01849e3cbdfc6993640303768edbb56372cf9f1ae101d516334c8d462341af 1.3s done
+#8 DONE 2.3s
+
+#9 [js  1/12] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#9 sha256:f1ba352bd2d94c2e4431afde1b4b13e4769ae9d655d8008a076f5098a62a08e1 1.71MB / 1.71MB 0.1s done
+#9 sha256:39c6e77e2b8aaac8c41e361d47146661fa582ed40100519f225c9ad04fe27c79 49.90MB / 49.90MB 0.4s done
+#9 sha256:a91b0b7a87666b52e2c664aeb242d0c929b898fe8c4bc5ee8493095c175dd00a 3.31kB / 3.31kB 0.1s done
+#9 sha256:b1dd3d113aab1041fd80cc61d9db7ffbc058f756bf46fc149a0d9aa8b85935f4 28.25MB / 28.25MB 0.6s done
+#9 sha256:6ab344e3c84533fcae757b7e9524cd91782fb54b556b1c646fbed525c778fb21 445B / 445B 0.2s done
+#9 extracting sha256:b1dd3d113aab1041fd80cc61d9db7ffbc058f756bf46fc149a0d9aa8b85935f4
+#9 extracting sha256:b1dd3d113aab1041fd80cc61d9db7ffbc058f756bf46fc149a0d9aa8b85935f4 0.7s done
+#9 DONE 2.5s
+
+#8 [rust 1/7] FROM docker.io/library/rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f
+#8 extracting sha256:f279d33abc52c7384e0cbbb666ea22064ea29b50a968ec29ae3ad817f62e16e7
+#8 extracting sha256:f279d33abc52c7384e0cbbb666ea22064ea29b50a968ec29ae3ad817f62e16e7 0.4s done
+#8 DONE 2.7s
+
+#9 [js  1/12] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#9 extracting sha256:a91b0b7a87666b52e2c664aeb242d0c929b898fe8c4bc5ee8493095c175dd00a done
+#9 extracting sha256:39c6e77e2b8aaac8c41e361d47146661fa582ed40100519f225c9ad04fe27c79
+#9 extracting sha256:39c6e77e2b8aaac8c41e361d47146661fa582ed40100519f225c9ad04fe27c79 1.1s done
+#9 DONE 3.6s
+
+#8 [rust 1/7] FROM docker.io/library/rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f
+#8 extracting sha256:5daa5a418829f3daa90a80438cd84706b5f7fa0c795eb7936874864ef1ab7b0c
+#8 ...
+
+#9 [js  1/12] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#9 extracting sha256:f1ba352bd2d94c2e4431afde1b4b13e4769ae9d655d8008a076f5098a62a08e1 0.0s done
+#9 extracting sha256:6ab344e3c84533fcae757b7e9524cd91782fb54b556b1c646fbed525c778fb21 0.0s done
+#9 DONE 3.7s
+
+#11 [js  2/12] WORKDIR /build
+#11 DONE 1.0s
+
+#12 [runtime  2/23] RUN apt-get update     && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv     && rm -rf /var/lib/apt/lists/*
+#12 ...
+
+#13 [js  3/12] COPY package.json package-lock.json ./
+#13 DONE 0.0s
+
+#14 [js  4/12] COPY packages/mcp-gateway/package.json packages/mcp-gateway/
+#14 DONE 0.0s
+
+#15 [js  5/12] COPY packages/nexus-cli/package.json packages/nexus-cli/
+#15 DONE 0.0s
+
+#16 [js  6/12] COPY benchmarks/baseline-runner/package.json benchmarks/baseline-runner/
+#16 DONE 0.0s
+
+#12 [runtime  2/23] RUN apt-get update     && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv     && rm -rf /var/lib/apt/lists/*
+#12 1.154 Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+#12 1.194 Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+#12 1.213 Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+#12 1.271 Get:4 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+#12 1.373 Get:5 http://deb.debian.org/debian bookworm-updates/main amd64 Packages [6924 B]
+#12 1.410 Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages [389 kB]
+#12 2.395 Fetched 9428 kB in 1s (7364 kB/s)
+#12 2.395 Reading package lists...
+#12 2.918 Reading package lists...
+#12 3.504 Building dependency tree...
+#12 3.635 Reading state information...
+#12 3.785 The following additional packages will be installed:
+#12 3.785   libexpat1 libgssapi-krb5-2 libk5crypto3 libkeyutils1 libkrb5-3
+#12 3.785   libkrb5support0 libncursesw6 libnsl2 libpython3-stdlib libpython3.11-minimal
+#12 3.785   libpython3.11-stdlib libreadline8 libsqlite3-0 libssl3 libtirpc-common
+#12 3.785   libtirpc3 media-types openssl python3-distutils python3-lib2to3
+#12 3.785   python3-minimal python3-pip-whl python3-setuptools-whl python3.11
+#12 3.785   python3.11-minimal python3.11-venv readline-common
+#12 3.786 Suggested packages:
+#12 3.786   krb5-doc krb5-user python3-doc python3-tk python3.11-doc binutils
+#12 3.786   binfmt-support readline-doc
+#12 3.786 Recommended packages:
+#12 3.786   krb5-locales libgpm2
+#12 3.983 The following NEW packages will be installed:
+#12 3.983   ca-certificates libexpat1 libgssapi-krb5-2 libk5crypto3 libkeyutils1
+#12 3.983   libkrb5-3 libkrb5support0 libncursesw6 libnsl2 libpython3-stdlib
+#12 3.984   libpython3.11-minimal libpython3.11-stdlib libreadline8 libsqlite3-0 libssl3
+#12 3.984   libtirpc-common libtirpc3 media-types openssl python3 python3-distutils
+#12 3.984   python3-lib2to3 python3-minimal python3-pip-whl python3-setuptools-whl
+#12 3.984   python3-venv python3.11 python3.11-minimal python3.11-venv readline-common
+#12 4.048 0 upgraded, 30 newly installed, 0 to remove and 6 not upgraded.
+#12 4.048 Need to get 14.1 MB of archives.
+#12 4.048 After this operation, 40.5 MB of additional disk space will be used.
+#12 4.048 Get:1 http://deb.debian.org/debian-security bookworm-security/main amd64 libssl3 amd64 3.0.22-1~deb12u2 [2040 kB]
+#12 4.129 Get:2 http://deb.debian.org/debian-security bookworm-security/main amd64 libpython3.11-minimal amd64 3.11.2-6+deb12u9 [821 kB]
+#12 4.148 Get:3 http://deb.debian.org/debian-security bookworm-security/main amd64 libexpat1 amd64 2.5.0-1+deb12u5 [108 kB]
+#12 4.164 Get:4 http://deb.debian.org/debian-security bookworm-security/main amd64 python3.11-minimal amd64 3.11.2-6+deb12u9 [2055 kB]
+#12 4.189 Get:5 http://deb.debian.org/debian bookworm/main amd64 python3-minimal amd64 3.11.2-1+b1 [26.3 kB]
+#12 4.204 Get:6 http://deb.debian.org/debian bookworm/main amd64 media-types all 10.0.0 [26.1 kB]
+#12 4.220 Get:7 http://deb.debian.org/debian bookworm/main amd64 libncursesw6 amd64 6.4-4 [134 kB]
+#12 4.235 Get:8 http://deb.debian.org/debian bookworm/main amd64 libkrb5support0 amd64 1.20.1-2+deb12u5 [33.2 kB]
+#12 4.252 Get:9 http://deb.debian.org/debian bookworm/main amd64 libk5crypto3 amd64 1.20.1-2+deb12u5 [79.7 kB]
+#12 4.267 Get:10 http://deb.debian.org/debian bookworm/main amd64 libkeyutils1 amd64 1.6.3-2 [8808 B]
+#12 4.282 Get:11 http://deb.debian.org/debian bookworm/main amd64 libkrb5-3 amd64 1.20.1-2+deb12u5 [332 kB]
+#12 4.298 Get:12 http://deb.debian.org/debian bookworm/main amd64 libgssapi-krb5-2 amd64 1.20.1-2+deb12u5 [135 kB]
+#12 4.315 Get:13 http://deb.debian.org/debian bookworm/main amd64 libtirpc-common all 1.3.3+ds-1 [14.0 kB]
+#12 4.329 Get:14 http://deb.debian.org/debian bookworm/main amd64 libtirpc3 amd64 1.3.3+ds-1 [85.2 kB]
+#12 4.344 Get:15 http://deb.debian.org/debian bookworm/main amd64 libnsl2 amd64 1.3.0-2 [39.5 kB]
+#12 4.359 Get:16 http://deb.debian.org/debian bookworm/main amd64 readline-common all 8.2-1.3 [69.0 kB]
+#12 4.376 Get:17 http://deb.debian.org/debian bookworm/main amd64 libreadline8 amd64 8.2-1.3 [166 kB]
+#12 4.392 Get:18 http://deb.debian.org/debian bookworm/main amd64 libsqlite3-0 amd64 3.40.1-2+deb12u2 [839 kB]
+#12 4.413 Get:19 http://deb.debian.org/debian-security bookworm-security/main amd64 libpython3.11-stdlib amd64 3.11.2-6+deb12u9 [1798 kB]
+#12 4.453 Get:20 http://deb.debian.org/debian-security bookworm-security/main amd64 python3.11 amd64 3.11.2-6+deb12u9 [575 kB]
+#12 4.473 Get:21 http://deb.debian.org/debian bookworm/main amd64 libpython3-stdlib amd64 3.11.2-1+b1 [9312 B]
+#12 4.488 Get:22 http://deb.debian.org/debian bookworm/main amd64 python3 amd64 3.11.2-1+b1 [26.3 kB]
+#12 4.504 Get:23 http://deb.debian.org/debian-security bookworm-security/main amd64 openssl amd64 3.0.22-1~deb12u2 [1442 kB]
+#12 4.525 Get:24 http://deb.debian.org/debian-security bookworm-security/main amd64 ca-certificates all 20250419~deb12u2 [161 kB]
+#12 4.542 Get:25 http://deb.debian.org/debian bookworm/main amd64 python3-lib2to3 all 3.11.2-3 [76.3 kB]
+#12 4.557 Get:26 http://deb.debian.org/debian bookworm/main amd64 python3-distutils all 3.11.2-3 [131 kB]
+#12 4.573 Get:27 http://deb.debian.org/debian bookworm/main amd64 python3-pip-whl all 23.0.1+dfsg-1 [1717 kB]
+#12 4.594 Get:28 http://deb.debian.org/debian bookworm/main amd64 python3-setuptools-whl all 66.1.1-1+deb12u2 [1112 kB]
+#12 4.614 Get:29 http://deb.debian.org/debian-security bookworm-security/main amd64 python3.11-venv amd64 3.11.2-6+deb12u9 [5896 B]
+#12 4.634 Get:30 http://deb.debian.org/debian bookworm/main amd64 python3-venv amd64 3.11.2-1+b1 [1200 B]
+#12 4.780 debconf: delaying package configuration, since apt-utils is not installed
+#12 4.811 Fetched 14.1 MB in 1s (21.8 MB/s)
+#12 4.830 Selecting previously unselected package libssl3:amd64.
+#12 4.830 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 6096 files and directories currently installed.)
+#12 4.836 Preparing to unpack .../libssl3_3.0.22-1~deb12u2_amd64.deb ...
+#12 4.838 Unpacking libssl3:amd64 (3.0.22-1~deb12u2) ...
+#12 5.004 Selecting previously unselected package libpython3.11-minimal:amd64.
+#12 5.006 Preparing to unpack .../libpython3.11-minimal_3.11.2-6+deb12u9_amd64.deb ...
+#12 5.007 Unpacking libpython3.11-minimal:amd64 (3.11.2-6+deb12u9) ...
+#12 5.118 Selecting previously unselected package libexpat1:amd64.
+#12 5.120 Preparing to unpack .../libexpat1_2.5.0-1+deb12u5_amd64.deb ...
+#12 5.122 Unpacking libexpat1:amd64 (2.5.0-1+deb12u5) ...
+#12 5.150 Selecting previously unselected package python3.11-minimal.
+#12 5.151 Preparing to unpack .../python3.11-minimal_3.11.2-6+deb12u9_amd64.deb ...
+#12 5.157 Unpacking python3.11-minimal (3.11.2-6+deb12u9) ...
+#12 ...
+
+#8 [rust 1/7] FROM docker.io/library/rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f
+#8 extracting sha256:5daa5a418829f3daa90a80438cd84706b5f7fa0c795eb7936874864ef1ab7b0c 2.0s done
+#8 extracting sha256:da3556d62e9bd977c17e315ad64979017739fd90fc5a2a89ec07cf82348133f3 4.3s done
+#8 DONE 9.0s
+
+#12 [runtime  2/23] RUN apt-get update     && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv     && rm -rf /var/lib/apt/lists/*
+#12 5.369 Setting up libssl3:amd64 (3.0.22-1~deb12u2) ...
+#12 5.372 Setting up libpython3.11-minimal:amd64 (3.11.2-6+deb12u9) ...
+#12 5.377 Setting up libexpat1:amd64 (2.5.0-1+deb12u5) ...
+#12 5.381 Setting up python3.11-minimal (3.11.2-6+deb12u9) ...
+#12 6.066 Selecting previously unselected package python3-minimal.
+#12 6.066 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 6424 files and directories currently installed.)
+#12 6.069 Preparing to unpack .../00-python3-minimal_3.11.2-1+b1_amd64.deb ...
+#12 6.070 Unpacking python3-minimal (3.11.2-1+b1) ...
+#12 6.092 Selecting previously unselected package media-types.
+#12 6.093 Preparing to unpack .../01-media-types_10.0.0_all.deb ...
+#12 6.095 Unpacking media-types (10.0.0) ...
+#12 6.112 Selecting previously unselected package libncursesw6:amd64.
+#12 6.113 Preparing to unpack .../02-libncursesw6_6.4-4_amd64.deb ...
+#12 6.114 Unpacking libncursesw6:amd64 (6.4-4) ...
+#12 6.143 Selecting previously unselected package libkrb5support0:amd64.
+#12 6.144 Preparing to unpack .../03-libkrb5support0_1.20.1-2+deb12u5_amd64.deb ...
+#12 6.145 Unpacking libkrb5support0:amd64 (1.20.1-2+deb12u5) ...
+#12 6.165 Selecting previously unselected package libk5crypto3:amd64.
+#12 6.166 Preparing to unpack .../04-libk5crypto3_1.20.1-2+deb12u5_amd64.deb ...
+#12 6.168 Unpacking libk5crypto3:amd64 (1.20.1-2+deb12u5) ...
+#12 6.193 Selecting previously unselected package libkeyutils1:amd64.
+#12 6.194 Preparing to unpack .../05-libkeyutils1_1.6.3-2_amd64.deb ...
+#12 6.195 Unpacking libkeyutils1:amd64 (1.6.3-2) ...
+#12 6.216 Selecting previously unselected package libkrb5-3:amd64.
+#12 6.216 Preparing to unpack .../06-libkrb5-3_1.20.1-2+deb12u5_amd64.deb ...
+#12 6.218 Unpacking libkrb5-3:amd64 (1.20.1-2+deb12u5) ...
+#12 6.274 Selecting previously unselected package libgssapi-krb5-2:amd64.
+#12 6.275 Preparing to unpack .../07-libgssapi-krb5-2_1.20.1-2+deb12u5_amd64.deb ...
+#12 6.277 Unpacking libgssapi-krb5-2:amd64 (1.20.1-2+deb12u5) ...
+#12 6.308 Selecting previously unselected package libtirpc-common.
+#12 6.310 Preparing to unpack .../08-libtirpc-common_1.3.3+ds-1_all.deb ...
+#12 6.311 Unpacking libtirpc-common (1.3.3+ds-1) ...
+#12 6.331 Selecting previously unselected package libtirpc3:amd64.
+#12 6.332 Preparing to unpack .../09-libtirpc3_1.3.3+ds-1_amd64.deb ...
+#12 6.333 Unpacking libtirpc3:amd64 (1.3.3+ds-1) ...
+#12 6.359 Selecting previously unselected package libnsl2:amd64.
+#12 6.360 Preparing to unpack .../10-libnsl2_1.3.0-2_amd64.deb ...
+#12 6.361 Unpacking libnsl2:amd64 (1.3.0-2) ...
+#12 6.382 Selecting previously unselected package readline-common.
+#12 6.383 Preparing to unpack .../11-readline-common_8.2-1.3_all.deb ...
+#12 6.385 Unpacking readline-common (8.2-1.3) ...
+#12 6.405 Selecting previously unselected package libreadline8:amd64.
+#12 6.406 Preparing to unpack .../12-libreadline8_8.2-1.3_amd64.deb ...
+#12 6.407 Unpacking libreadline8:amd64 (8.2-1.3) ...
+#12 6.436 Selecting previously unselected package libsqlite3-0:amd64.
+#12 6.437 Preparing to unpack .../13-libsqlite3-0_3.40.1-2+deb12u2_amd64.deb ...
+#12 6.438 Unpacking libsqlite3-0:amd64 (3.40.1-2+deb12u2) ...
+#12 6.508 Selecting previously unselected package libpython3.11-stdlib:amd64.
+#12 6.509 Preparing to unpack .../14-libpython3.11-stdlib_3.11.2-6+deb12u9_amd64.deb ...
+#12 6.510 Unpacking libpython3.11-stdlib:amd64 (3.11.2-6+deb12u9) ...
+#12 6.677 Selecting previously unselected package python3.11.
+#12 6.678 Preparing to unpack .../15-python3.11_3.11.2-6+deb12u9_amd64.deb ...
+#12 6.679 Unpacking python3.11 (3.11.2-6+deb12u9) ...
+#12 6.708 Selecting previously unselected package libpython3-stdlib:amd64.
+#12 6.709 Preparing to unpack .../16-libpython3-stdlib_3.11.2-1+b1_amd64.deb ...
+#12 6.710 Unpacking libpython3-stdlib:amd64 (3.11.2-1+b1) ...
+#12 6.735 Setting up python3-minimal (3.11.2-1+b1) ...
+#12 6.860 Selecting previously unselected package python3.
+#12 6.860 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 6932 files and directories currently installed.)
+#12 6.864 Preparing to unpack .../0-python3_3.11.2-1+b1_amd64.deb ...
+#12 6.869 Unpacking python3 (3.11.2-1+b1) ...
+#12 6.886 Selecting previously unselected package openssl.
+#12 6.887 Preparing to unpack .../1-openssl_3.0.22-1~deb12u2_amd64.deb ...
+#12 6.888 Unpacking openssl (3.0.22-1~deb12u2) ...
+#12 7.012 Selecting previously unselected package ca-certificates.
+#12 7.013 Preparing to unpack .../2-ca-certificates_20250419~deb12u2_all.deb ...
+#12 7.014 Unpacking ca-certificates (20250419~deb12u2) ...
+#12 7.053 Selecting previously unselected package python3-lib2to3.
+#12 7.054 Preparing to unpack .../3-python3-lib2to3_3.11.2-3_all.deb ...
+#12 7.055 Unpacking python3-lib2to3 (3.11.2-3) ...
+#12 7.081 Selecting previously unselected package python3-distutils.
+#12 7.082 Preparing to unpack .../4-python3-distutils_3.11.2-3_all.deb ...
+#12 7.083 Unpacking python3-distutils (3.11.2-3) ...
+#12 7.110 Selecting previously unselected package python3-pip-whl.
+#12 7.112 Preparing to unpack .../5-python3-pip-whl_23.0.1+dfsg-1_all.deb ...
+#12 7.114 Unpacking python3-pip-whl (23.0.1+dfsg-1) ...
+#12 7.253 Selecting previously unselected package python3-setuptools-whl.
+#12 7.254 Preparing to unpack .../6-python3-setuptools-whl_66.1.1-1+deb12u2_all.deb ...
+#12 7.255 Unpacking python3-setuptools-whl (66.1.1-1+deb12u2) ...
+#12 7.339 Selecting previously unselected package python3.11-venv.
+#12 7.340 Preparing to unpack .../7-python3.11-venv_3.11.2-6+deb12u9_amd64.deb ...
+#12 7.340 Unpacking python3.11-venv (3.11.2-6+deb12u9) ...
+#12 7.356 Selecting previously unselected package python3-venv.
+#12 7.357 Preparing to unpack .../8-python3-venv_3.11.2-1+b1_amd64.deb ...
+#12 7.359 Unpacking python3-venv (3.11.2-1+b1) ...
+#12 7.381 Setting up media-types (10.0.0) ...
+#12 7.385 Setting up python3-setuptools-whl (66.1.1-1+deb12u2) ...
+#12 7.388 Setting up libkeyutils1:amd64 (1.6.3-2) ...
+#12 7.390 Setting up libtirpc-common (1.3.3+ds-1) ...
+#12 7.393 Setting up libsqlite3-0:amd64 (3.40.1-2+deb12u2) ...
+#12 7.396 Setting up libkrb5support0:amd64 (1.20.1-2+deb12u5) ...
+#12 7.398 Setting up libncursesw6:amd64 (6.4-4) ...
+#12 7.401 Setting up libk5crypto3:amd64 (1.20.1-2+deb12u5) ...
+#12 7.404 Setting up libkrb5-3:amd64 (1.20.1-2+deb12u5) ...
+#12 7.407 Setting up openssl (3.0.22-1~deb12u2) ...
+#12 7.413 Setting up readline-common (8.2-1.3) ...
+#12 7.420 Setting up libreadline8:amd64 (8.2-1.3) ...
+#12 7.423 Setting up ca-certificates (20250419~deb12u2) ...
+#12 7.527 debconf: unable to initialize frontend: Dialog
+#12 7.527 debconf: (TERM is not set, so the dialog frontend is not usable.)
+#12 7.527 debconf: falling back to frontend: Readline
+#12 7.527 debconf: unable to initialize frontend: Readline
+#12 7.527 debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC contains: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.36.0 /usr/local/share/perl/5.36.0 /usr/lib/x86_64-linux-gnu/perl5/5.36 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.36 /usr/share/perl/5.36 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 7.)
+#12 7.527 debconf: falling back to frontend: Teletype
+#12 8.136 Updating certificates in /etc/ssl/certs...
+#12 9.055 148 added, 0 removed; done.
+#12 ...
+
+#8 [rust 1/7] FROM docker.io/library/rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f
+#8 extracting sha256:42cabf358425b152d1908f63c0d4471be829cdbdb7e870867b6ff0d00609ccbb 3.8s done
+#8 DONE 12.8s
+
+#12 [runtime  2/23] RUN apt-get update     && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv     && rm -rf /var/lib/apt/lists/*
+#12 9.081 Setting up libgssapi-krb5-2:amd64 (1.20.1-2+deb12u5) ...
+#12 9.086 Setting up libtirpc3:amd64 (1.3.3+ds-1) ...
+#12 9.088 Setting up python3-pip-whl (23.0.1+dfsg-1) ...
+#12 9.091 Setting up libnsl2:amd64 (1.3.0-2) ...
+#12 9.093 Setting up libpython3.11-stdlib:amd64 (3.11.2-6+deb12u9) ...
+#12 9.095 Setting up libpython3-stdlib:amd64 (3.11.2-1+b1) ...
+#12 9.098 Setting up python3.11 (3.11.2-6+deb12u9) ...
+#12 ...
+
+#17 [rust 2/7] WORKDIR /build
+#17 DONE 1.7s
+
+#12 [runtime  2/23] RUN apt-get update     && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv     && rm -rf /var/lib/apt/lists/*
+#12 10.51 Setting up python3 (3.11.2-1+b1) ...
+#12 ...
+
+#18 [rust 3/7] COPY Cargo.toml Cargo.lock ./
+#18 DONE 0.0s
+
+#19 [rust 4/7] COPY crates ./crates
+#19 DONE 0.1s
+
+#20 [rust 5/7] COPY scripts/build ./scripts/build
+#20 DONE 0.0s
+
+#12 [runtime  2/23] RUN apt-get update     && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv     && rm -rf /var/lib/apt/lists/*
+#12 10.81 running python rtupdate hooks for python3.11...
+#12 10.81 running python post-rtupdate hooks for python3.11...
+#12 10.90 Setting up python3-lib2to3 (3.11.2-3) ...
+#12 ...
+
+#21 [rust 6/7] COPY registry/unx-formats.json registry/unx-hf-tasks.json registry/unx-features-and-roles.json registry/unx-license-flags.json registry/unx-capabilities.json registry/unx-rules-v1.json ./registry/
+#21 DONE 0.0s
+
+#12 [runtime  2/23] RUN apt-get update     && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv     && rm -rf /var/lib/apt/lists/*
+#12 11.00 Setting up python3-distutils (3.11.2-3) ...
+#12 11.13 Setting up python3.11-venv (3.11.2-6+deb12u9) ...
+#12 11.19 Setting up python3-venv (3.11.2-1+b1) ...
+#12 11.19 Processing triggers for libc-bin (2.36-9+deb12u14) ...
+#12 11.20 Processing triggers for ca-certificates (20250419~deb12u2) ...
+#12 11.21 Updating certificates in /etc/ssl/certs...
+#12 ...
+
+#22 [js  7/12] RUN npm ci --no-audit --no-fund
+#22 ...
+
+#23 [rust 7/7] RUN cargo build --release --workspace
+#23 0.257     Updating crates.io index
+#23 0.430 error: failed to get `hex` as a dependency of package `nexus-store v0.1.0 (/build/crates/nexus-store)`
+#23 0.430 
+#23 0.430 Caused by:
+#23 0.430   download of config.json failed
+#23 0.430 
+#23 0.430 Caused by:
+#23 0.430   failed to download from `https://index.crates.io/config.json`
+#23 0.430 
+#23 0.430 Caused by:
+#23 0.430   [60] SSL peer certificate or SSH remote key was not OK (SSL certificate problem: self-signed certificate in certificate chain)
+#23 ERROR: process "/bin/sh -c cargo build --release --workspace" did not complete successfully: exit code: 101
+
+#22 [js  7/12] RUN npm ci --no-audit --no-fund
+#22 CANCELED
+
+#12 [runtime  2/23] RUN apt-get update     && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv     && rm -rf /var/lib/apt/lists/*
+#12 CANCELED
+------
+ > [rust 7/7] RUN cargo build --release --workspace:
+0.430 error: failed to get `hex` as a dependency of package `nexus-store v0.1.0 (/build/crates/nexus-store)`
+0.430 
+0.430 Caused by:
+0.430   download of config.json failed
+0.430 
+0.430 Caused by:
+0.430   failed to download from `https://index.crates.io/config.json`
+0.430 
+0.430 Caused by:
+0.430   [60] SSL peer certificate or SSH remote key was not OK (SSL certificate problem: self-signed certificate in certificate chain)
+------
+failed to solve: process "/bin/sh -c cargo build --release --workspace" did not complete successfully: exit code: 101
+

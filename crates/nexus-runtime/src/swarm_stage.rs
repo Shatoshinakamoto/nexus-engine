@@ -253,7 +253,16 @@ pub struct StagedGeneration<'e> {
     /// Peers that failed a stage in this generation; never asked again.
     excluded: Vec<[u8; 32]>,
     failovers: usize,
+    /// `SWM-16` load re-placement: a decode step slower than this on one peer counts a strike.
+    slow_limit: Option<std::time::Duration>,
+    /// Consecutive slow decode steps per segment.
+    slow_strikes: Vec<u32>,
+    /// Stages moved off a slow (but working) peer.
+    migrations: usize,
 }
+
+/// Consecutive slow decode steps before a stage is moved to another peer (`SWM-16`).
+pub const SLOW_STRIKES: u32 = 3;
 
 impl<'e> StagedGeneration<'e> {
     /// Check that `plan` covers every layer of `engine` exactly once, in order.
@@ -290,6 +299,9 @@ impl<'e> StagedGeneration<'e> {
             replay_dropped: false,
             excluded: Vec::new(),
             failovers: 0,
+            slow_limit: None,
+            slow_strikes: vec![0; n],
+            migrations: 0,
         })
     }
 
@@ -305,6 +317,54 @@ impl<'e> StagedGeneration<'e> {
     /// checks); prompts reach it as they reached the first peer (owner decision SWM-D7).
     pub fn set_reopen(&mut self, reopen: Reopen) {
         self.reopen = Some(reopen);
+    }
+
+    /// Turn on load-based re-placement (`SWM-16`): when one peer's decode step (one new token) takes longer than
+    /// `limit` [`SLOW_STRIKES`] times in a row, its layers are moved to another peer (inputs replayed, as for a
+    /// failover) and the slow peer is not asked again in this generation. If no other peer takes the stage, the
+    /// slow one keeps it. Needs [`Self::set_reopen`]; tokens do not change.
+    ///
+    /// # Security
+    /// Moves count toward [`MAX_FAILOVERS`] (bounded work, CWE-400).
+    pub fn set_slow_limit(&mut self, limit: std::time::Duration) {
+        self.slow_limit = Some(limit);
+    }
+
+    /// Stages moved off a slow peer so far in this generation.
+    pub fn migrations(&self) -> usize {
+        self.migrations
+    }
+
+    /// Move segment `i` (whose peer works but is slow) to another peer: open, replay everything it has run, swap.
+    /// Keeps the old peer when no replacement works.
+    async fn migrate(&mut self, i: usize) {
+        if self.replay_dropped || self.failovers + self.migrations >= MAX_FAILOVERS {
+            return;
+        }
+        let Some(reopen) = &self.reopen else { return };
+        let Segment::Remote(old) = &self.plan[i] else { return };
+        let layers = old.layers.clone();
+        let mut exclude = self.excluded.clone();
+        exclude.push(old.peer_key());
+        let Ok(st) = reopen(layers.clone(), exclude).await else { return };
+        // SECURITY: the replacement runs exactly the same range (CWE-664).
+        let mut ok = st.layers == layers;
+        for (p, h) in &self.replay[i] {
+            if !ok {
+                break;
+            }
+            let mut scratch = h.clone();
+            ok = st.run(p, &mut scratch).await.is_ok();
+        }
+        if !ok {
+            self.excluded.push(st.peer_key());
+            st.close().await;
+            return;
+        }
+        let Segment::Remote(old) = std::mem::replace(&mut self.plan[i], Segment::Remote(st)) else { return };
+        self.excluded.push(old.peer_key());
+        old.close().await;
+        self.migrations += 1;
     }
 
     /// Stages moved to another peer so far in this generation.
@@ -334,7 +394,7 @@ impl<'e> StagedGeneration<'e> {
     /// peer had seen, and run `input` there into `hidden`.
     async fn fail_over(&mut self, i: usize, positions: &[u32], input: &[f32], hidden: &mut [f32], first: Status) -> Result<()> {
         let fail = |e: Status| RuntimeError::InvalidInput(format!("stage peer: {e}"));
-        if self.replay_dropped || self.failovers >= MAX_FAILOVERS {
+        if self.replay_dropped || self.failovers + self.migrations >= MAX_FAILOVERS {
             return Err(fail(first));
         }
         let Some(reopen) = &self.reopen else { return Err(fail(first)) };
@@ -414,14 +474,23 @@ impl<'e> StagedGeneration<'e> {
                 };
                 // SWM-16: keep the input while failover is possible (a failed run leaves `hidden` untouched).
                 let input = (self.reopen.is_some() && !self.replay_dropped).then(|| hidden.clone());
-                if let Err(e) = s.run(&positions, &mut hidden).await {
-                    match &input {
+                let t0 = std::time::Instant::now();
+                let mut slow = false;
+                match s.run(&positions, &mut hidden).await {
+                    Err(e) => match &input {
                         Some(inp) => self.fail_over(i, &positions, inp, &mut hidden, e).await?,
                         None => return Err(RuntimeError::InvalidInput(format!("stage peer: {e}"))),
-                    }
+                    },
+                    // SWM-16: only one-token decode steps are timed (a prompt chunk is slow by nature).
+                    Ok(()) => slow = positions.len() == 1 && self.slow_limit.is_some_and(|l| t0.elapsed() > l),
                 }
+                self.slow_strikes[i] = if slow { self.slow_strikes[i] + 1 } else { 0 };
                 if let Some(inp) = input {
                     self.remember(i, &positions, inp);
+                }
+                if self.slow_strikes[i] >= SLOW_STRIKES {
+                    self.slow_strikes[i] = 0;
+                    self.migrate(i).await;
                 }
             }
             let last = &hidden[(chunk.len() - 1) * dim..];

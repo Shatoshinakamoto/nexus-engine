@@ -170,7 +170,7 @@ pub const PROXY_ACTIONS: [&str; 46] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 101] = [
+pub const RUNTIME_ACTIONS: [&str; 105] = [
     "health",
     "models",
     "safeguardsGet",
@@ -264,6 +264,11 @@ pub const RUNTIME_ACTIONS: [&str; 101] = [
     "swarmPeers",
     // SWM-11: a shared model split between this computer and peer stages.
     "swarmGenerate",
+    // P2P porting plan Phase A/D: owner-local P2P-AI control routes (reads and checks only, nothing is written).
+    "p2pControlStatus",
+    "p2pControlOptions",
+    "p2pControlArgs",
+    "p2pControlJoin",
     // Big-model slices (plan, run, fuse), GPU single-tensor offload, `.nxu` sign/pack/unpack, music and speech
     // streams; long work runs as runtime tasks the window polls and can cancel.
     "slicesPlan",

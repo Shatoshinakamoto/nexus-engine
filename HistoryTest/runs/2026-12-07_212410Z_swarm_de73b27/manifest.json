@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6dc1cd119e9c7fc5eb86acc45585fee417a4bfae8b02c8648d6d95a4122ecb3b",
+   "size": 1679
+  },
+  "command.txt": {
+   "sha256": "681eab0c764b4c4859a78f45bc468ce8b23f53eb45f3c07fc5c277c3b92ba361",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "f243790b025fec6a936d9aaa2657d4482c62011273dddfdf3710d15279d85729",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "69e99eaa44ce00223c737653c2611060e6bfe7878f770e984696c6e1224c0bb4",
+   "size": 4029
+  },
+  "results/summary.txt": {
+   "sha256": "e4d94c434b36cc3983b68e891899c2866515c59108abe3a195a97da6b36dd3b5",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2a6f95e9a14e60a38bf4b966059ff4962df5a409fecb670a414979053f9b01e0",
+  "run_id": "2026-12-07_211211Z_runtime_d794d28"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "de73b270951fb3547dde7340e35a977172234ee2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:24:10Z",
+  "dirty": true,
+  "duration_s": 183.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_212410Z_swarm_de73b27",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-16 slow-peer re-placement and several sessions per stage peer",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

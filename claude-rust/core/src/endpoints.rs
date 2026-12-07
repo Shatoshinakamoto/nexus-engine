@@ -500,6 +500,16 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 &["model", "prompt", "messages", "temperature", "top_p", "top_k", "seed", "max_tokens", "stages", "local_layers"],
             )),
         ),
+        // P2P porting plan (Phase A step 3, Phase D): owner-local P2P-AI control, backed by nexus-p2p-core in the
+        // runtime. Only the listed keys pass (CWE-915); the runtime checks every value against the options list.
+        "p2pControlStatus" => EndpointCall::get("/v1/nexus/p2p/control"),
+        "p2pControlOptions" => EndpointCall::get("/v1/nexus/p2p/control/options"),
+        "p2pControlArgs" => EndpointCall::post(
+            "/v1/nexus/p2p/control/args",
+            Value::Object(pick_keys(&o, &["role", "values", "confirmed", "force"])),
+        ),
+        // SECURITY: the join text goes only to the local runtime; its answer never carries the token (CWE-532).
+        "p2pControlJoin" => EndpointCall::post("/v1/nexus/p2p/control/join", Value::Object(pick_keys(&o, &["text"]))),
         "slicesPlan" => EndpointCall::post("/v1/nexus/slices/plan", Value::Object(pick_keys(&o, &["model", "max_slice_mib"]))),
         "sliceRunStart" => EndpointCall::post(
             "/v1/nexus/tasks/slice-run",

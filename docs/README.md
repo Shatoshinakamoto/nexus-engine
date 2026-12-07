@@ -217,6 +217,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: the Tauri 2 app and Rust core (`claude-rust/`) with its React interface (`claude-ui/`), MCP gateway as a single executable, first-run wizard, approvals inbox, installers and signing; the Electron shell was removed on 2026-11-24 (step N5). This is the default desktop app. |
 
 ---
+- [`qa/pc-pass-desktop-p2p-release.md`](qa/pc-pass-desktop-p2p-release.md) - PC pass list for the desktop, P2P porting, remediation, release and audit rows the cloud cannot close.
 - [`qa/mock-audit-2026-11-29.md`](qa/mock-audit-2026-11-29.md) - Codebase-wide audit of mocks, placeholders, fabricated values and unearned roadmap ticks, with the fix status of each finding.
 - [`qa/real-run/w1-runtime.md`](qa/real-run/w1-runtime.md) - W1 real-run results: runtime with real models, parity with `transformers`, server runs, findings and not-run list.
 - [`commands/fetch-models.md`](commands/fetch-models.md) - pinned downloader for the real-run test models.

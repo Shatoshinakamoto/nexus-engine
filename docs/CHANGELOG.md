@@ -17,6 +17,32 @@
 ### Evidence
 - `HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4`, `HistoryTest/runs/2026-12-07_212129Z_claude-ui_772f8d4`,
   `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; the cloud benchmark run follows in the next commit.
+## 2026-12-07 - P2P porting phases B/D: packaged P2P sidecars, Share compute card; no-overwrite conversion output
+
+### Added
+- `claude-rust/scripts/p2p-sidecars.mjs` and `package.mjs --p2p <folder>`: stage checked `p2p-node` / `p2p-gateway`
+  builds plus `share/p2p/options.json` (hash must match `crates/nexus-p2p-core/UPSTREAM.json`); manifest key `p2p`.
+- Desktop Swarm page: new **Share compute** card (Off / Join / Host) over the runtime `/v1/nexus/p2p/control*` routes;
+  bridge actions `p2pControlStatus`, `p2pControlOptions`, `p2pControlArgs`, `p2pControlJoin` (104 runtime actions).
+- Plan status columns read by the roadmap census (desktop redesign plan, 2026-11-20 remediation plans, p2p porting plan).
+
+### Changed
+- `crates/nexus-ollama/src/nexus_format.rs`: conversion outputs are published with `publish_no_replace` (hard link,
+  falls back to a checked rename), so an existing output is never overwritten.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_212849Z_p2p-desktop_bed7bea` (3 + 4 passed),
+  `HistoryTest/runs/2026-12-07_212842Z_nexus-ollama_bed7bea` (2 passed).
+
+## 2026-12-07 - Swarm: slow-peer re-placement and several sessions per stage peer (SWM-16 step 2)
+
+### Added
+- `StagedGeneration::set_slow_limit` / `migrations` (`SLOW_STRIKES` 3): a stage on a peer whose decode steps are slow moves to another peer with its inputs replayed; tokens do not change.
+- Staged routes run up to 4 generations at once (`MAX_STAGED_RUNS`, was 1) and answer `migrations`; decode steps over 2 s count as slow (`STAGE_SLOW_STEP`).
+- Lab tests: slow peer replaced (and kept when no other peer exists); three sessions sharing one stage peer.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_212410Z_swarm_de73b27`](../HistoryTest/runs/2026-12-07_212410Z_swarm_de73b27/RUN.md) (23 passed, real Qwen3-0.6B included).
 ## 2026-12-07 - Matvec thread cap from detected cores (MDC-2)
 
 ### Changed

@@ -1,0 +1,1 @@
+/tmp/qs/quickstart.sh (clone, gen-container-token.sh, docker compose up --build, curl localhost:11435/health)

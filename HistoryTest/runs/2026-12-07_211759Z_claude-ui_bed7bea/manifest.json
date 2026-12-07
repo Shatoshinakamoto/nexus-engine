@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fe20a22c60c6f151225a3c86e57ff77a4123fff27a83d11acba067c84687bb53",
+   "size": 1494
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "594554c96e3b09c51de94ba5a5546fb8bde150c4e4bb4fb2d85390b92446319d",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "e9ddfbee722df48d61997071d216c553ee1b3406eaaaaf253be16ce2faf9d051",
+   "size": 73399
+  },
+  "results/summary.txt": {
+   "sha256": "9b9300cb1d6ffb152c3f038c4949d62d5aa3bd95feeb01434678e1495b87dee1",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2a6f95e9a14e60a38bf4b966059ff4962df5a409fecb670a414979053f9b01e0",
+  "run_id": "2026-12-07_211211Z_runtime_d794d28"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bed7bead90c5af0b37fdbac5eb8e7146d096ddeb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:17:59Z",
+  "dirty": true,
+  "duration_s": 14.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_211759Z_claude-ui_bed7bea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 356,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish desktop redesign and release checklists",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui unit tests for the desktop plan review",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
