@@ -1556,3 +1556,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_084721Z_claude-ui_d662fbd,2026-12-07T08:47:21Z,claude-ui,d662fbd,,cloud container,pass,356,0,0,claude-ui typecheck + unit tests with Chat model warm-up (LC-43)
 2026-12-07_085015Z_nt17-media-training-real_f219991,2026-12-07T08:50:15Z,nt17-media-training-real,f219991,,cloud container,partial,6,2,,NT-17 c/d real models: LoRA on picture/audio rows + receipt replay
 2026-12-07_090952Z_runtime-latency_a0b97e2,2026-12-07T09:09:52Z,runtime-latency,a0b97e2,,cloud container,pass,24,0,,"LC-72 PGO build vs normal release build, interleaved A/B (rejected)"
+2026-12-07_092048Z_ternary-kernels_55df329,2026-12-07T09:20:48Z,ternary-kernels,55df329,,cloud container,pass,1035,0,,"LC-29 ternary AVX2 matvec decodes 16 weights per load: 1.24x, bit-identical"

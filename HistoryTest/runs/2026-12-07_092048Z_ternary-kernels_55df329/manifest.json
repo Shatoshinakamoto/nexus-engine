@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a4a879af92980816b0b1d85d02971fd898630cfe40a56a81217a1adcceb8fb6f",
+   "size": 2642
+  },
+  "artifacts/candidate_d16_lab_version.rs": {
+   "sha256": "a2880fad6f66f2ad2ca4c51b9cc17c2e28baabdbca7e045007de64b8de439d2c",
+   "size": 10290
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3544e98f6db0dc9dfabe4795f00ce711b8abb8d3380d514347ee3d6ce38d5595",
+   "size": 134
+  },
+  "logs/kernels-tests.log": {
+   "sha256": "61144675243902847be05ef85470174640de97d957bd48191d22bf7b9e94b531",
+   "size": 1866
+  },
+  "logs/runtime-lib.log": {
+   "sha256": "4dc5d6a7914571457a53a298083621d3132384b61a3079a9a4f5d495d80b6e82",
+   "size": 1141
+  },
+  "logs/ternary_kernel_lab.log": {
+   "sha256": "4574b7c194a3d4cbb98652d093aeb18e419732157ecffaaa6ef8adf3c75aceaa",
+   "size": 1482
+  },
+  "results/summary.txt": {
+   "sha256": "9986ea61386c15e09aef0247b117a59f4bd137690c5447eeff2112719e701a14",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3c2cb235ff54f11673bb7d9843e84b6f74e89d7bfac53fb04b1380b3deb4885e",
+  "run_id": "2026-12-07_090952Z_runtime-latency_a0b97e2"
+ },
+ "run": {
+  "area": "ternary-kernels",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T09:20:48Z",
+  "commit": "55df3299",
+  "count_unit": "",
+  "date_utc": "2026-12-07T09:20:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_092048Z_ternary-kernels_55df329",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1035,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "latency audit LC-29",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LC-29 ternary AVX2 matvec decodes 16 weights per load: 1.24x, bit-identical",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -65,7 +65,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-26 | f16 KV cache halves attention reads at long context. | lossy | M | deferred (RTM-8 / AR-21b) |
 | LC-27 | NEON twin of the attention fast path. | exact | M | todo (`LAT-15`) |
 | LC-28 | AVX-512 / VNNI path for the Q8 dot on CPUs that have it (PC is Zen 3: no AVX-512). | exact | M | deferred (RTM) |
-| LC-29 | Ternary kernel: lookup-table dot (T-MAC style) for 2-bit models. | exact | M | todo |
+| LC-29 | Ternary kernel: lookup-table dot (T-MAC style) for 2-bit models. | exact | M | done: AVX2 loop decodes 16 weights per 4-byte load, 1.24x on Qwen-0.5B FFN shapes, bit-identical (not T-MAC: the float table form was not needed; int8 tables would be lossy), run `HistoryTest/runs/2026-12-07_092048Z_ternary-kernels_55df329` |
 | LC-30 | Output-row tiling so x stays in L1 across 4 rows (Q8 row kernel). | exact | L | deferred (RTM) |
 
 ## C. Allocation and copies per token

@@ -1,3 +1,18 @@
+## 2026-12-07 - Faster ternary matvec, same bits (LC-29)
+
+### Changed
+- `nexus-ternary-kernels`: the AVX2 grouped ternary matvec decodes 16 weights from one 4-byte load and one broadcast
+  (two variable shifts) instead of two byte loads and a broadcast per 8. Same add/sub sequence, so outputs are
+  bit-identical; 1.24x on Qwen-0.5B FFN shapes in the cloud. The 4-byte read only runs while `c % 4 == 0` and
+  `c + 16 <= group end <= cols`, so it stays inside the row (CWE-125). New unit test
+  `grouped_avx2_16_wide_matches_scalar_bits` checks the bits against the previous loop on random bytes (reserved
+  0b11 codes, odd groups, tails). NEON path unchanged.
+
+### Added
+- `crates/nexus-ternary-kernels/examples/ternary_kernel_lab.rs` (shipped vs previous loop, bit check). Rejected on
+  the way: one-add sign-flip form and four accumulators (both 0.85x), 32 weights per 8-byte load (1.06x).
+- Evidence: `HistoryTest/runs/2026-12-07_092048Z_ternary-kernels_55df329`.
+
 ## 2026-12-07 - Latency candidates: PGO measured and dropped, small items closed
 
 ### Changed
