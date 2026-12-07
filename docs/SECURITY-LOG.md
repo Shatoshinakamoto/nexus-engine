@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Local-model work loop: approved check only, confined writes
+- **Type:** hardening (new command surface)
+- **CVE / CWE / advisory:** none; CWE-78, CWE-22, CWE-59, CWE-73, CWE-400, CWE-319, CWE-214, OWASP LLM01/LLM02
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/work_loop.rs`, `claude-rust/core/src/bin/nexus-develop.rs`
+- **What changed:** `nexus-develop work` runs a command for the first time from this tool: only the board check
+  whose argv + work-folder digest matches the person's approval, as argv without a shell, environment cleared except
+  PATH/HOME/LANG, time-limited, output capped and stripped. Model-written files go only to the item's planned paths
+  inside the canonical project folder, atomically, never through links or into `.git`, never to the check's own
+  files (a 0.5B model planned and tried to rewrite `check.py`; refused). Endpoint https or loopback http only; key
+  from `NEXUS_WORK_API_KEY` only.
+- **Why it is secure now:** NIST AC-6 / CM-7 (only approved commands), SI-7 (check integrity), CWE-78/22/59/73 controls
+  above, bounded items/workers/rounds/prompt text (CWE-400), no secrets on the command line (CWE-214).
+- **Verification:** `HistoryTest/runs/2026-12-07_071936Z_work-loop_5e82751` (hostile writes refused, unapproved check never run), `HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3`.
+
 ## 2026-12-07 — Replay verification of model updates (`update replay`, NT-16)
 - **Type:** hardening (new verification control)
 - **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity)

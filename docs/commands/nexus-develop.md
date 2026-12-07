@@ -51,6 +51,10 @@ the board lives in your own data folder.
 | `coord context` | needs `--thread=ID` | – | Prints what that thread is told each turn (role, procedure, standing rules, queues, memory index). | Read-only. |
 | `coord import` | `--project ID --from DIR` | – | Learns from another project's export: verifies the folder first, then adds each topic note as a read-only `imp-<name>` memory note. | Any verification problem refuses the whole folder; notes are another project's data, shown as imported. |
 | `coord export` | `--project ID --to DIR [--privacy public\|private]` | privacy `private` | Writes the project's memory to `DIR` in the shared `docs/project-memory/` layout plus `manifest.json` (SHA-256 per file). | `DIR` must exist, be absolute and not a link; only generated file names are written; a link in place of a file is refused. Review before committing a `public` export. |
+| `work` | `--project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME` | – | The local-model work loop (`CWF-10`, `crate::work_loop`): the model plans up to 6 board items as coordinator, worker threads (1-4) write one item each in a fresh context, the approved check decides, failures go back. Prints a JSON report; exit 0 when the check passed. | Runs **only** the check you approved in Develop (its argv + work folder digest must match), without a shell, environment cleared except PATH/HOME/LANG. Model files are written only to the item's paths inside `DIR`, never to the check's own files, never through links. `--endpoint` must be https or http on 127.0.0.1/localhost; a key comes only from `NEXUS_WORK_API_KEY`. |
+| `work --workers N` | 1-4 | 2 | Worker threads (items are handed out in turn). | Bounded. |
+| `work --rounds N` | 1-5 | 3 | Check rounds; after a failure the check output (as data) goes to every worker. | Bounded. |
+| `work --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
 | `--nexus-data-dir=PATH` | absolute path | Linux `$XDG_DATA_HOME` or `~/.local/share` + `/dev.nexusengine.nexus-desktop`; macOS `~/Library/Application Support/dev.nexusengine.nexus-desktop`; Windows `%APPDATA%\dev.nexusengine.nexus-desktop` | The NEXUS Desktop data folder (Develop › Project shows the exact path). | Relative paths are refused (CWE-427). |
 | `-h`, `--help` | – | – | Usage. | – |
 
@@ -186,3 +190,19 @@ nexus-develop $D coord act ruleAdd '{"projectId":"pj_0123456789abcdef","text":"T
 nexus-develop $D --thread=th_0000000000000001 mcp
 nexus-develop $D coord export --project pj_0123456789abcdef --to /home/me/repo/docs/project-memory --privacy private
 ```
+
+### Local-model work loop (`work`, CWF-10)
+
+```bash
+# 1. the person adds and approves the check in Develop (or: act checkAdd, then approve in the window)
+# 2. serve a local model on this computer
+nexus-runtime serve --models-dir ~/models --port 11500 &
+# 3. run the loop: coordinator + 2 workers, up to 3 check rounds
+nexus-develop work --project pj_0123456789abcdef --check ck_0123456789abcdef --root /abs/path/to/project \
+  --goal "Write calc.py and strutil.py so check.py passes." --endpoint http://127.0.0.1:11500 --model coder15
+```
+
+Exit codes for `work`: 0 the check passed, 1 refused (unapproved check, no usable plan, endpoint error) or the check
+still failed after the last round, 2 usage. Measured 2026-12-07 on CPU: Qwen2.5-Coder 1.5B Q8_0 passed a two-file
+task in round 1 with 3 model calls (about 1-2 minutes); Qwen2.5 0.5B did not produce a usable plan
+([run](../../HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3/RUN.md)).

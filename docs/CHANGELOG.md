@@ -1,3 +1,13 @@
+## 2026-12-07 - Coordinator workflows: local-model work loop (CWF-10)
+
+### Added
+- `claude-rust/core/src/work_loop.rs` and `nexus-develop work`: a local model plans board items as coordinator,
+  1-4 worker threads write one item each in a fresh context, the person-approved check decides, failures go back
+  (up to 5 rounds). `scripts/work_loop_e2e.py` (scripted model; `--real ENDPOINT MODEL`), `scripts/work_loop_show.py`.
+  `scripts/real/fetch_models.py` pins `qwen2.5-coder-1.5b-instruct-gguf` (Apache-2.0).
+- Evidence: `HistoryTest/runs/2026-12-07_071936Z_work-loop_5e82751` (unit 3, e2e 9/9), `HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3` (Qwen2.5-Coder 1.5B passed in round 1; 0.5B failed). Run
+  `2026-12-07_072008Z` marked invalid (its log lacked the reports).
+
 ## 2026-12-07 - `update replay`: verify an update by re-training it (NT-16)
 
 ### Added
