@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2ef1fc6cd0413282221a3fa432c15bcd0e823a82b917fbfd02ffd78006638e2b",
+   "size": 1414
+  },
+  "command.txt": {
+   "sha256": "e6c5fbbc36ce2dd40da24e48626df14f12a6866bc0c25128d75764494c488ec8",
+   "size": 1198
+  },
+  "environment.md": {
+   "sha256": "c2a90f5a5b6edec65ff115a580856fbbbe41f640fdc7214b81fdef35857e1e6a",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "17660986f555329c575800de5deaa2758ca8d33ea7f370acc81b90530ef8674c",
+   "size": 28239
+  },
+  "results/summary.txt": {
+   "sha256": "a52001a0a21c411c7e9bf2a90a8b13adafa3d91abe9f344a5232e68d588f834e",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2a8d6687828042eca30575add9245c5c2e6f3557e934faf8d1366244e070848d",
+  "run_id": "2026-12-07_233657Z_fourth-mode-caps_2d3e64b"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6a3cbb4f7dd3ad8be8a2077cf1fbac43c4010ff9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T23:39:39Z",
+  "dirty": false,
+  "duration_s": 139.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_233939Z_fourth-mode-caps_6a3cbb4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 472,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode CAP contracts, all TEST_FILES incl. Domains XII-XIII; adds CAP-430 stagnation escape",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

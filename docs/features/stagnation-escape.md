@@ -66,5 +66,4 @@ flowchart LR
 
 ## 8. Test evidence
 `cap430_stagnation_escape_pivots_after_two_zero_progress_steps` in
-`crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`; run folder listed in
-[fourth-mode-verification.md](fourth-mode-verification.md).
+`crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`; run [`HistoryTest/runs/2026-12-07_233939Z_fourth-mode-caps_6a3cbb4`](../../HistoryTest/runs/2026-12-07_233939Z_fourth-mode-caps_6a3cbb4/RUN.md) (all 908 ids pass; earlier run before the Domain XII-XIII merge: `2026-12-07_233657Z_fourth-mode-caps_2d3e64b`).

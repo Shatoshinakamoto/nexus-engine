@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-454 reachable local Markdown documents traced recursively from
+456 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18169. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18173. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 1631.
+      field: only 3 item(s) are marked independently verified, not 1747.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -209,6 +209,7 @@ docs/features/fourth-mode-domain-xi-profiles.md | checkbox-only | total=0 | sour
 docs/features/fourth-mode-swarm-sweeps.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-typed-output-provenance.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-verification.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/fourth-mode-world-state-and-software-agents.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/gpu-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/gpu-safety.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -284,6 +285,7 @@ docs/features/settings-export-and-share.md | checkbox-only | total=0 | source-cl
 docs/features/signpath-signing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/sla-contract-envelope.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/sqlite-nx.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/stagnation-escape.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/swarm-grants.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/sweep-modes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unified-container-loader.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -384,7 +386,7 @@ docs/qa/real-run/w6-desktop.md | checkbox-only | total=0 | source-claimed comple
 docs/qa/real-run/w7-windows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w8-600b.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=32 | source-claimed complete=0 | needs review=32 | independently verified=0 | not independently verified=32
+docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=36 | source-claimed complete=0 | needs review=36 | independently verified=0 | not independently verified=36
 docs/qa/unx-det03-table-confirmations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-sec03-escape-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-tagger-accuracy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -474,7 +476,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=792 | needs review=16068 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=908 | needs review=15952 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -2262,7 +2264,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-partial | independently-verified=no
 
-===== Other linked document checkboxes | total=304 | source-claimed complete=242 | needs review=62 | independently verified=0 | not independently verified=304 =====
+===== Other linked document checkboxes | total=308 | source-claimed complete=242 | needs review=66 | independently verified=0 | not independently verified=308 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2399,48 +2401,56 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:72 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:75 | FM-PC-XI-8: CAP-411 wiring: once the desktop Stop button / CLI Ctrl+C call `interrupt::run_until_interrupt`,
     source=docs/qa/single-pc-pass-2026-12.md:75 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:80 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:80 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:83 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
-    source=docs/qa/single-pc-pass-2026-12.md:83 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:86 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
-    source=docs/qa/single-pc-pass-2026-12.md:86 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:91 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:91 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:94 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
-    source=docs/qa/single-pc-pass-2026-12.md:94 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:97 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
-    source=docs/qa/single-pc-pass-2026-12.md:97 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:102 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:102 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:108 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
-    source=docs/qa/single-pc-pass-2026-12.md:108 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:110 | FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
-    source=docs/qa/single-pc-pass-2026-12.md:110 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:117 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
-    source=docs/qa/single-pc-pass-2026-12.md:117 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:121 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
-    source=docs/qa/single-pc-pass-2026-12.md:121 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:129 | FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:129 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:132 | FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
-    source=docs/qa/single-pc-pass-2026-12.md:132 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:135 | FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
-    source=docs/qa/single-pc-pass-2026-12.md:135 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:144 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
-    source=docs/qa/single-pc-pass-2026-12.md:144 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:147 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
-    source=docs/qa/single-pc-pass-2026-12.md:147 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:150 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
-    source=docs/qa/single-pc-pass-2026-12.md:150 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:153 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
-    source=docs/qa/single-pc-pass-2026-12.md:153 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:171 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:171 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:175 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
-    source=docs/qa/single-pc-pass-2026-12.md:175 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:179 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
-    source=docs/qa/single-pc-pass-2026-12.md:179 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:77 | FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
+    source=docs/qa/single-pc-pass-2026-12.md:77 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:81 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
+    source=docs/qa/single-pc-pass-2026-12.md:81 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:84 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
+    source=docs/qa/single-pc-pass-2026-12.md:84 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:87 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
+    source=docs/qa/single-pc-pass-2026-12.md:87 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:92 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:92 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:95 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
+    source=docs/qa/single-pc-pass-2026-12.md:95 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:98 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
+    source=docs/qa/single-pc-pass-2026-12.md:98 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:103 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
+    source=docs/qa/single-pc-pass-2026-12.md:103 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:109 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
+    source=docs/qa/single-pc-pass-2026-12.md:109 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:111 | FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
+    source=docs/qa/single-pc-pass-2026-12.md:111 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:118 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
+    source=docs/qa/single-pc-pass-2026-12.md:118 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:122 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
+    source=docs/qa/single-pc-pass-2026-12.md:122 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:130 | FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:130 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:133 | FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
+    source=docs/qa/single-pc-pass-2026-12.md:133 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:136 | FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
+    source=docs/qa/single-pc-pass-2026-12.md:136 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:144 | FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
+    source=docs/qa/single-pc-pass-2026-12.md:144 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:148 | FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
+    source=docs/qa/single-pc-pass-2026-12.md:148 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:150 | FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
+    source=docs/qa/single-pc-pass-2026-12.md:150 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:159 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
+    source=docs/qa/single-pc-pass-2026-12.md:159 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:162 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
+    source=docs/qa/single-pc-pass-2026-12.md:162 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:165 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
+    source=docs/qa/single-pc-pass-2026-12.md:165 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:168 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
+    source=docs/qa/single-pc-pass-2026-12.md:168 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:186 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:186 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:190 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
+    source=docs/qa/single-pc-pass-2026-12.md:190 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:194 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
+    source=docs/qa/single-pc-pass-2026-12.md:194 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*
@@ -3132,7 +3142,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=792 | needs review=16068 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=908 | needs review=15952 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -3991,8 +4001,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1362 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-429 | **`CAP-429` — Cross-Turn Latent Scratchpad Register (`8 Persistent Vector Slots Carried Across Conversation Turns`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1365 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
-[ ] CAP-430 | **`CAP-430` — Automatic Loop & Stagnation Escape (`Switch Slice & Strategy When 2 Consecutive Steps Produce Zero State Progress`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1368 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
+[x] CAP-430 | **`CAP-430` — Automatic Loop & Stagnation Escape (`Switch Slice & Strategy When 2 Consecutive Steps Produce Zero State Progress`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1368 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-431 | **`CAP-431` — Compositional Sub-Model Piping (`Unix Pipes for 1B Model Slices: slice_parse | slice_audit | slice_patch`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1371 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-432 | **`CAP-432` — Ephemeral Shadow-clone Testing (`Test a Prompt Against 2 Candidate .nxdelta Versions Side-by-Side`)**:
@@ -4015,162 +4025,162 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1398 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [x] CAP-441 | **`CAP-441` — Lossless Binary Payload Interception & Magic-Byte Header Inspection ([`inspect_binary_magic_headers`](../../crates/nexus-airlock/src/lib.rs))**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1406 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-442 | **`CAP-442` — Foveated Region-of-Interest (`ROI`) Vision Slicing (`art_<hash12>#bbox(x,y,w,h)`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1409 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-442 | **`CAP-442` — Foveated Region-of-Interest (`ROI`) Vision Slicing (`art_<hash12>#bbox(x,y,w,h)`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1409 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [x] CAP-443 | **`CAP-443` — Native `<OBSERVATION_GAP duration_ms=... reason=...>` Causal Blind-Spot Token**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1412 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-444 | **`CAP-444` — Unified UI / DOM / Accessibility-Tree + Pixel Co-Coordinate Grounding**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1415 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-445 | **`CAP-445` — Temporal Delta-Frame Video & Screen-Stream Compression (`Encode Only Changed 16×16 Macroblocks`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1418 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-444 | **`CAP-444` — Unified UI / DOM / Accessibility-Tree + Pixel Co-Coordinate Grounding**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1415 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-445 | **`CAP-445` — Temporal Delta-Frame Video & Screen-Stream Compression (`Encode Only Changed 16×16 Macroblocks`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1418 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-446 | **`CAP-446` — Structural Diagram, Flowchart & Architecture-Schematic Graph Extractor**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1421 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-447 | **`CAP-447` — Visual Diff & UI Regression Inspector (`Compare Expected UI Screenshot vs. Actual Rendered App`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1424 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-447 | **`CAP-447` — Visual Diff & UI Regression Inspector (`Compare Expected UI Screenshot vs. Actual Rendered App`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1424 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-448 | **`CAP-448` — Multi-Page PDF & Technical Datasheet Spatial Layout Indexer**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1427 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-449 | **`CAP-449` — Full-Duplex Streaming Audio & Voice-Activity Interruption (`<USER_BARGE_IN>` Handling)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1430 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-450 | **`CAP-450` — Acoustic & Hardware Anomaly Spectrogram Encoder (`Industrial / IoT / DevOps Telemetry Waveforms`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1433 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-449 | **`CAP-449` — Full-Duplex Streaming Audio & Voice-Activity Interruption (`<USER_BARGE_IN>` Handling)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1430 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-450 | **`CAP-450` — Acoustic & Hardware Anomaly Spectrogram Encoder (`Industrial / IoT / DevOps Telemetry Waveforms`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1433 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-451 | **`CAP-451` — Zero-Trust Prompt-Injection Scanner for Embedded Image Text & QR Codes (`Visual Jailbreak Firewall`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1436 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-452 | **`CAP-452` — Mandatory Privacy Blur & Screen-Region Masking Before Visual Ingestion**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1439 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-453 | **`CAP-453` — Typed External Media-Generator Broker (`image.generate`, `audio.synthesize`, `diagram.render` Behind `SEG 5` Contracts)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1442 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-454 | **`CAP-454` — Cross-Modal Entity Binding (`Link "the red button in screenshot art_1a2b" to "<button id='submit'>" in src/App.tsx`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1445 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-455 | **`CAP-455` — Deterministic SVG, Canvas & Vector-Graphics Synthesis with Raster Loopback Verification**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1448 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-452 | **`CAP-452` — Mandatory Privacy Blur & Screen-Region Masking Before Visual Ingestion**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1439 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-453 | **`CAP-453` — Typed External Media-Generator Broker (`image.generate`, `audio.synthesize`, `diagram.render` Behind `SEG 5` Contracts)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1442 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-454 | **`CAP-454` — Cross-Modal Entity Binding (`Link "the red button in screenshot art_1a2b" to "<button id='submit'>" in src/App.tsx`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1445 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-455 | **`CAP-455` — Deterministic SVG, Canvas & Vector-Graphics Synthesis with Raster Loopback Verification**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1448 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [x] CAP-456 | **`CAP-456` — Terminal `PTY` 2D ANSI Grid & TUI State Encoder**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1451 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [x] CAP-457 | **`CAP-457` — Binary File Hex/DWARF/ELF/PE Structural Concept Mapper**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1454 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-458 | **`CAP-458` — Network PCAP & Protocol Frame Dissector in Airlock**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1457 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-459 | **`CAP-459` — Hardware GPU Performance-Counter & Flamegraph Visual/Structural Fusion**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1460 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-460 | **`CAP-460` — Synchronized Multi-Sensor Timeline Replay (`Align Logs, Metrics, Network Traces & Screen Frames on One Monotonic Clock`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1463 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-458 | **`CAP-458` — Network PCAP & Protocol Frame Dissector in Airlock**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1457 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-459 | **`CAP-459` — Hardware GPU Performance-Counter & Flamegraph Visual/Structural Fusion**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1460 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-460 | **`CAP-460` — Synchronized Multi-Sensor Timeline Replay (`Align Logs, Metrics, Network Traces & Screen Frames on One Monotonic Clock`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1463 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-461 | **`CAP-461` — 1.58-Bit Ternary Vision Patch Projector (`Ultra-Fast CPU/iGPU ViT Micro-Cells`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1466 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-462 | **`CAP-462` — Adaptive Resolution Pyramid (`Choose 128px, 512px, or 2048px Encoding Based on Task SLA`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1469 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-462 | **`CAP-462` — Adaptive Resolution Pyramid (`Choose 128px, 512px, or 2048px Encoding Based on Task SLA`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1469 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-463 | **`CAP-463` — OCR-Free Direct Byte-Patch Document Reading (`BLT` + Foveated Crop Hybrid)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1472 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-464 | **`CAP-464` — 3D Scene, CAD, Point-Cloud & Spatial Mesh Concept Mapper (`glTF` / `OBJ` / `STL` / `URDF` Inspection)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1475 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-464 | **`CAP-464` — 3D Scene, CAD, Point-Cloud & Spatial Mesh Concept Mapper (`glTF` / `OBJ` / `STL` / `URDF` Inspection)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1475 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-465 | **`CAP-465` — Hardware Camera / Microphone / Screen-Capture Physical LED & OS Permission Interlock**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1478 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-466 | **`CAP-466` — Cross-Modal Contradiction Detection (`When the UI Screenshot Contradicts the Log Output`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1481 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-466 | **`CAP-466` — Cross-Modal Contradiction Detection (`When the UI Screenshot Contradicts the Log Output`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1481 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-467 | **`CAP-467` — Auditable Visual Action Preview (`Show Crosshair & Target Bounding Box Before Executing Any GUI Click`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1484 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-468 | **`CAP-468` — Compressed Semantic Keyframe Archival in Episodic Memory**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1487 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-468 | **`CAP-468` — Compressed Semantic Keyframe Archival in Episodic Memory**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1487 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-469 | **`CAP-469` — Handwriting, Math-Whiteboard & Sketch-to-LaTeX/Code Co-Processor**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1490 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-470 | **`CAP-470` — Zero-Copy GPU Texture-to-Tensor Sharing (`WebGPU / Vulkan DMA-BUF Direct Screen/Image Ingestion`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1493 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-471 | **`CAP-471` — Multi-Monitor & Virtual-Workspace Spatial Topology Awareness**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1496 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-472 | **`CAP-472` — Audio-Visual Lip/Event Synchronization & Timestamp Anchoring**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1499 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-471 | **`CAP-471` — Multi-Monitor & Virtual-Workspace Spatial Topology Awareness**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1496 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-472 | **`CAP-472` — Audio-Visual Lip/Event Synchronization & Timestamp Anchoring**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1499 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-473 | **`CAP-473` — Accessible Screen-Reader & Sonification Output Port for Visually Impaired Developers**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1502 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-474 | **`CAP-474` — Geospatial, Map & Coordinate System Co-Processor (`GeoJSON` / `WGS84` / Spatial Index Slicing)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1505 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-475 | **`CAP-475` — Tabular Spreadsheet Formula & Dependency-Graph Evaluator (`XLSX` / `CSV` Cell-DAG Co-Processor)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1508 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-476 | **`CAP-476` — Chemistry, Genomics & Molecular Graph / FASTA Sequence Native Byte-Patch Codec**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1511 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-474 | **`CAP-474` — Geospatial, Map & Coordinate System Co-Processor (`GeoJSON` / `WGS84` / Spatial Index Slicing)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1505 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-475 | **`CAP-475` — Tabular Spreadsheet Formula & Dependency-Graph Evaluator (`XLSX` / `CSV` Cell-DAG Co-Processor)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1508 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-476 | **`CAP-476` — Chemistry, Genomics & Molecular Graph / FASTA Sequence Native Byte-Patch Codec**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1511 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-477 | **`CAP-477` — Sub-Frame Latency Gesture & Cursor-Trajectory Prediction for Interactive Co-Design**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1514 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-478 | **`CAP-478` — Cryptographic Media Provenance & C2PA Content-Credentials Verification in Airlock**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1517 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-479 | **`CAP-479` — Deterministic Visual Golden-File Test Generator for Web & Desktop Apps**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1520 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-479 | **`CAP-479` — Deterministic Visual Golden-File Test Generator for Web & Desktop Apps**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1520 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-480 | **`CAP-480` — Modality-Agnostic Concept Alignment (`Map Text, Code, Image ROI, Audio, and SQL Rows to the Same 512-D Universal Anchor Subspace`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1523 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
-[ ] CAP-481 | **`CAP-481` — Autonomous Property-Based Fuzz-Harness Synthesis (`proptest` / `fast-check` / `Hypothesis` Generator)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1531 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-482 | **`CAP-482` — Automated Differential Reference Oracle Testing (`Compare New Optimized Code Against Simple Reference Implementation`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1534 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-483 | **`CAP-483` — Static Taint-Flow & CWE Top-25 Graph Traversal Co-Processor**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1537 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-481 | **`CAP-481` — Autonomous Property-Based Fuzz-Harness Synthesis (`proptest` / `fast-check` / `Hypothesis` Generator)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1531 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-482 | **`CAP-482` — Automated Differential Reference Oracle Testing (`Compare New Optimized Code Against Simple Reference Implementation`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1534 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-483 | **`CAP-483` — Static Taint-Flow & CWE Top-25 Graph Traversal Co-Processor**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1537 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [x] CAP-484 | **`CAP-484` — Automated Concurrency, Lock-Order & Async Cancel-Safety Auditor**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1540 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-485 | **`CAP-485` — Integer Overflow, Underflow & Allocation-Size Arithmetic Proof Trap (`CWE-190` / `CWE-789` Eliminator)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1543 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-486 | **`CAP-486` — TOCTOU (`Time-of-Check to Time-of-Use`) & Atomic File-Publication Verifier (`CWE-362` Guard)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1546 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-487 | **`CAP-487` — Semantic Breaking-Change & Public-API SemVer Compatibility Verifier**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1549 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-485 | **`CAP-485` — Integer Overflow, Underflow & Allocation-Size Arithmetic Proof Trap (`CWE-190` / `CWE-789` Eliminator)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1543 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-486 | **`CAP-486` — TOCTOU (`Time-of-Check to Time-of-Use`) & Atomic File-Publication Verifier (`CWE-362` Guard)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1546 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-487 | **`CAP-487` — Semantic Breaking-Change & Public-API SemVer Compatibility Verifier**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1549 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [x] CAP-488 | **`CAP-488` — Automated Minimal-Reproduction (`creduce` / Delta-Debugging) Input Shrinking on Test Failure**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1552 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-489 | **`CAP-489` — Git Bisect Autonomous Root-Cause Locator**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1555 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-490 | **`CAP-490` — Multi-File Atomic Refactoring Transaction with Cross-Crate Compiler Verification**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1558 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-491 | **`CAP-491` — Automated Supply-Chain CVE, License & Transitive Dependency Graph Auditor**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1561 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-492 | **`CAP-492` — Dead-Code, Unreachable-Branch & Unused-Dependency Surgical Reaper**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1564 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-493 | **`CAP-493` — Performance Regression & Algorithmic Complexity (`Big-O`) Estimator Trap**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1567 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-494 | **`CAP-494` — Documentation-to-Code Behavioral Drift Detector (`Verify That Markdown Docs Match Actual CLI Flags & Routes`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1570 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-489 | **`CAP-489` — Git Bisect Autonomous Root-Cause Locator**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1555 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-490 | **`CAP-490` — Multi-File Atomic Refactoring Transaction with Cross-Crate Compiler Verification**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1558 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-491 | **`CAP-491` — Automated Supply-Chain CVE, License & Transitive Dependency Graph Auditor**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1561 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-492 | **`CAP-492` — Dead-Code, Unreachable-Branch & Unused-Dependency Surgical Reaper**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1564 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-493 | **`CAP-493` — Performance Regression & Algorithmic Complexity (`Big-O`) Estimator Trap**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1567 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-494 | **`CAP-494` — Documentation-to-Code Behavioral Drift Detector (`Verify That Markdown Docs Match Actual CLI Flags & Routes`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1570 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [x] CAP-495 | **`CAP-495` — Comment & Docstring Preservation Guard (`Zero Unintended Comment Deletion`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1573 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-496 | **`CAP-496` — Cross-Platform Portability Linter (`Linux / macOS / Windows Path, Line-Ending & Syscall Guard`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1576 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-497 | **`CAP-497` — Deterministic Mock-to-Live Parity Verifier (`Ensure Mock Adapters Enforce the Exact Same Invariants as Live Engines`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1579 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-498 | **`CAP-498` — Automated Fault-Injection & Chaos-Engineering Test Generator**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1582 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-499 | **`CAP-499` — Memory-Leak, File-Descriptor-Leak & Zombie-Process Resource Audit in Test Suites**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1585 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-500 | **`CAP-500` — Cryptographic Commit & PR Readiness Seal (`All-Gates-Green Signed Pre-Push Certificate`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1588 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-501 | **`CAP-501` — Formal State-Machine Protocol Extractor from Legacy Imperative Code**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1591 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-502 | **`CAP-502` — SQL Query Index-Coverage & Lock-Contention Analyzer**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1594 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-496 | **`CAP-496` — Cross-Platform Portability Linter (`Linux / macOS / Windows Path, Line-Ending & Syscall Guard`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1576 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-497 | **`CAP-497` — Deterministic Mock-to-Live Parity Verifier (`Ensure Mock Adapters Enforce the Exact Same Invariants as Live Engines`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1579 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-498 | **`CAP-498` — Automated Fault-Injection & Chaos-Engineering Test Generator**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1582 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-499 | **`CAP-499` — Memory-Leak, File-Descriptor-Leak & Zombie-Process Resource Audit in Test Suites**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1585 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-500 | **`CAP-500` — Cryptographic Commit & PR Readiness Seal (`All-Gates-Green Signed Pre-Push Certificate`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1588 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-501 | **`CAP-501` — Formal State-Machine Protocol Extractor from Legacy Imperative Code**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1591 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-502 | **`CAP-502` — SQL Query Index-Coverage & Lock-Contention Analyzer**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1594 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-503 | **`CAP-503` — Zero-Copy Borrowing & Allocation Eliminator Refactoring Slice (`Rust & C++ Lifetimes Specialist`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1597 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-504 | **`CAP-504` — SIMD & GPU Kernel Vectorization Advisor (`Auto-Identify Scalar Loops Eligible for AVX2 / NEON / WGPU`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1600 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-505 | **`CAP-505` — Error-Message Empathy & Actionability Linter (`Ensure Errors Tell the User How to Fix the Problem without Leaking Stack Traces`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1603 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-505 | **`CAP-505` — Error-Message Empathy & Actionability Linter (`Ensure Errors Tell the User How to Fix the Problem without Leaking Stack Traces`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1603 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-506 | **`CAP-506` — Automated Telemetry & Structured-Logging Instrumentation Pass**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1606 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-507 | **`CAP-507` — Config-File, Env-Var & Default-Value Single-Source-of-Truth Verifier**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1609 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-508 | **`CAP-508` — Regex Catastrophic Backtracking (`ReDoS` `CWE-1333`) Static Analyzer Across All Languages**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1612 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-509 | **`CAP-509` — Deserialization & Untrusted-Parser Bomb Guard (`Zip-Bomb, JSON-Depth-Bomb & Billion-Laughs Protector`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1615 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-510 | **`CAP-510` — Cryptographic Primitive Misuse Scanner (`Ban MD5, SHA-1, ECB, Static IVs, and Math.random()`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1618 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-511 | **`CAP-511` — Secret-In-Code & Hardcoded-Credential Pre-Commit Blocker (`CWE-798` Gate)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1621 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-512 | **`CAP-512` — Deterministic Build & Lockfile Drift Enforcer (`npm ci` / `cargo --locked` Verification)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1624 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-513 | **`CAP-513` — Multi-Stage Container & Sandbox Least-Privilege Auditor (`Dockerfile` / `docker-compose.yml` STIG Linter)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1627 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-507 | **`CAP-507` — Config-File, Env-Var & Default-Value Single-Source-of-Truth Verifier**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1609 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-508 | **`CAP-508` — Regex Catastrophic Backtracking (`ReDoS` `CWE-1333`) Static Analyzer Across All Languages**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1612 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-509 | **`CAP-509` — Deserialization & Untrusted-Parser Bomb Guard (`Zip-Bomb, JSON-Depth-Bomb & Billion-Laughs Protector`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1615 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-510 | **`CAP-510` — Cryptographic Primitive Misuse Scanner (`Ban MD5, SHA-1, ECB, Static IVs, and Math.random()`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1618 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-511 | **`CAP-511` — Secret-In-Code & Hardcoded-Credential Pre-Commit Blocker (`CWE-798` Gate)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1621 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-512 | **`CAP-512` — Deterministic Build & Lockfile Drift Enforcer (`npm ci` / `cargo --locked` Verification)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1624 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-513 | **`CAP-513` — Multi-Stage Container & Sandbox Least-Privilege Auditor (`Dockerfile` / `docker-compose.yml` STIG Linter)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1627 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-514 | **`CAP-514` — Interactive Architectural Impact Simulator (`"What Breaks If We Change Struct X?"`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1630 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-515 | **`CAP-515` — Automated Migration-Guide & PR-Walkthrough Generator with Clickable `file://` Line Links**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1633 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-516 | **`CAP-516` — Continuous Test-Flakiness Detector & Timing-Race Isolator**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1636 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-517 | **`CAP-517` — Legacy Codebase Modernization & Safe Incremental Porting Planner (`C/Python -> Rust/TypeScript`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1639 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-518 | **`CAP-518` — License Header & Security Citation Auto-Normalizer (`CLAUDE.md` `T1-F20-04` Enforcer)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1642 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
-[ ] CAP-519 | **`CAP-519` — Orphan-Documentation & Broken-Relative-Link Preventer (`T2-F20-04` Live Check)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1645 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-515 | **`CAP-515` — Automated Migration-Guide & PR-Walkthrough Generator with Clickable `file://` Line Links**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1633 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-516 | **`CAP-516` — Continuous Test-Flakiness Detector & Timing-Race Isolator**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1636 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-517 | **`CAP-517` — Legacy Codebase Modernization & Safe Incremental Porting Planner (`C/Python -> Rust/TypeScript`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1639 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-518 | **`CAP-518` — License Header & Security Citation Auto-Normalizer (`CLAUDE.md` `T1-F20-04` Enforcer)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1642 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
+[x] CAP-519 | **`CAP-519` — Orphan-Documentation & Broken-Relative-Link Preventer (`T2-F20-04` Live Check)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1645 | source-checked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [ ] CAP-520 | **`CAP-520` — Full-Repository 600B Security Seal (`Periodic Autonomous 600-Slice Compliance & CWE Sweep`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1648 | source-unchecked | independently-verified=no | section=Domain XIII (`CAP-481`–`CAP-520`): Autonomous Software Engineering, Formal Verification, Fuzz-Oracle Synthesis & Differential `git diff` Re-Auditing
 [x] CAP-521 | **`CAP-521` — `POST /v1/nexus/slices/configure` — Runtime `$M \times #B$` Elastic Slice & Quorum Configuration Endpoint**:
@@ -6395,14 +6405,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5046 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1631 | **`CAP-1631` — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5055 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1632 | **`CAP-1632` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5058 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1633 | **`CAP-1633` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5061 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1634 | **`CAP-1634` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5064 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1635 | **`CAP-1635` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5067 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1632 | **`CAP-1632` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5058 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1633 | **`CAP-1633` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5061 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1634 | **`CAP-1634` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5064 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1635 | **`CAP-1635` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5067 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1636 | **`CAP-1636` — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5070 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1637 | **`CAP-1637` — 2D Virtual ANSI `PTY` Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
@@ -6411,14 +6421,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5076 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1639 | **`CAP-1639` — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5079 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1640 | **`CAP-1640` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5082 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1641 | **`CAP-1641` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5085 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1642 | **`CAP-1642` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5088 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1643 | **`CAP-1643` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5091 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1640 | **`CAP-1640` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5082 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1641 | **`CAP-1641` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5085 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1642 | **`CAP-1642` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5088 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1643 | **`CAP-1643` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5091 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1644 | **`CAP-1644` — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5094 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1645 | **`CAP-1645` — 2D Virtual ANSI `PTY` Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
@@ -6427,14 +6437,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5100 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1647 | **`CAP-1647` — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5103 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1648 | **`CAP-1648` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5106 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1649 | **`CAP-1649` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5109 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1650 | **`CAP-1650` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5112 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1651 | **`CAP-1651` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5115 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1648 | **`CAP-1648` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5106 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1649 | **`CAP-1649` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5109 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1650 | **`CAP-1650` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5112 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1651 | **`CAP-1651` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5115 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1652 | **`CAP-1652` — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5118 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1653 | **`CAP-1653` — 2D Virtual ANSI `PTY` Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
@@ -6443,14 +6453,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5124 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1655 | **`CAP-1655` — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5127 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1656 | **`CAP-1656` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 26]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5130 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1657 | **`CAP-1657` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 27]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5133 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1658 | **`CAP-1658` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 28]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5136 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1659 | **`CAP-1659` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5139 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1656 | **`CAP-1656` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 26]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5130 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1657 | **`CAP-1657` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 27]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5133 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1658 | **`CAP-1658` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 28]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5136 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1659 | **`CAP-1659` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5139 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1660 | **`CAP-1660` — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 30]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5142 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1661 | **`CAP-1661` — 2D Virtual ANSI `PTY` Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 31]**:
@@ -6459,14 +6469,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5148 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1663 | **`CAP-1663` — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 33]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5151 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1664 | **`CAP-1664` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 34]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5154 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1665 | **`CAP-1665` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5157 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1666 | **`CAP-1666` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5160 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1667 | **`CAP-1667` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 37]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5163 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1664 | **`CAP-1664` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 34]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5154 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1665 | **`CAP-1665` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5157 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1666 | **`CAP-1666` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5160 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1667 | **`CAP-1667` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 37]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5163 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1668 | **`CAP-1668` — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 38]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5166 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1669 | **`CAP-1669` — 2D Virtual ANSI `PTY` Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]**:
@@ -6507,14 +6517,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5220 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1687 | **`CAP-1687` — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5223 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1688 | **`CAP-1688` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5226 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1689 | **`CAP-1689` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5229 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1690 | **`CAP-1690` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5232 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1691 | **`CAP-1691` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5235 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1688 | **`CAP-1688` — Foveated `<VISION_ROI artifact=... bbox=[x,y,w,h]>` High-Res Patch Slicer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5226 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1689 | **`CAP-1689` — Explicit `<OBSERVATION_GAP duration_ms=...>` Causal Blind-Spot Token: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5229 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1690 | **`CAP-1690` — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5232 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[x] CAP-1691 | **`CAP-1691` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5235 | source-checked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1692 | **`CAP-1692` — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Automated Canary Regression & Self-Healing Fallback Loop [Profile 62]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5238 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1693 | **`CAP-1693` — 2D Virtual ANSI `PTY` Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]**:
@@ -6547,84 +6557,84 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5280 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1707 | **`CAP-1707` — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5283 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
-[ ] CAP-1708 | **`CAP-1708` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5290 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1709 | **`CAP-1709` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5293 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1710 | **`CAP-1710` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5296 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1708 | **`CAP-1708` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5290 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1709 | **`CAP-1709` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5293 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1710 | **`CAP-1710` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5296 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1711 | **`CAP-1711` — Lock-Acquisition Order Graph & Async `.await` Cancel-Safety Auditor: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5299 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1712 | **`CAP-1712` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5302 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1713 | **`CAP-1713` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5305 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1714 | **`CAP-1714` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5308 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1712 | **`CAP-1712` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5302 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1713 | **`CAP-1713` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5305 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1714 | **`CAP-1714` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5308 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1715 | **`CAP-1715` — Continuous Background 600-Slice Repository Security Posture Seal: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5311 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1716 | **`CAP-1716` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5314 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1717 | **`CAP-1717` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5317 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1718 | **`CAP-1718` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5320 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1716 | **`CAP-1716` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5314 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1717 | **`CAP-1717` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5317 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1718 | **`CAP-1718` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5320 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1719 | **`CAP-1719` — Lock-Acquisition Order Graph & Async `.await` Cancel-Safety Auditor: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5323 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1720 | **`CAP-1720` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5326 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1721 | **`CAP-1721` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5329 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1722 | **`CAP-1722` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5332 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1720 | **`CAP-1720` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5326 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1721 | **`CAP-1721` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5329 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1722 | **`CAP-1722` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5332 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1723 | **`CAP-1723` — Continuous Background 600-Slice Repository Security Posture Seal: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5335 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1724 | **`CAP-1724` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5338 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1725 | **`CAP-1725` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5341 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1726 | **`CAP-1726` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5344 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1724 | **`CAP-1724` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5338 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1725 | **`CAP-1725` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5341 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1726 | **`CAP-1726` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5344 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1727 | **`CAP-1727` — Lock-Acquisition Order Graph & Async `.await` Cancel-Safety Auditor: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5347 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1728 | **`CAP-1728` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5350 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1729 | **`CAP-1729` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5353 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1730 | **`CAP-1730` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5356 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1728 | **`CAP-1728` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5350 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1729 | **`CAP-1729` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5353 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1730 | **`CAP-1730` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5356 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1731 | **`CAP-1731` — Continuous Background 600-Slice Repository Security Posture Seal: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5359 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1732 | **`CAP-1732` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5362 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1733 | **`CAP-1733` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 26]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5365 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1734 | **`CAP-1734` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 27]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5368 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1732 | **`CAP-1732` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5362 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1733 | **`CAP-1733` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 26]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5365 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1734 | **`CAP-1734` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 27]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5368 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1735 | **`CAP-1735` — Lock-Acquisition Order Graph & Async `.await` Cancel-Safety Auditor: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 28]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5371 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1736 | **`CAP-1736` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5374 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1737 | **`CAP-1737` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 30]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5377 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1738 | **`CAP-1738` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 31]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5380 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1736 | **`CAP-1736` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5374 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1737 | **`CAP-1737` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 30]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5377 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1738 | **`CAP-1738` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 31]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5380 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1739 | **`CAP-1739` — Continuous Background 600-Slice Repository Security Posture Seal: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 32]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5383 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1740 | **`CAP-1740` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 33]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5386 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1741 | **`CAP-1741` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 34]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5389 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1742 | **`CAP-1742` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5392 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1740 | **`CAP-1740` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 33]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5386 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1741 | **`CAP-1741` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 34]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5389 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1742 | **`CAP-1742` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5392 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1743 | **`CAP-1743` — Lock-Acquisition Order Graph & Async `.await` Cancel-Safety Auditor: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5395 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1744 | **`CAP-1744` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 37]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5398 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1745 | **`CAP-1745` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 38]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5401 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1746 | **`CAP-1746` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5404 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1744 | **`CAP-1744` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 37]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5398 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1745 | **`CAP-1745` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 38]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5401 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1746 | **`CAP-1746` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5404 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1747 | **`CAP-1747` — Continuous Background 600-Slice Repository Security Posture Seal: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5407 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1748 | **`CAP-1748` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
@@ -6659,20 +6669,20 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5452 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1763 | **`CAP-1763` — Continuous Background 600-Slice Repository Security Posture Seal: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5455 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1764 | **`CAP-1764` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5458 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1765 | **`CAP-1765` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5461 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1766 | **`CAP-1766` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5464 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1764 | **`CAP-1764` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5458 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1765 | **`CAP-1765` — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5461 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1766 | **`CAP-1766` — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5464 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1767 | **`CAP-1767` — Lock-Acquisition Order Graph & Async `.await` Cancel-Safety Auditor: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5467 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1768 | **`CAP-1768` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5470 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1769 | **`CAP-1769` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Automated Canary Regression & Self-Healing Fallback Loop [Profile 62]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5473 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
-[ ] CAP-1770 | **`CAP-1770` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5476 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1768 | **`CAP-1768` — `CWE-190` Checked-Allocation & `CWE-362` Atomic File-Publication Linter: Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5470 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1769 | **`CAP-1769` — Automated Delta-Debugging (`creduce`) Minimal Failing Input Shrinker: Automated Canary Regression & Self-Healing Fallback Loop [Profile 62]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5473 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
+[x] CAP-1770 | **`CAP-1770` — AST Comment & `SECURITY:` Docstring Preservation Diff Guard: Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5476 | source-checked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1771 | **`CAP-1771` — Continuous Background 600-Slice Repository Security Posture Seal: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5479 | source-unchecked | independently-verified=no | section=Domain XIII Extended (`CAP-1708`–`CAP-1784`): 77 Additional Autonomous Software Engineering, Formal Verification, Fuzzing & `git diff` Re-Auditing Capabilities
 [ ] CAP-1772 | **`CAP-1772` — Autonomous Property-Based Fuzz-Harness Synthesizer (`proptest`/`fast-check`): Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:

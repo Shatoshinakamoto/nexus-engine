@@ -1365,7 +1365,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 429. [ ] **`CAP-429` — Cross-Turn Latent Scratchpad Register (`8 Persistent Vector Slots Carried Across Conversation Turns`)**:
      - *Gap Today*: Between Turn 1 and Turn 2, all rich high-dimensional hidden states are thrown away—only the decoded text string survives!
      - *NEXUS Mechanism*: Persists 8 compact latent register vectors ($\vec{z}_1 \dots \vec{z}_8 \in \mathbb{R}^{d_{\text{anchor}}}$) alongside the $O(1)$ SSM state across turns so unwritten intuitive structural representations survive from turn to turn!
-430. [ ] **`CAP-430` — Automatic Loop & Stagnation Escape (`Switch Slice & Strategy When 2 Consecutive Steps Produce Zero State Progress`)**:
+430. [x] **`CAP-430` — Automatic Loop & Stagnation Escape (`Switch Slice & Strategy When 2 Consecutive Steps Produce Zero State Progress`)**:
      - *Gap Today*: Agents stuck on a problem repeat the same search query or edit pattern until max iterations run out.
      - *NEXUS Mechanism*: Measures state progress distance $\|\Delta H_{\text{state}}\|$; if two consecutive steps yield zero state advancement, automatically rotates the active `#B` slice to an orthogonal specialist slice and forces a strategy pivot.
 431. [ ] **`CAP-431` — Compositional Sub-Model Piping (`Unix Pipes for 1B Model Slices: slice_parse | slice_audit | slice_patch`)**:

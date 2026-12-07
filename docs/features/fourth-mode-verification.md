@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-07: **907 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-07: **908 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -86,6 +86,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-07_233939Z_fourth-mode-caps_6a3cbb4`](../../HistoryTest/runs/2026-12-07_233939Z_fourth-mode-caps_6a3cbb4) (every TEST_FILES file incl. Domains XII-XIII, all 908 ids in one run; adds CAP-430 stagnation escape)
 - [`HistoryTest/runs/2026-12-07_233430Z_fourth-mode-caps_77e891f`](../../HistoryTest/runs/2026-12-07_233430Z_fourth-mode-caps_77e891f) (every TEST_FILES file, all 907 ids in one run; adds 115 Domain XII-XIII ids, see [`fourth-mode-world-state-and-software-agents.md`](fourth-mode-world-state-and-software-agents.md); the run before it, `2026-12-07_232558Z_fourth-mode-caps_392836c`, failed on the CAP-499 leak test and is kept on record)
 - [`HistoryTest/runs/2026-12-07_233000Z_fourth-mode-caps_f2dcc1d`](../../HistoryTest/runs/2026-12-07_233000Z_fourth-mode-caps_f2dcc1d) (every TEST_FILES file incl. Domain VIII MCP-NX, all 792 ids in one run)
 - [`HistoryTest/runs/2026-12-07_232830Z_fourth-mode-caps_33b1fcf`](../../HistoryTest/runs/2026-12-07_232830Z_fourth-mode-caps_33b1fcf) (343 tests before the Domain VIII merge, 740 ids; adds 30 Domain XI profile rows, see [`fourth-mode-domain-xi-profiles.md`](fourth-mode-domain-xi-profiles.md))
