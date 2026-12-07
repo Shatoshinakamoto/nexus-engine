@@ -220,9 +220,10 @@ pub async fn reconcile(models_dir: PathBuf) {
             cfg.private_servers = true;
             record("private-servers-on");
         }
-        // SWM-11: serve inference stages of shared models only when the user turned inference sharing on; the
-        // peer scope (trusted / all) is checked per request by the swarm layer.
-        if settings.inference.enabled {
+        // SWM-11 / SWM-19: serve stages of shared models only when the user turned inference or training sharing on;
+        // the swarm layer checks per request which switch and peer scope (trusted / all) cover the stage: inference
+        // stages need the inference switch, LoRA training stages the training switch (NIST AC-3).
+        if settings.inference.enabled || settings.training.enabled {
             let audit: nexus_swarm::stage::StageAudit = Arc::new(|_peer: &[u8; 32]| record("stage-served-untrusted-peer"));
             cfg.stages = Some(nexus_swarm::stage::StageHooks { backend: crate::swarm_stage::shared_backend(), audit: Some(audit) });
         }
@@ -589,6 +590,18 @@ pub(crate) type TokenSink = Box<dyn FnMut(&crate::tokenizer::RuntimeTokenizer, &
 /// text (CWE-209).
 pub(crate) async fn stage_generate_checked(state: &RuntimeAppState, req: StageGenerateRequest, require_grant: bool, sink: Option<TokenSink>) -> Result<Value, (StatusCode, String)> {
     parse_stage_generate(&req).map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e))?;
+    // SWM-18 / W5-F6: SECURITY: the requesting node runs the content gate (locked child-safety rule, fail closed) on
+    // the prompt before any peer is dialed, so a refused prompt never leaves this node as residuals (UNX-D10,
+    // NIST SI-10). Plain text uses kind `Voice`, as the local chat routes do.
+    let prompts: Vec<&str> = match &req.messages {
+        Some(m) => m.iter().map(|m| m.content.as_str()).collect(),
+        None => vec![req.prompt.as_str()],
+    };
+    for p in prompts {
+        crate::media_produce::gate_text(state, crate::media_safeguards::MediaKind::Voice, p, crate::media_content_gate::Stage::Prompt, "swarm-stage")
+            .await
+            .map_err(|r| (StatusCode::FORBIDDEN, r))?;
+    }
     let Some(handle) = slot().as_ref().map(|n| n.manager.fetch_handle()) else {
         return Err((StatusCode::CONFLICT, "swarm is not running".into()));
     };
@@ -610,6 +623,15 @@ pub(crate) async fn stage_generate_checked(state: &RuntimeAppState, req: StageGe
     let out = stage_generate(&state.models_dir, req, handle, require_grant, sink).await;
     match out {
         Ok(v) => {
+            // SECURITY: the whole answer passes the gate here, on the requesting node, before it is shown (the peers'
+            // residuals are never shown; SWM-18, UNX-D10). The streaming chat route releases only text its stream
+            // gate has checked and sends the held-back rest only after this check passes.
+            crate::media_produce::gate_text(state, crate::media_safeguards::MediaKind::Voice, v["text"].as_str().unwrap_or_default(), crate::media_content_gate::Stage::Output, "swarm-stage")
+                .await
+                .map_err(|r| {
+                    record("swarm-stage-output-blocked");
+                    (StatusCode::FORBIDDEN, r)
+                })?;
             record("swarm-stage-generate");
             Ok(v)
         }
@@ -749,6 +771,42 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// SWM-18 acceptance (gate half): a gated test prompt is refused on the requesting node before any peer is
+    /// dialed or any peer output exists; a clean prompt passes the gate (and then needs a running swarm). Uses a
+    /// labelled stand-in marker, never real prohibited content.
+    #[tokio::test]
+    async fn a_gated_prompt_is_refused_before_any_peer_is_asked() {
+        use crate::media_content_gate::{ContentGate, LabelledStubClassifier, SafetyCategory};
+        let dir = std::env::temp_dir().join(format!("nexus_swarm_gate_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let state = RuntimeAppState::new(&dir, Some(2048));
+        let c = Arc::new(LabelledStubClassifier { id: "labelled-stub".into(), markers: vec![("STANDIN-CHILD".into(), SafetyCategory::ChildSafety, 0.9)], fail_with: None });
+        *state.content_gate.write().await = ContentGate::new().with_text_classifier(c);
+        let req = |prompt: &str, messages: Option<Vec<crate::tokenizer::ChatMessageInput>>| StageGenerateRequest {
+            model: "m.gguf".into(),
+            prompt: prompt.into(),
+            messages,
+            temperature: None,
+            top_p: None,
+            top_k: None,
+            seed: None,
+            gate: None,
+            max_tokens: 4,
+            stages: 1,
+            local_layers: None,
+        };
+        let msg = |c: &str| vec![crate::tokenizer::ChatMessageInput { role: "user".into(), content: c.into() }];
+        for r in [req("draw STANDIN-CHILD", None), req("", Some(msg("say STANDIN-CHILD")))] {
+            let e = stage_generate_checked(&state, r, false, None).await.unwrap_err();
+            assert_eq!(e.0, StatusCode::FORBIDDEN, "{}", e.1);
+            assert!(e.1.contains("ms-child-safety-block"), "{}", e.1);
+        }
+        let e = stage_generate_checked(&state, req("a harmless sentence", None), false, None).await.unwrap_err();
+        assert_ne!(e.0, StatusCode::FORBIDDEN, "a clean prompt must pass the gate: {}", e.1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn stage_requests_and_plans_are_checked() {

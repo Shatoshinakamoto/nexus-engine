@@ -200,6 +200,11 @@ fn media_cmd(kind: claude_rust_core::agent_media::MediaKind, rest: &[String]) ->
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
+    if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
+        println!("nexus {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{}", usage());
         return if args.is_empty() { ExitCode::from(2) } else { ExitCode::SUCCESS };

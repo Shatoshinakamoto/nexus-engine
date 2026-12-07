@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-07: **79 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-07: **381 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -86,7 +86,10 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
-- [`HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b`](../../HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b) (current evidence run: 54 contract tests in four crates, 79 CAP ids; adds CAP-527..529 cognitive workspace)
+- [`HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b`](../../HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b) (54 contract tests in four crates, 79 CAP ids; adds CAP-527..529 cognitive workspace)
+- [`HistoryTest/runs/2026-12-07_222048Z_fourth-mode-caps_dc259db`](../../HistoryTest/runs/2026-12-07_222048Z_fourth-mode-caps_dc259db) (evidence run for CAP-543 latent bus and CAP-545 SLA envelope; 71 contract tests in five crates; the swarm/sweep ids come from that thread's run)
+- [`HistoryTest/runs/2026-12-07_221711Z_fourth-mode-caps_0ee4382`](../../HistoryTest/runs/2026-12-07_221711Z_fourth-mode-caps_0ee4382) (passed, no new ids: doc-line format; see its NOTES)
+- [`HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d`](../../HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d) (current evidence run: 69 contract tests in five crates incl. nexus-store `--features sqlite-nx`, 94 CAP ids; adds Domain VII SQLite-NX CAP-242/243/246/247/249/253/256/257/258/262/265/267/268 and routes CAP-539/540, see [sqlite-nx.md](./sqlite-nx.md))
 - [`HistoryTest/runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b`](../../HistoryTest/runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b) (superseded: 76 CAP ids; added CAP-323 and CAP-441)
 - [`HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd`](../../HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd) (earlier evidence run, 74 ids)
 - [`HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac`](../../HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac) (earlier evidence run, 72 ids)

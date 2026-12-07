@@ -16,6 +16,11 @@
  *   --services <folder>  Folder holding nexus-proxy, nexus-runtime and nexus-s2-converter (with .exe on Windows), for example the
  *                        repository's target/release after `cargo build --release -p nexus-proxy -p nexus-runtime`.
  *                        Without it the installer has no service programs and the first-run wizard looks for them.
+ *   --cli <folder>       Optional terminal programs (CLI-9): nexus and nexus-develop (.exe on Windows), for example
+ *                        claude-rust/target/release after `cargo build --release -p claude-rust-core --bin nexus --bin nexus-develop`.
+ *                        They go to bin/ beside the services; on Linux the deb and rpm also install them as
+ *                        /usr/bin/nexus and /usr/bin/nexus-develop so they are on PATH. Windows and macOS do not change
+ *                        PATH (a PATH edit by an installer can truncate it); the docs say how to add the bin folder.
  *   --p2p <folder>       Optional P2P-AI sidecars (p2p porting plan, Phase B): p2p-node and p2p-gateway (Go builds,
  *                        .exe on Windows) go to bin/, deploy/volunteer/options.json to share/p2p/ (p2p-sidecars.mjs).
  *   --sign               Sign the programs and installers (Windows: signtool with a certificate in the Windows store
@@ -66,6 +71,7 @@ import { buildGatewaySea } from "./build-gateway-sea.mjs";
 import { signingPlan, signStaged, verifySignatures } from "./signing.mjs";
 import { updatePlan } from "./update-signing.mjs";
 import { stageP2pSidecars } from "./p2p-sidecars.mjs";
+import { cliFiles } from "./cli-programs.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(here, "..");
@@ -134,7 +140,7 @@ function step(message) {
 function parseArgs(argv) {
   const platform = BUNDLES[process.platform];
   if (!platform) fail(`packaging is not supported on ${process.platform}`);
-  const opts = { out: null, bundles: platform.default, services: null, p2p: null, sign: false, allowDirty: false, updatePubkey: null, updateEndpoints: [] };
+  const opts = { out: null, bundles: platform.default, services: null, cli: null, p2p: null, sign: false, allowDirty: false, updatePubkey: null, updateEndpoints: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const value = () => {
@@ -146,6 +152,7 @@ function parseArgs(argv) {
     if (arg === "--out") opts.out = resolve(value());
     else if (arg === "--services") opts.services = resolve(value());
     else if (arg === "--p2p") opts.p2p = resolve(value());
+    else if (arg === "--cli") opts.cli = resolve(value());
     else if (arg === "--bundles") {
       const list = value().split(",").map((s) => s.trim()).filter(Boolean);
       for (const b of list) if (!platform.allowed.includes(b)) fail(`unknown installer type "${b}" here; use ${platform.allowed.join(", ")}`);
@@ -322,6 +329,13 @@ function main() {
     step("no --services folder: the installer has no service programs, and the first-run wizard looks for them");
   }
 
+  // CLI-9: the terminal programs, checked like the services (exact name, regular file, `--version` names it).
+  const cli = [];
+  if (opts.cli) {
+    step(`adding the terminal programs from ${opts.cli}`);
+    for (const name of ["nexus", "nexus-develop"]) cli.push(addService(opts.cli, name, "claude-rust-core"));
+  }
+
   // Optional P2P-AI sidecars (p2p porting plan, Phase B step 1); every check is in p2p-sidecars.mjs.
   let p2p = null;
   if (opts.p2p) {
@@ -340,7 +354,7 @@ function main() {
   // The generated configuration is merged over src-tauri/tauri.conf.json by the CLI. It only turns bundling on and
   // adds the resources and installer metadata; the CSP, capabilities and security settings stay as committed.
   const resources = { "../target/package/gateway/": "gateway/" };
-  if (services.length > 0 || p2p) resources["../target/package/bin/"] = "bin/";
+  if (services.length > 0 || p2p || cli.length > 0) resources["../target/package/bin/"] = "bin/";
   if (p2p) resources["../target/package/share/"] = "share/";
   const overlay = {
     bundle: {
@@ -355,7 +369,8 @@ function main() {
       longDescription: "NEXUS Desktop (preview): chat, models, tools and services of the NEXUS Engine, with every sensitive change confirmed first.",
       copyright: "NEXUS Engine contributors. Licensed under MIT or Apache-2.0.",
       license: "MIT OR Apache-2.0",
-      linux: { deb: { section: "devel" }, rpm: { release: "1" } },
+      // CLI-9: on Linux the terminal programs are also installed on PATH (fixed names in /usr/bin, files from staging).
+      linux: { deb: { section: "devel", ...(cli.length ? { files: cliFiles(cli) } : {}) }, rpm: { release: "1", ...(cli.length ? { files: cliFiles(cli) } : {}) } },
       windows: { nsis: { installMode: "currentUser", installerHooks: join(here, "src-tauri", "windows", "installer-hooks.nsh") }, allowDowngrades: false,
         // WebView2: the small Microsoft bootstrapper is packed into the installer at build time, so the installer
         // never downloads a program at install time and runs it from %TEMP% (CWE-427, CWE-494). It still fetches
@@ -461,6 +476,8 @@ function main() {
     installers,
     resources: resourceFiles,
     services,
+    // CLI-9 terminal programs (empty when --cli was not given).
+    cli,
     // P2P-AI sidecars (null when --p2p was not given).
     p2p,
     gatewayProgram: gatewaySea,

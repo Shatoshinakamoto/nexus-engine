@@ -1,0 +1,7 @@
+error: duplicate key
+  --> crates/nexus-runtime/Cargo.toml:73:1
+   |
+73 | rusqlite = { workspace = true, features = ["serialize"] }
+   | ^^^^^^^^
+error: failed to load manifest for workspace member `/home/user/nexus-engine/crates/nexus-runtime`
+referenced by workspace at `/home/user/nexus-engine/Cargo.toml`

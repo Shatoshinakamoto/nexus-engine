@@ -908,7 +908,9 @@ impl Inner {
         // preferring the one assigned exactly these layers. Without a grant the normal peer choice applies.
         let own = self.cfg.identity.public_key();
         let only = self.cfg.grants.head_peers(&swarm, &own, (layers.start, layers.end), discovery::unix_now() as i64);
-        for s in self.dial_offering_only(&swarm, &Capability::RunCubeStage, deadline, exclude, only.as_ref()).await {
+        // SWM-19: a training stage goes to peers offering `train.lora.slice`.
+        let cap = if gate == Some(crate::stage::TRAIN_SETTING) { Capability::TrainLoraSlice } else { Capability::RunCubeStage };
+        for s in self.dial_offering_only(&swarm, &cap, deadline, exclude, only.as_ref()).await {
             if let Ok(st) = crate::stage::RemoteStage::open_gated(s, &swarm, layers.clone(), dim, gate).await {
                 return Ok(st);
             }
@@ -982,8 +984,10 @@ impl Inner {
         }
         // SWM-11: offer inference stages for joined models only when a backend exists and the user switched it on.
         let stage_cap = self.stages.as_ref().map(|_| Capability::RunCubeStage);
+        // SWM-19: training stages use the same backend, offered only with the user's training switch on.
+        let train_cap = self.stages.as_ref().map(|_| Capability::TrainLoraSlice);
         let caps: Vec<Capability> =
-            [Some(Capability::ShareSlices), stage_cap].into_iter().flatten().filter(|c| self.switches.advertisable(c)).collect();
+            [Some(Capability::ShareSlices), stage_cap, train_cap].into_iter().flatten().filter(|c| self.switches.advertisable(c)).collect();
         let mut models: Vec<ModelEntry> = self
             .joined
             .lock()
