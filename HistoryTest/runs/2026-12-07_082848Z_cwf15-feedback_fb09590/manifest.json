@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1b27f32bdd57481bde94befbd97c4ddce1f51ef3087efb4a73d5d2d663bcf2f6",
+   "size": 1800
+  },
+  "command.txt": {
+   "sha256": "c676be80ff14305da58e56884a955358611a5bb891a9e415e3b56185464444a7",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "222b3e0537ca4a5fc06ce7128dfc37091eb9d3c9a536fde63c01b173b4362237",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "d9008a9b152a52fdbac24c7c791d096805b4620761c574057956b4abd1d4045b",
+   "size": 1463
+  },
+  "results/summary.txt": {
+   "sha256": "6c163e14584a72406f96877233336cf2dfe4a6b27e50206fd5e5cd4e2e416927",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b11373cde9c647359d16ba8ff9461bc006d0a55806b48e5a8768d9bb62679f8d",
+  "run_id": "2026-12-07_082842Z_work-loop_fb09590"
+ },
+ "run": {
+  "area": "cwf15-feedback",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fb0959082e9fe432df404180a759ed5e14ffd7a0",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:28:48Z",
+  "dirty": false,
+  "duration_s": 352.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082848Z_cwf15-feedback_fb09590",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CWF-15: rounds vs mid-answer inject vs warm resume (Qwen2.5-Coder 1.5B, slugify task)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

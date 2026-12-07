@@ -22,7 +22,7 @@
 //!                                                          background thread runner (crate::coord_runner, CWF-14):
 //!                                                          runs a kept thread's next turn when mail arrives
 //!   nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME
-//!                      [--workers N] [--rounds N] [--max-tokens N]
+//!                      [--workers N] [--rounds N] [--max-tokens N] [--warm]
 //!                                                          local-model work loop (crate::work_loop, CWF-10/DEV-10);
 //!                                                          runs ONLY the person-approved check; key from
 //!                                                          NEXUS_WORK_API_KEY
@@ -96,7 +96,7 @@ fn usage() -> &'static str {
        \x20\x20nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']\n\
        \x20\x20nexus-develop audit plan|prompt|links [--root=DIR] [--kind=security|optimize|latency] [--json]\n\
        \x20\x20nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once] [--max-tokens N] [--show-answer]\n\
-       \x20\x20nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME [--workers N] [--rounds N] [--max-tokens N]\n\
+       \x20\x20nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME [--workers N] [--rounds N] [--max-tokens N] [--warm]\n\
      \n\
      options:\n  --nexus-data-dir=PATH   the NEXUS Desktop data folder (absolute; default: this user's)\n  --thread=ID             bind an MCP model (or coord context) to one thread\n  --channel=NAME          serve MCP to a chat bot on an allowed channel (DEV-20)\n  -h, --help              this text\n"
 }
@@ -729,6 +729,8 @@ fn work_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str]) -> ExitCod
             return ExitCode::from(2);
         }
     };
+    // CWF-15: `--warm` resumes each worker's previous KV on nexus-runtime (same answers, less prefill).
+    m.warm = more.contains(&"--warm");
     let spec = claude_rust_core::work_loop::WorkSpec {
         project_id: project,
         goal,
@@ -739,6 +741,9 @@ fn work_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str]) -> ExitCod
     };
     match claude_rust_core::work_loop::run(&spec, &mut m, store, cstore, &mut io::stderr()) {
         Ok(rep) => {
+            if m.warm {
+                eprintln!("warm: {} prompt tokens resumed instead of prefilled", m.resumed_tokens);
+            }
             println!("{}", rep.to_json());
             if rep.passed {
                 ExitCode::SUCCESS

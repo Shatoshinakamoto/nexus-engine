@@ -170,9 +170,13 @@ runs.
 | 2026-12-07 08:46:17 | proxy | `d662fbd` | pass | [nexus-proxy suite with load-only /api/generate (LC-43)](runs/2026-12-07_084617Z_proxy_d662fbd/RUN.md) |
 | 2026-12-07 08:46:08 | proxy | `d662fbd` | pass | [LC-43 model warm-up: first chat token cold vs after a load-only call (runtime direct and through the proxy)](runs/2026-12-07_084608Z_proxy_d662fbd/RUN.md) |
 | 2026-12-07 08:36:56 | claude-ui | `8115f24` | pass | [LC-66 content-visibility on finished chat messages, 200-turn A/B (kept); LC-65 Markdown cost (dropped)](runs/2026-12-07_083656Z_claude-ui_8115f24/RUN.md) |
+| 2026-12-07 08:35:28 | cwf15-warm-work-loop | `fb09590` | pass | [CWF-15: nexus-develop work cold vs --warm (Qwen2.5-Coder 1.5B, slugify task, 3 rounds) - re-run](runs/2026-12-07_083528Z_cwf15-warm-work-loop_fb09590/RUN.md) |
+| 2026-12-07 08:35:06 | cwf15-warm-work-loop | `fb09590` | invalid | [INVALID (The cloud environment restarted during the run and the nexus-runtime server on 127.0.0.1:11500 was gone: every model call failed to connect (seconds 0.0). Not a measurement; re-run as a new r](runs/2026-12-07_083506Z_cwf15-warm-work-loop_fb09590/RUN.md) |
 | 2026-12-07 08:33:02 | runtime-latency | `8115f24` | pass | [LC-21 huge pages and LC-22 load prefetch: cloud check (no change)](runs/2026-12-07_083302Z_runtime-latency_8115f24/RUN.md) |
 | 2026-12-07 08:31:14 | drive-safeguards | `956790c` | pass | [DRV-10 integrity watch (re-run after the registry count fix)](runs/2026-12-07_083114Z_drive-safeguards_956790c/RUN.md) |
+| 2026-12-07 08:28:48 | cwf15-feedback | `fb09590` | pass | [CWF-15: rounds vs mid-answer inject vs warm resume (Qwen2.5-Coder 1.5B, slugify task)](runs/2026-12-07_082848Z_cwf15-feedback_fb09590/RUN.md) |
 | 2026-12-07 08:28:45 | drive-safeguards | `956790c` | fail | [DRV-10 integrity watch: ledger, desktop slice-run gate, CLI, drive-health card](runs/2026-12-07_082845Z_drive-safeguards_956790c/RUN.md) |
+| 2026-12-07 08:28:42 | work-loop | `fb09590` | pass | [CWF-15 work loop: unit tests + scripted e2e after --warm and plan merge](runs/2026-12-07_082842Z_work-loop_fb09590/RUN.md) |
 | 2026-12-07 08:28:00 | runtime-admission | `777042b` | pass | [R9 confirmation: default (shortest-first) vs NEXUS_BATCH_ADMIT=fifo after the preemption fix (Qwen2.5-0.5B)](runs/2026-12-07_082800Z_runtime-admission_777042b/RUN.md) |
 | 2026-12-07 08:24:51 | swarm | `3c96576` | pass | [SWM-16 stage failover: peer leaving mid-prompt / mid-answer replaced, same tokens](runs/2026-12-07_082451Z_swarm_3c96576/RUN.md) |
 | 2026-12-07 08:21:37 | runtime-latency | `f2a6568` | pass | [LC-40 prefix cache: 5-turn chat time to first token, cache off vs on (Qwen2.5 0.5B Q8_0)](runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md) |
