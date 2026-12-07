@@ -102,6 +102,7 @@ starts programs. A model must not be able to steer writes.
 | Linear-time anchored regexes | `regex` crate | CWE-1333 |
 | Desktop reads only folders attached through the native dialog (`workspace.attach`), never a path typed into the panel; writes need the project's switch | `docs_bridge.rs` | CWE-862, NIST AC-3, CM-7 |
 | Panel renders every value as React text | `DevelopDocs.tsx` | CWE-79 |
+| DOC-12 prompt: summary fenced (inner fences neutralised) and named as data, each line cleaned, capped at 24,000 characters; sent only when the person presses the button; reply shown as a model-written chat, never written to the project | `model_summary_prompt`, `DevelopDocs.tsx` | OWASP LLM01, LLM09, CWE-117, CWE-400 |
 
 Following these controls does not by itself make a project compliant with any standard; that needs an assessment.
 
@@ -115,6 +116,8 @@ Following these controls does not by itself make a project compliant with any st
 5. Keep the index complete: `nexus-develop docs index --write`.
 6. Status for a person or a model: `nexus-develop docs summary --days=7` (Markdown) or `--json`.
 7. Before learning from another project: `nexus-develop docs memory-verify /path/to/docs/project-memory`.
+8. Optional model-written overview (`DOC-12`): Develop › Docs › "Ask a model for an overview" opens a chat with the
+   prompt, or `nexus-develop docs summary --model-prompt` prints it for any model. Treat the answer as a draft.
 
 ## 5. Dependencies
 
@@ -127,7 +130,7 @@ existing advisory scan ([`commands/advisory-scan.md`](../commands/advisory-scan.
 
 - The Docs panel is checked in the browser preview only; the real desktop window check waits for a PC slot
   (`DOC-10`, with DEV-11).
-- Summaries are extractive; model-written summaries are an opt-in extra planned as `DOC-12`.
+- Summaries are extractive. The model-written overview (`DOC-12`) is opt-in: the Docs panel button "Ask a model for an overview" (or `docs summary --model-prompt`) starts a Develop chat titled "Docs · Project summary (model-written)". Its answer is model text, can be wrong, and is never written into the project; the extractive summary stays the checked one.
 - `changes` groups files by git status, not by meaning; the person still writes the final words.
 - `DK-C09` matches a script's file name anywhere in `docs/commands/`; a script documented elsewhere is reported.
 - The census follows the P2P-AI rules; nexus-engine's own master census (`scripts/master-roadmap-inventory.py`)

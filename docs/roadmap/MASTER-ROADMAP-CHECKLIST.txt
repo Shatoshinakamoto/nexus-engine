@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 639.
+      field: only 3 item(s) are marked independently verified, not 641.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -357,7 +357,7 @@ docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=8 | needs review=6 | independently verified=0 | not independently verified=14
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=24 | needs review=23 | independently verified=0 | not independently verified=47
-docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=10 | needs review=4 | independently verified=0 | not independently verified=14
+docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=11 | needs review=3 | independently verified=0 | not independently verified=14
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=27 | source-claimed complete=16 | needs review=11 | independently verified=0 | not independently verified=27
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -371,7 +371,7 @@ docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | tota
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=88 | source-claimed complete=32 | needs review=56 | independently verified=0 | not independently verified=88
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=10 | needs review=9 | independently verified=0 | not independently verified=19
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=12 | needs review=8 | independently verified=0 | not independently verified=20
-docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=15 | source-claimed complete=13 | needs review=2 | independently verified=0 | not independently verified=15
+docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=15 | source-claimed complete=14 | needs review=1 | independently verified=0 | not independently verified=15
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
 docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=7 | needs review=23 | independently verified=0 | not independently verified=30
@@ -815,7 +815,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=381 | source-claimed complete=177 | needs review=204 | independently verified=0 | not independently verified=381 =====
+===== Feature-plan task rows | total=381 | source-claimed complete=179 | needs review=202 | independently verified=0 | not independently verified=381 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -988,8 +988,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:97 | source-partial | independently-verified=no | status=partial 2026-12-07: bridge + panel built, bridge test and preview click-through 17/17 ([run](../../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview
 [x] DOC-11 | Roadmap ids to board: import open roadmap rows as Develop board items (kind `roadmap`, id kept) so the plan view and queue show them.
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:98 | source-claims-done | independently-verified=no | status=done 2026-12-07: "Add to plan" in the Docs panel adds a goal/roadmap board item once per id (preview click-through)
-[ ] DOC-12 | Model-written summaries (opt-in extra): send the extractive digest to a chosen local model or connection and show the result labelled as model text.
-    source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:99 | source-unmarked | independently-verified=no | status=open
+[x] DOC-12 | Model-written summaries (opt-in extra): send the extractive digest to a chosen local model or connection and show the result labelled as model text.
+    source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:99 | source-claims-done | independently-verified=no | status=done 2026-12-07: `docs summary --model-prompt`, `docs.get.modelPrompt`, Docs button "Ask a model for an overview" (chat titled model-written); Gemma 4 E2B on th
 [x] DOC-13 | Thread summary from the coordinator store for CWF-12 (read-only helper).
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:100 | source-claims-done | independently-verified=no | status=done 2026-12-07: `docs_kit::thread_summary` + `nexus-develop docs threads`; test folds 10 status changes into one line per thread
 [x] LAT-0 | This plan, the [`latency_lab`](../commands/latency-lab.md) harness ([fast paths feature page](../features/latency-fast-paths.md)), registered in the master roadmap.
@@ -1354,8 +1354,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/QUALITY-HUB-PLAN.md:90 | source-claims-done | independently-verified=no | status=done
 [x] QAH-12 | Develop Work hub: Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels of one tab; the sub-panel follows the section so the rail still filters chats
     source=docs/roadmap/QUALITY-HUB-PLAN.md:91 | source-claims-done | independently-verified=no | status=done
-[ ] QAH-13 | Model run of the AI review on a real local model (needs the PC queue or a cloud model connection)
-    source=docs/roadmap/QUALITY-HUB-PLAN.md:92 | source-unmarked | independently-verified=no | status=open
+[x] QAH-13 | Model run of the AI review on a real local model: Gemma 4 E2B on the native runtime (cloud CPU) answered the security prompt with real SARIF findings in the asked format, 5-row table, no invented CVEs; one OWASP mapping slip (CWE-798 as A04) ([run](../../HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md))
+    source=docs/roadmap/QUALITY-HUB-PLAN.md:92 | source-claims-done | independently-verified=no | status=done
 [ ] QAH-14 | Real desktop window check of Quality + hubs (joins the DEV-11 PC click-through)
     source=docs/roadmap/QUALITY-HUB-PLAN.md:93 | source-unmarked | independently-verified=no | status=open
 [x] RCR-1 | **Depth axis.** Layer-range forward for every native layer kind; `LayerSlice` plan balanced by weight bytes; `CubeTile` carrying residuals between slices; `cube_begin` / `cube_advance` / `cube_finish`.

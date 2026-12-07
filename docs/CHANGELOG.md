@@ -1,3 +1,19 @@
+## 2026-12-07 - Model-written project overview (DOC-12) and AI review on a real model (QAH-13)
+
+### Added
+- `docs_kit::model_summary_prompt`, `nexus-develop docs summary --model-prompt`, bridge `docs.get` field `modelPrompt` and
+  the Develop › Docs button "Ask a model for an overview": opt-in, opens a chat titled "Docs · Project summary
+  (model-written)"; the extractive summary stays the checked one. Docs: [documenter](features/documenter.md),
+  [nexus-develop](commands/nexus-develop.md).
+- "PC checks for the later full pass" sections in the documenter and quality-hub plans (owner paused PC runs).
+
+### Evidence
+- Real native-model runs (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU): overview
+  [`2026-12-07_071305Z_docs-model-overview_01fb43b`](../HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md),
+  security review [`2026-12-07_070850Z_quality-ai-review-model_01fb43b`](../HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md).
+- Tests: [`2026-12-07_070215Z_claude-rust-docs-kit_01fb43b`](../HistoryTest/runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md),
+  [`2026-12-07_070219Z_claude-ui_01fb43b`](../HistoryTest/runs/2026-12-07_070219Z_claude-ui_01fb43b/RUN.md).
+
 ## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
 
 ### Added

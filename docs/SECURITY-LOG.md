@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Model-written overview prompt treats the project summary as data (DOC-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-117, CWE-400, OWASP LLM01 (prompt injection), LLM09 (misinformation)
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** `claude-rust/core/src/docs_kit.rs` (`model_summary_prompt`), `docs_cli.rs`, `docs_bridge.rs`, `claude-ui/src/components/develop/DevelopDocs.tsx`
+- **What changed:** the summary of an untrusted repository is placed in one fenced block (inner fences neutralised so it cannot close the block), named as data with an instruction to ignore requests inside it, each line cleaned of control/bidi/tag characters and the digest capped at 24,000 characters. Nothing is sent until the person presses the button; the reply lives in a chat titled "model-written" and is never written to the project.
+- **Why it is secure now:** untrusted text cannot steer writes (the model has no write path here, NIST AC-6) and the reader is told the text is model output (LLM09). Prompt fencing reduces but does not remove prompt-injection risk.
+- **Verification:** `cargo test -p claude-rust-core --lib docs_` (fence count, U+202E dropped, size cap) — [`2026-12-07_070215Z_claude-rust-docs-kit_01fb43b`](../HistoryTest/runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md); real model run [`2026-12-07_071305Z_docs-model-overview_01fb43b`](../HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md).
+
 ## 2026-12-07 — External allow-list widened to 33 reference hosts (QAH-11)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-601 considered

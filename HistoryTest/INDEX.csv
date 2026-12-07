@@ -1459,3 +1459,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_064400Z_claude-ui_4d9966d,2026-12-07T06:44:00Z,claude-ui,4d9966d,,cloud container,pass,326,0,0,claude-ui full unit suite after CWF-12 reply-budget switch
 2026-12-07_064739Z_claude-rust-links_a80489d,2026-12-07T06:47:39Z,claude-rust-links,a80489d,,cloud container,pass,318,0,0,claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)
 2026-12-07_064815Z_claude-ui_a80489d,2026-12-07T06:48:15Z,claude-ui,a80489d,,cloud container,pass,326,0,0,claude-ui tests after the allow-list change (QAH-11)
+2026-12-07_070215Z_claude-rust-docs-kit_01fb43b,2026-12-07T07:02:15Z,claude-rust-docs-kit,01fb43b,,cloud container,pass,17,0,0,docs_kit + docs_cli tests with the DOC-12 model-overview prompt
+2026-12-07_070219Z_claude-ui_01fb43b,2026-12-07T07:02:19Z,claude-ui,01fb43b,,cloud container,pass,326,0,0,claude-ui unit tests + type check with the Docs model-overview button
+2026-12-07_070850Z_quality-ai-review-model_01fb43b,2026-12-07T07:08:50Z,quality-ai-review-model,01fb43b,,cloud container,pass,,,,"AI security review prompt on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
+2026-12-07_071305Z_docs-model-overview_01fb43b,2026-12-07T07:13:05Z,docs-model-overview,01fb43b,,cloud container,pass,,,,"DOC-12 model-written project overview on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
