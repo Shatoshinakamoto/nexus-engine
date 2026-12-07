@@ -43,7 +43,7 @@ def call(port: int, method: str, path: str, body=None, timeout: float = 1800):
 def ask(port: int, i: int) -> None:
     body = {"model": "m", "messages": [{"role": "system", "content": SYSTEM},
                                        {"role": "user", "content": f"Question {i}: summarise point {i} in one sentence."}],
-            "max_tokens": 32, "temperature": 0}
+            "max_tokens": int(os.environ.get("AR06_MAX_TOKENS", "32")), "temperature": 0}
     status, _ = call(port, "POST", "/v1/chat/completions", body)
     if status != 200:
         raise RuntimeError(f"request {i} failed with HTTP {status}")

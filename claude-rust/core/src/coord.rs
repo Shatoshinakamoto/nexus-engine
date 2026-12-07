@@ -1166,7 +1166,14 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
         "inbox" => {
             let thread = acting_thread(who, p, "threadId")?.ok_or("threadId is missing.")?;
             let msgs = deliver(c, &thread, now);
-            Ok(json!({ "messages": msgs, "more": unread_count(c, &thread) }))
+            // CWF-8: the same trust-labelled text the MCP server appends to tool results, so the desktop can put it
+            // into a running answer (mid-prompt injection as context) or the thread's next turn unchanged.
+            let rendered = if msgs.is_empty() {
+                String::new()
+            } else {
+                render_messages(&msgs)
+            };
+            Ok(json!({ "messages": msgs, "rendered": rendered, "more": unread_count(c, &thread) }))
         }
         "resourceCreate" => {
             let project = id_of(p, "projectId")?;
@@ -1840,6 +1847,8 @@ pub fn view(c: &Coord, project: Option<&str>) -> Value {
         "decisions": c.decisions.iter().filter(|x| keep(&x.project_id)).collect::<Vec<_>>(),
         "memory": c.memory.iter().filter(|x| keep(&x.project_id)).collect::<Vec<_>>(),
         "settings": c.settings.iter().filter(|x| keep(&x.project_id)).collect::<Vec<_>>(),
+        // CWF-8: undelivered messages per thread, so the window knows which open thread to wake (counts only).
+        "unread": c.roles.iter().filter(|x| keep(&x.project_id)).map(|r| (r.thread_id.clone(), json!(unread_count(c, &r.thread_id)))).collect::<serde_json::Map<String, Value>>(),
         "log": c.log.iter().rev().take(100).collect::<Vec<_>>(),
     })
 }
@@ -3046,5 +3055,33 @@ mod tests {
             send(&mut c, None, now + 10.0 + i as f64).unwrap();
         }
         assert!(validate(&c).is_ok());
+    }
+
+    #[test]
+    fn inbox_renders_for_wake_and_view_counts_unread() {
+        // CWF-8: the window learns which thread has mail (counts only) and gets the trust-labelled text to inject.
+        let mut c = setup();
+        apply(
+            &mut c,
+            &Who::Person,
+            "personSay",
+            &json!({"projectId": PJ, "to": W1, "text": "Your turn <now>"}),
+            5.0,
+        )
+        .unwrap();
+        let v = view(&c, Some(PJ));
+        assert_eq!(v["unread"][W1], json!(1));
+        assert_eq!(v["unread"][W2], json!(0));
+        let r = apply(&mut c, &Who::Person, "inbox", &json!({"threadId": W1}), 6.0).unwrap();
+        let text = r["rendered"].as_str().unwrap();
+        assert!(
+            text.contains("trust=\"person\"") && text.contains("Your turn"),
+            "{text}"
+        );
+        assert_eq!(view(&c, Some(PJ))["unread"][W1], json!(0));
+        let empty = apply(&mut c, &Who::Person, "inbox", &json!({"threadId": W1}), 7.0).unwrap();
+        assert_eq!(empty["rendered"], json!(""));
+        // A model can only take its own inbox.
+        assert!(apply(&mut c, &model(W2), "inbox", &json!({"threadId": W1}), 8.0).is_err());
     }
 }

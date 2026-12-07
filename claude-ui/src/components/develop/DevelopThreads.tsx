@@ -81,6 +81,7 @@ import {
   type ParsedAction,
   type ThreadFocus,
 } from "../../lib/develop";
+import { wakeThread } from "../../lib/coordWake";
 import { activeStream, conversationMarkdown, injectMessage, persist, sendMessage, sendRemote, setConversationModel, type AddKind } from "../../lib/chat";
 import { Markdown } from "../../lib/markdown";
 import { getState, navigate, setState, toast, useApp, useAsync, type ChatTurn } from "../../lib/store";
@@ -108,6 +109,10 @@ const modeOf = new Map<string, ChatMode>();
 const tempOf = new Map<string, number>();
 const styleOf = new Map<string, ResponseStyle>();
 const thinkOf = new Map<string, boolean>();
+/** CWF-8: threads whose idle state may be woken by coordinator messages (the person's switch, per thread). */
+const wakeOf = new Map<string, boolean>();
+/** CWF-8: how often an open thread that has a coordinator role checks the local coordinator file for mail. */
+const WAKE_CHECK_MS = 4000;
 const webOf = new Map<string, boolean>();
 const researchOf = new Map<string, boolean>();
 /** Connector ids switched on per chat (session only; each tool call is still asked in the shell). */
@@ -461,8 +466,10 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     if (blocks.length) await send("Tool results", { toolResults: blocks });
   };
 
-  const send = async (message: string, opts: { compact?: boolean; toolResults?: string[] } = {}) => {
+  const send = async (message: string, opts: { compact?: boolean; toolResults?: string[]; wake?: boolean } = {}) => {
     if (!thread || !sys) return;
+    // CWF-8: a coordinator wake is its own turn; it never takes the person's draft, files or pictures.
+    if (opts.wake) opts = { ...opts, toolResults: [] };
     // A message the person sends starts a new budget of tool rounds.
     if (!opts.toolResults) toolRounds.current = 0;
     let convId = thread.conversationId;
@@ -474,7 +481,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       truncateTurns(convId, editFrom);
       setEditFrom(null);
     }
-    setText("");
+    if (!opts.wake) setText("");
     setLastApplied(null);
     setProposals(null);
     if (opts.compact) setCompacting(true);
@@ -547,6 +554,52 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       const c = getState().conversations.find((x) => x.id === convId);
       compactingTurn.current = c?.turns[c.turns.length - 1]?.id ?? null;
     }
+  };
+
+  // CWF-8: wake this thread when coordinator messages arrive for it (lib/coordWake). The check reads the local
+  // coordinator file only while this thread is open and has a coordinator role; the model is called only when there
+  // is mail, so no thread ever polls another (owner rule 2026-12-06).
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  const [coordRole, setCoordRole] = useState(false);
+  const [wakeIdle, setWakeIdleState] = useState(false);
+  useEffect(() => {
+    if (!thread) return;
+    setWakeIdleState(wakeOf.get(thread.id) ?? false);
+    let stop = false;
+    let busy = false;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const tick = async () => {
+      if (busy || stop) return;
+      busy = true;
+      try {
+        const r = await bridge.coord.get(projectId);
+        if (!r.ok || stop) return;
+        const has = r.coord.roles.some((x) => x.threadId === thread.id);
+        setCoordRole(has);
+        if (has && !timer) timer = setInterval(() => void tick(), WAKE_CHECK_MS);
+        if (!has || (r.coord.unread?.[thread.id] ?? 0) === 0) return;
+        const res = await wakeThread(bridge, {
+          threadId: thread.id,
+          convId: thread.conversationId,
+          wakeIdle: wakeOf.get(thread.id) ?? false,
+          startTurn: (t) => sendRef.current(t, { wake: true }),
+        });
+        if (res.how === "answer") toast("info", "Coordinator", `${res.delivered} message(s) added to the running answer.`);
+        else if (res.how === "turn") toast("info", "Coordinator", `${res.delivered} message(s) started this thread's next turn.`);
+      } finally {
+        busy = false;
+      }
+    };
+    void tick();
+    return () => {
+      stop = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [bridge, projectId, thread?.id, thread?.conversationId]);
+  const setWakeIdle = (v: boolean) => {
+    setWakeIdleState(v);
+    if (thread) wakeOf.set(thread.id, v);
   };
 
   const addToAnswer = async (message: string) => {
@@ -876,6 +929,17 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             <Button size="sm" variant="ghost" icon="users" onClick={() => void startThread("subagent", `Subagent of ${thread.title}`.slice(0, 200), thread.id)}>
               Subthread
             </Button>
+            {coordRole ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-pressed={wakeIdle}
+                title="When coordinator messages arrive and this chat is idle, start its next turn with them. While it answers, they always go into the answer."
+                onClick={() => setWakeIdle(!wakeIdle)}
+              >
+                {wakeIdle ? "Wake on messages: on" : "Wake on messages: off"}
+              </Button>
+            ) : null}
             <Select
               aria-label="Chat status"
               value={thread.status}

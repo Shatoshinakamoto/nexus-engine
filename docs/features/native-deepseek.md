@@ -101,6 +101,9 @@ reference implementation of the Hugging Face DeepSeek-V2 model; the tokenizer fi
 - **Weight prefetch is opt-in** (`NEXUS_EXPERT_PREFETCH=1`). It paged weights in from 32 threads ahead of use; on the
   owner's PC it made the 671B slower (472 s against 346 s batched; token by token gave no token in 25 minutes), so it is
   off by default ([`2026-12-01_144858Z_runtime-deepseek-671b_169dfa6`](../../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md)).
+- **Ordered reader (DRV-6, opt-in)**: `NEXUS_ORDERED_READER=1` instead uses ONE background reader that pages the next
+  layer and the chosen experts in, in file order, so it does not compete with the demand faults; it replaces the
+  prefetch above when both are set. Not yet timed on the 671B (see [drive safeguards](drive-safeguards.md)).
 - **Profiling**: `NEXUS_LAYER_PROFILE=1` prints the time spent in attention, MoE blocks, routed experts and dense FFNs.
 - **The 671B** runs natively on the owner's PC (Ryzen 9 5900X, 96 GB RAM) from the fused Q4_0 split GGUF (9 shards,
   377.8 GB), loaded directly with every tensor used in place (no RAM transcoding, 2 GB private memory). It takes about

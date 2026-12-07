@@ -126,6 +126,13 @@ path = "fuzz_targets/fuzz_nxz.rs"
 test = false
 doc = false
 
+# `.nxn` v1 profile containers (NNS-6 gate profiles, OGEC-13 efferent profiles).
+[[bin]]
+name = "fuzz_nxn"
+path = "fuzz_targets/fuzz_nxn.rs"
+test = false
+doc = false
+
 # NEXUS STUN codec and responder (peer swarm plan SWM-1): every datagram from
 # the internet must be answered with a parse result or a drop, never a panic,
 # and an answer is never more than 24 bytes larger than its request.
