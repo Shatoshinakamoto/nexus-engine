@@ -1,3 +1,11 @@
+## 2026-12-07 - Signed fit cards (RTM-4, arena AR-08)
+
+### Added
+- `crates/nexus-runtime/src/fit_card.rs`: `nexus-fit-card-v1` machine / model / measured cards, Ed25519-signed with
+  the `.nxu` key over canonical JSON; measured cards carry AR-08 identities and raw per-run samples.
+- `nexus-fit --card machine|model|measured ... [--sign]` and `--verify-card`.
+- `docs/files/fit-cards.md`, `docs/files/fit-card-v1.schema.json`, fixtures `tests/fixtures/fit_cards/`.
+
 ## 2026-12-07 - Matvec thread cap from detected cores (MDC-2)
 
 ### Changed

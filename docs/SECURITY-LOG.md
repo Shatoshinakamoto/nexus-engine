@@ -2,6 +2,19 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Signed fit cards (RTM-4)
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-200, CWE-338, CWE-400, CWE-532, CWE-1286
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/fit_card.rs, src/bin/nexus-fit.rs
+- **What changed:** new shareable card format. Identifier strings are allow-listed so paths, user or host names
+  cannot be stored; the machine id is a salted SHA-256 (CSPRNG salt for unsigned cards); only 12 allow-listed speed
+  settings may be recorded; cards are capped at 64 KiB, refuse unknown fields and use integers only so the
+  Ed25519-signed bytes are canonical. Verification returns the signer key id and leaves trust to the caller.
+- **Why it is secure now:** NIST SI-7 (integrity), SC-13 (Ed25519 via ring), RTM-SR-3 (no identity in shared data).
+- **Verification:** `cargo test --release -p nexus-runtime --lib fit_card` (6 pass); JSON schema validates the
+  three fixtures and refuses a path; a tampered run time fails with `signature-invalid`.
+
 ## 2026-12-07 — Matvec thread cap raised to 64 (MDC-2)
 - **Type:** hardening (bounded limit change)
 - **CVE / CWE / advisory:** CWE-20, CWE-400

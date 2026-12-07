@@ -1,0 +1,125 @@
+# Fit cards (`nexus-fit-card-v1`)
+
+Roadmap: `RTM-4` ([runtime methods plan](../roadmap/RUNTIME-METHODS-PLAN.md)), folding in the arena
+`AR-08` portable evidence sidecar (arena-nexus-engine chapter 47, `schemas/runtime-evidence-v0`). Added 2026-12-07.
+
+## What it is
+
+A small signed JSON file that answers one of three questions:
+
+| Kind | Question | Made from |
+|---|---|---|
+| `machine` | What can this computer do? | `HardwareProfile` + CPU topology + measured bandwidth |
+| `model` | What does this model file need? | the GGUF header only (no tensor data read) |
+| `measured` | How fast did this model really run on this machine, at these settings? | 1-64 `nexus-runtime bench --json` reports |
+
+Cards are written by `nexus-fit --card ...`, checked by `nexus-fit --verify-card`, and read by Rust code through
+`nexus_runtime::fit_card::parse_and_verify`. Gateways and the swarm will route on them (`RTM-19`).
+
+- Schema: [`fit-card-v1.schema.json`](fit-card-v1.schema.json) (JSON Schema 2020-12). The Rust validator in
+  `crates/nexus-runtime/src/fit_card.rs` is authoritative; it also checks `ttft_us <= total_us` and MoE `used <= total`.
+- Sample cards: `tests/fixtures/fit_cards/{machine,model,measured}.json` (cloud VM, Qwen2.5 0.5B Q8_0, signed by a
+  throwaway test key). A unit test verifies them on every build.
+
+## Format
+
+```json
+{
+  "format": "nexus-fit-card-v1",
+  "created_at": 1796679097,
+  "card": { "kind": "measured", "body": { "...": "..." } },
+  "sig": { "alg": "ed25519", "key_id": "<16 hex>", "public_key": "<64 hex>", "sig": "<128 hex>" }
+}
+```
+
+Rules for every field:
+
+- Strings are identifiers: 1-64 characters from `A-Z a-z 0-9 . _ + : -`. Paths, spaces, `@` and slashes are
+  impossible to store.
+- Numbers are integers only (times in microseconds, bandwidth in MB/s, RAM in whole GiB). This keeps the signed
+  bytes canonical.
+- `null` means "not measured". A measured card has no field for a prediction; unknown fields are refused.
+- Hashes are 64 lowercase hex characters (SHA-256).
+
+### `machine` body
+
+| Field | Type | Meaning |
+|---|---|---|
+| `machine_id` | hex64 | SHA-256 of `"nexus-fit-machine-v1\0"` + salt + the hardware facts. Salt = signer's public key (stable per key) or 32 random bytes (unsigned cards, unlinkable). |
+| `arch`, `os`, `simd` | id | e.g. `x86_64`, `linux`, `avx2` |
+| `sockets`, `physical_cores`, `logical_cpus`, `numa_nodes` | int | from `cpu_topology` |
+| `performance_cores`, `efficiency_cores` | int or null | hybrid CPUs only |
+| `l3_total_kib` | int or null | sum over L3 groups |
+| `ram_total_gib` | int | rounded to whole GiB |
+| `mem_bandwidth_mb_s`, `bandwidth_knee_threads` | int or null | measured read sweep (`--no-bandwidth` leaves null) |
+
+### `model` body
+
+| Field | Type | Meaning |
+|---|---|---|
+| `model_sha256` | hex64 | SHA-256 of the file (`hash_scope: file`) or of size + first 16 MiB (`header`, for huge files) |
+| `file_bytes`, `params` | int | |
+| `architecture` | id | GGUF `general.architecture` |
+| `dtype_bytes` | map id -> int | stored bytes per GGML type (at most 32 entries) |
+| `resident_bytes`, `active_bytes_per_token`, `kv_bytes_per_token` | int | same arithmetic as `nexus-fit` prediction (NEXUS layout by default, `--layout as-stored`) |
+| `moe_experts` | `[used, total]` or null | |
+
+### `measured` body
+
+| Field | Type | Meaning |
+|---|---|---|
+| `machine_id`, `model_sha256` | hex64 | link to the other two cards |
+| `runtime.engine`, `engine_version`, `git_commit` | id | engine identity |
+| `runtime.settings` | map | allow-listed speed settings that were set: `NEXUS_CPU_KERNELS`, `NEXUS_EXACT_TRANSPOSED_HSUM`, `NEXUS_MATVEC_THREADS`, `NEXUS_MATVEC_POOL`, `NEXUS_MATVEC_SHARDS_PER_THREAD`, `NEXUS_KV_DTYPE`, `NEXUS_SPECULATIVE`, `NEXUS_SPEC_DRAFT`, `NEXUS_SPEC_ADAPTIVE`, `NEXUS_BATCHED_FORWARD`, `NEXUS_PARALLEL_ATTENTION`, `NEXUS_GPU_LAYERS` |
+| `runtime.backend`, `quant_policy` | id | from the bench report |
+| `workload.prompt_sha256`, `prompt_tokens`, `generated_tokens`, `sampler` | | the prompt is identified by the hash of its token ids, never stored as text |
+| `runs[]` | `{ttft_us, total_us, generated_tokens}` | raw samples, one per bench report; summaries (median decode tok/s) are derived on read |
+| `tokens_sha256` | hex64 | hash of the first run's generated token ids, so two machines can show they produced the same text |
+| `rss_peak_bytes`, `quality_milli` | int or null | null until really measured |
+
+What AR-08 asked for and where it went: full identities (machine, model, runtime settings, numerics via
+`quant_policy` and settings, sampler, workload) are required fields; raw samples by run instead of one number;
+unknown stays `null`; an estimate cannot be written (no field, unknown fields refused); environment fingerprint =
+`machine_id` + `runtime`.
+
+## How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Card leaks who made it | identifier charset forbids paths, spaces, `@`; machine id is a salted hash; RAM rounded | RTM-SR-3, CWE-200 |
+| Forged or edited card | Ed25519 over `"NEXUS-FIT-CARD-v1\0"` + canonical JSON (sorted keys, integers only); key id must match the public key | NIST SI-7, SC-13 |
+| Trusting any signer | `verify` returns the key id; whether that key is trusted is the caller's allow-list | NIST AC-3 |
+| Oversized or hostile input | 64 KiB cap before parsing; unknown fields refused; bounded strings, maps (32) and runs (64) | CWE-400, CWE-20 |
+| Secrets in settings | only the allow-listed setting names above; values cleaned | CWE-532 |
+| Impossible numbers | `ttft_us <= total_us <= 1 h`; MoE `used <= total <= 4096` | CWE-20 |
+
+The signing key is the per-user `.nxu` key (`NEXUS_UPDATE_KEY`, else `<config>/nexus/update-signing/ed25519.pk8`).
+
+## How to change it
+
+New fields need a new format tag (`nexus-fit-card-v2`) because v1 refuses unknown fields; add the field to
+`fit_card.rs`, the schema, this page, and re-sign the fixtures. Adding a setting name to the allow-list needs a
+reason that it changes speed and cannot hold a secret; record it here with the date.
+
+| Allow-list change | Date | Requested by |
+|---|---|---|
+| initial 12 settings | 2026-12-07 | RTM-4 |
+
+## Examples
+
+```sh
+nexus-fit --card machine --sign --out machine.json
+nexus-fit --card model --model qwen2.5-0.5b-instruct-q8_0.gguf --sign --out model.json
+for i in 1 2 3; do nexus-runtime bench qwen2.5-0.5b-instruct-q8_0.gguf --tokens 32 --prompt "..." --json > b$i.json; done
+NEXUS_CPU_KERNELS=exact nexus-fit --card measured --model qwen2.5-0.5b-instruct-q8_0.gguf \
+  --bench b1.json --bench b2.json --bench b3.json --commit 8a315ea --sign --out measured.json
+nexus-fit --verify-card measured.json   # valid measured card, signed by key ..., median decode 34.08 tok/s over 3 runs
+```
+
+Run `nexus-fit --card measured` with the same `NEXUS_*` settings as the bench runs, or pass `--setting K=V`.
+
+## Limitations
+
+- Model cards read GGUF only (`.nexus`/`.nxm` model cards wait on `RTM-2`).
+- `rss_peak_bytes` and `quality_milli` are always null today (no measurement wired yet).
+- Embedding a model card in `.nxm` metadata is not done yet.
