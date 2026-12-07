@@ -88,6 +88,8 @@ pub mod cpu_topology;
 // RTM-1 measured memory bandwidth (opt-in NEXUS_BANDWIDTH_PROBE=1). Remove with the file and the
 // `mem_bandwidth` field in hardware.rs.
 pub mod mem_bandwidth;
+// RTM-14 read-only energy counters + NEXUS_ECO (threads at the bandwidth knee). Remove with src/energy.rs.
+pub mod energy;
 pub mod helper_lifetime;
 pub mod hub_lookup;
 pub mod image_backend;
@@ -392,7 +394,8 @@ pub fn matvec_parallel_min_elems() -> usize {
 }
 
 /// Row-shard thread count for one matvec: `NEXUS_MATVEC_THREADS` (1..=64, or `topology` = physical cores minus one on
-/// machines with more than 4, from [`cpu_topology`], MDC-2), else the CPU count capped at 8.
+/// machines with more than 4, from [`cpu_topology`], MDC-2), else with `NEXUS_ECO=1` the bandwidth knee (RTM-14),
+/// else the CPU count capped at 8.
 /// `1` disables sharding. Read once per process; an invalid value falls back to the default (fail safe).
 ///
 /// Security: bounded by [`MATVEC_MAX_THREADS`] (`CWE-400`); the value only chooses how many threads share one
@@ -417,6 +420,8 @@ pub fn matvec_threads() -> usize {
                 .ok()
                 .filter(|n| (1..=MATVEC_MAX_THREADS).contains(n))
                 .unwrap_or(default),
+            // RTM-14 Eco: no explicit count -> threads at the measured bandwidth knee.
+            None if energy::eco_enabled() => energy::eco_threads().clamp(1, MATVEC_MAX_THREADS),
             None => default,
         }
     })
