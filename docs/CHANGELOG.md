@@ -331,6 +331,19 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - `latency_lab` `LAT_ONLY=decode` quick mode.
 - [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16b`, complements the PC audit list `LAT-16`).
 
+## 2026-12-07 - Resource guard for RAM and CPU (DRV-14)
+
+### Added
+- `nexus-ollama/src/resource_monitor.rs`: a monitor of free RAM and CPU load (Linux and Windows) and a resource
+  guard that asks long runs for short bounded pauses while the machine stays short of RAM or CPU.
+- The read and write drive guards carry it (`StorageGuardConfig.resource`, `WriteGuardConfig.resource`); their
+  reports gain `resource`.
+- Safeguard `resource_guard` ("Pause Long Runs When RAM or CPU Runs Short", off by default; 21 safeguards now).
+- CLI flags `--resource-guard` and `--min-free-ram-pct` on `slice-run`, `slice-fuse` and `compile`.
+
+### Evidence
+- [`2026-12-07_033032Z_drive-safeguards_1524579`](../HistoryTest/runs/2026-12-07_033032Z_drive-safeguards_1524579/RUN.md), [`2026-12-07_033253Z_drive-safeguards_1524579`](../HistoryTest/runs/2026-12-07_033253Z_drive-safeguards_1524579/RUN.md).
+
 ## 2026-12-06 - slice-run workers read through their own file handles (DRV-16)
 
 ### Changed

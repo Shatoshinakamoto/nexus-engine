@@ -184,6 +184,20 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** every branch receiver ends (answer or closed channel); the catch-up wait is bounded (NIST SC-5, CWE-400); new thresholds are clamped environment values and never change results (NIST SA-11).
 - **Verification:** `tests/mpx_rewind_branch.rs` 10 of 10 and 15 of 15 runs pass (2 of 3 hung before), new test `a_branch_asked_after_a_batched_request_ended_does_not_block`, `matvec_pool` busy-pool test, grouped-matvec bit-identity test for four dtypes, full suite (HistoryTest runs `2026-12-06_085236Z_runtime-latency_66397c0` with the hang analysed, and the re-run on the fix `2026-12-06_092421Z_runtime-latency_2198145`: 1,313 passed, 2 known pre-existing failures).
 
+## 2026-12-07 — Resource guard keeps room for the rest of the computer (DRV-14)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-190
+- **Severity:** none (off by default; protects the person's own computer)
+- **Affected:** `crates/nexus-ollama/src/resource_monitor.rs` (new), `storage_guard.rs`, `write_guard.rs`, `main.rs`;
+  `crates/nexus-runtime/src/fourth_mode_safeguards.rs`, `server/desktop_task_routes.rs`
+- **What changed:** long runs can pause briefly while the machine's free RAM or CPU is short. Pauses are bounded
+  (2 s default, 30 s max, 200 per run), samples at most once a second, timeline and events bounded; settings
+  range-checked and refused when out of range; only the audited registry or CLI flags switch it on. OS counters
+  are read-only; unreadable or malformed counters count as unknown and never trigger a pause. Two read-only
+  kernel32 calls on Windows write only into correctly sized local structs.
+- **Why it is secure now:** NIST SP 800-53 SC-5, SC-6 (resource availability), SI-10 (input validation), CM-5.
+- **Verification:** [`2026-12-07_033032Z_drive-safeguards_1524579`](../HistoryTest/runs/2026-12-07_033032Z_drive-safeguards_1524579/RUN.md), [`2026-12-07_033253Z_drive-safeguards_1524579`](../HistoryTest/runs/2026-12-07_033253Z_drive-safeguards_1524579/RUN.md). No new dependency.
+
 ## 2026-12-06 — Composite store copies and .nxu files stop before the disk fills (DRV-15 part 2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-459, CWE-636
