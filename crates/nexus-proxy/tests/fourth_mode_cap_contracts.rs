@@ -609,3 +609,87 @@ fn cap430_stagnation_escape_pivots_after_two_zero_progress_steps() {
     stagnation::set_enabled(false);
     std::env::remove_var("NEXUS_MOCK_TOOLS");
 }
+
+/// CAP-556: `POST /v1/nexus/airlock/ingest` archives any raw payload losslessly (text, small
+/// text, PNG, arbitrary binary) by content id and returns a compact concept map plus sniffed
+/// structural headers (`mime:image/png`, `dimensions:WxH`); the stored bytes equal the body
+/// byte for byte and the returned `sha256` matches an independent digest; empty bodies, bad
+/// labels and bodies over 16 MiB are refused.
+#[tokio::test]
+async fn cap556_raw_airlock_ingest_is_lossless_with_concept_map() {
+    use sha2::{Digest, Sha256};
+    let store = Arc::new(NexusStore::open_in_memory().unwrap());
+    let app = build_router(state(Arc::clone(&store)));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let post = |body: Vec<u8>, query: &'static str| {
+        let client = client.clone();
+        let url = format!("{base}/v1/nexus/airlock/ingest{query}");
+        async move {
+            let r = client
+                .post(url)
+                .header("content-type", "application/octet-stream")
+                .body(body)
+                .send()
+                .await
+                .unwrap();
+            let status = r.status().as_u16();
+            (status, r.json::<Value>().await.unwrap_or(Value::Null))
+        }
+    };
+
+    // A ~20 KB build log, a 2-byte text, a 3x2 PNG header + chunk bytes, arbitrary binary.
+    let log: String = (0..400)
+        .map(|i| format!("[{i:05}] compiling unit_{i} ... ok ({} ms)", i * 3 % 97))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut png = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13];
+    png.extend_from_slice(b"IHDR");
+    png.extend_from_slice(&3u32.to_be_bytes());
+    png.extend_from_slice(&2u32.to_be_bytes());
+    png.extend_from_slice(&[8, 6, 0, 0, 0, 0x00, 0x00, 0x00, 0x00]);
+    let binary: Vec<u8> = (0..4096u32).map(|i| (i.wrapping_mul(2654435761) >> 13) as u8).collect();
+    let cases: Vec<(Vec<u8>, &str)> = vec![
+        (log.clone().into_bytes(), "?source=ci:build-log"),
+        (b"hi".to_vec(), ""),
+        (png.clone(), "?source=camera"),
+        (binary.clone(), "?ttl_ms=60000"),
+    ];
+    for (body, query) in &cases {
+        let (s, v) = post(body.clone(), query).await;
+        assert_eq!(s, 200, "{v}");
+        let id = v["artifact_id"].as_str().unwrap().to_string();
+        assert_eq!(id.len(), 64);
+        assert_eq!(v["sha256"], hex::encode(Sha256::digest(body)));
+        assert_eq!(v["byte_size"], body.len());
+        // Lossless: the stored copy equals the body, byte for byte.
+        let stored = store.get_artifact(&id, 0).unwrap().expect("artifact stored");
+        assert_eq!(stored.raw_payload, *body);
+        let cm = v["concept_map"].as_str().unwrap();
+        assert!(!cm.is_empty());
+        assert!(!cm.contains("compiling unit_399"), "concept map must not echo the payload");
+        assert_eq!(v["slice_url"], format!("/v1/nexus/artifacts/{id}/slice"));
+    }
+    // The large log compresses to a short concept map (~30 tokens, at most 64 here).
+    let (_, v) = post(log.clone().into_bytes(), "?source=ci:build-log").await;
+    let cm_tokens = v["concept_map_tokens"].as_u64().unwrap();
+    assert!(cm_tokens <= 64, "concept map {cm_tokens} tokens");
+    assert!(v["original_tokens"].as_u64().unwrap() > 20 * cm_tokens);
+    // Content addressed: same body + same source -> same id.
+    let (_, again) = post(log.into_bytes(), "?source=ci:build-log").await;
+    assert_eq!(again["artifact_id"], v["artifact_id"]);
+    // Sniffed headers, not the declared content type.
+    let (_, v) = post(png, "?source=camera").await;
+    let headers: Vec<String> = serde_json::from_value(v["headers"].clone()).unwrap();
+    assert!(headers.contains(&"mime:image/png".to_string()), "{headers:?}");
+    assert!(headers.contains(&"dimensions:3x2".to_string()), "{headers:?}");
+
+    // Refusals.
+    assert_eq!(post(vec![], "").await.0, 400);
+    assert_eq!(post(b"x".to_vec(), "?source=bad%20label").await.0, 400);
+    assert_eq!(post(b"x".to_vec(), "?ttl_ms=0").await.0, 400);
+    assert_eq!(post(vec![b'a'; 16 * 1024 * 1024 + 1], "").await.0, 413);
+    server.abort();
+}

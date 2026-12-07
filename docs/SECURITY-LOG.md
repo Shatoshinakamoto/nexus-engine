@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Raw Airlock ingest route (CAP-556)
+- **Type:** hardening (new route with its own limits)
+- **CVE / CWE / advisory:** CWE-400, CWE-20, CWE-532, CWE-89 (no CVE)
+- **Severity:** none assigned
+- **Affected:** `crates/nexus-proxy/src/routes/airlock.rs`, `crates/nexus-proxy/src/server.rs`
+- **What changed:** new `POST /v1/nexus/airlock/ingest` takes a raw body. Body capped at 16 MiB per route
+  (413 above), `source` label allow-listed, `ttl_ms` range-checked, payload never echoed or logged (ids only),
+  headers come from magic-byte sniffing, not the declared Content-Type; store write stays parameterized.
+- **Why it is secure now:** bounded input (CWE-400), validated query (CWE-20, NIST SI-10), no payload in logs
+  or responses (CWE-532), no SQL built from input (CWE-89). Same proxy auth/bind rules as every other route.
+- **Verification:** `cap556_raw_airlock_ingest_is_lossless_with_concept_map` in
+  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`; run folder in `docs/features/fourth-mode-verification.md`.
 ## 2026-12-07 — Fill-in-the-middle `suffix` on /v1/completions
 - **Type:** hardening (new input field)
 - **CVE / CWE / advisory:** CWE-74, CWE-400 (none filed)

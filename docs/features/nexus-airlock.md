@@ -49,6 +49,7 @@ flowchart TD
    - `bbox:<line1>,<col1>,<line2>,<col2>`: a text rectangle, 1-indexed inclusive, columns counted in characters.
    - `bytes:<start>-<end>` / `copy_span:<start>-<end>` / `<COPY_SPAN start end>`: exact bytes `[start, end)` (at most 1 MiB) with a `#B<start>-B<end>` pointer.
    - Proxy route `GET /v1/nexus/artifacts/{id}/slice?q=<query>` runs any of these over HTTP.
+   - Proxy route `POST /v1/nexus/airlock/ingest` (fourth mode CAP-556) archives any raw body directly (threshold 0, so small payloads too) and returns the concept map and sniffed headers; see `docs/features/nexus-proxy.md`.
    - Binary payloads (CAP-441): format and pixel dimensions for PNG, GIF, BMP, and since 2026-12-07 JPEG (first SOFn frame header, baseline and progressive) and WEBP (`VP8 `, `VP8L`, `VP8X`); PDF is detected by format only.
 
 ---

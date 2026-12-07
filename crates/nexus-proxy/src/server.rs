@@ -466,6 +466,13 @@ pub fn build_router(state: AppState) -> Router {
             "/v1/nexus/artifacts/:id/slice",
             get(crate::routes::airlock::artifact_slice_handler),
         )
+        // Fourth mode CAP-556: direct lossless archival of any raw payload (16 MiB body cap).
+        .route(
+            "/v1/nexus/airlock/ingest",
+            post(crate::routes::airlock::airlock_raw_ingest_handler).layer(DefaultBodyLimit::max(
+                crate::routes::airlock::RAW_INGEST_MAX_BYTES,
+            )),
+        )
         .route("/nexus/tools", get(tools_list_handler))
         .route("/nexus/tools/route", get(tools_route_handler))
         .route("/nexus/tools/execute", post(tools_execute_handler))

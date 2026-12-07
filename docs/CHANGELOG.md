@@ -1,3 +1,10 @@
+## 2026-12-07 - Direct raw Airlock ingest route (fourth mode CAP-556)
+
+### Added
+- `POST /v1/nexus/airlock/ingest` in nexus-proxy: raw body (any bytes, 16 MiB cap) archived losslessly by content
+  id, with concept map, token counts and magic-byte headers (`mime:`, `dimensions:`). Documented in
+  `docs/features/nexus-proxy.md` and `docs/features/nexus-airlock.md`.
+
 ## 2026-12-07 - Fill-in-the-middle on /v1/completions (UNX-QA-03, UNX-RUN-05)
 
 ### Added

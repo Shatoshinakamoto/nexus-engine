@@ -178,3 +178,92 @@ pub async fn artifact_slice_handler(
         })?;
     Ok(Json(res))
 }
+
+/// Largest body `POST /v1/nexus/airlock/ingest` accepts (16 MiB, CWE-400).
+pub const RAW_INGEST_MAX_BYTES: usize = 16 * 1024 * 1024;
+
+/// Query string for `POST /v1/nexus/airlock/ingest` (fourth mode `CAP-556`).
+#[derive(Debug, Default, Deserialize)]
+pub struct RawIngestQuery {
+    /// Label stored as the artifact's tool name (default `ingest`); 1..=64 of `[A-Za-z0-9_.:-]`.
+    pub source: Option<String>,
+    /// Optional time-to-live in milliseconds (1..=31 days).
+    pub ttl_ms: Option<i64>,
+}
+
+/// `POST /v1/nexus/airlock/ingest`: direct lossless archival of ANY payload (fourth mode
+/// `CAP-556`, 2026-12-07).
+///
+/// The request body is the payload itself, as raw bytes (text, JSON, logs, images, any binary);
+/// no JSON wrapper and no base64. Unlike the MCP path, small payloads are archived too (the
+/// caller asked for archival), so every successful call returns an `artifact_id` (64-hex
+/// SHA-256 based id), the compact concept map, its token count, and structural headers sniffed
+/// from the bytes (`mime:...`, `dimensions:WxH`, JSON keys, line counts). The stored bytes are
+/// exactly the body (`sha256` in the response is over the body, so a caller can check the copy
+/// it reads back through `/v1/nexus/artifacts/{id}/slice?q=bytes:...`).
+///
+/// Errors: 400 on an empty body, a bad `source` or `ttl_ms`; 413 above 16 MiB (route body
+/// limit); 500 with a fixed message if the store write fails.
+///
+/// Security: body size capped (CWE-400); `source` allow-listed (CWE-20, NIST SI-10); the store
+/// write is a parameterized query inside nexus-store (CWE-89); the payload is never echoed back
+/// or logged, only ids and sizes (CWE-532); the declared Content-Type is not trusted, the
+/// headers come from magic-byte sniffing (CWE-434 spirit).
+pub async fn airlock_raw_ingest_handler(
+    State(state): State<AppState>,
+    Query(q): Query<RawIngestQuery>,
+    body: axum::body::Bytes,
+) -> Result<impl IntoResponse, ProxyError> {
+    use sha2::{Digest, Sha256};
+
+    if body.is_empty() {
+        return Err(ProxyError::BadRequest("Empty payload".to_string()));
+    }
+    let source = q.source.unwrap_or_else(|| "ingest".to_string());
+    // SECURITY: allow-list the label stored with the artifact (CWE-20).
+    if source.is_empty()
+        || source.len() > 64
+        || !source
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b':' | b'-'))
+    {
+        return Err(ProxyError::BadRequest("Invalid source".to_string()));
+    }
+    if let Some(ttl) = q.ttl_ms {
+        if !(1..=31 * 24 * 3600 * 1000).contains(&ttl) {
+            return Err(ProxyError::BadRequest("ttl_ms out of range".to_string()));
+        }
+    }
+    let sha256 = hex::encode(Sha256::digest(&body));
+    // Threshold 0: every non-empty payload is archived, never passed through.
+    let airlock = nexus_airlock::Airlock::with_threshold(0);
+    let outcome = airlock
+        .intercept(&source, "{}", &body, q.ttl_ms, &state.store)
+        .map_err(|_| ProxyError::Internal("Airlock archival failed".to_string()))?;
+    let AirlockOutcome::Intercepted {
+        artifact_id,
+        concept_map,
+        structure_map,
+        byte_size,
+        original_tokens,
+        compressed_tokens,
+    } = outcome
+    else {
+        // Unreachable with threshold 0 and a non-empty body; fail closed rather than echo it.
+        return Err(ProxyError::Internal("Airlock archival failed".to_string()));
+    };
+    crate::events::airlock_captured("", "ingest", &artifact_id);
+    Ok(Json(json!({
+        "artifact_id": artifact_id,
+        "sha256": sha256,
+        "byte_size": byte_size,
+        "kind": structure_map.kind,
+        "headers": structure_map.headers,
+        "json_keys": structure_map.json_keys,
+        "line_count": structure_map.line_count,
+        "concept_map": concept_map,
+        "concept_map_tokens": compressed_tokens,
+        "original_tokens": original_tokens,
+        "slice_url": format!("/v1/nexus/artifacts/{artifact_id}/slice"),
+    })))
+}
