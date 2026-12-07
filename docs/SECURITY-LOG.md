@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Memory import is verified first and stays data (CWF-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-367, CWE-400, CWE-150, CWE-1007; OWASP LLM01
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord.rs` (`import_memory`), `bin/nexus-develop.rs` (`coord import`)
+- **What changed:** another project's exported memory can be imported only after the layout verifier passes with no problem; each note is re-hashed when read (closes the verify-then-read gap), read capped at 256 KiB, links refused, control and bidi characters dropped, cut to 4 KB, named `imp-<name>` and marked as imported so prompts show it as another project's data. Only the person's terminal can import.
+- **Why it is secure now:** integrity (NIST SI-7), least privilege (AC-6), injection-resistant rendering (OWASP LLM01).
+- **Verification:** unit test with a tampered note ([run](../HistoryTest/runs/2026-12-07_051114Z_claude-rust_a45200b/RUN.md)); e2e 18/18 ([run](../HistoryTest/runs/2026-12-07_051119Z_claude-rust-coord-e2e_a45200b/RUN.md)).
+
 ## 2026-12-07 — Documenter reads untrusted repositories safely (DOC-1..9)
 - **Type:** hardening (new opt-in feature)
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-78, CWE-88, CWE-74, CWE-117, CWE-400, CWE-1333; OWASP LLM01

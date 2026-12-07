@@ -1421,3 +1421,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_044536Z_claude-ui_eeabca5,2026-12-07T04:45:36Z,claude-ui,eeabca5,,cloud container,pass,23,0,0,coord + views-bridge UI tests (final commit)
 2026-12-07_050623Z_claude-rust-docs-kit_4e89154,2026-12-07T05:06:23Z,claude-rust-docs-kit,4e89154,,cloud container,pass,276,0,0,claude-rust-core suite with docs_kit + docs_cli (DOC-1..9)
 2026-12-07_050638Z_docs-kit-six-repos_4e89154,2026-12-07T05:06:38Z,docs-kit-six-repos,4e89154,,cloud container,pass,,,,"nexus-develop docs on all six project repositories (check, summary, roadmap parity, memory verify)"
+2026-12-07_051114Z_claude-rust_a45200b,2026-12-07T05:11:14Z,claude-rust,a45200b,,cloud container,pass,17,0,0,coord unit tests incl. memory import
+2026-12-07_051119Z_claude-rust-coord-e2e_a45200b,2026-12-07T05:11:19Z,claude-rust-coord-e2e,a45200b,,cloud container,pass,,,,two-thread MCP end-to-end incl. memory import
+2026-12-07_051120Z_docs_a45200b,2026-12-07T05:11:20Z,docs,a45200b,,cloud container,fail,0,2,0,docs tests after the coordinator pages
