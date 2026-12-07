@@ -824,8 +824,14 @@ pub fn collect_findings(root: &Path, tools: &[PlannedTool]) -> Vec<ToolFindings>
                     .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                     .map_or(0.0, |d| d.as_millis() as f64);
                 match fs::read_to_string(&path).map_err(|_| "The report could not be read as text.".to_string()).and_then(|t| sarif_findings(&t)) {
-                    Ok(f) => {
+                    Ok(mut f) => {
                         tf.truncated = f.len() >= MAX_FINDINGS_PER_REPORT;
+                        // gitleaks rules carry no CWE tags; every gitleaks finding is a hard-coded credential.
+                        if t.id == "gitleaks" {
+                            for x in f.iter_mut().filter(|x| x.cwe.is_empty()) {
+                                x.cwe.push("CWE-798".into());
+                            }
+                        }
                         tf.findings = f;
                     }
                     Err(e) => tf.error = e,
@@ -1115,6 +1121,10 @@ mod tests {
         let b = got.iter().find(|x| x.report == "svc/nexus-audit-bandit.sarif").unwrap();
         assert!(b.present && b.findings.len() == 1 && b.error.is_empty());
         assert!(got.iter().any(|x| x.report == "nexus-audit-gitleaks.sarif" && !x.present));
+        fs::write(r.join("nexus-audit-gitleaks.sarif"), r#"{"runs":[{"results":[{"ruleId":"github-pat","message":{"text":"secret"}}]}]}"#).unwrap();
+        let g = collect_findings(&r, &tools);
+        assert_eq!(g.iter().find(|x| x.report == "nexus-audit-gitleaks.sarif").unwrap().findings[0].cwe, vec!["CWE-798".to_string()]);
+        fs::remove_file(r.join("nexus-audit-gitleaks.sarif")).unwrap();
         #[cfg(unix)]
         {
             let outside = tmp("collect-out");
