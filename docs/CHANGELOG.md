@@ -1,3 +1,17 @@
+## 2026-12-07 - `.dbrt` container: native model format with lossless conversion (DBRT-NX-1)
+
+### Added
+- `crates/nexus-ollama/src/dbrt.rs`: reader and writer for the `.dbrt` container (format 2, kind `dbrt-nexus-v1`)
+  from arena-nexus-engine `dbrt/`: `open_dbrt`, `DbrtModel::verify_tensors`, `write_dbrt` (any `NexusFile`),
+  `write_nexus` (back to `.nexus` v1), `parse_dbrt_header`.
+- The unified loaders, `NexusEngine::load` and the server (listing, name resolution, inspector) accept `.dbrt` files.
+- CLI: `nexus-ollama dbrt-pack | dbrt-unpack | dbrt-verify`; `inspect` shows `.dbrt` files.
+- Tests: `crates/nexus-runtime/tests/dbrt_load.rs` (12 tests: dense with F16 / Q8_0 / Q4_0 / ternary, gemma2,
+  granite, granitemoe, packed MoE, DeepSeek-V2 / V3, Qwen 3.5 dense / MoE / fused, MoE safetensors, Mamba, hybrid,
+  Gemma 4 MoE and direct GGUF / safetensors sources all give bit-identical logits from `.dbrt`; hostile files),
+  unit tests and fuzz target `fuzz_dbrt_header`.
+- Docs: `specs/dbrt-container.md`, `features/dbrt-container.md`, `commands/nexus-ollama-dbrt.md`.
+
 ## 2026-12-07 - Latency candidates: x86-64-v3 build measured and dropped (LC-71)
 
 ### Changed

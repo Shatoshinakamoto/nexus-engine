@@ -27,6 +27,7 @@ artifact.
 | `fuzz_gguf_header` | `gguf::read_gguf_header` | Truncations, version lies, `u64`-max KV/tensor counts, key-length lies, nested-array bombs, declared counts in the billions. |
 | `fuzz_gguf_tensors` | `gguf::read_gguf_header` + `gguf::read_gguf_tensors` | Dimension-count lies (`u32`-max), gigantic dims, name-length lies, offset lies, truncated dimension lists. |
 | `fuzz_safetensors_header` | `safetensors::read_safetensors_header` | The classic 8-byte length-prefix attack surface: `u64`-max/zero/lying lengths, reversed and beyond-file `data_offsets`, duplicate keys, wrong types. |
+| `fuzz_dbrt_header` | `nexus_ollama::dbrt::parse_dbrt_header` | `.dbrt` header (`DBRT-NX-1`): header-length lies, dtype outside the allow-list, shape products that overflow, misaligned / in-header / past-the-end / overlapping extents, malformed digests. Stable-Rust stand-in: `cargo test -p nexus-ollama --lib dbrt` (20,000 deterministic mutations). |
 | `fuzz_onnx` | `onnx::read_onnx_reader` + `onnx::sniff_onnx_prefix` | Protobuf wire chaos: 10-byte overflow varints, reserved wire types, huge length-delimited fields, unbalanced/deep groups, field numbers past the wire limit. |
 | `fuzz_piper_json` | `onnx::parse_piper_onnx_json` | Deep arrays, half-megabyte strings, duplicate keys, `1e999` numbers, invalid UTF-8. |
 | `fuzz_sniff` | `sniff::sniff_reader` (dispatcher) | Magic checks plus the ZIP/tar listing readers: EOCD count lies, ZIP64 markers, huge octal tar sizes, truncated members, filename-length lies. |

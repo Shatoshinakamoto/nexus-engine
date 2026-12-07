@@ -1382,8 +1382,19 @@ impl NexusEngine {
         if let Some(file) = crate::direct_load::open_if_direct(path_ref)? {
             return Self::from_nexus_file(file, ram_budget_mb);
         }
+        // DBRT-NX-1: a `.dbrt` file is verified per tensor (it carries no `.nexus` payload digest).
+        let mut verified_per_tensor = false;
         let file = match nexus_ollama::UniversalContainer::open(path_ref)? {
             nexus_ollama::UniversalContainer::NexusV1 { file, .. } => file,
+            nexus_ollama::UniversalContainer::Dbrt(m) => {
+                // SECURITY: SHA-256 of every weight extent before first use (CWE-345, NIST SI-7); skipped only
+                // when the operator turned weight verification off (NEXUS_VERIFY_WEIGHTS=0, trusted files).
+                if verify_weights_enabled() {
+                    m.verify_tensors()?;
+                }
+                verified_per_tensor = true;
+                m.into_file()
+            }
             nexus_ollama::UniversalContainer::NxmV2(nxm) => match nxm.embedded_nexus {
                 Some(file) => file,
                 None => {
@@ -1404,7 +1415,7 @@ impl NexusEngine {
         // flipped byte fails closed instead of silently producing wrong output (CWE-345, NIST SI-7). Files from older
         // compilers carry no digest: they still load, with a warning. Setting NEXUS_VERIFY_WEIGHTS=0 skips the check
         // (INSECURE, trusted local files only); the cost is one sequential read of the model file.
-        if verify_weights_enabled() {
+        if verify_weights_enabled() && !verified_per_tensor {
             match file.verify_payload_digest()? {
                 nexus_ollama::nexus_format::PayloadVerification::Verified => {}
                 nexus_ollama::nexus_format::PayloadVerification::NotRecorded => eprintln!(
