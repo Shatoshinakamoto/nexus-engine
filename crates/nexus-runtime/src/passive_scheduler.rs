@@ -375,6 +375,7 @@ mod tests {
             batch: 8,
             auto_tune: false,
             dp: None,
+            max_steps_per_run: None,
         });
         pt::save_policy(&d.join("p.json"), &p).unwrap();
         rt.last_activity.store(0, Ordering::SeqCst);

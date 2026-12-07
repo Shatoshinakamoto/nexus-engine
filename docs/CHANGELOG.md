@@ -1,3 +1,45 @@
+## 2026-12-07 - Passive training: steps-per-round cap
+
+### Added
+- `TrainParams.max_steps` (1-1,000,000) stops native MLP training after N optimizer steps; `TrainReport.steps` reports
+  the steps actually taken. Passive models gain `max_steps_per_run` and `passive enable --max-steps-per-run N`, for
+  short federated rounds (see docs/research/nt12-diloco.md).
+
+### Security
+- With DP-SGD the privacy accountant composes only the steps actually taken, so a capped run spends less budget; the
+  value is bounded (CWE-400) and the norm cap and growth limits still apply.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13`.
+## 2026-12-07 - Swarm: chat messages and seeded sampling on split models (SWM-11 part 4)
+
+### Added
+- `StagedGeneration::generate(prompt, &GenParams, inject)`: the runtime sampler (temperature, top-k, top-p, repetition penalty, seed) over split models; same tokens as a local session with the same settings. `generate_greedy` now calls it.
+- `POST /v1/nexus/swarm/generate`: `messages` (rendered with the model's chat template), `temperature`, `top_p`, `top_k`, `seed`; answer carries `finish_reason`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d`](../HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d/RUN.md).
+
+## 2026-12-07 - DIAG-1 / DIAG-4: local diagnostics log (opt-in)
+
+### Added
+- `crates/nexus-runtime/src/diagnostics_store.rs`: while the new Safeguards switch `diagnostics_local_log` (off by
+  default; registry now 23 entries) is on, each non-streamed generation adds one numbers-only record (tokens, TTFT,
+  tok/s, cache sizes, peak RAM; model as a hash pseudonym) to a 2,000-record log kept in memory and in
+  `diagnostics.jsonl` next to the runtime state file.
+- Management routes `GET /v1/nexus/diagnostics`, `POST /v1/nexus/diagnostics/export` (redacted bundle with medians and
+  coarse hardware facts) and `POST /v1/nexus/diagnostics/delete`. Docs: `docs/features/local-diagnostics.md`.
+- Evidence: `HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958` (964 passed).
+
+## 2026-12-07 - Desktop chat: streamed text redraws at most once per frame (LC-64)
+
+### Changed
+- `claude-ui/src/lib/store.ts` `setStateDeferred` and `claude-ui/src/lib/chat.ts`: streamed reply pieces update the
+  conversation at once but tell the views at most once per 16 ms. On a fast stream (5 ms per piece) in a 50-turn
+  chat, script time per reply fell about 30 % and layout about 40 %; slow streams are unchanged.
+- `claude-ui/tests/chat-render-bench.mjs --delta-ms` (demo bridge piece gap) and `claude-ui/tests/store-deferred.test.ts`.
+- Evidence: `HistoryTest/runs/2026-12-07_073904Z_claude-ui_9e11457` (A/B), `..._9e11457-2` (342 UI tests pass).
+
 ## 2026-12-07 - Proxy: long streamed chats are no longer cut at 30 s (LC-59)
 
 ### Fixed

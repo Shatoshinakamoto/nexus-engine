@@ -1,0 +1,11 @@
+id: 2026-12-07_073607Z_diagnostics_e64a958
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 964
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 84.6
+commit: e64a958aef81dd86a23aaa2c94d9370d23f48665
+machine: cloud

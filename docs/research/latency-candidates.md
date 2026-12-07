@@ -117,14 +117,14 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-59 | 30 s total timeout on streamed upstream requests cuts long answers; use idle timeout instead. | exact | (correctness) | kept: fixed 2026-12-07, streamed requests get a 4 h cap + 300 s idle limit ([run](../../HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556/RUN.md)) |
 | LC-60 | SQLite `prepare_cached` for hot statements (24 `prepare`, 0 cached). | exact | L | todo |
 | LC-61 | SQLite WAL mode and `synchronous=NORMAL` for chat history writes. | ops | L | todo |
-| LC-62 | Write chat history after the stream ends, not per token. | exact | M | todo |
+| LC-62 | Write chat history after the stream ends, not per token. | exact | M | kept (already so): conversations are saved once, 600 ms after the reply ends or fails (`persist` in `claude-ui/src/lib/chat.ts`) |
 
 ## G. Desktop and UI
 
 | Id | Idea (where) | Kind | Est. | Status |
 |---|---|---|---|---|
 | LC-63 | Memoise finished chat messages (`React.memo`) so only the streaming one re-renders. | UX | H (long chats) | kept (`LAT-D1`: 159 to 40 ms per reply at 50 turns) |
-| LC-64 | Batch streamed tokens per animation frame before setting state. | UX | M | todo |
+| LC-64 | Batch streamed tokens per animation frame before setting state. | UX | M | kept 2026-12-07: `setStateDeferred`, script -30 % / layout -40 % per reply on fast streams ([run](../../HistoryTest/runs/2026-12-07_073904Z_claude-ui_9e11457/RUN.md)) |
 | LC-65 | Incremental Markdown: re-parse only the last block of the streaming message. | UX | M | todo |
 | LC-66 | Virtualise long chat lists. | UX | M | todo |
 | LC-67 | Replace status polling with pushed events (Tauri/Electron IPC). | UX | L | todo |
