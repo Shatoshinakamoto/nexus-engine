@@ -134,6 +134,22 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-backbones-growth-assimilation
   small `cargo test -- --ignored` harness or a scratch binary) and record how many manifests verify and how long
   hashing takes; write nothing outside `A:\nexus-tests\fmv\`.
 
+## Desktop `.dbrt` conversion and category database (added 2026-12-07)
+
+Thread "Add .dbrt database model format to desktop"; feature pages `features/catdb-context.md` and
+`features/dbrt-container.md` section 4. No GPU.
+
+- [ ] DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
+  convert_dbrt_catdb_http --test dbrt_load`; archive the run. Checks bundled SQLite FTS5/JSON1, the 0600/0700
+  mode code paths being skipped cleanly on Windows, and staging + rename on NTFS (A: drive).
+- [ ] DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
+  Model Workshop › Convert with a real GGUF on A:: Output ".dbrt database runtime", then repack the `.dbrt` to
+  `.nexus` and to `.nxm`; chat with the `.dbrt` model; Browse files shows `*.dbrt`.
+- [ ] DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
+  database bound to a real model, teach 3+ categories, "Try a prompt", forget a passage, then chat with the bound
+  model with "Use with bound models automatically" on and confirm the answer uses the taught facts.
+- [ ] DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
+  with a different spelling (`HTTPS://`, `utm_` parameters, `#fragment`) and confirm `fresh`.
 ## P2P-AI restructure (NR) checks (added 2026-12-07)
 
 Run in the P2P-AI repository (Go gateway, Go node, directory); source of truth: P2P-AI

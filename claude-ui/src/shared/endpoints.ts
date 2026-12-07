@@ -159,6 +159,16 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   r9BenchStop: () => ({ method: "POST", path: "/r9/api/bench/stop", body: {} }),
 };
 
+/** catdb operations the window may run (the same list as CATDB_OPS in claude-rust core/src/endpoints.rs). */
+export const CATDB_OPS: readonly string[] = [
+  "create", "stats", "categories", "add_category", "teach", "forget", "passages", "classify", "context",
+  "research_lookup", "research_remember", "bind",
+];
+const CATDB_KEYS = [
+  "op", "db", "category", "text", "source", "passage_id", "prompt", "beam", "k", "max_chars", "limit", "offset", "url",
+  "title", "ttl_days", "model",
+];
+
 export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   health: () => ({ method: "GET", path: "/health" }),
   models: () => ({ method: "GET", path: "/v1/models" }),
@@ -431,6 +441,17 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     // SECURITY: allow-list of actions; "add" and anything else is refused here (CWE-20, NIST AC-6).
     if (typeof o.action !== "string" || !GENERATION_ACTIONS.includes(o.action)) throw new Error("Invalid generation action");
     return { method: "POST", path: "/v1/nexus/adapters/generations", body: pick(o, ["model", "action", "update_id"]) };
+  },
+  // Category database (docs/features/catdb-context.md). SECURITY: documented keys only (CWE-20, CWE-915) and an
+  // allow-list of operations; the runtime is off until the person turns it on (catdbConfigSet is sensitive), checks
+  // every name, size and link again, and never fetches a link (CWE-918).
+  catdbConfig: () => ({ method: "GET", path: "/v1/nexus/catdb/config" }),
+  catdbConfigSet: (b) => ({ method: "POST", path: "/v1/nexus/catdb/config", body: pick(obj(b), ["enabled", "auto_bound"]) }),
+  catdbList: () => ({ method: "GET", path: "/v1/nexus/catdb/list" }),
+  catdbOp: (b) => {
+    const o = obj(b);
+    if (typeof o.op !== "string" || !CATDB_OPS.includes(o.op)) throw new Error("Invalid catdb operation");
+    return { method: "POST", path: "/v1/nexus/catdb/op", body: pick(o, CATDB_KEYS) };
   },
 };
 

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "624a1964a97cb6fdf8520eb438c39ac151a0ee8d98af5f3c5f9d9379efc62b3a",
+   "size": 2043
+  },
+  "command.txt": {
+   "sha256": "3587050343e97b21c8b0dbf94dcfd7d5d0a2e967fdbfd0866c02894f6f0312f7",
+   "size": 243
+  },
+  "environment.md": {
+   "sha256": "1a63c8f636e633846cb55653ad0ac7eac6dfdeded9b01619fc264e96c07b0b02",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "859b561be8e96bdb6f6628390ffaedb7802f884d972ba5f1dbb3c28ad306785e",
+   "size": 1961
+  },
+  "results/summary.txt": {
+   "sha256": "a8144feab784ac328f2d3592658bd14d580cd914e8cba7198a52a5dfb007cfbe",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4bf0475015c88e0fa024b8697b0d40a692b71a86fe281f0ebb26be5823a4f465",
+  "run_id": "2026-12-07_230747Z_catdb_b98b2dd"
+ },
+ "run": {
+  "area": "runtime-dbrt-catdb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b98b2ddce5090089caa76710dd214f1206a0bc40",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T23:07:59Z",
+  "dirty": false,
+  "duration_s": 158.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add .dbrt database model format to desktop",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime: .dbrt conversion jobs, repack between NEXUS containers, catdb routes and chat hook; existing dbrt and convert-j",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

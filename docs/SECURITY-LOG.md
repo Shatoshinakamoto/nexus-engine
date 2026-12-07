@@ -2,6 +2,31 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Category database (catdb) and `.dbrt` conversion jobs
+- **Type:** hardening (new opt-in feature) and accepted risk
+- **CVE / CWE / advisory:** none; controls for CWE-89, CWE-74, CWE-22, CWE-20, CWE-400, CWE-918, CWE-522, CWE-436,
+  CWE-732, CWE-59, CWE-345, CWE-459, CWE-209, CWE-306; OWASP LLM01
+- **Severity:** no CVSS; new code, no known exploited issue
+- **Affected:** `crates/nexus-catdb/` (new), `crates/nexus-runtime/src/{catdb_routes,convert_repack,jobs,server,lib}.rs`,
+  `claude-ui/src/{components/CategoryDatabase.tsx,lib/catdb.ts,shared/endpoints.ts,bridge/types.ts}`,
+  `claude-rust/core/src/{endpoints,methods,describe,models,model_intake}.rs`, `claude-rust/src-tauri/src/dialog.rs`
+- **What changed:** the category database stores taught text in owner-only SQLite files (0600, folder 0700,
+  `secure_delete`, `trusted_schema=OFF`); all SQL is parameterised and FTS5 queries are built from alphanumeric tokens
+  only; names and categories are allow-listed; every size is capped; links are normalised, credential links refused,
+  and nothing is fetched. Routes are management routes (token on GET too) and answer 409 until `catdb.json` enables
+  them; the desktop switch is a confirmed, audited sensitive action. Chat context is labelled as reference data, kept in
+  its own system message and content-gated. Conversion jobs verify a NEXUS container's weights before repacking
+  (refusing a source without a payload digest, stricter than the CLI's warning), stage `.dbrt` output in a private
+  0700 folder and remove the staging file on every path. No dependency added or updated.
+- **Why it is secure now:** injection, traversal, SSRF and exhaustion paths are closed by allow-lists, binding and caps
+  (OWASP ASVS V5, NIST SI-10); deny by default (NIST CM-7, AC-3); integrity before copy (NIST SI-7).
+- **Accepted risk:** `catdbOp` writes (teach, forget, research_remember) are not confirmed per call in the desktop
+  (only switching the feature on is), because they change only the local category database and asking for every
+  passage would make the step unusable; with `auto_bound` on, a database filled from untrusted pages reaches every chat
+  of its bound model (documented; default off). The research cache trusts the caller's copy of a page.
+- **Verification:** `HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd`, `HistoryTest/runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd`,
+  `HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd` (all pass); hostile-input tests listed in
+  `docs/features/catdb-context.md` section 3.
 ## 2026-12-07 — First full-history secret scan of this repository
 - **Type:** accepted risk (no real secret found)
 - **CVE / CWE / advisory:** CWE-312, CWE-540, CWE-798 (none assigned)

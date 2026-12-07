@@ -32,7 +32,9 @@ export const acceptMergeInput: AcceptFn = (m) => {
 export const acceptConvertInput: AcceptFn = (m) => {
   if (m.ollamaRole === "projector") return "This Ollama blob is a vision projector; convert the model blob instead.";
   if (m.format === "gguf" || m.format === "safetensors" || m.format === "pytorch") return null;
-  if (m.format === "nxm" || m.format === "nexus-ternary") return "This file is already a NEXUS model.";
+  // NEXUS's own containers are repacked into another one (.nexus <-> .nxm <-> .dbrt), tensors unchanged; the runtime
+  // refuses a repack into the same kind (desktop parity with `nexus-ollama dbrt-pack` / `dbrt-unpack`, 2026-12-07).
+  if (m.format === "nxm" || m.format === "nexus-ternary" || m.format === "dbrt") return null;
   return `Conversion from ${m.format} is not available yet.`;
 };
 

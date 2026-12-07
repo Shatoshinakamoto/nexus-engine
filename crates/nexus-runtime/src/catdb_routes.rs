@@ -1,0 +1,496 @@
+//! File: crates/nexus-runtime/src/catdb_routes.rs
+//!
+//! Purpose: HTTP API and chat hook of the opt-in category database (crate `nexus-catdb`), the
+//! native part of the owner's experimental `.dbrt` / "catdb" design: prompts are routed down a
+//! category > sub-category tree and only related passages are passed to the model as context;
+//! passages can be taught and forgotten without retraining; research pages are cached and learned
+//! so a link is read once. Design: docs/features/catdb-context.md.
+//!
+//! Routes (all need the management token, GET included):
+//! - `GET  /v1/nexus/catdb/config` / `POST /v1/nexus/catdb/config` `{enabled, auto_bound}`
+//! - `GET  /v1/nexus/catdb/list`: databases with their stats
+//! - `POST /v1/nexus/catdb/op` `{op, db, ...}` with `op` one of `create`, `stats`, `categories`,
+//!   `add_category`, `teach`, `forget`, `passages`, `classify`, `context`, `research_lookup`,
+//!   `research_remember`, `bind`.
+//! - Chat: `nexus_catdb: "<db>"` on `POST /v1/chat/completions` adds that database's routed context
+//!   as a separate system message; with `auto_bound` on, a database bound to the chat's model is
+//!   used without the field.
+//!
+//! Inputs: JSON from the owner's desktop app, CLI or agents (management token).
+//! Outputs: JSON; fixed error codes.
+//! Trust boundary: prompts, passages, pages and links are untrusted text; the catdb crate
+//! validates and caps them. The databases live in `<models_dir>/.nexus-catdb/<name>.catdb` (0600).
+//!
+//! Security controls:
+//! - Deny by default: nothing works until `catdb.json` says `enabled: true` (409 `catdb_disabled`).
+//! - CWE-306 / NIST AC-3: routes are in the management prefix lists of server.rs.
+//! - CWE-22: database names are allow-listed (`[a-z0-9_-]{1,48}`), never paths.
+//! - CWE-400: bodies capped by the router; one lock serialises catdb writes; at most 64 databases.
+//! - CWE-209: errors are fixed codes. CWE-918: nothing here fetches a link.
+//! - OWASP LLM01: chat context is labelled as reference data and kept in its own system message;
+//!   it passes the same content gate as the prompt.
+//!
+//! Dependencies: axum, serde, serde_json, nexus-catdb.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use nexus_catdb::{validate_db_name, CatDb, CatDbError};
+
+use crate::server::RuntimeAppState;
+
+/// Serialises catdb operations (one writer at a time per runtime).
+static CATDB_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Most databases listed or created.
+const MAX_DATABASES: usize = 64;
+/// Config file name inside the catdb folder.
+pub const CONFIG_FILE: &str = "catdb.json";
+
+/// `catdb.json`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CatDbConfig {
+    /// Master switch (default off).
+    #[serde(default)]
+    pub enabled: bool,
+    /// Give chats with a bound model that database's context without `nexus_catdb` (default off).
+    #[serde(default)]
+    pub auto_bound: bool,
+}
+
+/// The catdb folder of this runtime.
+pub fn catdb_dir(models_dir: &Path) -> PathBuf {
+    models_dir.join(".nexus-catdb")
+}
+
+fn ensure_dir(dir: &Path) -> Result<(), CatDbError> {
+    std::fs::create_dir_all(dir).map_err(|_| CatDbError("io"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // SECURITY: taught passages are as private as the data they came from (NIST AC-3).
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+            .map_err(|_| CatDbError("io"))?;
+    }
+    Ok(())
+}
+
+/// Reads `catdb.json`; a missing file is the default (off).
+pub fn load_config(models_dir: &Path) -> Result<CatDbConfig, CatDbError> {
+    let p = catdb_dir(models_dir).join(CONFIG_FILE);
+    match std::fs::read(&p) {
+        Ok(b) if b.len() <= 4096 => {
+            serde_json::from_slice(&b).map_err(|_| CatDbError("bad_config"))
+        }
+        Ok(_) => Err(CatDbError("bad_config")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(CatDbConfig::default()),
+        Err(_) => Err(CatDbError("io")),
+    }
+}
+
+fn save_config(models_dir: &Path, cfg: &CatDbConfig) -> Result<(), CatDbError> {
+    let dir = catdb_dir(models_dir);
+    ensure_dir(&dir)?;
+    let tmp = dir.join(format!(".{CONFIG_FILE}.{}.tmp", std::process::id()));
+    std::fs::write(
+        &tmp,
+        serde_json::to_vec_pretty(cfg).map_err(|_| CatDbError("encode"))?,
+    )
+    .map_err(|_| CatDbError("io"))?;
+    std::fs::rename(&tmp, dir.join(CONFIG_FILE)).map_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+        CatDbError("io")
+    })
+}
+
+fn db_path(models_dir: &Path, name: &str) -> Result<PathBuf, CatDbError> {
+    Ok(catdb_dir(models_dir).join(format!("{}.catdb", validate_db_name(name)?)))
+}
+
+fn list_names(models_dir: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Ok(rd) = std::fs::read_dir(catdb_dir(models_dir)) {
+        for e in rd.flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if let Some(stem) = name.strip_suffix(".catdb") {
+                if validate_db_name(stem).is_ok() && e.file_type().is_ok_and(|t| t.is_file()) {
+                    out.push(stem.to_string());
+                }
+            }
+        }
+    }
+    out.sort();
+    out.truncate(MAX_DATABASES);
+    out
+}
+
+/// Opens an existing database (never creates one: `create` does that).
+fn open_existing(models_dir: &Path, name: &str) -> Result<CatDb, CatDbError> {
+    let p = db_path(models_dir, name)?;
+    if !p.is_file() {
+        return Err(CatDbError("not_found"));
+    }
+    CatDb::open(p)
+}
+
+fn status_of(code: &str) -> StatusCode {
+    match code {
+        "catdb_disabled" => StatusCode::CONFLICT,
+        "not_found" => StatusCode::NOT_FOUND,
+        "io" | "store" | "encode" | "internal" | "corrupt_tree" => {
+            StatusCode::INTERNAL_SERVER_ERROR
+        }
+        _ => StatusCode::BAD_REQUEST,
+    }
+}
+
+fn err(e: CatDbError) -> Response {
+    (status_of(e.0), Json(json!({"error": e.0}))).into_response()
+}
+
+/// `GET /v1/nexus/catdb/config`.
+pub async fn handle_config_get(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    match load_config(&state.models_dir) {
+        Ok(c) => Json(json!({"enabled": c.enabled, "auto_bound": c.auto_bound})).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+/// `POST /v1/nexus/catdb/config` body: the whole config.
+pub async fn handle_config_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(cfg): Json<CatDbConfig>,
+) -> Response {
+    let _g = CATDB_LOCK.lock().await;
+    match save_config(&state.models_dir, &cfg) {
+        Ok(()) => {
+            // NIST AU-2: switching the feature is a security-relevant change.
+            eprintln!(
+                "[nexus-runtime] catdb config changed: enabled={} auto_bound={}",
+                cfg.enabled, cfg.auto_bound
+            );
+            Json(json!({"enabled": cfg.enabled, "auto_bound": cfg.auto_bound})).into_response()
+        }
+        Err(e) => err(e),
+    }
+}
+
+/// `GET /v1/nexus/catdb/list`: every database with its stats (works while off, so the desktop can
+/// show what exists; nothing is opened for writing).
+pub async fn handle_list(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    let models_dir = state.models_dir.clone();
+    let _g = CATDB_LOCK.lock().await;
+    let r = tokio::task::spawn_blocking(move || -> Result<Value, CatDbError> {
+        let cfg = load_config(&models_dir)?;
+        let mut dbs = Vec::new();
+        for n in list_names(&models_dir) {
+            match open_existing(&models_dir, &n).and_then(|d| d.stats()) {
+                Ok(s) => dbs.push(json!({"name": n, "stats": s})),
+                Err(e) => dbs.push(json!({"name": n, "error": e.0})),
+            }
+        }
+        Ok(json!({"enabled": cfg.enabled, "auto_bound": cfg.auto_bound, "databases": dbs}))
+    })
+    .await
+    .unwrap_or(Err(CatDbError("internal")));
+    match r {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+/// Body of `POST /v1/nexus/catdb/op`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OpRequest {
+    /// Operation name (see the file header).
+    pub op: String,
+    /// Database name.
+    pub db: String,
+    #[serde(default)]
+    pub category: Option<String>,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub passage_id: Option<i64>,
+    #[serde(default)]
+    pub prompt: Option<String>,
+    #[serde(default)]
+    pub beam: Option<usize>,
+    #[serde(default)]
+    pub k: Option<usize>,
+    #[serde(default)]
+    pub max_chars: Option<usize>,
+    #[serde(default)]
+    pub limit: Option<usize>,
+    #[serde(default)]
+    pub offset: Option<usize>,
+    #[serde(default)]
+    pub url: Option<String>,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub ttl_days: Option<u32>,
+    /// `bind`: the model name, or `null` to clear.
+    #[serde(default)]
+    pub model: Option<String>,
+}
+
+fn need<T>(v: Option<T>) -> Result<T, CatDbError> {
+    v.ok_or(CatDbError("missing_field"))
+}
+
+fn to_json<T: Serialize>(v: T) -> Result<Value, CatDbError> {
+    serde_json::to_value(v).map_err(|_| CatDbError("encode"))
+}
+
+/// Runs one operation (blocking; called on the blocking pool under the lock).
+pub fn run_op(models_dir: &Path, req: OpRequest) -> Result<Value, CatDbError> {
+    if !load_config(models_dir)?.enabled {
+        return Err(CatDbError("catdb_disabled"));
+    }
+    if req.op == "create" {
+        let p = db_path(models_dir, &req.db)?;
+        if p.exists() {
+            return Err(CatDbError("exists"));
+        }
+        if list_names(models_dir).len() >= MAX_DATABASES {
+            return Err(CatDbError("too_many_databases"));
+        }
+        ensure_dir(&catdb_dir(models_dir))?;
+        let db = CatDb::open(&p)?;
+        if let Some(m) = req.model.as_deref() {
+            db.set_bound_model(Some(m))?;
+        }
+        eprintln!("[nexus-runtime] catdb created: {}", req.db);
+        return to_json(json!({"created": req.db, "stats": db.stats()?}));
+    }
+    let mut db = open_existing(models_dir, &req.db)?;
+    match req.op.as_str() {
+        "stats" => to_json(db.stats()?),
+        "categories" => to_json(db.categories()?),
+        "add_category" => to_json(json!({"category": db.add_category(&need(req.category)?)?})),
+        "teach" => to_json(db.teach(
+            &need(req.category)?,
+            &need(req.text)?,
+            req.source.as_deref().unwrap_or("desktop"),
+        )?),
+        "forget" => {
+            let id = need(req.passage_id)?;
+            let cat = db.forget(id)?;
+            // NIST AU-2: unlearning is logged (id only, never the text: CWE-532).
+            eprintln!("[nexus-runtime] catdb {}: passage {id} forgotten", req.db);
+            to_json(json!({"forgotten": id, "category": cat}))
+        }
+        "passages" => to_json(db.passages(
+            req.category.as_deref(),
+            req.limit.unwrap_or(50),
+            req.offset.unwrap_or(0),
+        )?),
+        "classify" => to_json(db.classify(&need(req.prompt)?, req.beam.unwrap_or(3))?),
+        "context" => to_json(db.context(
+            &need(req.prompt)?,
+            req.k.unwrap_or(4),
+            req.max_chars.unwrap_or(4000),
+            req.beam.unwrap_or(2),
+        )?),
+        "research_lookup" => to_json(db.research_lookup(&need(req.url)?)?),
+        "research_remember" => to_json(db.research_remember(
+            &need(req.url)?,
+            req.title.as_deref().unwrap_or(""),
+            &need(req.text)?,
+            &need(req.category)?,
+            req.ttl_days,
+        )?),
+        "bind" => {
+            db.set_bound_model(req.model.as_deref())?;
+            to_json(json!({"bound_model": db.bound_model()?}))
+        }
+        _ => Err(CatDbError("unknown_op")),
+    }
+}
+
+/// `POST /v1/nexus/catdb/op`.
+pub async fn handle_op(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<OpRequest>,
+) -> Response {
+    let models_dir = state.models_dir.clone();
+    let _g = CATDB_LOCK.lock().await;
+    let r = tokio::task::spawn_blocking(move || run_op(&models_dir, req))
+        .await
+        .unwrap_or(Err(CatDbError("internal")));
+    match r {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+/// Strips a model file extension so `qwen.dbrt`, `qwen.nexus` and `qwen` compare equal.
+fn bare_model(name: &str) -> &str {
+    let n = name.trim();
+    n.strip_suffix(".nexus")
+        .or_else(|| n.strip_suffix(".nxm"))
+        .or_else(|| n.strip_suffix(".dbrt"))
+        .unwrap_or(n)
+}
+
+/// Chat hook: the routed context block for `prompt`, or `None`.
+///
+/// * `explicit`: the request's `nexus_catdb` database name. When set, a disabled feature, an
+///   unknown name or a bad name is an error (the caller asked for it; never ignored, CWE-754).
+/// * Without it, and with `auto_bound` on, the first database bound to `model` is used.
+pub fn chat_context(
+    models_dir: &Path,
+    explicit: Option<&str>,
+    model: &str,
+    prompt: &str,
+) -> Result<Option<String>, CatDbError> {
+    let cfg = load_config(models_dir)?;
+    if prompt.trim().is_empty() {
+        return Ok(None);
+    }
+    let name = match explicit {
+        Some(n) => {
+            if !cfg.enabled {
+                return Err(CatDbError("catdb_disabled"));
+            }
+            n.to_string()
+        }
+        None => {
+            if !(cfg.enabled && cfg.auto_bound) {
+                return Ok(None);
+            }
+            let want = bare_model(model);
+            let found = list_names(models_dir).into_iter().find(|n| {
+                open_existing(models_dir, n)
+                    .and_then(|d| d.bound_model())
+                    .ok()
+                    .flatten()
+                    .is_some_and(|b| bare_model(&b) == want)
+            });
+            match found {
+                Some(n) => n,
+                None => return Ok(None),
+            }
+        }
+    };
+    let db = open_existing(models_dir, &name)?;
+    // Very long prompts are routed on their first 64 KiB (the catdb cap), on a character boundary.
+    let mut cut = prompt.len().min(nexus_catdb::db::MAX_PROMPT_BYTES);
+    while !prompt.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    let r = db.context(&prompt[..cut], 4, 4000, 2)?;
+    Ok(if r.block.is_empty() {
+        None
+    } else {
+        Some(r.block)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dir(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("catdb-routes-{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn op(v: Value) -> OpRequest {
+        serde_json::from_value(v).unwrap()
+    }
+
+    #[test]
+    fn off_by_default_and_names_are_not_paths() {
+        let d = dir("off");
+        assert_eq!(
+            run_op(&d, op(json!({"op": "create", "db": "notes"}))).unwrap_err(),
+            CatDbError("catdb_disabled")
+        );
+        assert_eq!(chat_context(&d, None, "m", "hello").unwrap(), None);
+        assert_eq!(
+            chat_context(&d, Some("notes"), "m", "hello").unwrap_err(),
+            CatDbError("catdb_disabled")
+        );
+        save_config(
+            &d,
+            &CatDbConfig {
+                enabled: true,
+                auto_bound: false,
+            },
+        )
+        .unwrap();
+        for bad in ["../x", "a/b", "A", "", "x.catdb"] {
+            assert_eq!(
+                run_op(&d, op(json!({"op": "create", "db": bad}))).unwrap_err(),
+                CatDbError("bad_name"),
+                "{bad}"
+            );
+        }
+        assert!(
+            serde_json::from_value::<OpRequest>(json!({"op": "stats", "db": "x", "evil": 1}))
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn create_teach_context_and_bound_chat_hook() {
+        let d = dir("flow");
+        save_config(
+            &d,
+            &CatDbConfig {
+                enabled: true,
+                auto_bound: true,
+            },
+        )
+        .unwrap();
+        run_op(
+            &d,
+            op(json!({"op": "create", "db": "notes", "model": "qwen.dbrt"})),
+        )
+        .unwrap();
+        assert_eq!(
+            run_op(&d, op(json!({"op": "create", "db": "notes"}))).unwrap_err(),
+            CatDbError("exists")
+        );
+        run_op(&d, op(json!({"op": "teach", "db": "notes", "category": "science/space", "text": "The rocket launch reached orbit."}))).unwrap();
+        run_op(&d, op(json!({"op": "teach", "db": "notes", "category": "rec/bikes", "text": "Motorcycle helmet and gloves."}))).unwrap();
+        let c = run_op(
+            &d,
+            op(json!({"op": "classify", "db": "notes", "prompt": "rocket orbit"})),
+        )
+        .unwrap();
+        assert_eq!(c["paths"][0]["category"], "science/space");
+        let block = chat_context(&d, None, "qwen", "when is the rocket launch")
+            .unwrap()
+            .unwrap();
+        assert!(block.contains("rocket launch reached orbit"));
+        assert!(chat_context(&d, None, "other-model", "rocket")
+            .unwrap()
+            .is_none());
+        assert_eq!(
+            chat_context(&d, Some("missing"), "m", "rocket").unwrap_err(),
+            CatDbError("not_found")
+        );
+        let l = run_op(
+            &d,
+            op(json!({"op": "research_lookup", "db": "notes", "url": "https://example.org/x"})),
+        )
+        .unwrap();
+        assert_eq!(l["status"], "missing");
+    }
+}

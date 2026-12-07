@@ -395,8 +395,8 @@ mod platform {
 }
 
 /// File patterns the Browse files dialog offers first (the allow-list in claude_rust_core::model_intake decides).
-pub const MODEL_PATTERNS: [&str; 10] =
-    ["*.gguf", "*.safetensors", "*.json", "*.nxm", "*.nexus", "*.onnx", "*.pt", "*.pth", "*.bin", "*.npz"];
+pub const MODEL_PATTERNS: [&str; 11] =
+    ["*.gguf", "*.safetensors", "*.json", "*.nxm", "*.nexus", "*.dbrt", "*.onnx", "*.pt", "*.pth", "*.bin", "*.npz"];
 
 /// The confirmation dialog for claude_rust_core::approvals (plan section 4.3).
 pub struct NativeDialog<R: Runtime> {

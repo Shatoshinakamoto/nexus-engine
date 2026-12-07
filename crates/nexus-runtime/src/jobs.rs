@@ -1250,7 +1250,10 @@ pub async fn run_convert_job(
         },
         None => QuantPolicy::TernaryHybrid,
     };
+    // `.dbrt` output (desktop Convert, 2026-12-07): compiled like `.nexus`, then packed (convert_repack.rs).
+    let dbrt_out = crate::convert_repack::wants_dbrt(spec.format.as_deref(), &spec.output_name);
     let requested_fmt = match spec.format.as_deref() {
+        _ if dbrt_out => OutputContainerFormat::NexusV1,
         Some(f) => match OutputContainerFormat::from_str(f) {
             Ok(v) => v,
             Err(_) => {
@@ -1278,10 +1281,12 @@ pub async fn run_convert_job(
         }
         explicit => explicit,
     };
-    let ext = match resolved_fmt {
-        OutputContainerFormat::NxmV2 => "nxm",
-        _ => "nexus",
+    let target = match resolved_fmt {
+        _ if dbrt_out => crate::convert_repack::TargetContainer::Dbrt,
+        OutputContainerFormat::NxmV2 => crate::convert_repack::TargetContainer::NxmV2,
+        _ => crate::convert_repack::TargetContainer::NexusV1,
     };
+    let ext = target.extension();
     if !state.models_dir.exists() && fs::create_dir_all(&state.models_dir).is_err() {
         let _ = state
             .jobs
@@ -1290,6 +1295,15 @@ pub async fn run_convert_job(
         return;
     }
     let output_path = state.models_dir.join(format!("{clean_out}.{ext}"));
+    // SECURITY: a private staging file for `.dbrt` output and `.nxm` repacks, removed on every path (CWE-459).
+    let staged_path = match crate::convert_repack::staging_path(&state.models_dir, &clean_out) {
+        Ok(p) => p,
+        Err(_) => {
+            let _ = state.jobs.finish_failed(&id, "the conversion staging folder could not be created");
+            on_job_terminal(&state, &id, false);
+            return;
+        }
+    };
     let group_size = spec.group_size.unwrap_or(128).clamp(1, 4096);
     let opts = CompileOptions {
         policy,
@@ -1312,6 +1326,7 @@ pub async fn run_convert_job(
     let accept_low_fidelity = spec.accept_low_fidelity;
     let requested_min = spec.min_mean_cosine_similarity;
     let output_path_bg = output_path.clone();
+    let staged_bg = staged_path.clone();
     // DRV-15: the drive write safeguards switched on in the Safeguards page apply to conversions too (never from
     // the request: CWE-20).
     let write_cfg = state.safeguards.read().await.drive_write_config();
@@ -1321,16 +1336,58 @@ pub async fn run_convert_job(
         // The compiler re-reads and verifies what it wrote. A digest failure there means the bytes on disk differ
         // from what was written (owner's PC 2026-11-30, intermittent); the conversion is retried once, and a second
         // failure fails the job with the digest error. Nothing unverified is ever published (CWE-345, NIST SI-7).
-        let manifest = match compile_auto_format(&source, None, &output_path_bg, &opts, resolved_fmt) {
+        // Repack (desktop parity with `nexus-ollama dbrt-pack` / `dbrt-unpack`): a NEXUS container source keeps its
+        // tensors unchanged; its own lineage already holds the conversion's fidelity gate.
+        if crate::convert_repack::is_container_source(std::path::Path::new(&source)) {
+            let (manifest, _from) = crate::convert_repack::repack(
+                std::path::Path::new(&source),
+                &output_path_bg,
+                target,
+                &staged_bg,
+            )?;
+            log_write_guard("conversion", &write_guard.report());
+            let mut entry = crate::conversion_lineage::build_entry(
+                std::path::Path::new(&source),
+                &output_path_bg,
+                &manifest,
+                target.compile_format(),
+                &opts,
+                Some(job_id),
+            )
+            .map_err(|e| RuntimeError::Format(format!("the lineage entry could not be built: {e}")))?;
+            entry.output.format = target.label().to_string();
+            entry.recipe.container = format!("{} (repack, tensors unchanged)", target.label());
+            entry.fidelity_gate = Some(crate::fidelity_gate::FidelityGateRecord {
+                verdict: "not-applicable".to_string(),
+                basis: "repack: tensor bytes copied unchanged from a verified NEXUS container".to_string(),
+                threshold: None,
+                measured: None,
+                accepted_by_user: false,
+            });
+            crate::conversion_lineage::append_lineage(&models_dir, &entry).map_err(|e| {
+                RuntimeError::Format(format!("the lineage ledger could not be written: {e}"))
+            })?;
+            return Ok(manifest);
+        }
+        // `.dbrt` output is compiled to the staging `.nexus` first, then packed.
+        let compile_to = if target == crate::convert_repack::TargetContainer::Dbrt {
+            staged_bg.clone()
+        } else {
+            output_path_bg.clone()
+        };
+        let manifest = match compile_auto_format(&source, None, &compile_to, &opts, resolved_fmt) {
             Err(nexus_ollama::Error::Digest { .. }) => {
                 eprintln!(
                     "[nexus-runtime] warning: a converted model failed its read-back integrity check; converting again \
                      (check the output drive and memory if this repeats)"
                 );
-                compile_auto_format(&source, None, &output_path_bg, &opts, resolved_fmt)?
+                compile_auto_format(&source, None, &compile_to, &opts, resolved_fmt)?
             }
             other => other?,
         };
+        if target == crate::convert_repack::TargetContainer::Dbrt {
+            crate::convert_repack::pack_staged_as_dbrt(&staged_bg, &output_path_bg)?;
+        }
         log_write_guard("conversion", &write_guard.report());
         let mut entry = crate::conversion_lineage::build_entry(
             std::path::Path::new(&source),
@@ -1341,6 +1398,10 @@ pub async fn run_convert_job(
             Some(job_id),
         )
         .map_err(|e| RuntimeError::Format(format!("the lineage entry could not be built: {e}")))?;
+        if target == crate::convert_repack::TargetContainer::Dbrt {
+            entry.output.format = "dbrt".to_string();
+            entry.recipe.container = "dbrt".to_string();
+        }
         // `UNX-QA-12`: the gate decides before the lineage is written - a
         // hold without acceptance removes the output and fails the job.
         let gate = crate::fidelity_gate::evaluate(
@@ -1379,6 +1440,7 @@ pub async fn run_convert_job(
 
     if state.jobs.is_cancelled(&id) {
         let _ = fs::remove_file(&output_path);
+            let _ = fs::remove_file(&staged_path);
         let _ = state.jobs.finish_cancelled(&id);
         on_job_terminal(&state, &id, false);
         return;
@@ -1395,6 +1457,7 @@ pub async fn run_convert_job(
         }
         Ok(Err(lineage_err)) => {
             let _ = fs::remove_file(&output_path);
+            let _ = fs::remove_file(&staged_path);
             let detail = match lineage_err {
                 RuntimeError::Format(msg)
                     if msg.contains("lineage") || msg.contains("fidelity") =>
@@ -1414,6 +1477,7 @@ pub async fn run_convert_job(
         }
         Err(_) => {
             let _ = fs::remove_file(&output_path);
+            let _ = fs::remove_file(&staged_path);
             let _ = state
                 .jobs
                 .finish_failed(&id, "the conversion worker stopped unexpectedly");

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-runtime --test convert_dbrt_catdb_http --test dbrt_load 2>&1 && cargo test -p nexus-runtime --lib -- catdb_routes convert_repack test_jobs_convert 2>&1

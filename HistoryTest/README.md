@@ -167,7 +167,12 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 23:15:48 | runtime-auto | `eb32c5b` | pass | [RTM-16 nexus-fit --auto: unit tests + A/B vs defaults on 3 models](runs/2026-12-07_231548Z_runtime-auto_eb32c5b/RUN.md) |
 | 2026-12-07 23:15:21 | fourth-mode-caps | `ed27f62` | pass | [Fourth mode CAP contracts incl. CAP-423 RAM ceiling](runs/2026-12-07_231521Z_fourth-mode-caps_ed27f62/RUN.md) |
+| 2026-12-07 23:14:16 | runtime-dbrt-catdb | `896112f` | pass | [After merging main: catdb crate, runtime .dbrt/catdb HTTP tests, desktop shell core + parity](runs/2026-12-07_231416Z_runtime-dbrt-catdb_896112f/RUN.md) |
 | 2026-12-07 23:13:23 | fourth-mode-caps | `d721e0b` | pass | [FM-V evidence: all fourth-mode contract files incl. Domains III-V](runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b/RUN.md) |
+| 2026-12-07 23:11:42 | docs | `edebc8b` | partial | [Docs tests after the catdb / .dbrt desktop docs](runs/2026-12-07_231142Z_docs_edebc8b/RUN.md) |
+| 2026-12-07 23:07:59 | runtime-dbrt-catdb | `b98b2dd` | pass | [Runtime: .dbrt conversion jobs, repack between NEXUS containers, catdb routes and chat hook; existing dbrt and convert-j](runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd/RUN.md) |
+| 2026-12-07 23:07:59 | claude-ui | `b98b2dd` | pass | [Desktop: claude-ui typecheck + tests, i18n check, claude-rust-core tests incl. parity](runs/2026-12-07_230759Z_claude-ui_b98b2dd/RUN.md) |
+| 2026-12-07 23:07:47 | catdb | `b98b2dd` | pass | [nexus-catdb crate: routing, context, teach/forget, research cache, hostile input](runs/2026-12-07_230747Z_catdb_b98b2dd/RUN.md) |
 | 2026-12-07 23:07:39 | runtime | `c35dfb5` | pass | [LoRA trainer stable sigmoid: Qwen3-0.6B NaN fix](runs/2026-12-07_230739Z_runtime_c35dfb5/RUN.md) |
 | 2026-12-07 23:06:06 | runtime-nns-profile | `970bb21` | pass | [NNS-10 decode profile on Qwen2.5 0.5B Q8_0: where fused hot-layer kernels could help](runs/2026-12-07_230606Z_runtime-nns-profile_970bb21/RUN.md) |
 | 2026-12-07 23:05:45 | fourth-mode-caps | `dcb6566` | pass | [Fourth mode CAP contracts incl. CAP-421 idle suspension and CAP-424 QoS lanes](runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566/RUN.md) |

@@ -612,6 +612,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 ## Other linked documents (2026-12-07)
 
 - [Private knowledge mesh (fourth mode Domain VI)](../features/knowledge-mesh.md), its [config](../configuration/nexus-mesh-toml.md) and [command](../commands/nexus-mesh.md)
+- [Category database (catdb) for .dbrt / NEXUS models](../features/catdb-context.md), its [config](../configuration/catdb-json.md) and [command](../commands/nexus-catdb.md)
 - [P2PG stage worker test PKI (TEST ONLY)](../../crates/nexus-runtime/tests/fixtures/p2pg/README.md)
 - [Decentralized public diagnostics: design, threat model and user notice (DIAG-6)](../roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md)
 - [PC pass list: desktop, P2P porting, remediation and release rows](../qa/pc-pass-desktop-p2p-release.md)
