@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 1201.
+      field: only 3 item(s) are marked independently verified, not 1204.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -400,7 +400,7 @@ docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-cla
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
-docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=35 | needs review=12 | independently verified=0 | not independently verified=47
+docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=38 | needs review=9 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=15 | needs review=1 | independently verified=0 | not independently verified=16
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -862,7 +862,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=389 | source-claimed complete=242 | needs review=147 | independently verified=0 | not independently verified=389 =====
+===== Feature-plan task rows | total=389 | source-claimed complete=245 | needs review=144 | independently verified=0 | not independently verified=389 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -927,8 +927,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:70 | source-claims-done | independently-verified=no | status=done P2P-AI f8bce26a (+docs 905cf08a): `GATEWAY_COORD_QUEUES_FEDERATION`, `/v1/coord/hub/...`; hub + 2 members test; run 2026-12-07_080426Z_gateway-coord-federa
 [x] DEV-1 | Board core `claude-rust/core/src/develop.rs`: projects (multi-workspace list, docs folder), threads (tree), notes, items with FocusQueue states, checks, credits, routing policy, activity; allow-listed actions, model-actor limits, dependency gating, done needs evidence; one owner-only file with an O_EXCL lock and atomic writes.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:57 | source-claims-done | independently-verified=no | status=done: 11 unit tests pass ([run](../../HistoryTest/runs/2026-12-05_143352Z_claude-rust_721c61d/RUN.md))
-[ ] DEV-2 | Claude-desktop layout (redesign 2026-12-05): a left rail on every section (New chat, search, Chats / Projects / Artifacts, Starred, projects with chats and subthreads filtered by section, Recents, Archived), a mode bar for the sections, the project page (composer, prompt cards, chats, Project knowledge: person-only instructions and knowledge, folders, memory, artifacts; star, settings, archive), and the open chat with a context meter, the "context shrank" notice, subthreads and an artifacts pane.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:58 | source-partial | independently-verified=no | status=partial: built and clicked through in the browser preview ([run](../../HistoryTest/runs/2026-12-05_195046Z_claude-ui-develop-preview_521a685/RUN.md), [UI tests]
+[x] DEV-2 | Claude-desktop layout (redesign 2026-12-05): a left rail on every section (New chat, search, Chats / Projects / Artifacts, Starred, projects with chats and subthreads filtered by section, Recents, Archived), a mode bar for the sections, the project page (composer, prompt cards, chats, Project knowledge: person-only instructions and knowledge, folders, memory, artifacts; star, settings, archive), and the open chat with a context meter, the "context shrank" notice, subthreads and an artifacts pane.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:58 | source-claims-done | independently-verified=no | status=done 2026-12-07 (cloud window): a real Qwen2.5-Coder 1.5B reply's nexus-develop block, applied with Plan › Apply all, added the goal to the board in the Tauri a
 [x] DEV-2b | Agents & swarm sub-tab: orchestrators with their subagent / swarm workers, status, context use, and the board's activity feed as the swarm overview.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:59 | source-claims-done | independently-verified=no | status=done in the browser preview
 [ ] DEV-3 | Brainstorm & Research split view: notes with sources, "Discuss in a thread", "Make a todo", "Save to folder" (Markdown into the project's docs folder through the Workspace diff + native confirmation).
@@ -953,12 +953,12 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:69 | source-claims-done | independently-verified=no | status=done 2026-12-07: credit_match.rs (winnowing k=30, w=20, robots.txt per RFC 9309, allow-listed raw hosts) + bridge `creditCompare` (person only, Connections on)
 [x] DEV-13 | Context window like Claude: a ring in the composer, and a panel (Claude Code's `/context`) that splits the window into board rules and mode, project instructions and knowledge, board summary, compacted summary, messages, reply reserve and free, with what would be left out; measured numbers when the runtime reports them.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:70 | source-claims-done | independently-verified=no | status=done in the browser preview ([run](../../HistoryTest/runs/2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c/RUN.md), [UI tests](../../HistoryTest/runs/2026-1
-[ ] DEV-14 | Compact (Claude Code's `/compact`): the model writes a summary, the chat continues in a fresh conversation with the summary in its system prompt; the board, instructions and knowledge are always resent.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:71 | source-partial | independently-verified=no | status=partial: built; real model run open
+[x] DEV-14 | Compact (Claude Code's `/compact`): the model writes a summary, the chat continues in a fresh conversation with the summary in its system prompt; the board, instructions and knowledge are always resent.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:71 | source-claims-done | independently-verified=no | status=done 2026-12-07 (cloud window): /compact wrote a 332-character summary, the chat moved to a fresh conversation and the real model still named the goal (evidence
 [x] DEV-15 | Composer environment bar: model picker, **Ask / Plan / Auto** mode (Claude Code permission modes; Plan lists the reply's board changes for review, applied with the model's rights), run settings (Google AI Studio: temperature, context size), attached folders and knowledge count.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:72 | source-claims-done | independently-verified=no | status=done in the browser preview ([run](../../HistoryTest/runs/2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c/RUN.md), [UI tests](../../HistoryTest/runs/2026-1
-[ ] DEV-16 | Message actions: Copy, Retry the last reply, Edit and resend (ChatGPT's edit, kept linear), reply token and time line; while a reply streams the composer adds to it (NEXUS mid-prompt injection: interrupt now, add as context, after this answer).
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:73 | source-partial | independently-verified=no | status=partial: built on lib/chat; real runtime run open
+[x] DEV-16 | Message actions: Copy, Retry the last reply, Edit and resend (ChatGPT's edit, kept linear), reply token and time line; while a reply streams the composer adds to it (NEXUS mid-prompt injection: interrupt now, add as context, after this answer).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:73 | source-claims-done | independently-verified=no | status=done 2026-12-07 (cloud window): "Interrupt now" added while a reply streamed on the native runtime; the reply answered the added line (BANANA) (evidence `Histor
 [x] DEV-17 | Compare two models side by side on one prompt (Google AI Studio compare mode, Arena), with the receipts, and "use this one" for the chat.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:74 | source-claims-done | independently-verified=no | status=done (preview) 2026-12-07: lib/compare.ts + DevelopCompare.tsx, HistoryTest/runs/2026-12-07_062652Z_claude-ui_6688bd9, 2026-12-07_062709Z_claude-ui-develop-prev
 [x] DEV-18 | Think and Research toggles in the composer (Grok's Think / DeepSearch, ChatGPT deep research): Think raises the minimum thinking budget (MPX-7); Research runs a research chat that must save notes with sources.
@@ -1016,7 +1016,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] CLI-8 | Sessions, resume, `/compact` with board summaries, cost and token receipts like the desktop's.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:101 | source-claims-done | independently-verified=no | status=done 2026-12-07: sessions + `--resume` + `sessions compact` + receipts; real 7B run stopped at 2 steps, runtime restarted, resumed to DONE
 [ ] CLI-9 | Packaging: one signed binary per OS with the desktop installers; `nexus` on PATH.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:102 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:102 | source-partial | independently-verified=no | status=partial 2026-12-07: `package.mjs --cli <folder>` bundles `nexus` + `nexus-develop` (checked by `--version`, hashed in the manifest) to `bin/`; deb/rpm install t
 [ ] CLI-10 | Docs and HistoryTest runs for each CLI piece.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:103 | source-unchecked | independently-verified=no | status=not started
 [x] DOC-0 | This plan and the six-repo review.

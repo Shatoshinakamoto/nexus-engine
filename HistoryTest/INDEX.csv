@@ -1685,3 +1685,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_221519Z_fourth-mode-caps_e26b244,2026-12-07T22:15:19Z,fourth-mode-caps,e26b244,,cloud container,fail,52,1,0,"FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests)"
 2026-12-07_221711Z_fourth-mode-caps_0ee4382,2026-12-07T22:17:11Z,fourth-mode-caps,0ee4382,,cloud container,pass,1141,0,4,"FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests incl. SQLite-NX)"
 2026-12-07_222048Z_fourth-mode-caps_dc259db,2026-12-07T22:20:48Z,fourth-mode-caps,dc259db,,cloud container,pass,92,0,0,"FM-V contract tests in five crates (CAP-543, CAP-545 added)"
+2026-12-07_222151Z_develop-native-clickthrough_816982b,2026-12-07T22:21:51Z,develop-native-clickthrough,816982b,,cloud container,fail,4,3,,"DEV-2/14/16 real-window checks, first run (found 32-token reply cap)"
+2026-12-07_222151Z_develop-native-clickthrough_816982b-2,2026-12-07T22:21:51Z,develop-native-clickthrough,816982b,,cloud container,partial,6,1,,DEV-2/14/16 real-window checks after num_predict fix
+2026-12-07_222224Z_claude-ui_816982b,2026-12-07T22:22:24Z,claude-ui,816982b,,cloud container,pass,376,0,,claude-ui suite + CLI-9 cli-programs tests after num_predict/Think/CLI-9 change
