@@ -1025,7 +1025,8 @@ unsafe fn f16_exact(
     }
 }
 
-#[cfg(test)]
+// The tests call the x86 kernels directly; on other targets the module has nothing to test.
+#[cfg(all(test, target_arch = "x86_64"))]
 mod tests {
     use super::*;
     use crate::ops::{f16_to_f32, f32_to_f16};
