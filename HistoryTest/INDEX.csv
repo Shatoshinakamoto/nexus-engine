@@ -1744,3 +1744,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_232242Z_fourth-mode-caps_a39c5cb,2026-12-07T23:22:42Z,fourth-mode-caps,a39c5cb,,cloud container,pass,301,0,0,"FM-V contract tests, all TEST_FILES (adds Domain VIII MCP-NX ids)"
 2026-12-07_232830Z_fourth-mode-caps_33b1fcf,2026-12-07T23:28:30Z,fourth-mode-caps,33b1fcf,,cloud container,pass,375,0,0,Fourth mode CAP contracts incl. Domain XI profile rows
 2026-12-07_232937Z_runtime-shards_c09846c,2026-12-07T23:29:37Z,runtime-shards,c09846c,,cloud container,pass,1,0,,Decode barrier-wait follow-up: matvec row shards per thread 2/8/16/32 on 4 models
+2026-12-07_233000Z_fourth-mode-caps_f2dcc1d,2026-12-07T23:30:00Z,fourth-mode-caps,f2dcc1d,,cloud container,pass,409,0,0,"Fourth mode CAP contracts, all TEST_FILES incl. Domain VIII MCP-NX and Domain XI profile rows"

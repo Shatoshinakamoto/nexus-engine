@@ -249,6 +249,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [User interrupt that keeps the model state (fourth mode CAP-411)](../features/user-interrupt.md)
 - [Fourth mode Domain XI profile rows](../features/fourth-mode-domain-xi-profiles.md)
 - [Fourth mode Domains III-V: backbones, growth, assimilation](../features/fourth-mode-backbones-growth-assimilation.md)
+- [Fourth mode Domain VIII: MCP-NX tool layer](../features/mcp-nx.md)
 - [Native tool calls (NRT-6 per-family tool-call parsing)](../features/native-tool-calls.md)
 - [Mesh egress check (one secret check for every outbound peer text path)](../features/mesh-egress.md)
 - [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
