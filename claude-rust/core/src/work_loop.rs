@@ -1145,6 +1145,22 @@ pub fn run(
             rep.model_calls += 1;
             let ans = model.chat_slot(&w, WORK_SYSTEM, &user)?;
             for (path, text) in parse_files(&ans) {
+                // DEV-10 delta repair, measured 2026-12-07: a worker shown only the outline of a long file answered
+                // with a 15-byte `FILE:` block and wiped the 30 KB module. A file too long to show whole may only
+                // change through EDIT blocks; the refusal goes back to the worker next round.
+                if !spec.whole_files {
+                    if let Some(rel) = safe_rel_path(&path) {
+                        let long = std::fs::symlink_metadata(root.join(&rel))
+                            .map(|m| m.is_file() && m.len() as usize > BIG_FILE_CHARS)
+                            .unwrap_or(false);
+                        if long {
+                            let msg = format!("{rel}: too long to rewrite whole; change it with EDIT blocks");
+                            edit_notes.insert(i, msg.clone());
+                            rep.refused_writes.push(msg);
+                            continue;
+                        }
+                    }
+                }
                 match write_allowed(&root, &it.files, &protected, &path, &text) {
                     Ok(()) => rep.files_written += 1,
                     Err(e) => rep.refused_writes.push(e),

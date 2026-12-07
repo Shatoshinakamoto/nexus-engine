@@ -44,6 +44,8 @@ def answer(system, user):
     if "coordinator of a small software project" in system:
         if "Goal:\nFix stuck.py" in user:
             return json.dumps({"items": [{"title": "Stuck helper", "files": ["stuck.py"], "instructions": "f() returns 2."}]})
+        if "Goal:\nRewrite long.py" in user:
+            return json.dumps({"items": [{"title": "Long file rewrite", "files": ["long.py"], "instructions": "target() returns 2."}]})
         if "Goal:\nFix target in long.py" in user:
             return json.dumps({"items": [{"title": "Long file fix", "files": ["long.py"], "instructions": "target() returns 2."}]})
         return "Here is the plan:\n" + json.dumps(PLAN)
@@ -52,6 +54,11 @@ def answer(system, user):
         if "exactly as they were" in user:
             return "FILE: stuck.py\n```python\ndef f():\n    return 2\n```\n"
         return "FILE: stuck.py\n```python\ndef f():\n    return 1\n```\n"
+    if "Your item: Long file rewrite" in user:
+        # Measured 2026-12-07: a real 1.5B worker shown only the outline answered with a tiny whole file.
+        if "too long to rewrite whole" in user:
+            return "EDIT: long.py\n```python\n<<<<<<< SEARCH\ndef target():\n    return 1\n=======\ndef target():\n    return 2\n>>>>>>> REPLACE\n```\n"
+        return "FILE: long.py\n```python\ndef target():\n    return 2\n```\n"
     if "Your item: Long file fix" in user:
         if "too long to show whole" in user and "| def target():" in user:
             return "EDIT: long.py\n```python\n<<<<<<< SEARCH\ndef target():\n    return 1\n=======\ndef target():\n    return 2\n>>>>>>> REPLACE\n```\n"
@@ -172,6 +179,12 @@ def main():
         after = open(os.path.join(d3, "long.py")).read()
         check("DEV-10 delta repair: a long file is shown as outline + relevant part and fixed by one EDIT, the rest kept",
               r3.get("passed") and r3.get("rounds") == 1 and r3.get("editsApplied") == 1 and after == filler.replace("return 1\n", "return 2\n"), [r3, log3[-300:]])
+        d4, r4, log4 = scenario("rewrite", {"long.py": filler, "check.py": "from long import target, filler_0, filler_599\nassert target() == 2 and filler_0(1) == 1 and filler_599(1) == 600\n"},
+                                "Rewrite long.py so check.py passes.", 2)
+        after4 = open(os.path.join(d4, "long.py")).read()
+        check("DEV-10 delta repair: a whole rewrite of a file shown only as outline is refused, the worker is told, round 2 EDIT passes",
+              r4.get("passed") and r4.get("rounds") == 2 and r4.get("editsApplied") == 1 and after4 == filler.replace("return 1\n", "return 2\n")
+              and any("too long to rewrite whole" in w for w in r4.get("refusedWrites") or []), [r4, log4[-300:]])
     finally:
         srv.shutdown()
         shutil.rmtree(tmp, ignore_errors=True)

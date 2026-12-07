@@ -1589,3 +1589,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_110913Z_claude-rust_0089c13,2026-12-07T11:09:13Z,claude-rust,0089c13,,cloud container,pass,36,0,0,main verification: claude-rust npm test
 2026-12-07_110920Z_packages_0089c13,2026-12-07T11:09:20Z,packages,0089c13,,cloud container,invalid,33,1,0,"INVALID (Run without npm run build first: mcp-gateway test imports dist/host/mcp-host-pool.js, so 1 failure was a missing build output, not a product fault. Re-run after build: 2026-12-07_110948Z_pack"
 2026-12-07_110948Z_packages_0089c13,2026-12-07T11:09:48Z,packages,0089c13,,cloud container,pass,34,0,0,"main verification: npm run build, then npm test (all workspaces)"
+2026-12-07_111511Z_work-loop_c0f3a95,2026-12-07T11:15:11Z,work-loop,c0f3a95,,cloud container,pass,6,0,0,Work loop unit + e2e after long-file rewrite guard
