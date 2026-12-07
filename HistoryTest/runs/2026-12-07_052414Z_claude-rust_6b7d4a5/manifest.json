@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1f008fc21dab839d7b6d68ab5430b51e2b17667ee72f13116bfd80b05a243c6d",
+   "size": 1589
+  },
+  "command.txt": {
+   "sha256": "04618728aa9f714b2768b5ae75a93dd9f34c712ae236cd74ae56ae1dde084d16",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "b99d6d85512b8c09a4116f29b37d49bfdf12d3a98d26619ddafd4f635ab6f4fc",
+   "size": 234
+  },
+  "logs/output.log": {
+   "sha256": "51517e981f7a95839579a270e92390ced14efcee0995b394dd9910349636aaa0",
+   "size": 21737
+  },
+  "results/summary.txt": {
+   "sha256": "192f72e2cae1d0c226518899e1ad01c06c037cda34ea0c98539b1dfdbcf409d5",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0106933e4c36c28b1201213357c6ae82e1aaa7e41524925d8f3463688b3f5568",
+  "run_id": "2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6b7d4a5e493bcd4da2105ed08320c8113fdf90b6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T05:24:14Z",
+  "dirty": false,
+  "duration_s": 56.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_052414Z_claude-rust_6b7d4a5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 304,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread: Add project settings export and share codes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-core suite with settings export/share",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

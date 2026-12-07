@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "49633027c197e2352c0d83e342b736b2b01f6e2ac202630a7dbc5da2dc737325",
+   "size": 1398
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "1023cc4e4ca8cb0b5871f36aceddcaa8ef7321c2cb6e4269da5bbf2e29cb74a4",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "114e4067cf028cbdcdfd4880da070262f1d9f94218526f1f36f80ab4f68b1d2d",
+   "size": 66565
+  },
+  "results/summary.txt": {
+   "sha256": "7e3dd7adbb67d7fe71b5dc7bfdaad2cce94ce86b786f7d71ab4b664cad26394f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e8ac29a4cc324b3484a743edb748a47dfa0ba2f8d111fcb01d3a3c7e12369b72",
+  "run_id": "2026-12-07_052414Z_claude-rust_6b7d4a5"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6b7d4a5e493bcd4da2105ed08320c8113fdf90b6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T05:25:11Z",
+  "dirty": false,
+  "duration_s": 12.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_052511Z_claude-ui_6b7d4a5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 319,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add project settings export and share codes",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui suite with Settings export & share card",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

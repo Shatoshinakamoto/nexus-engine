@@ -1,0 +1,11 @@
+id: 2026-12-07_053102Z_settings-compression-lab_e9565f4
+verdict: pass
+verdict_reason: Measurements done and byte-exact where a codec ran; results support the design.
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e9565f4f11d9b4657ccc2a413447ae3592eba89e
+machine: cloud
