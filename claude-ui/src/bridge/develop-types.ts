@@ -198,8 +198,26 @@ export type DevelopAction =
   | "checkApprove"
   | "checkRun"
   | "creditScan"
+  | "creditCompare"
   | "importWorkflows"
   | "bypassSet";
 
 export type DevelopFail = { ok: false; error: string; code?: string; declined?: boolean };
-export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number } } | DevelopFail;
+/** One local file that shares winnowing fingerprints with an upstream file (DEV-12, credit_match.rs). */
+export interface CreditMatch {
+  path: string;
+  /** Fingerprints shared with the upstream file. */
+  shared: number;
+  /** Share of the upstream file's fingerprints found in this file, 0-1. */
+  score: number;
+  /** Line ranges [from, to] (1-based) where the shared text starts. */
+  lines: [number, number][];
+}
+export interface CreditCompareResult {
+  url: string;
+  upstreamPrints: number;
+  filesCompared: number;
+  truncated: boolean;
+  matches: CreditMatch[];
+}
+export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult } | DevelopFail;

@@ -8,6 +8,25 @@
 - Management routes `GET /v1/nexus/diagnostics`, `POST /v1/nexus/diagnostics/export` (redacted bundle with medians and
   coarse hardware facts) and `POST /v1/nexus/diagnostics/delete`. Docs: `docs/features/local-diagnostics.md`.
 - Evidence: `HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958` (964 passed).
+## 2026-12-07 - Proxy: long streamed chats are no longer cut at 30 s (LC-59)
+
+### Fixed
+- `crates/nexus-proxy/src/routes/chat.rs`: plain streamed chats (no `nexus_inject`) stopped mid-answer when the
+  reply took longer than `NEXUS_UPSTREAM_TIMEOUT_SECS` (default 30 s). Streamed requests now get a 4 h cap with a
+  300 s idle limit per chunk, as injectable streams already did. Non-streamed requests are unchanged.
+- Evidence: `HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556` (82 passed, 0 failed; 2 new tests).
+
+## 2026-12-07 - Credits: compare with an upstream file (DEV-12)
+
+### Added
+- Develop › Quality › Credits: **Compare with an upstream file**. The app reads the host's robots.txt, fetches one
+  file from GitHub, GitLab, Codeberg or Gitea (512 KiB cap, no redirects) and finds copied code in the attached
+  folder with winnowing fingerprints (k=30, w=20), with lines, share and **Suggest credit**. **Read the page into a
+  Credits thread** (AI scraper mode) gives a local model a public page's text to summarise. Person only, Connections
+  on. Code `claude-rust/core/src/credit_match.rs`, bridge action `develop.act creditCompare`.
+
+### Evidence
+- Core lib 319/319 [`HistoryTest/runs/2026-12-07_073656Z_claude-rust_9e11457`](../HistoryTest/runs/2026-12-07_073656Z_claude-rust_9e11457/RUN.md); UI 340/340 [`HistoryTest/runs/2026-12-07_073727Z_claude-ui_9e11457`](../HistoryTest/runs/2026-12-07_073727Z_claude-ui_9e11457/RUN.md); preview click-through 8/8 [`HistoryTest/runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457`](../HistoryTest/runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457/RUN.md).
 
 ## 2026-12-07 - DRV-8: drive temperature and health readings (opt-in)
 
@@ -205,6 +224,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `HistoryTest/runs/2026-12-07_064400Z_claude-ui_4d9966d` (UI suite). Run `2026-12-07_064245Z` marked invalid (harness
   started without the binary path).
 
+## 2026-12-07 - Adaptive prompt-lookup draft length (RTM-6, opt-in)
+
+### Added
+- `crates/nexus-runtime/src/spec_adaptive.rs` and `NEXUS_SPEC_ADAPTIVE=1`: draft length chosen per round from the session's acceptance and measured pass time per width; output unchanged. Harness mode `lookup-adaptive` in `tests/real/runtime/spec_remeasure.py`.
+
+### Evidence
+- [`071159Z`](../HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md): SmolLM2 1.28-1.36x, matching or beating the best fixed k; same tokens. [`065857Z`](../HistoryTest/runs/2026-12-07_065857Z_runtime-spec_d6352ea/RUN.md): first version stuck at zero drafts (fixed).
 ## 2026-12-07 - Fuzz target for `.nxn` profile files (NNS-6)
 
 ### Added

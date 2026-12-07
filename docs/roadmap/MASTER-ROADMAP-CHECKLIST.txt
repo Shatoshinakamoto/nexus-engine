@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 648.
+      field: only 3 item(s) are marked independently verified, not 649.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -356,7 +356,7 @@ docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed co
 docs/research/runtime-methods-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
-docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=8 | needs review=6 | independently verified=0 | not independently verified=14
+docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=9 | needs review=5 | independently verified=0 | not independently verified=14
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=26 | needs review=21 | independently verified=0 | not independently verified=47
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=11 | needs review=3 | independently verified=0 | not independently verified=14
@@ -817,7 +817,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=382 | source-claimed complete=186 | needs review=196 | independently verified=0 | not independently verified=382 =====
+===== Feature-plan task rows | total=382 | source-claimed complete=187 | needs review=195 | independently verified=0 | not independently verified=382 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -864,8 +864,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:61 | source-partial | independently-verified=no | status=**done 2026-12-07** for the thread open in the window: `coord.get` `unread` counts, `inbox` returns trust-labelled `rendered` text, claude-ui `lib/coordWake.ts`
 [ ] CWF-9 | Desktop: bridge `coord.get` / `coord.act` and a Coordinator panel in the Develop tab (threads with roles and status, inbox, resource queues with drag order, rules, decisions as cards with the recommended option marked, directives box, memory notes, export button).
     source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:62 | source-partial | independently-verified=no | status=partial 2026-12-07: bridge `coord.get`/`coord.act` (window = person) and Develop › Coordinator (threads, queues with Up/Down and "Free it now", decisions with t
-[ ] CWF-10 | Local-model work loop (with DEV-10): the coordinator role played by a local model splits work into board items, starts worker threads, orders the PC queue, and relays; workers run one item per fresh context.
-    source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:63 | source-unchecked | independently-verified=no | status=not started
+[x] CWF-10 | Local-model work loop (with DEV-10): the coordinator role played by a local model splits work into board items, starts worker threads, orders the PC queue, and relays; workers run one item per fresh context.
+    source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:63 | source-claims-done | independently-verified=no | status=**done 2026-12-07**: `claude-rust/core/src/work_loop.rs`, `nexus-develop work` (any OpenAI-compatible endpoint, e.g. `nexus-runtime serve`). The coordinator mod
 [ ] CWF-11 | P2P-AI: the same queue across nodes on the gateway (opt-in `GATEWAY_COORD_QUEUES`), reusing foreman grants (NR-10) and shared boards (NR-11) so one node's GPU or PC is a resource with leases and "your turn" messages.
     source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:64 | source-partial | independently-verified=no | status=**done 2026-12-07** (P2P-AI `2cd9ef87`): `coord_queues.go`, admin resources, owner-only tickets, `.../wait` long poll woke 1 ms after the release, foreman grant
 [x] CWF-12 | Batched status: a coordinator digest that folds unread status changes and handoffs into one summary per turn, and a reply budget (after two replies with nothing needed from the person, progress goes to the checklist only).
@@ -893,7 +893,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DEV-9 | IDE / ADE placeholder tab ("Soon") for the P2P-AI-IDE, which will reuse the Develop board, chat, workspaces and runtime.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:66 | source-claims-done | independently-verified=no | status=done
 [ ] DEV-10 | Small models and big projects: a "work loop" that splits a project too big for one prompt into queue items, runs one item per fresh context with the board summary as memory, uses mid-prompt injection (MPI/MPX) to feed test failures back mid-answer, and re-runs checks until they pass.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:67 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:67 | source-partial | independently-verified=no | status=**partly done 2026-12-07** via CWF-10 `nexus-develop work`: items, one item per fresh context, board summary as memory, check re-runs with failures fed back bet
 [ ] DEV-11 | Real-app click-through of DEV-2..DEV-7 in the Tauri window (cloud harness and the owner's Windows PC on A:).
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:68 | source-unchecked | independently-verified=no | status=not started
 [ ] DEV-12 | Web scraping for credits beyond links: fetch candidate upstream files (allow-listed hosts, robots-aware, size caps) and compare by fingerprint (winnowing) to find copied code; AI scraper mode summarises pages with a local model.
@@ -1217,7 +1217,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NT-15 | Per-model automatic training settings: learning-rate sweep, refinement over time, norm-cap-safe rate bound (owner ask 2026-11-30)
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:29 | source-claims-done | independently-verified=no | status=`[x]` tuner + passive (MLP) integration, #374 ([feature](../features/auto-tuning.md)); `train-lora --lr auto` #375 (runtime thread): 3 runs on Qwen 2.5 0.5B all
 [ ] NT-16 | Replay receipts (proposed 2026-12-07 from NT-12): optional signed block with data SHA-256, seed, settings, runtime version; `update replay` re-trains and compares `body_sha256`
-    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:30 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:30 | source-partial | independently-verified=no | status=`[~]` `update replay` built 2026-12-07 (bytes match on SmolVLM 256M, wrong lr / other data / other base refused; [run](../../HistoryTest/runs/2026-12-07_071511Z
 [x] NNS-0 | Activation-energy profiler: histogram of FFN block energies, plus an element-level measurement mode, to see how sparse real models are before choosing a design.
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:207 | source-claims-done | independently-verified=no | status=**done** 2026-11-30 (section 7.1)
 [x] NNS-1 | Block top-K / threshold gate on the dense FFN `down_proj` with block-masked Q8_0 / Q4_0 / F16 / F32 kernels; off by default; `NEXUS_NNS_GATE`.
@@ -1461,7 +1461,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DRV-7 | Write-side guard for fuse, convert and grow: free-space floor checked before each shard (reuse `growth_limits` free-space query), write pacing after the drive's fast cache fills, temporary files on the output drive only
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:52 | source-partial | independently-verified=no | status=`[~]` fuse done 2026-12-05 (`write_guard.rs`, two switches); convert and grow open
 [ ] DRV-8 | Drive temperature and health readings (NVMe temperature, percentage used, media errors; HDD SMART) through the opt-in diagnostics (`DIAG-2`), feeding DRV-2 with a real temperature instead of a speed heuristic
-    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:53 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:53 | source-partial | independently-verified=no | status=`[~]` built 2026-12-07 (`drive_health.rs`, switch `storage_drive_health` off, `slice-run --drive-health`, `nexus-ollama drive-health`; 2026-12-07_072332Z_drive-
 [ ] DRV-9 | Paging guard: refuse or shrink a run that would push the OS into heavy paging of model data to the system drive (Windows commit charge and page file, Linux swap use)
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:54 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] DRV-10 | Integrity watch: periodic re-hash of large model files on drives that showed a flipped bit; a warning on the Safeguards page with a link to the OS disk and memory checks

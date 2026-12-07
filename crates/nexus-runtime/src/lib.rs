@@ -122,6 +122,8 @@ pub mod kv_attention;
 pub mod confidence;
 // AR-10 speculation auto-off; delete this line, the file and one engine.rs call to remove.
 pub mod spec_auto_off;
+// RTM-6 adaptive draft length (opt-in, NEXUS_SPEC_ADAPTIVE=1); remove this line and its uses in engine.rs.
+pub mod spec_adaptive;
 pub mod linger;
 // MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).
 pub mod authors;
