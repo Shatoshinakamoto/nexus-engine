@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Matvec thread cap raised to 64 (MDC-2)
+- **Type:** hardening (bounded limit change)
+- **CVE / CWE / advisory:** CWE-20, CWE-400
+- **Severity:** none
+- **Affected:** crates/nexus-runtime/src/lib.rs (`MATVEC_MAX_THREADS`, `matvec_threads`)
+- **What changed:** the hard cap on row-shard threads rose from 16 to 64; `NEXUS_MATVEC_THREADS` is parsed against an
+  allow-list (number in 1..=64 or `topology`), anything else falls back to the default. The default is unchanged.
+- **Why it is secure now:** still a fixed upper bound on threads per process pool (NIST SC-5); only the operator's
+  environment can raise it.
+- **Verification:** thread curve on two real models, tokens equal for 1/2/4/8/topology
+  (`HistoryTest/runs/2026-12-07_211926Z_runtime-threads_4d154e7`).
+
 ## 2026-12-07 — CPU topology and bandwidth probes (MDC-1, RTM-1)
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-20, CWE-78, CWE-125, CWE-362, CWE-400, CWE-755, CWE-770

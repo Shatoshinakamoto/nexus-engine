@@ -1,3 +1,13 @@
+## 2026-12-07 - Matvec thread cap from detected cores (MDC-2)
+
+### Changed
+- `NEXUS_MATVEC_THREADS` accepts 1..64 (was 1..16; larger values used to fall back to the default silently) and
+  `topology` (physical cores, minus one above 4 cores). Default unchanged: min(CPUs, 8).
+
+### Added
+- `tests/real/runtime/thread_curve.py`: decode/prefill speed and token equality per thread count.
+  Cloud curve: `HistoryTest/runs/2026-12-07_211926Z_runtime-threads_4d154e7`.
+
 ## 2026-12-07 - CPU topology and measured bandwidth in the hardware profile (MDC-1, RTM-1)
 
 ### Added

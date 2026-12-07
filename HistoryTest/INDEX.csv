@@ -1623,3 +1623,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_210156Z_ternary-kernels_d4791e0,2026-12-07T21:01:56Z,ternary-kernels,d4791e0,,cloud container,partial,109,1,,LAT-15 NEON twin of the exact attention fast path: bit-identical under qemu-aarch64 (opt-in)
 2026-12-07_210652Z_runtime-topology_8a315ea,2026-12-07T21:06:52Z,runtime-topology,8a315ea,,cloud container,pass,22,0,0,MDC-1/RTM-1 CPU topology + measured bandwidth unit tests and cloud values
 2026-12-07_210913Z_ternary-kernels_bd51ab3,2026-12-07T21:09:13Z,ternary-kernels,bd51ab3,,cloud container,pass,108,0,,ARM NEON twin for block-sparse Q8_0: all-blocks-active bit-identical under qemu-aarch64
+2026-12-07_211926Z_runtime-threads_4d154e7,2026-12-07T21:19:26Z,runtime-threads,4d154e7,,cloud container,pass,,,,"MDC-2 matvec thread curve (1,2,4,8,topology) on Qwen 0.5B and SmolLM2 Q8_0"
