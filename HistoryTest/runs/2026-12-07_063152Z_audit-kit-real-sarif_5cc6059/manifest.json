@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bcefc1d36835c24523a8de3b9b219bb43bf1c59a8c717a503abdc2c2a3c10733",
+   "size": 1703
+  },
+  "artifacts/real_sarif.py": {
+   "sha256": "d877b1d20a31c880af237b6b1b82a180ad459a24179a033488bf9d2b467f85f5",
+   "size": 2597
+  },
+  "command.txt": {
+   "sha256": "8d136909bb21abd48f2d815af4154f10c342fcb72e8d2c9059dd1f73f89bae68",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "cdc691edb08be934d2543b6c5bc8529cfc85a1b64c656a1d60f69d36b9f28610",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "b26492b9471855078a5fb5353d33d57940ca0c8b1457d668929e5986840e18fc",
+   "size": 1523
+  },
+  "results/summary.txt": {
+   "sha256": "67fb68b33daa564385fe4c927d86e2c6a5d539363795f982ad65c52d35b58825",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b5cb0f6120d8af456fdfce73534acd75eeb0b9ef56351c9b599a943a0211b4ee",
+  "run_id": "2026-12-07_063122Z_audit-kit-real-sarif_ae0614f"
+ },
+ "run": {
+  "area": "audit-kit-real-sarif",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5cc6059719a6d32ef5422f6e78b1962029faf4f2",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:31:52Z",
+  "dirty": false,
+  "duration_s": 4.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_063152Z_audit-kit-real-sarif_5cc6059",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "token": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real scanners SARIF read-back, rerun after the gitleaks CWE-798 mapping (QAH-9)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

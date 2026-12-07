@@ -86,7 +86,9 @@ there except picking the coordinator thread and exporting (terminal for now).
 5. Say standing rules once: `coord act ruleAdd '{"projectId":…,"text":"…","quote":"your words"}'`; change everyone's
    focus: `coord act directivePost '{"projectId":…,"text":"…","saveAsRule":true}'`.
 6. Optional: `coord act settingsSet '{"projectId":…,"autoDecide":true}'` to auto-pick recommended options of
-   reversible decisions; `copyCoordinator: true` to copy worker-to-worker messages to the coordinator.
+   reversible decisions; `copyCoordinator: true` to copy worker-to-worker messages to the coordinator;
+   `replyBudget` (default 2, 0 = off): progress replies a thread may send you before you write again. Results,
+   blockers and questions (`send` with `reason`) always reach you; each thread's context shows what is left.
 7. Answer open decisions: `coord show --json` lists them; `coord act decisionAnswer '{"id":"dc_…","chosen":1}'`.
 8. Learn from another project: `coord import --project pj_… --from /abs/other-repo/docs/project-memory` (verified
    first; notes arrive as `imp-<name>`, marked as imported).
@@ -105,7 +107,7 @@ lookup was needed on 2026-12-07.
   is terminal-only for now.
 - A thread that makes no tool calls does not see new messages until its next turn; waking an idle local-model thread
   or injecting into a running answer is `CWF-8`.
-- The store is per data folder (one machine). Cross-node queues over P2P-AI are `CWF-11`.
+- The store is per data folder (one machine). For queues across machines, turn on P2P-AI gateway coordinator queues (`CWF-11`, `GATEWAY_COORD_QUEUES=on`, P2P-AI `docs/features/coordinator-queues.md`); the desktop store does not sync with them yet.
 - Memory notes written by models can be wrong or injected; they are shown as data, and the person should read them
   before exporting with `--privacy public`. The export does not redact; redaction is the "copy project memory" sync
   tool's job.

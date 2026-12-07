@@ -88,6 +88,8 @@ export interface CoordSettings {
   projectId: string;
   autoDecide: boolean;
   copyCoordinator: boolean;
+  /** CWF-12: progress replies a thread may send the person before it writes again (0 = off, default 2). */
+  replyBudget?: number;
 }
 
 export interface CoordView {

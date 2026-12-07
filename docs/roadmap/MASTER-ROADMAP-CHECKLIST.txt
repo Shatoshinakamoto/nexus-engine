@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 634.
+      field: only 3 item(s) are marked independently verified, not 641.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -354,9 +354,9 @@ docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed co
 docs/research/runtime-methods-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
-docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=7 | needs review=7 | independently verified=0 | not independently verified=14
+docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=8 | needs review=6 | independently verified=0 | not independently verified=14
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
-docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=23 | needs review=24 | independently verified=0 | not independently verified=47
+docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=24 | needs review=23 | independently verified=0 | not independently verified=47
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=10 | needs review=4 | independently verified=0 | not independently verified=14
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=27 | source-claimed complete=16 | needs review=11 | independently verified=0 | not independently verified=27
@@ -370,8 +370,8 @@ docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows |
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=8 | needs review=10 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=88 | source-claimed complete=32 | needs review=56 | independently verified=0 | not independently verified=88
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=10 | needs review=9 | independently verified=0 | not independently verified=19
-docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=12 | needs review=8 | independently verified=0 | not independently verified=20
-docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=15 | source-claimed complete=9 | needs review=6 | independently verified=0 | not independently verified=15
+docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=13 | needs review=7 | independently verified=0 | not independently verified=20
+docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=15 | source-claimed complete=13 | needs review=2 | independently verified=0 | not independently verified=15
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
 docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=4 | needs review=16 | independently verified=0 | not independently verified=20
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=7 | needs review=23 | independently verified=0 | not independently verified=30
@@ -815,7 +815,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=381 | source-claimed complete=172 | needs review=209 | independently verified=0 | not independently verified=381 =====
+===== Feature-plan task rows | total=381 | source-claimed complete=179 | needs review=202 | independently verified=0 | not independently verified=381 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -865,9 +865,9 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CWF-10 | Local-model work loop (with DEV-10): the coordinator role played by a local model splits work into board items, starts worker threads, orders the PC queue, and relays; workers run one item per fresh context.
     source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:63 | source-unchecked | independently-verified=no | status=not started
 [ ] CWF-11 | P2P-AI: the same queue across nodes on the gateway (opt-in `GATEWAY_COORD_QUEUES`), reusing foreman grants (NR-10) and shared boards (NR-11) so one node's GPU or PC is a resource with leases and "your turn" messages.
-    source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:64 | source-unchecked | independently-verified=no | status=not started
-[ ] CWF-12 | Batched status: a coordinator digest that folds unread status changes and handoffs into one summary per turn, and a reply budget (after two replies with nothing needed from the person, progress goes to the checklist only).
-    source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:65 | source-partial | independently-verified=no | status=partial 2026-12-07: the coordinator's `coord_read` context carries one digest of the last 2 hours from `docs_kit::thread_summary` (documenter thread, DOC-13; it
+    source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:64 | source-partial | independently-verified=no | status=**done 2026-12-07** (P2P-AI `2cd9ef87`): `coord_queues.go`, admin resources, owner-only tickets, `.../wait` long poll woke 1 ms after the release, foreman grant
+[x] CWF-12 | Batched status: a coordinator digest that folds unread status changes and handoffs into one summary per turn, and a reply budget (after two replies with nothing needed from the person, progress goes to the checklist only).
+    source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:65 | source-claims-done | independently-verified=no | status=**done 2026-12-07**: digest (coordinator's `coord_read` context carries one digest of the last 2 hours from `docs_kit::thread_summary`, DOC-13; e2e 19/19, [run]
 [x] CWF-13 | Import another project's `docs/project-memory/` as read-only, untrusted notes (verify the manifest hashes first) so a new project can learn from an existing one.
     source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:66 | source-claims-done | independently-verified=no | status=done 2026-12-07: `nexus-develop coord import --project ID --from DIR` (`coord::import_memory`), layout check by `docs_kit::verify_memory_folder` (documenter thr
 [x] DEV-1 | Board core `claude-rust/core/src/develop.rs`: projects (multi-workspace list, docs folder), threads (tree), notes, items with FocusQueue states, checks, credits, routing policy, activity; allow-listed actions, model-actor limits, dependency gating, done needs evidence; one owner-only file with an O_EXCL lock and atomic writes.
@@ -904,8 +904,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:72 | source-claims-done | independently-verified=no | status=done in the browser preview ([run](../../HistoryTest/runs/2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c/RUN.md), [UI tests](../../HistoryTest/runs/2026-1
 [ ] DEV-16 | Message actions: Copy, Retry the last reply, Edit and resend (ChatGPT's edit, kept linear), reply token and time line; while a reply streams the composer adds to it (NEXUS mid-prompt injection: interrupt now, add as context, after this answer).
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:73 | source-partial | independently-verified=no | status=partial: built on lib/chat; real runtime run open
-[ ] DEV-17 | Compare two models side by side on one prompt (Google AI Studio compare mode, Arena), with the receipts, and "use this one" for the chat.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:74 | source-unchecked | independently-verified=no | status=not started
+[x] DEV-17 | Compare two models side by side on one prompt (Google AI Studio compare mode, Arena), with the receipts, and "use this one" for the chat.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:74 | source-claims-done | independently-verified=no | status=done (preview) 2026-12-07: lib/compare.ts + DevelopCompare.tsx, HistoryTest/runs/2026-12-07_062652Z_claude-ui_6688bd9, 2026-12-07_062709Z_claude-ui-develop-prev
 [ ] DEV-18 | Think and Research toggles in the composer (Grok's Think / DeepSearch, ChatGPT deep research): Think raises the minimum thinking budget (MPX-7); Research runs a research chat that must save notes with sources.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:75 | source-unchecked | independently-verified=no | status=Research done as DEV-26; Think as a prompt (DEV-23); runtime thinking budget not wired
 [ ] DEV-19 | Task cards with diffs (Codex): a chat working on an item shows the files it changed as a diff with Keep / Undo, and runs the item's checks before it may move to done.
@@ -1308,10 +1308,10 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PEER-SWARM-PLAN.md:170 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-01: per-slice verify (one peer per slice) plus whole-file verify; the partial folder is the quarantine; bans per run (lasting reputation in `SWM-9
 [x] SWM-9 | Swarm manager: auto-join eligible models after consent, rarest-first seeding within caps, leave on model delete, dynamic membership.
     source=docs/roadmap/PEER-SWARM-PLAN.md:171 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-01: `nexus_swarm::manager` + `serve` integration (`swarm_node.rs`, `POST /v1/nexus/swarm/fetch`); 3-node LAN lab, rendezvous lab (keys pinned as `
-[ ] SWM-10 | Desktop Swarm view (claude-ui / claude-rust): consent screen, peers, swarms, bytes, public address, kill switch.
-    source=docs/roadmap/PEER-SWARM-PLAN.md:172 | source-partial | independently-verified=no | status=`[~]` 2026-12-02: the Peer swarm card (PR #417) covers consent, switches, kill switch, bytes, public address and fetch; SWM-10 adds the known-peers list (`GET /
+[x] SWM-10 | Desktop Swarm view (claude-ui / claude-rust): consent screen, peers, swarms, bytes, public address, kill switch.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:172 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-02: the Peer swarm card (PR #417) covers consent, switches, kill switch, bytes, public address and fetch; SWM-10 adds the known-peers list (`GET /
 [ ] SWM-11 | Distributed sliced inference across peers (network half of `RCR-10`): pipeline stages on peers holding slices. Switch `swarm.inference.enabled`; peer scope `trusted` (default) or `all` (trust every authenticated peer, `SWM-D7`). Activations travel compressed and encrypted (`SWM-D11`). Mid-answer injection (`MPI`, MID-PROMPT-INJECTION-PLAN section 3): the requesting node keeps the GenSession and Injector; an injected delta is prefilled through the same stages as a prompt chunk at the next step boundary (stage requests carry a batch of positions); the injection id never leaves the requesting node.
-    source=docs/roadmap/PEER-SWARM-PLAN.md:173 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/PEER-SWARM-PLAN.md:173 | source-partial | independently-verified=no | status=`[~]` 2026-12-07: stage protocol `nexus_swarm::stage` (open/run/close, scope checked per request, stage bound to its opener, positions only grow, caps), runtime
 [x] SWM-12 | NEXUS relay (ciphertext-only forwarding, quotas) for peers that cannot punch.
     source=docs/roadmap/PEER-SWARM-PLAN.md:174 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-02: `nexus_swarm::relay` (stream splice at the relay, end-to-end TLS 1.3 inside it with pinned node keys, quotas), `nexus-stuns serve --relay-list
 [ ] SWM-13 | Dual verification: cloud lab and owner's PC on A: with a real model swarm.
@@ -1346,14 +1346,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/QUALITY-HUB-PLAN.md:86 | source-claims-done | independently-verified=no | status=done
 [x] QAH-8 | App-wide hubs (5) with strips; "Merged hubs" sidebar preset
     source=docs/roadmap/QUALITY-HUB-PLAN.md:87 | source-claims-done | independently-verified=no | status=done
-[ ] QAH-9 | Parse tool output into structured findings (SARIF from semgrep/gitleaks/trivy/osv-scanner `--format sarif`) and show a findings table with CWE ids
-    source=docs/roadmap/QUALITY-HUB-PLAN.md:88 | source-unmarked | independently-verified=no | status=open
-[ ] QAH-10 | Scheduled audits: re-run approved audit checks on a timer or after each commit (person opt-in)
-    source=docs/roadmap/QUALITY-HUB-PLAN.md:89 | source-unmarked | independently-verified=no | status=open
-[ ] QAH-11 | Ask the owner whether to add reference hosts (owasp.org, cwe.mitre.org, nist.gov, …) to the external allow-list so they open with one click
-    source=docs/roadmap/QUALITY-HUB-PLAN.md:90 | source-unmarked | independently-verified=no | status=open (owner decision)
-[ ] QAH-12 | More hubs inside Develop (Plan + Brainstorm + Coordinator as "Work"), cross-links Research ↔ Develop ideas
-    source=docs/roadmap/QUALITY-HUB-PLAN.md:91 | source-unmarked | independently-verified=no | status=open
+[x] QAH-9 | SARIF findings: gitleaks, semgrep, trivy fs/config, bandit and gosec write `nexus-audit-<tool>.sarif` in their work folder; `audit_kit::collect_findings`, `nexus-develop audit findings`, bridge `quality.findings`; findings table (level, CWE, file:line, rule) and findings fed to the AI review prompt
+    source=docs/roadmap/QUALITY-HUB-PLAN.md:88 | source-claims-done | independently-verified=no | status=done
+[x] QAH-10 | Scheduled re-audits: opt-in every 1, 6 or 24 hours while the Quality page is open; approved checks only; next-run time on the Overview (after-commit trigger not built)
+    source=docs/roadmap/QUALITY-HUB-PLAN.md:89 | source-claims-done | independently-verified=no | status=done
+[x] QAH-11 | Reference hosts on the external allow-list (owner chose "Add the reference sites" 2026-12-07): 33 exact hosts in `links.ts` / `links.rs`, documented in files/claude-desktop-allowlists.md; test keeps every reference URL allowed
+    source=docs/roadmap/QUALITY-HUB-PLAN.md:90 | source-claims-done | independently-verified=no | status=done
+[x] QAH-12 | Develop Work hub: Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels of one tab; the sub-panel follows the section so the rail still filters chats
+    source=docs/roadmap/QUALITY-HUB-PLAN.md:91 | source-claims-done | independently-verified=no | status=done
 [ ] QAH-13 | Model run of the AI review on a real local model (needs the PC queue or a cloud model connection)
     source=docs/roadmap/QUALITY-HUB-PLAN.md:92 | source-unmarked | independently-verified=no | status=open
 [ ] QAH-14 | Real desktop window check of Quality + hubs (joins the DEV-11 PC click-through)

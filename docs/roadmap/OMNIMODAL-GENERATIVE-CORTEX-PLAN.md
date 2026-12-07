@@ -449,8 +449,7 @@ memory = peak RSS during decode minus RSS after load):
 - Claim check: "tiled above 35 dB at lower memory" is met in a different way: banded decode is exact (above any dB
   bar) at 55-59% less memory, 11-15% slower. Tiles stay the choice when memory must stay under about 0.5 GB, at
   25-30 dB.
-- Not done here: a `tiny-preview` decode choice for SD-Turbo (TAESD exists in `ogec_decode.rs`); it is wired when the
-  video loop (`OGEC-9`) or the desktop (`OGEC-14`) needs previews.
+- `tiny-preview` decode choice: wired 2026-12-07 (`NEXUS_SD_DECODE=tiny`, section 9.16).
 
 ### 9.11 `OGEC-7`: generator engines load on first use and are released when idle
 
@@ -606,6 +605,24 @@ score as above; steadiness = temporal PSNR, higher = less flicker; trail scores 
 - Trade-off: refined parts look a little less painterly than the keyframe. Faint traces of the object remain at the
   start of its path. The strength belongs to the refine closure, so it is set in the harness
   (`OGEC_VIDEO_BOX_STRENGTH`, default min(strength, 0.2)); a server route would use the same rule.
+
+### 9.16 `tiny-preview` decode choice for SD-Turbo (2026-12-07)
+
+`NEXUS_SD_DECODE=tiny` makes SD-Turbo decode with the TAESD tiny decoder (`ogec_decode::TinyDecoder`, MIT, about
+1.2 M parameters) instead of the banded full VAE. The decoder file is `taesd/taesd_decoder.safetensors` inside or next
+to the SD-Turbo folder; if it is missing the engine refuses to load (`tiny-decoder-missing`) rather than fall back.
+Image-to-image still encodes with the full VAE encoder.
+
+| Measure (512 px, 4 vCPU) | Banded (default) | Tiny | Run |
+|---|---|---|---|
+| One image-to-image frame (2 steps) | 84.2 s | 47.3 s | [`063404Z`](../../HistoryTest/runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md) |
+| PSNR vs banded output | (reference) | 27.3 dB | [`063404Z`](../../HistoryTest/runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md) |
+| Video loop, moving object, 16 frames | 0.031 fps | 0.051 fps (1.65x) | [`063654Z`](../../HistoryTest/runs/2026-12-07_063654Z_runtime-ogec_2604da3/RUN.md) vs [`035330Z`](../../HistoryTest/runs/2026-12-07_035330Z_runtime-ogec_90d925d/RUN.md) |
+| Trail score / steadiness | 17.6 dB / 23.2 dB | 17.3 dB / 22.6 dB | same |
+
+- The decode is about 40% of a 512 px frame on CPU, so the tiny decoder nearly halves the time per frame; the loop
+  output looks the same at a glance (slightly softer detail). Good for previews and the video loop; the default stays
+  banded for final pictures. Unit tests [`064249Z`](../../HistoryTest/runs/2026-12-07_064249Z_runtime-ogec_2604da3/RUN.md).
 
 ---
 

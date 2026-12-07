@@ -96,6 +96,9 @@ pub struct SdTurbo {
     vae: std::sync::OnceLock<vae::AutoEncoderKL>,
     /// OGEC-1b: NEXUS's banded decoder (`VaeDecode::Banded`, the default).
     banded: Option<crate::ogec_vae::VaeDecoder>,
+    /// OGEC-9 / OGEC-14: the TAESD tiny decoder (`VaeDecode::Tiny`), a fast
+    /// lower-quality preview decode.
+    tiny: Option<crate::ogec_decode::TinyDecoder>,
     vae_dir: PathBuf,
     device: Device,
     /// `sqrt((1 - a) / a)` for each training timestep.
@@ -308,10 +311,20 @@ impl SdTurbo {
             })?;
         let vae_dir = dir.join("vae");
         let vae = std::sync::OnceLock::new();
+        let mut tiny = None;
         let banded = match VaeDecode::from_env() {
             VaeDecode::Banded => Some(crate::ogec_vae::VaeDecoder::load(&vae_dir)?),
             VaeDecode::Full => {
                 let _ = vae.set(load_full_vae(&vae_dir, &device)?);
+                None
+            }
+            VaeDecode::Tiny => {
+                // SECURITY: the path comes from the models folder layout, not
+                // from a request (CWE-22); the loader caps the size and reads
+                // safetensors only (CWE-400, CWE-502).
+                tiny = Some(crate::ogec_decode::TinyDecoder::load(&find_tiny_decoder(
+                    dir,
+                )?)?);
                 None
             }
         };
@@ -324,6 +337,7 @@ impl SdTurbo {
             unet,
             vae,
             banded,
+            tiny,
             vae_dir,
             device,
             sigmas: train_sigmas(),
@@ -345,7 +359,9 @@ impl SdTurbo {
 
     /// Which decoder this engine uses for pixels.
     pub fn decode_mode(&self) -> VaeDecode {
-        if self.banded.is_some() {
+        if self.tiny.is_some() {
+            VaeDecode::Tiny
+        } else if self.banded.is_some() {
             VaeDecode::Banded
         } else {
             VaeDecode::Full
@@ -580,6 +596,14 @@ impl SdTurbo {
         }
         // OGEC-1b: banded decode (same pixels, less memory) unless `full`.
         let unit = match &self.banded {
+            // OGEC-9 / OGEC-14 preview: TAESD decodes the scaled latents directly.
+            None if self.tiny.is_some() => self
+                .tiny
+                .as_ref()
+                .expect("checked above")
+                .decode(&x)?
+                .clamp(0f32, 1f32)
+                .map_err(e2s)?,
             Some(d) => {
                 let (_, _, lh, lw) = x.dims4().map_err(e2s)?;
                 let v = d.decode_full(&x)?;
@@ -620,17 +644,37 @@ pub enum VaeDecode {
     /// NEXUS's banded decoder: the same pixels with about half the decode
     /// memory, slightly slower. The default.
     Banded,
+    /// TAESD tiny decoder (MIT): about 10x faster and lower quality (about
+    /// 25 dB vs the full decoder, OGEC-1); for previews and the video loop.
+    Tiny,
 }
 
 impl VaeDecode {
-    /// `NEXUS_SD_DECODE=full` selects `Full`; anything else (or unset) is
-    /// `Banded`. Read once when the engine loads.
+    /// `NEXUS_SD_DECODE=full` selects `Full`, `tiny` selects `Tiny`;
+    /// anything else (or unset) is `Banded`. Read once when the engine loads.
     pub fn from_env() -> Self {
         match std::env::var("NEXUS_SD_DECODE").as_deref().map(str::trim) {
             Ok("full") => VaeDecode::Full,
+            Ok("tiny") => VaeDecode::Tiny,
             _ => VaeDecode::Banded,
         }
     }
+}
+
+/// The TAESD decoder for `VaeDecode::Tiny`: `<sd-dir>/taesd/` or a `taesd`
+/// folder next to the SD-Turbo folder, file `taesd_decoder.safetensors`.
+/// Refused (`tiny-decoder-missing`) when neither exists, so the engine never
+/// silently falls back to another decoder.
+fn find_tiny_decoder(sd_dir: &Path) -> Result<PathBuf, String> {
+    const FILE: &str = "taesd_decoder.safetensors";
+    let mut places = vec![sd_dir.join("taesd").join(FILE)];
+    if let Some(parent) = sd_dir.parent() {
+        places.push(parent.join("taesd").join(FILE));
+    }
+    places
+        .into_iter()
+        .find(|p| p.is_file())
+        .ok_or_else(|| "tiny-decoder-missing".to_string())
 }
 
 /// Reads `<vae_dir>/diffusion_pytorch_model.safetensors` (size-capped) into
@@ -727,6 +771,25 @@ pub fn encode_png_rgb(rgb: &[u8], width: u32, height: u32) -> Result<Vec<u8>, St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// OGEC tiny-preview: the TAESD file is found inside or next to the
+    /// SD-Turbo folder, and a missing one is refused by name.
+    #[test]
+    fn tiny_decoder_is_found_next_to_the_model_or_refused() {
+        let root = std::env::temp_dir().join(format!("nexus-taesd-{}", std::process::id()));
+        let sd = root.join("sd-turbo");
+        std::fs::create_dir_all(&sd).unwrap();
+        assert_eq!(find_tiny_decoder(&sd).unwrap_err(), "tiny-decoder-missing");
+        std::fs::create_dir_all(root.join("taesd")).unwrap();
+        let beside = root.join("taesd").join("taesd_decoder.safetensors");
+        std::fs::write(&beside, b"x").unwrap();
+        assert_eq!(find_tiny_decoder(&sd).unwrap(), beside);
+        std::fs::create_dir_all(sd.join("taesd")).unwrap();
+        let inside = sd.join("taesd").join("taesd_decoder.safetensors");
+        std::fs::write(&inside, b"x").unwrap();
+        assert_eq!(find_tiny_decoder(&sd).unwrap(), inside);
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn trailing_spacing_matches_the_reference_schedule() {

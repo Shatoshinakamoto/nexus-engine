@@ -613,6 +613,7 @@ impl Bridge {
             "docs.get" => self.docs_get(&p).await,
             "docs.act" => self.docs_act(&p).await,
             "quality.plan" => self.audit_plan(&p).await,
+            "quality.findings" => self.audit_findings(&p).await,
             // GitHub repositories in Develop (plan DEV-25): read-only, behind the Connections switch.
             "github.repo" => self.github_repo(&p).await,
             "github.tree" => self.github_tree(&p).await,
@@ -3664,6 +3665,11 @@ mod tests {
         assert_eq!(got["ok"], true);
         assert_eq!(got["schema"], "nexus-audit-plan/1");
         assert!(got["kinds"]["security"]["tools"].as_array().unwrap().iter().any(|t| t["id"] == "cargo-audit"));
+        std::fs::write(project.join("nexus-audit-gitleaks.sarif"), r#"{"runs":[{"results":[{"ruleId":"aws","message":{"text":"secret"}}]}]}"#).unwrap();
+        let f = s.ok("quality.findings", json!({"id": ws})).await;
+        assert_eq!(f["ok"], true, "{f}");
+        assert_eq!(f["total"], 1);
+        assert_eq!(code(&s.ok("quality.findings", json!({"id": "ws_0123456789abcdef"})).await), "E_BAD_REQUEST");
     }
 
     #[tokio::test]

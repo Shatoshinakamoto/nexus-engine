@@ -1,0 +1,11 @@
+id: 2026-12-07_064739Z_claude-rust-links_a80489d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 318
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 35.3
+commit: a80489d7ad0a86f188886b49daad4a17a3eb18d5
+machine: cloud

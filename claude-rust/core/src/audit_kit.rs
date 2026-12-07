@@ -242,6 +242,8 @@ struct ToolDef {
     purpose: &'static str,
     homepage: &'static str,
     network: bool,
+    /// SARIF report file the command writes in its work folder (plan QAH-9), or "".
+    report: &'static str,
 }
 
 /// The fixed tool catalog. Every entry was chosen because it is widely used, maintained and free; versions are not
@@ -249,47 +251,47 @@ struct ToolDef {
 /// the project, except where `purpose` says otherwise (none write source files).
 const TOOLS: &[ToolDef] = &[
     // ---- Security: every folder.
-    ToolDef { id: "gitleaks", kind: "security", stack: "*", name: "Secret scan (gitleaks)", argv: &["gitleaks", "detect", "--no-git", "--no-banner", "--redact", "--source", "."], probe: "gitleaks", needs_file: "", purpose: "Finds committed keys, tokens and passwords (CWE-798).", homepage: "https://github.com/gitleaks/gitleaks", network: false },
-    ToolDef { id: "osv-scanner", kind: "security", stack: "*", name: "Dependency advisories (OSV-Scanner)", argv: &["osv-scanner", "scan", "source", "-r", "."], probe: "osv-scanner", needs_file: "", purpose: "Checks every lockfile against the OSV advisory database (all ecosystems).", homepage: "https://github.com/google/osv-scanner", network: true },
-    ToolDef { id: "semgrep", kind: "security", stack: "*", name: "Static analysis (Semgrep)", argv: &["semgrep", "scan", "--config", "p/default", "--metrics=off", "--error"], probe: "semgrep", needs_file: "", purpose: "Rule-based code scan for injection, unsafe APIs and OWASP Top 10 patterns.", homepage: "https://github.com/semgrep/semgrep", network: true },
-    ToolDef { id: "trivy-fs", kind: "security", stack: "*", name: "Vulnerabilities, secrets, misconfig (Trivy)", argv: &["trivy", "fs", "--scanners", "vuln,secret,misconfig", "--exit-code", "1", "."], probe: "trivy", needs_file: "", purpose: "One pass over dependencies, secrets and IaC/Dockerfile settings.", homepage: "https://github.com/aquasecurity/trivy", network: true },
+    ToolDef { id: "gitleaks", kind: "security", stack: "*", name: "Secret scan (gitleaks)", argv: &["gitleaks", "detect", "--no-git", "--no-banner", "--redact", "--source", ".", "--report-format", "sarif", "--report-path", "nexus-audit-gitleaks.sarif"], probe: "gitleaks", needs_file: "", purpose: "Finds committed keys, tokens and passwords (CWE-798).", homepage: "https://github.com/gitleaks/gitleaks", network: false, report: "nexus-audit-gitleaks.sarif" },
+    ToolDef { id: "osv-scanner", kind: "security", stack: "*", name: "Dependency advisories (OSV-Scanner)", argv: &["osv-scanner", "scan", "source", "-r", "."], probe: "osv-scanner", needs_file: "", purpose: "Checks every lockfile against the OSV advisory database (all ecosystems).", homepage: "https://github.com/google/osv-scanner", network: true, report: "" },
+    ToolDef { id: "semgrep", kind: "security", stack: "*", name: "Static analysis (Semgrep)", argv: &["semgrep", "scan", "--config", "p/default", "--metrics=off", "--error", "--sarif-output=nexus-audit-semgrep.sarif"], probe: "semgrep", needs_file: "", purpose: "Rule-based code scan for injection, unsafe APIs and OWASP Top 10 patterns.", homepage: "https://github.com/semgrep/semgrep", network: true, report: "nexus-audit-semgrep.sarif" },
+    ToolDef { id: "trivy-fs", kind: "security", stack: "*", name: "Vulnerabilities, secrets, misconfig (Trivy)", argv: &["trivy", "fs", "--scanners", "vuln,secret,misconfig", "--exit-code", "1", "--format", "sarif", "--output", "nexus-audit-trivy-fs.sarif", "."], probe: "trivy", needs_file: "", purpose: "One pass over dependencies, secrets and IaC/Dockerfile settings.", homepage: "https://github.com/aquasecurity/trivy", network: true, report: "nexus-audit-trivy-fs.sarif" },
     // ---- Security: per stack.
-    ToolDef { id: "cargo-audit", kind: "security", stack: "rust", name: "RustSec advisories (cargo audit)", argv: &["cargo", "audit"], probe: "cargo-audit", needs_file: "", purpose: "Checks Cargo.lock against the RustSec advisory database.", homepage: "https://github.com/rustsec/rustsec/tree/main/cargo-audit", network: true },
-    ToolDef { id: "cargo-deny", kind: "security", stack: "rust", name: "Licences, bans, sources (cargo deny)", argv: &["cargo", "deny", "check"], probe: "cargo-deny", needs_file: "", purpose: "Advisories plus licence, duplicate and registry-source policy.", homepage: "https://github.com/EmbarkStudios/cargo-deny", network: true },
-    ToolDef { id: "npm-audit", kind: "security", stack: "node", name: "npm advisories (npm audit)", argv: &["npm", "audit", "--audit-level=moderate"], probe: "npm", needs_file: "package-lock.json", purpose: "Checks the npm lockfile against the GitHub Advisory Database.", homepage: "https://docs.npmjs.com/cli/commands/npm-audit", network: true },
-    ToolDef { id: "pnpm-audit", kind: "security", stack: "node", name: "pnpm advisories (pnpm audit)", argv: &["pnpm", "audit", "--audit-level", "moderate"], probe: "pnpm", needs_file: "pnpm-lock.yaml", purpose: "Checks the pnpm lockfile against the advisory database.", homepage: "https://pnpm.io/cli/audit", network: true },
-    ToolDef { id: "pip-audit-req", kind: "security", stack: "python", name: "PyPI advisories (pip-audit)", argv: &["pip-audit", "-r", "requirements.txt"], probe: "pip-audit", needs_file: "requirements.txt", purpose: "Checks pinned Python requirements against PyPI/OSV advisories.", homepage: "https://github.com/pypa/pip-audit", network: true },
-    ToolDef { id: "pip-audit-project", kind: "security", stack: "python", name: "PyPI advisories (pip-audit project)", argv: &["pip-audit", "."], probe: "pip-audit", needs_file: "pyproject.toml", purpose: "Checks a pyproject.toml project's dependencies against advisories.", homepage: "https://github.com/pypa/pip-audit", network: true },
-    ToolDef { id: "bandit", kind: "security", stack: "python", name: "Python code scan (Bandit)", argv: &["bandit", "-r", ".", "-q", "-x", "./.venv,./venv,./node_modules"], probe: "bandit", needs_file: "", purpose: "Finds shell=True, pickle, yaml.load, weak crypto and similar in Python code.", homepage: "https://github.com/PyCQA/bandit", network: false },
-    ToolDef { id: "govulncheck", kind: "security", stack: "go", name: "Go advisories (govulncheck)", argv: &["govulncheck", "./..."], probe: "govulncheck", needs_file: "", purpose: "Reports only the Go vulnerabilities your code actually calls.", homepage: "https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck", network: true },
-    ToolDef { id: "gosec", kind: "security", stack: "go", name: "Go code scan (gosec)", argv: &["gosec", "-quiet", "./..."], probe: "gosec", needs_file: "", purpose: "Finds command injection, weak crypto, unsafe file paths in Go code.", homepage: "https://github.com/securego/gosec", network: false },
-    ToolDef { id: "dependency-check", kind: "security", stack: "java", name: "OWASP Dependency-Check", argv: &["dependency-check", "--scan", ".", "--format", "HTML", "--out", "dependency-check-report"], probe: "dependency-check", needs_file: "", purpose: "Matches Java/Kotlin dependencies to NVD CVEs (writes a report folder).", homepage: "https://github.com/jeremylong/DependencyCheck", network: true },
-    ToolDef { id: "dotnet-vulnerable", kind: "security", stack: "dotnet", name: "NuGet advisories (dotnet list package)", argv: &["dotnet", "list", "package", "--vulnerable", "--include-transitive"], probe: "dotnet", needs_file: "", purpose: "Lists NuGet packages with known vulnerabilities, including transitive ones.", homepage: "https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-list-package", network: true },
-    ToolDef { id: "bundle-audit", kind: "security", stack: "ruby", name: "Ruby advisories (bundler-audit)", argv: &["bundle-audit", "check", "--update"], probe: "bundle-audit", needs_file: "Gemfile.lock", purpose: "Checks Gemfile.lock against the Ruby advisory database.", homepage: "https://github.com/rubysec/bundler-audit", network: true },
-    ToolDef { id: "brakeman", kind: "security", stack: "ruby", name: "Rails code scan (Brakeman)", argv: &["brakeman", "-q", "--no-pager"], probe: "brakeman", needs_file: "", purpose: "Static scan of Ruby on Rails apps for injection and mass assignment.", homepage: "https://github.com/presidentbeef/brakeman", network: false },
-    ToolDef { id: "composer-audit", kind: "security", stack: "php", name: "PHP advisories (composer audit)", argv: &["composer", "audit"], probe: "composer", needs_file: "composer.lock", purpose: "Checks composer.lock against the PHP advisory database.", homepage: "https://getcomposer.org/doc/03-cli.md#audit", network: true },
-    ToolDef { id: "cppcheck-sec", kind: "security", stack: "cpp", name: "C/C++ checks (cppcheck)", argv: &["cppcheck", "--enable=warning,portability", "--error-exitcode=1", "-q", "."], probe: "cppcheck", needs_file: "", purpose: "Finds out-of-bounds access, leaks and undefined behaviour in C/C++.", homepage: "https://github.com/danmar/cppcheck", network: false },
-    ToolDef { id: "flawfinder", kind: "security", stack: "cpp", name: "Risky C calls (Flawfinder)", argv: &["flawfinder", "--minlevel=3", "--error-level=4", "."], probe: "flawfinder", needs_file: "", purpose: "Flags strcpy/sprintf/system-style calls with CWE ids.", homepage: "https://github.com/david-a-wheeler/flawfinder", network: false },
-    ToolDef { id: "hadolint", kind: "security", stack: "container", name: "Dockerfile lint (hadolint)", argv: &["hadolint", "Dockerfile"], probe: "hadolint", needs_file: "Dockerfile", purpose: "Root user, unpinned base images, curl|sh and other Dockerfile risks.", homepage: "https://github.com/hadolint/hadolint", network: false },
-    ToolDef { id: "zizmor", kind: "security", stack: "ci", name: "GitHub Actions audit (zizmor)", argv: &["zizmor", "--offline", "."], probe: "zizmor", needs_file: "", purpose: "Script injection, pull_request_target, unpinned actions, leaked tokens in workflows.", homepage: "https://github.com/zizmorcore/zizmor", network: false },
-    ToolDef { id: "actionlint", kind: "security", stack: "ci", name: "Workflow lint (actionlint)", argv: &["actionlint"], probe: "actionlint", needs_file: "", purpose: "Type-checks workflows and runs shellcheck on their run: steps.", homepage: "https://github.com/rhysd/actionlint", network: false },
-    ToolDef { id: "trivy-config", kind: "security", stack: "terraform", name: "IaC misconfiguration (Trivy config)", argv: &["trivy", "config", "--exit-code", "1", "."], probe: "trivy", needs_file: "", purpose: "Checks Terraform/Kubernetes files against CIS-style rules.", homepage: "https://github.com/aquasecurity/trivy", network: true },
+    ToolDef { id: "cargo-audit", kind: "security", stack: "rust", name: "RustSec advisories (cargo audit)", argv: &["cargo", "audit"], probe: "cargo-audit", needs_file: "", purpose: "Checks Cargo.lock against the RustSec advisory database.", homepage: "https://github.com/rustsec/rustsec/tree/main/cargo-audit", network: true, report: "" },
+    ToolDef { id: "cargo-deny", kind: "security", stack: "rust", name: "Licences, bans, sources (cargo deny)", argv: &["cargo", "deny", "check"], probe: "cargo-deny", needs_file: "", purpose: "Advisories plus licence, duplicate and registry-source policy.", homepage: "https://github.com/EmbarkStudios/cargo-deny", network: true, report: "" },
+    ToolDef { id: "npm-audit", kind: "security", stack: "node", name: "npm advisories (npm audit)", argv: &["npm", "audit", "--audit-level=moderate"], probe: "npm", needs_file: "package-lock.json", purpose: "Checks the npm lockfile against the GitHub Advisory Database.", homepage: "https://docs.npmjs.com/cli/commands/npm-audit", network: true, report: "" },
+    ToolDef { id: "pnpm-audit", kind: "security", stack: "node", name: "pnpm advisories (pnpm audit)", argv: &["pnpm", "audit", "--audit-level", "moderate"], probe: "pnpm", needs_file: "pnpm-lock.yaml", purpose: "Checks the pnpm lockfile against the advisory database.", homepage: "https://pnpm.io/cli/audit", network: true, report: "" },
+    ToolDef { id: "pip-audit-req", kind: "security", stack: "python", name: "PyPI advisories (pip-audit)", argv: &["pip-audit", "-r", "requirements.txt"], probe: "pip-audit", needs_file: "requirements.txt", purpose: "Checks pinned Python requirements against PyPI/OSV advisories.", homepage: "https://github.com/pypa/pip-audit", network: true, report: "" },
+    ToolDef { id: "pip-audit-project", kind: "security", stack: "python", name: "PyPI advisories (pip-audit project)", argv: &["pip-audit", "."], probe: "pip-audit", needs_file: "pyproject.toml", purpose: "Checks a pyproject.toml project's dependencies against advisories.", homepage: "https://github.com/pypa/pip-audit", network: true, report: "" },
+    ToolDef { id: "bandit", kind: "security", stack: "python", name: "Python code scan (Bandit)", argv: &["bandit", "-r", ".", "-q", "-x", "./.venv,./venv,./node_modules", "-f", "sarif", "-o", "nexus-audit-bandit.sarif"], probe: "bandit", needs_file: "", purpose: "Finds shell=True, pickle, yaml.load, weak crypto and similar in Python code (SARIF needs `bandit[sarif]`).", homepage: "https://github.com/PyCQA/bandit", network: false, report: "nexus-audit-bandit.sarif" },
+    ToolDef { id: "govulncheck", kind: "security", stack: "go", name: "Go advisories (govulncheck)", argv: &["govulncheck", "./..."], probe: "govulncheck", needs_file: "", purpose: "Reports only the Go vulnerabilities your code actually calls.", homepage: "https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck", network: true, report: "" },
+    ToolDef { id: "gosec", kind: "security", stack: "go", name: "Go code scan (gosec)", argv: &["gosec", "-quiet", "-fmt", "sarif", "-out", "nexus-audit-gosec.sarif", "./..."], probe: "gosec", needs_file: "", purpose: "Finds command injection, weak crypto, unsafe file paths in Go code.", homepage: "https://github.com/securego/gosec", network: false, report: "nexus-audit-gosec.sarif" },
+    ToolDef { id: "dependency-check", kind: "security", stack: "java", name: "OWASP Dependency-Check", argv: &["dependency-check", "--scan", ".", "--format", "HTML", "--out", "dependency-check-report"], probe: "dependency-check", needs_file: "", purpose: "Matches Java/Kotlin dependencies to NVD CVEs (writes a report folder).", homepage: "https://github.com/jeremylong/DependencyCheck", network: true, report: "" },
+    ToolDef { id: "dotnet-vulnerable", kind: "security", stack: "dotnet", name: "NuGet advisories (dotnet list package)", argv: &["dotnet", "list", "package", "--vulnerable", "--include-transitive"], probe: "dotnet", needs_file: "", purpose: "Lists NuGet packages with known vulnerabilities, including transitive ones.", homepage: "https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-list-package", network: true, report: "" },
+    ToolDef { id: "bundle-audit", kind: "security", stack: "ruby", name: "Ruby advisories (bundler-audit)", argv: &["bundle-audit", "check", "--update"], probe: "bundle-audit", needs_file: "Gemfile.lock", purpose: "Checks Gemfile.lock against the Ruby advisory database.", homepage: "https://github.com/rubysec/bundler-audit", network: true, report: "" },
+    ToolDef { id: "brakeman", kind: "security", stack: "ruby", name: "Rails code scan (Brakeman)", argv: &["brakeman", "-q", "--no-pager"], probe: "brakeman", needs_file: "", purpose: "Static scan of Ruby on Rails apps for injection and mass assignment.", homepage: "https://github.com/presidentbeef/brakeman", network: false, report: "" },
+    ToolDef { id: "composer-audit", kind: "security", stack: "php", name: "PHP advisories (composer audit)", argv: &["composer", "audit"], probe: "composer", needs_file: "composer.lock", purpose: "Checks composer.lock against the PHP advisory database.", homepage: "https://getcomposer.org/doc/03-cli.md#audit", network: true, report: "" },
+    ToolDef { id: "cppcheck-sec", kind: "security", stack: "cpp", name: "C/C++ checks (cppcheck)", argv: &["cppcheck", "--enable=warning,portability", "--error-exitcode=1", "-q", "."], probe: "cppcheck", needs_file: "", purpose: "Finds out-of-bounds access, leaks and undefined behaviour in C/C++.", homepage: "https://github.com/danmar/cppcheck", network: false, report: "" },
+    ToolDef { id: "flawfinder", kind: "security", stack: "cpp", name: "Risky C calls (Flawfinder)", argv: &["flawfinder", "--minlevel=3", "--error-level=4", "."], probe: "flawfinder", needs_file: "", purpose: "Flags strcpy/sprintf/system-style calls with CWE ids.", homepage: "https://github.com/david-a-wheeler/flawfinder", network: false, report: "" },
+    ToolDef { id: "hadolint", kind: "security", stack: "container", name: "Dockerfile lint (hadolint)", argv: &["hadolint", "Dockerfile"], probe: "hadolint", needs_file: "Dockerfile", purpose: "Root user, unpinned base images, curl|sh and other Dockerfile risks.", homepage: "https://github.com/hadolint/hadolint", network: false, report: "" },
+    ToolDef { id: "zizmor", kind: "security", stack: "ci", name: "GitHub Actions audit (zizmor)", argv: &["zizmor", "--offline", "."], probe: "zizmor", needs_file: "", purpose: "Script injection, pull_request_target, unpinned actions, leaked tokens in workflows.", homepage: "https://github.com/zizmorcore/zizmor", network: false, report: "" },
+    ToolDef { id: "actionlint", kind: "security", stack: "ci", name: "Workflow lint (actionlint)", argv: &["actionlint"], probe: "actionlint", needs_file: "", purpose: "Type-checks workflows and runs shellcheck on their run: steps.", homepage: "https://github.com/rhysd/actionlint", network: false, report: "" },
+    ToolDef { id: "trivy-config", kind: "security", stack: "terraform", name: "IaC misconfiguration (Trivy config)", argv: &["trivy", "config", "--exit-code", "1", "--format", "sarif", "--output", "nexus-audit-trivy-config.sarif", "."], probe: "trivy", needs_file: "", purpose: "Checks Terraform/Kubernetes files against CIS-style rules.", homepage: "https://github.com/aquasecurity/trivy", network: true, report: "nexus-audit-trivy-config.sarif" },
     // ---- Optimization.
-    ToolDef { id: "clippy-perf", kind: "optimize", stack: "rust", name: "Performance lints (clippy perf)", argv: &["cargo", "clippy", "--all-targets", "--", "-W", "clippy::perf", "-W", "clippy::large_enum_variant"], probe: "cargo-clippy", needs_file: "", purpose: "Needless clones, slow collections, large enum variants.", homepage: "https://doc.rust-lang.org/clippy/", network: false },
-    ToolDef { id: "cargo-timings", kind: "optimize", stack: "rust", name: "Build time profile (cargo --timings)", argv: &["cargo", "build", "--release", "--timings"], probe: "cargo", needs_file: "", purpose: "Shows which crates make the build slow (writes target/cargo-timings).", homepage: "https://doc.rust-lang.org/cargo/reference/timings.html", network: false },
-    ToolDef { id: "ruff-perf", kind: "optimize", stack: "python", name: "Performance lints (ruff PERF)", argv: &["ruff", "check", "--select", "PERF,C4,UP", "--statistics", "."], probe: "ruff", needs_file: "", purpose: "Slow loops, needless list copies, outdated idioms.", homepage: "https://docs.astral.sh/ruff/rules/#perflint-perf", network: false },
-    ToolDef { id: "staticcheck", kind: "optimize", stack: "go", name: "Go checks (staticcheck)", argv: &["staticcheck", "./..."], probe: "staticcheck", needs_file: "", purpose: "Dead code, inefficient string and slice use, misuse of the standard library.", homepage: "https://staticcheck.dev/", network: false },
-    ToolDef { id: "go-vet", kind: "optimize", stack: "go", name: "Go vet", argv: &["go", "vet", "./..."], probe: "go", needs_file: "", purpose: "Suspicious constructs, copied locks, bad printf calls.", homepage: "https://pkg.go.dev/cmd/vet", network: false },
-    ToolDef { id: "knip", kind: "optimize", stack: "node", name: "Unused files and dependencies (knip)", argv: &["npx", "--no-install", "knip"], probe: "npx", needs_file: "", purpose: "Unused exports, files and dependencies that bloat installs and bundles.", homepage: "https://knip.dev/", network: false },
-    ToolDef { id: "cppcheck-perf", kind: "optimize", stack: "cpp", name: "C/C++ performance (cppcheck)", argv: &["cppcheck", "--enable=performance", "-q", "."], probe: "cppcheck", needs_file: "", purpose: "Pass-by-value of large objects, needless copies.", homepage: "https://github.com/danmar/cppcheck", network: false },
-    ToolDef { id: "dotnet-build-warn", kind: "optimize", stack: "dotnet", name: ".NET analyzers (dotnet build)", argv: &["dotnet", "build", "-c", "Release", "-p:AnalysisLevel=latest-recommended"], probe: "dotnet", needs_file: "", purpose: "Built-in CA performance rules (CA18xx).", homepage: "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/performance-warnings", network: false },
+    ToolDef { id: "clippy-perf", kind: "optimize", stack: "rust", name: "Performance lints (clippy perf)", argv: &["cargo", "clippy", "--all-targets", "--", "-W", "clippy::perf", "-W", "clippy::large_enum_variant"], probe: "cargo-clippy", needs_file: "", purpose: "Needless clones, slow collections, large enum variants.", homepage: "https://doc.rust-lang.org/clippy/", network: false, report: "" },
+    ToolDef { id: "cargo-timings", kind: "optimize", stack: "rust", name: "Build time profile (cargo --timings)", argv: &["cargo", "build", "--release", "--timings"], probe: "cargo", needs_file: "", purpose: "Shows which crates make the build slow (writes target/cargo-timings).", homepage: "https://doc.rust-lang.org/cargo/reference/timings.html", network: false, report: "" },
+    ToolDef { id: "ruff-perf", kind: "optimize", stack: "python", name: "Performance lints (ruff PERF)", argv: &["ruff", "check", "--select", "PERF,C4,UP", "--statistics", "."], probe: "ruff", needs_file: "", purpose: "Slow loops, needless list copies, outdated idioms.", homepage: "https://docs.astral.sh/ruff/rules/#perflint-perf", network: false, report: "" },
+    ToolDef { id: "staticcheck", kind: "optimize", stack: "go", name: "Go checks (staticcheck)", argv: &["staticcheck", "./..."], probe: "staticcheck", needs_file: "", purpose: "Dead code, inefficient string and slice use, misuse of the standard library.", homepage: "https://staticcheck.dev/", network: false, report: "" },
+    ToolDef { id: "go-vet", kind: "optimize", stack: "go", name: "Go vet", argv: &["go", "vet", "./..."], probe: "go", needs_file: "", purpose: "Suspicious constructs, copied locks, bad printf calls.", homepage: "https://pkg.go.dev/cmd/vet", network: false, report: "" },
+    ToolDef { id: "knip", kind: "optimize", stack: "node", name: "Unused files and dependencies (knip)", argv: &["npx", "--no-install", "knip"], probe: "npx", needs_file: "", purpose: "Unused exports, files and dependencies that bloat installs and bundles.", homepage: "https://knip.dev/", network: false, report: "" },
+    ToolDef { id: "cppcheck-perf", kind: "optimize", stack: "cpp", name: "C/C++ performance (cppcheck)", argv: &["cppcheck", "--enable=performance", "-q", "."], probe: "cppcheck", needs_file: "", purpose: "Pass-by-value of large objects, needless copies.", homepage: "https://github.com/danmar/cppcheck", network: false, report: "" },
+    ToolDef { id: "dotnet-build-warn", kind: "optimize", stack: "dotnet", name: ".NET analyzers (dotnet build)", argv: &["dotnet", "build", "-c", "Release", "-p:AnalysisLevel=latest-recommended"], probe: "dotnet", needs_file: "", purpose: "Built-in CA performance rules (CA18xx).", homepage: "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/performance-warnings", network: false, report: "" },
     // ---- Latency.
-    ToolDef { id: "cargo-bench", kind: "latency", stack: "rust", name: "Benchmarks (cargo bench)", argv: &["cargo", "bench"], probe: "cargo", needs_file: "", purpose: "Runs the project's benches (criterion/divan) to get a baseline before and after a change.", homepage: "https://doc.rust-lang.org/cargo/commands/cargo-bench.html", network: false },
-    ToolDef { id: "go-bench", kind: "latency", stack: "go", name: "Benchmarks (go test -bench)", argv: &["go", "test", "-run", "^$", "-bench", ".", "-benchmem", "./..."], probe: "go", needs_file: "", purpose: "Time and allocations per operation for every Go benchmark.", homepage: "https://pkg.go.dev/testing#hdr-Benchmarks", network: false },
-    ToolDef { id: "pytest-durations", kind: "latency", stack: "python", name: "Slowest tests (pytest --durations)", argv: &["python3", "-m", "pytest", "-q", "--durations=25"], probe: "python3", needs_file: "", purpose: "Lists the 25 slowest tests: a cheap map of slow code paths.", homepage: "https://docs.pytest.org/en/stable/how-to/usage.html#profiling-test-execution-duration", network: false },
-    ToolDef { id: "npm-bench", kind: "latency", stack: "node", name: "Project benchmarks (npm run bench)", argv: &["npm", "run", "bench", "--if-present"], probe: "npm", needs_file: "", purpose: "Runs the package's own bench script, if it has one.", homepage: "https://docs.npmjs.com/cli/commands/npm-run", network: false },
-    ToolDef { id: "dotnet-test-time", kind: "latency", stack: "dotnet", name: "Test timings (dotnet test)", argv: &["dotnet", "test", "-c", "Release", "--logger", "console;verbosity=normal"], probe: "dotnet", needs_file: "", purpose: "Per-test times to find slow paths.", homepage: "https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test", network: false },
-    ToolDef { id: "hyperfine-version", kind: "latency", stack: "*", name: "Command timing (hyperfine)", argv: &["hyperfine", "--version"], probe: "hyperfine", needs_file: "", purpose: "Statistical timing of any command; edit the check to time your own command (warm-up, p50/p95).", homepage: "https://github.com/sharkdp/hyperfine", network: false },
+    ToolDef { id: "cargo-bench", kind: "latency", stack: "rust", name: "Benchmarks (cargo bench)", argv: &["cargo", "bench"], probe: "cargo", needs_file: "", purpose: "Runs the project's benches (criterion/divan) to get a baseline before and after a change.", homepage: "https://doc.rust-lang.org/cargo/commands/cargo-bench.html", network: false, report: "" },
+    ToolDef { id: "go-bench", kind: "latency", stack: "go", name: "Benchmarks (go test -bench)", argv: &["go", "test", "-run", "^$", "-bench", ".", "-benchmem", "./..."], probe: "go", needs_file: "", purpose: "Time and allocations per operation for every Go benchmark.", homepage: "https://pkg.go.dev/testing#hdr-Benchmarks", network: false, report: "" },
+    ToolDef { id: "pytest-durations", kind: "latency", stack: "python", name: "Slowest tests (pytest --durations)", argv: &["python3", "-m", "pytest", "-q", "--durations=25"], probe: "python3", needs_file: "", purpose: "Lists the 25 slowest tests: a cheap map of slow code paths.", homepage: "https://docs.pytest.org/en/stable/how-to/usage.html#profiling-test-execution-duration", network: false, report: "" },
+    ToolDef { id: "npm-bench", kind: "latency", stack: "node", name: "Project benchmarks (npm run bench)", argv: &["npm", "run", "bench", "--if-present"], probe: "npm", needs_file: "", purpose: "Runs the package's own bench script, if it has one.", homepage: "https://docs.npmjs.com/cli/commands/npm-run", network: false, report: "" },
+    ToolDef { id: "dotnet-test-time", kind: "latency", stack: "dotnet", name: "Test timings (dotnet test)", argv: &["dotnet", "test", "-c", "Release", "--logger", "console;verbosity=normal"], probe: "dotnet", needs_file: "", purpose: "Per-test times to find slow paths.", homepage: "https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test", network: false, report: "" },
+    ToolDef { id: "hyperfine-version", kind: "latency", stack: "*", name: "Command timing (hyperfine)", argv: &["hyperfine", "--version"], probe: "hyperfine", needs_file: "", purpose: "Statistical timing of any command; edit the check to time your own command (warm-up, p50/p95).", homepage: "https://github.com/sharkdp/hyperfine", network: false, report: "" },
 ];
 
 /// A reference the auditors cite: constant https URLs only.
@@ -409,6 +411,8 @@ pub struct PlannedTool {
     pub needs_network: bool,
     /// A file named like the probe program exists on PATH (it is never run here).
     pub installed: bool,
+    /// The SARIF report the command writes in its work folder, or "" (read back by [`collect_findings`]).
+    pub report: String,
 }
 
 /// A reference link.
@@ -484,6 +488,7 @@ pub fn plan_tools(root: &Path, d: &Detection, kind: &str, probe: &dyn Fn(&str) -
                 homepage: t.homepage.to_string(),
                 needs_network: t.network,
                 installed,
+                report: t.report.to_string(),
             });
         }
     }
@@ -638,8 +643,220 @@ pub fn plan_text(plan: &Value) -> String {
     s
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// SARIF findings (plan QAH-9): the reports that catalog tools write in their work folder, read back as data.
+// ---------------------------------------------------------------------------------------------------------------
+
+/// Largest SARIF report read, in bytes.
+pub const MAX_SARIF_BYTES: u64 = 8 << 20;
+/// Most findings kept per report.
+pub const MAX_FINDINGS_PER_REPORT: usize = 1_000;
+
+/// One finding from a SARIF report. Every text is cleaned and capped (CWE-117).
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SarifFinding {
+    /// "error" | "warning" | "note" | "none".
+    pub level: String,
+    pub rule: String,
+    /// CWE ids found in the rule's or result's tags, id or text, as "CWE-78".
+    pub cwe: Vec<String>,
+    /// File path as the tool reported it (relative to the work folder when the tool does so).
+    pub file: String,
+    pub line: u64,
+    pub message: String,
+}
+
+fn cwe_ids(texts: &[&str]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for t in texts {
+        let lower = t.to_ascii_lowercase();
+        let mut rest = lower.as_str();
+        while let Some(i) = rest.find("cwe-") {
+            let digits: String = rest[i + 4..].chars().take_while(char::is_ascii_digit).take(5).collect();
+            if !digits.is_empty() {
+                let id = format!("CWE-{}", digits.trim_start_matches('0'));
+                if id != "CWE-" && !out.contains(&id) && out.len() < 8 {
+                    out.push(id);
+                }
+            }
+            rest = &rest[i + 4..];
+        }
+    }
+    out
+}
+
+fn level_of(v: &str) -> String {
+    match v {
+        "error" | "warning" | "note" | "none" => v.to_string(),
+        "high" | "critical" => "error".into(),
+        "medium" => "warning".into(),
+        "low" | "info" => "note".into(),
+        _ => "warning".into(),
+    }
+}
+
+/// Parses SARIF 2.1.0 text into findings (at most [`MAX_FINDINGS_PER_REPORT`]).
+/// Security: the report is untrusted (written by a tool working on an untrusted folder): parsed as JSON only
+/// (no deserializer gadgets, CWE-502), sizes capped (CWE-400), every text cleaned (CWE-117).
+pub fn sarif_findings(text: &str) -> Result<Vec<SarifFinding>, String> {
+    let v: Value = serde_json::from_str(text).map_err(|_| "The report is not valid JSON.".to_string())?;
+    let runs = v.get("runs").and_then(Value::as_array).ok_or("The report has no SARIF runs.")?;
+    let mut out = Vec::new();
+    for run in runs.iter().take(16) {
+        // Rule id -> (tags text, default level, short description) from the tool's rule list.
+        let mut rules: BTreeMap<String, (String, String)> = BTreeMap::new();
+        let mut rule_list: Vec<&Value> = Vec::new();
+        if let Some(a) = run.pointer("/tool/driver/rules").and_then(Value::as_array) {
+            rule_list.extend(a.iter().take(5_000));
+        }
+        for r in &rule_list {
+            let id = r.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+            let mut tags = String::new();
+            if let Some(t) = r.pointer("/properties/tags").and_then(Value::as_array) {
+                for x in t.iter().take(32).filter_map(Value::as_str) {
+                    tags.push_str(x);
+                    tags.push(' ');
+                }
+            }
+            for key in ["/properties/cwe", "/shortDescription/text", "/name"] {
+                if let Some(x) = r.pointer(key).and_then(Value::as_str) {
+                    tags.push_str(&x.chars().take(400).collect::<String>());
+                    tags.push(' ');
+                }
+            }
+            let level = r
+                .pointer("/defaultConfiguration/level")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            rules.insert(id, (tags, level));
+        }
+        let Some(results) = run.get("results").and_then(Value::as_array) else { continue };
+        for res in results {
+            if out.len() >= MAX_FINDINGS_PER_REPORT {
+                return Ok(out);
+            }
+            let rule = res.get("ruleId").and_then(Value::as_str).unwrap_or("").to_string();
+            let (rtags, rlevel) = rules.get(&rule).cloned().unwrap_or_default();
+            let level_raw = res
+                .get("level")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .or_else(|| res.pointer("/properties/issue_severity").and_then(Value::as_str).map(str::to_ascii_lowercase))
+                .unwrap_or(rlevel);
+            let message = res.pointer("/message/text").and_then(Value::as_str).unwrap_or("");
+            let loc = res.pointer("/locations/0/physicalLocation");
+            let file = loc
+                .and_then(|l| l.pointer("/artifactLocation/uri"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let line = loc.and_then(|l| l.pointer("/region/startLine")).and_then(Value::as_u64).unwrap_or(0);
+            let mut rtags_res = String::new();
+            if let Some(t) = res.pointer("/properties/tags").and_then(Value::as_array) {
+                for x in t.iter().take(32).filter_map(Value::as_str) {
+                    rtags_res.push_str(x);
+                    rtags_res.push(' ');
+                }
+            }
+            let msg_head: String = message.chars().take(400).collect();
+            out.push(SarifFinding {
+                level: level_of(&level_raw),
+                rule: clean_max(&rule, 120),
+                cwe: cwe_ids(&[&rtags, &rtags_res, &rule, &msg_head]),
+                file: clean_max(file, 300),
+                line,
+                message: clean_max(message, 400),
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// What [`collect_findings`] found for one tool.
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolFindings {
+    pub check_name: String,
+    pub tool: String,
+    /// Relative path of the report inside the folder.
+    pub report: String,
+    pub present: bool,
+    /// Report time (milliseconds since 1970), 0 when absent.
+    pub modified_ms: f64,
+    pub findings: Vec<SarifFinding>,
+    pub truncated: bool,
+    pub error: String,
+}
+
+/// Reads back the SARIF reports of the planned tools that write one.
+/// Security: paths are the catalog's fixed file names under a planned work folder, joined with
+/// docs_kit::confined (no `..`, no link components, CWE-22/59); a report that is a link or larger than
+/// [`MAX_SARIF_BYTES`] is refused (CWE-400).
+pub fn collect_findings(root: &Path, tools: &[PlannedTool]) -> Vec<ToolFindings> {
+    let mut out = Vec::new();
+    for t in tools.iter().filter(|t| !t.report.is_empty()) {
+        let rel = if t.workdir.is_empty() { t.report.clone() } else { format!("{}/{}", t.workdir, t.report) };
+        let mut tf = ToolFindings {
+            check_name: t.check_name.clone(),
+            tool: t.name.clone(),
+            report: rel.clone(),
+            present: false,
+            modified_ms: 0.0,
+            findings: Vec::new(),
+            truncated: false,
+            error: String::new(),
+        };
+        let Some(path) = crate::docs_kit::confined(root, &rel) else {
+            tf.error = "The report path is not inside the folder.".into();
+            out.push(tf);
+            continue;
+        };
+        match fs::symlink_metadata(&path) {
+            Err(_) => {}
+            Ok(m) if !m.is_file() => tf.error = "The report is not a plain file.".into(),
+            Ok(m) if m.len() > MAX_SARIF_BYTES => tf.error = "The report is larger than 8 MiB.".into(),
+            Ok(m) => {
+                tf.present = true;
+                tf.modified_ms = m
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map_or(0.0, |d| d.as_millis() as f64);
+                match fs::read_to_string(&path).map_err(|_| "The report could not be read as text.".to_string()).and_then(|t| sarif_findings(&t)) {
+                    Ok(mut f) => {
+                        tf.truncated = f.len() >= MAX_FINDINGS_PER_REPORT;
+                        // gitleaks rules carry no CWE tags; every gitleaks finding is a hard-coded credential.
+                        if t.id == "gitleaks" {
+                            for x in f.iter_mut().filter(|x| x.cwe.is_empty()) {
+                                x.cwe.push("CWE-798".into());
+                            }
+                        }
+                        tf.findings = f;
+                    }
+                    Err(e) => tf.error = e,
+                }
+            }
+        }
+        out.push(tf);
+    }
+    out
+}
+
+/// Findings of every kind's planned tools for the folder (security tools are the ones that write SARIF today).
+pub fn findings(root: &Path) -> Value {
+    let d = detect(root);
+    let mut tools = Vec::new();
+    for k in KINDS {
+        tools.extend(plan_tools(root, &d, k, &|_| false));
+    }
+    let reports = collect_findings(root, &tools);
+    let total: usize = reports.iter().map(|r| r.findings.len()).sum();
+    json!({ "schema": "nexus-audit-findings/1", "total": total, "reports": reports })
+}
+
 /// Usage of `nexus-develop audit`.
-pub const CLI_USAGE: &str = "  nexus-develop audit plan [--root=DIR] [--json]\n  nexus-develop audit prompt --kind=security|optimize|latency [--root=DIR]\n  nexus-develop audit links [--kind=K] [--root=DIR]\n";
+pub const CLI_USAGE: &str = "  nexus-develop audit plan [--root=DIR] [--json]\n  nexus-develop audit findings [--root=DIR] [--json]\n  nexus-develop audit prompt --kind=security|optimize|latency [--root=DIR]\n  nexus-develop audit links [--kind=K] [--root=DIR]\n";
 
 /// The terminal face (`nexus-develop audit ...`, plan QAH-2). Prints a plan, a review prompt or the references.
 /// Exit codes: 0 ok, 1 refused, 2 usage. Security: `--root` is canonicalised (CWE-22); nothing is run or written.
@@ -683,6 +900,22 @@ pub fn cli_run(args: &[&str], out: &mut dyn std::io::Write, err: &mut dyn std::i
             let ids: Vec<&str> = d.stacks.iter().map(|s| s.id.as_str()).collect();
             let refs = references(kind, &ids);
             let _ = writeln!(out, "{}", review_prompt(kind, &folder, &d, &refs, &[]));
+            0
+        }
+        Some("findings") => {
+            let f = findings(&root);
+            if json_out {
+                let _ = writeln!(out, "{}", serde_json::to_string_pretty(&f).unwrap_or_default());
+            } else {
+                for r in f["reports"].as_array().into_iter().flatten() {
+                    let n = r["findings"].as_array().map_or(0, Vec::len);
+                    let state = if r["present"] == true { format!("{n} findings") } else { "no report yet".into() };
+                    let _ = writeln!(out, "{} [{}]: {state} {}", r["tool"].as_str().unwrap_or(""), r["report"].as_str().unwrap_or(""), r["error"].as_str().unwrap_or(""));
+                    for x in r["findings"].as_array().into_iter().flatten().take(50) {
+                        let _ = writeln!(out, "  {} {} {}:{} {} {}", x["level"].as_str().unwrap_or(""), x["cwe"].as_array().map(|a| a.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(",")).unwrap_or_default(), x["file"].as_str().unwrap_or(""), x["line"], x["rule"].as_str().unwrap_or(""), x["message"].as_str().unwrap_or(""));
+                    }
+                }
+            }
             0
         }
         Some("links") => {
@@ -854,6 +1087,66 @@ mod tests {
         assert_eq!(cli_run(&["prompt", &root, "--kind=evil"], &mut o, &mut e), 2);
         assert_eq!(cli_run(&["nope"], &mut o, &mut e), 2);
         let _ = fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn sarif_reports_become_findings_with_cwe() {
+        // Shape of a real bandit 1.8.6 SARIF report (rule tags carry external/cwe/cwe-78).
+        let bandit = r#"{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Bandit","rules":[{"id":"B602","name":"subprocess_popen_with_shell_equals_true","properties":{"tags":["security","external/cwe/cwe-78"]}}]}},"results":[{"ruleId":"B602","message":{"text":"shell=True\u001b[31m"},"properties":{"issue_severity":"HIGH"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"x.py"},"region":{"startLine":2}}}]}]}]}"#;
+        let f = sarif_findings(bandit).unwrap();
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].cwe, vec!["CWE-78".to_string()]);
+        assert_eq!(f[0].level, "error");
+        assert_eq!((f[0].file.as_str(), f[0].line), ("x.py", 2));
+        assert!(!f[0].message.contains('\u{1b}'));
+        assert!(sarif_findings("not json").is_err());
+        assert!(sarif_findings("{}").is_err());
+        // CWE in the message, explicit level, missing location.
+        let g = sarif_findings(r#"{"runs":[{"results":[{"ruleId":"r","level":"note","message":{"text":"see CWE-0079 and cwe-89"}}]}]}"#).unwrap();
+        assert_eq!(g[0].cwe, vec!["CWE-79".to_string(), "CWE-89".to_string()]);
+        assert_eq!(g[0].line, 0);
+    }
+
+    #[test]
+    fn collect_reads_only_catalog_reports_inside_the_folder() {
+        let r = tmp("collect");
+        touch(&r, "svc/requirements.txt");
+        let d = detect(&r);
+        let tools = plan_tools(&r, &d, "security", &|_| true);
+        let bandit = tools.iter().find(|t| t.id == "bandit").unwrap();
+        assert_eq!(bandit.workdir, "svc");
+        assert!(bandit.argv.ends_with(&["-o".to_string(), "nexus-audit-bandit.sarif".to_string()]));
+        fs::write(r.join("svc/nexus-audit-bandit.sarif"), r#"{"runs":[{"results":[{"ruleId":"B1","message":{"text":"m"}}]}]}"#).unwrap();
+        let got = collect_findings(&r, &tools);
+        let b = got.iter().find(|x| x.report == "svc/nexus-audit-bandit.sarif").unwrap();
+        assert!(b.present && b.findings.len() == 1 && b.error.is_empty());
+        assert!(got.iter().any(|x| x.report == "nexus-audit-gitleaks.sarif" && !x.present));
+        fs::write(r.join("nexus-audit-gitleaks.sarif"), r#"{"runs":[{"results":[{"ruleId":"github-pat","message":{"text":"secret"}}]}]}"#).unwrap();
+        let g = collect_findings(&r, &tools);
+        assert_eq!(g.iter().find(|x| x.report == "nexus-audit-gitleaks.sarif").unwrap().findings[0].cwe, vec!["CWE-798".to_string()]);
+        fs::remove_file(r.join("nexus-audit-gitleaks.sarif")).unwrap();
+        #[cfg(unix)]
+        {
+            let outside = tmp("collect-out");
+            fs::write(outside.join("s.sarif"), "{}").unwrap();
+            std::os::unix::fs::symlink(outside.join("s.sarif"), r.join("nexus-audit-gitleaks.sarif")).unwrap();
+            let got = collect_findings(&r, &tools);
+            let g = got.iter().find(|x| x.report == "nexus-audit-gitleaks.sarif").unwrap();
+            assert!(!g.present && !g.error.is_empty());
+            let _ = fs::remove_dir_all(&outside);
+        }
+        assert_eq!(findings(&r)["total"], 1);
+        let _ = fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn every_reference_opens_and_look_alikes_do_not() {
+        // QAH-11 (owner 2026-12-07): reference links are on the external allow-list, exact hosts only.
+        for r in REFS {
+            assert!(crate::links::is_allowed_external(r.url), "{}", r.url);
+        }
+        assert!(!crate::links::is_allowed_external("https://owasp.org.evil.example/"));
+        assert!(!crate::links::is_allowed_external("https://evil.owasp.org/"));
     }
 
     #[test]

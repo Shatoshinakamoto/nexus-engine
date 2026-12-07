@@ -133,6 +133,13 @@ def main():
         _, whole, _ = A.tool("develop_read", {})
         check("direct thread-to-thread message delivered", "Desktop check finished" in whole)
 
+        # CWF-12 reply budget: two progress replies to the person, then refused; a result still goes through.
+        outs = [B.act("send", {"to": "person", "text": f"progress {i}"})[0] for i in range(3)]
+        res, _ = B.act("send", {"to": "person", "text": "Desktop check passed.", "reason": "result"})
+        check("reply budget: third progress reply refused, result still sent",
+              "error" not in outs[0] and "error" not in outs[1] and "Reply budget reached" in json.dumps(outs[2]) and "error" not in res,
+              [outs[2], res])
+
         # Auto-decide off by default: the decision stays open even if reversible.
         r, _ = A.act("decisionAsk", {"question": "Use the 4B model?", "options": [{"label": "4B", "consequence": "faster"}, {"label": "8B", "consequence": "better"}], "recommended": 0, "reversible": True})
         check("decision stays open while auto-decide is off", r.get("value", {}).get("status") == "open", r)

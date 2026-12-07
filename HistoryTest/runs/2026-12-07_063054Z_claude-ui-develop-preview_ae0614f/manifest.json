@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "91e89d9f8114ba78792156106e3d44ad4a8512a5b5ae1b41cc16ff2dc781253e",
+   "size": 1713
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "a4d09465aafe566d8deb01fe41dea8afbc812241cb658429855e338cd3aff5b0",
+   "size": 8773
+  },
+  "command.txt": {
+   "sha256": "65cce1a0ba0e84c7c22eafe85b26f29e2f8292c75b081f1d09ddd4b7d0bde027",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "912b5078045112623e4b6d6b2ec6a809bcd757f1235020a1f5f65074af19223c",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "4a45bec2e790265229fedebc5ed497a58b5ea3bbaa3a8bc8f41303b842b6ac32",
+   "size": 20
+  },
+  "results/summary.txt": {
+   "sha256": "d9ea3651e603a9d78c5132857b446d193d1f945d81dbf8642049282c0ade4a55",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8dbee928d61f25dcd81829adc02a3bdf095268143252b50dc1608f8087bc7a2d",
+  "run_id": "2026-12-07_063041Z_claude-ui_ae0614f"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ae0614fa71e4d2b7a6fa3c3699123f42fb9fb974",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:30:54Z",
+  "dirty": false,
+  "duration_s": 21.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_063054Z_claude-ui-develop-preview_ae0614f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/shoot.mjs": {
+    "username": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Quality findings, schedule and Work hub click-through (QAH-9/10/12), 37 checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
