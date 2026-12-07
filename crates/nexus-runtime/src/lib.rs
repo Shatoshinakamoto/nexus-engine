@@ -92,6 +92,9 @@ pub mod cpu_topology;
 pub mod mem_bandwidth;
 // RTM-14 read-only energy counters + NEXUS_ECO (threads at the bandwidth knee). Remove with src/energy.rs.
 pub mod energy;
+// RTM-9 one memory budget across loaded models (opt-in NEXUS_RESIDENCY_BUDGET_MB). Remove with src/residency.rs
+// and its calls in server.rs.
+pub mod residency;
 pub mod helper_lifetime;
 pub mod hub_lookup;
 pub mod image_backend;
