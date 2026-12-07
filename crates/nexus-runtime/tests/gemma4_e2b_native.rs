@@ -115,11 +115,27 @@ fn gemma4_e2b_batched_prefill_matches_token_path() {
         let ids = engine.tokenizer().encode(text, true);
         let mut st_tok = engine.new_state().unwrap();
         let mut tok_logits = Vec::with_capacity(ids.len());
+        let t0 = std::time::Instant::now();
         for (i, &t) in ids.iter().enumerate() {
             tok_logits.push(engine.forward_token(t, i, &mut st_tok).unwrap());
         }
+        let tok_s = t0.elapsed().as_secs_f64();
         let mut st_bat = engine.new_state().unwrap();
+        let t0 = std::time::Instant::now();
         let bat_logits = engine.forward_chain(&ids, 0, &mut st_bat, true).unwrap();
+        // Timing is informational (logits are computed for every position here, so the LM head is included).
+        eprintln!("{} tokens: token path {tok_s:.2} s, batched {:.2} s", ids.len(), t0.elapsed().as_secs_f64());
+        if let Some(line) = nexus_runtime::engine::layer_profile::report() {
+            eprintln!("  {line}");
+        }
+        // Prompt-only pass (last logits only), as chat and sweeps run it.
+        let mut st = engine.new_state().unwrap();
+        let t0 = std::time::Instant::now();
+        engine.forward_chain(&ids, 0, &mut st, false).unwrap();
+        eprintln!("  prompt-only batched pass {:.2} s", t0.elapsed().as_secs_f64());
+        if let Some(line) = nexus_runtime::engine::layer_profile::report() {
+            eprintln!("  {line}");
+        }
         assert_eq!(bat_logits.len(), ids.len());
         let mut worst = 0.0f32;
         let mut same_argmax = 0usize;
