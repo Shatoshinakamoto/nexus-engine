@@ -11,6 +11,7 @@
 //!   nexus-develop coord context --thread=ID                what that thread is told each turn
 //!   nexus-develop coord export --project ID --to DIR [--privacy public|private]
 //!                                                          project memory in the shared docs/project-memory layout
+//!   nexus-develop docs ...                                 the documenter and summaries (crate::docs_cli, plan DOC)
 //! Options: --nexus-data-dir=<absolute path> (default: the NEXUS Desktop data folder of this user),
 //!          --thread=<thread id> (mcp: bind the model to that thread for the coordinator tools), --help.
 //! Inputs: arguments, and in `mcp` mode one JSON-RPC message per stdin line (untrusted: a model writes them).
@@ -72,6 +73,8 @@ fn usage() -> &'static str {
     "nexus-develop: the NEXUS Develop board from a terminal or an MCP client\n\
      \n\
      usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID]\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n\
+       \x20\x20nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n\
+       \x20\x20nexus-develop docs memory-verify DIR | docs settings show|set --project=ID ['JSON']\n\
      \n\
      options:\n  --nexus-data-dir=PATH   the NEXUS Desktop data folder (absolute; default: this user's)\n  --thread=ID             bind an MCP model (or coord context) to one thread\n  -h, --help              this text\n"
 }
@@ -85,6 +88,17 @@ fn main() -> ExitCode {
         } else {
             ExitCode::SUCCESS
         };
+    }
+    // The documenter works on a project folder; the data folder is only needed for its settings.
+    if args.first().map(String::as_str) == Some("docs") {
+        let data = data_dir_from_args(args.iter().map(String::as_str)).or_else(default_data_dir);
+        let rest: Vec<&str> = args[1..]
+            .iter()
+            .map(String::as_str)
+            .filter(|a| !a.starts_with("--nexus-data-dir="))
+            .collect();
+        let code = claude_rust_core::docs_cli::run(&rest, data, &mut io::stdout(), &mut io::stderr());
+        return ExitCode::from(code);
     }
     let Some(root) = data_dir_from_args(args.iter().map(String::as_str)).or_else(default_data_dir)
     else {

@@ -61,6 +61,8 @@ pub mod crypto;
 // Develop tab board (owner 2026-12-05, plan DEV-1..DEV-9); remove this line to drop the feature.
 pub mod coord;
 pub mod develop;
+pub mod docs_cli;
+pub mod docs_kit;
 pub mod diagnostics;
 pub mod fsutil;
 pub mod github;

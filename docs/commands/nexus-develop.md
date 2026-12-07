@@ -17,6 +17,10 @@ nexus-develop [--nexus-data-dir=PATH] coord show [--project ID] [--json]
 nexus-develop [--nexus-data-dir=PATH] coord act ACTION 'JSON'
 nexus-develop [--nexus-data-dir=PATH] --thread=ID coord context
 nexus-develop [--nexus-data-dir=PATH] coord export --project ID --to DIR [--privacy public|private]
+nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--docs=NAME] [--history=NAME] [--json] [--write]
+nexus-develop docs changes --base=REV [--write] [--json]
+nexus-develop docs memory-verify DIR
+nexus-develop [--nexus-data-dir=PATH] docs settings show|set --project=ID ['JSON']
 nexus-develop -h | --help
 ```
 
@@ -49,6 +53,47 @@ the board lives in your own data folder.
 **Environment variables read:** `HOME`, `XDG_DATA_HOME` (Linux), `APPDATA` (Windows), only to find the default data
 folder. **Exit codes:** `0` ok, `1` refused or failed (message on stderr), `2` usage error.
 **Output:** `show` prints text or JSON; `act` prints `{"ok":true,"value":…,"rev":N}`; `mcp` prints JSON-RPC lines.
+
+## `docs`: the documenter and summaries
+
+Added 2026-12-07 (plan [`DOC-8`](../roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md), feature page
+[documenter](../features/documenter.md)). Works on any project folder; the data folder is only used by `settings`.
+Nothing is written unless `--write` is given, and nothing is ever overwritten (new files only, a dated section at the
+top of the changelog / security log, or the region between `nexus-docs:index` markers).
+
+| Item | Argument | Default | What it does | Security notes |
+|---|---|---|---|---|
+| `docs check` | – | – | Layout findings `DK-C01`..`DK-C09` (missing index/changelog/security log, missing page folders, pages not in the index, broken index links, feature pages missing sections, changelog not newest first, security-log entries missing fields or still drafts, links to missing HistoryTest runs, scripts without a command page). Exit `1` when an `error` finding exists. | Read-only. Document text is cleaned of control/bidi characters before it is printed (CWE-117). |
+| `docs scaffold` | `--name=TEXT` | folder name | Lists (or with `--write` creates) the layout: `docs/README.md` with index markers, `CHANGELOG.md`, `SECURITY-LOG.md`, `_TEMPLATE.md` pages for features/commands/configuration/files, `roadmap/ROADMAP.md`, `HistoryTest/README.md`. | New files only (`O_EXCL`); an existing file is never touched. |
+| `docs index` | – | – | Prints (or with `--write` saves) a generated table of the layout's pages that the index does not link yet, between `<!-- nexus-docs:index:start -->` and `:end -->` in `docs/README.md` (appended once when the markers are missing). | Only the marked region is replaced; `\|` escaped in cells (CWE-74). |
+| `docs changes` | `--base=REV` (required) | – | Drafts from `git log`/`git diff BASE..HEAD`: a dated changelog section (Added/Changed/Removed/Commits/Evidence), stub pages for new top-level scripts, `src/bin/*.rs` and config files, and a security-log DRAFT when security-relevant paths changed. `--write` inserts them; `--json` prints them. | `REV` must be a plain revision (no leading `-`, no `..`), git runs with a fixed argument list and `core.fsmonitor=false` (CWE-78, CWE-88). Drafts are marked `TODO(docs)` / `TODO(security)` and `docs check` reports them until a person finishes them. |
+| `docs summary` | `--days=N` | 7 | Project summary in Markdown (or `--json`): what it is (README), docs coverage, roadmap totals, changelog sections and HistoryTest runs in the window, security-log totals, layout findings. Extractive: no model writes it. | Read-only. |
+| `docs changelog` | `--since=YYYY-MM-DD`, `--limit=N` | all, 20 | Changelog digest as JSON (sections with item counts per kind and evidence links). | Read-only. |
+| `docs runs` | `--since=YYYY-MM-DD` | all | Run digest from `HistoryTest/INDEX.csv` as JSON (verdicts, top areas, latest failed or partial runs). | Read-only; CSV parsed with quotes (RFC 4180). |
+| `docs roadmap` | `--json`, `--totals` | text | Roadmap census with the same rules as P2P-AI `scripts/universal_roadmap_inventory.py` (Sources table of `docs/roadmap/UNIVERSAL-ROADMAP.md`, else every page in `docs/roadmap/`), task ids and goal rows (`G-nn`). | Source links that leave the project or pass a link are refused (CWE-22/59). |
+| `docs memory-verify DIR` | a `docs/project-memory/` folder | – | Checks a project-memory copy (`nexus-project-memory/v1`): allow-listed names, SHA-256 of every listed file, unlisted files, links, caps; lists the topic notes as data. Exit `1` on any problem. | Integrity check (NIST SI-7); notes are untrusted text from another project. |
+| `docs settings show` | `--project=ID` | – | Prints the project's documenter settings (`nexus-docs-settings/1`). | Read-only. |
+| `docs settings set` | `--project=ID 'JSON'` | – | Saves settings **as the person** ([docs settings store](../files/docs-settings-store.md)). | Person-only; not reachable from `mcp` (NIST AC-6). |
+| `--root=DIR` | folder | current folder | The project folder. Canonicalised once; must be a folder. | Links below it are never followed. |
+| `--docs=NAME`, `--history=NAME` | relative name | `docs`, `HistoryTest` | Layout folder names. | 1..4 parts of `[A-Za-z0-9._-]`, no `..`. |
+
+Examples:
+
+```bash
+# What is missing in this repository's docs?
+nexus-develop docs check --root="$PWD"
+# Start the layout in a new project (dry run first, then create)
+nexus-develop docs scaffold --root="$HOME/src/my-app" --name="My app"
+nexus-develop docs scaffold --root="$HOME/src/my-app" --name="My app" --write
+# Draft the changelog for everything since the last release tag, then insert it
+nexus-develop docs changes --base=v1.2.0
+nexus-develop docs changes --base=v1.2.0 --write
+# One-page project summary for the last two weeks
+nexus-develop docs summary --days=14
+# Roadmap totals in the census format, and a project-memory integrity check
+nexus-develop docs roadmap --totals
+nexus-develop docs memory-verify "$PWD/docs/project-memory"
+```
 
 ## Actions
 
