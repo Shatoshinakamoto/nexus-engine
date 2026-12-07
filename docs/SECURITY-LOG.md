@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — DRV-11: drive-health card and storage reports route
+- **Type:** hardening (new management read route and desktop view)
+- **CVE / CWE / advisory:** none; controls for CWE-306, CWE-200, CWE-20, CWE-79, CWE-22
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/storage_reports.rs` (new), `server.rs` (route + `MANAGEMENT_READ_EXACT`), `server/desktop_task_routes.rs`; `claude-ui/src/lib/driveHealth.ts`, `src/views/RuntimeDriveHealth.tsx`, bridge allow-lists; `claude-rust/core` methods/endpoints
+- **What changed:** `GET /v1/nexus/storage/reports` needs the management token and a local origin; it takes no parameters and reads only the configured models folder's drive, and only while the person turned `storage_drive_health` on (opt-in sensor). The desktop shape-checks every field, caps texts at 200 characters and renders text only; the bridge action sends no body.
+- **Why it is secure now:** NIST SP 800-53 AC-3 (management read), SI-10 (input checks on the runtime's answer), privacy by default (no drive query unless opted in).
+- **Verification:** claude-ui 351, desktop core 337, runtime route + unit 2 passed: `HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f`.
+
 ## 2026-12-07 — DRV-9: paging guard for optional weight copies
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; control for CWE-400 (uncontrolled resource consumption) and CWE-770

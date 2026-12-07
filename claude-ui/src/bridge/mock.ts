@@ -765,6 +765,9 @@ export function createMockBridge(): Bridge {
       case "diagnosticsGet":
         // Honest preview (mock audit rule): the browser preview records nothing, so the log is off and empty.
         return ok({ enabled: false, switch: "diagnostics_local_log", max_records: 2000, records: [] });
+      case "storageReports":
+        // Honest preview: no run has happened in the browser and no drive is read.
+        return ok({ read: null, write: null, drive: null, drive_note: "off" });
       case "diagnosticsExport":
       case "diagnosticsDelete":
         return { ok: false, error: "The diagnostics log is kept by the NEXUS runtime; start the desktop app with the runtime to export or delete it.", status: 503, code: "E_UPSTREAM" };

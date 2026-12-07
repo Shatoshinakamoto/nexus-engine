@@ -306,6 +306,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   diagnosticsGet: () => ({ method: "GET", path: "/v1/nexus/diagnostics" }),
   diagnosticsExport: () => ({ method: "POST", path: "/v1/nexus/diagnostics/export", body: {} }),
   diagnosticsDelete: () => ({ method: "POST", path: "/v1/nexus/diagnostics/delete", body: {} }),
+  // DRV-11: drive-health card on Runtime › Safeguards (management read, no body).
+  storageReports: () => ({ method: "GET", path: "/v1/nexus/storage/reports" }),
   // Desktop parity part 2 (owner 2026-12-01). SECURITY: documented keys only (CWE-20, CWE-915); the runtime refuses
   // unknown keys, checks every path (absolute, no "..", no link, right type), writes only new files in its models
   // folder and needs `confirmed` for fuses and signing. Exposure lists (STUN servers, rendezvous, trusted peers) stay

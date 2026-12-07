@@ -1,3 +1,14 @@
+## 2026-12-07 - DRV-11: drive-health card on Runtime › Safeguards
+
+### Added
+- NEXUS Desktop Runtime › Safeguards **Drive health** card (`claude-ui/src/views/RuntimeDriveHealth.tsx`,
+  `src/lib/driveHealth.ts`): the last slice run's and slice fuse's drive-safeguard summaries, and the models drive's
+  temperature and NVMe health while the `storage_drive_health` switch is on. New bridge action `storageReports`
+  (claude-ui and desktop core; parity fixtures regenerated).
+- Runtime `GET /v1/nexus/storage/reports` (`crates/nexus-runtime/src/storage_reports.rs`, management read); slice run
+  and slice fuse tasks remember their drive reports in memory.
+- Evidence: `HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f`.
+
 ## 2026-12-07 - DRV-9: paging guard for optional weight copies
 
 ### Added

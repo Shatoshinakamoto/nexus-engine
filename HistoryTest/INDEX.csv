@@ -1521,3 +1521,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_075139Z_quality-ai-review-model_c8e809d,2026-12-07T07:51:39Z,quality-ai-review-model,c8e809d,,cloud container,pass,,,,"Optimization and latency review prompts on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
 2026-12-07_075221Z_runtime-prefix-flights_e2383b9,2026-12-07T07:52:21Z,runtime-prefix-flights,e2383b9,,cloud container,pass,65,0,3,AR-20 prefix flights + counters: runtime_integration suite
 2026-12-07_075359Z_drive-safeguards_9f0ba74,2026-12-07T07:53:59Z,drive-safeguards,9f0ba74,,cloud container,pass,1122,0,4,"DRV-9 paging guard: nexus-ollama lib + nexus-runtime lib, nns_moe, hot_expert_cache"
+2026-12-07_080503Z_claude-ui_082076f,2026-12-07T08:05:03Z,claude-ui,082076f,,cloud container,pass,351,0,1,"DRV-11 drive-health card: claude-ui suite, desktop core, runtime storage_reports route"

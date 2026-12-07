@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11e7f0cf904dbfc11a74a9e5d4a200aed2c2bc8cc86a11edb350e9e96b1536c1",
+   "size": 1741
+  },
+  "command.txt": {
+   "sha256": "3ab3d8881b857e39593acccd2c455832b6fec22d81fb86249fea422c914d2ca9",
+   "size": 411
+  },
+  "environment.md": {
+   "sha256": "0dc2a1e80b8f5982dadb9bb36cd18d21482660c5f43d2d783679e3fa5fd94051",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "033209b5deb6bd50de0ea42c6634307e59edf6e8330b3cf7911dbe71f8379169",
+   "size": 976
+  },
+  "results/summary.txt": {
+   "sha256": "dd4fbe22134e9b6090293e02308d14c71f5f91a50a85571e0aa1bbcf38217173",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9c3cf09dde277dbc6f2ed9151a7a3bef5df0e35b44fe635eb1fc772709387d3",
+  "run_id": "2026-12-07_075359Z_drive-safeguards_9f0ba74"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "082076f20c8b84483c8756005587c24fa573dcd6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:05:03Z",
+  "dirty": true,
+  "duration_s": 90.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_080503Z_claude-ui_082076f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 351,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-11 drive-health card: claude-ui suite, desktop core, runtime storage_reports route",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
