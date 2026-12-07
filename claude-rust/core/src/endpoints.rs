@@ -480,6 +480,14 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "swarmFetch" => EndpointCall::post("/v1/nexus/swarm/fetch", Value::Object(pick_keys(&o, &["swarm", "names"]))),
         // SWM-10: the peer list; a read with no body (the runtime answers without addresses, CWE-200).
         "swarmPeers" => EndpointCall::get("/v1/nexus/swarm/peers"),
+        // SWM-11: split generation; only the listed keys pass (CWE-915); the runtime validates every value.
+        "swarmGenerate" => EndpointCall::post(
+            "/v1/nexus/swarm/generate",
+            Value::Object(pick_keys(
+                &o,
+                &["model", "prompt", "messages", "temperature", "top_p", "top_k", "seed", "max_tokens", "stages", "local_layers"],
+            )),
+        ),
         "slicesPlan" => EndpointCall::post("/v1/nexus/slices/plan", Value::Object(pick_keys(&o, &["model", "max_slice_mib"]))),
         "sliceRunStart" => EndpointCall::post(
             "/v1/nexus/tasks/slice-run",

@@ -167,6 +167,9 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 07:55:39 | settings-share-e2e | `c03aaf6` | pass | [Settings share codes through a real P2P-AI gateway relay, incl. restart persistence](runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md) |
 | 2026-12-07 07:55:34 | settings-lan | `c03aaf6` | pass | [Settings share lookup by code over the LAN protocol (loopback)](runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md) |
+| 2026-12-07 07:55:03 | swarm | `35e957e` | pass | [Cloud real-window click-through: split-generation form, screenshot in view (SWM-11)](runs/2026-12-07_075503Z_swarm_35e957e/RUN.md) |
+| 2026-12-07 07:54:20 | swarm | `caed411` | pass | [Cloud real-window click-through: split-generation form on the Peer swarm screen (SWM-11)](runs/2026-12-07_075420Z_swarm_caed411/RUN.md) |
+| 2026-12-07 07:53:59 | drive-safeguards | `9f0ba74` | pass | [DRV-9 paging guard: nexus-ollama lib + nexus-runtime lib, nns_moe, hot_expert_cache](runs/2026-12-07_075359Z_drive-safeguards_9f0ba74/RUN.md) |
 | 2026-12-07 07:52:21 | runtime-prefix-flights | `e2383b9` | pass | [AR-20 prefix flights + counters: runtime_integration suite](runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md) |
 | 2026-12-07 07:51:39 | quality-ai-review-model | `c8e809d` | pass | [Optimization and latency review prompts on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)](runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) |
 | 2026-12-07 07:50:00 | runtime-prefix-flights | `e2383b9` | pass | [AR-20 prefix flights A/B: 8-request cold burst, flights off vs on (Qwen2.5-0.5B)](runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9/RUN.md) |
@@ -207,6 +210,7 @@ runs.
 | 2026-12-07 07:03:05 | drive-safeguards | `f0504e3` | pass | [DRV-6 ordered reader: unit tests, engine bit-identity, MoE regression](runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md) |
 | 2026-12-07 07:02:20 | claude-rust | `821f9be` | pass | [DEV-20 channels: core lib + channel CLI tests](runs/2026-12-07_070220Z_claude-rust_821f9be/RUN.md) |
 | 2026-12-07 07:02:19 | claude-ui | `01fb43b` | pass | [claude-ui unit tests + type check with the Docs model-overview button](runs/2026-12-07_070219Z_claude-ui_01fb43b/RUN.md) |
+| 2026-12-07 07:02:18 | runtime-sweep-http | `e158430` | pass | [Sweep HTTP bench on Gemma 4 E2B (real docs, desktop route): ranked till-answered and doubling](runs/2026-12-07_070218Z_runtime-sweep-http_e158430/RUN.md) |
 | 2026-12-07 07:02:15 | claude-rust-docs-kit | `01fb43b` | pass | [docs_kit + docs_cli tests with the DOC-12 model-overview prompt](runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md) |
 | 2026-12-07 07:01:50 | runtime-gemma4-template | `e158430` | pass | [Real Gemma 4 E2B native test after the template-following chat prompt](runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md) |
 | 2026-12-07 07:01:36 | runtime-gemma4-template | `e158430` | pass | [Gemma 4: tokenizer unit tests + real E2B native test after the template-following chat prompt](runs/2026-12-07_070136Z_runtime-gemma4-template_e158430/RUN.md) |

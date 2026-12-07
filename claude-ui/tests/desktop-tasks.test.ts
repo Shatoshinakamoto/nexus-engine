@@ -32,6 +32,9 @@ import {
   swarmChangeBody,
   swarmEnableBody,
   swarmFetchProblem,
+  swarmGenerateBody,
+  swarmGenerateProblem,
+  swarmGenerateResult,
   wavBytes,
 } from "../src/lib/desktopTasks.ts";
 import { resolveEndpoint, RUNTIME_ENDPOINTS } from "../src/shared/endpoints.ts";
@@ -177,7 +180,7 @@ test("task endpoints validate ids and `from`; new actions keep only documented k
   assert.deepEqual(set.body, { enabled: true, accept_consent: 1 });
   const fuse = resolveEndpoint(RUNTIME_ENDPOINTS, "sliceFuseStart", { a: "/a", b: "/b", output_name: "o", confirmed: true, extra: 1 });
   assert.deepEqual(Object.keys(fuse.body as object).sort(), ["a", "b", "confirmed", "output_name"]);
-  for (const a of ["swarmSettingsSet", "swarmFetch", "sliceRunStart", "sliceFuseStart", "gpuCheckStart", "gpuBenchStart", "nxuSignStart"]) {
+  for (const a of ["swarmSettingsSet", "swarmFetch", "swarmGenerate", "sliceRunStart", "sliceFuseStart", "gpuCheckStart", "gpuBenchStart", "nxuSignStart"]) {
     assert.ok((SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes(a), `${a} must be confirmed`);
   }
   assert.ok(!(SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes("swarmKill"), "the kill switch needs no dialog");
@@ -202,4 +205,42 @@ test("the browser preview shows the swarm off and refuses runtime work honestly"
     const r = await bridge.runtime.call(a, {});
     assert.equal(r.ok, false, a);
   }
+});
+
+test("split generation (SWM-11): form checks, body, endpoint keys and answer parsing", () => {
+  const f = { model: "qwen.gguf", prompt: "Name a planet.", stages: 2, maxTokens: 32, temperature: 0.8, seed: 7 };
+  assert.equal(swarmGenerateProblem(f), null);
+  for (const bad of [
+    { ...f, model: "../qwen.gguf" },
+    { ...f, model: "a\\qwen.gguf" },
+    { ...f, model: ".qwen.gguf" },
+    { ...f, model: "qwen.nexus" },
+    { ...f, prompt: "" },
+    { ...f, prompt: "x".repeat(16 * 1024 + 1) },
+    { ...f, stages: 0 },
+    { ...f, stages: 5 },
+    { ...f, maxTokens: 257 },
+    { ...f, temperature: Number.NaN },
+    { ...f, temperature: 2.5 },
+    { ...f, seed: -1 },
+    { ...f, seed: 1.5 },
+  ]) {
+    assert.ok(swarmGenerateProblem(bad), JSON.stringify(bad).slice(0, 80));
+  }
+  assert.deepEqual(swarmGenerateBody({ ...f, model: " qwen.gguf " }), {
+    model: "qwen.gguf",
+    messages: [{ role: "user", content: "Name a planet." }],
+    stages: 2,
+    max_tokens: 32,
+    temperature: 0.8,
+    seed: 7,
+  });
+  const call = resolveEndpoint(RUNTIME_ENDPOINTS, "swarmGenerate", { ...swarmGenerateBody(f), peer_addr: "203.0.113.9:1" });
+  assert.equal(call.method, "POST");
+  assert.equal(call.path, "/v1/nexus/swarm/generate");
+  assert.ok(!JSON.stringify(call.body).includes("203.0.113.9"), "unknown keys are dropped");
+  const out = swarmGenerateResult({ ok: true, text: "Mars", seconds: 1.25, finish_reason: "stop", plan: [{ layers: [0, 14], where: "here" }, { layers: [14, 28], where: "peer" }, { layers: "x", where: "peer" }] });
+  assert.deepEqual(out, { text: "Mars", seconds: 1.25, finish: "stop", plan: [{ layers: [0, 14], where: "here" }, { layers: [14, 28], where: "peer" }] });
+  assert.equal(swarmGenerateResult({ ok: false }), null);
+  assert.equal(swarmGenerateResult("x"), null);
 });

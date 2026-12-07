@@ -1,0 +1,269 @@
+[
+ {
+  "question_id": "q1",
+  "status": "answered",
+  "answer": "1.5 s",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 4,
+  "prompt_tokens": 1783,
+  "generated_tokens": 81,
+  "wall_s": 709.19,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_k4"
+ },
+ {
+  "question_id": "q2",
+  "status": "answered",
+  "answer": "Vulkan, DX12 (when compiled in) and Metal",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 4,
+  "prompt_tokens": 1691,
+  "generated_tokens": 116,
+  "wall_s": 233.42,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_k4"
+ },
+ {
+  "question_id": "q3",
+  "status": "answered",
+  "answer": "10 GiB",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 4,
+  "prompt_tokens": 1719,
+  "generated_tokens": 66,
+  "wall_s": 227.63,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_k4"
+ },
+ {
+  "question_id": "q4",
+  "status": "answered",
+  "answer": "The policy file wins over all others.",
+  "unverified_candidate": null,
+  "correct": false,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 4,
+  "prompt_tokens": 2092,
+  "generated_tokens": 96,
+  "wall_s": 299.12,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_k4"
+ },
+ {
+  "question_id": "q5",
+  "status": "answered",
+  "answer": "8",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 4,
+  "prompt_tokens": 1999,
+  "generated_tokens": 73,
+  "wall_s": 275.68,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_k4"
+ },
+ {
+  "question_id": "q6",
+  "status": "answered",
+  "answer": "36 GiB peak working set (K-quant tensors are widened to Q8_0 in RAM)",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 4,
+  "prompt_tokens": 2415,
+  "generated_tokens": 149,
+  "wall_s": 347.45,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_k4"
+ },
+ {
+  "question_id": "q7",
+  "status": "answered",
+  "answer": "GS-3",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 4,
+  "prompt_tokens": 1586,
+  "generated_tokens": 122,
+  "wall_s": 236.28,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_k4"
+ },
+ {
+  "question_id": "q1",
+  "status": "answered",
+  "answer": "1.5 s",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 1,
+  "prompt_tokens": 564,
+  "generated_tokens": 69,
+  "wall_s": 86.87,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_doubling"
+ },
+ {
+  "question_id": "q2",
+  "status": "answered",
+  "answer": "Vulkan, DX12 (when compiled in) and Metal",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 1,
+  "prompt_tokens": 554,
+  "generated_tokens": 62,
+  "wall_s": 84.92,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_doubling"
+ },
+ {
+  "question_id": "q3",
+  "status": "answered",
+  "answer": "10 GiB",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 1,
+  "prompt_tokens": 673,
+  "generated_tokens": 66,
+  "wall_s": 113.16,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_doubling"
+ },
+ {
+  "question_id": "q4",
+  "status": "answered",
+  "answer": "The precedence, lowest to highest, is built-in defaults, the policy file, `NEXUS_GROWTH_*` environment variables, then command-line flags (`grow` only).",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 2,
+  "slices_total": 21,
+  "slices_visited": 3,
+  "prompt_tokens": 1869,
+  "generated_tokens": 196,
+  "wall_s": 322.2,
+  "outcomes": [
+   "not_found",
+   "grounded"
+  ],
+  "config": "until_ranked_doubling"
+ },
+ {
+  "question_id": "q5",
+  "status": "answered",
+  "answer": "8",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 1,
+  "prompt_tokens": 688,
+  "generated_tokens": 66,
+  "wall_s": 115.54,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_doubling"
+ },
+ {
+  "question_id": "q6",
+  "status": "answered",
+  "answer": "36 GiB peak working set (K-quant tensors are widened to Q8_0 in RAM)",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 1,
+  "prompt_tokens": 577,
+  "generated_tokens": 136,
+  "wall_s": 108.84,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_doubling"
+ },
+ {
+  "question_id": "q7",
+  "status": "answered",
+  "answer": "GS-3",
+  "unverified_candidate": null,
+  "correct": true,
+  "candidate_correct": false,
+  "calls": 1,
+  "cycles": 1,
+  "slices_total": 21,
+  "slices_visited": 1,
+  "prompt_tokens": 558,
+  "generated_tokens": 122,
+  "wall_s": 101.24,
+  "outcomes": [
+   "grounded"
+  ],
+  "config": "until_ranked_doubling"
+ }
+]

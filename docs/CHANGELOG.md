@@ -17,6 +17,24 @@
 - `HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538`, `2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`,
   `2026-12-07_075534Z_settings-lan_c03aaf6` (6/6), `2026-12-07_075539Z_settings-share-e2e_c03aaf6` (24/24).
 
+## 2026-12-07 - Desktop: run a shared model split across peers (SWM-11 part 5)
+
+### Added
+- Swarm & Graph › Peer swarm: **Run a model split across peers** (model file, message, 1-4 peer stages, longest answer, temperature, seed); the answer shows as text with the layer plan (no addresses).
+- Runtime action `swarmGenerate` (`POST /v1/nexus/swarm/generate`) in both endpoint tables (TypeScript and Rust), marked sensitive (native confirmation) and long (120 s); parity fixtures regenerated; `claude-ui/src/lib/desktopTasks.ts` `swarmGenerateProblem` / `swarmGenerateBody` / `swarmGenerateResult` with tests.
+- Click-through: the Peer swarm check also checks the split form (disabled when empty, a model path with a folder refused before sending).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e`](../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md).
+
+## 2026-12-07 - DRV-9: paging guard for optional weight copies
+
+### Added
+- `nexus_ollama::paging_guard` (on by default, `NEXUS_PAGING_GUARD=0|off|false` turns it off): before the native
+  runtime makes an optional private weight copy (NNS input-major copies, DRV-5 hot expert copies) it checks free RAM
+  and the OS commit limit; a copy that would page or fail (the 30B `os error 1455` case) is skipped and the plain path
+  runs with the same output. `MemSample.commit_avail` (Windows `ullAvailPageFile`, Linux `MemAvailable + SwapFree`).
+- Evidence: `HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74` (1,122 passed).
 ## 2026-12-07 - AR-20: prefix flights for cold bursts of the same prompt
 
 ### Added
@@ -434,6 +452,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - Sweep real-docs fixture: question 1 also accepts "1500 ms" (the same value as "1.5 s"; seen in the stopped E2B run).
+
+### Added
+- Sweep benchmark on real documents with Gemma 4 E2B through the desktop's route: ranked till-answered 6/7 correct with 1,898 prompt tokens per question, ranked doubling 7/7 with 783 (about 9% of the corpus), 13 of 14 answered in the first cycle. [Run](../HistoryTest/runs/2026-12-07_070218Z_runtime-sweep-http_e158430/RUN.md).
 
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 
