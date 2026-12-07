@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 810.
+      field: only 3 item(s) are marked independently verified, not 811.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -393,7 +393,7 @@ docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-cla
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
-docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=32 | needs review=15 | independently verified=0 | not independently verified=47
+docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=33 | needs review=14 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=15 | needs review=1 | independently verified=0 | not independently verified=16
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -854,7 +854,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=388 | source-claimed complete=238 | needs review=150 | independently verified=0 | not independently verified=388 =====
+===== Feature-plan task rows | total=388 | source-claimed complete=239 | needs review=149 | independently verified=0 | not independently verified=388 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -953,8 +953,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:73 | source-partial | independently-verified=no | status=partial: built on lib/chat; real runtime run open
 [x] DEV-17 | Compare two models side by side on one prompt (Google AI Studio compare mode, Arena), with the receipts, and "use this one" for the chat.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:74 | source-claims-done | independently-verified=no | status=done (preview) 2026-12-07: lib/compare.ts + DevelopCompare.tsx, HistoryTest/runs/2026-12-07_062652Z_claude-ui_6688bd9, 2026-12-07_062709Z_claude-ui-develop-prev
-[ ] DEV-18 | Think and Research toggles in the composer (Grok's Think / DeepSearch, ChatGPT deep research): Think raises the minimum thinking budget (MPX-7); Research runs a research chat that must save notes with sources.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:75 | source-unchecked | independently-verified=no | status=Research done as DEV-26; Think as a prompt (DEV-23); runtime thinking budget not wired
+[x] DEV-18 | Think and Research toggles in the composer (Grok's Think / DeepSearch, ChatGPT deep research): Think raises the minimum thinking budget (MPX-7); Research runs a research chat that must save notes with sources.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:75 | source-claims-done | independently-verified=no | status=done 2026-12-07: Research as DEV-26; Think as a prompt (DEV-23) plus, on NEXUS runtime models, the runtime thinking budget (`chat.start` `thinkTokens` → `nexus_
 [x] DEV-19 | Task cards with diffs (Codex): a chat working on an item shows the files it changed as a diff with Keep / Undo, and runs the item's checks before it may move to done.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:76 | source-claims-done | independently-verified=no | status=done (preview) 2026-12-07: lib/fileChanges.ts + DevelopChanges.tsx (```nexus-file blocks, Keep/Discard/Undo via workspace.apply, Run checks), HistoryTest/runs/2
 [x] DEV-20 | Reach the board from other channels (OpenClaw-style personal assistant): optional, off by default, through the MCP server (`nexus-develop mcp`) so any channel bot is the model actor with the same limits.

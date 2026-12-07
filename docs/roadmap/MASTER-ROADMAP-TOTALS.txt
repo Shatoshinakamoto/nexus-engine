@@ -4,16 +4,16 @@ Reachable Markdown documents: 426
 
 SOURCE_ENTRIES_TOTAL = 18164
 SOURCE_CHECKED_CHECKBOXES = 392
-SOURCE_CLAIMS_DONE_ROWS = 418
+SOURCE_CLAIMS_DONE_ROWS = 419
 SOURCE_PARTIAL_ROWS = 110
-SOURCE_UNCHECKED_CHECKBOXES = 16910
+SOURCE_UNCHECKED_CHECKBOXES = 16909
 SOURCE_UNMARKED_ENTRIES = 334
-SOURCE_CHECKED_OR_CLAIMED_DONE = 810
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17354
+SOURCE_CHECKED_OR_CLAIMED_DONE = 811
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17353
 FEATURE_PLAN_TASK_ROWS = 388
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 238
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 239
 FEATURE_PLAN_ROWS_PARTIAL = 71
-FEATURE_PLAN_ROWS_NOT_STARTED = 79
+FEATURE_PLAN_ROWS_NOT_STARTED = 78
 INDEPENDENTLY_VERIFIED = 3
 NOT_INDEPENDENTLY_VERIFIED = 18161
 
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=388; checked=0; claims-done=238; partial=71; unchecked=67; unmarked=12; independently-verified=0
+Feature-plan task rows: total=388; checked=0; claims-done=239; partial=71; unchecked=66; unmarked=12; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=76; claims-done=0; partial=0; unchecked=16784; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=247; checked=217; claims-done=0; partial=0; unchecked=30; unmarked=0; independently-verified=0
@@ -54,7 +54,7 @@ docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checke
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md: total=13; checked-or-claimed=1; partial-unchecked-or-unmarked=12
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
-docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md: total=47; checked-or-claimed=32; partial-unchecked-or-unmarked=15
+docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md: total=47; checked-or-claimed=33; partial-unchecked-or-unmarked=14
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md: total=16; checked-or-claimed=15; partial-unchecked-or-unmarked=1
 docs/roadmap/LATENCY-PLAN.md: total=23; checked-or-claimed=17; partial-unchecked-or-unmarked=6
 docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md: total=14; checked-or-claimed=12; partial-unchecked-or-unmarked=2
