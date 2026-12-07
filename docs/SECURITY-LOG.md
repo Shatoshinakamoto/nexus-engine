@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Read-only energy counters (RTM-14)
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-400; context: CVE-2020-8694 (RAPL energy side channel; kernels made
+  `energy_uj` root-only). NEXUS only reads the counter when the OS already allows it and never asks for privileges.
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/energy.rs, lib.rs (`matvec_threads`), main.rs (`bench`)
+- **What changed:** powercap files read with a 4 KiB cap, at most 64 zones, strict u64 parsing, wrap-around only with a
+  valid range (else no value); never writes power limits. `NEXUS_ECO` parsed against an allow-list.
+- **Why it is secure now:** read-only telemetry, bounded input (NIST SI-10, SC-5); unknown energy stays null (no estimate).
+- **Verification:** `cargo test --release -p nexus-runtime --lib energy` (3 pass), `HistoryTest/runs/2026-12-07_220100Z_runtime-eco_4b9792b`.
+
 ## 2026-12-07 — OGEC-14 image preview decode: allow-listed choice, no silent fallback
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-73, CWE-79, CWE-94, CWE-400, CWE-502

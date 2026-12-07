@@ -1,3 +1,11 @@
+## 2026-12-07 - Eco threads and energy per token (RTM-14)
+
+### Added
+- `crates/nexus-runtime/src/energy.rs`: read-only Linux powercap package energy; `nexus-runtime bench` reports
+  `energy_j`, `joules_per_token` (null when not readable) and `matvec_threads`.
+- `NEXUS_ECO=1`: matvec threads at the measured bandwidth knee. `thread_curve.py` accepts `default` and `eco`.
+  Evidence: `HistoryTest/runs/2026-12-07_220100Z_runtime-eco_4b9792b`.
+
 ## 2026-12-07 - Tensor dedup measurement (RTM-12)
 
 ### Added
