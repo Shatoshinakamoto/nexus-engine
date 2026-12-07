@@ -635,6 +635,10 @@ enum PassiveAction {
         /// DP total privacy budget for this model's data (composed over runs).
         #[arg(long, default_value_t = 10.0)]
         dp_max_epsilon: f64,
+        /// Most optimiser steps per passive run (1-1000000): short local runs between network rounds (NT-12 DiLoCo
+        /// study). Default: every step of --epochs.
+        #[arg(long)]
+        max_steps_per_run: Option<usize>,
     },
     /// Show a model's automatic-tuning profile and the setting its next run
     /// will use, or start the profile over with --reset.
@@ -692,11 +696,11 @@ fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveA
                 "policy": pol, "models": models,
             })
         }
-        PassiveAction::Enable { id, base, dataset, rank, alpha, epochs, lr, batch, auto_tune, dp_noise, dp_clip, dp_delta, dp_max_epsilon } => {
+        PassiveAction::Enable { id, base, dataset, rank, alpha, epochs, lr, batch, auto_tune, dp_noise, dp_clip, dp_delta, dp_max_epsilon, max_steps_per_run } => {
             // SECURITY: check the files now too, so a typo is caught at enable time (CWE-22, CWE-59).
             nexus_runtime::native_io::validate_input_file(&base, "safetensors", 2 * 1024 * 1024 * 1024)?;
             nexus_runtime::native_io::validate_input_file(&dataset, "jsonl", nexus_runtime::train_native::MAX_DATASET_BYTES)?;
-            let entry = pt::PassiveModel { id: id.clone(), enabled: true, kind: "mlp_lora".into(), base, dataset, rank, alpha, epochs, lr, batch, auto_tune, dp: dp_noise.map(|n| pt::PassiveDp { noise_multiplier: n, clip_norm: dp_clip, delta: dp_delta, max_epsilon: dp_max_epsilon }) };
+            let entry = pt::PassiveModel { id: id.clone(), enabled: true, kind: "mlp_lora".into(), base, dataset, rank, alpha, epochs, lr, batch, auto_tune, dp: dp_noise.map(|n| pt::PassiveDp { noise_multiplier: n, clip_norm: dp_clip, delta: dp_delta, max_epsilon: dp_max_epsilon }), max_steps_per_run };
             // SECURITY: range-check the DP settings before saving (CWE-20).
             if let Some(d) = &entry.dp {
                 nexus_runtime::dp::DpParams { noise_multiplier: d.noise_multiplier, clip_norm: d.clip_norm, delta: d.delta }.validate()?;

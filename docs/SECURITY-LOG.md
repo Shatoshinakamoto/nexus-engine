@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Passive training steps cap counts DP steps actually taken
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400 (bounded input)
+- **Severity:** none (no vulnerability; accounting accuracy)
+- **Affected:** crates/nexus-runtime/src/{train_native,passive_train,main}.rs
+- **What changed:** new `max_steps` / `max_steps_per_run` cap, validated to 1-1,000,000; DP runs record the steps taken, not the planned count.
+- **Why it is secure now:** the recorded privacy budget matches what really ran; no unbounded loop counts from config.
+- **Verification:** `cargo test --lib train_native` and `--lib passive`, HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13.
+
 ## 2026-12-07 — Adaptive draft length is bounded and output-neutral (RTM-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-400

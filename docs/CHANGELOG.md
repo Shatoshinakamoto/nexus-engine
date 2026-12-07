@@ -1,3 +1,17 @@
+## 2026-12-07 - Passive training: steps-per-round cap
+
+### Added
+- `TrainParams.max_steps` (1-1,000,000) stops native MLP training after N optimizer steps; `TrainReport.steps` reports
+  the steps actually taken. Passive models gain `max_steps_per_run` and `passive enable --max-steps-per-run N`, for
+  short federated rounds (see docs/research/nt12-diloco.md).
+
+### Security
+- With DP-SGD the privacy accountant composes only the steps actually taken, so a capped run spends less budget; the
+  value is bounded (CWE-400) and the norm cap and growth limits still apply.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13`.
+
 ## 2026-12-07 - DRV-8: drive temperature and health readings (opt-in)
 
 ### Added
