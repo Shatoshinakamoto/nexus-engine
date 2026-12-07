@@ -1,0 +1,78 @@
+# File reference: the coordinator store (`develop/coord.json`)
+
+**What:** the store of [coordinator workflows](../features/coordinator-workflows.md): thread roles and status,
+messages between threads, shared-resource queues, standing rules, decisions, project memory notes and per-project
+settings, plus a short log.
+**Where:** `<NEXUS Desktop data folder>/develop/coord.json`, with `coord.lock` next to it while a change is written.
+The data folder is owner-only (0700 on Unix; the user's profile on Windows).
+**Read and written by:** `claude-rust/core/src/coord.rs` through [`nexus-develop`](../commands/nexus-develop.md)
+(`coord …` as the person, `mcp --thread=ID` as a model). Nothing else should write it.
+**Added:** 2026-12-07 by the owner's request to build their coordinator workflow into NEXUS.
+
+## Format
+
+Pretty-printed JSON, UTF-8, at most 8 MiB; version 1. A damaged or over-cap file is refused, never repaired silently.
+
+| Key | Type | Cap | Description |
+|---|---|---|---|
+| `version`, `rev` | number | – | Format version (1) and change counter. |
+| `roles` | list | 2,000 | `{threadId "th_…", projectId, role coordinator\|worker, title ≤200, status working\|waiting\|blocked\|review\|done, waitingOn ≤200, progress [{text, state todo\|doing\|done}] ≤24, updatedAt}`; one coordinator per project. |
+| `messages` | list | 5,000 | `{id "ms_…", projectId, from (thread, person, system), to (thread or person), kind note\|relay\|turn\|handoff\|directive\|decision\|lease-expired, trust person\|model\|system, text ≤8,000, cites [{messageId, text, at}] ≤8, relayedBy?, origin?, at, deliveredAt?}`. |
+| `resources` | list | 64 | `{id "rs_…", projectId, name, capacity 1-64, leaseSecs 60-86,400 (default 3,600), order fifo\|fair\|manual, backfill, holders [{threadId, units, note, since, until}], queue [{threadId, units, note, joinedAt, skipped}] ≤64, heldMs [[thread, ms]], createdAt}`. |
+| `rules` | list | 500 | `{id "ru_…", projectId ("" = every project), text ≤2,000, quote ≤4,000 (the person's own words), saidAt, status active\|suggested\|retired, addedBy}`. |
+| `decisions` | list | 1,000 | `{id "dc_…", projectId, threadId, question ≤300, options [{label ≤40, consequence ≤200}] 2-4, recommended, reason ≤200, reversible (default false), status open\|answered\|auto\|withdrawn, chosen?, at, answeredAt?}`. |
+| `memory` | list | 200 | `{projectId, name (slug a-z 0-9 -, ≤64), description ≤80, body ≤4 KB, updatedAt, updatedBy}`. |
+| `settings` | list | – | `{projectId, autoDecide (default false), copyCoordinator (default false)}`. |
+| `log` | list | 500 | `{at, who, text ≤300}`. |
+
+Times are milliseconds since the Unix epoch.
+
+## Actions
+
+| Action | Who | Payload | Effect |
+|---|---|---|---|
+| `roleSet` | person; model for its own thread as worker | `projectId, threadId?, role?, title?` | Registers a thread; only the person makes a coordinator (the old one becomes a worker). |
+| `statusSet` | own thread / person | `threadId?, status?, waitingOn?, progress?` | Status, what it waits on, progress lines. |
+| `send` | own thread / person | `from?, to (thread id \| coordinator \| person), text, cites? [person message ids]` | One message; 30 per thread per minute; same project only. |
+| `relay` | coordinator / person | `messageId, to, note?` | Passes a message on, keeping its sender as `origin` and copying person words into `cites`. |
+| `personSay` | person | `projectId, to?, text` | Records the person's own words (citable). |
+| `inbox` | own thread / person | `threadId?` | Delivers up to 8 new messages. |
+| `resourceCreate` / `resourceRemove` | person | `projectId, name, capacity?, leaseSecs?, order?, backfill?` / `id` | Shared resource. |
+| `queueJoin` / `queueLeave` | own thread / person | `resourceId, threadId?, units?, note?` | Wait for or take units; granted at once when they fit. |
+| `queueOrder` | coordinator / person | `resourceId, order [thread ids]` | New order (a `fair` queue becomes `manual`); grants what fits. |
+| `release` / `renew` | holder (person may release any) | `resourceId, threadId?` | Release grants the next waiters and posts "your turn" + a handoff note to the coordinator. |
+| `ruleAdd` / `ruleAccept` / `ruleRetire` | person | `projectId?, text, quote?` / `id` | Standing rules. |
+| `ruleSuggest` | anyone | `projectId?, text, quote?` | A suggested rule (not sent to threads until accepted). |
+| `decisionAsk` | own thread / person | `threadId?, question, options, recommended, reason?, reversible?` | Auto-decided only if `autoDecide` is on and `reversible` is true. |
+| `decisionAnswer` | person | `id, chosen` | Sends the answer to the asking thread as person words. |
+| `decisionWithdraw` | asking thread / person | `id` | Withdraws an open decision. |
+| `directivePost` | person | `projectId, text, saveAsRule?` | Person words to every thread not done. |
+| `settingsSet` | person | `projectId, autoDecide?, copyCoordinator?` | Project switches. |
+| `memoryWrite` / `memoryRemove` | anyone | `projectId, name, description, body` / `projectId, name` | Project memory notes. |
+
+## Export layout (`coord export`)
+
+```text
+<DIR>/README.md                 how to read the folder, privacy level
+<DIR>/PROJECT-INSTRUCTIONS.md   the board's project instructions (person-written)
+<DIR>/STANDING-RULES.md         active rules, dated, with the person's words as > quotes
+<DIR>/memory/MEMORY.md          index: - [name](name.md): description
+<DIR>/memory/<name>.md          front matter name/description/metadata.modified, then the body
+<DIR>/manifest.json             {"schema":"nexus-project-memory/v1","snapshot_utc","privacy","redaction_rules":[],"files":[{"path","sha256","bytes"}]}
+```
+
+Agreed 2026-12-07 with the thread that copies Claude's project memory into each repository
+(`scripts/sync_project_memory.py` there handles redaction for public repositories).
+
+## Changing it safely
+
+Change it only through `nexus-develop` (it validates, locks and counts revisions). To reset, stop every
+`nexus-develop mcp` process and delete `coord.json`; the board is not affected. Back it up before hand edits; a file
+that fails the checks is refused.
+
+## Risks of misconfiguration
+
+- Giving a model the person command (`coord act`) instead of an MCP server bound to its thread gives it person rights.
+- Turning on `autoDecide` lets threads proceed on recommended options without you, for reversible steps only.
+- A long `leaseSecs` lets a stuck thread hold the PC longer; the person can `release` any lease.
+- Exporting with `--privacy public` into a public repository publishes every memory note: read them first.

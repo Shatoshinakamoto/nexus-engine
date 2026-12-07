@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Coordinator workflows (CWF-0..7)
+
+### Added
+- `claude-rust/core/src/coord.rs`: the owner's way of running a multi-thread project, built in. Coordinator and worker thread roles; messages between threads (direct, to the coordinator, relayed with the original sender and server-copied person quotes) delivered with the thread's next tool result instead of polling; shared-resource queues (capacity units, fifo/fair/manual order, coordinator ordering, bounded backfill, leases with expiry) that post "your turn" to the next thread and a handoff note to the coordinator on every release; standing rules with the person's quote and date; decisions with a recommended option and an opt-in auto-decide for reversible steps; directives to every open thread; project memory notes and export in the shared `docs/project-memory/` layout with a SHA-256 manifest. Store `develop/coord.json`.
+- `nexus-develop coord show|act|context|export`, and `nexus-develop mcp --thread=ID` with `coord_read` / `coord_act` tools; new messages ride along with every tool result.
+- `scripts/coord_e2e.py`: two-thread MCP end-to-end check with the real binary.
+- Plan [`roadmap/COORDINATOR-WORKFLOWS-PLAN.md`](roadmap/COORDINATOR-WORKFLOWS-PLAN.md) (CWF-0..13), [feature page](features/coordinator-workflows.md), [store reference](files/coord-store.md); `nexus-develop` command page updated.
+
+### Changed
+- `develop.rs`: the board's lock is now the shared `exclusive_lock` helper (same behaviour), used by both stores.
+
+### Evidence
+- [`2026-12-07_043253Z_claude-rust_f682042`](../HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md): 28 passed, 0 failed (15 coord + board tests).
+- [`2026-12-07_043256Z_claude-rust-coord-e2e_f682042`](../HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md): 17/17 checks; the waiting thread got its PC turn on its first call after the release, zero polling calls.
+
 ## 2026-12-07 - Video loop: gentler refine boxes (OGEC-9b)
 
 ### Changed

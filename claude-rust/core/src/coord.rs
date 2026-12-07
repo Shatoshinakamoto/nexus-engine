@@ -1744,6 +1744,26 @@ pub fn view(c: &Coord, project: Option<&str>) -> Value {
     })
 }
 
+/// The portable part of one project's coordinator setup, for settings bundles and share codes (requested by the
+/// "Add project settings export and share codes" thread, 2026-12-07): active standing rules, project switches,
+/// resource definitions (no holders, queues or usage) and memory notes. Live state (roles, messages, leases,
+/// decisions, log) is left out on purpose: it belongs to this machine and may hold private message texts.
+pub fn portable(c: &Coord, project: &str) -> Value {
+    json!({
+        "schema": "nexus-coord-portable/1",
+        "rules": active_rules(c, project).iter().map(|r| json!({
+            "text": r.text, "quote": r.quote, "saidAt": r.said_at, "allProjects": r.project_id.is_empty()
+        })).collect::<Vec<_>>(),
+        "settings": settings_of(c, project),
+        "resources": c.resources.iter().filter(|r| r.project_id == project).map(|r| json!({
+            "name": r.name, "capacity": r.capacity, "leaseSecs": r.lease_secs, "order": r.order, "backfill": r.backfill
+        })).collect::<Vec<_>>(),
+        "memory": c.memory.iter().filter(|d| d.project_id == project).map(|d| json!({
+            "name": d.name, "description": d.description, "body": d.body
+        })).collect::<Vec<_>>(),
+    })
+}
+
 /// Checks a loaded store (a hand-edited or damaged file must not bypass the caps).
 pub fn validate(c: &Coord) -> R<()> {
     if c.version != COORD_VERSION {
@@ -2603,6 +2623,40 @@ mod tests {
         assert!(write_export(&dir, &[("../x.md".into(), "x".into())], "private", 1.0).is_err());
         fs::remove_dir_all(&dir).unwrap();
         assert_eq!(date_of(1.7e12), "2023-11-14");
+    }
+
+    #[test]
+    fn portable_leaves_out_live_state() {
+        let mut c = setup();
+        let rs = pc(&mut c, 2, "fair");
+        apply(
+            &mut c,
+            &model(W1),
+            "queueJoin",
+            &json!({"resourceId": rs}),
+            2.0,
+        )
+        .unwrap();
+        apply(
+            &mut c,
+            &model(W1),
+            "send",
+            &json!({"to": W2, "text": "private chatter"}),
+            2.0,
+        )
+        .unwrap();
+        apply(
+            &mut c,
+            &Who::Person,
+            "ruleAdd",
+            &json!({"projectId": PJ, "text": "Commit to main."}),
+            2.0,
+        )
+        .unwrap();
+        let v = portable(&c, PJ);
+        let t = v.to_string();
+        assert!(t.contains("Commit to main.") && t.contains("\"capacity\":2"));
+        assert!(!t.contains("private chatter") && !t.contains(W1));
     }
 
     #[test]

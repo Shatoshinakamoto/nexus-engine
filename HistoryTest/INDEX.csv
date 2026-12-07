@@ -1405,3 +1405,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_040226Z_runtime-ogec_90d925d,2026-12-07T04:02:26Z,runtime-ogec,90d925d,,cloud container,pass,,,,OGEC-9b trail score: box strength 0.5 / 0.3 / 0.2 and 384 px boxes
 2026-12-07_040242Z_runtime-ogec_90d925d,2026-12-07T04:02:42Z,runtime-ogec,90d925d,,cloud container,pass,,,,"OGEC-9b box strength 0.2 on the still and pan clips, 8 frames"
 2026-12-07_040500Z_runtime-latency_beccd10,2026-12-07T04:05:00Z,runtime-latency,beccd10,,cloud container,pass,0,0,0,LAT-9 real DeepSeek-V2-Lite decode: MLA heads on pool vs scoped threads
+2026-12-07_043253Z_claude-rust_f682042,2026-12-07T04:32:53Z,claude-rust,f682042,,cloud container,pass,28,0,0,coord + develop unit tests after CWF-1..7
+2026-12-07_043256Z_claude-rust-coord-e2e_f682042,2026-12-07T04:32:56Z,claude-rust-coord-e2e,f682042,,cloud container,pass,,,,two-thread MCP end-to-end of coordinator workflows
