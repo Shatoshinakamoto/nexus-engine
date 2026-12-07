@@ -13,7 +13,7 @@
 - Session routing sent only stage types 40-42 to the stage server; type 43 now reaches it.
 
 ### Evidence
-- EVIDENCE_PLACEHOLDER
+- [`HistoryTest/runs/2026-12-07_222348Z_swarm_049a478`](../HistoryTest/runs/2026-12-07_222348Z_swarm_049a478/RUN.md) (real Qwen2.5-0.5B split training equals one node; attached suite log 151 passed).
 
 ## 2026-12-07 - Swarm: profile gates on peer stages (SWM-17 part 3)
 
