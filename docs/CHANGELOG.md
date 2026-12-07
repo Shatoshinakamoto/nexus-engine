@@ -1,3 +1,14 @@
+## 2026-12-07 - DIAG-1 / DIAG-4: local diagnostics log (opt-in)
+
+### Added
+- `crates/nexus-runtime/src/diagnostics_store.rs`: while the new Safeguards switch `diagnostics_local_log` (off by
+  default; registry now 23 entries) is on, each non-streamed generation adds one numbers-only record (tokens, TTFT,
+  tok/s, cache sizes, peak RAM; model as a hash pseudonym) to a 2,000-record log kept in memory and in
+  `diagnostics.jsonl` next to the runtime state file.
+- Management routes `GET /v1/nexus/diagnostics`, `POST /v1/nexus/diagnostics/export` (redacted bundle with medians and
+  coarse hardware facts) and `POST /v1/nexus/diagnostics/delete`. Docs: `docs/features/local-diagnostics.md`.
+- Evidence: `HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958` (964 passed).
+
 ## 2026-12-07 - Desktop chat: streamed text redraws at most once per frame (LC-64)
 
 ### Changed
