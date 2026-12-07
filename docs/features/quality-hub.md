@@ -92,7 +92,11 @@ sequenceDiagram
 8. After checks run, the **Findings** card lists every finding from the tools' SARIF reports (level, CWE, file:line,
    rule); the AI review gets them too. Terminal: `nexus-develop audit findings --root="$PWD"`.
 9. Overview › **Scheduled re-audits**: re-run approved checks every 1, 6 or 24 hours while the page is open.
-10. Develop's **Work** tab holds Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels.
+   **Also re-run after each new commit** (QAH-15) checks the folder's commit every minute while the page is open
+   and re-runs the approved checks when it changes.
+10. If the Overview says **Audit reports are not in .gitignore**, press **Add to .gitignore** (QAH-16) or run
+   `nexus-develop audit gitignore --write`.
+11. Develop's **Work** tab holds Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels.
 
 ## 5. Dependencies
 
@@ -102,8 +106,9 @@ own advisories.
 
 ## 6. Limitations & known risks
 
-- Findings come from SARIF reports of gitleaks, semgrep, trivy, bandit and gosec only; other tools show their output tail. The reports (`nexus-audit-<tool>.sarif`) are written in the work folder: add `nexus-audit-*.sarif` to `.gitignore`. Bandit's SARIF needs `pip install "bandit[sarif]"`.
-- Scheduled re-audits run only while the Quality page is open (no background service, no after-commit trigger yet).
+- Findings come from SARIF reports of gitleaks, semgrep, trivy, bandit and gosec only; other tools show their output tail. The reports (`nexus-audit-<tool>.sarif`) are written in the work folder: add `nexus-audit-*.sarif` to `.gitignore` (the Overview offers **Add to .gitignore**). Bandit's SARIF needs `pip install "bandit[sarif]"`.
+- Scheduled and after-commit re-audits run only while the Quality page is open (no background service). The commit
+  is read from `.git` files, so a worktree checkout (`.git` is a file) shows "Not a git checkout".
 - Some tools fetch advisory data (`uses the network` badge); run them where network use is allowed.
 - Reference links open in the browser for the 33 reference hosts the owner approved on 2026-12-07 (QAH-11); a
   link to any other host is copied instead.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1dd742b126e8e7d6fbfa0feac536779ca82e4304e93263ce5ebe9ebc0d4b62d4",
+   "size": 1599
+  },
+  "command.txt": {
+   "sha256": "cdeda89061888d9747b8eb7a03e6a3f561512f618a05f1d3cb236528194e591a",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "19eed8f155598ac3eb1156434f108166a125fa998898891289a376893fff719f",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "e86fbe0b27e5342cb80ad5c10a177a54048d83980dbe41801681e1000dedb110",
+   "size": 183
+  },
+  "results/summary.txt": {
+   "sha256": "8648a2f17d1d949da6fff4011cba4b6966986a47b58d8685cc2169ce445ff3ce",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b2150aae069d5e41c9770f84a5772df565375e320b5d5b888b7ee0dd6fb5504b",
+  "run_id": "2026-12-07_072332Z_work-loop-real_b1f13d3"
+ },
+ "run": {
+  "area": "runtime-prefix-flights",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e2383b96b940b74f8870ce8a6edc57cd3ae6d3f8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:52:21Z",
+  "dirty": false,
+  "duration_s": 5.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_075221Z_runtime-prefix-flights_e2383b9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 65,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AR-20 prefix flights + counters: runtime_integration suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -856,7 +856,132 @@ pub fn findings(root: &Path) -> Value {
 }
 
 /// Usage of `nexus-develop audit`.
-pub const CLI_USAGE: &str = "  nexus-develop audit plan [--root=DIR] [--json]\n  nexus-develop audit findings [--root=DIR] [--json]\n  nexus-develop audit prompt --kind=security|optimize|latency [--root=DIR]\n  nexus-develop audit links [--kind=K] [--root=DIR]\n";
+/// The `.gitignore` line that keeps the tools' SARIF reports out of git (plan QAH-16).
+pub const SARIF_IGNORE: &str = "nexus-audit-*.sarif";
+
+/// Reads a small regular file inside the project's `.git` folder without following links.
+/// Returns `None` for a link, a folder, a missing file or a file over `cap` bytes.
+/// Security: `symlink_metadata` refuses planted links (CWE-59); the size cap bounds the read (CWE-400).
+fn small_plain_file(path: &Path, cap: u64) -> Option<String> {
+    let m = fs::symlink_metadata(path).ok()?;
+    if !m.file_type().is_file() || m.len() > cap {
+        return None;
+    }
+    fs::read_to_string(path).ok()
+}
+
+/// True when `s` is a full git object id (40 hex for SHA-1 repos, 64 hex for SHA-256 repos).
+fn is_object_id(s: &str) -> bool {
+    (s.len() == 40 || s.len() == 64) && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// The commit the project's current branch points at (plan QAH-15), read from `.git/HEAD`, the loose ref file or
+/// `.git/packed-refs`. Returns `None` when the folder is not a plain git checkout (e.g. a worktree whose `.git`
+/// is a file), the ref is unborn, or anything looks wrong.
+///
+/// Security: no program runs (no `git`, no hooks, no config: CWE-78, NIST CM-7); only files under `<root>/.git`
+/// are read, never through a link (CWE-59); the ref name is allow-listed (`refs/` + `[A-Za-z0-9._/-]`, no `..`)
+/// before it becomes a path (CWE-22); every read is capped (CWE-400).
+pub fn git_head(root: &Path) -> Option<String> {
+    let git = root.join(".git");
+    let gm = fs::symlink_metadata(&git).ok()?;
+    if !gm.file_type().is_dir() {
+        return None;
+    }
+    let head = small_plain_file(&git.join("HEAD"), 4096)?;
+    let head = head.trim();
+    if is_object_id(head) {
+        return Some(head.to_ascii_lowercase());
+    }
+    let r = head.strip_prefix("ref: ")?.trim();
+    // SECURITY: allow-list the ref name before it is joined to a path (CWE-22).
+    let ok = r.starts_with("refs/")
+        && r.len() <= 255
+        && !r.contains("..")
+        && !r.contains("//")
+        && r.bytes().all(|b| b.is_ascii_alphanumeric() || b"._/-".contains(&b));
+    if !ok {
+        return None;
+    }
+    // SECURITY: no folder on the way to the ref file may be a link (CWE-59), so a planted `refs -> /elsewhere`
+    // cannot redirect the read.
+    let mut dir = git.clone();
+    let mut loose = true;
+    for part in r.split('/').take(r.split('/').count() - 1) {
+        dir.push(part);
+        match fs::symlink_metadata(&dir) {
+            Ok(m) if m.file_type().is_dir() => {}
+            Ok(_) => return None,
+            // A missing folder means the ref is only in packed-refs.
+            Err(_) => {
+                loose = false;
+                break;
+            }
+        }
+    }
+    if let Some(v) = loose.then(|| small_plain_file(&git.join(r), 4096)).flatten() {
+        let v = v.trim();
+        return is_object_id(v).then(|| v.to_ascii_lowercase());
+    }
+    let packed = small_plain_file(&git.join("packed-refs"), 8 << 20)?;
+    packed.lines().find_map(|l| {
+        let (id, name) = l.split_once(' ')?;
+        (name.trim() == r && is_object_id(id)).then(|| id.to_ascii_lowercase())
+    })
+}
+
+/// True when the project's top `.gitignore` already has a line that ignores the audit reports
+/// (`nexus-audit-*.sarif`, `*.sarif` or `/nexus-audit-*.sarif`). A link or a file over 1 MiB counts as "no".
+pub fn gitignore_covers_reports(root: &Path) -> bool {
+    small_plain_file(&root.join(".gitignore"), 1 << 20).is_some_and(|t| {
+        t.lines().map(str::trim).any(|l| {
+            let l = l.trim_start_matches('/');
+            l == SARIF_IGNORE || l == "*.sarif"
+        })
+    })
+}
+
+/// Adds the audit-report line to the project's top `.gitignore` (plan QAH-16). Person-only: called from the
+/// desktop window or the person's terminal, never from a model. Returns `Ok(false)` when the line is already
+/// there, `Ok(true)` when it was added.
+///
+/// Security: only appends (existing lines are never rewritten, NIST CM-3); a `.gitignore` that is a link or not a
+/// regular file is refused (CWE-59); a missing file is created with `create_new` (O_EXCL, CWE-367); the added
+/// text is a constant (no folder text is written).
+pub fn gitignore_add_reports(root: &Path) -> Result<bool, String> {
+    use std::io::Write;
+    if gitignore_covers_reports(root) {
+        return Ok(false);
+    }
+    let path = root.join(".gitignore");
+    let block = format!("# NEXUS audit reports (Develop > Quality)\n{SARIF_IGNORE}\n");
+    let mut f = match fs::symlink_metadata(&path) {
+        Ok(m) if m.file_type().is_file() => {
+            if m.len() > 1 << 20 {
+                return Err("The .gitignore file is too large to change here.".into());
+            }
+            let text = fs::read_to_string(&path).map_err(|_| "Could not read .gitignore.".to_string())?;
+            let mut f = fs::OpenOptions::new()
+                .append(true)
+                .open(&path)
+                .map_err(|_| "Could not open .gitignore.".to_string())?;
+            if !text.is_empty() && !text.ends_with('\n') {
+                f.write_all(b"\n").map_err(|_| "Could not write .gitignore.".to_string())?;
+            }
+            f
+        }
+        Ok(_) => return Err("The .gitignore path is a link or a folder; it was left alone.".into()),
+        Err(_) => fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .map_err(|_| "Could not create .gitignore.".to_string())?,
+    };
+    f.write_all(block.as_bytes()).map_err(|_| "Could not write .gitignore.".to_string())?;
+    Ok(true)
+}
+
+pub const CLI_USAGE: &str = "  nexus-develop audit plan [--root=DIR] [--json]\n  nexus-develop audit findings [--root=DIR] [--json]\n  nexus-develop audit prompt --kind=security|optimize|latency [--root=DIR]\n  nexus-develop audit links [--kind=K] [--root=DIR]\n  nexus-develop audit head [--root=DIR]\n  nexus-develop audit gitignore [--root=DIR] [--write]\n";
 
 /// The terminal face (`nexus-develop audit ...`, plan QAH-2). Prints a plan, a review prompt or the references.
 /// Exit codes: 0 ok, 1 refused, 2 usage. Security: `--root` is canonicalised (CWE-22); nothing is run or written.
@@ -917,6 +1042,40 @@ pub fn cli_run(args: &[&str], out: &mut dyn std::io::Write, err: &mut dyn std::i
                 }
             }
             0
+        }
+        Some("head") => {
+            // QAH-15: the commit the re-audit watcher compares against (read from .git files, git is not run).
+            match git_head(&root) {
+                Some(h) => {
+                    let _ = writeln!(out, "{h}");
+                    0
+                }
+                None => {
+                    let _ = writeln!(err, "Not a plain git checkout, or no commit yet.");
+                    1
+                }
+            }
+        }
+        Some("gitignore") => {
+            // QAH-16: dry run unless --write; the person runs this in their own terminal.
+            if gitignore_covers_reports(&root) {
+                let _ = writeln!(out, ".gitignore already ignores the audit reports.");
+                return 0;
+            }
+            if !args.contains(&"--write") {
+                let _ = writeln!(out, "Would add `{SARIF_IGNORE}` to .gitignore (add --write to do it).");
+                return 0;
+            }
+            match gitignore_add_reports(&root) {
+                Ok(_) => {
+                    let _ = writeln!(out, "Added `{SARIF_IGNORE}` to .gitignore.");
+                    0
+                }
+                Err(e) => {
+                    let _ = writeln!(err, "{e}");
+                    1
+                }
+            }
         }
         Some("links") => {
             let kind = opt("--kind");
@@ -1153,5 +1312,65 @@ mod tests {
     fn on_path_refuses_paths() {
         assert!(!on_path("../x"));
         assert!(!on_path(""));
+    }
+    #[test]
+    fn git_head_and_gitignore_reports() {
+        let d = crate::fsutil::test_dir("audit-head");
+        assert_eq!(git_head(&d), None);
+        fs::create_dir_all(d.join(".git/refs/heads")).unwrap();
+        fs::write(d.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+        assert_eq!(git_head(&d), None, "unborn branch");
+        let id = "a".repeat(40);
+        fs::write(d.join(".git/packed-refs"), format!("# pack-refs\n{id} refs/heads/main\n")).unwrap();
+        assert_eq!(git_head(&d).as_deref(), Some(id.as_str()));
+        let id2 = "B".repeat(40);
+        fs::write(d.join(".git/refs/heads/main"), format!("{id2}\n")).unwrap();
+        assert_eq!(git_head(&d), Some("b".repeat(40)));
+        // A ref only in packed-refs under a folder that does not exist on disk.
+        fs::write(d.join(".git/packed-refs"), format!("{id} refs/heads/main\n{id} refs/heads/f/x\n")).unwrap();
+        fs::write(d.join(".git/HEAD"), "ref: refs/heads/f/x").unwrap();
+        assert_eq!(git_head(&d).as_deref(), Some(id.as_str()));
+        #[cfg(unix)]
+        {
+            // A linked folder on the way to the ref file is refused.
+            let e = crate::fsutil::test_dir("audit-head-refs");
+            fs::write(e.join("x"), "d".repeat(40)).unwrap();
+            std::os::unix::fs::symlink(&e, d.join(".git/refs/heads/g")).unwrap();
+            fs::write(d.join(".git/HEAD"), "ref: refs/heads/g/x").unwrap();
+            assert_eq!(git_head(&d), None);
+            fs::remove_file(d.join(".git/refs/heads/g")).unwrap();
+            let _ = fs::remove_dir_all(&e);
+        }
+        // Hostile ref names never become paths.
+        for bad in ["ref: refs/../../etc/passwd", "ref: /etc/passwd", "ref: refs/heads/a b", "zz"] {
+            fs::write(d.join(".git/HEAD"), bad).unwrap();
+            assert_eq!(git_head(&d), None, "{bad}");
+        }
+        fs::write(d.join(".git/HEAD"), "c".repeat(64)).unwrap();
+        assert_eq!(git_head(&d), Some("c".repeat(64)));
+        // .gitignore: created once, appended once, never duplicated.
+        assert!(!gitignore_covers_reports(&d));
+        assert_eq!(gitignore_add_reports(&d), Ok(true));
+        assert_eq!(gitignore_add_reports(&d), Ok(false));
+        fs::write(d.join(".gitignore"), "target").unwrap();
+        assert_eq!(gitignore_add_reports(&d), Ok(true));
+        let t = fs::read_to_string(d.join(".gitignore")).unwrap();
+        assert!(t.starts_with("target\n# NEXUS"), "{t}");
+        assert!(gitignore_covers_reports(&d));
+        #[cfg(unix)]
+        {
+            let e = crate::fsutil::test_dir("audit-head-ext");
+            fs::remove_file(d.join(".gitignore")).unwrap();
+            std::os::unix::fs::symlink(e.join("victim"), d.join(".gitignore")).unwrap();
+            assert!(gitignore_add_reports(&d).is_err());
+            assert!(!e.join("victim").exists(), "write went through the link");
+            let _ = fs::remove_dir_all(&e);
+        }
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        let root = format!("--root={}", d.display());
+        assert_eq!(cli_run(&["head", &root], &mut out, &mut err), 0);
+        assert_eq!(String::from_utf8_lossy(&out).trim(), "c".repeat(64));
+        let _ = fs::remove_dir_all(&d);
     }
 }

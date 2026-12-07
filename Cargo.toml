@@ -30,6 +30,8 @@ members = [
     "crates/nexus-weightpack",
     # Opt-in 9router port (combos, fallback, round robin, smart switch, fusion) - docs/features/router9.md
     "crates/nexus-router9",
+    # P2P-AI split-model stage protocol (ADR-038 E4): docs/features/p2pg-stage-worker.md
+    "crates/nexus-p2pg",
 ]
 
 [workspace.package]
@@ -53,6 +55,7 @@ nexus-p2p-profile = { path = "crates/nexus-p2p-profile" }
 nexus-detect = { path = "crates/nexus-detect" }
 nexus-swarm = { path = "crates/nexus-swarm" }
 nexus-router9 = { path = "crates/nexus-router9" }
+nexus-p2pg = { path = "crates/nexus-p2pg" }
 
 # SECURITY: rusqlite bundled compiles SQLite C amalgamation with FTS5 enabled and memory-safe parameterized bindings (CWE-89).
 # 0.43.0 bundles SQLite 3.54.1, which fixes CVE-2026-119375 / RUSTSEC-2026-0459 (stale page-cache memory with a
