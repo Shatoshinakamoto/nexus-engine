@@ -1,3 +1,48 @@
+## 2026-12-07 - Swarm grants for P2P-AI swarms (ADR-038 E10 / E9d, NEXUS side)
+
+### Added
+- `nexus-swarm::grant`: verify signed, short-lived grants from an issuer the user pinned (P2P-AI gateway key;
+  Ed25519 over `P2P-AI-NEXUS-GRANT-V1`, canonical JSON, replay list, single use) and `GrantStore` rules: a live grant
+  on a swarm lets only its head open stages there; a live training grant limits its `.nxu` topic to its members;
+  the head dials only the grant's stage members ([features/swarm-grants.md](features/swarm-grants.md)).
+- `swarm.json` `grants.accept` / `grants.issuers` (off and empty by default); `nexus-runtime swarm grants on|off|add|remove`.
+- p2p-ai profile routes `GET /nexus/p2p/swarm`, `POST /nexus/p2p/swarm/grant`, `/revoke`, `/generate` (grant-covered
+  staged generation).
+
+### Changed
+- `run.cube.stage` and `.nxu` topic checks consult the grant store first; without a live grant nothing changes.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_105137Z_swarm-grants_1c6b40b` (nexus-swarm, 109 passed),
+  `HistoryTest/runs/2026-12-07_105216Z_runtime-swarm-grants_1c6b40b` (runtime lib swarm, 8 passed),
+  `HistoryTest/runs/2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b` (p2p profile routes + two-node lab with a
+  grant: the head dialed only the grant's stage member 4 of 4 times with exact tokens; an outsider was refused; 12 passed).
+## 2026-12-07 - Develop work loop: delta repair and receipt replay (DEV-10 arena rows)
+
+### Added
+- Delta repair: files over 12 KiB are shown to workers as an outline plus the blocks matching their item, and changed
+  with `EDIT: <path>` search/replace blocks (`work_loop::parse_edits`, `apply_edits`, at most 16 per answer). A SEARCH
+  that matches zero or several times is refused and the reason goes back next round. `work --whole-files` keeps the old
+  whole-file behaviour for comparison.
+- Arena AR-15 receipt replay: the loop hashes the project before each check and replays the earlier result when
+  nothing changed, telling the workers so. Report counts `editsApplied` and `checksReplayed`.
+
+### Fixed
+- The check runs with `PYTHONDONTWRITEBYTECODE=1`, so bytecode cached from a file rewritten in the same second never
+  judges the new file.
+
+### Evidence
+- [`2026-12-07_095145Z_work-loop_43bc1e0`](../HistoryTest/runs/2026-12-07_095145Z_work-loop_43bc1e0/RUN.md) (scripted e2e 11/11). Real-model comparison (Qwen2.5-Coder 1.5B, 30 KB module) still running; added when done.
+## 2026-12-07 - slice-run re-reads ranges whose sweeps disagree (DRV-16)
+
+### Added
+- `nexus-ollama slice-run`: when two sweeps hash a range differently, the range is re-read once after the sweeps
+  (one reader, fresh handles, at most 8 ranges, paced by the drive read safeguard) and reported under
+  `determinism_rechecks` with a verdict (`transient`, `changed`, `unresolved`, `skipped`). The metrics file gains
+  `determinism_transient`. The run still fails its determinism check.
+- HistoryTest run `2026-12-07_065000Z_drive-safeguards_a87466f`: the owner-PC 4-worker run with per-worker handles
+  (4 of 363 wrong reads, file fine).
+
 ## 2026-12-07 - `.dbrt` container: native model format with lossless conversion (DBRT-NX-1)
 
 ### Added

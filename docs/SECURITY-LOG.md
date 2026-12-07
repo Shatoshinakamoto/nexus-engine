@@ -2,6 +2,35 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Swarm grants: pinned-issuer, single-swarm trust for P2P-AI placements (ADR-038 E10 / E9d)
+- **Type:** hardening (new trust path, off by default)
+- **CVE / CWE / advisory:** none; CWE-347, CWE-294, CWE-613, CWE-269, CWE-863, CWE-20, CWE-400, CWE-200
+- **Severity:** n/a (new feature, opt-in)
+- **Affected:** `crates/nexus-swarm/src/{grant,stage,topic,settings,manager,exchange}.rs`,
+  `crates/nexus-runtime/src/{swarm_grants,swarm_node,server,api_surface,main}.rs`
+- **What changed:** grants are accepted only with `grants.accept` on and from at most 4 pinned issuer keys; Ed25519
+  over a distinct domain, one canonical byte form, strict allow-lists, ≤ 1 h / 24 h windows, replay list, single use,
+  revoke. A live grant scopes trust to one swarm id or training topic and refuses non-members there even with scope
+  `all`; switches, consent and the kill switch still apply. The grant must name this node and a model it holds.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), signature and replay controls (CWE-347, CWE-294), least
+  privilege per swarm (CWE-269), audit events for accepted, refused and revoked grants (NIST AU-2).
+- **Verification:** `cargo test -p nexus-swarm` (grant, stage, topic tests), `cargo test -p nexus-runtime --lib swarm`,
+  `cargo test -p nexus-runtime --test p2p_profile`; HistoryTest runs listed in `docs/CHANGELOG.md`.
+## 2026-12-07 — Work loop EDIT blocks and receipt replay stay inside the item's files
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-400, CWE-345 (none filed)
+- **Severity:** none (new feature, controls applied from the start)
+- **Affected:** `claude-rust/core/src/work_loop.rs` (`parse_edits`, `apply_edits`, `tree_digest`), `nexus-develop work`
+- **What changed:** model `EDIT:` blocks go through the same `safe_rel_path` + `write_allowed` checks as `FILE:` blocks
+  (item's own files only, check files protected, existing regular file only via `symlink_metadata`, 2 MiB read cap);
+  at most 16 edits per answer; a SEARCH must match exactly once (an ambiguous match is refused, never guessed). The
+  AR-15 tree hash walks without following links, stops at 20,000 files / 256 MiB (no replay then), streams SHA-256 with
+  length prefixes so two different trees cannot hash alike. The check runs with `PYTHONDONTWRITEBYTECODE=1`.
+- **Why it is secure now:** model output cannot write outside its item or reach the check's files (ASVS V12.3, NIST
+  SI-10); replay is keyed on content, not timestamps (NIST SI-7). Accepted risk: a check that depends on state outside
+  the folder (network, clock) is replayed when files are unchanged; documented in the feature page.
+- **Verification:** `cargo test -p claude-rust-core --lib work_loop` + `scripts/work_loop_e2e.py` 11/11
+  (`HistoryTest/runs/2026-12-07_095145Z_work-loop_43bc1e0`).
 ## 2026-12-07 — `.dbrt` container reader and writer (DBRT-NX-1)
 - **Type:** hardening (new parser for untrusted model files)
 - **CVE / CWE / advisory:** none; addresses CWE-20, CWE-125, CWE-190, CWE-209, CWE-345, CWE-367, CWE-377, CWE-400, CWE-436, CWE-459, CWE-732, CWE-754, CWE-787
