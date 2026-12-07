@@ -74,6 +74,8 @@ impl Bridge {
                 "ok": true,
                 "summary": summary,
                 "summaryMarkdown": docs_kit::summary_markdown(&summary),
+                // DOC-12: prompt for an optional model-written overview; the UI sends it only when the person asks.
+                "modelPrompt": docs_kit::model_summary_prompt(&docs_kit::summary_markdown(&summary)),
                 "findings": findings.iter().take(300).collect::<Vec<_>>(),
                 "findingCount": findings.len(),
                 "roadmap": roadmap,

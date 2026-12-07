@@ -6,6 +6,46 @@
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12`](../HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md): lora_native 10 passed; real SmolVLM updates replay to the same bytes (resident and swept); wrong lr and other data refused.
 
+## 2026-12-07 - DRV-5: RAM copies of hot MoE experts (opt-in)
+
+### Added
+- `crates/nexus-ollama/src/hot_cache.rs` and `NexusFile::enable_hot_cache`: a routed-expert tensor read at least 3
+  times is copied into RAM once, within a byte budget, and later reads use the copy. `NexusEngine::enable_hot_expert_cache`,
+  env `NEXUS_HOT_EXPERT_CACHE=<GiB>` (budget clamped to half the RAM) and `NEXUS_HOT_EXPERT_CACHE_MIN_HITS`; counters in
+  `hot_expert_cache_stats()`. Off by default; refused together with NNS-9 elastic precision.
+
+### Changed
+- `NexusFile::tensor_file_bytes` returns the mapped bytes only; NNS-9 page release and the Q2A sidecar builder use it, so
+  RAM copies are never advised away.
+- Evidence: `HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f` (1,105 passed).
+## 2026-12-07 - Model-written project overview (DOC-12) and AI review on a real model (QAH-13)
+
+### Added
+- `docs_kit::model_summary_prompt`, `nexus-develop docs summary --model-prompt`, bridge `docs.get` field `modelPrompt` and
+  the Develop › Docs button "Ask a model for an overview": opt-in, opens a chat titled "Docs · Project summary
+  (model-written)"; the extractive summary stays the checked one. Docs: [documenter](features/documenter.md),
+  [nexus-develop](commands/nexus-develop.md).
+- "PC checks for the later full pass" sections in the documenter and quality-hub plans (owner paused PC runs).
+
+### Evidence
+- Real native-model runs (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU): overview
+  [`2026-12-07_071305Z_docs-model-overview_01fb43b`](../HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md),
+  security review [`2026-12-07_070850Z_quality-ai-review-model_01fb43b`](../HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md).
+- Tests: [`2026-12-07_070215Z_claude-rust-docs-kit_01fb43b`](../HistoryTest/runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md),
+  [`2026-12-07_070219Z_claude-ui_01fb43b`](../HistoryTest/runs/2026-12-07_070219Z_claude-ui_01fb43b/RUN.md).
+## 2026-12-07 - Swarm: shared `.nxn` profiles (SWM-17 part 1)
+
+### Added
+- Profile topics in `nexus-swarm`: `topic::TopicKind` (`Nxu` updates, `Nxn` profiles), `profile_topic_id`, `MAX_PROFILE_BYTES` (4 MiB), `TopicServer::publish_kind`, `get_blob_capped`; `SwarmManager::publish_profile` and `subscribe_profiles` (switch `share.nxn`).
+- `nexus_runtime::swarm_profile::{verify_received, accept_profile}`: a received profile is used only after `nxn::parse_and_verify` with the loaded base digest and trusted keys; refusals strike the sender.
+- Tests: `crates/nexus-runtime/tests/swarm_profile_lab.rs` (3 nodes; trusted profile accepted, untrusted signer and wrong base refused and struck; switches), topic unit test.
+
+### Changed
+- `TopicServer::topics()` returns each topic with its kind; adverts list each topic with its own capability.
+- A peer allowed neither `share.nxu` nor `share.nxn` now gets "denied" for unknown topics too (no existence oracle).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
 ## 2026-12-07 - NT-12 research complete: verifiable training by replay
 
 ### Added

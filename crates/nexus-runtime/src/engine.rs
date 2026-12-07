@@ -1149,6 +1149,7 @@ impl NexusEngine {
         }
         let engine = Self::from_nexus_file(file, ram_budget_mb)?;
         engine.autoload_nxn(path_ref);
+        engine.autoload_hot_expert_cache();
         Ok(engine)
     }
 
@@ -1856,6 +1857,12 @@ impl NexusEngine {
                 return Err(RuntimeError::InvalidInput("elastic budget must be 64 KiB to 4096 GiB".into()));
             }
         }
+        if budget.is_some() && self.file.hot_cache_stats().is_some() {
+            // DRV-5 and NNS-9 answer the same RAM question differently; see `enable_hot_expert_cache`.
+            return Err(RuntimeError::InvalidInput(
+                "elastic precision (NNS-9) cannot be turned on while the hot expert cache (DRV-5) is on".into(),
+            ));
+        }
         *self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()) =
             budget.map(|b| crate::neuro_elastic::ElasticExperts::new(b).with_bits(bits));
         if let Ok(mut c) = self.prefix_cache.lock() {
@@ -1931,7 +1938,8 @@ impl NexusEngine {
                         // SECURITY: only file-backed pages are dropped; RAM buffers (tensors transcoded at load)
                         // would read back as zeros (CWE-119).
                         if let Some(e) = self.file.tensor_entry(name).filter(|e| self.file.tensor_is_file_backed(e)) {
-                            if let Ok(b) = self.file.tensor_bytes(e) {
+                            // SECURITY: the mapped bytes, never a DRV-5 RAM copy (CWE-119).
+                            if let Ok(b) = self.file.tensor_file_bytes(e) {
                                 freed += crate::neuro_elastic::release_pages(b);
                             }
                         }
@@ -1956,7 +1964,8 @@ impl NexusEngine {
             }
             source = Some(e.dtype);
             file_backed &= self.file.tensor_is_file_backed(e);
-            slices[i] = self.file.tensor_bytes(e)?;
+            // SECURITY: the mapped bytes, never a DRV-5 RAM copy: these ranges may be advised away (CWE-119).
+            slices[i] = self.file.tensor_file_bytes(e)?;
             bytes = bytes.saturating_add(slices[i].len() as u64);
         }
         // SECURITY: RAM-held experts (transcoded at load) record empty ranges, so nothing of theirs is ever advised
@@ -5075,6 +5084,57 @@ impl NexusEngine {
     /// running reader is never replaced under the compute.
     pub fn enable_ordered_reader(&self, cfg: crate::ordered_reader::ReaderConfig) -> bool {
         self.ordered_reader.set(crate::ordered_reader::OrderedReader::start(cfg)).is_ok()
+    }
+
+    /// DRV-5: keeps RAM copies of hot routed-expert weights (`expert.*` roles) up to `budget` bytes, copying an expert
+    /// tensor on its `min_hits`-th read. Returns `false` when a cache was already installed for this model.
+    ///
+    /// Not combined with NNS-9 elastic precision: elastic experts hand their mapped pages back to the OS and run cold
+    /// experts from copies, which is a different answer to the same RAM question; turning both on is refused.
+    ///
+    /// # Security
+    /// The budget is clamped to half the machine's RAM (CWE-400); only file-backed tensors are copied.
+    pub fn enable_hot_expert_cache(&self, budget: u64, min_hits: u32) -> Result<bool> {
+        if self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
+            return Err(RuntimeError::Format(
+                "hot expert cache (DRV-5) and elastic precision (NNS-9) cannot both be on".into(),
+            ));
+        }
+        let total = nexus_ollama::big_model::mem_sample().total_phys;
+        let budget = if total > 0 { budget.min(total / 2) } else { budget };
+        let names: Vec<&str> = self
+            .file
+            .manifest()
+            .layers
+            .iter()
+            .flat_map(|l| l.tensors.iter())
+            .filter(|(role, _)| role.starts_with("expert."))
+            .map(|(_, n)| n.as_str())
+            .collect();
+        Ok(self.file.enable_hot_cache(&names, budget, min_hits))
+    }
+
+    /// DRV-5: `NEXUS_HOT_EXPERT_CACHE=<GiB>` (and `NEXUS_HOT_EXPERT_CACHE_MIN_HITS`) at load. Off when unset; a bad
+    /// value or a clash with elastic precision prints one warning and leaves it off (fail safe).
+    fn autoload_hot_expert_cache(&self) {
+        let gib = std::env::var("NEXUS_HOT_EXPERT_CACHE").ok();
+        let hits = std::env::var("NEXUS_HOT_EXPERT_CACHE_MIN_HITS").ok();
+        let Some(raw) = gib.as_deref().filter(|v| !v.trim().is_empty() && v.trim() != "0" && v.trim() != "off") else {
+            return;
+        };
+        match nexus_ollama::hot_cache::parse_env(Some(raw), hits.as_deref()) {
+            Some((budget, min_hits)) => {
+                if let Err(e) = self.enable_hot_expert_cache(budget, min_hits) {
+                    eprintln!("[nexus-runtime] NEXUS_HOT_EXPERT_CACHE ignored: {e}");
+                }
+            }
+            None => eprintln!("[nexus-runtime] NEXUS_HOT_EXPERT_CACHE ignored: expected a whole number of GiB"),
+        }
+    }
+
+    /// DRV-5: counters of the hot expert cache, or `None` when it is off.
+    pub fn hot_expert_cache_stats(&self) -> Option<nexus_ollama::hot_cache::HotCacheStats> {
+        self.file.hot_cache_stats()
     }
 
     /// DRV-6: counters of the ordered reader, or `None` when it is off.

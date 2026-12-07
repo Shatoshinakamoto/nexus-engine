@@ -166,10 +166,16 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 07:15:11 | nt16-update-replay | `024bf12` | pass | [NT-16 update replay: lora_native (10 tests incl. CLI replay) + real SmolVLM replay checks](runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md) |
+| 2026-12-07 07:13:05 | docs-model-overview | `01fb43b` | pass | [DOC-12 model-written project overview on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)](runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md) |
+| 2026-12-07 07:11:50 | drive-safeguards | `2c71a1f` | pass | [DRV-5 hot expert RAM cache: unit, engine and regression tests](runs/2026-12-07_071150Z_drive-safeguards_2c71a1f/RUN.md) |
+| 2026-12-07 07:08:50 | quality-ai-review-model | `01fb43b` | pass | [AI security review prompt on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)](runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md) |
 | 2026-12-07 07:08:29 | nt12-replay-determinism | `821f9be` | pass | [NT-12 research: native LoRA training is bit-reproducible (runs, thread counts, resident vs swept)](runs/2026-12-07_070829Z_nt12-replay-determinism_821f9be/RUN.md) |
+| 2026-12-07 07:06:07 | swarm | `8827081` | pass | [SWM-17: .nxn profile sharing over swarm topics](runs/2026-12-07_070607Z_swarm_8827081/RUN.md) |
 | 2026-12-07 07:04:15 | runtime-nns | `7f8dd79` | pass | [nns_nxn tests incl. .nxn fuzz corpus replay + 20,000 mutations](runs/2026-12-07_070415Z_runtime-nns_7f8dd79/RUN.md) |
 | 2026-12-07 07:03:05 | drive-safeguards | `f0504e3` | pass | [DRV-6 ordered reader: unit tests, engine bit-identity, MoE regression](runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md) |
 | 2026-12-07 07:02:20 | claude-rust | `821f9be` | pass | [DEV-20 channels: core lib + channel CLI tests](runs/2026-12-07_070220Z_claude-rust_821f9be/RUN.md) |
+| 2026-12-07 07:02:19 | claude-ui | `01fb43b` | pass | [claude-ui unit tests + type check with the Docs model-overview button](runs/2026-12-07_070219Z_claude-ui_01fb43b/RUN.md) |
+| 2026-12-07 07:02:15 | claude-rust-docs-kit | `01fb43b` | pass | [docs_kit + docs_cli tests with the DOC-12 model-overview prompt](runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md) |
 | 2026-12-07 07:01:50 | runtime-gemma4-template | `e158430` | pass | [Real Gemma 4 E2B native test after the template-following chat prompt](runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md) |
 | 2026-12-07 07:01:36 | runtime-gemma4-template | `e158430` | pass | [Gemma 4: tokenizer unit tests + real E2B native test after the template-following chat prompt](runs/2026-12-07_070136Z_runtime-gemma4-template_e158430/RUN.md) |
 | 2026-12-07 07:00:05 | shared-prefix-tiles | `e79f082` | pass | [Shared-prefix tiles in the engine: prefill and shared-prompt batch, on vs off](runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082/RUN.md) |

@@ -798,6 +798,8 @@ pub struct NexusFile {
     tensor_index: HashMap<String, usize>,
     /// Where the tensor bytes live: one map of a `.nexus` file, or the regions of a directly loaded source.
     backing: Backing,
+    /// DRV-5 (opt-in): RAM copies of hot tensors, installed once by [`NexusFile::enable_hot_cache`].
+    hot: std::sync::OnceLock<crate::hot_cache::HotCache>,
 }
 
 /// Storage behind a [`NexusFile`].
@@ -1063,6 +1065,7 @@ impl NexusFile {
             manifest,
             tensor_index,
             backing: Backing::Mapped(mmap),
+            hot: std::sync::OnceLock::new(),
         })
     }
 
@@ -1139,6 +1142,7 @@ impl NexusFile {
             manifest,
             tensor_index,
             backing: Backing::Regions(regions),
+            hot: std::sync::OnceLock::new(),
         })
     }
 
@@ -1185,8 +1189,61 @@ impl NexusFile {
             .map(|&i| &self.manifest.tensors[i])
     }
 
-    /// Returns the zero-copy payload byte slice for `entry` directly from `memmap2`.
+    /// Returns the payload bytes of `entry`: the zero-copy slice of the mapping, or, when the opt-in DRV-5 hot cache
+    /// is on and holds (or now copies) this tensor, an identical RAM copy.
+    ///
+    /// # Security
+    /// Never hand the result of this function to `madvise(MADV_DONTNEED)` / `VirtualUnlock`: it may be heap memory
+    /// (CWE-119). Use [`Self::tensor_file_bytes`] for that.
     pub fn tensor_bytes(&self, entry: &NexusTensorEntry) -> Result<&[u8]> {
+        let mapped = self.tensor_file_bytes(entry)?;
+        if let Some(hot) = self.hot.get() {
+            if let Some(idx) = self.entry_index(entry) {
+                if let Some(copy) = hot.get(idx, mapped) {
+                    return Ok(copy);
+                }
+            }
+        }
+        Ok(mapped)
+    }
+
+    /// Index of `entry` in the manifest's tensor list when it is one of this file's own entries (found by address,
+    /// so it costs no lookup); `None` for an entry from elsewhere.
+    fn entry_index(&self, entry: &NexusTensorEntry) -> Option<usize> {
+        let base = self.manifest.tensors.as_ptr() as usize;
+        let size = std::mem::size_of::<NexusTensorEntry>().max(1);
+        let off = (entry as *const NexusTensorEntry as usize).checked_sub(base)?;
+        let idx = off / size;
+        // SECURITY: confirm the address really is that element (CWE-125); safe code only.
+        (off % size == 0).then_some(idx).filter(|&i| self.manifest.tensors.get(i).is_some_and(|e| std::ptr::eq(e, entry)))
+    }
+
+    /// DRV-5: turns on RAM copies of the named tensors (only file-backed ones are eligible; at most `budget` bytes;
+    /// a tensor is copied on its `min_hits`-th read). Returns `false` when a cache was already installed (the first
+    /// one stays, so slices handed out from it stay valid).
+    ///
+    /// # Security
+    /// Budget bounded by the caller (CWE-400); unknown names are ignored; tensors in RAM buffers are not eligible.
+    pub fn enable_hot_cache<S: AsRef<str>>(&self, names: &[S], budget: u64, min_hits: u32) -> bool {
+        let mut eligible = vec![false; self.manifest.tensors.len()];
+        for n in names {
+            if let Some(&i) = self.tensor_index.get(n.as_ref()) {
+                if self.tensor_is_file_backed(&self.manifest.tensors[i]) {
+                    eligible[i] = true;
+                }
+            }
+        }
+        self.hot.set(crate::hot_cache::HotCache::new(eligible, budget, min_hits)).is_ok()
+    }
+
+    /// DRV-5: counters of the hot cache, or `None` when it is off.
+    pub fn hot_cache_stats(&self) -> Option<crate::hot_cache::HotCacheStats> {
+        self.hot.get().map(|h| h.stats())
+    }
+
+    /// Returns the zero-copy payload byte slice for `entry` directly from the mapping (or load region), never a
+    /// DRV-5 RAM copy. Use this for anything that hands pages back to the OS.
+    pub fn tensor_file_bytes(&self, entry: &NexusTensorEntry) -> Result<&[u8]> {
         let abs_start = (self.header.payload_offset as u64)
             .checked_add(entry.byte_offset)
             .ok_or_else(|| Error::Format("tensor abs_start overflow".into()))?;

@@ -10,6 +10,31 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** a peer holding the claimed data can now prove an update is exactly honest training: the file is authenticated, the base hash checked, then training is re-run in an owner-only temp folder with a throw-away key and the tensor body hashes compared. Any mismatch exits 1.
 - **Why it is secure now:** adds integrity verification of the training computation itself where data is shared (NIST SI-7); cheap checks (signature, base hash, DP refusal) run before any compute (CWE-400). Limits: same-machine reproducibility only so far; private-data and DP updates still rely on the verifier, robust aggregation and DP.
 - **Verification:** `cargo test --release -p nexus-runtime --test lora_native` (10 passed) and real-model replays, run [`HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12`](../HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md).
+## 2026-12-07 — DRV-5: RAM copies of hot experts behind the tensor reader
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; controls for CWE-119, CWE-125, CWE-400, CWE-416, CWE-20
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/hot_cache.rs` (new), `crates/nexus-ollama/src/nexus_format.rs` (`tensor_bytes`, new `tensor_file_bytes`, `enable_hot_cache`), `crates/nexus-runtime/src/engine.rs`, `crates/nexus-runtime/src/neuro_q2a_sidecar.rs`
+- **What changed:** `tensor_bytes` may now return an identical RAM copy of a hot expert tensor.
+- **Why it is secure now:** code that hands pages back to the OS (NNS-9 elastic, Q2A sidecar build) now reads `tensor_file_bytes`, which never returns a heap copy, so `MADV_DONTNEED` can never zero weights (CWE-119); copies sit in `OnceLock`s owned by the file and are never replaced or freed while it is loaded, so every borrowed slice stays valid (CWE-416); the byte budget is reserved by compare-and-swap before any allocation and clamped to half the RAM (CWE-400, NIST SC-5); entry indexes are found by address and confirmed with `ptr::eq` (CWE-125); the env value is digits only and the feature is off by default (CWE-20); DRV-5 and NNS-9 refuse to run together.
+- **Verification:** [`2026-12-07_071150Z_drive-safeguards_2c71a1f`](../HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f/RUN.md): 1,105 passed, 0 failed.
+## 2026-12-07 — Model-written overview prompt treats the project summary as data (DOC-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-117, CWE-400, OWASP LLM01 (prompt injection), LLM09 (misinformation)
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** `claude-rust/core/src/docs_kit.rs` (`model_summary_prompt`), `docs_cli.rs`, `docs_bridge.rs`, `claude-ui/src/components/develop/DevelopDocs.tsx`
+- **What changed:** the summary of an untrusted repository is placed in one fenced block (inner fences neutralised so it cannot close the block), named as data with an instruction to ignore requests inside it, each line cleaned of control/bidi/tag characters and the digest capped at 24,000 characters. Nothing is sent until the person presses the button; the reply lives in a chat titled "model-written" and is never written to the project.
+- **Why it is secure now:** untrusted text cannot steer writes (the model has no write path here, NIST AC-6) and the reader is told the text is model output (LLM09). Prompt fencing reduces but does not remove prompt-injection risk.
+- **Verification:** `cargo test -p claude-rust-core --lib docs_` (fence count, U+202E dropped, size cap) — [`2026-12-07_070215Z_claude-rust-docs-kit_01fb43b`](../HistoryTest/runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md); real model run [`2026-12-07_071305Z_docs-model-overview_01fb43b`](../HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md).
+
+## 2026-12-07 — SWM-17: shared `.nxn` profiles
+- **Type:** hardening (new peer data path)
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-200, CWE-400
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/topic.rs`, `manager.rs`; `crates/nexus-runtime/src/swarm_profile.rs`
+- **What changed:** peers can share signed `.nxn` profiles on a per-base profile topic.
+- **Why it is secure now:** own switch `share.nxn` (off by default) checked on every request with scope, consent and kill (NIST AC-3, SWM-SR-7); separate id domain and 4 MiB cap checked before allocation (CWE-400); SHA-256 of the whole blob before delivery; full signature, trusted-key and base-digest check before any use, strike on refusal (CWE-345, CWE-347, SWM-SR-6); profiles only suggest (NNS-D3); peers allowed no topic kind cannot learn which topics exist (CWE-200).
+- **Verification:** [`2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
 
 ## 2026-12-07 — Shared-prefix attention tiles keep queries isolated
 - **Type:** hardening (new kernel path reviewed)
