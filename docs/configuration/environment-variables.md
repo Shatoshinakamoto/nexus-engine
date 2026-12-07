@@ -152,6 +152,7 @@ variables in this version.
 
 | Variable | Read by | Default | Meaning | Security note |
 |---|---|---|---|---|
+| `NEXUS_SWARM_PRIVATE_SERVERS` | runtime server (`serve`) swarm manager | unset (off) | `1` = on; anything else = off | **INSECURE — DEV ONLY** (SWM-13, 2026-12-07). Lets the key-pinned `rendezvous` and `relays` entries of `swarm.json` sit at private LAN addresses (RFC 1918, link-local, unique-local; never loopback) so two nodes behind different NATs of one machine or site can meet. Public STUN and peer dials stay public-only. Environment only (a `swarm.json` or route writer cannot turn it on, CWE-918); each start with it on logs the security event `private-servers-on` and status shows `private_servers: true`. Keep it unset in real use. |
 | `NEXUS_SWARM_NETWORK` | runtime server (`serve`) swarm manager | unset (follow `swarm.json`) | `0` = never start swarm networking | operator override that keeps the machine off the swarm whatever the settings say (NIST CM-7); any other value does nothing |
 | `NEXUS_SWARM_SETTINGS` | `nexus-runtime swarm`, runtime server swarm routes | unset (per-user `swarm.json`) | peer swarm settings ([`swarm-json.md`](swarm-json.md)) | everything off until consent; a broken file means off (fail closed); the node key sits in `swarm/` next to it |
 

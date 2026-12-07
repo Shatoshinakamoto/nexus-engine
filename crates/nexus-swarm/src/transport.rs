@@ -446,6 +446,24 @@ impl SwarmEndpoint {
         &self.options
     }
 
+    /// Dial a pinned NEXUS server (rendezvous or relay) at `addr` and require that it holds `expected`.
+    ///
+    /// Same as [`Self::connect`], except that `private_server` (the operator-only `SWM-13` switch, INSECURE — DEV
+    /// ONLY) also admits private LAN addresses ([`crate::addr::is_lan_ip`]; loopback stays refused outside lab).
+    ///
+    /// # Errors
+    /// As [`Self::connect`].
+    ///
+    /// # Security
+    /// Used only for servers whose key is pinned in settings, never for addresses taken from adverts, so a forged
+    /// advert cannot make the node dial into the LAN (CWE-918).
+    pub async fn connect_server(&self, addr: SocketAddr, expected: [u8; 32], private_server: bool) -> Result<Session, TransportError> {
+        if private_server && !self.options.lab && crate::addr::is_lan_ip(addr.ip()) {
+            return self.dial(addr, expected).await;
+        }
+        self.connect(addr, expected).await
+    }
+
     /// Dial a peer at one address and require that it holds `expected` (its node key from a signed advert).
     ///
     /// # Errors
@@ -457,6 +475,14 @@ impl SwarmEndpoint {
         }
         if !address_allowed(addr, self.options.lab) {
             return Err(TransportError::AddressNotPublic);
+        }
+        self.dial(addr, expected).await
+    }
+
+    /// The handshake half of [`Self::connect`]; callers have already checked `addr`.
+    async fn dial(&self, addr: SocketAddr, expected: [u8; 32]) -> Result<Session, TransportError> {
+        if kill::is_engaged() {
+            return Err(TransportError::Killed);
         }
         let cc = client_config(&self.id, expected, &self.options)?;
         let connecting = self.endpoint.connect_with(cc, addr, SERVER_NAME).map_err(|_| TransportError::Handshake)?;

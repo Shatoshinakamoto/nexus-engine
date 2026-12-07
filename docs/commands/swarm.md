@@ -21,7 +21,7 @@ the node key; it sends nothing on the network itself. The swarm runs inside `nex
 
 **Output:** JSON on stdout; exit code 0 on success, 1 with a one-line error on stderr otherwise.
 
-**Environment:** `NEXUS_SWARM_SETTINGS` (settings file); `NEXUS_SWARM_NETWORK=0` keeps the server's swarm off
+**Environment:** `NEXUS_SWARM_SETTINGS` (settings file); `NEXUS_SWARM_NETWORK=0` keeps the server's swarm off; `NEXUS_SWARM_PRIVATE_SERVERS=1` (**INSECURE — DEV ONLY**) lets pinned rendezvous/relay servers sit at private LAN addresses (see `docs/configuration/environment-variables.md`)
 whatever the file says. Without it the file is `swarm.json` in the per-user NEXUS
 folder (the growth-limits folder: `%APPDATA%\nexus\` on Windows, `$XDG_CONFIG_HOME/nexus/` or `~/.config/nexus/`
 elsewhere).

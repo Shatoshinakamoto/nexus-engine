@@ -6,8 +6,11 @@
 //! - `voice.transcribe {audio}`: sends one checked WAV recording (base64) to the local runtime's
 //!   `/v1/audio/transcriptions` and returns the text.
 //!
+//! - `voice.speak {text}` (DEV-29b, read aloud): sends at most MAX_SPEAK_CHARS of cleaned text to the local runtime's
+//!   `/v1/audio/speech` (voice `default`, WAV) and returns the checked WAV as base64 for the page to play.
+//!
 //! Inputs: window payloads (untrusted); the runtime's answer (local service, still checked).
-//! Outputs: `{ok, armed}`; `{ok, text, seconds}`.
+//! Outputs: `{ok, armed}`; `{ok, text, seconds}`; `{ok, audio, seconds}`.
 //!
 //! Security controls: the microphone stays denied unless the person allowed dictation in this run and a
 //! recording window is open (crate::voice, NIST AC-3/AC-6, CWE-250); each arm and each transcription is recorded
@@ -105,6 +108,54 @@ impl Bridge {
             target: format!("{:.1} s", info.seconds),
             decision: "allowed".into(),
             detail: if out["ok"] == true { "Transcribed".into() } else { "Failed".into() },
+            digest: NO_DIGEST.into(),
+        })
+        .await;
+        Ok(out)
+    }
+
+    /// `voice.speak {text}`: read aloud through the local runtime. No microphone and no approval: the text is
+    /// already on screen and stays on this computer.
+    pub(super) async fn voice_speak(&self, p: &Value) -> Result<Value, BridgeError> {
+        let bad = |m: &str| json!({ "ok": false, "error": m, "code": "E_BAD_REQUEST" });
+        let Some(raw) = field(p, "text").and_then(Value::as_str) else {
+            return Ok(bad("No text was sent."));
+        };
+        // SECURITY: control characters removed and length capped before the runtime sees it (CWE-20, CWE-400).
+        let text = match voice::speak_text(raw) {
+            Ok(t) => t,
+            Err(e) => return Ok(bad(&e)),
+        };
+        let svc = self.service(ServiceId::Runtime);
+        if !svc.state.is_up() {
+            return Ok(json!({ "ok": false, "error": "The NEXUS runtime is not running. Start it on Home to read answers aloud.", "code": "E_UNAVAILABLE" }));
+        }
+        let body = json!({ "model": "tts-1", "input": text, "voice": "default", "response_format": "wav", "speed": 1.0 });
+        let mut req = crate::http::HttpRequest::new(svc.port, "POST", "/v1/audio/speech", Some(body));
+        req.timeout = Duration::from_secs(120);
+        req.max_bytes = voice::MAX_SPEECH_WAV_BYTES;
+        req.binary_reply = true;
+        let reply = match self.deps.http.request(req).await {
+            Ok(r) => r,
+            Err(e) => return Ok(failure(&e)),
+        };
+        let out = if (200..300).contains(&reply.status) {
+            // SECURITY: the runtime's audio is checked before the page plays it (CWE-20).
+            match B64.decode(&reply.text).map_err(|_| "The runtime's audio could not be read.".to_string()).and_then(|b| voice::check_speech_wav(&b)) {
+                Ok(info) => json!({ "ok": true, "audio": reply.text, "seconds": info.seconds }),
+                Err(e) => json!({ "ok": false, "error": e, "code": "E_UPSTREAM" }),
+            }
+        } else {
+            let answer: Value = serde_json::from_str(&reply.text).unwrap_or(Value::Null);
+            let why = voice::runtime_error_of(&answer).unwrap_or_else(|| format!("HTTP {}", reply.status));
+            json!({ "ok": false, "error": format!("Read aloud failed: {why}"), "code": "E_UPSTREAM" })
+        };
+        // SECURITY: only the length is logged, never the text (CWE-532).
+        self.audit(NewAuditEntry {
+            action: "voice.speak".into(),
+            target: format!("{} characters", text.chars().count()),
+            decision: "allowed".into(),
+            detail: if out["ok"] == true { "Spoken".into() } else { "Failed".into() },
             digest: NO_DIGEST.into(),
         })
         .await;

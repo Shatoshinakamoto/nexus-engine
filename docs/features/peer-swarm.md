@@ -326,6 +326,7 @@ responder may be used for reflection attacks.
 | Per-message DEFLATE, no shared dictionary, inflate capped at the declared size, payload must be smaller than the message | `frame` | CWE-409; `SWM-D11` |
 | Manager starts only with consent, a released kill switch and `NEXUS_SWARM_NETWORK` not `0`; checks the kill switch again after STUN; the kill route drops it at once without waiting for a start in progress | `manager::SwarmManager::start`, `swarm_node::reconcile`, `stop_now` | NIST SC-24, CM-7; `SWM-D3`, `SWM-SR-7` |
 | Private addresses dialed only for peers heard on the LAN; others public only | `manager`, `transport::punch_connect_lan` | CWE-918; `SWM-SR-8` |
+| Pinned rendezvous/relay servers dialed at public addresses only; the operator-only `NEXUS_SWARM_PRIVATE_SERVERS=1` (INSECURE — DEV ONLY, SWM-13) also admits private LAN addresses for those pinned servers only, never loopback and never addresses from adverts; logged as `private-servers-on` | `manager::pinned_server_addr`, `transport::connect_server`, `swarm_node::private_servers_allowed` | CWE-918; NIST SC-7, AU-2 |
 | Rendezvous key pinned in settings (`<node id>@host:port`); unpinned entries refused | `settings::parse_rendezvous` | CWE-295; NIST IA-3 |
 | Strikes for bad slices; three strikes = refused on accept and never dialed | `manager` | `SWM-SR-6`, `SWM-SR-9` |
 | Cumulative disk cap across downloads; one fetch at a time; fetch body allow-listed (hex id, 1 to 16 plain names), management token | `manager::fetch`, `swarm_node::handle_fetch` | CWE-400, CWE-770, CWE-20, CWE-22, CWE-306 |
