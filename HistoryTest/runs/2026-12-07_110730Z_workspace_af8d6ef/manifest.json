@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a373d28439fb4870e78fa918dc3f2299e9a438a53d620f866d29c1c0d3584b14",
+   "size": 1831
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "dcb3a35969f2d595dd1348ebed9bf4fa3d1ed859a89f60555f425d8755e980fd",
+   "size": 128
+  },
+  "logs/nexus-cargo-test2.clean.log": {
+   "sha256": "b9260e22318c090a2908c47863aa8995ea0f624552f5fb875e7247bfee4edce6",
+   "size": 184969
+  },
+  "results/summary.txt": {
+   "sha256": "fc5453e45368ea891e6925706d4ea9a72d956ba4f58761893bba060b613eb23b",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bee8f58914b5f5e582144c2397da4aac98ff7c64433a62fb1c299a6f3bece02a",
+  "run_id": "2026-12-07_110948Z_packages_0089c13"
+ },
+ "run": {
+  "area": "workspace",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T11:21:48Z",
+  "commit": "af8d6eff30f75e745df166d07016f8819cbea102",
+  "count_unit": "",
+  "date_utc": "2026-12-07T11:07:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_110730Z_workspace_af8d6ef",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2175,
+  "record": "imported",
+  "redactions": {
+   "logs/nexus-cargo-test2.clean.log": {
+    "secret": 44
+   }
+  },
+  "requested_by": "main verification 2026-12-07",
+  "shortened_logs": [],
+  "skipped": 18,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "main verification: cargo test --workspace after merging 20 newer commits",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
