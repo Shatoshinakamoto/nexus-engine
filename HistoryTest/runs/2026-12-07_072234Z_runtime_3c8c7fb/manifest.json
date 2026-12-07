@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d7de8303128fc58383eeb2a86e18faa06bdf13b76ad3eb5170a51401c099830d",
+   "size": 1562
+  },
+  "command.txt": {
+   "sha256": "3a8ef4f2c8cf5cc07b3153cb8cfc002326c5ac481ca5628acea7162d6f3062f4",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "0bf7131cdbf8cdaf24959132e8f3308ebcce26b84f66eac78d502e90454261fe",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "2dda3180ecdb3ed1378bee88e052c89470ef087ff44cb8134c432b20d2c40627",
+   "size": 75184
+  },
+  "results/summary.txt": {
+   "sha256": "255cf64d660867bee212f19889fe3708a8e007ec28592678ab3f4eb6d2896496",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "148add66285cf66e2313fe9367cc40b225c38fcea632971975f8273a6a7f69a6",
+  "run_id": "2026-12-07_071159Z_runtime-spec_3c8c7fb"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3c8c7fb2984cfbea4b8b118afaf4f3699ab7dd49",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:22:34Z",
+  "dirty": true,
+  "duration_s": 184.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_072234Z_runtime_3c8c7fb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 956,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 40
+   }
+  },
+  "requested_by": "thread: Brainstorm faster parallel runtime methods (RTM-6)",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime library tests after adaptive draft length",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

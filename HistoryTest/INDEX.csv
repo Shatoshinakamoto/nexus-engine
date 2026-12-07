@@ -1475,6 +1475,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_065715Z_runtime-latency_2d744ab,2026-12-07T06:57:15Z,runtime-latency,2d744ab,,cloud container,pass,,,,LAT-14 server hop per streamed token: JSON chunk build and channel hop
 2026-12-07_065736Z_coord-wake-real_f5e5140,2026-12-07T06:57:36Z,coord-wake-real,f5e5140,,cloud container,fail,0,2,0,CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B q8_0 + q4_k_m)
 2026-12-07_065848Z_coord-wake-real_f5e5140,2026-12-07T06:58:48Z,coord-wake-real,f5e5140,,cloud container,pass,1,1,0,"CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B), re-run"
+2026-12-07_065857Z_runtime-spec_d6352ea,2026-12-07T06:58:57Z,runtime-spec,d6352ea,,cloud container,pass,,,,Adaptive prompt-lookup draft length vs fixed k=4 and k=8
 2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140,2026-12-07T06:59:24Z,claude-rust-coord-e2e,f5e5140,,cloud container,pass,330,0,0,"CWF-8: coord unit tests (inbox rendered, unread view) + MCP e2e + UI suite"
 2026-12-07_065945Z_runtime-latency_c2f1690,2026-12-07T06:59:45Z,runtime-latency,c2f1690,,cloud container,pass,,,,"Per-token heap allocations in greedy decode (SmolLM2 135M, Qwen2.5 0.5B Q8_0)"
 2026-12-07_070005Z_shared-prefix-tiles_e79f082,2026-12-07T07:00:05Z,shared-prefix-tiles,e79f082,,cloud container,pass,,,,"Shared-prefix tiles in the engine: prefill and shared-prompt batch, on vs off"
@@ -1489,5 +1490,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070829Z_nt12-replay-determinism_821f9be,2026-12-07T07:08:29Z,nt12-replay-determinism,821f9be,main,cloud container,pass,11,0,,"NT-12 research: native LoRA training is bit-reproducible (runs, thread counts, resident vs swept)"
 2026-12-07_070850Z_quality-ai-review-model_01fb43b,2026-12-07T07:08:50Z,quality-ai-review-model,01fb43b,,cloud container,pass,,,,"AI security review prompt on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
 2026-12-07_071150Z_drive-safeguards_2c71a1f,2026-12-07T07:11:50Z,drive-safeguards,2c71a1f,,cloud container,pass,1105,0,4,"DRV-5 hot expert RAM cache: unit, engine and regression tests"
+2026-12-07_071159Z_runtime-spec_3c8c7fb,2026-12-07T07:11:59Z,runtime-spec,3c8c7fb,,cloud container,pass,,,,Adaptive draft length (min 1 draft on a match) vs fixed k=4 and k=8
 2026-12-07_071305Z_docs-model-overview_01fb43b,2026-12-07T07:13:05Z,docs-model-overview,01fb43b,,cloud container,pass,,,,"DOC-12 model-written project overview on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
 2026-12-07_071511Z_nt16-update-replay_024bf12,2026-12-07T07:15:11Z,nt16-update-replay,024bf12,main,cloud container,pass,10,0,0,NT-16 update replay: lora_native (10 tests incl. CLI replay) + real SmolVLM replay checks
+2026-12-07_071936Z_work-loop_5e82751,2026-12-07T07:19:36Z,work-loop,5e82751,,cloud container,pass,3,0,0,CWF-10 work loop: unit tests + scripted 3-thread e2e
+2026-12-07_072008Z_work-loop-real_5e82751,2026-12-07T07:20:08Z,work-loop-real,5e82751,,cloud container,invalid,,,,"INVALID (Harness mistake: the inline python that printed each model's report had a syntax error, so the log lacks the reports. Re-run with a script file follows.): CWF-10 real: local models run the 3-"
+2026-12-07_072234Z_runtime_3c8c7fb,2026-12-07T07:22:34Z,runtime,3c8c7fb,,cloud container,pass,956,0,4,nexus-runtime library tests after adaptive draft length
+2026-12-07_072240Z_swarm_726be87,2026-12-07T07:22:40Z,swarm,726be87,,cloud container,pass,14,0,0,SWM-11: batched compute inside swarm stages
+2026-12-07_072332Z_drive-safeguards_ed7bb10,2026-12-07T07:23:32Z,drive-safeguards,ed7bb10,,cloud container,pass,1099,0,4,"DRV-8 drive temperature and health readings: unit, guard, registry and route tests"
+2026-12-07_072332Z_work-loop-real_b1f13d3,2026-12-07T07:23:32Z,work-loop-real,b1f13d3,,cloud container,pass,,,,"CWF-10 real: local models run the 3-thread work loop (Qwen2.5-Coder 1.5B Q8_0, Qwen2.5 0.5B Q8_0), re-run"

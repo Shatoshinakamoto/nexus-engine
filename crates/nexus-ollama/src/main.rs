@@ -165,6 +165,13 @@ enum Commands {
         output: PathBuf,
     },
 
+    /// DRV-8: print the temperature and health of the drive holding PATH as JSON (read-only; no administrator rights
+    /// are requested: readings Windows or Linux refuse say "not_permitted")
+    DriveHealth {
+        /// Any file or folder on the drive to read
+        path: PathBuf,
+    },
+
     // ==== Big-model slicing and fusing (`big_model`, 2026-11-29) ====
     /// Plan forward-order slices of a GGUF (single or split) or a linked `.nxm` composite
     SlicePlan {
@@ -249,6 +256,13 @@ enum Commands {
         /// DRV-14: free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
         #[arg(long)]
         min_free_ram_pct: Option<u8>,
+        /// DRV-8: read the drive temperature every 30 s and pause while it is at or above --drive-hot-c
+        /// (opt-in; no administrator rights are requested)
+        #[arg(long, default_value_t = false)]
+        drive_health: bool,
+        /// DRV-8: temperature limit in °C for --drive-health (30..=100; default the drive's warning level - 5, else 70)
+        #[arg(long)]
+        drive_hot_c: Option<i32>,
         /// Component store root for a `.nxm` (default: its directory)
         #[arg(long)]
         store: Option<PathBuf>,
@@ -703,6 +717,11 @@ fn cli_main() -> ExitCode {
 
 fn run(cli: Cli) -> nexus_ollama::Result<()> {
     match cli.command {
+        Commands::DriveHealth { path } => {
+            let h = nexus_ollama::drive_health::read(&path);
+            println!("{}", serde_json::to_string_pretty(&h)?);
+            Ok(())
+        }
         Commands::ListLmstudio { models_dir } => {
             let models = match nexus_ollama::discover_lmstudio_dir(models_dir.as_deref()) {
                 Some(d) => nexus_ollama::list_lmstudio_models(&d)?,
@@ -997,6 +1016,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             throttle_low_pct,
             resource_guard,
             min_free_ram_pct,
+            drive_health,
+            drive_hot_c,
             store,
             component,
             roots,
@@ -1011,12 +1032,17 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 hdd_single_reader,
                 auto_throttle: throttle_cfg(auto_throttle, throttle_high_pct, throttle_low_pct),
                 resource: resource_cfg(resource_guard, min_free_ram_pct),
+                drive_health: nexus_ollama::drive_health::DriveHealthConfig {
+                    enabled: drive_health,
+                    hot_c: drive_hot_c.unwrap_or(0),
+                    pause_ms: 0,
+                },
                 ..Default::default()
             };
             let guard = if storage_cfg.any_on() {
                 let kind = nexus_ollama::storage_guard::drive_kind(&model);
                 Some(std::sync::Arc::new(
-                    nexus_ollama::storage_guard::StorageGuard::new(storage_cfg, kind)?,
+                    nexus_ollama::storage_guard::StorageGuard::new(storage_cfg, kind)?.watch_drive(&model),
                 ))
             } else {
                 None

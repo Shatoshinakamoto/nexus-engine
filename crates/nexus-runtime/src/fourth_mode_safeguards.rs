@@ -1198,6 +1198,22 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             policy_note: None,
         },
         SafeguardEntry {
+            id: "storage_drive_health".into(),
+            title: "Read Drive Temperature During Long Reads".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Long sliced loads read the model drive's temperature every 30 s and pause 10 s at a time while it is at or above its limit (the drive's own warning level minus 5 °C, or 70 °C), so the drive cools before it slows itself down.".into(),
+            description: "Uses only what the operating system gives a normal user: on Windows the drive's temperature property and, for NVMe, its health log (wear, media errors) when Windows allows it; on Linux the drive's hwmon sensor. When a reading needs administrator rights the report says 'not permitted'; NEXUS never asks for them on its own. Readings stay on this computer. On the owner's PC an NVMe fell from 2.6 to about 0.3 GB/s during a 671B read and heat could not be confirmed without this.".into(),
+            examples_when_on: "During a 671B slice run the NVMe reaches 72 °C against a 75 °C warning level; the run pauses 10 s, reads 66 °C and carries on. The report lists every reading and pause.".into(),
+            examples_when_off: "No temperature is read; the speed-based cool-down (if on) is the only reaction to a slowing drive.".into(),
+            configurable: true,
+            default_enabled: false,
+            enabled: false,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
             id: "storage_write_free_floor".into(),
             title: "Free-Space Floor for Model Writes".into(),
             category: SafeguardCategory::StorageHealth,
@@ -1259,8 +1275,8 @@ mod tests {
     fn test_default_safeguards_have_rich_metadata_and_toggle_controls() {
         let mut reg = SafeguardPolicyRegistry::new();
         assert_eq!(reg.active_profile, "standard_safe");
-        assert_eq!(reg.safeguards.len(), 21);
-        assert_eq!(reg.compact_summaries().len(), 21);
+        assert_eq!(reg.safeguards.len(), 22);
+        assert_eq!(reg.compact_summaries().len(), 22);
 
         for entry in &reg.safeguards {
             assert!(!entry.title.is_empty());
@@ -1488,7 +1504,7 @@ mod tests {
             .unwrap()
             .retain(|e| e["id"] != "core_runtime_memory_and_sandbox_integrity");
         let loaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
-        assert_eq!(loaded.safeguards.len(), 21);
+        assert_eq!(loaded.safeguards.len(), 22);
         let mut loaded = loaded;
         let d = loaded
             .evaluate_action("core_runtime_memory_and_sandbox_integrity", "x", None, true)

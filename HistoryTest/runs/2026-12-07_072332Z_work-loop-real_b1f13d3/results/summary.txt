@@ -1,0 +1,11 @@
+id: 2026-12-07_072332Z_work-loop-real_b1f13d3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 76.4
+commit: b1f13d38a6dbdfd2da74bb738fce93e4caac3426
+machine: cloud

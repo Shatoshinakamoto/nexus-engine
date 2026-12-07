@@ -1,3 +1,35 @@
+## 2026-12-07 - DRV-8: drive temperature and health readings (opt-in)
+
+### Added
+- `crates/nexus-ollama/src/drive_health.rs`: drive temperature (Windows storage temperature property, Linux hwmon) and
+  NVMe health log (wear, media errors, critical warning) with normal-user rights; refusals are reported as
+  `not_permitted`. `nexus-ollama drive-health <path>` prints one reading as JSON.
+- Storage guard `drive_health` setting: during sliced reads the temperature is read every 30 s and the run pauses 10 s
+  at a time at or above the limit; the report gains `drive_health` and `drive-hot` events. CLI `slice-run
+  --drive-health [--drive-hot-c N]`; new Safeguards switch `storage_drive_health` (off; registry now 22 entries).
+- Evidence: `HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10` (1,099 passed).
+## 2026-12-07 - Swarm: batched compute inside inference stages (SWM-11 part 3)
+
+### Changed
+- `swarm_stage::run_rows` (public): the rows of one stage call run through the batched layer pass in chunks of `MAX_BATCH_ITEMS` when the model supports it and fits in RAM, else one at a time; used by stage peers and local segments. A 225-token prompt split across two nodes (real Qwen3-0.6B) prefills 2.6x faster, same tokens.
+- `NexusEngine::batched_prefill_fits_ram` is now `pub(crate)`.
+
+### Security
+- Stage positions at or past the model's context length or RoPE limit are refused before compute, bounding a stage's KV cache.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_072240Z_swarm_726be87`](../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md).
+
+## 2026-12-07 - Coordinator workflows: local-model work loop (CWF-10)
+
+### Added
+- `claude-rust/core/src/work_loop.rs` and `nexus-develop work`: a local model plans board items as coordinator,
+  1-4 worker threads write one item each in a fresh context, the person-approved check decides, failures go back
+  (up to 5 rounds). `scripts/work_loop_e2e.py` (scripted model; `--real ENDPOINT MODEL`), `scripts/work_loop_show.py`.
+  `scripts/real/fetch_models.py` pins `qwen2.5-coder-1.5b-instruct-gguf` (Apache-2.0).
+- Evidence: `HistoryTest/runs/2026-12-07_071936Z_work-loop_5e82751` (unit 3, e2e 9/9), `HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3` (Qwen2.5-Coder 1.5B passed in round 1; 0.5B failed). Run
+  `2026-12-07_072008Z` marked invalid (its log lacked the reports).
+
 ## 2026-12-07 - `update replay`: verify an update by re-training it (NT-16)
 
 ### Added
@@ -162,6 +194,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `HistoryTest/runs/2026-12-07_064400Z_claude-ui_4d9966d` (UI suite). Run `2026-12-07_064245Z` marked invalid (harness
   started without the binary path).
 
+## 2026-12-07 - Adaptive prompt-lookup draft length (RTM-6, opt-in)
+
+### Added
+- `crates/nexus-runtime/src/spec_adaptive.rs` and `NEXUS_SPEC_ADAPTIVE=1`: draft length chosen per round from the session's acceptance and measured pass time per width; output unchanged. Harness mode `lookup-adaptive` in `tests/real/runtime/spec_remeasure.py`.
+
+### Evidence
+- [`071159Z`](../HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md): SmolLM2 1.28-1.36x, matching or beating the best fixed k; same tokens. [`065857Z`](../HistoryTest/runs/2026-12-07_065857Z_runtime-spec_d6352ea/RUN.md): first version stuck at zero drafts (fixed).
 ## 2026-12-07 - Fuzz target for `.nxn` profile files (NNS-6)
 
 ### Added

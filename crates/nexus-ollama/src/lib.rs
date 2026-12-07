@@ -24,6 +24,7 @@
 
 pub mod arch;
 pub mod big_model;
+pub mod drive_health;
 pub mod hot_cache;
 pub mod auto_throttle;
 pub mod storage_guard;

@@ -1,0 +1,8 @@
+  File "<string>", line 1
+    import json,sys; d=json.load(open("/tmp/wl_coder15.json")); c=d["checks"][1]; x=c["detail"]; print("MODEL coder15 passed=", c["ok"]); print(json.dumps(x["report"], indent=1)); print(x["log"]); [print("--- file", k); print(v) for k,v in x["files"].items()]
+                                                                                                                                                                                                                          ^
+SyntaxError: invalid syntax
+  File "<string>", line 1
+    import json,sys; d=json.load(open("/tmp/wl_qwen05.json")); c=d["checks"][1]; x=c["detail"]; print("MODEL qwen05 passed=", c["ok"]); print(json.dumps(x["report"], indent=1)); print(x["log"]); [print("--- file", k); print(v) for k,v in x["files"].items()]
+                                                                                                                                                                                                                        ^
+SyntaxError: invalid syntax

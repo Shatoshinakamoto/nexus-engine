@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; (cd claude-rust && cargo test -q --lib work_loop:: 2>&1 | tail -2); python3 scripts/work_loop_e2e.py claude-rust/target/debug/nexus-develop | python3 -c "import json,sys; d=json.load(sys.stdin); [print(\"ok  \" if c[\"ok\"] else \"FAIL\", c[\"name\"]) for c in d[\"checks\"]]; print(\"e2e passed\", d[\"passed\"], \"failed\", d[\"failed\"]); sys.exit(1 if d[\"failed\"] else 0)"
