@@ -596,6 +596,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [P2PG stage worker test PKI (TEST ONLY)](../../crates/nexus-runtime/tests/fixtures/p2pg/README.md)
 - [Decentralized public diagnostics: design, threat model and user notice (DIAG-6)](../roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md)
 - [PC pass list: desktop, P2P porting, remediation and release rows](../qa/pc-pass-desktop-p2p-release.md)
+- [Single full PC pass: index of every thread's PC checks (December 2026)](../qa/single-pc-pass-2026-12.md)
 
 ## How this index is kept true
 
