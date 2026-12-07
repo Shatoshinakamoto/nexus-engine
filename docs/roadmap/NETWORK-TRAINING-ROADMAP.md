@@ -30,6 +30,24 @@ Status legend: `[x]` merged with the PR named, `[~]` in progress, `[ ]` not star
 | NT-16 | Replay receipts (proposed 2026-12-07 from NT-12): optional signed block with data SHA-256, seed, settings, runtime version; `update replay` re-trains and compares `body_sha256` | Cross-machine determinism measured (Windows PC vs Linux cloud) first; replay matches on public data; DP runs refused for replay by design | `[~]` `update replay` built 2026-12-07 (bytes match on SmolVLM 256M, wrong lr / other data / other base refused; [run](../../HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md)). Left: cross-machine check (Windows PC vs Linux cloud) in the full PC pass; a signed receipt block in the manifest is not built (settings are passed on the command line) |
 | NT-17 | Optional extras from NT-12 (owner asked 2026-12-07 to build them in the cloud): (a) steps-per-round cap for passive training, (b) replay test that DP updates are refused, (c) LoRA training on picture/audio examples (decoder only), (d) signed replay receipt | Each item has tests and a HistoryTest run | `[~]` (a) done 2026-12-07 (`max_steps_per_run`, DP counts steps taken; [run](../../HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13/RUN.md)); (b)-(d) in progress |
 
+## Diagnostics and benchmark data in training and tuning (DIAG-7 rule, 2026-12-07)
+
+Written for plan row `DIAG-7` in [STORAGE-AND-DIAGNOSTICS-PLAN.md](STORAGE-AND-DIAGNOSTICS-PLAN.md) (owner asked
+2026-12-02 for diagnostics to stay opt-in only). It binds every NT item and any future tuner:
+
+1. **Diagnostics are not training data.** Records of the local diagnostics log (DIAG-1), diagnostics bundles
+   (DIAG-4/6) and benchmark archive results contain run numbers only and are never used as training examples, and
+   never joined to prompts, outputs or adapters.
+2. **Aggregates only for tuning.** Device tuning defaults (threads, slice sizes, throttle levels, cache budgets) and
+   the efficiency reviews may use aggregates (medians and ranges per hardware class, at least 10 runs per published
+   cell), never one person's raw records.
+3. **Separate consents.** Turning on diagnostics, or sending a bundle, never implies consent to training. Any
+   training use of anything derived from a person's runs needs this roadmap's own consent (per-model Share switch,
+   differential privacy, NT-09 consent screen); training consent never turns on diagnostics either.
+4. **Withdrawal.** Deleting the local log removes it at once; uploaded bundles follow the DIAG-6 retention and
+   deletion code ([DIAGNOSTICS-UPLOAD-DESIGN.md](DIAGNOSTICS-UPLOAD-DESIGN.md)); aggregates already published are
+   not recomputed per person (they hold no per-person data).
+
 ## Checks for the later full PC pass (owner 2026-12-07: one full local PC test pass later)
 
 Run on the owner's PC from `A:` with the commit then on `main`; archive each with `scripts/history_test.py`.

@@ -19,6 +19,14 @@
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576`](../HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576/RUN.md) (116 passed, real Qwen3-0.6B included).
+## 2026-12-07 - DIAG-6 design and DIAG-7 rule (docs only)
+
+### Added
+- `docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md`: design, STRIDE threat model, draft privacy notice and open questions
+  for an optional diagnostics upload service (one bundle per yes, no account, TLS 1.3, numbers only). Nothing built.
+- NETWORK-TRAINING-ROADMAP: "Diagnostics and benchmark data in training and tuning" (DIAG-7): diagnostics are never
+  training data, aggregates only for tuning, separate consents.
+
 ## 2026-12-07 - DRV-10: integrity watch for model files
 
 ### Added
