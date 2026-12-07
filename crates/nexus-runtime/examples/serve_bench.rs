@@ -10,7 +10,8 @@
 //          INJECT_AT (default 8): every request injects 3 tokens after that many received tokens and undoes the
 //          injection 4 tokens later; 0 turns injection off.
 // Inputs / trust: a local model path and small integers from the command line (validated); no network.
-// Output: one JSON line.
+// Output: one JSON line; with NEXUS_BENCH_METRICS=<new file> also the standard metrics file (BENCH-4,
+//         nexus_ollama::bench_metrics).
 // Security: bounded arguments (CWE-20, CWE-400); the model is verified at load like any other.
 // Dependencies: nexus-runtime only.
 // =============================================================================
@@ -138,6 +139,26 @@ fn main() {
     let st = engine.batching_stats().expect("stats");
     let tps = tokens as f64 / secs.max(1e-9);
     let snap = st.snapshot();
+    // BENCH-4: standard metrics rows for the benchmark archive (opt-in via NEXUS_BENCH_METRICS).
+    let ctx = format!("served, {n} sessions x {t} tokens, inject_at {inject_at}");
+    let mut m = nexus_ollama::bench_metrics::BenchMetrics::new("serve_bench");
+    m.push("tokens_out", tokens as f64, "tokens", &ctx);
+    m.push("wall_s", secs, "s", &ctx);
+    m.push("total_tokens_per_s", tps, "tok/s", &ctx);
+    if model_gb > 0.0 {
+        m.push("tokens_per_s_per_gb", tps / model_gb, "tok/s/GB", &ctx);
+    }
+    m.push("ttft_ms_p50", pct(&mut ttft, 0.5), "ms", &ctx);
+    m.push("ttft_ms_p95", pct(&mut ttft, 0.95), "ms", &ctx);
+    m.push("itl_ms_p50", pct(&mut itl, 0.5), "ms", &ctx);
+    m.push("itl_ms_p95", pct(&mut itl, 0.95), "ms", &ctx);
+    if !inj.is_empty() {
+        m.push("inject_ms_p50", pct(&mut inj, 0.5), "ms", &ctx);
+        m.push("undo_ms_p50", pct(&mut und, 0.5), "ms", &ctx);
+    }
+    if let Err(e) = m.write_from_env() {
+        eprintln!("serve_bench: metrics file not written: {e}");
+    }
     println!(
         "{}",
         serde_json::json!({

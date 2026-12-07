@@ -1,0 +1,11 @@
+id: 2026-12-07_082137Z_runtime-latency_f2a6568
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 191.9
+commit: f2a65688ae0766e274d57ef9b7f7e344f521264f
+machine: cloud

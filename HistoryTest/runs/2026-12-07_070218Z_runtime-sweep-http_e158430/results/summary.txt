@@ -1,0 +1,11 @@
+id: 2026-12-07_070218Z_runtime-sweep-http_e158430
+verdict: pass
+verdict_reason: not recorded
+passed: 13
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e158430b253700ea4969bb769ee0df44abef6395
+machine: cloud

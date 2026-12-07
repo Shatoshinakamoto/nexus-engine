@@ -1,0 +1,8 @@
+test big_model::tests::dynamic_slicing_splits_under_pressure ... ok
+test crypto_p256_jcs::tests::fips186_5_ecdsa_p256_signs_verifies_and_rejects_tamper ... ok
+
+test result: ok. 142 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+test result: ok. 968 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 22.83s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s

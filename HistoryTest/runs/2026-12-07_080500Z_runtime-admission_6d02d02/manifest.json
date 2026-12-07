@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6607841a3e3caf47d0fd2c1e708f3f6a59cc8836c9b4683bdc55155ddbfdb419",
+   "size": 1880
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "f35e69f3288b67e2c4ff3c0e87a0a295e60e145d63f8d656bf55231ba91b82ac",
+   "size": 136
+  },
+  "results/adm1/admit.jsonl": {
+   "sha256": "665f064475aad3b99765274157662992d8290bd92db55e2cb0a7122962cdfb7c",
+   "size": 887
+  },
+  "results/summary.txt": {
+   "sha256": "e1ccf3d070138b2952eb97f40571ec3507161e6ef62a2a1aebdee859b7fb69fb",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ff8a5e496c720161ca5363cb3ca9841133c82184094dc94564740d71860106bb",
+  "run_id": "2026-12-07_081245Z_runtime-admission_777042b"
+ },
+ "run": {
+  "area": "runtime-admission",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T08:14:32Z",
+  "commit": "6d02d023",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_080500Z_runtime-admission_6d02d02",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "R9 A/B: FIFO vs shortest-prompt-first admission, 4 long + 8 short requests (Qwen2.5-0.5B)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

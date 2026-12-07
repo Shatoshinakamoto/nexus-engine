@@ -216,7 +216,19 @@ impl FetchHandle {
     /// # Errors
     /// As [`SwarmManager::open_stage`].
     pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline).await
+        self.inner.open_stage(swarm, layers, dim, deadline, None, &[]).await
+    }
+
+    /// As `open_stage`, asking the stage peer to run activation gate `gate` (`SWM-17`, for example `sffn=0.75`).
+    /// Peers that refuse the gate are skipped like peers that refuse the stage.
+    pub async fn open_stage_gated(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline, gate, &[]).await
+    }
+
+    /// As `open_stage_gated`, leaving out the peers in `exclude` (`SWM-16` failover: the peer that just failed a
+    /// stage is not asked again for the same generation).
+    pub async fn open_stage_excluding(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>, exclude: &[[u8; 32]]) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline, gate, exclude).await
     }
 }
 
@@ -448,7 +460,19 @@ impl SwarmManager {
     /// The peer is authenticated by its advert key; it sees this sequence's residuals (`SWM-D7`). The kill switch
     /// stops it.
     pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline).await
+        self.inner.open_stage(swarm, layers, dim, deadline, None, &[]).await
+    }
+
+    /// As `open_stage`, asking the stage peer to run activation gate `gate` (`SWM-17`, for example `sffn=0.75`).
+    /// Peers that refuse the gate are skipped like peers that refuse the stage.
+    pub async fn open_stage_gated(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline, gate, &[]).await
+    }
+
+    /// As `open_stage_gated`, leaving out the peers in `exclude` (`SWM-16` failover: the peer that just failed a
+    /// stage is not asked again for the same generation).
+    pub async fn open_stage_excluding(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>, exclude: &[[u8; 32]]) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline, gate, exclude).await
     }
 
     /// A handle that can run [`FetchHandle::fetch`] without holding the manager (it does not stop the swarm when
@@ -638,9 +662,19 @@ impl Inner {
 
     /// Open sessions to up to [`FETCH_PEERS`] peers offering `cap` for `swarm` (banned peers skipped).
     async fn dial_offering(&self, swarm: &[u8; 32], cap: &Capability, deadline: Duration) -> Vec<Session> {
+        self.dial_offering_except(swarm, cap, deadline, &[]).await
+    }
+
+    /// As `dial_offering`, never dialing the peers in `exclude` (left out before the dial, not after).
+    async fn dial_offering_except(&self, swarm: &[u8; 32], cap: &Capability, deadline: Duration, exclude: &[[u8; 32]]) -> Vec<Session> {
         let now = discovery::unix_now();
-        let peers: Vec<PeerEntry> =
-            self.table.offering(swarm, cap, now).into_iter().filter(|p| !self.is_banned(&p.advert.node)).take(FETCH_PEERS).collect();
+        let peers: Vec<PeerEntry> = self
+            .table
+            .offering(swarm, cap, now)
+            .into_iter()
+            .filter(|p| !self.is_banned(&p.advert.node) && !exclude.contains(&p.advert.node))
+            .take(FETCH_PEERS)
+            .collect();
         let mut sessions: Vec<Session> = Vec::new();
         let mut dials = tokio::task::JoinSet::new();
         let via = self.relay.lock().unwrap_or_else(|p| p.into_inner()).clone();
@@ -736,15 +770,15 @@ impl Inner {
         Ok(id)
     }
 
-    async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
+    async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>, exclude: &[[u8; 32]]) -> Result<crate::stage::RemoteStage, ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
         }
         if !self.cfg.settings.rendezvous.is_empty() {
             self.rendezvous(None, &[swarm]).await;
         }
-        for s in self.dial_offering(&swarm, &Capability::RunCubeStage, deadline).await {
-            if let Ok(st) = crate::stage::RemoteStage::open(s, &swarm, layers.clone(), dim).await {
+        for s in self.dial_offering_except(&swarm, &Capability::RunCubeStage, deadline, exclude).await {
+            if let Ok(st) = crate::stage::RemoteStage::open_gated(s, &swarm, layers.clone(), dim, gate).await {
                 return Ok(st);
             }
         }

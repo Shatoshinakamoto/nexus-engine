@@ -76,12 +76,30 @@ flowchart LR
   mixer and a 32-bit arithmetic coder, all integer-only so every platform decodes the same bytes.
 - `settings_share.rs` is the folder store and the relay client; the P2P-AI gateway serves the relay
   (`P2P-AI-Gateways/Go/internal/gateway/settings_shares.go`, off by default).
+- `settings_lan.rs` finds a share on the home network by code alone (opt-in, see *Home network lookup* below).
+- `settings_pack::qr_rows` turns a code of at most 1,500 characters into a QR matrix (qrcodegen, medium error
+  correction); the desktop draws it as one SVG path and `nexus-settings code --qr` prints it in the terminal.
 - `settings_bridge.rs` gives the desktop window `settings.bundleExport`, `settings.bundleShare`,
   `settings.bundlePreview`, `settings.bundleApply`, `settings.shareRevoke`. Preview keeps the fetched bundle
   under a handle for 10 minutes so a single-use code is fetched once.
 - Import: read (file, offline code or share code) -> `check` (allow-listed keys, size caps) -> plan shown ->
   person confirms -> each part goes through its own store's validator (config validator, `develop::apply`,
   `coord::apply`, `connections::check_connection`, `docs_kit::settings_from_portable`).
+
+### Home network lookup (opt-in)
+
+A computer that offers its share folder (`nexus-settings serve --lan`, or the desktop switch **Offer my shares on
+this network**, which needs Connections on) listens on UDP 47731 and joins multicast group 239.255.73.88. An
+importer with `--lan` (or the desktop preview when Connections are on) sends one query with the share's lookup id
+and a random nonce, with multicast TTL 1 so it never leaves the local link. A computer that holds that id answers
+with its TCP port; the importer then fetches the envelope over TCP. Only the lookup id travels, never the code or
+the key, and the envelope is still AES-256-GCM. Wire format: [settings-bundle-format §6b](../files/settings-bundle-format.md).
+
+### Dictionary v2 and QR
+
+Packing tries dictionary v1 and v2 and keeps the smaller result, so a code never gets longer than with v1 alone.
+v2 adds the P2P-AI test-archive rules and common project-memory words in front of v1
+([settings-dictionary](../files/settings-dictionary.md)). Codes of at most 1,500 characters get a QR code.
 
 ## 3. How it is secure
 
@@ -98,6 +116,10 @@ flowchart LR
 | Path tricks in memory / documenter folders | Memory paths must match the layout; documenter folders must be simple relative names | CWE-22 |
 | Relay SSRF / downgrade | https only (http only to loopback), no redirects, 20 s timeout, no credentials in URL; relay key sent only to that relay as bearer | CWE-918, CWE-319, CWE-522 |
 | Secrets on the command line | Passphrase and relay key only from environment or stdin | CWE-214 |
+| Home-network listener reached from outside | Off by default; desktop needs Connections on and stops it when they go off; answers only private, loopback or link-local IPv4 senders (not 100.64/10); multicast TTL 1 | AC-4, SC-7, CWE-306 |
+| Listener flooded or used to amplify | Fixed-size messages, 15-byte answer to a 29-byte query, 30 answers per address per minute, at most 8 fetches at once, 2 s timeouts | CWE-400, CWE-406, CWE-770 |
+| Share fetched by a neighbour | Lookup id only on the wire; ciphertext only; each fetch counts a use; expiry and revoke still apply | SC-8, CWE-311 |
+| Hostile QR input in the window | The window checks the matrix (square, 21..177, only 0/1) and draws it as an SVG path, no HTML | CWE-79 |
 
 Formal compliance with any standard needs an assessment; these controls are designed to the cited guidance.
 
@@ -118,8 +140,14 @@ nexus-settings import 30b6-f63d-9ad3-c973 -o got.json   # preview + keep a copy
 nexus-settings import got.json --apply
 ```
 
+Home network: on the computer that made the share run `nexus-settings serve --lan` (or switch on **Offer my
+shares on this network** in Settings › Backup); on the other computer run
+`nexus-settings import 30b6-f63d-9ad3-c973 --lan -o got.json`. `nexus-settings code --qr` prints the offline code
+as a QR code; the desktop has **Show QR code** next to every code.
+
 Relay: on a P2P-AI gateway set `GATEWAY_SETTINGS_SHARES=open` (home/LAN) or `keys` (an API key is needed; the
-desktop uses the saved P2P-AI connection's key, the CLI `NEXUS_SHARE_RELAY_KEY`). The desktop also uses every
+desktop uses the saved P2P-AI connection's key, the CLI `NEXUS_SHARE_RELAY_KEY`). To keep shares across a
+gateway restart set `GATEWAY_SETTINGS_SHARES_DIR` to an absolute folder (ciphertext only, owner-only files). The desktop also uses every
 saved P2P-AI connection as a relay when Connections are on.
 
 ## 5. Dependencies
@@ -131,6 +159,7 @@ saved P2P-AI connection as a relay when Connections are on.
 | hmac | 0.13.0 (via pbkdf2/hkdf) | PRF | OSV 2026-12-07: none |
 | miniz_oxide | =0.9.1 | pure-Rust DEFLATE with preset dictionary | OSV 2026-12-07: none |
 | aes-gcm | 0.11.1 (existing) | envelope | OSV 2026-12-07: none |
+| qrcodegen | =1.8.0 | QR matrix for codes (MIT, no dependencies) | OSV 2026-12-07: none |
 
 ## 6. Limitations and known risks
 
@@ -138,7 +167,11 @@ saved P2P-AI connection as a relay when Connections are on.
   Against a quantum attacker a 64-bit token gives about 32-bit strength (accepted risk, SECURITY-LOG).
 - Folder store limits (expiry, uses) are advisory: anyone who can write the folder can copy files. The
   encryption is not advisory.
-- The P2P-AI relay keeps shares in memory; a gateway restart drops them.
+- The P2P-AI relay keeps shares in memory unless `GATEWAY_SETTINGS_SHARES_DIR` is set; then they survive a restart.
+- Home network lookup needs multicast on the local network; some Wi-Fi access points and guest networks block it,
+  and Windows asks once to allow the listener through its firewall. Use `--lan-target ADDRESS:PORT` or a folder store
+  then. Real multicast between two computers has not been tested yet (the cloud test used loopback).
+- Anyone on the same network can ask whether a lookup id exists (an id is useless without the code).
 - Each fetch of a share code counts one use (preview + apply in the terminal = 2; use `-o FILE`).
 - Large projects (long instructions, many memory files) do not fit 1,024 characters; use the file or a share code.
 - The context-mixing codec is slow on big inputs (it is only tried up to 1 MiB).
@@ -153,6 +186,8 @@ saved P2P-AI connection as a relay when Connections are on.
 | `This share also needs its passphrase.` | Ask the sender for the passphrase; set `NEXUS_SETTINGS_PASSPHRASE` or use `--passphrase-stdin`. |
 | `The relay needs a key (keys mode).` | Set `NEXUS_SHARE_RELAY_KEY` or save the gateway as a P2P-AI connection with its key. |
 | `A relay must use https …` | Use the gateway's https address (plain http works only on this computer). |
+| `no share with that code` with `--lan` | Is `serve --lan` (or the desktop switch) running on the other computer, on the same network? Try `--lan-target ADDRESS:47731`. |
+| `Connections are off` on the LAN switch | Switch Connections on first; the listener is a network service. |
 | `Routing: …` on apply | The file's routing policy is not valid here; remove the `routing` section or fix it. |
 
 ## 8. Test evidence
@@ -162,3 +197,7 @@ saved P2P-AI connection as a relay when Connections are on.
 - End to end through a real P2P-AI relay, 20/20: [`2026-12-07_053048Z_settings-share-e2e_e9565f4`](../../HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4/RUN.md)
 - Desktop preview click-through 13/13 (Settings › Backup): [`2026-12-07_065222Z_claude-ui-settings-preview_e787f55`](../../HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md)
 - Core suite: [`2026-12-07_052414Z_claude-rust_6b7d4a5`](../../HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md); UI suite: [`2026-12-07_052511Z_claude-ui_6b7d4a5`](../../HistoryTest/runs/2026-12-07_052511Z_claude-ui_6b7d4a5/RUN.md)
+- QR codes decode back to the exact code (zxing-cpp): [`2026-12-07_073600Z_settings-qr-scan_30f9538`](../../HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538/RUN.md)
+- Dictionary v2 bench: [`2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`](../../HistoryTest/runs/2026-12-07_074626Z_settings-dict-v2-bench_0a06c74/RUN.md)
+- Home network lookup over loopback, 6/6: [`2026-12-07_075534Z_settings-lan_c03aaf6`](../../HistoryTest/runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md)
+- End to end with gateway restart persistence, 24/24: [`2026-12-07_075539Z_settings-share-e2e_c03aaf6`](../../HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md)

@@ -55,6 +55,12 @@ the board lives in your own data folder.
 | `work --workers N` | 1-4 | 2 | Worker threads (items are handed out in turn). | Bounded. |
 | `work --rounds N` | 1-5 | 3 | Check rounds; after a failure the check output (as data) goes to every worker. | Bounded. |
 | `work --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
+| `work --warm` | flag | off | `CWF-15`: on `nexus-runtime`, each worker keeps its KV after an answer (`nexus_linger_secs` 300) and resumes it on its next round (`nexus_resume`), so the shared prompt prefix is not prefilled again; prints `warm: N prompt tokens resumed` to stderr. Answers are the same as without it (the runtime reuses only identical prefixes). Use only with `nexus-runtime`: other OpenAI-compatible servers may refuse the extra fields. Measured -34% seconds per model call on Qwen2.5-Coder 1.5B. | Linger ids are single-use 128-bit ids issued to this client only; only a 32-hex id is kept and sent back (CWE-20). |
+| `runner` | `--project ID --threads ID[,ID..] --endpoint URL --model NAME` | – | Background thread runner (`CWF-14`, `crate::coord_runner`): keeps 1-16 coordinator threads alive without a window. It watches the coordinator file and, only when one of its threads has unread mail, runs that thread's next turn on the model (coordination context + trust-labelled new messages). The model acts through ```` ```nexus-coord ```` JSON blocks: `reply {to, text, status?}`, `send`, `statusSet`, `queueJoin`, `queueLeave`, `release`, `renew`, `decisionAsk`, `ruleSuggest`, `memoryWrite`, `relay`. Text outside blocks goes to the coordinator as a note. Threads without a role get a worker role. Prints `{"turns", "modelCalls"}` at the end. | Each block is applied as `Who::Model{thread}`: no speaking for other threads, no person-only actions (rules, directives, resources, settings, decision answers), store send limits apply. Allow-list first (CWE-20); 8 blocks per answer, 6 turns per thread per minute (CWE-400). Runs no commands. Endpoint and key rules as for `work`. |
+| `runner --max-turns N` | whole number | 0 (forever) | Stop after N turns in total. | – |
+| `runner --once` | flag | off | One pass over the threads' unread mail, then exit (for scripts and cron-free tests). | – |
+| `runner --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
+| `runner --show-answer` | flag | off | Writes each raw model answer to stderr (debugging). | The answer may repeat message text: keep such logs local. Control characters are escaped (CWE-117). |
 | `--nexus-data-dir=PATH` | absolute path | Linux `$XDG_DATA_HOME` or `~/.local/share` + `/dev.nexusengine.nexus-desktop`; macOS `~/Library/Application Support/dev.nexusengine.nexus-desktop`; Windows `%APPDATA%\dev.nexusengine.nexus-desktop` | The NEXUS Desktop data folder (Develop › Project shows the exact path). | Relative paths are refused (CWE-427). |
 | `-h`, `--help` | – | – | Usage. | – |
 
@@ -79,7 +85,7 @@ top of the changelog / security log, or the region between `nexus-docs:index` ma
 | `docs check` | – | – | Layout findings `DK-C01`..`DK-C09` (missing index/changelog/security log, missing page folders, pages not in the index, broken index links, feature pages missing sections, changelog not newest first, security-log entries missing fields or still drafts, links to missing HistoryTest runs, scripts without a command page). Exit `1` when an `error` finding exists. | Read-only. Document text is cleaned of control/bidi characters before it is printed (CWE-117). |
 | `docs scaffold` | `--name=TEXT` | folder name | Lists (or with `--write` creates) the layout: `docs/README.md` with index markers, `CHANGELOG.md`, `SECURITY-LOG.md`, `_TEMPLATE.md` pages for features/commands/configuration/files, `roadmap/ROADMAP.md`, `HistoryTest/README.md`. | New files only (`O_EXCL`); an existing file is never touched. |
 | `docs index` | – | – | Prints (or with `--write` saves) a generated table of the layout's pages that the index does not link yet, between `<!-- nexus-docs:index:start -->` and `:end -->` in `docs/README.md` (appended once when the markers are missing). | Only the marked region is replaced; `\|` escaped in cells (CWE-74). |
-| `docs changes` | `--base=REV` (required) | – | Drafts from `git log`/`git diff BASE..HEAD`: a dated changelog section (Added/Changed/Removed/Commits/Evidence), stub pages for new top-level scripts, `src/bin/*.rs` and config files, and a security-log DRAFT when security-relevant paths changed. `--write` inserts them; `--json` prints them. | `REV` must be a plain revision (no leading `-`, no `..`), git runs with a fixed argument list and `core.fsmonitor=false` (CWE-78, CWE-88). Drafts are marked `TODO(docs)` / `TODO(security)` and `docs check` reports them until a person finishes them. |
+| `docs changes` | `--base=REV` (required) | – | Drafts from `git log`/`git diff BASE..HEAD`: a dated changelog section (Added/Changed/Removed/Areas/Commits/Evidence; Areas counts the files per code area, e.g. `crates/nexus-runtime`: 3 added, 2 changed, DOC-15), stub pages for new top-level scripts, `src/bin/*.rs` and config files, and a security-log DRAFT when security-relevant paths changed. `--write` inserts them; `--json` prints them. | `REV` must be a plain revision (no leading `-`, no `..`), git runs with a fixed argument list and `core.fsmonitor=false` (CWE-78, CWE-88). Drafts are marked `TODO(docs)` / `TODO(security)` and `docs check` reports them until a person finishes them. |
 | `docs summary` | `--days=N`, `--model-prompt` | 7, off | Project summary in Markdown (or `--json`): what it is (README), docs coverage, roadmap totals, changelog sections and HistoryTest runs in the window, security-log totals, layout findings. Extractive: no model writes it. `--model-prompt` prints instead the DOC-12 prompt that asks a model for a short overview from this summary (nothing is sent; paste it into a chat or use the Docs panel button). | Read-only. The prompt fences the summary and names it as data, not instructions (OWASP LLM01); lines are cleaned (CWE-117) and the digest is capped at 24,000 characters (CWE-400). |
 | `docs changelog` | `--since=YYYY-MM-DD`, `--limit=N` | all, 20 | Changelog digest as JSON (sections with item counts per kind and evidence links). | Read-only. |
 | `docs runs` | `--since=YYYY-MM-DD` | all | Run digest from `HistoryTest/INDEX.csv` as JSON (verdicts, top areas, latest failed or partial runs). | Read-only; CSV parsed with quotes (RFC 4180). |
@@ -122,6 +128,8 @@ prints. Needs no data folder.
 | `audit prompt` | `--kind=security\|optimize\|latency` (required) | – | Prints the AI review prompt for that kind (paste it into any model, or use Develop › Quality which adds check results). | The prompt names repository text as data (OWASP LLM01). |
 | `audit findings` | `--json` | text | Reads the SARIF reports (`nexus-audit-<tool>.sarif`) that the catalog tools wrote in their work folders and prints each finding: level, CWE ids, file:line, rule, message (`--json`: schema `nexus-audit-findings/1`). | Only fixed report names under planned folders, no links, 8 MiB cap, JSON only (CWE-22/59/400/502). |
 | `audit links` | `--kind=K` | all kinds | Tab-separated references that apply to the stacks: kind, stack, title, URL. | Constant https URLs. |
+| `audit head` | – | – | Prints the commit the folder's current branch points at (QAH-15; what the after-commit re-audit compares). Exit 1 when the folder is not a plain git checkout or has no commit. | Reads `.git/HEAD`, the ref file or `packed-refs` only; git is not run (no hooks or config, CWE-78); ref names allow-listed before they become paths (CWE-22); links on the way refused (CWE-59); reads capped (CWE-400). |
+| `audit gitignore` | `--write` | dry run | Says whether `.gitignore` ignores the audit reports; with `--write` appends `# NEXUS audit reports` + `nexus-audit-*.sarif` (QAH-16). | The only `audit` command that writes: append only, a constant line, a linked `.gitignore` is refused (CWE-59), a missing one is created with O_EXCL (CWE-367). |
 | `--root=DIR` | folder | current folder | The project folder; canonicalised once. | Must be a folder. |
 
 Exit codes: `0` ok, `1` folder missing, `2` usage (unknown subcommand or kind).
@@ -133,6 +141,8 @@ nexus-develop audit plan --root="$PWD"
 nexus-develop audit prompt --kind=security --root="$HOME/src/my-app"
 # Language-specific references for latency work, as TSV
 nexus-develop audit links --kind=latency
+# Keep the scanners' SARIF reports out of git (dry run first)
+nexus-develop audit gitignore --root="$PWD" && nexus-develop audit gitignore --root="$PWD" --write
 ```
 
 ## Actions
@@ -201,6 +211,23 @@ nexus-runtime serve --models-dir ~/models --port 11500 &
 nexus-develop work --project pj_0123456789abcdef --check ck_0123456789abcdef --root /abs/path/to/project \
   --goal "Write calc.py and strutil.py so check.py passes." --endpoint http://127.0.0.1:11500 --model coder15
 ```
+
+### Background thread runner (`runner`, CWF-14)
+
+```bash
+# keep the desktop-check thread alive while nobody has it open; it answers when mail arrives
+nexus-develop runner --project pj_0123456789abcdef --threads th_00000000000000d1 \
+  --endpoint http://127.0.0.1:11500 --model qwen2.5-7b-instruct
+# one pass only (scripts): answer whatever is waiting, then exit
+nexus-develop runner --project pj_0123456789abcdef --threads th_00000000000000d1,th_00000000000000d2 \
+  --endpoint http://127.0.0.1:11500 --model coder15 --once --show-answer
+```
+
+Exit codes for `runner`: 0 stopped normally (`--once` done or `--max-turns` reached), 1 store or endpoint error, 2
+usage. Measured 2026-12-07 on CPU: the runner wakes and applies a turn in about 20 s with Qwen2.5-Coder 1.5B, but
+0.5B-1.5B models carry out only part of a two-step ask (one block per answer; wrong addressee or echoed text), so
+use a 7B or larger model for real threads ([run](../../HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md),
+[scripted checks](../../HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md)).
 
 Exit codes for `work`: 0 the check passed, 1 refused (unapproved check, no usable plan, endpoint error) or the check
 still failed after the last round, 2 usage. Measured 2026-12-07 on CPU: Qwen2.5-Coder 1.5B Q8_0 passed a two-file

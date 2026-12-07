@@ -267,6 +267,36 @@ fn main() {
         return;
     }
 
+    // LAT_ONLY=chat (LC-40): a 5-turn chat as the desktop sends it (the whole history every turn) after a long
+    // system prompt (about 1,000 tokens); 32 greedy tokens per answer, answers fed back as assistant turns. Prints
+    // the time to first token of every turn and the prefix-cache counters. Compare NEXUS_PREFIX_CACHE=0 with =8.
+    if std::env::var("LAT_ONLY").as_deref() == Ok("chat") {
+        use nexus_runtime::ChatMessageInput;
+        let msg = |role: &str, content: String| ChatMessageInput { role: role.to_string(), content };
+        let system = "You are a careful assistant for a small software team. ".repeat(10)
+            + &"Rules: answer briefly, cite the file you used, never invent APIs, prefer the standard library, and \
+               say when you are unsure. "
+                .repeat(25);
+        let mut messages = vec![msg("system", system)];
+        let questions = ["What is a mutex?", "And a semaphore?", "When would I pick one over the other?",
+            "Give a one-line Rust example.", "Summarise in five words."];
+        let mut ttft = Vec::new();
+        let mut fnv = 0xcbf2_9ce4_8422_2325u64;
+        for q in questions {
+            messages.push(msg("user", q.to_string()));
+            let r = engine.generate_chat(&messages, &greedy(32), |_, _| true).expect("chat");
+            ttft.push((r.ttft_ms * 10.0).round() / 10.0);
+            for &id in &r.token_ids {
+                fnv = (fnv ^ id as u64).wrapping_mul(0x100_0000_01b3);
+            }
+            messages.push(msg("assistant", r.text.clone()));
+        }
+        let st = engine.prefix_cache_stats();
+        println!("{}", serde_json::json!({"ttft_ms": ttft, "ttft_total_ms": ttft.iter().sum::<f64>(),
+            "hits": st.hits, "misses": st.misses, "reused_tokens": st.reused_tokens, "ids_fnv1a": format!("{fnv:016x}")}));
+        return;
+    }
+
     // LAT_ONLY=served: N concurrent greedy requests (LAT_SESSIONS, default 4; 64 tokens each) through the batching
     // scheduler with a reading caller per request (`generate_ids_injectable`), median wall-clock tok/s of REPS.
     if std::env::var("LAT_ONLY").as_deref() == Ok("served") {

@@ -1,0 +1,88 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3789cd57e840770d08c68238db89d3b894cff3375720a14f962544d440b0354b",
+   "size": 2061
+  },
+  "artifacts/check.py": {
+   "sha256": "7beced853dfce3410e9d866e8b9ce239b922b5063576bebaff866dc8f447a5df",
+   "size": 1132
+  },
+  "command.txt": {
+   "sha256": "ca9d3e7a1c653db2c88314754e0dba2827b4306d24c96f3c9eecb5910bf84391",
+   "size": 184
+  },
+  "environment.md": {
+   "sha256": "c879b537853a29d534cb0bec756fd8eb5e056030bc68d447f0a90725262854f0",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "935b0d210fea7159352f32138119dd322efea3fe898895fcf6ccdaffd43c58af",
+   "size": 112
+  },
+  "projects/input/S0.json": {
+   "sha256": "b35f7eebd58825be3c3acdd4ad16e21b37c084cdf6bd7210a0f68711fb7701fa",
+   "size": 474
+  },
+  "projects/input/S1.json": {
+   "sha256": "2d0281882bfc038ce99fc85f73760defb1e0d7d319146dea5512099a414dd667",
+   "size": 1469
+  },
+  "projects/input/S2v.json": {
+   "sha256": "ab2b0cc32f8cbf3671200f398e76edd989043dc5f174a3131abb26fab96c6fe9",
+   "size": 17858
+  },
+  "projects/input/S3.json": {
+   "sha256": "24d9581056bb526b2f2aa0f84b6252ca2bfdf5d66acbd6bd20000fe66244b30a",
+   "size": 25834
+  },
+  "results/summary.txt": {
+   "sha256": "82df174a0dc73240da8dd4915e9a9be1c6863d1ed9aa579d437eaece9c6156d1",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b2150aae069d5e41c9770f84a5772df565375e320b5d5b888b7ee0dd6fb5504b",
+  "run_id": "2026-12-07_072332Z_work-loop-real_b1f13d3"
+ },
+ "run": {
+  "area": "settings-qr-scan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "30f95389099d086182f61bc6dcd3a58d317bb0d9",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:36:00Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073600Z_settings-qr-scan_30f9538",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "projects/input/S1.json": {
+    "password": 1
+   },
+   "projects/input/S2v.json": {
+    "password": 1
+   },
+   "projects/input/S3.json": {
+    "password": 1
+   }
+  },
+  "requested_by": "thread: Add project settings export and share codes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "QR codes of settings codes decode back to the same code (zxing-cpp)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

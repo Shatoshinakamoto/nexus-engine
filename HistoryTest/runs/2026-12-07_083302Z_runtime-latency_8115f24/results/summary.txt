@@ -1,0 +1,11 @@
+id: 2026-12-07_083302Z_runtime-latency_8115f24
+verdict: pass
+verdict_reason: No change: LC-21 dropped (no gain); LC-22 moved to the PC pass (needs a real drive, and must respect the drive-safety read guards).
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8115f2441d117221f27d54b1801c79920a1c7d86
+machine: cloud

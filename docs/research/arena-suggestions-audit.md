@@ -49,12 +49,12 @@ Each gap that this pass built has an `AR-` id; the remaining gaps have `AR-` ids
 
 | Chapter | Suggestion | Status | Notes / AR id |
 |---|---|---|---|
-| 37 P0 | Benchmark provenance and claim separation | **partial** | `scripts/benchmark-native.py` hashes runtime and models and records integrity; HistoryTest + `bench_archive.py` keep runs. Missing: one schema across native/HTTP/baseline-runner with explicit simulated/imported labels (`AR-11`). |
+| 37 P0 | Benchmark provenance and claim separation | **done** | `scripts/benchmark-native.py` hashes runtime and models and records integrity; HistoryTest + `bench_archive.py` keep runs. `AR-11` done 2026-12-07: every benchmark archive entry carries `provenance` = measured, simulated or imported (`bench_archive.py add --provenance`). |
 | 37 P1 | Allocation-light persistent matvec dispatch | **measured, not built** (`AR-12`) | Kernel work done (RTM); spin-pool dispatch costs 1.0-1.7 us per call, of which the per-call slot allocations are about 50 ns (3-5%). At about 250 dispatches per token that is about 12 us of a ~10.6 ms SmolLM2 decode step (0.1%), so removing them is not worth the change (run `2026-12-07_062810Z_ar12-dispatch_50a51ca`, `examples/ar12_dispatch_bench.rs`). |
 | 37 P1 | Exact compressed-weight provider with pinned tile leases | **partial** (`AR-C2` storage half; `AR-C4` gate fails here) | Tiles + per-tile SHA-256 + `Reader::read_range` exist; the runtime lease (`acquire(tensor, rows) -> immutable lease`) is not wired, by design, until the cost gate passes on a real host (`AR-C4`). 2026-12-06 cloud host: uncached disk 1.8-2.1 GB/s, NXWP decode 460 MB/s at ratio 0.663, so packed loading pays only below ~155 MB/s; the gate fails by about 12x (run `210526Z`). |
 | 37 P1 | Workload-sensitive prefetch and cohort admission | **partial** | Prefetch is opt-in and tokenwise is the default for big models (matches arena's evidence that prefetch regressed TTFT 346 s -> 472 s). Credit-based lookahead not built (`AR-13`). |
 | 37 P2 | Backend loading + canonical manifests | **partial** | UNX composite manifests and `capability_status.rs` exist. |
-| 42 C | Scan-resistant pinned cache for out-of-core sweeps | **gap** (`AR-14`) | Relies on OS page cache / mmap. |
+| 42 C | Scan-resistant pinned cache for out-of-core sweeps | **gap, PC pass** (`AR-14`) | Relies on OS page cache / mmap; needs a model larger than RAM to measure (section 6a). |
 | 42 F | GPU streaming with fences | **separate plan** | Multi-device compute plan (MDC) + GPU safety rules; must never disturb the display. |
 | 44 | SQLite as control plane, files as payload | **partial** | `nexus-store` SQLite; weights stay in files. Matches arena's decision (no SQL BLOB weights). |
 | 45 | Verifier-guided offline search of schedules | **gap, research** | Arena's C lab only. |
@@ -65,9 +65,9 @@ Each gap that this pass built has an `AR-` id; the remaining gaps have `AR-` ids
 | 50 | Completion fences, multi-pool reservation | **gap** (`AR-17`) | GPU path is one synchronous tensor at a time, so not urgent. |
 | 51 | Global prefill budget per scheduler tick | **done, opt-in** (`AR-18`, `NEXUS_BATCH_PREFILL_BUDGET`; streamed answer 71 s -> 41 s during a 4-prompt burst) | `serving.rs` gives every prefilling session its own `prefill_chunk` per tick; no global budget or fairness debt. |
 | 52 | Paired calibration with frozen confirmation | **gap** (`AR-19`) | Bench discipline for Auto; ties into RTM-D1. |
-| 53 A | Prefix instrumentation | **partial** (`AR-02` adds `late_hits`) | Cold same-key overlap and time-to-ready not yet counted. |
+| 53 A | Prefix instrumentation | **done** (`AR-02`, `AR-20`) | Cold overlaps, duplicate fills, time-to-ready and flight waits in `/api/ps`. |
 | 53 B | Late lookup for an untouched session | **done** (`AR-02`) | |
-| 53 C/D | Frontend prefix preparation; in-flight prefix dependency | **gap** (`AR-20`) | Arena recommends C before D and only with evidence. |
+| 53 C/D | Frontend prefix preparation; in-flight prefix dependency | **done** as D (`AR-20`, 2026-12-07) | Patch A counters showed 7 of 8 burst requests duplicating the prefix; flights (followers wait for an earlier fill, bounded) made the 8-request burst 6.3-6.7x faster (85-88 s -> 13-14 s), equal to a warm cache. C (frontend hint) not needed: D needs no client change. |
 
 ## 4. Compression chapters (11-41)
 
@@ -97,3 +97,19 @@ RTM-8 FP16 KV (L5a, measured lossless).
    building for a host with a disk or network under ~155 MB/s (hard disk, network share); check with
    `scripts/real/ar_c4_cost_gate.sh FILE` there first. Cross-file dedup for model families sharing tensors.
 4. `AR-08`/`AR-19` evidence sidecar + paired calibration for Auto.
+
+### 6a. 2026-12-07 cloud pass and the checks left for the full PC pass
+
+Built 2026-12-07: `AR-20` prefix flights (53 A/D; 8-request cold burst 6.3-6.7x faster), shared-prefix attention
+tiles, `AR-07` SWA reclaim. Measured and not built: `AR-06`, `AR-12`, `AR-16`, tiles on sliding-window layers
+(bound ~2% of prompt time). R9 shortest-first admission: opt-in, see the catalog row for its A/B.
+
+Checks that need the owner's PC (one full pass, PC runs paused until then):
+
+| Item | Why the cloud host cannot answer it | Script |
+|---|---|---|
+| `AR-13` credit-based prefetch | Needs a model larger than RAM | out-of-core model on A: |
+| `AR-14` scan-resistant pinned cache | Needs a model larger than RAM (repeated sweeps) | out-of-core sweep on A:, compare read amplification with plain mmap |
+| `AR-C4` NXWP tile leases | Cloud disk ~2 GB/s, far above the ~155 MB/s break-even | `scripts/real/ar_c4_cost_gate.sh FILE` on A: |
+| Thermal-aware admission (NX-14) | No CPU/GPU temperature in the cloud | sustained burst with fourth-mode thermal readings |
+| Compressed KV, F16C, tiles, SWA reclaim, prefix flights on the PC CPU | Different CPU (5900X) | `tests/real/runtime/test_kv_store_real.py`, `scripts/real/shared_tiles_ab.sh`, `scripts/real/ar07_swa_reclaim_real.py`, `scripts/real/prefix_flight_probe.py` |

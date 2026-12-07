@@ -291,7 +291,25 @@ not judge EXP-SWP-01/02; that moves to Gemma 4 E2B (cloud, reduced set) and Gemm
 holds anyway: incremental over HTTP, with the state sent back on every call, used exactly the prompt tokens of
 till-answered in one call (9,802 each).
 
-Gemma 4 E2B found a parser bug first: it writes its reasoning as plain text, closes it with `<channel|>` and writes
+### Results: cloud, real documents through the desktop's HTTP route, Gemma 4 E2B (2026-12-07)
+
+Run [`2026-12-07_070218Z_runtime-sweep-http_e158430`](../../HistoryTest/runs/2026-12-07_070218Z_runtime-sweep-http_e158430/RUN.md), same corpus and questions, after both Gemma 4 fixes below:
+
+| config | correct | wrong stops | mean cycles | mean prompt tokens | mean wall s |
+|---|---|---|---|---|---|
+| until_ranked_k4 | 6/7 | 1 | 1.0 | 1,898 | 333 |
+| until_ranked_doubling | 7/7 | 0 | 1.1 | 783 | 133 |
+
+Ranked till-answered found the answer in the first cycle for 13 of 14 runs, reading about 9% (doubling) to 21%
+(four slices) of the corpus's roughly 9,000 tokens. The one wrong stop ("The policy file wins over all others") quotes a
+real sentence about the policy file; the precedence sentence two lines later says command-line flags win. Doubling
+read only two slices first, got `NOT FOUND` and found the right sentence in its second cycle. One wrong stop in 7 is
+above EXP-SWP-02's 5% target, on a small set; the larger set with the one-shot and full sweeps for comparison is in
+the later PC pass (Gemma 4 26B), because E2B prefills token by token here (about 5 minutes per four-slice cycle).
+
+Gemma 4 E2B found two bugs first. The second: the runtime opened its replies with an empty thought channel that the
+model's own template does not write, so it reasoned out loud and ran out of reply tokens (fixed in e158430, see
+[native Gemma 4](native-gemma4.md)). The first: it writes its reasoning as plain text, closes it with `<channel|>` and writes
 `ANSWER:` on the same line, so every cycle was `unparsed` (one question, 6 cycles, 28 minutes, no answer). The parser
 now reads only the text after the last `<channel|>` or `</think>`; evidence is still checked word for word in a shown
 slice. Unit test `parser_reads_the_reply_after_a_reasoning_marker`, run [`2026-12-07_041634Z_runtime-sweep-parse_80f9480`](../../HistoryTest/runs/2026-12-07_041634Z_runtime-sweep-parse_80f9480/RUN.md).

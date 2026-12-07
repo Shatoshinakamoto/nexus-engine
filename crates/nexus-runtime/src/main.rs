@@ -536,6 +536,14 @@ enum Commands {
         action: SwarmAction,
     },
 
+    /// P2P-AI split-model stage worker (tail) or head over mutual TLS (ADR-038 E4). Same flags as the C++
+    /// p2p_stage_worker / p2p_stage_head. See docs/commands/stage.md.
+    Stage {
+        /// `worker ...`, `head ...` or `print-public-key SEED`.
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
     /// Plan row shards of one v1 tensor (advisory only; does not run inference).
     ShardPlan {
         /// Path to a compiled `.nexus` v1 model.
@@ -2616,6 +2624,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             }
             // Backend idea 13: the P2P-AI profile, fixed for the life of the process.
             if profile.as_deref() == Some(nexus_p2p_profile::PROFILE_NAME) {
+                // LC-40 SECURITY: requests from different people share this runtime, so the prompt-prefix cache
+                // stays off unless NEXUS_PREFIX_CACHE asks for it: a hit shows in the time to first token and would
+                // reveal another user's prompt prefix (timing side channel, CWE-208).
+                nexus_runtime::set_prefix_cache_default(false);
                 let path = p2p_token_file.as_deref().ok_or_else(|| {
                     nexus_runtime::RuntimeError::InvalidInput(
                         "--profile p2p-ai needs --p2p-token-file (or NEXUS_P2P_TOKEN_FILE)".into(),
@@ -2940,6 +2952,8 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         Commands::Passive { policy, state, action } => {
             run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::Format)
         }
+        // SECURITY: the stage command owns its own exit codes (documented in docs/commands/stage.md).
+        Commands::Stage { args } => std::process::exit(nexus_runtime::p2pg_stage::main_stage(&args)),
         Commands::Swarm { settings, action } => {
             run_swarm(settings, action).map_err(nexus_runtime::RuntimeError::Format)
         }

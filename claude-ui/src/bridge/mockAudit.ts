@@ -5,7 +5,7 @@
  * Security: preview only; no file, process or network access. Values are fixed demo text.
  */
 
-import type { AuditFail, AuditFindings, AuditKind, AuditPlan, AuditRef, AuditTool } from "./audit-types";
+import type { AuditFail, AuditFindings, AuditGitignore, AuditHead, AuditKind, AuditPlan, AuditRef, AuditTool } from "./audit-types";
 
 const WS = "ws_0123456789abcdef";
 
@@ -92,4 +92,21 @@ export function mockAuditFindings(id: string): AuditFindings | AuditFail {
     total: findings.length,
     reports: [{ checkName: "Audit · Security · Secret scan (gitleaks)", tool: "Secret scan (gitleaks)", report: "nexus-audit-gitleaks.sarif", present: ran, modifiedMs: ran ? Date.now() : 0, findings, truncated: false, error: "" }],
   };
+}
+
+/** Demo commit: `advanceDemoHead` simulates a new commit so the preview can show the after-commit re-audit. */
+let demoHead = "4e8915b0c2d1a3f4e5d6c7b8a9f0e1d2c3b4a5f6";
+let demoIgnored = false;
+export function advanceDemoHead(): void {
+  demoHead = demoHead.slice(1) + demoHead[0];
+}
+export function mockAuditHead(id: string): AuditHead | AuditFail {
+  if (id !== WS) return { ok: false, error: "That folder is not attached.", code: "E_BAD_REQUEST" };
+  return { ok: true, head: demoHead, gitignored: demoIgnored };
+}
+export function mockAuditGitignore(id: string): AuditGitignore | AuditFail {
+  if (id !== WS) return { ok: false, error: "That folder is not attached.", code: "E_BAD_REQUEST" };
+  const added = !demoIgnored;
+  demoIgnored = true;
+  return { ok: true, added };
 }

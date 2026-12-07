@@ -1,6 +1,6 @@
 # Quality hub plan: security auditor, optimization, latency, and universal views (QAH)
 
-- **Status:** QAH-0..QAH-13 done on `main` 2026-12-07; QAH-14 (real desktop window) waits for the later PC pass (section 8).
+- **Status:** QAH-0..QAH-13 and the optional extras QAH-15..17 done on `main` 2026-12-07; QAH-14 (real desktop window) waits for the later PC pass (section 8).
 - **Asked by:** the owner, 2026-12-07 (thread "Build native documenter and project summaries"):
   1. "include built in security auditor, and optimizations, and latency improvements … automate doing these things
      properly using all potential security related links … language specific … security audit links … automate
@@ -91,6 +91,9 @@ reaches them. Default layout is unchanged, so nothing moves for people who do no
 | QAH-12 | Develop Work hub: Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels of one tab; the sub-panel follows the section so the rail still filters chats | done |
 | QAH-13 | Model run of the AI review on a real local model: Gemma 4 E2B on the native runtime (cloud CPU) answered the security prompt with real SARIF findings in the asked format, 5-row table, no invented CVEs; one OWASP mapping slip (CWE-798 as A04) ([run](../../HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md)) | done |
 | QAH-14 | Real desktop window check of Quality + hubs (joins the DEV-11 PC click-through) | open |
+| QAH-15 | Optional extra (owner 2026-12-07): re-audit after each new commit while the Quality page is open. `audit_kit::git_head` reads `.git` files (git not run, ref names allow-listed, links refused), bridge `quality.head`, `nexus-develop audit head`, Overview option polled every 60 s | done ([tests](../../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md), [preview 10/10](../../HistoryTest/runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md)) |
+| QAH-16 | Optional extra: keep the tools' SARIF reports out of git. Overview notice + "Add to .gitignore" (bridge `quality.gitignore`, `nexus-develop audit gitignore --write`), append-only, linked `.gitignore` refused | done (same runs) |
+| QAH-17 | Optional extra: optimization and latency review prompts on a real native model (Gemma 4 E2B, cloud CPU): structured, honest "hypothetical" rows without tool results, no invented numbers ([run](../../HistoryTest/runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md)) | done |
 
 ## 5. Security
 
@@ -129,7 +132,8 @@ PC runs are paused (owner, 2026-12-07); one full local pass on the owner's PC wi
 needs there:
 
 - `QAH-14`: in the real desktop window, Develop › "Quality · Security · Speed": attach a repository, Overview shows
-  stacks and Now/Next; Security sub-panel: add, approve and run one check (e.g. gitleaks), findings table fills;
+  stacks, Now/Next, the current commit and (if missing) the .gitignore notice; make a commit with "Also re-run after
+  each new commit" on and see the approved checks re-run within a minute; Security sub-panel: add, approve and run one check (e.g. gitleaks), findings table fills;
   "Start AI review" opens the "Audit · Security review" chat; "Show beside" puts two sub-panels side by side; a
   reference link opens in the system browser; the hub strip on Runtime pages switches between hub members.
 - Develop › Work tab: Plan, Brainstorm & Research, Agents & swarm and Coordinator sub-panels; the rail filters chats.

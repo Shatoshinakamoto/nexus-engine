@@ -21,7 +21,21 @@
 
 import { useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
-import { fetchNames, peerRows, swarmChangeBody, swarmEnableBody, swarmFetchProblem, type SwarmScope, type SwarmSettings, type SwarmSwitch } from "../lib/desktopTasks";
+import {
+  fetchNames,
+  peerRows,
+  swarmChangeBody,
+  swarmEnableBody,
+  swarmFetchProblem,
+  swarmGenerateBody,
+  swarmGenerateProblem,
+  swarmGenerateResult,
+  type SwarmGenerateForm,
+  type SwarmGenerateResult,
+  type SwarmScope,
+  type SwarmSettings,
+  type SwarmSwitch,
+} from "../lib/desktopTasks";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Skeleton, Switch, TextArea, fmtBytes } from "./ui";
 
@@ -65,6 +79,9 @@ export function PeerSwarm() {
   const [busy, setBusy] = useState<string | null>(null);
   const [swarmId, setSwarmId] = useState("");
   const [names, setNames] = useState("");
+  // SWM-11: split generation form and its last answer (kept in memory only).
+  const [gen, setGen] = useState<SwarmGenerateForm>({ model: "", prompt: "", stages: 1, maxTokens: 64, temperature: 0, seed: 42 });
+  const [genOut, setGenOut] = useState<SwarmGenerateResult | null>(null);
   const refresh = () => {
     status.refresh();
     settings.refresh();
@@ -97,6 +114,22 @@ export function PeerSwarm() {
     setBusy(null);
     if (r.ok) toast("info", "Download from peers started; its result shows under Last event");
     else if (!r.declined) toast("danger", "The download was refused", r.error);
+    status.refresh();
+  };
+
+  const genProblem = gen.model || gen.prompt ? swarmGenerateProblem(gen) : "Enter a shared model file and a message.";
+  const runSplit = async () => {
+    if (genProblem) return;
+    setBusy("generate");
+    setGenOut(null);
+    // SECURITY: sensitive action: the bridge asks the person before the prompt's residuals leave this computer.
+    const r = await bridge.runtime.call<unknown>("swarmGenerate", swarmGenerateBody(gen));
+    setBusy(null);
+    if (r.ok) {
+      const out = swarmGenerateResult(r.data);
+      if (out) setGenOut(out);
+      else toast("danger", "The split run answered in an unexpected shape");
+    } else if (!r.declined) toast("danger", "The split run did not finish", r.error);
     status.refresh();
   };
 
@@ -270,6 +303,59 @@ export function PeerSwarm() {
                   Download from peers
                 </Button>
               </div>
+            </div>
+            <div className="stack" style={{ gap: 6 }} aria-label="Run a model split across peers">
+              <strong className="small">Run a model split across peers</strong>
+              <span className="small muted">
+                Keeps the first layers here and runs the rest on peers that help answer prompts for the same shared model. Those peers see what this message
+                does inside the model, so only use it with peers you would show the message to.
+              </span>
+              <div className="grid cols-2">
+                <Field label="Shared model file" hint="A .gguf in your models folder that this computer seeds">
+                  <Input aria-label="Split model file" placeholder="model.gguf" value={gen.model} onChange={(e) => setGen({ ...gen, model: e.target.value })} />
+                </Field>
+                <Field label="Peer stages" htmlFor="swarm-gen-stages">
+                  <Select
+                    id="swarm-gen-stages"
+                    value={String(gen.stages)}
+                    onChange={(e) => setGen({ ...gen, stages: Number(e.target.value) })}
+                    options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: n === 1 ? "1 peer" : `${n} peers` }))}
+                  />
+                </Field>
+                <Field label="Longest answer (tokens)" hint="1 to 256">
+                  <Input aria-label="Split max tokens" type="number" min={1} max={256} value={String(gen.maxTokens)} onChange={(e) => setGen({ ...gen, maxTokens: Number(e.target.value) })} />
+                </Field>
+                <Field label="Temperature" hint="0 = most likely word; up to 2">
+                  <Input aria-label="Split temperature" type="number" min={0} max={2} step={0.1} value={String(gen.temperature)} onChange={(e) => setGen({ ...gen, temperature: Number(e.target.value) })} />
+                </Field>
+                <Field label="Seed" hint="Same seed, same settings: same answer">
+                  <Input aria-label="Split seed" type="number" min={0} value={String(gen.seed)} onChange={(e) => setGen({ ...gen, seed: Number(e.target.value) })} />
+                </Field>
+              </div>
+              <Field label="Message">
+                <TextArea aria-label="Split message" rows={3} value={gen.prompt} onChange={(e) => setGen({ ...gen, prompt: e.target.value })} />
+              </Field>
+              {genProblem && (gen.model || gen.prompt) ? <span className="small muted">{genProblem}</span> : null}
+              <div className="row">
+                <Button variant="primary" icon="play" busy={busy === "generate"} disabled={!on || !!genProblem} onClick={() => void runSplit()}>
+                  Run split across peers
+                </Button>
+              </div>
+              {genOut ? (
+                <div className="stack" style={{ gap: 4 }} aria-label="Split run answer">
+                  <KeyValues
+                    items={[
+                      ["Layers", genOut.plan.map((p) => `${p.layers[0]}–${p.layers[1]} ${p.where === "here" ? "here" : "on a peer"}`).join(", ") || "unknown"],
+                      ["Time", `${genOut.seconds.toFixed(1)} s`],
+                      ["Ended", genOut.finish === "length" ? "at the token limit" : "the model finished"],
+                    ]}
+                  />
+                  {/* SECURITY: model text rendered as plain text, never HTML (CWE-79). */}
+                  <pre className="small" style={{ whiteSpace: "pre-wrap" }}>
+                    {genOut.text}
+                  </pre>
+                </div>
+              ) : null}
             </div>
           </>
         ) : null}

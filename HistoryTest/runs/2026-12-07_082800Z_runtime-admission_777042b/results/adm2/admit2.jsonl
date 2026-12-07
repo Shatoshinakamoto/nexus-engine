@@ -1,0 +1,2 @@
+{"model": "qwen2.5-0.5b-instruct", "admit": "fifo", "wall_s": 88.37, "refused": 0, "short": {"n": 8, "mean_s": 14.55, "p95_s": 25.52, "max_s": 25.52}, "long": {"n": 4, "mean_s": 66.23, "p95_s": 88.37, "max_s": 88.37}}
+{"model": "qwen2.5-0.5b-instruct", "admit": "fifo", "wall_s": 90.94, "refused": 0, "short": {"n": 8, "mean_s": 89.4, "p95_s": 90.94, "max_s": 90.94}, "long": {"n": 4, "mean_s": 65.84, "p95_s": 86.81, "max_s": 86.81}}

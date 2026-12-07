@@ -447,6 +447,13 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         // sensitive action and the runtime checks every value again.
         "neuroGet" => EndpointCall::get("/v1/nexus/neuro"),
         "neuroSet" => EndpointCall::post("/v1/nexus/neuro/set", Value::Object(pick_keys(&o, &["model", "gate", "expert_mass"]))),
+        // DIAG-5: the local diagnostics log. SECURITY: no body is forwarded (CWE-915); the routes are management
+        // routes and `diagnosticsDelete` is a sensitive action.
+        "diagnosticsGet" => EndpointCall::get("/v1/nexus/diagnostics"),
+        "diagnosticsExport" => EndpointCall::post("/v1/nexus/diagnostics/export", Value::Object(Map::new())),
+        "diagnosticsDelete" => EndpointCall::post("/v1/nexus/diagnostics/delete", Value::Object(Map::new())),
+        // DRV-11: drive-health card (management read, no body).
+        "storageReports" => EndpointCall::get("/v1/nexus/storage/reports"),
         // Desktop parity part 2 (owner 2026-12-01). SECURITY: documented keys only (CWE-20, CWE-915); the runtime
         // refuses unknown keys, checks every path (absolute, no "..", no link, right type), writes only new files in
         // its models folder and needs `confirmed` for fuses and signing. Exposure lists (STUN servers, rendezvous,
@@ -475,6 +482,14 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "swarmFetch" => EndpointCall::post("/v1/nexus/swarm/fetch", Value::Object(pick_keys(&o, &["swarm", "names"]))),
         // SWM-10: the peer list; a read with no body (the runtime answers without addresses, CWE-200).
         "swarmPeers" => EndpointCall::get("/v1/nexus/swarm/peers"),
+        // SWM-11: split generation; only the listed keys pass (CWE-915); the runtime validates every value.
+        "swarmGenerate" => EndpointCall::post(
+            "/v1/nexus/swarm/generate",
+            Value::Object(pick_keys(
+                &o,
+                &["model", "prompt", "messages", "temperature", "top_p", "top_k", "seed", "max_tokens", "stages", "local_layers"],
+            )),
+        ),
         "slicesPlan" => EndpointCall::post("/v1/nexus/slices/plan", Value::Object(pick_keys(&o, &["model", "max_slice_mib"]))),
         "sliceRunStart" => EndpointCall::post(
             "/v1/nexus/tasks/slice-run",
