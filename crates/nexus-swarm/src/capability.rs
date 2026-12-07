@@ -67,6 +67,9 @@ pub enum Capability {
     ShareNxn,
     /// Serve signed `.nxu` / `.nxz` adapter updates for the model.
     ShareNxu,
+    /// Serve this node's redacted public diagnostics report (DIAG-6, owner direction 2026-12-07). The report is
+    /// public by design: any authenticated peer may read it.
+    ShareDiag,
     /// Run layer stages with a native per-architecture engine; the suffix is the architecture (`[a-z0-9]{1,24}`).
     RunEngine(String),
     /// Run layer stages with direct GGUF / safetensors loading.
@@ -98,6 +101,7 @@ impl Capability {
             Capability::ShareSlices => "share.slices".into(),
             Capability::ShareNxn => "share.nxn".into(),
             Capability::ShareNxu => "share.nxu".into(),
+            Capability::ShareDiag => "share.diag".into(),
             Capability::RunEngine(a) => format!("run.engine.{a}"),
             Capability::RunDirect => "run.direct".into(),
             Capability::RunCubeStage => "run.cube.stage".into(),
@@ -114,6 +118,7 @@ impl Capability {
             "share.slices" => Capability::ShareSlices,
             "share.nxn" => Capability::ShareNxn,
             "share.nxu" => Capability::ShareNxu,
+            "share.diag" => Capability::ShareDiag,
             "run.direct" => Capability::RunDirect,
             "run.cube.stage" => Capability::RunCubeStage,
             "run.nnsr.stage" => Capability::RunNnsrStage,
@@ -139,7 +144,9 @@ impl Capability {
     /// Which switch governs this capability.
     pub fn group(&self) -> Group {
         match self {
-            Capability::ShareSlices | Capability::ShareNxn | Capability::ShareNxu => Group::Share,
+            Capability::ShareSlices | Capability::ShareNxn | Capability::ShareNxu | Capability::ShareDiag => {
+                Group::Share
+            }
             Capability::TrainLoraSlice | Capability::TrainAggregate => Group::Training,
             _ => Group::Inference,
         }
@@ -166,6 +173,8 @@ pub struct CapabilitySwitches {
     pub share_nxn: bool,
     /// Serve `.nxu` updates.
     pub share_nxu: bool,
+    /// Share (and collect) redacted public diagnostics reports (`share.diag`, DIAG-6).
+    pub share_diag: bool,
     /// Distributed inference and its peer scope (`swarm.inference.enabled` / `swarm.inference.peers`).
     pub inference: Option<PeerScope>,
     /// Swarmed training and its peer scope.
@@ -214,6 +223,8 @@ impl CapabilitySwitches {
                 let on = match cap {
                     Capability::ShareSlices => self.seed,
                     Capability::ShareNxn => self.share_nxn,
+                    // SECURITY: each share kind names its own switch; nothing falls through to another (NIST AC-3).
+                    Capability::ShareDiag => self.share_diag,
                     _ => self.share_nxu,
                 };
                 return if on { Ok(()) } else { Err(Denied::SwitchedOff) };
@@ -243,6 +254,7 @@ mod tests {
             Capability::ShareSlices,
             Capability::ShareNxn,
             Capability::ShareNxu,
+            Capability::ShareDiag,
             Capability::RunEngine("deepseek2".into()),
             Capability::RunDirect,
             Capability::RunCubeStage,

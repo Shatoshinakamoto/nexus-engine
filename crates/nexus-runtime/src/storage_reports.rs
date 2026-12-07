@@ -46,6 +46,61 @@ pub struct IntegrityItem {
     pub outcome: nexus_ollama::integrity_watch::Outcome,
 }
 
+/// DIAG-6: the numbers of the last desktop slice run that the public diagnostics report may carry (no paths, no
+/// file names, no model names; drive kind only as a coarse class).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SliceRunFacts {
+    pub workers: usize,
+    pub sweeps: usize,
+    /// Ranges whose digests disagreed between sweeps (DRV-16).
+    pub wrong_reads: usize,
+    /// Of those, ranges a quiet re-read showed were one-off wrong reads (`transient`).
+    pub one_off_wrong_reads: usize,
+    /// Mean read speed over the sweeps, GiB/s.
+    pub read_gib_per_s: f64,
+    /// `solid_state`, `rotational` or `unknown`.
+    pub drive: &'static str,
+}
+
+impl SliceRunFacts {
+    /// The facts of one slice-run report.
+    pub fn from_report(rep: &nexus_ollama::big_model::RunReport) -> Self {
+        let n = rep.sweeps.len().max(1) as f64;
+        let drive = match rep.storage.as_ref().map(|s| s.drive_kind) {
+            Some(nexus_ollama::storage_guard::DriveKind::SolidState) => "solid_state",
+            Some(nexus_ollama::storage_guard::DriveKind::Rotational) => "rotational",
+            _ => "unknown",
+        };
+        Self {
+            workers: rep.workers,
+            sweeps: rep.sweeps.len(),
+            wrong_reads: rep.determinism_mismatched,
+            one_off_wrong_reads: rep
+                .determinism_rechecks
+                .iter()
+                .filter(|r| r.verdict == "transient")
+                .count(),
+            read_gib_per_s: rep.sweeps.iter().map(|s| s.gib_per_s).sum::<f64>() / n,
+            drive,
+        }
+    }
+}
+
+/// Slot for the last slice run's public-safe facts (DIAG-6).
+static LAST_SLICE_RUN: Mutex<Option<SliceRunFacts>> = Mutex::new(None);
+
+/// Remembers the facts of the last slice run (replaces the previous ones).
+pub fn remember_slice_run(facts: SliceRunFacts) {
+    if let Ok(mut g) = LAST_SLICE_RUN.lock() {
+        *g = Some(facts);
+    }
+}
+
+/// The facts of the last slice run, if one ran since the runtime started.
+pub fn last_slice_run() -> Option<SliceRunFacts> {
+    LAST_SLICE_RUN.lock().ok().and_then(|g| g.clone())
+}
+
 #[derive(Default)]
 struct Last {
     read: Option<Stamped<nexus_ollama::storage_guard::StorageReport>>,

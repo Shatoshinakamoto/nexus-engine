@@ -16,6 +16,7 @@ fn main() {
         enabled: true,
         seed: true,
         share_nxn: true,
+        share_diag: true,
         share_nxu: true,
         inference: Some(PeerScope::All),
         training: Some(PeerScope::Trusted),

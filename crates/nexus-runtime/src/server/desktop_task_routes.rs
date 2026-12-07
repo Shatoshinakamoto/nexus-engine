@@ -342,6 +342,8 @@ pub(super) async fn handle_task_slice_run(
         if let Some(sr) = rep.storage.clone() {
             crate::storage_reports::remember_read(sr);
         }
+        // DIAG-6: numbers only, for the public diagnostics report when the person shares one.
+        crate::storage_reports::remember_slice_run(crate::storage_reports::SliceRunFacts::from_report(&rep));
         let ok = rep.budget_never_exceeded
             && rep.determinism_mismatched == 0
             && rep.sweeps.iter().all(|s| s.full_coverage || req.limit_slices.is_some())

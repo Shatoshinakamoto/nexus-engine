@@ -1,0 +1,7 @@
+......
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 326 filtered out; finished in 0.09s
+
+{
+  "passed": 12,
+  "failed": 0,
+  "checks": [

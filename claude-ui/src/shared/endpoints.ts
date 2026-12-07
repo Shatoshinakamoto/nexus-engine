@@ -326,6 +326,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
       "seed",
       "share_nxn",
       "share_nxu",
+      "share_diag",
       "inference_enabled",
       "inference_peers",
       "training_enabled",
