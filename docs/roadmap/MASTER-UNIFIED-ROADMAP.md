@@ -231,6 +231,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Settings export, import and share codes](../features/settings-export-and-share.md)
 - [Swarm grants (P2P-AI ADR-038 E10 / E9d)](../features/swarm-grants.md)
 - [NXWP exact weight packing (`nexus-weightpack`, opt-in)](../features/weightpack.md)
+- [Native K-quant and BF16 kernels (`NFL-2`, opt-in)](../features/native-kquant-kernels.md)
+- [Shared P2P-AI desktop core and owner-local P2P control routes](../features/nexus-p2p-core.md)
 
 ## Command reference
 
@@ -311,6 +313,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [Command reference: `nexus` (terminal coding agent)](../commands/nexus.md)
 - [`nexus-runtime stage` (worker, head, print-public-key)](../commands/stage.md)
 - [`scripts/sync_project_memory.py`](../commands/sync-project-memory.md)
+- [`scripts/sync-p2p-core.py`](../commands/sync-p2p-core.md)
 
 ## Configuration reference
 
@@ -592,6 +595,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 
 - [P2PG stage worker test PKI (TEST ONLY)](../../crates/nexus-runtime/tests/fixtures/p2pg/README.md)
 - [Decentralized public diagnostics: design, threat model and user notice (DIAG-6)](../roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md)
+- [PC pass list: desktop, P2P porting, remediation and release rows](../qa/pc-pass-desktop-p2p-release.md)
 
 ## How this index is kept true
 
