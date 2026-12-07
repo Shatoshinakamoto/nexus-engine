@@ -70,6 +70,12 @@ pub mod fourth_mode;
 pub mod cognitive_workspace;
 pub mod fourth_mode_domains;
 pub mod fourth_mode_safeguards;
+// Fourth mode Domains IX-X (2026-12-07, opt-in; nothing in the default generate path calls these).
+pub mod fourth_mode_typed_output;
+pub mod fourth_mode_traps;
+pub mod fourth_mode_provenance;
+pub mod fourth_mode_routes;
+pub mod fourth_mode_profiles;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;

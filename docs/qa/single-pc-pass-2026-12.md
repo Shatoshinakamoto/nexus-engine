@@ -60,6 +60,16 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
   until then only note whether a TPM is present. No GPU work in any of these checks.
 
+## Fourth mode Domains IX–X (added 2026-12-07)
+
+- [ ] FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
+  `cargo test -p nexus-airlock --test fourth_mode_cap_contracts` and `cargo test -p nexus-proxy --test
+  fourth_mode_cap_contracts -- --test-threads=1`; archive the run. Checks ring ECDSA P-256, BLAKE3 (pure build), the
+  bundled SQLite EXPLAIN trap, timezone / cron arithmetic and CBOR frames on x86-64 Windows. No GPU.
+- [ ] FM-PC-8: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
+  `/contracts/trap/invoke`, `/verify/proof` and `GET /v1/nexus/verify/key` from PowerShell (`Invoke-RestMethod`);
+  confirm 401 without the token. Note for later: the oracle signing key is per process (not persisted yet).
+
 ## Not part of this pass
 
 ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.
