@@ -480,8 +480,23 @@ pub async fn serve_node_session_with_topics(
     directory: Option<Arc<Directory>>,
     topics: Option<Arc<crate::topic::TopicServer>>,
 ) {
+    serve_node_session_full(session, slices, directory, topics, None).await
+}
+
+/// [`serve_node_session_with_topics`] that also answers inference stage requests (`SWM-11`) when `stages` is set.
+///
+/// # Security
+/// Each request is authorized inside the server that answers it (`run.cube.stage` scope for stages); an absent
+/// server answers `bad-request`, so a node without inference switched on exposes nothing (NIST AC-3).
+pub async fn serve_node_session_full(
+    session: Session,
+    slices: Option<Arc<SliceServer>>,
+    directory: Option<Arc<Directory>>,
+    topics: Option<Arc<crate::topic::TopicServer>>,
+    stages: Option<Arc<crate::stage::StageServer>>,
+) {
     while let Some((req, reply)) = session.next_request().await {
-        let (slices, directory, topics) = (slices.clone(), directory.clone(), topics.clone());
+        let (slices, directory, topics, stages) = (slices.clone(), directory.clone(), topics.clone(), stages.clone());
         let peer = session.peer_key();
         let observed = session.remote_address();
         tokio::spawn(async move {
@@ -491,6 +506,10 @@ pub async fn serve_node_session_with_topics(
                 (TYPE_REGISTER | TYPE_LOOKUP, _, Some(d)) => d.handle(&peer, observed, &req),
                 (crate::topic::TYPE_HAVE | crate::topic::TYPE_GET, _, _) => match &topics {
                     Some(t) => t.handle(&peer, &req),
+                    None => vec![Status::BadRequest as u8],
+                },
+                (crate::stage::TYPE_STAGE_OPEN..=crate::stage::TYPE_STAGE_CLOSE, _, _) => match &stages {
+                    Some(st) => st.handle(&peer, &req).await,
                     None => vec![Status::BadRequest as u8],
                 },
                 _ => vec![Status::BadRequest as u8],

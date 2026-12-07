@@ -1,0 +1,470 @@
+//! File: crates/nexus-swarm/src/stage.rs
+//!
+//! Purpose: distributed sliced inference across peers, network half (`SWM-11`, plan section 6, `RCR-10`). A
+//! requesting node keeps the model's embedding, sampler and output head and sends the residual stream of its tokens
+//! to a peer that runs a contiguous range of layers ("stage") on the same model and sends the residuals back. The
+//! peer keeps that stage's KV cache for the sequence between calls, so each call carries only the new positions.
+//! Mid-answer injection (`MPI`) needs nothing special here: an injected delta is just more positions, sent through
+//! the same stages at the next step boundary; the requesting node keeps the session and the injection id.
+//!
+//! Wire format (inside one request on an authenticated, encrypted, compressed session; `SWM-D11`):
+//! - open:  `[VERSION, TYPE_STAGE_OPEN, swarm(32), layer_start u32, layer_end u32, dim u32]`
+//!   answer `ok + stage id u64`
+//! - run:   `[VERSION, TYPE_STAGE_RUN, id u64, n u16, n x pos u32, n x dim x f32]` (little endian)
+//!   answer `ok + n x dim x f32`
+//! - close: `[VERSION, TYPE_STAGE_CLOSE, id u64]` answer `ok`
+//!
+//! Inputs/outputs: requests from authenticated peers (untrusted content), the user's switches and trusted set, a
+//! [`StageBackend`] supplied by the runtime (which owns the engine). Output: residuals.
+//!
+//! Security controls:
+//! - NIST AC-3 / `SWM-SR-7` / `SWM-D7`: every request is authorized against `run.cube.stage` with the current
+//!   switches and the peer scope (`trusted` by default, `all` only when the user chose it); the kill switch denies.
+//!   A stage id is bound to the peer key that opened it, so another peer cannot run or close it (CWE-639).
+//! - Stage ids come from the OS CSPRNG (CWE-330).
+//! - CWE-20 / CWE-125 / CWE-190: lengths checked with checked arithmetic against the declared count and dimension
+//!   before any value is read; non-finite residuals refused; positions must grow strictly within a stage, so a peer
+//!   cannot rewrite or skip cache entries (CWE-664).
+//! - CWE-400 / CWE-770: caps on open stages per peer and in total, items per call, dimension and message size; idle
+//!   stages are dropped after [`STAGE_IDLE`].
+//! - CWE-209: errors are the fixed [`Status`] codes.
+//! - Privacy (`SWM-D7`): a peer that computes a stage sees the residuals of the prompt; with scope `all` any
+//!   authenticated peer may do so. The runtime records a security event the first time an untrusted peer is served.
+//!
+//! Dependencies: std, ring (CSPRNG), tokio (blocking pool for the engine), crate::{capability, exchange, transport}.
+
+use std::collections::{HashMap, HashSet};
+use std::ops::Range;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use ring::rand::{SecureRandom, SystemRandom};
+
+use crate::capability::{Capability, CapabilitySwitches};
+use crate::exchange::{answer_ok, decode_answer, Status, VERSION};
+use crate::transport::Session;
+
+/// Open a stage.
+pub const TYPE_STAGE_OPEN: u8 = 40;
+/// Run positions through an open stage.
+pub const TYPE_STAGE_RUN: u8 = 41;
+/// Close a stage.
+pub const TYPE_STAGE_CLOSE: u8 = 42;
+/// Most positions in one run call.
+pub const MAX_STAGE_ITEMS: usize = 512;
+/// Largest residual width accepted.
+pub const MAX_STAGE_DIM: usize = 16_384;
+/// Most open stages one peer may hold here.
+pub const MAX_STAGES_PER_PEER: usize = 4;
+/// Most open stages in total.
+pub const MAX_STAGES: usize = 32;
+/// A stage unused this long is dropped.
+pub const STAGE_IDLE: Duration = Duration::from_secs(600);
+
+/// One open stage on the serving node: runs its layers for one sequence and keeps that sequence's cache.
+pub trait StageRun: Send {
+    /// Run `hidden` (`positions.len()` rows of the opened width, row-major) through this stage's layers in place.
+    /// Positions are already checked to grow strictly.
+    fn run(&mut self, positions: &[u32], hidden: &mut [f32]) -> Result<(), Status>;
+}
+
+/// What the runtime provides: opens stages of models it can run.
+pub trait StageBackend: Send + Sync {
+    /// Open layers `layers` of the model of `swarm`, whose residual width must be `dim`.
+    ///
+    /// # Errors
+    /// [`Status::UnknownSwarm`] when the model is not here, [`Status::BadRequest`] for a bad range or width,
+    /// [`Status::Busy`] when the node cannot load it now.
+    fn open(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> Result<Box<dyn StageRun>, Status>;
+}
+
+/// Called once per untrusted peer served under scope `all` (for the runtime's security log).
+pub type StageAudit = Arc<dyn Fn(&[u8; 32]) + Send + Sync>;
+
+/// What the runtime hands the swarm manager to serve stages: the backend and the audit hook.
+#[derive(Clone)]
+pub struct StageHooks {
+    pub backend: Arc<dyn StageBackend>,
+    pub audit: Option<StageAudit>,
+}
+
+impl std::fmt::Debug for StageHooks {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("StageHooks")
+    }
+}
+
+struct OpenStage {
+    peer: [u8; 32],
+    dim: usize,
+    last_pos: Option<u32>,
+    used: Instant,
+    run: Arc<Mutex<Box<dyn StageRun>>>,
+}
+
+/// Serves `run.cube.stage` requests.
+pub struct StageServer {
+    backend: Arc<dyn StageBackend>,
+    switches: Mutex<CapabilitySwitches>,
+    trusted: Mutex<HashSet<[u8; 32]>>,
+    stages: Mutex<HashMap<u64, OpenStage>>,
+    audited: Mutex<HashSet<[u8; 32]>>,
+    audit: Option<StageAudit>,
+    rng: SystemRandom,
+}
+
+impl StageServer {
+    /// A server over `backend` with the user's switches and trusted keys.
+    pub fn new(backend: Arc<dyn StageBackend>, switches: CapabilitySwitches, trusted: HashSet<[u8; 32]>, audit: Option<StageAudit>) -> Self {
+        Self {
+            backend,
+            switches: Mutex::new(switches),
+            trusted: Mutex::new(trusted),
+            stages: Mutex::new(HashMap::new()),
+            audited: Mutex::new(HashSet::new()),
+            audit,
+            rng: SystemRandom::new(),
+        }
+    }
+
+    /// Replace the switches and trusted keys (settings changed). Open stages of peers no longer allowed stop at
+    /// their next request, because every request is authorized again.
+    pub fn update(&self, switches: CapabilitySwitches, trusted: HashSet<[u8; 32]>) {
+        *self.switches.lock().unwrap_or_else(|p| p.into_inner()) = switches;
+        *self.trusted.lock().unwrap_or_else(|p| p.into_inner()) = trusted;
+    }
+
+    /// Open stages (for status and tests).
+    pub fn open_count(&self) -> usize {
+        self.stages.lock().unwrap_or_else(|p| p.into_inner()).len()
+    }
+
+    /// Answer one request from `peer`.
+    ///
+    /// # Security
+    /// Authorization first (AC-3), then strict parsing; see the module header.
+    pub async fn handle(&self, peer: &[u8; 32], req: &[u8]) -> Vec<u8> {
+        match self.handle_inner(peer, req).await {
+            Ok(v) => answer_ok(&v),
+            Err(s) => vec![s as u8],
+        }
+    }
+
+    fn authorize(&self, peer: &[u8; 32]) -> Result<(), Status> {
+        if crate::settings::kill::is_engaged() {
+            return Err(Status::Denied);
+        }
+        let sw = self.switches.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        let trusted = self.trusted.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        sw.authorize(&Capability::RunCubeStage, peer, &trusted).map_err(|_| Status::Denied)?;
+        // SECURITY: audit trail when scope `all` lets a peer outside the trusted list see prompt residuals
+        // (SWM-D7, NIST AU-2). Once per peer, so a busy peer cannot flood the log (CWE-779).
+        if !trusted.contains(peer) {
+            let first = self.audited.lock().unwrap_or_else(|p| p.into_inner()).insert(*peer);
+            if first {
+                if let Some(a) = &self.audit {
+                    a(peer);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    async fn handle_inner(&self, peer: &[u8; 32], req: &[u8]) -> Result<Vec<u8>, Status> {
+        if req.len() < 2 || req[0] != VERSION {
+            return Err(Status::BadRequest);
+        }
+        self.authorize(peer)?;
+        self.expire();
+        match req[1] {
+            TYPE_STAGE_OPEN => self.open(peer, &req[2..]).await,
+            TYPE_STAGE_RUN => self.run(peer, &req[2..]).await,
+            TYPE_STAGE_CLOSE => {
+                let id = read_u64(&req[2..], 0).ok_or(Status::BadRequest)?;
+                if req.len() != 10 {
+                    return Err(Status::BadRequest);
+                }
+                let mut st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
+                // SECURITY: only the opener may close its stage (CWE-639).
+                match st.get(&id) {
+                    Some(s) if s.peer == *peer => {
+                        st.remove(&id);
+                        Ok(Vec::new())
+                    }
+                    _ => Err(Status::NotHave),
+                }
+            }
+            _ => Err(Status::BadRequest),
+        }
+    }
+
+    fn expire(&self) {
+        let now = Instant::now();
+        self.stages.lock().unwrap_or_else(|p| p.into_inner()).retain(|_, s| now.duration_since(s.used) < STAGE_IDLE);
+    }
+
+    async fn open(&self, peer: &[u8; 32], b: &[u8]) -> Result<Vec<u8>, Status> {
+        if b.len() != 32 + 12 {
+            return Err(Status::BadRequest);
+        }
+        let swarm: [u8; 32] = b[..32].try_into().map_err(|_| Status::BadRequest)?;
+        let (start, end, dim) = (read_u32(b, 32).ok_or(Status::BadRequest)?, read_u32(b, 36).ok_or(Status::BadRequest)?, read_u32(b, 40).ok_or(Status::BadRequest)?);
+        if end <= start || dim == 0 || dim as usize > MAX_STAGE_DIM {
+            return Err(Status::BadRequest);
+        }
+        {
+            let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
+            // SECURITY: bounded stages per peer and in total (CWE-400, CWE-770).
+            if st.len() >= MAX_STAGES || st.values().filter(|s| s.peer == *peer).count() >= MAX_STAGES_PER_PEER {
+                return Err(Status::Busy);
+            }
+        }
+        // Opening may load a model from disk: keep it off the async workers.
+        let backend = Arc::clone(&self.backend);
+        let run = tokio::task::spawn_blocking(move || backend.open(&swarm, start..end, dim)).await.map_err(|_| Status::Busy)??;
+        let mut idb = [0u8; 8];
+        self.rng.fill(&mut idb).map_err(|_| Status::Busy)?;
+        let id = u64::from_le_bytes(idb);
+        let mut st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
+        if st.len() >= MAX_STAGES || st.contains_key(&id) {
+            return Err(Status::Busy);
+        }
+        st.insert(id, OpenStage { peer: *peer, dim: dim as usize, last_pos: None, used: Instant::now(), run: Arc::new(Mutex::new(run)) });
+        Ok(id.to_le_bytes().to_vec())
+    }
+
+    async fn run(&self, peer: &[u8; 32], b: &[u8]) -> Result<Vec<u8>, Status> {
+        let id = read_u64(b, 0).ok_or(Status::BadRequest)?;
+        let n = read_u16(b, 8).ok_or(Status::BadRequest)? as usize;
+        if n == 0 || n > MAX_STAGE_ITEMS {
+            return Err(Status::TooLarge);
+        }
+        let (dim, last, run) = {
+            let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
+            match st.get(&id) {
+                // SECURITY: a stage runs only for the peer that opened it (CWE-639).
+                Some(s) if s.peer == *peer => (s.dim, s.last_pos, Arc::clone(&s.run)),
+                _ => return Err(Status::NotHave),
+            }
+        };
+        // SECURITY: exact length with checked arithmetic before reading values (CWE-190, CWE-125).
+        let pos_bytes = n.checked_mul(4).ok_or(Status::TooLarge)?;
+        let val_bytes = n.checked_mul(dim).and_then(|v| v.checked_mul(4)).ok_or(Status::TooLarge)?;
+        let want = 10usize.checked_add(pos_bytes).and_then(|v| v.checked_add(val_bytes)).ok_or(Status::TooLarge)?;
+        if b.len() != want {
+            return Err(Status::BadRequest);
+        }
+        let mut positions = Vec::with_capacity(n);
+        let mut prev = last;
+        for i in 0..n {
+            let p = read_u32(b, 10 + 4 * i).ok_or(Status::BadRequest)?;
+            // SECURITY: positions grow strictly within a stage; a peer cannot rewrite or skip cache rows (CWE-664).
+            if prev.is_some_and(|q| p <= q) {
+                return Err(Status::BadRequest);
+            }
+            prev = Some(p);
+            positions.push(p);
+        }
+        let mut hidden = decode_f32s(&b[10 + pos_bytes..]).ok_or(Status::BadRequest)?;
+        // The engine is CPU-bound: run it on the blocking pool so the session's other requests keep flowing.
+        let pos2 = positions.clone();
+        let hidden = tokio::task::spawn_blocking(move || {
+            let mut r = run.lock().unwrap_or_else(|p| p.into_inner());
+            r.run(&pos2, &mut hidden).map(|_| hidden)
+        })
+        .await
+        .map_err(|_| Status::Busy)??;
+        let mut st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(s) = st.get_mut(&id) {
+            s.last_pos = positions.last().copied();
+            s.used = Instant::now();
+        }
+        Ok(encode_f32s(&hidden))
+    }
+}
+
+fn read_u16(b: &[u8], at: usize) -> Option<u16> {
+    Some(u16::from_le_bytes(b.get(at..at + 2)?.try_into().ok()?))
+}
+
+fn read_u32(b: &[u8], at: usize) -> Option<u32> {
+    Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?))
+}
+
+fn read_u64(b: &[u8], at: usize) -> Option<u64> {
+    Some(u64::from_le_bytes(b.get(at..at + 8)?.try_into().ok()?))
+}
+
+/// Little-endian f32 values; `None` for a ragged length or a non-finite value (CWE-20).
+fn decode_f32s(b: &[u8]) -> Option<Vec<f32>> {
+    if b.len() % 4 != 0 {
+        return None;
+    }
+    let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    v.iter().all(|x| x.is_finite()).then_some(v)
+}
+
+fn encode_f32s(v: &[f32]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(v.len() * 4);
+    for x in v {
+        out.extend_from_slice(&x.to_le_bytes());
+    }
+    out
+}
+
+/// Requesting side: one stage open on a peer.
+pub struct RemoteStage {
+    session: Session,
+    id: u64,
+    dim: usize,
+    /// Layers this stage runs.
+    pub layers: Range<u32>,
+}
+
+impl RemoteStage {
+    /// Open layers `layers` of the model of `swarm` (residual width `dim`) on the peer behind `session`.
+    ///
+    /// # Errors
+    /// The peer's [`Status`], or [`Status::Busy`] when the session failed.
+    pub async fn open(session: Session, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> Result<Self, Status> {
+        let mut req = vec![VERSION, TYPE_STAGE_OPEN];
+        req.extend_from_slice(swarm);
+        req.extend_from_slice(&layers.start.to_le_bytes());
+        req.extend_from_slice(&layers.end.to_le_bytes());
+        req.extend_from_slice(&dim.to_le_bytes());
+        let ans = session.request(&req).await.map_err(|_| Status::Busy)?;
+        let body = decode_answer(&ans)?;
+        let id = read_u64(body, 0).filter(|_| body.len() == 8).ok_or(Status::BadRequest)?;
+        Ok(Self { session, id, dim: dim as usize, layers })
+    }
+
+    /// Send `positions` with their residuals (`positions.len() * dim` values) through the stage; the answer
+    /// replaces `hidden`.
+    ///
+    /// # Errors
+    /// The peer's [`Status`]; [`Status::BadRequest`] when the answer has the wrong length or non-finite values.
+    pub async fn run(&self, positions: &[u32], hidden: &mut [f32]) -> Result<(), Status> {
+        if positions.is_empty() || positions.len() > MAX_STAGE_ITEMS || hidden.len() != positions.len() * self.dim {
+            return Err(Status::BadRequest);
+        }
+        let mut req = Vec::with_capacity(10 + positions.len() * 4 + hidden.len() * 4 + 2);
+        req.extend_from_slice(&[VERSION, TYPE_STAGE_RUN]);
+        req.extend_from_slice(&self.id.to_le_bytes());
+        req.extend_from_slice(&(positions.len() as u16).to_le_bytes());
+        for p in positions {
+            req.extend_from_slice(&p.to_le_bytes());
+        }
+        req.extend_from_slice(&encode_f32s(hidden));
+        let ans = self.session.request(&req).await.map_err(|_| Status::Busy)?;
+        let out = decode_f32s(decode_answer(&ans)?).ok_or(Status::BadRequest)?;
+        // SECURITY: the peer's answer is untrusted too: exact length, finite values (CWE-20).
+        if out.len() != hidden.len() {
+            return Err(Status::BadRequest);
+        }
+        hidden.copy_from_slice(&out);
+        Ok(())
+    }
+
+    /// Close the stage on the peer (best effort; idle stages expire anyway).
+    pub async fn close(self) {
+        let mut req = vec![VERSION, TYPE_STAGE_CLOSE];
+        req.extend_from_slice(&self.id.to_le_bytes());
+        let _ = self.session.request(&req).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Add1;
+    impl StageRun for Add1 {
+        fn run(&mut self, _p: &[u32], h: &mut [f32]) -> Result<(), Status> {
+            h.iter_mut().for_each(|x| *x += 1.0);
+            Ok(())
+        }
+    }
+    struct Backend;
+    impl StageBackend for Backend {
+        fn open(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> Result<Box<dyn StageRun>, Status> {
+            if swarm != &[9; 32] {
+                return Err(Status::UnknownSwarm);
+            }
+            if layers.end > 8 || dim != 4 {
+                return Err(Status::BadRequest);
+            }
+            Ok(Box::new(Add1))
+        }
+    }
+
+    fn server(scope_all: bool, trusted: &[[u8; 32]]) -> StageServer {
+        let mut sw = CapabilitySwitches { enabled: true, ..Default::default() };
+        sw.inference = Some(if scope_all { crate::capability::PeerScope::All } else { crate::capability::PeerScope::Trusted });
+        StageServer::new(Arc::new(Backend), sw, trusted.iter().copied().collect(), None)
+    }
+
+    fn open_req(start: u32, end: u32, dim: u32) -> Vec<u8> {
+        let mut r = vec![VERSION, TYPE_STAGE_OPEN];
+        r.extend_from_slice(&[9; 32]);
+        for v in [start, end, dim] {
+            r.extend_from_slice(&v.to_le_bytes());
+        }
+        r
+    }
+
+    fn run_req(id: u64, pos: &[u32], vals: &[f32]) -> Vec<u8> {
+        let mut r = vec![VERSION, TYPE_STAGE_RUN];
+        r.extend_from_slice(&id.to_le_bytes());
+        r.extend_from_slice(&(pos.len() as u16).to_le_bytes());
+        for p in pos {
+            r.extend_from_slice(&p.to_le_bytes());
+        }
+        r.extend_from_slice(&encode_f32s(vals));
+        r
+    }
+
+    #[tokio::test]
+    async fn stage_lifecycle_scope_and_refusals() {
+        let (me, other) = ([1u8; 32], [2u8; 32]);
+        let s = server(false, &[me]);
+        // Untrusted peer under scope `trusted`: denied before anything is parsed.
+        assert_eq!(decode_answer(&s.handle(&other, &open_req(0, 4, 4)).await).unwrap_err(), Status::Denied);
+        let id = u64::from_le_bytes(decode_answer(&s.handle(&me, &open_req(0, 4, 4)).await).unwrap().try_into().unwrap());
+        let out = s.handle(&me, &run_req(id, &[0, 1], &[0.0; 8])).await;
+        assert_eq!(decode_f32s(decode_answer(&out).unwrap()).unwrap(), vec![1.0; 8]);
+        // Positions must grow: replaying position 1 is refused.
+        assert_eq!(decode_answer(&s.handle(&me, &run_req(id, &[1], &[0.0; 4])).await).unwrap_err(), Status::BadRequest);
+        // Wrong length, non-finite values, unknown swarm, bad width.
+        let mut bad = run_req(id, &[2], &[0.0; 4]);
+        bad.pop();
+        assert_eq!(decode_answer(&s.handle(&me, &bad).await).unwrap_err(), Status::BadRequest);
+        assert_eq!(decode_answer(&s.handle(&me, &run_req(id, &[2], &[f32::NAN, 0.0, 0.0, 0.0])).await).unwrap_err(), Status::BadRequest);
+        assert_eq!(decode_answer(&s.handle(&me, &open_req(0, 4, 5)).await).unwrap_err(), Status::BadRequest);
+        // Close: only the opener.
+        let mut close = vec![VERSION, TYPE_STAGE_CLOSE];
+        close.extend_from_slice(&id.to_le_bytes());
+        let s_all = server(true, &[me]);
+        assert!(decode_answer(&s_all.handle(&other, &open_req(0, 4, 4)).await).is_ok(), "scope all serves any authenticated peer");
+        assert!(decode_answer(&s.handle(&me, &close).await).is_ok());
+        assert_eq!(decode_answer(&s.handle(&me, &close).await).unwrap_err(), Status::NotHave);
+        assert_eq!(s.open_count(), 0);
+    }
+
+    #[tokio::test]
+    async fn stages_per_peer_are_capped_and_audit_fires_once() {
+        let me = [1u8; 32];
+        let stranger = [3u8; 32];
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let seen2 = Arc::clone(&seen);
+        let mut sw = CapabilitySwitches { enabled: true, ..Default::default() };
+        sw.inference = Some(crate::capability::PeerScope::All);
+        let s = StageServer::new(Arc::new(Backend), sw, [me].into_iter().collect(), Some(Arc::new(move |p: &[u8; 32]| seen2.lock().unwrap().push(*p))));
+        for _ in 0..MAX_STAGES_PER_PEER {
+            assert!(decode_answer(&s.handle(&stranger, &open_req(0, 4, 4)).await).is_ok());
+        }
+        assert_eq!(decode_answer(&s.handle(&stranger, &open_req(0, 4, 4)).await).unwrap_err(), Status::Busy);
+        assert_eq!(*seen.lock().unwrap(), vec![stranger], "one audit entry for the untrusted peer, none for trusted");
+        assert!(decode_answer(&s.handle(&me, &open_req(0, 4, 4)).await).is_ok());
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+}
