@@ -1,0 +1,6 @@
+stage layers 12:24 on CPU (backend cpu): weights 319 MiB (0 MiB of them in host memory), kv cache 6 MiB for 1 session(s)
+2026-12-07T07:37:33Z event=listening port=60187 slots=1
+2026-12-07T07:37:33Z event=handshake_failed code=InvalidArgument
+2026-12-07T07:37:34Z event=connection_accepted peer=node-a slot=0
+2026-12-07T07:37:35Z event=session_ok peer=node-a session=12576403351 steps=32 slot=0
+stage worker stopped: sessions_ok=1 sessions_rejected=0 handshakes_failed=1 steps=32

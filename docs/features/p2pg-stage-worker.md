@@ -143,7 +143,10 @@ No new third-party crate. Checked in `Cargo.lock` on 2026-12-07; all were alread
 
 ## 8. Test evidence
 
-- Unit and vector tests (`nexus-p2pg`: plan vector decode/verify/hash/authorize, 12 frame vectors, seals, ledger,
-  files, SPIFFE, serve lines) and loopback mTLS tests (`crates/nexus-runtime/tests/p2pg_stage.rs`): see the
-  HistoryTest runs listed in `docs/CHANGELOG.md` (2026-12-07, ADR-038 E4).
-- Real-model conformance (`scripts/p2pg_stage_e2e.py`, qwen2.5 0.5B q8_0): see the same changelog entry.
+- [`HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954`](../../HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954/RUN.md): `cargo test -p nexus-p2pg` (13: plan vector
+  decode/verify/hash/authorize, 12 frame vectors, seals, ledger, files, SPIFFE, serve lines) and
+  `cargo test -p nexus-runtime --test p2pg_stage` (6 loopback mutual-TLS tests). 19 passed, 0 failed.
+- [`HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954`](../../HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954/RUN.md): `scripts/p2pg_stage_e2e.py`, qwen2.5 0.5B q8_0,
+  every NEXUS/C++ pairing (exit 0, ChatML answers identical, pure pairs equal their single-process references,
+  mixed pairs drift after ~15-20 tokens), replay refused. The C++ binaries were built against llama.cpp from
+  llama-cpp-python 0.3.38, not the pinned commit: repeat on the PC with the pinned build.

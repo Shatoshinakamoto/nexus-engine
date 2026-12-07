@@ -20,7 +20,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST IA-3 / SC-8 / SC-23 (mutual device authentication, protected sessions), SI-7 / SI-10
   (signed and validated inputs), AU-9 (no secrets in logs), ASVS V9 (TLS), CWE controls above.
 - **Verification:** unit, vector and mutual-TLS tests plus the real-model run with every NEXUS/C++ pairing; see the
-  HistoryTest runs linked from `docs/features/p2pg-stage-worker.md` §8.
+  `HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954`, `HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954`.
 
 ## 2026-12-07 — Local-model work loop: approved check only, confined writes
 - **Type:** hardening (new command surface)

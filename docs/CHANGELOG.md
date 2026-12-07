@@ -112,6 +112,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `fuzz_p2pg_plan`; real-model script `scripts/p2pg_stage_e2e.py`.
 - Docs: `docs/features/p2pg-stage-worker.md`, `docs/commands/stage.md`.
 
+### Evidence
+- [`2026-12-07_073333Z_p2pg-stage_9198954`](../HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954/RUN.md): 19 tests passed (13 `nexus-p2pg` incl. shared vectors, 6 mutual-TLS stage tests).
+- [`2026-12-07_073727Z_p2pg-stage-e2e_9198954`](../HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954/RUN.md): qwen2.5 0.5B q8_0, split 12/24, all four NEXUS/C++ head-tail pairings
+  exit 0 on raw and ChatML prompts; ChatML answers identical in all four; NEXUS+NEXUS equals `nexus-runtime run` and
+  C++ + C++ equals llama.cpp `infer_cli`; mixed pairs match for the first ~15-20 greedy tokens, then drift (different
+  kernels); a replayed plan is refused (`PlanReplay`). C++ side built against a non-pinned llama.cpp (see run notes).
+
 ## 2026-12-07 - Shared-prefix attention tiles (arena NX-15)
 
 ### Added

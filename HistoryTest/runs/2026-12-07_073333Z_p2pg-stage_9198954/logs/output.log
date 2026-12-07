@@ -1,0 +1,47 @@
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.44s
+     Running unittests src/lib.rs (target/debug/deps/nexus_p2pg-9ae3ed91400e78ca)
+
+running 11 tests
+test frame::tests::sequence_guard_rules ... ok
+test frame::tests::round_trip_and_caps ... ok
+test error::tests::wire_values_follow_the_cpp_enum_order ... ok
+test seal::tests::activation_limits ... ok
+test keys::tests::sign_verify_and_deny_by_default ... ok
+test serve::tests::request_lines ... ok
+test spiffe::tests::der_lengths_are_strict ... ok
+test spiffe::tests::spiffe_rules ... ok
+test seal::tests::seal_binds_every_field ... ok
+test files::tests::seed_and_trust_rules ... ok
+test ledger::tests::survives_restart_and_drops_expired ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/vectors.rs (target/debug/deps/vectors-7ee89eaa0f6d3985)
+
+running 2 tests
+test frame_vectors_match_byte_for_byte ... ok
+test plan_vector_decodes_verifies_and_hashes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_p2pg
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.51s
+     Running tests/p2pg_stage.rs (target/debug/deps/p2pg_stage-41fd4e38a8770f76)
+
+running 6 tests
+test command_line_parsing ... ok
+test certificate_from_another_ca_fails_the_handshake ... ok
+test happy_path_and_replay_refusal ... ok
+test wrong_tls_identity_is_refused_without_consuming_the_plan ... ok
+test expired_wrong_layers_and_forged_open_are_refused ... ok
+test ledger_refuses_replay_after_restart ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
