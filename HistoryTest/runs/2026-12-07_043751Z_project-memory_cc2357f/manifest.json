@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b59973b4147698a6549074c6a89ab9d29d7c7494e27361b1de6e3a49a7bb4e55",
+   "size": 1769
+  },
+  "command.txt": {
+   "sha256": "9ef098c4a5e7800fdfbb064867437b9806d6c6ac6933a2c53304560f1ab0f114",
+   "size": 272
+  },
+  "environment.md": {
+   "sha256": "47688fd4ff67337fb513460ea63af98cab5fe17b89c18edbdbc50d057a07b2a9",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "c67cbef9ed352304ff4d0e179908df0e1bf6e490bb67b3895d80283f40319c66",
+   "size": 1094
+  },
+  "results/summary.txt": {
+   "sha256": "8cdbd9555567224bc95fd2c4757fb43b11a4a95b6cb6b8b02cbe151326d95144",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c779cb359daf7ad11ce1b0aee8b3d06d8aa075b845a4265ab79477cf3b1bb7a",
+  "run_id": "2026-12-07_043210Z_lora-set-adapter_1524579"
+ },
+ "run": {
+  "area": "project-memory",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cc2357ffafec5cda28bfb8c78a1cbcc275209ab9",
+  "count_unit": "",
+  "date_utc": "2026-12-07T04:37:51Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_043751Z_project-memory_cc2357f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Copy project memory into each repo",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Project memory snapshot: sync tool security tests, check, gitleaks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
