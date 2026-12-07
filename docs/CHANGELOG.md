@@ -1,3 +1,40 @@
+## 2026-12-07 - Fourth mode: CAP-441 image dimensions, CAP-323 arithmetic check (76 CAP ids)
+
+### Added
+- `nexus-airlock`: JPEG (first SOFn, baseline and progressive) and WEBP (`VP8 `, `VP8L`, `VP8X`) pixel dimensions in
+  the binary concept map; real Pillow-encoded fixtures in `crates/nexus-airlock/tests/fixtures/cap441/`.
+- Contract tests CAP-441 (airlock) and CAP-323 (proxy `eval_math_expression` vs a direct tree evaluation).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b` (all passed).
+
+## 2026-12-07 - Signed fit cards (RTM-4, arena AR-08)
+
+### Added
+- `crates/nexus-runtime/src/fit_card.rs`: `nexus-fit-card-v1` machine / model / measured cards, Ed25519-signed with
+  the `.nxu` key over canonical JSON; measured cards carry AR-08 identities and raw per-run samples.
+- `nexus-fit --card machine|model|measured ... [--sign]` and `--verify-card`.
+- `docs/files/fit-cards.md`, `docs/files/fit-card-v1.schema.json`, fixtures `tests/fixtures/fit_cards/`.
+
+## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, negative)
+## 2026-12-07 - Fourth mode: CAP-028 segment encryption, CAP-541 artifact slices, cognitive git integrity (74 CAP ids)
+
+### Added
+- `nexus-ollama` `nxm_segment_crypto.rs`: per-segment, per-page AES-256-GCM envelopes for `.nxm` v2 with
+  random-access page decrypt ([`features/nxm-segment-encryption.md`](./features/nxm-segment-encryption.md)).
+- `nexus-airlock` queries `head:N`, `tail:N`, `bbox:L1,C1,L2,C2`, `bytes:S-E` / `<COPY_SPAN S E>`; proxy route
+  `GET /v1/nexus/artifacts/{id}/slice?q=` (also `/nexus/artifacts/{id}/slice`).
+- Runtime `POST /v1/nexus/state/checkout`; merge responses list `conflicting_keys`.
+- Contract tests: CAP-028, CAP-541 (proxy), Domain XIV state and dataset routes over HTTP with the management token.
+
+### Fixed
+- Cognitive git commits are immutable and content addressed (V2 id over every field): revert with a lesson creates
+  a child commit instead of editing the target; merge keeps branch A's value on conflicting keys and reports them
+  instead of letting B overwrite silently; branch names, delta length and binding sizes are validated.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd` (all passed); `scripts/fourth_mode_cap_evidence.py` now reads `#[tokio::test]` tests.
+
 ## 2026-12-07 - Sweep roadmap: sources, streaming, opt-in extras, model defaults, document chat
 
 ### Added
@@ -121,6 +158,11 @@
 - `neuro_trained_predictor.rs` and gate setting `tpred=<keep>` (NNS-5, off by default): a small two-layer network per
   dense FFN layer, trained in-process on recorded FFN inputs (`NexusEngine::set_ffn_capture`, `take_ffn_capture`,
   `train_ffn_predictors`), picks which FFN neurons run. Layers without a trained predictor run dense.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1`: `tpred` on Qwen2.5 0.5B is negative (recall 0.62-0.65 of the top half, ppl 21.2 at
+  keep 0.75 versus 19.2 dense) and every sparse FFN mode (`pred`, `sffn`, `tpred`) is now slower than dense decode
+  (23 ms/token). Plan section 7.22.
 ## 2026-12-07 - ARM attention twin (LAT-15), two-request server check (LAT-12), LAT-13 closed
 
 ### Added

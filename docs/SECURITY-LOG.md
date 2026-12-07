@@ -2,6 +2,52 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Airlock JPEG/WEBP header parsing (CAP-441)
+- **Type:** hardening (new parser of untrusted bytes, reviewed and fuzzed)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-835, CWE-20 considered
+- **Severity:** none known
+- **Affected:** `crates/nexus-airlock/src/lib.rs` (`jpeg_dimensions`, `webp_dimensions`)
+- **What changed:** new dimension readers for JPEG and WEBP tool outputs. All reads go through bounds-checked `get`; the JPEG marker walk is capped at 1,024 segments and advances with checked addition; WEBP chunk signatures are verified before sizes are read.
+- **Why it is secure now:** no out-of-bounds read or endless loop on hostile files (CWE-125, CWE-835); malformed headers give no dimensions instead of an error path (fail safe).
+- **Verification:** `HistoryTest/runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b`: every prefix (up to 400 bytes) and 192 single-byte corruptions of each of 8 real image/PDF fixtures, no panic; sizes match the encoder's.
+## 2026-12-07 — Signed fit cards (RTM-4)
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-200, CWE-338, CWE-400, CWE-532, CWE-1286
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/fit_card.rs, src/bin/nexus-fit.rs
+- **What changed:** new shareable card format. Identifier strings are allow-listed so paths, user or host names
+  cannot be stored; the machine id is a salted SHA-256 (CSPRNG salt for unsigned cards); only 12 allow-listed speed
+  settings may be recorded; cards are capped at 64 KiB, refuse unknown fields and use integers only so the
+  Ed25519-signed bytes are canonical. Verification returns the signer key id and leaves trust to the caller.
+- **Why it is secure now:** NIST SI-7 (integrity), SC-13 (Ed25519 via ring), RTM-SR-3 (no identity in shared data).
+- **Verification:** `cargo test --release -p nexus-runtime --lib fit_card` (6 pass, `HistoryTest/runs/2026-12-07_213603Z_runtime-fitcards_f90dde7`); JSON schema validates the
+  three fixtures and refuses a path; a tampered run time fails with `signature-invalid`.
+
+## 2026-12-07 — NNS-5 FFN input capture and trained predictors; ARM block-sparse kernel twin
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-200, CWE-400, CWE-190, CWE-754, CWE-125
+- **Severity:** n/a (new opt-in research feature; no CVE)
+- **Affected:** `crates/nexus-runtime/src/neuro_trained_predictor.rs` (new), `engine.rs` (`set_ffn_capture`,
+  `take_ffn_capture`, `train_ffn_predictors`, `tpred` path), `neuro_gate.rs` (`tpred=<keep>`),
+  `crates/nexus-ternary-kernels/src/block_sparse.rs` (`q8_0_active_neon`)
+- **What changed:** an FFN input capture (off by default, RAM only, capped at 2 GiB) feeds in-process predictor
+  training (rows, rank and epochs capped; total predictors under 1 GiB; a non-finite loss drops that layer, which
+  runs dense). The `tpred` gate only selects which FFN rows run; a predictor of another shape is never used. On
+  aarch64 the block-sparse Q8_0 kernel gets a NEON body behind the same validation as the AVX2 one.
+- **Why it is secure now:** NNS-SR-1 off by default; NIST SI-10 / CWE-20 range checks on every training setting;
+  CWE-400 size caps; CWE-200: captured activations never leave RAM and capture is only for operator-chosen text.
+- **Verification:** `cargo test --release -p nexus-runtime --test nns_tpred` (2 passed), lib tests
+  `neuro_trained_predictor` (2 passed); `HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1`; ARM: `HistoryTest/runs/2026-12-07_210913Z_ternary-kernels_bd51ab3`.
+
+## 2026-12-07 — Fourth mode: segment encryption at rest, immutable cognitive git commits, bounded artifact slices
+- **Type:** hardening (new control) + patch
+- **CVE / CWE / advisory:** none; CWE-311, CWE-323, CWE-345, CWE-20, CWE-22, CWE-125, CWE-400
+- **Severity:** not scored; fourth mode is experimental and opt-in
+- **Affected:** `crates/nexus-ollama/src/nxm_segment_crypto.rs` (new), `crates/nexus-runtime/src/fourth_mode.rs` (CognitiveGitRepo), `crates/nexus-runtime/src/server.rs`, `crates/nexus-airlock/src/lib.rs`, `crates/nexus-proxy/src/routes/airlock.rs`
+- **What changed:** `.nxm` v2 segments can be encrypted page by page with AES-256-GCM (ring 0.17.14; per-envelope HKDF key from a fresh random salt; AAD binds segment, page, length and count; key wiped on drop, never logged). Cognitive git commit ids are SHA-256 content addresses over every field with length prefixes, and a commit is never changed after its id is issued (revert-with-lesson used to edit the target in place; merge used to overwrite conflicting keys without saying so). Branch names refuse `..`, leading `.`/`/`/`-` and other characters. Airlock slices cap byte spans at 1 MiB, head/tail/bbox at 100,000 lines, and the slice route caps id and query length.
+- **Why it is secure now:** confidentiality and integrity at rest (NIST SC-28, SC-13); integrity of state history (SI-7); validated input (ASVS V5.1); bounded work (CWE-400). OSV query 2026-12-07: no advisories for ring 0.17.14 or regex 1.13.2.
+- **Verification:** `HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd` (contract tests in three crates + nexus-airlock, all passed); `cargo test -p nexus-runtime --lib` 993 passed.
+
 ## 2026-12-07 — Sweep sources, streaming and model-defaults write (SWP-14..18)
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-59, CWE-73, CWE-306, CWE-345, CWE-400

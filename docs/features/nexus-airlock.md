@@ -45,6 +45,11 @@ flowchart TD
    - `jsonpath:<$.path>` or `$.path`: Evaluates nested object keys, array indices (`[0]`), and wildcards (`[*]`), with graceful fallback or descriptive `InvalidQuery` on non-JSON artifacts (`EC-06`).
    - `section:<header>`: Extracts Markdown ATX heading sections (`#`..`######`) or `[SECTION]` / `=== Section ===` blocks up to the next peer heading.
    - `regex:<pattern>`: Linear-time finite automaton regex search returning matching lines with provenance citations.
+   - `head:<n>` / `tail:<n>` (2026-12-07, fourth mode CAP-541): first or last `n` lines (`n` <= 100,000).
+   - `bbox:<line1>,<col1>,<line2>,<col2>`: a text rectangle, 1-indexed inclusive, columns counted in characters.
+   - `bytes:<start>-<end>` / `copy_span:<start>-<end>` / `<COPY_SPAN start end>`: exact bytes `[start, end)` (at most 1 MiB) with a `#B<start>-B<end>` pointer.
+   - Proxy route `GET /v1/nexus/artifacts/{id}/slice?q=<query>` runs any of these over HTTP.
+   - Binary payloads (CAP-441): format and pixel dimensions for PNG, GIF, BMP, and since 2026-12-07 JPEG (first SOFn frame header, baseline and progressive) and WEBP (`VP8 `, `VP8L`, `VP8X`); PDF is detected by format only.
 
 ---
 
@@ -57,6 +62,7 @@ flowchart TD
 | **Loss of Compiler / Test Error Fidelity (`NX-P5`)** | Matched `MSVC`, `gcc`/`clang`, `rustc`, `go test`, and `pytest` diagnostic lines are copied byte-identical without trimming or paraphrasing, capped at `MAX_RETAINED_DIAGNOSTIC_LINES = 128` (`MAX_DIAGNOSTIC_LINE_BYTES = 4096`). | `NIST SP 800-53 AU-9`, `SI-11` |
 | **Weak Cryptographic Hashing / Collision Attacks** | Uses `sha2::Sha256` with null-byte domain separation between `tool_name`, `args_hash`, and `raw_payload`. Prohibits MD5 and SHA-1. | `FIPS 140-3`, `NIST SP 800-53 SC-13`, `NIST SP 800-131A` |
 | **Out-of-Bounds Slicing / Panics on Binary Data** | Validates 1-indexed line numbers (`start >= 1`, `start <= end`), clamps `end` to `lines.len()`, and checks `std::str::from_utf8` + null bytes before text conversion. | `CWE-20`, `CWE-125` |
+| **Malformed or hostile image headers** (CAP-441 JPEG/WEBP parsing) | Every read uses bounds-checked `get`; the JPEG marker walk is capped at 1,024 segments and must move forward; WEBP signatures are checked before sizes are read. Fuzzed with every prefix and 192 single-byte corruptions per fixture. | `CWE-125`, `CWE-835`, `CWE-20` |
 | **Context Window Flooding** | Intercepts outputs `> 250` tokens and caps `regex:` query matches to `MAX_REGEX_MATCH_LINES` (`200` lines). | `CWE-400` |
 
 ---
@@ -123,6 +129,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - **`AirlockError::InvalidQuery(...)`**: Check that the query begins with `lines:`, `jsonpath:`, `$.`, `section:`, or `regex:`, that line ranges are 1-indexed (`lines:1-20`), and that regex patterns do not exceed `1024` bytes or `256 KiB` compiled DFA size.
 
 ## 8. Test evidence
+
+- Fourth mode contract tests `crates/nexus-airlock/tests/fourth_mode_cap_contracts.rs` (CAP-441, real Pillow-encoded fixtures in `tests/fixtures/cap441/`) and `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs` (CAP-541): see [`fourth-mode-verification.md`](./fourth-mode-verification.md) for the run.
 
 - The airlock crate's unit tests (14 `#[test]` cases in `crates/nexus-airlock/src/`) plus its integration test pin the output interceptor: the `> 250`-token interception threshold, the lossless raw payload archive, the `~30`-token structural Concept Map (`artifact_id`, JSON keys, line counts, section headers), the `artifact.query` structural extraction (line slicing, JSONPath, section headers, ReDoS-safe regex) and the provenance citations (F-05, `M1`).
 - Run with `cargo test -p nexus-airlock`; the full workspace suite is the release gate.
