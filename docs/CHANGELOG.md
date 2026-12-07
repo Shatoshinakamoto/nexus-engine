@@ -15,6 +15,82 @@
   `HistoryTest/runs/2026-12-07_081245Z_runtime-admission_777042b` (82 passed, 0 failed). Two earlier suite runs are
   marked invalid: one hit the 16 GiB drive-write floor (host disk), one found the preemption bug fixed in 777042b.
 
+## 2026-12-07 - BENCH-4: standard benchmark metrics file
+
+### Added
+- `nexus-bench-metrics/1` rows `{name, value, unit, context}`: `nexus_ollama::bench_metrics` and
+  `scripts/bench_metrics.py`. Written by `nexus-ollama slice-run --metrics-out`, `serve_bench` / `cube_bench`
+  (`NEXUS_BENCH_METRICS=<file>`), `scripts/benchmark-native.py --metrics-out` and `tests/real/runtime/sweep_bench.py`
+  (`metrics.json`); `bench_archive.py` reads the file directly with its units.
+- Evidence: `HistoryTest/runs/2026-12-07_081952Z_benchmarks_18b33fa`.
+
+## 2026-12-07 - DIAG-2/3: CPU energy per benchmark; BENCH-6 matched-protocol checklist
+
+### Added
+- `nexus_ollama::energy` (Linux RAPL package energy, wrap-aware; `not_permitted` / `not_available` stated plainly) and
+  `nexus-ollama energy-measure [--out F] [--tokens N] [--interval-ms MS] -- <command>`: joules, average watts and
+  joules per token for any benchmark command (run without a shell).
+- `bench_archive.py` reads `energy_j` (J), `avg_power_w` (W) and `joules_per_token` (J/token) from results and points
+  to `energy-measure` when a run has no energy.
+- `HistoryTest/benchmarks/README.md`: "Comparing two benchmarks (matched protocol)" checklist (BENCH-6).
+- Evidence: `HistoryTest/runs/2026-12-07_081254Z_diagnostics_a37aedc`.
+
+## 2026-12-07 - Swarm: activation gate carried to peer stages (SWM-17 part 2)
+
+### Added
+- Stage open may carry an activation-gate setting (`stage::gate_setting_ok`, `RemoteStage::open_gated`, `StageBackend::open_gated`, `SwarmManager::open_stage_gated`); `swarm_stage::stage_gate` (allowed: `off`, `keep=`, `tau=`, `sdown=`, `sffn=`, `pred=`); `StagedGeneration::set_gate`; generate route field `gate`.
+- Engine: a state may carry its own activation gate (crate-internal `InferenceState::set_gate`), used by stage states so the shared engine's gate stays as it is.
+- Tests: gated splits equal one node with the gate on (synthetic and real Qwen3-0.6B), refused gates.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2`](../HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md).
+## 2026-12-07 - DRV-11: drive-health card on Runtime › Safeguards
+
+### Added
+- NEXUS Desktop Runtime › Safeguards **Drive health** card (`claude-ui/src/views/RuntimeDriveHealth.tsx`,
+  `src/lib/driveHealth.ts`): the last slice run's and slice fuse's drive-safeguard summaries, and the models drive's
+  temperature and NVMe health while the `storage_drive_health` switch is on. New bridge action `storageReports`
+  (claude-ui and desktop core; parity fixtures regenerated).
+- Runtime `GET /v1/nexus/storage/reports` (`crates/nexus-runtime/src/storage_reports.rs`, management read); slice run
+  and slice fuse tasks remember their drive reports in memory.
+- Evidence: `HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f`.
+## 2026-12-07 - Settings sharing extras: QR codes, dictionary v2, home network lookup
+
+### Added
+- QR codes for offline and share codes up to 1,500 characters: `settings_pack::qr_rows` (qrcodegen =1.8.0, medium
+  error correction), **Show QR code** in Settings › Backup (one SVG path), `nexus-settings code --qr` (terminal).
+- Frozen dictionary v2 (`claude-rust/core/src/settings_dict/v2.txt`, id 2); packing tries v1 and v2 and keeps the
+  smaller, so codes never grow. `nexus-settings bench --dict FILE` measures a candidate dictionary.
+- Home network lookup by code (`settings_lan.rs`, opt-in): `nexus-settings serve --lan [--port]`,
+  `import --lan [--lan-target ADDRESS:PORT]`; desktop switch **Offer my shares on this network** (bridge method
+  `settings.lanServe`, needs Connections on) and the import preview asks the home network when Connections are on.
+- `scripts/real/settings_share_e2e.sh` section 6: shares survive a P2P-AI gateway restart (`GATEWAY_SETTINGS_SHARES_DIR`).
+
+### Changed
+- Switching Connections off now also stops the home-network share listener.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538`, `2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`,
+  `2026-12-07_075534Z_settings-lan_c03aaf6` (6/6), `2026-12-07_075539Z_settings-share-e2e_c03aaf6` (24/24).
+
+## 2026-12-07 - Desktop: run a shared model split across peers (SWM-11 part 5)
+
+### Added
+- Swarm & Graph › Peer swarm: **Run a model split across peers** (model file, message, 1-4 peer stages, longest answer, temperature, seed); the answer shows as text with the layer plan (no addresses).
+- Runtime action `swarmGenerate` (`POST /v1/nexus/swarm/generate`) in both endpoint tables (TypeScript and Rust), marked sensitive (native confirmation) and long (120 s); parity fixtures regenerated; `claude-ui/src/lib/desktopTasks.ts` `swarmGenerateProblem` / `swarmGenerateBody` / `swarmGenerateResult` with tests.
+- Click-through: the Peer swarm check also checks the split form (disabled when empty, a model path with a folder refused before sending).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e`](../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md).
+
+## 2026-12-07 - DRV-9: paging guard for optional weight copies
+
+### Added
+- `nexus_ollama::paging_guard` (on by default, `NEXUS_PAGING_GUARD=0|off|false` turns it off): before the native
+  runtime makes an optional private weight copy (NNS input-major copies, DRV-5 hot expert copies) it checks free RAM
+  and the OS commit limit; a copy that would page or fail (the 30B `os error 1455` case) is skipped and the plain path
+  runs with the same output. `MemSample.commit_avail` (Windows `ullAvailPageFile`, Linux `MemAvailable + SwapFree`).
+- Evidence: `HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74` (1,122 passed).
 ## 2026-12-07 - AR-20: prefix flights for cold bursts of the same prompt
 
 ### Added
@@ -432,6 +508,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - Sweep real-docs fixture: question 1 also accepts "1500 ms" (the same value as "1.5 s"; seen in the stopped E2B run).
+
+### Added
+- Sweep benchmark on real documents with Gemma 4 E2B through the desktop's route: ranked till-answered 6/7 correct with 1,898 prompt tokens per question, ranked doubling 7/7 with 783 (about 9% of the corpus), 13 of 14 answered in the first cycle. [Run](../HistoryTest/runs/2026-12-07_070218Z_runtime-sweep-http_e158430/RUN.md).
 
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 

@@ -164,6 +164,21 @@ impl FolderStore {
         }
     }
 
+    /// True when a live share with this id is here (not expired, not used up). Counts no use.
+    pub fn has(&self, id: &str, now: u64) -> bool {
+        let Ok((blob, meta)) = self.paths(id) else {
+            return false;
+        };
+        let Some(m) = read_bytes_capped(&meta, 4096).ok().flatten() else {
+            return false;
+        };
+        let m: Value = serde_json::from_slice(&m).unwrap_or(Value::Null);
+        let expires = m["expiresAt"].as_u64().unwrap_or(0);
+        let max = m["maxUses"].as_u64().unwrap_or(1);
+        let uses = m["uses"].as_u64().unwrap_or(u64::MAX);
+        now < expires && !(max > 0 && uses >= max) && blob.is_file()
+    }
+
     /// Fetches an envelope and counts one use. Expired or used-up shares are deleted and reported as missing.
     pub fn get(&self, id: &str, now: u64) -> Result<Option<Vec<u8>>, String> {
         let (blob, meta) = self.paths(id)?;

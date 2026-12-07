@@ -1,0 +1,116 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a49d98fccb1dda5769fe20722448920f4d66e236d86b198fcc356b3332a9a28",
+   "size": 3041
+  },
+  "command.txt": {
+   "sha256": "4cec0b5cb9ab0a1694b79445d5f1878073294f376906b75b8fb0d38fbfae7487",
+   "size": 223
+  },
+  "environment.md": {
+   "sha256": "7af4981607b87395ef89a01079067f9822eff79017186eac3517aa5a077e5bdf",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "d315062ab1f47bb82a91798fd774c74020b6881ad784dd1213ba1e0d13a1654d",
+   "size": 6543
+  },
+  "projects/input/S0.json": {
+   "sha256": "b35f7eebd58825be3c3acdd4ad16e21b37c084cdf6bd7210a0f68711fb7701fa",
+   "size": 474
+  },
+  "projects/input/S1.json": {
+   "sha256": "2d0281882bfc038ce99fc85f73760defb1e0d7d319146dea5512099a414dd667",
+   "size": 1469
+  },
+  "projects/input/S2v.json": {
+   "sha256": "ab2b0cc32f8cbf3671200f398e76edd989043dc5f174a3131abb26fab96c6fe9",
+   "size": 17858
+  },
+  "projects/input/S3.json": {
+   "sha256": "24d9581056bb526b2f2aa0f84b6252ca2bfdf5d66acbd6bd20000fe66244b30a",
+   "size": 25834
+  },
+  "projects/input/ide-instr-nexus-mem.json": {
+   "sha256": "68f24f34ddccba7df74b756fcf5771fcb41a326e7d1e96aaf8be478b76a88f6f",
+   "size": 207948
+  },
+  "projects/input/ide-instr-only.json": {
+   "sha256": "151ad20b4a499eb00a17475c398f28b075a2e0dbb7ab48c5d7252386a755d620",
+   "size": 18730
+  },
+  "projects/input/nexus-instr-p2p-mem.json": {
+   "sha256": "a157fa24fc47c0651d88823212e94bb84660dbfb425dc073f0b0cf551302b803",
+   "size": 206609
+  },
+  "projects/input/p2p-instr-only.json": {
+   "sha256": "e07bb858ceb00dc63535378a5de35831d6dff7666e788a21e2c6becc7e75af41",
+   "size": 18681
+  },
+  "results/results/bench-final.json": {
+   "sha256": "dd72eff27b5239e68534098d03c9e100746b147e2c584381bea61f560e223dcb",
+   "size": 13200
+  },
+  "results/results/bench-v1-control.json": {
+   "sha256": "8dc36a4a307b424add18523809aaf96a5227fb875e82aefa2f8188f1a41c173f",
+   "size": 11113
+  },
+  "results/results/bench-v2b.json": {
+   "sha256": "2ef065e0aef7a48333d6df38774cfdc532fef0b3e4fb69c8f26137719352a407",
+   "size": 11115
+  },
+  "results/results/bench-v2cand.json": {
+   "sha256": "e74c231c78c55ad9746878daec471f92f7e13fe63c39a1d8bfe2e71df3a38368",
+   "size": 11114
+  },
+  "results/summary.txt": {
+   "sha256": "2ffc01abea52bd3f21675b0424df376f849daa62cfd81fe14f7cd135d0907550",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d70249c7efe76466a31dc2c622262d7623587ac8cdb1a629050963b48bf9d5c7",
+  "run_id": "2026-12-07_073600Z_settings-qr-scan_30f9538"
+ },
+ "run": {
+  "area": "settings-dict-v2-bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0a06c74953d72a3343396d35dda0d503072787e9",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:46:26Z",
+  "dirty": true,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_074626Z_settings-dict-v2-bench_0a06c74",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "projects/input/S1.json": {
+    "password": 1
+   },
+   "projects/input/S2v.json": {
+    "password": 1
+   },
+   "projects/input/S3.json": {
+    "password": 1
+   }
+  },
+  "requested_by": "thread: Add project settings export and share codes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Settings dictionary v2: candidate measured against v1, then shipped with both tried",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

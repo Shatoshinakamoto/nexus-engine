@@ -937,9 +937,23 @@ pub struct InferenceState {
     /// by [`NexusEngine::prepare_ple`] before its layers run. Layers check the position, so a stale vector is never
     /// used for another token (fail closed).
     pub(crate) ple: Option<(usize, Vec<f32>)>,
+    /// SWM-17: this state's own activation gate; when set it replaces the engine-wide gate for this state only, so
+    /// a peer stage can run the gate the requesting node chose without changing the engine for anyone else. Set
+    /// only by crate code for states that never use the prefix cache (cached KV pages assume the engine gate).
+    pub(crate) gate: Option<crate::neuro_gate::ActivationGate>,
 }
 
 impl InferenceState {
+    /// Sets this state's own activation gate (SWM-17), or `None` to follow the engine-wide gate. Set it before the
+    /// first token: KV rows already computed under another gate are not recomputed.
+    ///
+    /// # Security
+    /// Crate-internal on purpose: a state with its own gate must not feed the shared prefix cache (its KV would be
+    /// reused by sessions running the engine gate), and only `swarm_stage` states, which never do, set it.
+    pub(crate) fn set_gate(&mut self, gate: Option<crate::neuro_gate::ActivationGate>) {
+        self.gate = gate;
+    }
+
     /// AR-07: frees the out-of-window pages of the sliding-window caches of layers `layers` (only caches that
     /// opted in, see [`KvLayerCache::set_reclaim_window`]). Must run before a step appends its tokens.
     pub(crate) fn reclaim_sliding(&mut self, layers: std::ops::Range<usize>) {
@@ -1894,7 +1908,11 @@ impl NexusEngine {
                 let planned = crate::neuro_gate::InputMajorQ8::planned_bytes(&self.file, name);
                 let held = self.nns_input_major_bytes.load(std::sync::atomic::Ordering::Relaxed);
                 match planned {
-                    Some(b) if held.saturating_add(b) <= crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES => {}
+                    // SECURITY: DRV-9 paging guard — skip the optional copy when it would push the machine
+                    // into the page file or past its commit limit (os error 1455, CWE-400). Same output.
+                    Some(b)
+                        if held.saturating_add(b) <= crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES
+                            && nexus_ollama::paging_guard::allow_optional_copy(b as u64) => {}
                     _ => return self.linear(name, x, out, state),
                 }
                 match crate::neuro_gate::InputMajorQ8::build(&self.file, name) {
@@ -2330,6 +2348,11 @@ impl NexusEngine {
         *self.nns_gate.read().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// The gate that applies to `state`: its own (SWM-17 peer stages) or the engine-wide one.
+    fn gate_for(&self, state: &InferenceState) -> crate::neuro_gate::ActivationGate {
+        state.gate.unwrap_or_else(|| self.activation_gate())
+    }
+
     /// The `.nxu` content address of the active adapter, when one from an update is installed.
     pub fn adapter_id(&self) -> Option<String> {
         self.adapter.read().ok().and_then(|g| g.as_ref().and_then(|a| a.update_id.clone()))
@@ -2520,6 +2543,7 @@ impl NexusEngine {
             rope_shift: 0,
             mrope_block: None,
             ple: None,
+            gate: None,
         })
     }
 
@@ -4015,8 +4039,12 @@ impl NexusEngine {
             // With the activation gate on (NNS-1), each token chooses its own kept inputs / blocks, so the shared
             // dense matvec below would ignore the gate and differ from `forward_token`. Run the token-by-token MLP
             // block per item instead: identical results, gate applied on prefill as on decode.
-            let nns = self.activation_gate();
-            if nns.is_on() || nns.profile {
+            // SWM-17: each item's own gate (a peer stage's state may carry one).
+            let gated = items.iter().any(|it| {
+                let g = self.gate_for(states[it.state]);
+                g.is_on() || g.profile
+            });
+            if gated {
                 let mut norm_buf = vec![0.0f32; hs];
                 let mut proj_buf = vec![0.0f32; hs];
                 for (it, h) in items.iter().zip(hidden.iter_mut()) {
@@ -4094,8 +4122,11 @@ impl NexusEngine {
                 "MoE batch does not match its items".into(),
             ));
         }
-        let nns = self.activation_gate();
-        if nns.is_on() || nns.profile || self.expert_mass().is_some() {
+        let gated = items.iter().any(|it| {
+            let g = self.gate_for(states[it.state]);
+            g.is_on() || g.profile
+        });
+        if gated || self.expert_mass().is_some() {
             // Gated MoE has per-token sparsity decisions; run the token-by-token block for identical results.
             let mut norm_buf = vec![0.0f32; hs];
             let mut proj_buf = vec![0.0f32; hs];
@@ -5436,7 +5467,7 @@ impl NexusEngine {
         let mut up = vec![0.0f32; inter];
         let mut swiglu = vec![0.0f32; inter];
 
-        let nns = self.activation_gate();
+        let nns = self.gate_for(state);
         // NNS-1b / NNS-1c: keep fractions for this layer (fixed modes or the calibrated profile).
         let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index);
         if let crate::neuro_gate::GateMode::Calibrate(eps) = nns.mode {
@@ -5771,7 +5802,7 @@ impl NexusEngine {
         // NNS-2: the same keep fractions as a dense layer (fixed `sdown` / `sffn`, or this layer's profile row). The
         // sparsified input is computed once and shared by every selected expert and the shared expert. Block modes
         // (`keep=` / `tau=`) stay dense-layer only: they lost too much quality there (plan section 7.1).
-        let nns = self.activation_gate();
+        let nns = self.gate_for(state);
         let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index);
         let sparse_in = in_keep.map(|keep| {
             let mut xs = norm_buf.to_vec();
@@ -9459,6 +9490,7 @@ mod mrope_tests {
             rope_shift: -5,
             mrope_block: Some((10, vec![[10, 10, 10], [10, 10, 11]])),
             ple: None,
+            gate: None,
         };
         assert_eq!(st.rope_pos(12).unwrap(), 7);
         assert!(st.rope_pos(4).is_err());

@@ -139,6 +139,7 @@ result to the thread that asked for it.
 | DOC-10 | Docs & summaries: attach a repo, switch the documenter on, use it | thread "Build native documenter and project summaries" |
 | QAH-14 | Quality · Security · Speed: attach, add/approve/run an audit check, Start AI review, Show beside, Runtime hub strip | same documenter thread |
 | Settings share codes | Settings › Backup: redacted export + offline code (NXS:), 16-char share code, preview/apply, single use, revoke, optional secrets passphrase | thread "Add project settings export and share codes" |
+| Settings share extras (main 801c6e74) | (a) "Show QR code" next to the offline and share codes; scanning it with a phone returns the same code. (b) With Connections on, switch on "Offer my shares on this network"; note whether the Windows firewall prompt appears; on a second computer on the same network run `nexus-settings import CODE --lan -o got.json` (real multicast; the cloud covered loopback only). (c) Switch Connections off and confirm the offer switch goes off. | thread "Add project settings export and share codes" (send the run folder back) |
 
 ## 4. Decisions taken (owner rule: go with the recommended option)
 

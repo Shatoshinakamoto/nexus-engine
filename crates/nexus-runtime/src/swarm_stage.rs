@@ -150,15 +150,48 @@ pub fn shared_backend() -> Arc<EngineStageBackend> {
     Arc::clone(B.get_or_init(|| Arc::new(EngineStageBackend::new())))
 }
 
+/// The activation gate a peer may ask a stage to run (`SWM-17`), parsed from its wire setting.
+///
+/// Accepted: `off`, the block gates `keep=` / `tau=`, and the read-saving gates `sdown=` / `sffn=` / `pred=`, so a
+/// split run computes what one node with that gate computes. Refused: `profile` (needs the requesting node's own
+/// `.nxn` here; profiles travel separately on `share.nxn` topics), `ekeep=` (a measurement mode with no speed-up)
+/// and `lpred=` (a research mode that builds a predictor copy of the weights).
+///
+/// # Errors
+/// [`Status::BadRequest`] for anything else.
+///
+/// # Security
+/// Allow-list after the runtime's own range-checked parser (CWE-20); the read-saving gates build input-major weight
+/// copies on first use, which the engine caps (CWE-400; documented as an accepted cost of serving stages).
+pub fn stage_gate(setting: &str) -> std::result::Result<crate::neuro_gate::ActivationGate, Status> {
+    use crate::neuro_gate::GateMode;
+    let mode = crate::neuro_gate::ActivationGate::parse_mode(setting).map_err(|_| Status::BadRequest)?;
+    match mode {
+        GateMode::Off | GateMode::Keep(_) | GateMode::Threshold(_) | GateMode::SparseDown(_) | GateMode::SparseFfn(_) | GateMode::Predict(_) => {
+            Ok(crate::neuro_gate::ActivationGate { mode, profile: false })
+        }
+        _ => Err(Status::BadRequest),
+    }
+}
+
 impl StageBackend for EngineStageBackend {
     fn open(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> std::result::Result<Box<dyn StageRun>, Status> {
+        self.open_gated(swarm, layers, dim, None)
+    }
+
+    fn open_gated(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32, gate: Option<&str>) -> std::result::Result<Box<dyn StageRun>, Status> {
+        // SECURITY: the gate is checked before a model is loaded (CWE-20, CWE-400).
+        let gate = gate.map(stage_gate).transpose()?;
         let engine = self.engine(swarm)?;
         let total = engine.manifest().layers.len();
         // SECURITY: range and width against the loaded model before any state is built (CWE-20, CWE-125).
         if layers.start >= layers.end || layers.end as usize > total || dim as usize != engine.embedding_dim() {
             return Err(Status::BadRequest);
         }
-        let state = engine.new_state().map_err(|_| Status::Busy)?;
+        let mut state = engine.new_state().map_err(|_| Status::Busy)?;
+        // SWM-17: this stage's own gate; the engine-wide gate (and every other user of the engine) is unchanged.
+        // `None` keeps following the engine gate, exactly as before.
+        state.set_gate(gate);
         Ok(Box::new(EngineStage { engine, state, layers: layers.start as usize..layers.end as usize }))
     }
 }
@@ -218,6 +251,13 @@ impl<'e> StagedGeneration<'e> {
             return Err(RuntimeError::InvalidInput("stage plan does not cover every layer".into()));
         }
         Ok(Self { engine, plan, state: engine.new_state()?, next_pos: 0, last_logits: Vec::new() })
+    }
+
+    /// Run this node's local layers with activation gate `gate` (`SWM-17`; `None` follows the engine-wide gate).
+    /// Set it before the first token, and open the remote stages with the same setting
+    /// ([`RemoteStage::open_gated`]) so the split run computes what one node with that gate computes.
+    pub fn set_gate(&mut self, gate: Option<crate::neuro_gate::ActivationGate>) {
+        self.state.set_gate(gate);
     }
 
     /// Run `tokens` at the next positions through every segment; keeps the logits of the last one.

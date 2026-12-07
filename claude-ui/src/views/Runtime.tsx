@@ -35,6 +35,7 @@ import { Neuro } from "./RuntimeNeuro";
 import { Sessions } from "./RuntimeSessions";
 import { Gpu } from "./RuntimeGpu";
 import { Diagnostics } from "./RuntimeDiagnostics";
+import { DriveHealthCard } from "./RuntimeDriveHealth";
 import { DirectLoadPanel } from "../components/DirectLoad";
 
 /* ------------------------------------------------------------------ shapes (nexus-runtime 0.1.0) */
@@ -862,6 +863,7 @@ function Safeguards() {
   const [evalAction, setEvalAction] = useState("Verify local test harness on 127.0.0.1:8080");
   const [evalScope, setEvalScope] = useState("127.0.0.1/8");
   const [evalResult, setEvalResult] = useState<Record<string, unknown> | null>(null);
+  const [driveKey, setDriveKey] = useState(0);
 
   const dryRunEval = async () => {
     setBusy("eval");
@@ -880,7 +882,11 @@ function Safeguards() {
     setBusy(s.id);
     const r = await act(bridge.runtime.call("safeguardsToggle", { id: s.id, enabled }), `${s.title} turned ${enabled ? "on" : "off"}`);
     setBusy(null);
-    if (r !== null) sg.refresh();
+    if (r !== null) {
+      sg.refresh();
+      // DRV-11: the drive-health card follows the drive-temperature switch.
+      if (s.id === "storage_drive_health") setDriveKey((k) => k + 1);
+    }
   };
   const applyProfile = async (id: string, name: string) => {
     setBusy(id);
@@ -953,6 +959,8 @@ function Safeguards() {
           })}
         </div>
       </Card>
+
+      <DriveHealthCard reloadKey={driveKey} />
 
       <Card
         title="Safeguards"

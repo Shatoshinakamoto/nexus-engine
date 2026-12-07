@@ -23,9 +23,12 @@
 //! & Hybrid architectures.
 
 pub mod arch;
+pub mod bench_metrics;
 pub mod big_model;
 pub mod drive_health;
+pub mod energy;
 pub mod hot_cache;
+pub mod paging_guard;
 pub mod auto_throttle;
 pub mod storage_guard;
 pub mod write_guard;

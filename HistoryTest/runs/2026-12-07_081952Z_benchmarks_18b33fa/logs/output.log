@@ -1,0 +1,9 @@
+test bench_metrics::tests::rows_are_checked_and_capped ... ok
+test bench_metrics::tests::slice_run_rows ... ok
+test bench_metrics::tests::written_once_and_never_overwritten ... ok
+test result: ok. 149 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+1
+Ran 21 tests in 0.275s
+
+OK
+BENCH4-PY-SMOKE-OK

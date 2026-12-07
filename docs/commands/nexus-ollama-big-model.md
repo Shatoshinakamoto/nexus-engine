@@ -70,6 +70,7 @@ than over-allocating.
 | `--drive-hot-c` | integer 30..=100 | drive's warning level - 5, else 70 | DRV-8 temperature limit in °C; out of range is refused |
 | `--store`, `--component`, `--root` | | | As for `slice-plan` |
 | `--out` | path | none | Write the full report JSON (every slice: digest, timings, RMS, worker, finish order) |
+| `--metrics-out` | path | none | BENCH-4: also write the standard benchmark metrics file (`wall_s` and `read_gib_per_s` per sweep, `bytes_read`, `peak_ram_bytes`, `determinism_mismatched`, drive cool-downs and wait); refuses an existing file. Written before the checks, so a failed run still has its numbers |
 
 With any drive safeguard on, the report has a `storage` object: drive kind, bytes read, baseline and slowest window
 speed, slow windows, cool-downs, time waited and the guard's events. None of these flags changes what is read, only
@@ -132,6 +133,36 @@ DRV-8: prints, as JSON, the temperature, the drive's warning temperature and (NV
 no read or write access (metadata queries only); on Linux only the hwmon sysfs file is read. It reads no file data,
 writes nothing and sends nothing anywhere. No serial numbers or model names are printed. Exit code 0 (a missing reading
 is not an error). Example: `nexus-ollama drive-health A:\nexus-tests` before a long 671B run.
+
+## `energy-measure`
+
+```text
+nexus-ollama energy-measure [--out FILE] [--tokens N] [--interval-ms MS] -- COMMAND [ARGS...]
+```
+
+DIAG-2/3: runs `COMMAND` directly (never through a shell, so no metacharacter injection, CWE-78) and measures the CPU
+package energy it used through Linux RAPL. Prints a JSON report to stderr (the command keeps stdout) and exits with an
+error when the command fails, so scripts notice.
+
+| Flag | Type | Default | Meaning |
+|---|---|---|---|
+| `--out FILE` | path | none | also write the report to `FILE`; the file must not exist (never overwritten, CWE-73) |
+| `--tokens N` | integer | none | tokens the command generated; adds `tokens` and `joules_per_token` |
+| `--interval-ms MS` | 100..=60000 | 1000 | how often the counter is read; it must be read before it wraps (minutes at full load) |
+| `COMMAND ARGS...` | | required | what to measure, after `--` |
+
+Report fields: `schema` (1), `sensor` (`linux-rapl` or `none`), `zones` (e.g. `package-0`), `energy_j` (a number or
+`{"status": "not_available" | "not_permitted", "detail": ...}`), `wall_s`, `avg_power_w`, `exit_code`, and with
+`--tokens`, `tokens` and `joules_per_token`. Privileges: a normal user; no elevation is ever requested (NIST AC-6).
+On Linux 5.10+ RAPL is root-only, so expect `not_permitted` unless the benchmark itself already runs as root; do not
+loosen the counter's permissions (CVE-2020-8694 side channel). Windows and macOS: `not_available`.
+
+Examples:
+
+```text
+nexus-ollama energy-measure -- ./target/release/serve_bench --requests 50
+nexus-ollama energy-measure --tokens 512 --out HistoryTest/runs/<run>/results/energy.json -- nexus-ollama bench model.nexus
+```
 
 ## `--root ALIAS=DIR` on `composite-create`, `composite-add`, `composite-verify`
 

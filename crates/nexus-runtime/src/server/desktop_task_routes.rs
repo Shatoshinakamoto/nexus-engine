@@ -321,6 +321,10 @@ pub(super) async fn handle_task_slice_run(
         };
         ctx.set_total(None, "slices loaded");
         let rep = bm::run_slices(&set, &opts).map_err(|e| short(&e.to_string()))?;
+        // DRV-11: remember the drive report for the Safeguards page's drive-health card.
+        if let Some(sr) = rep.storage.clone() {
+            crate::storage_reports::remember_read(sr);
+        }
         let ok = rep.budget_never_exceeded
             && rep.determinism_mismatched == 0
             && rep.sweeps.iter().all(|s| s.full_coverage || req.limit_slices.is_some())
@@ -432,6 +436,10 @@ pub(super) async fn handle_task_slice_fuse(
             },
         )
         .map_err(|e| short(&e.to_string()))?;
+        // DRV-11: remember the write report for the Safeguards page's drive-health card.
+        if let Some(wr) = rep.storage_write.clone() {
+            crate::storage_reports::remember_write(wr);
+        }
         let mut v = serde_json::to_value(&rep).map_err(|_| "report error".to_string())?;
         if let Some(o) = v.as_object_mut() {
             o.remove("per_tensor");

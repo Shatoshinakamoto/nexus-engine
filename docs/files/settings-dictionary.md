@@ -1,4 +1,4 @@
-# Settings dictionary v1 (`claude-rust/core/src/settings_dict/v1.txt`)
+# Settings dictionaries v1 and v2 (`claude-rust/core/src/settings_dict/`)
 
 **What:** a frozen 16,659-byte text that both sides of a settings code already have. Codecs 2 (DEFLATE preset
 dictionary) and 3 (context mixing) are primed with it, so common settings text (the standard CLAUDE.md security
@@ -23,10 +23,25 @@ context mixing ([bench run](../../HistoryTest/runs/2026-12-07_052401Z_claude-rus
 No secrets, personal data, private hosts or machine names are in it (checked with gitleaks 8.30.1 on
 2026-12-07: no findings).
 
+## v2 (`v2.txt`, dictionary id `2`)
+
+**Pinned:** 19,124 bytes, SHA-256 `3aa4ecbef209628489c97b2c61c70ee8a2f2c86e367c3fc532f0089008cb2cdb`, checked by
+`settings_pack::tests::dictionary_v2_is_frozen_and_v1_codes_still_open`. **Added:** 2026-12-07, same thread, after a
+benchmark showed a gain ([bench run](../../HistoryTest/runs/2026-12-07_074626Z_settings-dict-v2-bench_0a06c74/RUN.md)):
+held-out P2P-AI-IDE instructions 2,952 -> 2,401 characters; small bundles unchanged.
+
+| Part | Why it is there |
+|---|---|
+| The P2P-AI `CLAUDE.md` additions (test archive rules, §9) and common project-memory words, placed **first** | Text that P2P-AI-family projects carry; placing it after v1 made small bundles 2.5-4% worse, in front it costs nothing. |
+| The whole v1 text after it | So everything v1 compresses well still compresses well. |
+
+The packer tries v1 and v2 and keeps the smaller, so v2 never makes a code longer. Old v1 codes still open.
+Checked with gitleaks 8.30.1 on 2026-12-07: no findings.
+
 ## Changing it
 
-**Never edit v1.** Every code made with it would decode to different bytes (the SHA-256 check then refuses it).
-To improve it, add `v2.txt`, give it dictionary id `2`, keep v1 readable, and update the pinned-hash test. A new
+**Never edit v1 or v2.** Every code made with it would decode to different bytes (the SHA-256 check then refuses it).
+To improve it, add `v3.txt`, give it dictionary id `3`, keep v1 and v2 readable, measure it first with `nexus-settings bench --dict FILE`, and update the pinned-hash test. A new
 version should be reviewed for private content before commit, because it ships inside every binary.
 
 Risks: a dictionary that holds private text would publish it; a changed dictionary breaks every old code.

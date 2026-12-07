@@ -12,7 +12,7 @@ Several runtime features could only be used from a terminal. They are now in NEX
 
 | Command line | Desktop screen |
 |---|---|
-| `nexus-runtime swarm status / settings / kill`, `POST /v1/nexus/swarm/fetch` | **Swarm & Graph › Peer swarm**: status (including the relay row), opt-in consent, the switches and peer scopes, the kill switch, download a model from peers, the swarm ids this computer is in and the known peers (`GET /v1/nexus/swarm/peers`, `SWM-10`) |
+| `nexus-runtime swarm status / settings / kill`, `POST /v1/nexus/swarm/fetch` | **Swarm & Graph › Peer swarm**: status (including the relay row), opt-in consent, the switches and peer scopes, the kill switch, download a model from peers, the swarm ids this computer is in and the known peers (`GET /v1/nexus/swarm/peers`, `SWM-10`), and **Run a model split across peers** (`POST /v1/nexus/swarm/generate`, `SWM-11`) |
 | `nexus-ollama slice-plan`, `slice-run`, `slice-fuse` | **Models › Model Workshop › Big models**: slice plan, load every slice (with read checks), merge two big GGUF models slice by slice |
 | `nexus-runtime gpu-test`, `bench --gpu-q8-tensor` | **Runtime › GPU**: list adapters with the strict parity test, benchmark one Q8_0 matrix on the GPU against the CPU |
 | `nexus-runtime update sign`, `update pack`, `update unpack` | **Model Workshop › Updates (.nxu) › Sign and send updates** |
@@ -83,6 +83,7 @@ sequenceDiagram
 | Key misuse | Signing always uses this computer's own update key (`NEXUS_UPDATE_KEY` or the default key path); the page cannot name a key | NIST SC-12 |
 | Synthetic media misuse | Music and speech run the public routes' checks (limits, consent, prompt content gate) before any audio, label the stream AI-generated, store a signed, marked WAV | EU AI Act Art. 50, OGEC-SR-5 |
 | The peer list leaks where peers are | `GET /v1/nexus/swarm/peers` sends no addresses and needs the management token; `peerRows` shows only 64-hex ids and capability-shaped names, at most 200 rows | CWE-200, CWE-20, CWE-400 |
+| A split run sends a prompt's residuals to peers without the person knowing | `swarmGenerate` is a sensitive action (native confirmation, audited); the form says what peers see; model name allow-listed in the page and again in the runtime (no folders); answer rendered as text; layer plan shows no addresses | CWE-22, CWE-79, CWE-200; `SWM-D7` |
 | Peer swarm turned on silently | Off by default; turning it on needs the current consent version; the kill switch stops it at once and saves it off | NIST CM-7, `SWM-D3` |
 | Task id injection | Ids match `^task_[0-9a-f]{24}$` in the page, the shell and the runtime before any lookup | CWE-20 |
 | Script injection | Runtime text is rendered as React text; base64 audio is decoded as data only | CWE-79, CWE-94 |
@@ -98,7 +99,10 @@ Writing code this way does not make the app certified against any of these stand
 2. **Peer swarm**: open Swarm & Graph. Read the consent text, press **Turn on peer swarm** and confirm. Change switches
    and scopes as needed. With the swarm on, **Known peers** lists the peers heard on this network or at a rendezvous
    (node id, where, swarms, what they offer, when their advert ends; never their address). **Kill switch** stops
-   everything and saves the swarm off.
+   everything and saves the swarm off. **Run a model split across peers** (swarm on): type the shared `.gguf` file
+   name, a message, how many peer stages (1 to 4), the longest answer, temperature (0 = most likely word) and seed,
+   then **Run split across peers** and confirm. The answer shows as plain text with which layers ran here and which on
+   a peer (never where the peer is). Peers that run stages see what the message does inside the model.
 3. **Big models**: Models › Model Workshop › Big models. Pick a `.gguf` (or type its path; for split models the
    `-00001-of-0000N.gguf` shard). **Plan slices** shows the plan. **Load every slice** reads every slice within the RAM
    budget (two sweeps check that reads are identical). To merge, pick models A and B, the method (Linear or SLERP),
@@ -146,4 +150,5 @@ never bundled.
 
 See the HistoryTest runs listed in the 2026-12-01 "Desktop parity part 2" entries of [`CHANGELOG.md`](../CHANGELOG.md)
 The known-peers list (`SWM-10`): [`2026-12-02_010911Z_swarm_add8379`](../../HistoryTest/runs/2026-12-02_010911Z_swarm_add8379/RUN.md).
+The split-generation form (`SWM-11`): [`2026-12-07_075503Z_swarm_35e957e`](../../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md) (real window, 3 of 3).
 and [`SECURITY-LOG.md`](../SECURITY-LOG.md).

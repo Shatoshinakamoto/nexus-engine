@@ -36,7 +36,7 @@
 //!  - Post-quantum note: AES-256 keeps about 128-bit strength against Grover; the 64-bit share token does not and
 //!    is meant for short-lived, revocable shares (use 128-bit tokens or a passphrase for anything sensitive).
 //!
-//! Dependencies: miniz_oxide 0.9.1 (pure-Rust DEFLATE), hkdf 0.13.0, pbkdf2 0.13.0, sha2 0.11.1, crate::crypto
+//! Dependencies: qrcodegen 1.8.0 (QR matrix for codes), miniz_oxide 0.9.1 (pure-Rust DEFLATE), hkdf 0.13.0, pbkdf2 0.13.0, sha2 0.11.1, crate::crypto
 //! (aes-gcm 0.11.1), crate::rng (getrandom).
 
 use hkdf::Hkdf;
@@ -70,6 +70,22 @@ pub const CODE_PREFIX: &str = "NXS:";
 pub const DICT_V1: &[u8] = include_bytes!("settings_dict/v1.txt");
 /// SHA-256 of [`DICT_V1`] (checked by a unit test so an accidental edit is caught).
 pub const DICT_V1_SHA256: &str = "4f4b673731dbf232fe4ca9d4175d495bf48cd58b320ebec266906e684855e18e";
+/// The frozen settings dictionary, version 2 (2026-12-07): v1 with the HistoryTest instructions section and
+/// project-memory layout words put in front (so v1's settings vocabulary stays nearest the data). Measured: held-out
+/// project instructions -19%, small bundles within 2 bytes of v1. Both versions are tried and the smaller kept, so
+/// v2 never makes a code longer. NEVER EDIT; pinned like v1.
+pub const DICT_V2: &[u8] = include_bytes!("settings_dict/v2.txt");
+/// SHA-256 of [`DICT_V2`].
+pub const DICT_V2_SHA256: &str = "3aa4ecbef209628489c97b2c61c70ee8a2f2c86e367c3fc532f0089008cb2cdb";
+
+/// The dictionary named by a packed header's dictionary id (1 or 2); None for anything else.
+fn dict_bytes(id: u8) -> Option<&'static [u8]> {
+    match id {
+        1 => Some(DICT_V1),
+        2 => Some(DICT_V2),
+        _ => None,
+    }
+}
 
 const PACK_MAGIC: &[u8; 3] = b"NXS";
 const ENV_MAGIC: &[u8; 3] = b"NXE";
@@ -157,6 +173,8 @@ impl Kdf {
 pub struct Candidate {
     pub codec: Codec,
     pub passes: u8,
+    /// Dictionary id (0 none, 1 v1, 2 v2).
+    pub dict: u8,
     /// Complete packed size, header included.
     pub bytes: usize,
 }
@@ -221,12 +239,13 @@ fn inflate_raw(data: &[u8], dict: Option<&[u8]>, expected: usize) -> Option<Vec<
     Some(out.split_off(pre.len()))
 }
 
-fn encode_payload(data: &[u8], codec: Codec, passes: u8) -> Vec<u8> {
+fn encode_payload(data: &[u8], codec: Codec, passes: u8, dict: u8) -> Vec<u8> {
+    let d = dict_bytes(dict).unwrap_or(DICT_V1);
     let mut cur = match codec {
         Codec::Stored => data.to_vec(),
         Codec::Deflate => deflate_raw(data, None),
-        Codec::DeflateDict => deflate_raw(data, Some(DICT_V1)),
-        Codec::ContextMix => crate::settings_cm::encode(data, DICT_V1),
+        Codec::DeflateDict => deflate_raw(data, Some(d)),
+        Codec::ContextMix => crate::settings_cm::encode(data, d),
     };
     // Count-directed extra passes (arena chapter 32): plain DEFLATE again, `passes - 1` more times.
     for _ in 1..passes {
@@ -235,7 +254,13 @@ fn encode_payload(data: &[u8], codec: Codec, passes: u8) -> Vec<u8> {
     cur
 }
 
-fn decode_payload(payload: &[u8], codec: Codec, passes: u8, plain_len: usize) -> Option<Vec<u8>> {
+fn decode_payload(
+    payload: &[u8],
+    codec: Codec,
+    passes: u8,
+    dict: u8,
+    plain_len: usize,
+) -> Option<Vec<u8>> {
     // Undo the extra passes first. Their intermediate lengths are not stored, so each step is capped at
     // MAX_PLAIN by inflating into a growing buffer with a hard limit.
     let mut cur = payload.to_vec();
@@ -245,20 +270,24 @@ fn decode_payload(payload: &[u8], codec: Codec, passes: u8, plain_len: usize) ->
     match codec {
         Codec::Stored => (cur.len() == plain_len).then_some(cur),
         Codec::Deflate => inflate_raw(&cur, None, plain_len),
-        Codec::DeflateDict => inflate_raw(&cur, Some(DICT_V1), plain_len),
+        Codec::DeflateDict => inflate_raw(&cur, Some(dict_bytes(dict)?), plain_len),
         // Exactly plain_len bytes are produced (capped by the header check); the SHA-256 prefix check follows.
-        Codec::ContextMix => Some(crate::settings_cm::decode(&cur, plain_len, DICT_V1)),
+        Codec::ContextMix => Some(crate::settings_cm::decode(
+            &cur,
+            plain_len,
+            dict_bytes(dict)?,
+        )),
     }
 }
 
-fn header(codec: Codec, passes: u8, plain: &[u8]) -> Vec<u8> {
+fn header(codec: Codec, passes: u8, dict: u8, plain: &[u8]) -> Vec<u8> {
     let mut h = Vec::with_capacity(PACK_HEADER);
     h.extend_from_slice(PACK_MAGIC);
     h.push(FORMAT_VERSION);
     h.push(codec as u8);
     h.push(passes);
-    // Dictionary id: 1 = settings_dict/v1.txt, 0 = none.
-    h.push(u8::from(uses_dict(codec)));
+    // Dictionary id: 0 = none, 1 = settings_dict/v1.txt, 2 = settings_dict/v2.txt.
+    h.push(dict);
     h.extend_from_slice(&(plain.len() as u32).to_le_bytes());
     h.extend_from_slice(&sha_prefix(plain));
     h
@@ -286,19 +315,26 @@ pub fn candidates(plain: &[u8]) -> Result<Vec<Candidate>, &'static str> {
         } else {
             MAX_PASSES
         };
-        for passes in 1..=max_passes {
-            let payload = encode_payload(plain, codec, passes);
-            // SECURITY/CORRECTNESS: only a candidate that decodes to the exact input may be chosen.
-            if decode_payload(&payload, codec, passes, plain.len()).as_deref() == Some(plain) {
-                out.push(Candidate {
-                    codec,
-                    passes,
-                    bytes: PACK_HEADER + payload.len(),
-                });
+        // Both frozen dictionaries are tried for the dictionary codecs; the smaller result wins.
+        let dicts: &[u8] = if uses_dict(codec) { &[1, 2] } else { &[0] };
+        for &dict in dicts {
+            for passes in 1..=max_passes {
+                let payload = encode_payload(plain, codec, passes, dict);
+                // SECURITY/CORRECTNESS: only a candidate that decodes to the exact input may be chosen.
+                if decode_payload(&payload, codec, passes, dict, plain.len()).as_deref()
+                    == Some(plain)
+                {
+                    out.push(Candidate {
+                        codec,
+                        passes,
+                        dict,
+                        bytes: PACK_HEADER + payload.len(),
+                    });
+                }
             }
         }
     }
-    out.sort_by_key(|c| (c.bytes, c.codec as u8, c.passes));
+    out.sort_by_key(|c| (c.bytes, c.codec as u8, c.passes, c.dict));
     Ok(out)
 }
 
@@ -310,8 +346,8 @@ pub fn pack(plain: &[u8]) -> Result<Vec<u8>, &'static str> {
         .into_iter()
         .next()
         .ok_or("No codec could pack the settings.")?;
-    let mut out = header(best.codec, best.passes, plain);
-    out.extend_from_slice(&encode_payload(plain, best.codec, best.passes));
+    let mut out = header(best.codec, best.passes, best.dict, plain);
+    out.extend_from_slice(&encode_payload(plain, best.codec, best.passes, best.dict));
     Ok(out)
 }
 
@@ -333,7 +369,7 @@ pub fn pack_layers(plain: &[u8], layers: u8) -> Result<(Vec<u8>, Vec<usize>), &'
         cur = deflate_raw(&cur, None);
         sizes.push(PACK_HEADER + cur.len());
     }
-    let mut out = header(Codec::DeflateDict, layers, plain);
+    let mut out = header(Codec::DeflateDict, layers, 1, plain);
     out.extend_from_slice(&cur);
     Ok((out, sizes))
 }
@@ -358,7 +394,13 @@ pub fn unpack(data: &[u8]) -> Result<Vec<u8>, &'static str> {
     let codec = Codec::from_u8(data[4]).ok_or(BAD)?;
     let passes = data[5];
     let dict = data[6];
-    if passes == 0 || passes > MAX_DECODE_PASSES || dict != u8::from(uses_dict(codec)) {
+    // SECURITY: the dictionary id must fit the codec: 0 without a dictionary, a known frozen id with one (CWE-20).
+    let dict_ok = if uses_dict(codec) {
+        dict_bytes(dict).is_some()
+    } else {
+        dict == 0
+    };
+    if passes == 0 || passes > MAX_DECODE_PASSES || !dict_ok {
         return Err(BAD);
     }
     if codec == Codec::ContextMix && passes != 1 {
@@ -368,7 +410,7 @@ pub fn unpack(data: &[u8]) -> Result<Vec<u8>, &'static str> {
     if plain_len > MAX_PLAIN {
         return Err("The settings in this code are larger than 8 MiB.");
     }
-    let plain = decode_payload(&data[PACK_HEADER..], codec, passes, plain_len).ok_or(BAD)?;
+    let plain = decode_payload(&data[PACK_HEADER..], codec, passes, dict, plain_len).ok_or(BAD)?;
     // SECURITY: integrity check of the decoded bytes (CWE-354); not an authenticity check (that is the
     // envelope's AES-GCM tag).
     if sha_prefix(&plain) != data[11..15] {
@@ -638,6 +680,42 @@ pub fn is_lookup_id(id: &str) -> bool {
             .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
+/// Benchmark helper for choosing a future dictionary (`nexus-settings bench --dict FILE`): payload sizes of
+/// DEFLATE and context mixing primed with `dict` instead of the frozen v1, and whether context mixing round-trips.
+/// Never used to make codes: a code's dictionary is always one of the frozen, pinned versions.
+pub fn dict_trial(plain: &[u8], dict: &[u8]) -> (usize, usize, bool) {
+    let d = deflate_raw(plain, Some(dict)).len();
+    let cm = crate::settings_cm::encode(plain, dict);
+    let ok = crate::settings_cm::decode(&cm, plain.len(), dict) == plain;
+    (d, cm.len(), ok)
+}
+
+/// Longest code turned into a QR code. Version 40 at medium error correction holds 3,391 alphanumeric characters;
+/// past ~1,500 the dots get too small to scan from a screen, so longer codes get no QR (use the file instead).
+pub const MAX_QR_CHARS: usize = 1500;
+
+/// The QR matrix of a code, as rows of `'1'` (dark) and `'0'` (light), quiet zone not included.
+/// Returns None for an empty or too long code. Medium error correction (15%) so a phone camera reads it off a screen.
+///
+/// Security: only our own codes reach this (base32 / hex text, no secrets in clear); the window draws the matrix as
+/// plain SVG rectangles, so nothing from it is ever parsed as markup (CWE-79).
+pub fn qr_rows(code: &str) -> Option<Vec<String>> {
+    if code.is_empty() || code.len() > MAX_QR_CHARS {
+        return None;
+    }
+    let qr = qrcodegen::QrCode::encode_text(code, qrcodegen::QrCodeEcc::Medium).ok()?;
+    let n = qr.size();
+    Some(
+        (0..n)
+            .map(|y| {
+                (0..n)
+                    .map(|x| if qr.get_module(x, y) { '1' } else { '0' })
+                    .collect()
+            })
+            .collect(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -669,6 +747,51 @@ mod tests {
             DICT_V1.len() <= 32 * 1024,
             "DEFLATE can only reach back 32 KiB"
         );
+    }
+
+    #[test]
+    fn dictionary_v2_is_frozen_and_v1_codes_still_open() {
+        let hex: String = Sha256::digest(DICT_V2)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        assert_eq!(
+            hex, DICT_V2_SHA256,
+            "settings_dict/v2.txt must never change"
+        );
+        assert!(
+            DICT_V2.len() <= 32 * 1024,
+            "DEFLATE can only reach back 32 KiB"
+        );
+        // A code made before v2 existed (dictionary id 1) must keep opening forever.
+        let old = "NXS:9SC56083040SC08003EK9EW41XBWAR52GMGDCXY4BP0EKCSA9MP2X708F3VK2QCXVG8YTNFPW0K5KS2X8NRNQ3BFCPHNNX6QBF54D24MYTF79QG08YV94R4JQZ1E8B61906MSMW014KBW3HG1FKE20VS6BFGRARFDSJK7Z8Q133R6QX1XHX19CWCGCAH6JQFE1P0";
+        let packed = from_code(old).unwrap();
+        assert_eq!(packed[6], 1);
+        let plain = unpack(&packed).unwrap();
+        assert!(plain.starts_with(b"{"));
+        // A header naming an unknown dictionary is refused.
+        let mut bad = packed.clone();
+        bad[6] = 3;
+        assert!(unpack(&bad).is_err());
+    }
+
+    #[test]
+    fn v2_wins_on_history_test_instructions_and_never_loses() {
+        let text = &DICT_V2[..DICT_V2.len() - DICT_V1.len() - 1];
+        let mut plain = br#"{"instructions":""#.to_vec();
+        plain.extend_from_slice(&text[100..text.len() - 100]);
+        plain.extend_from_slice(br#""}"#);
+        let c = candidates(&plain).unwrap();
+        assert_eq!(c[0].dict, 2, "v2 should win on its own section");
+        // Any input: the best candidate is never larger than the best v1-or-none candidate.
+        let p = pack(&plain).unwrap();
+        let best_v1 = c
+            .iter()
+            .filter(|x| x.dict != 2)
+            .map(|x| x.bytes)
+            .min()
+            .unwrap();
+        assert!(p.len() <= best_v1);
     }
 
     #[test]
@@ -822,5 +945,16 @@ mod tests {
         assert!(ShareToken::parse("123").is_err());
         assert!(ShareToken::parse("zzzzzzzzzzzzzzzz").is_err());
         assert!(!format!("{t:?}").contains(&d[..4]) || format!("{t:?}").starts_with("ShareToken("));
+    }
+
+    #[test]
+    fn qr_rows_cover_codes_and_refuse_long_ones() {
+        let rows = qr_rows("NXS:0123456789ABCDEFGHJKMNPQRSTVWXYZ").unwrap();
+        assert!(rows.len() >= 21 && rows.iter().all(|r| r.len() == rows.len()));
+        assert!(rows.iter().all(|r| r.chars().all(|c| c == '0' || c == '1')));
+        // A 600-character offline code still fits.
+        assert!(qr_rows(&format!("NXS:{}", "A".repeat(600))).is_some());
+        assert!(qr_rows("").is_none());
+        assert!(qr_rows(&"A".repeat(MAX_QR_CHARS + 1)).is_none());
     }
 }
