@@ -568,8 +568,21 @@ impl Session {
             };
             return s.handshake(client_version).await;
         }
-        let mut cmd = tokio::process::Command::new(&argv[0]);
-        cmd.args(&argv[1..])
+        // Windows (DEV-11 PC run 2026-12-07): Command::new finds only `.exe` files, but npm installs `npx` and `npm`
+        // as `.cmd` batch files, so a plain "npx" never started. The program is found the same way as in
+        // low-integrity mode (crate::win_sandbox::plan::resolve): absolute PATH entries only (CWE-427), batch files
+        // refused except npx/npm, which run as `node.exe <npm>\bin\<tool>-cli.js` — no batch file is ever started,
+        // so batch-argument injection (CVE-2024-24576 class, CWE-78) cannot happen.
+        #[cfg(windows)]
+        let (program, args): (String, Vec<String>) = {
+            let path_var = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.as_str()).unwrap_or("");
+            let prog = crate::win_sandbox::plan::resolve(argv, path_var, &|p| Path::new(p).is_file())?;
+            (prog.exe, prog.args.into_iter().skip(1).collect())
+        };
+        #[cfg(not(windows))]
+        let (program, args): (String, Vec<String>) = (argv[0].clone(), argv[1..].to_vec());
+        let mut cmd = tokio::process::Command::new(&program);
+        cmd.args(&args)
             .current_dir(workdir)
             // SECURITY: nothing from the app's environment except what spawn_env lists (CWE-526).
             .env_clear()

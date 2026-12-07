@@ -1,3 +1,16 @@
+## 2026-12-07 - Develop DEV-11 PC pass fixes
+
+### Fixed
+- Local connectors on Windows (default, not low-integrity): `npx`/`npm` (batch files) were passed straight to
+  CreateProcess and failed with "The program could not be started". `mcp_stdio::Session::start` now resolves the
+  program through `win_sandbox::plan::resolve` on every Windows start (absolute PATH entries, batch files refused,
+  npx/npm run as node.exe + the matching cli.js).
+- Low-integrity connectors: the folder-label error now names the Win32 error code and the fix (a data folder the
+  person fully owns, e.g. under the user profile).
+- Click-through harness (`develop-checks.mjs`): approves chained native confirmations (import asks once per store)
+  and records only toasts that appear after a soft step's click.
+- PC runs: HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a (-2, -3).
+
 ## 2026-12-07 - Decentralized public diagnostics (DIAG-6)
 
 ### Added

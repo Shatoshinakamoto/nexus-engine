@@ -1592,4 +1592,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_110948Z_packages_0089c13,2026-12-07T11:09:48Z,packages,0089c13,,cloud container,pass,34,0,0,"main verification: npm run build, then npm test (all workspaces)"
 2026-12-07_111511Z_work-loop_c0f3a95,2026-12-07T11:15:11Z,work-loop,c0f3a95,,cloud container,pass,6,0,0,Work loop unit + e2e after long-file rewrite guard
 2026-12-07_112338Z_develop-native-clickthrough_b5d224e,2026-12-07T11:23:38Z,develop-native-clickthrough,b5d224e,,cloud container,partial,9,1,,"DEV-11 Develop real-window click-through (cloud, Linux WebKitGTK)"
+2026-12-07_112506Z_develop-native-clickthrough_ec2e41a,2026-12-07T11:25:06Z,develop-native-clickthrough,ec2e41a,,user PC (Windows),fail,6,4,,"DEV-11 PC window click-through, run 1"
+2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2,2026-12-07T11:25:06Z,develop-native-clickthrough,ec2e41a,,user PC (Windows),partial,8,2,,"DEV-11 PC window click-through, run 1b (harness chained-dialog fix)"
+2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-3,2026-12-07T11:25:06Z,develop-native-clickthrough,ec2e41a,,user PC (Windows),fail,2,1,,DEV-11 PC low-integrity connector run
 2026-12-07_114619Z_dev10-delta-repair_c0f3a95,2026-12-07T11:46:19Z,dev10-delta-repair,c0f3a95,,cloud container,pass,,,,DEV-10 delta repair with Qwen2.5-Coder 1.5B on a 30 KB module (edits mode)

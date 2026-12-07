@@ -123,6 +123,17 @@ export async function developChecks(h) {
       }
     }
   };
+  /** Approves the confirmation `trigger` opens when another may follow at once (an import asks once per store).
+   *  DEV-11 PC run 2026-12-07: on Windows the next store's confirmation opens as soon as the previous one is
+   *  pressed, so approveAfter never sees "no dialog left" and reports "stayed open"; a press followed by a
+   *  further confirmation counts as answered here, and the caller answers the next one. */
+  const approveChained = async (trigger, ms = 30_000, alreadyOpen = false) => {
+    try {
+      await approveAfter(trigger, ms, "", alreadyOpen);
+    } catch (e) {
+      if (!/stayed open/.test(String(e?.message ?? e))) throw e;
+    }
+  };
   /** Records one soft step: its result or error goes into the check's detail; returns whether it worked. */
   const steps = {};
   const step = async (name, fn) => {
@@ -323,9 +334,12 @@ export async function developChecks(h) {
     });
     for (const label of ["Set up the docs layout", "Refresh the docs index", "Verify project memory"]) {
       await step(`Docs: ${label}`, async () => {
+        // Only toasts that were not on screen before the click are this step's answer (PC run 2026-12-07 picked up
+        // an older chat toast).
+        const seen = await wd.exec(`return [...document.querySelectorAll('[role="status"], [role="alert"], .toast')].map((x) => x.innerText);`);
         await clickMaybeApprove(btn(label));
         await sleep(1500);
-        const toast = await wd.exec(`return [...document.querySelectorAll('[role="status"], [role="alert"], .toast')].map((x) => x.innerText).join(" | ").slice(0, 200);`);
+        const toast = await wd.exec(`const old = arguments[0]; return [...document.querySelectorAll('[role="status"], [role="alert"], .toast')].map((x) => x.innerText).filter((t) => !old.includes(t)).join(" | ").slice(0, 200);`, [seen]);
         return toast || "clicked";
       });
     }
@@ -393,7 +407,7 @@ export async function developChecks(h) {
     await setField('textarea[aria-label="Share code, offline code or settings"]', offline);
     await click(btn("Preview"));
     await waitFor(async () => wd.exec(`return !!document.evaluate("//button[normalize-space()='Import…']", document, null, 9, null).singleNodeValue;`), 30_000, "no Import… after Preview");
-    await approveClick(btn("Import…"));
+    await approveChained(() => click(btn("Import…")));
     // The import asks once per store (settings, then model folders, …), each after the one before was applied.
     // Success clears the box and hides Import…; a refusal or decline leaves them (the toast itself is brief).
     const cleared = () => wd.exec(`const a = document.querySelector('textarea[aria-label="Share code, offline code or settings"]'); const b = document.evaluate("//button[normalize-space()='Import…']", document, null, 9, null).singleNodeValue; return !!a && a.value === "" && !b;`);
@@ -402,7 +416,7 @@ export async function developChecks(h) {
     while (!(await cleared())) {
       expect(Date.now() < until, "the import did not finish (box not cleared)");
       try {
-        await approveAfter(async () => {}, 3_000, "", true);
+        await approveChained(async () => {}, 3_000, true);
         more += 1;
       } catch {
         /* no dialog yet */

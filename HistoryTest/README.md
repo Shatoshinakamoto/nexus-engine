@@ -166,6 +166,9 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 11:46:19 | dev10-delta-repair | `c0f3a95` | pass | [DEV-10 delta repair with Qwen2.5-Coder 1.5B on a 30 KB module (edits mode)](runs/2026-12-07_114619Z_dev10-delta-repair_c0f3a95/RUN.md) |
+| 2026-12-07 11:25:06 | develop-native-clickthrough | `ec2e41a` | fail | [DEV-11 PC low-integrity connector run](runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-3/RUN.md) |
+| 2026-12-07 11:25:06 | develop-native-clickthrough | `ec2e41a` | partial | [DEV-11 PC window click-through, run 1b (harness chained-dialog fix)](runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md) |
+| 2026-12-07 11:25:06 | develop-native-clickthrough | `ec2e41a` | fail | [DEV-11 PC window click-through, run 1](runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a/RUN.md) |
 | 2026-12-07 11:23:38 | develop-native-clickthrough | `b5d224e` | partial | [DEV-11 Develop real-window click-through (cloud, Linux WebKitGTK)](runs/2026-12-07_112338Z_develop-native-clickthrough_b5d224e/RUN.md) |
 | 2026-12-07 11:15:11 | work-loop | `c0f3a95` | pass | [Work loop unit + e2e after long-file rewrite guard](runs/2026-12-07_111511Z_work-loop_c0f3a95/RUN.md) |
 | 2026-12-07 11:09:48 | packages | `0089c13` | pass | [main verification: npm run build, then npm test (all workspaces)](runs/2026-12-07_110948Z_packages_0089c13/RUN.md) |

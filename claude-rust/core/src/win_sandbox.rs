@@ -359,7 +359,14 @@ pub mod spawn {
                 p,
             );
             if rc != 0 {
-                return Err("Windows could not label the connector's folder.".into());
+                // SECURITY: fail closed (the program never starts unlabelled); the Win32 code (5 = access denied)
+                // tells the person why without exposing the path (CWE-209). Labelling needs WRITE_OWNER on the
+                // folder, which a drive whose ACL grants users only Modify does not give.
+                return Err(format!(
+                    "Windows could not label the connector's folder (error {rc}). Low-integrity mode needs a data \
+                     folder you fully own, such as one under your user profile; error 5 means the drive's \
+                     permissions do not allow changing the folder's integrity label."
+                ));
             }
         }
         Ok(())

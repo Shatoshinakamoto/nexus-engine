@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Windows connectors: no batch files on the default start path
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-78 class (CVE-2024-24576 "BatBadBut": batch-file argument escaping on Windows); CWE-209
+- **Severity:** none assigned (found by the DEV-11 PC run as a start failure, not an exploit)
+- **Affected:** claude-rust/core/src/mcp_stdio.rs, win_sandbox.rs
+- **What changed:** the default (non-low-integrity) Windows start now goes through the same resolver as the sandboxed
+  start: absolute PATH entries only, `.cmd`/`.bat` refused, `npx`/`npm` mapped to node.exe + the cli.js. The
+  low-integrity folder-label failure still fails closed and now reports the Win32 error code without the path.
+- **Why it is secure now:** no connector argument is ever parsed by cmd.exe (NIST SI-10, ASVS V5.3.8); no relative
+  PATH lookup (CWE-427).
+- **Verification:** `cargo test -p claude-rust-core --lib -- mcp_stdio win_sandbox local_mcp` 12/12; Windows type
+  check via scratch crate (`cargo check --target x86_64-pc-windows-msvc`); PC rerun pending. Runs
+  HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2 and -3.
+
 ## 2026-12-07 — Decentralized public diagnostics (DIAG-6)
 - **Type:** hardening (new data-sharing feature built secure by default)
 - **CVE / CWE / advisory:** none; mitigates CWE-359, CWE-200, CWE-20, CWE-22, CWE-73, CWE-116, CWE-400, CWE-770
