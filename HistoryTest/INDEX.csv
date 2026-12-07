@@ -1702,3 +1702,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_223103Z_fourth-mode-caps_efada2b,2026-12-07T22:31:03Z,fourth-mode-caps,efada2b,,cloud container,pass,188,0,0,"FM-V contract tests, all TEST_FILES (adds CAP-418..420, CAP-426)"
 2026-12-07_223344Z_fourth-mode-caps_debe048,2026-12-07T22:33:44Z,fourth-mode-caps,debe048,,cloud container,pass,65,0,0,"Fourth mode Domains IX-X contract tests (typed output, traps, provenance, CAP-542/548, extended profiles)"
 2026-12-07_223442Z_runtime-recommend_5eb6b2d,2026-12-07T22:34:42Z,runtime-recommend,5eb6b2d,,cloud container,pass,9,0,,RTM-3 + AR-19 predict-then-confirm recommender: unit tests + 7 real models + tamper cases
+2026-12-07_223636Z_fourth-mode-caps_fc372bf,2026-12-07T22:36:36Z,fourth-mode-caps,fc372bf,,cloud container,pass,204,0,0,"FM-V contract tests, all TEST_FILES (adds CAP-413, 414, 417)"
