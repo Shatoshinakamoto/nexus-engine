@@ -965,6 +965,12 @@ pub fn apply_board(b: &mut Board, bundle: &Value, now: f64) -> Result<Vec<String
             }
             continue;
         }
+        if action == "routingSet" {
+            // Name the section, so the person knows which part of the file the validator refused.
+            apply(b, Actor::Person, "routingSet", &p, now).map_err(|e| format!("Routing: {e}"))?;
+            done.push("set the routing policy".into());
+            continue;
+        }
         if let Some(r) = p
             .get("projectId")
             .and_then(Value::as_str)

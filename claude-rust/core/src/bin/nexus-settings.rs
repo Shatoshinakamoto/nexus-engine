@@ -60,7 +60,7 @@ usage:\n\
   nexus-settings code [FILE] [--encrypt] [--layers N] [export options]\n\
   nexus-settings share [FILE] [--bits 64|128] [--expires 7d] [--uses N] [--store DIR] [--relay URL]\n\
                        [--passphrase] [export options]\n\
-  nexus-settings import FILE|CODE|SHARE-CODE [--apply] [--store DIR] [--relay URL] [--memory-dir DIR]\n\
+  nexus-settings import FILE|CODE|SHARE-CODE [--apply] [-o FILE] [--store DIR] [--relay URL] [--memory-dir DIR]\n\
   nexus-settings revoke SHARE-CODE [--store DIR] [--relay URL]   (revoke token on stdin)\n\
   nexus-settings bench FILE...\n\
   nexus-settings layers FILE [--max N]      (experimental)\n\
@@ -571,6 +571,11 @@ fn cmd_import(root: &Path, a: &Args) -> Result<(), String> {
         .get(1)
         .ok_or("import needs a file, an NXS: code or a share code")?;
     let b = sb::check(&load_incoming(root, a, what)?)?;
+    // `-o FILE` keeps a copy of what was fetched, so a single-use share code can be previewed and then applied
+    // from the file. Secrets stay inside their passphrase envelope in that copy (CWE-312).
+    if a.one("--out").is_some() {
+        write_out(a, &sb::to_file_text(&b))?;
+    }
     let want_secrets = !b["secrets"].is_null();
     let current = sources(root, a, false).unwrap_or_default();
     for line in sb::plan(&b, &current) {
@@ -578,6 +583,12 @@ fn cmd_import(root: &Path, a: &Args) -> Result<(), String> {
     }
     if !a.has("--apply") {
         println!("\nNothing changed. Run again with --apply to make these changes.");
+        if ShareToken::parse(what).is_ok() && a.one("--out").is_none() {
+            println!(
+                "Each fetch of a share code uses it once. To preview and apply a single-use code, add -o FILE \
+                 now and then run: nexus-settings import FILE --apply"
+            );
+        }
         return Ok(());
     }
     let l = layout(root);
