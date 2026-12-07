@@ -2089,6 +2089,170 @@ fn silu(x: &Tensor) -> Result<Tensor> {
     x.neg().and_then(|z| z.exp()).and_then(|z| z + 1.0).and_then(|z| x / &z).map_err(ce)
 }
 
+// -----------------------------------------------------------------------------
+// SWM-19: pipeline-split training. A requesting node keeps the embedding and the head; peers hold contiguous layer
+// ranges. Forward: each range runs on the incoming residuals (detached) and passes its output on. Backward: the
+// gradient arriving at the top of a range comes back; the range recomputes its layers from the kept input with that
+// input as a fresh leaf and back-propagates `sum(out * grad_out)`, which gives its adapter gradients and the gradient
+// for the range below. This is the same math as `swept_grads`, cut at range boundaries instead of every layer.
+// -----------------------------------------------------------------------------
+
+/// Gradients of one split training step, summed over the batch, for the adapters of one layer range.
+pub type SplitGrads = candle_core::backprop::GradStore;
+
+impl<'e> LoraTrainer<'e> {
+    /// Residual width of the model.
+    pub fn hidden_size(&self) -> usize {
+        self.geo.hidden
+    }
+
+    fn rows_tensor(&self, x: &[f32], t: usize) -> Result<Tensor> {
+        // SECURITY: exact shape before building a tensor from peer-supplied values (CWE-20, CWE-125).
+        if t == 0 || t > MAX_TRAIN_SEQ || x.len() != t * self.geo.hidden || x.iter().any(|v| !v.is_finite()) {
+            return Err(RuntimeError::InvalidInput("split training rows have the wrong shape or non-finite values".into()));
+        }
+        Tensor::from_vec(x.to_vec(), (t, self.geo.hidden), &Device::Cpu).and_then(|x| x.to_dtype(self.cfg.dtype)).map_err(ce)
+    }
+
+    fn rows_vec(x: &Tensor) -> Result<Vec<f32>> {
+        x.to_dtype(DType::F32).and_then(|x| x.flatten_all()).and_then(|x| x.to_vec1::<f32>()).map_err(ce)
+    }
+
+    fn check_range(&self, layers: &std::ops::Range<usize>) -> Result<()> {
+        // SECURITY: a range inside the model, non-empty (CWE-20).
+        if layers.start >= layers.end || layers.end > self.engine.manifest().layers.len() {
+            return Err(RuntimeError::InvalidInput("split training layer range is outside the model".into()));
+        }
+        Ok(())
+    }
+
+    /// Token embeddings of `ids` as `[T, hidden]` rows (the first stage's input).
+    ///
+    /// # Errors
+    /// A token outside the vocabulary or a sequence longer than [`MAX_TRAIN_SEQ`].
+    pub fn split_embed(&self, ids: &[u32]) -> Result<Vec<f32>> {
+        if ids.is_empty() || ids.len() > MAX_TRAIN_SEQ {
+            return Err(RuntimeError::InvalidInput("split training sequence length out of range".into()));
+        }
+        Self::rows_vec(&self.embed(ids, &[])?)
+    }
+
+    /// Run layers `layers` on `x` (`t` rows) with the current adapters; no gradient is kept.
+    ///
+    /// # Errors
+    /// A bad range or shape, or a compute failure.
+    pub fn split_forward(&self, layers: std::ops::Range<usize>, t: usize, x: &[f32]) -> Result<Vec<f32>> {
+        self.check_range(&layers)?;
+        let ctx = self.seq_ctx(t)?;
+        let mut h = self.rows_tensor(x, t)?;
+        for i in layers {
+            self.cur_layer.set(i);
+            h = self.with_layer(i, |lw| self.layer_forward(lw, &h, &ctx))?.detach();
+        }
+        Self::rows_vec(&h)
+    }
+
+    /// Head side of a split step for `ex`: loss of the top residuals `top` and the gradient of `weight * loss`
+    /// with respect to them (to send down to the last range).
+    ///
+    /// # Errors
+    /// An example without targets, a bad shape, or a non-finite loss.
+    pub fn split_head(&self, ex: &TrainExample, top: &[f32], weight: f64) -> Result<(f64, Vec<f32>)> {
+        let (rows, labels) = Self::targets_of(ex)?;
+        let top = Var::from_tensor(&self.rows_tensor(top, ex.ids.len())?).map_err(ce)?;
+        self.with_head(|h| {
+            let logits = self.head_logits(top.as_tensor(), h)?;
+            let loss = Self::loss_from_logits(&logits, &rows, &labels)?;
+            let value = scalar(&loss)?;
+            // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
+            if !value.is_finite() {
+                return Err(RuntimeError::Format("training loss is not finite; step refused".into()));
+            }
+            let grads = (loss * weight).and_then(|l| l.backward()).map_err(ce)?;
+            let g = grads.get(top.as_tensor()).ok_or_else(|| RuntimeError::Format("no gradient reached the top".into()))?;
+            Ok((value, Self::rows_vec(g)?))
+        })
+    }
+
+    /// Backward through layers `layers` for one example: `x` is the input this range saw in the forward pass,
+    /// `grad_out` the gradient at its output. Adds this range's adapter gradients to `acc` and returns the gradient
+    /// at its input (for the range below).
+    ///
+    /// # Errors
+    /// A bad range or shape, a non-finite gradient, or a compute failure.
+    pub fn split_backward(&self, layers: std::ops::Range<usize>, t: usize, x: &[f32], grad_out: &[f32], acc: &mut SplitGrads) -> Result<Vec<f32>> {
+        self.check_range(&layers)?;
+        let ctx = self.seq_ctx(t)?;
+        // Recompute this range's checkpoints from its input (detached), as `swept_grads` does per layer.
+        let mut ckpt = vec![self.rows_tensor(x, t)?];
+        for i in layers.clone() {
+            self.cur_layer.set(i);
+            let y = self.with_layer(i, |lw| self.layer_forward(lw, &ckpt[ckpt.len() - 1], &ctx))?.detach();
+            ckpt.push(y);
+        }
+        let mut g = self.rows_tensor(grad_out, t)?;
+        for (k, i) in layers.clone().enumerate().rev() {
+            let layer = &self.engine.manifest().layers[i];
+            self.cur_layer.set(i);
+            g = self.with_layer(i, |lw| {
+                let xin = Var::from_tensor(&ckpt[k]).map_err(ce)?;
+                let out = self.layer_forward(lw, xin.as_tensor(), &ctx)?;
+                let lg = out.mul(&g).and_then(|p| p.sum_all()).and_then(|s| s.backward()).map_err(ce)?;
+                for name in layer.tensors.values() {
+                    if let Some(p) = self.lora.get(name) {
+                        for v in [&p.a, &p.b] {
+                            if let Some(gr) = lg.get(v.as_tensor()) {
+                                let gr = gr.detach();
+                                let sum = match acc.get(v.as_tensor()) {
+                                    Some(prev) => (prev + &gr).map_err(ce)?,
+                                    None => gr,
+                                };
+                                acc.insert(v.as_tensor(), sum);
+                            }
+                        }
+                    }
+                }
+                Ok(lg.get(xin.as_tensor()).cloned().ok_or_else(|| RuntimeError::Format("no gradient reached a layer input".into()))?.detach())
+            })?;
+        }
+        let out = Self::rows_vec(&g)?;
+        // SECURITY: never send or apply a non-finite gradient (CWE-754).
+        if out.iter().any(|v| !v.is_finite()) {
+            return Err(RuntimeError::Format("split training gradient is not finite".into()));
+        }
+        Ok(out)
+    }
+
+    /// Apply the summed gradients of one split step (`AdamW`), as [`Self::step`] does after its backward pass.
+    ///
+    /// # Errors
+    /// The step limit, or a compute failure.
+    pub fn split_apply(&mut self, acc: &SplitGrads) -> Result<()> {
+        if self.steps as usize >= MAX_TRAIN_STEPS {
+            return Err(RuntimeError::Security("training step limit reached".into()));
+        }
+        self.opt.step(acc).map_err(ce)?;
+        self.steps += 1;
+        Ok(())
+    }
+
+    /// The trained adapters of the layers in `layers` only (a peer's slice), as [`Self::adapter_tensors`].
+    ///
+    /// # Errors
+    /// As [`Self::adapter_tensors`].
+    pub fn adapter_tensors_for(&self, layers: std::ops::Range<usize>) -> Result<Vec<AdapterTensor>> {
+        let names: std::collections::BTreeSet<String> = self.engine.manifest().layers[layers.clone()]
+            .iter()
+            .flat_map(|l| l.tensors.values().filter_map(|n| n.strip_suffix(".weight").map(str::to_string)))
+            .collect();
+        Ok(self
+            .adapter_tensors()?
+            .into_iter()
+            .filter(|t| t.name.split_once(".lora_").is_some_and(|(stem, _)| names.contains(stem)))
+            .collect())
+    }
+}
+
 fn scalar(t: &Tensor) -> Result<f64> {
     t.to_dtype(DType::F64).and_then(|t| t.to_scalar::<f64>()).map_err(ce)
 }
