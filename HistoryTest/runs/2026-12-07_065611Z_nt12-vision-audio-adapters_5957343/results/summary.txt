@@ -1,0 +1,11 @@
+id: 2026-12-07_065611Z_nt12-vision-audio-adapters_5957343
+verdict: pass
+verdict_reason: Roadmap NT-12 vision/audio adapters item
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5957343561bb721ef5b2134b29f16f97ce570a16
+machine: cloud

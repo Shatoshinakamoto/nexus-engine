@@ -1,0 +1,11 @@
+id: 2026-12-07_065615Z_train-fixes_5957343
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 13
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 3.4
+commit: 5957343561bb721ef5b2134b29f16f97ce570a16
+machine: cloud

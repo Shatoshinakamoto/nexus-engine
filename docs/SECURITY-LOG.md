@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — LoRA trainer: automatic memory guard and signing-key folder permissions
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770 (memory exhaustion), CWE-732 (permissions)
+- **Severity:** low (local availability; local permission change on a folder the user named)
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`auto_resident_budget_bytes`), `main.rs` and `lora_job.rs` mode choice, `media_signing.rs` (`load_or_create_at`)
+- **What changed:** without a memory budget the trainer now sweeps when the resident base would exceed 3/4 of available memory, before any weight is dequantised. The key loader no longer chmods an existing parent folder to 0700 (it did so for any folder the user passed, including the working folder); it still creates new folders 0700 and the key file 0600, atomically and never replaced. A bare file name resolves to the current folder.
+- **Why it is secure now:** memory use is bounded by mode choice (NIST SC-5); the private key keeps owner-only file permissions (NIST SC-12, CWE-732) without side effects on the user's folders.
+- **Verification:** `cargo test --release -p nexus-runtime --lib media_signing` (4 passed) and `--test lora_native` (9 passed), run [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md); Voxtral swept at 8.6 GB in [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](../HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md).
+
 ## 2026-12-07 — Checked adapter import into the LoRA trainer
 - **Type:** hardening (new input path)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-130, CWE-754
