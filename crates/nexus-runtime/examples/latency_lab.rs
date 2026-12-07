@@ -74,6 +74,77 @@ fn median(v: &[f64]) -> f64 {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    // LAT_ONLY=sse (LAT-14): cost of the server hop for one streamed token, no model needed. Measures, per chunk,
+    // (a) building the OpenAI `chat.completion.chunk` JSON the way server.rs does (json! value, then to_string),
+    // (b) the same bytes from a prebuilt prefix/suffix with only the text escaped by serde_json,
+    // (c) handing an SSE `Event` through a bounded tokio mpsc channel (blocking_send) to an async reader.
+    // Median ns of 20,000 chunks each, 5 rounds. Reads no input beyond env switches (no trust boundary).
+    if std::env::var("LAT_ONLY").as_deref() == Ok("sse") {
+        use axum::response::sse::Event;
+        let n = 20_000usize;
+        let id = "chatcmpl-0123456789abcdef".to_string();
+        let model = "qwen2.5-0.5b-instruct-q8_0".to_string();
+        let pieces: Vec<String> = (0..n).map(|i| format!(" tok{}\"\n", i % 97)).collect();
+        let (mut a, mut b, mut c) = (Vec::new(), Vec::new(), Vec::new());
+        let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("rt");
+        for _ in 0..5 {
+            // (a) current pattern.
+            let t = Instant::now();
+            let mut bytes = 0usize;
+            for p in &pieces {
+                let ch = serde_json::json!({
+                    "id": id, "object": "chat.completion.chunk", "created": 1_700_000_000u64, "model": model,
+                    "choices": [{ "index": 0, "delta": { "role": "assistant", "content": p }, "finish_reason": serde_json::Value::Null }]
+                });
+                bytes += ch.to_string().len();
+            }
+            a.push(t.elapsed().as_nanos() as f64 / n as f64);
+            // (b) template: identical bytes (serde_json sorts no keys here: json! keeps insertion order only with
+            // preserve_order; we compare lengths below so a mismatch is visible).
+            let prefix = format!(
+                "{{\"choices\":[{{\"delta\":{{\"content\":"
+            );
+            let suffix = format!(
+                ",\"role\":\"assistant\"}},\"finish_reason\":null,\"index\":0}}],\"created\":1700000000,\"id\":{},\"model\":{},\"object\":\"chat.completion.chunk\"}}",
+                serde_json::to_string(&id).unwrap(),
+                serde_json::to_string(&model).unwrap()
+            );
+            let t = Instant::now();
+            let mut bytes_b = 0usize;
+            for p in &pieces {
+                let mut s = String::with_capacity(prefix.len() + suffix.len() + p.len() + 8);
+                s.push_str(&prefix);
+                s.push_str(&serde_json::to_string(p.as_str()).unwrap());
+                s.push_str(&suffix);
+                bytes_b += s.len();
+            }
+            b.push(t.elapsed().as_nanos() as f64 / n as f64);
+            assert_eq!(bytes, bytes_b, "template must produce the same bytes");
+            // (c) channel hop with an async reader, like Sse::new(ReceiverStream).
+            let (tx, mut rx) = tokio::sync::mpsc::channel::<Event>(64);
+            let reader = rt.spawn(async move {
+                let mut k = 0usize;
+                while rx.recv().await.is_some() {
+                    k += 1;
+                }
+                k
+            });
+            let t = Instant::now();
+            for p in &pieces {
+                tx.blocking_send(Event::default().data(p.as_str())).expect("send");
+            }
+            drop(tx);
+            let got = rt.block_on(reader).expect("join");
+            c.push(t.elapsed().as_nanos() as f64 / n as f64);
+            assert_eq!(got, n);
+        }
+        println!(
+            "{}",
+            serde_json::json!({"chunk_json_ns": median(&a), "chunk_template_ns": median(&b), "channel_hop_ns": median(&c),
+                "all_json": a, "all_template": b, "all_channel": c})
+        );
+        return;
+    }
     // LAT_ONLY=sampler: cost of one sampling step over a Qwen-sized vocabulary (151,936 logits; no model needed),
     // greedy and with temperature 0.8 / top-k 40 / top-p 0.95 / repetition penalty 1.1, median of 200 calls each.
     if std::env::var("LAT_ONLY").as_deref() == Ok("sampler") {

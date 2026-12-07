@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "31af84bf758d38e7d08d21253cb0dd53548b91ff4ba30dc3d626b51c2eafa7ab",
+   "size": 2222
+  },
+  "command.txt": {
+   "sha256": "cc3b88093f08db4c81429ea5fc648ccda872bb7ed19f5ea366588a391009a0fb",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "35414e22cb4a4d592a9d12abeee3330444e5c7acb5ad5b5542dc61207a13292c",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "385b8bdd76cf068679ce5a7438afd8a1c16406bee6fdeacd5a77095f16c3f4ac",
+   "size": 557
+  },
+  "results/summary.txt": {
+   "sha256": "0462e7bf3f255b174cb2edd56db7dfdcdbf30e0165dd316b3e783bff8961bb95",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fe75c7b83dc5ba74bec2a4769babf20dc8b99ced3a0347fef76bced674efa7d7",
+  "run_id": "2026-12-07_065715Z_runtime-latency_2d744ab"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c2f1690c2f27e18df13bbdc9d5bf7c88a593a6a7",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:59:45Z",
+  "dirty": false,
+  "duration_s": 8.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065945Z_runtime-latency_c2f1690",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LAT-8 buffers)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Per-token heap allocations in greedy decode (SmolLM2 135M, Qwen2.5 0.5B Q8_0)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

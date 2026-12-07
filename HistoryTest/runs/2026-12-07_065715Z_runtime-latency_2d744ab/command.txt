@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env LAT_ONLY=sse ./target/release/examples/latency_lab
