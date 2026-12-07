@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Coordinator panel in Develop (CWF-9)
+
+### Added
+- NEXUS Desktop **Develop › Coordinator**: threads with role and status, shared resources with the holder and queue (Up/Down to reorder, "Free it now"), decisions waiting for you with the recommended option marked and "cannot be undone" shown, standing rules (add with your words, accept a model's suggestion, retire), a directive box that reaches every open thread (optionally kept as a rule), a message box to the coordinator, the message feed with trust labels, the auto-decide and copy-to-coordinator switches, and memory notes with the export command. Bridge methods `coord.get` / `coord.act` (the window always acts as the person); `claude-rust/core/src/coord_bridge.rs`, `claude-ui/src/components/develop/DevelopCoordinator.tsx`, preview store `bridge/mockCoord.ts`, tests `tests/coord.test.ts`.
+
+### Fixed
+- A thread that gets its turn on a resource is shown as working again (its "waiting on" is cleared).
+
+### Evidence
+- Preview click-through 15/15: [`2026-12-07_044527Z_claude-ui-develop-preview_eeabca5`](../HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md). UI suite: [`2026-12-07_044237Z_claude-ui_2ec35a1`](../HistoryTest/runs/2026-12-07_044237Z_claude-ui_2ec35a1/RUN.md) (317 passed, 1 failed: the every-method test did not call the new methods yet; fixed and re-run in [`2026-12-07_044350Z_claude-ui_2ec35a1`](../HistoryTest/runs/2026-12-07_044350Z_claude-ui_2ec35a1/RUN.md)). Core + parity: [`2026-12-07_044251Z_claude-rust_2ec35a1`](../HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md) (262 passed).
+
 ## 2026-12-07 - NT-12 research: DiLoCo-style rare sharing measured
 
 ### Added

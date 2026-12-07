@@ -1,0 +1,148 @@
+TAP version 13
+# Subtest: coord methods are bridge methods
+ok 1 - coord methods are bridge methods
+  ---
+  duration_ms: 0.858328
+  type: 'test'
+  ...
+# Subtest: release hands the PC to the next thread and tells the coordinator
+ok 2 - release hands the PC to the next thread and tells the coordinator
+  ---
+  duration_ms: 1.134724
+  type: 'test'
+  ...
+# Subtest: decision answers arrive as the person's words
+ok 3 - decision answers arrive as the person's words
+  ---
+  duration_ms: 0.358462
+  type: 'test'
+  ...
+# Subtest: directive reaches every open thread
+ok 4 - directive reaches every open thread
+  ---
+  duration_ms: 0.30166
+  type: 'test'
+  ...
+# Subtest: peer URLs follow the runtime's own SSRF guard
+ok 5 - peer URLs follow the runtime's own SSRF guard
+  ---
+  duration_ms: 1.477415
+  type: 'test'
+  ...
+# Subtest: peer and governor drafts use the runtime's ranges
+ok 6 - peer and governor drafts use the runtime's ranges
+  ---
+  duration_ms: 0.444142
+  type: 'test'
+  ...
+# Subtest: log merging is ordered, de-duplicated and bounded
+ok 7 - log merging is ordered, de-duplicated and bounded
+  ---
+  duration_ms: 0.899173
+  type: 'test'
+  ...
+# Subtest: client snippets only ever point at this computer
+ok 8 - client snippets only ever point at this computer
+  ---
+  duration_ms: 0.547762
+  type: 'test'
+  ...
+# Subtest: help search finds topics by every word, best title matches first
+ok 9 - help search finds topics by every word, best title matches first
+  ---
+  duration_ms: 1.9486
+  type: 'test'
+  ...
+# Subtest: bundled help topics are complete and uniquely addressed
+ok 10 - bundled help topics are complete and uniquely addressed
+  ---
+  duration_ms: 0.193987
+  type: 'test'
+  ...
+# Subtest: every relative link in a bundled topic resolves: to a bundled heading or to a file in the repository
+ok 11 - every relative link in a bundled topic resolves: to a bundled heading or to a file in the repository
+  ---
+  duration_ms: 1.401031
+  type: 'test'
+  ...
+# Subtest: argument boxes and key names
+ok 12 - argument boxes and key names
+  ---
+  duration_ms: 0.253427
+  type: 'test'
+  ...
+# Subtest: tool risk levels fail closed and workflow drafts are checked step by step
+ok 13 - tool risk levels fail closed and workflow drafts are checked step by step
+  ---
+  duration_ms: 0.89121
+  type: 'test'
+  ...
+# Subtest: run records are Markdown with every summary and error redacted
+ok 14 - run records are Markdown with every summary and error redacted
+  ---
+  duration_ms: 2.019707
+  type: 'test'
+  ...
+# Subtest: artifact structure maps are read defensively
+ok 15 - artifact structure maps are read defensively
+  ---
+  duration_ms: 13.518334
+  type: 'test'
+  ...
+# Subtest: toolkit credentials become keychain references and other settings are asked for
+ok 16 - toolkit credentials become keychain references and other settings are asked for
+  ---
+  duration_ms: 0.57392
+  type: 'test'
+  ...
+# Subtest: every toolkit in the public registry becomes a valid gateway config
+ok 17 - every toolkit in the public registry becomes a valid gateway config
+  ---
+  duration_ms: 4.720847
+  type: 'test'
+  ...
+# Subtest: the typed bridge only sends allow-listed method names and drops malformed events
+ok 18 - the typed bridge only sends allow-listed method names and drops malformed events
+  ---
+  duration_ms: 1.294825
+  type: 'test'
+  ...
+# Subtest: the demo bridge keeps a verifiable audit chain and asks for sensitive changes
+ok 19 - the demo bridge keeps a verifiable audit chain and asks for sensitive changes
+  ---
+  duration_ms: 318.798219
+  type: 'test'
+  ...
+# Subtest: validated defaults survive the demo bridge's export and import
+ok 20 - validated defaults survive the demo bridge's export and import
+  ---
+  duration_ms: 1.993589
+  type: 'test'
+  ...
+# Subtest: chat events that arrive before chat.start returns are replayed in order
+ok 21 - chat events that arrive before chat.start returns are replayed in order
+  ---
+  duration_ms: 5.431249
+  type: 'test'
+  ...
+# Subtest: the demo bridge answers config.reset with an envelope
+ok 22 - the demo bridge answers config.reset with an envelope
+  ---
+  duration_ms: 0.917353
+  type: 'test'
+  ...
+# Subtest: the Backends taxonomy card gets plain text from the real runtime shape (F11, React \#31)
+ok 23 - the Backends taxonomy card gets plain text from the real runtime shape (F11, React \#31)
+  ---
+  duration_ms: 792.22151
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1633.629386

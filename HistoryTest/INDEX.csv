@@ -1410,3 +1410,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_043253Z_claude-rust_f682042,2026-12-07T04:32:53Z,claude-rust,f682042,,cloud container,pass,28,0,0,coord + develop unit tests after CWF-1..7
 2026-12-07_043256Z_claude-rust-coord-e2e_f682042,2026-12-07T04:32:56Z,claude-rust-coord-e2e,f682042,,cloud container,pass,,,,two-thread MCP end-to-end of coordinator workflows
 2026-12-07_043521Z_claude-rust_7ea9af9,2026-12-07T04:35:21Z,claude-rust,7ea9af9,,cloud container,pass,29,0,0,coord + develop unit tests incl. coord::portable
+2026-12-07_044237Z_claude-ui_2ec35a1,2026-12-07T04:42:37Z,claude-ui,2ec35a1,,cloud container,fail,317,1,1,claude-ui unit tests with the Coordinator panel
+2026-12-07_044251Z_claude-rust_2ec35a1,2026-12-07T04:42:51Z,claude-rust,2ec35a1,,cloud container,pass,262,0,0,claude-rust core lib + parity tests with coord bridge methods
+2026-12-07_044350Z_claude-ui_2ec35a1,2026-12-07T04:43:50Z,claude-ui,2ec35a1,,cloud container,pass,19,0,0,re-run of the one failed UI test after adding coord calls to it
+2026-12-07_044432Z_claude-ui-develop-preview_2ec35a1,2026-12-07T04:44:32Z,claude-ui-develop-preview,2ec35a1,,cloud container,pass,,,,Coordinator panel click-through in the browser preview
+2026-12-07_044527Z_claude-ui-develop-preview_eeabca5,2026-12-07T04:45:27Z,claude-ui-develop-preview,eeabca5,,cloud container,pass,,,,Coordinator panel click-through in the browser preview (final commit)
+2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5,2026-12-07T04:45:35Z,claude-rust-coord-e2e,eeabca5,,cloud container,pass,,,,two-thread MCP end-to-end (final commit)
+2026-12-07_044535Z_claude-rust_eeabca5,2026-12-07T04:45:35Z,claude-rust,eeabca5,,cloud container,pass,16,0,0,coord unit tests (final commit)
+2026-12-07_044536Z_claude-ui_eeabca5,2026-12-07T04:45:36Z,claude-ui,eeabca5,,cloud container,pass,23,0,0,coord + views-bridge UI tests (final commit)

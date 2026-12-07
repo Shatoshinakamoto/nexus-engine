@@ -13,8 +13,9 @@ sets, **standing rules** said once in plain words reach every thread, **decision
 be auto-decided when the person allows it, a **directive** changes everyone's focus at once, and **project memory**
 exports to a folder other models and projects can read.
 
-It works with any MCP-capable model (local NEXUS runtime models through an MCP client, Claude Code, Kimi Code, ...)
-and from a terminal. The desktop panel is planned (`CWF-9`).
+It works with any MCP-capable model (local NEXUS runtime models through an MCP client, Claude Code, Kimi Code, ...),
+from a terminal, and in NEXUS Desktop under **Develop › Coordinator** (`CWF-9`), where the person sees the threads,
+reorders the PC queue, frees a stuck lease, answers decisions, posts directives and manages rules and switches.
 
 ## 2. How it works
 
@@ -70,6 +71,9 @@ Formal compliance needs an assessment; these controls do not by themselves make 
 
 ## 4. How to use it
 
+In NEXUS Desktop: open **Develop**, pick the project, then the **Coordinator** tab. Everything below can also be done
+there except picking the coordinator thread and exporting (terminal for now).
+
 1. Build: `cd claude-rust && cargo build -p claude-rust-core --bin nexus-develop`.
 2. Create a Develop project and set its instructions (person): `nexus-develop act projectCreate '{"name":"My project"}'`,
    then `projectUpdate {"id":…, "instructions":"…"}`.
@@ -95,7 +99,8 @@ lookup was needed on 2026-12-07.
 
 ## 6. Limitations and known risks
 
-- No desktop panel yet (`CWF-9`); use the terminal or MCP.
+- The desktop panel is checked in the browser preview only; the real-window check waits for a PC slot (DEV-11). Export
+  is terminal-only for now.
 - A thread that makes no tool calls does not see new messages until its next turn; waking an idle local-model thread
   or injecting into a running answer is `CWF-8`.
 - The store is per data folder (one machine). Cross-node queues over P2P-AI are `CWF-11`.
@@ -120,3 +125,4 @@ lookup was needed on 2026-12-07.
 
 - Unit tests (15 coord + board): [`2026-12-07_043253Z_claude-rust_f682042`](../../HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md), 28 passed, 0 failed.
 - Two-thread MCP end-to-end with the real binary: [`2026-12-07_043256Z_claude-rust-coord-e2e_f682042`](../../HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md), 17 of 17 checks; the waiting thread learned of its PC turn on its first call after the release, with zero polling calls.
+- Desktop panel (CWF-9), browser preview with the demo bridge: [`2026-12-07_044527Z_claude-ui-develop-preview_eeabca5`](../../HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md), 15 of 15 checks (reorder, free the PC and the next thread told, decision answered as your words, directive to 4 threads kept as a rule, suggested rule accepted, auto-decide switch, no page errors). Core + parity: [`2026-12-07_044251Z_claude-rust_2ec35a1`](../../HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md), 262 passed. Final-commit re-runs: [`2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5`](../../HistoryTest/runs/2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5/RUN.md) 17/17, [`2026-12-07_044535Z_claude-rust_eeabca5`](../../HistoryTest/runs/2026-12-07_044535Z_claude-rust_eeabca5/RUN.md) 16 passed, [`2026-12-07_044536Z_claude-ui_eeabca5`](../../HistoryTest/runs/2026-12-07_044536Z_claude-ui_eeabca5/RUN.md) 23 passed.

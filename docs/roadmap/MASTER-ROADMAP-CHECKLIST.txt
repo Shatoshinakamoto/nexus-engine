@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-340 reachable local Markdown documents traced recursively from
+341 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -304,6 +304,7 @@ docs/research/lowbit-dit-study.md | checkbox-only | total=0 | source-claimed com
 docs/research/lowbit-ffn-tiling-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/lowbit-outside-engine-comparison.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/n10-feasibility-notebook.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/nt12-diloco.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nt12-secure-aggregation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/runtime-methods-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -814,7 +815,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CWF-8 | Wake into running answers: deliver a message to a thread that is mid-answer on the native runtime through mid-prompt injection (`as: "context"`, MPX-3), and start an idle local-model thread's next turn when a message arrives (desktop runner).
     source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:61 | source-unchecked | independently-verified=no | status=not started
 [ ] CWF-9 | Desktop: bridge `coord.get` / `coord.act` and a Coordinator panel in the Develop tab (threads with roles and status, inbox, resource queues with drag order, rules, decisions as cards with the recommended option marked, directives box, memory notes, export button).
-    source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:62 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:62 | source-partial | independently-verified=no | status=partial 2026-12-07: bridge `coord.get`/`coord.act` (window = person) and Develop › Coordinator (threads, queues with Up/Down and "Free it now", decisions with t
 [ ] CWF-10 | Local-model work loop (with DEV-10): the coordinator role played by a local model splits work into board items, starts worker threads, orders the PC queue, and relays; workers run one item per fresh context.
     source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:63 | source-unchecked | independently-verified=no | status=not started
 [ ] CWF-11 | P2P-AI: the same queue across nodes on the gateway (opt-in `GATEWAY_COORD_QUEUES`), reusing foreman grants (NR-10) and shared boards (NR-11) so one node's GPU or PC is a resource with leases and "your turn" messages.

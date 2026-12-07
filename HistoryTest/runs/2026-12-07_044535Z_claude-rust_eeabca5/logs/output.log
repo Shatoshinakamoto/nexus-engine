@@ -1,0 +1,23 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+     Running unittests src/lib.rs (target/debug/deps/claude_rust_core-d7003d37c8733aee)
+
+running 16 tests
+test coord::tests::cites_copy_only_person_messages ... ok
+test coord::tests::directive_reaches_every_open_thread_and_can_become_a_rule ... ok
+test coord::tests::decisions_auto_only_when_on_and_reversible ... ok
+test coord::tests::coordinator_orders_queue_and_workers_cannot ... ok
+test coord::tests::expired_lease_is_released_and_next_notified ... ok
+test coord::tests::fair_order_puts_least_used_first ... ok
+test coord::tests::messages_are_delivered_once_with_model_trust ... ok
+test coord::tests::model_cannot_take_person_actions_or_coordinator_role ... ok
+test coord::tests::light_jobs_share_capacity_and_heavy_head_is_not_starved ... ok
+test coord::tests::portable_leaves_out_live_state ... ok
+test coord::tests::relay_by_model_never_becomes_person_trust ... ok
+test coord::tests::rate_limit_and_text_checks ... ok
+test coord::tests::rules_from_models_are_only_suggestions ... ok
+test coord::tests::release_hands_off_to_next_without_polling ... ok
+test coord::tests::store_round_trip_and_inbox_wake ... ok
+test coord::tests::export_writes_shared_layout_with_manifest ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 233 filtered out; finished in 0.01s
+

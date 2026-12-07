@@ -1,0 +1,11 @@
+id: 2026-12-07_044237Z_claude-ui_2ec35a1
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 317
+failed: 1
+skipped: 1
+count_unit: tests
+exit_code: 1
+duration_s: 13.6
+commit: 2ec35a13f34e8524fee87fabe7801758f3ca2e74
+machine: cloud

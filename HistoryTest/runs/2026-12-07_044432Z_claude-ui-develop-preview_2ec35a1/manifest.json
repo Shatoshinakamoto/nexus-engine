@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0817c5776b5bdefdaa280fce93fe107dad787e7efad4b2432fbfbd2c0651eeb5",
+   "size": 2218
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "c1d821e80efbd061b8548149ee55d3208cee3d1ecf1e43efbd6b2f84357763a4",
+   "size": 5084
+  },
+  "command.txt": {
+   "sha256": "2489df06bea05a659578c016b996608053d224dd60fb875570e9a67be798f63b",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "a56c5041c562d7e1c834f6885fd59021017a532abb899a1d8573c7527a02abd8",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "8868607b1cfa06e4e78aa65e1e72919d89d8c71f1a33f4a738bc29f88dba59ce",
+   "size": 20
+  },
+  "projects/output/01-coordinator.png": {
+   "sha256": "bc30aed6a5e1872c212b40a8738789f75a1083e92ed318f91761853154d909df",
+   "size": 277002
+  },
+  "projects/output/02-after-release.png": {
+   "sha256": "f4d41ef3c9558d60eb4b1ee13a64c7fd2b11d9c1896a7819b56369e0ca89548e",
+   "size": 277487
+  },
+  "projects/output/03-directive-rules.png": {
+   "sha256": "050a4728fba8ed90fd66dfc89e35710fad33e972acefb17fdb243d6c16b9e3ce",
+   "size": 283955
+  },
+  "projects/output/results.json": {
+   "sha256": "73f89ecabfb5c88a53cecf6de9cd9c5c176c847bbf3ad5c8e9bef6e0e8bbf9b3",
+   "size": 1143
+  },
+  "results/summary.txt": {
+   "sha256": "28a634f3b9fd7f55646aaa4817952500d772efd21c3c56ecc8245344beca2a29",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b8b31ef67807bafcbc1e99093e5751414cf534c6503c48659aedc4100284be3d",
+  "run_id": "2026-12-07_044350Z_claude-ui_2ec35a1"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2ec35a13f34e8524fee87fabe7801758f3ca2e74",
+  "count_unit": "",
+  "date_utc": "2026-12-07T04:44:32Z",
+  "dirty": true,
+  "duration_s": 7.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_044432Z_claude-ui-develop-preview_2ec35a1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build coordinator workflows into NEXUS (CWF-9)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Coordinator panel click-through in the browser preview",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

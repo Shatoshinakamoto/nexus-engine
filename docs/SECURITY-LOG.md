@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Coordinator panel: window acts only as the person (CWF-9)
+- **Type:** hardening (new opt-in panel)
+- **CVE / CWE / advisory:** none; CWE-79, CWE-285, CWE-639; OWASP LLM01
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord_bridge.rs`, `bridge.rs`, `methods.rs`; `claude-ui/src/components/develop/DevelopCoordinator.tsx`, `bridge/methods.ts`
+- **What changed:** two bridge methods let the person's window read the coordinator store and act on it. Unlike `develop.act` there is no `as` switch: the window can never act as a model thread, so it cannot send messages in a thread's name. Every value renders as React text; each message shows its trust label so model text never looks like the person's words. All validation stays in `crate::coord`.
+- **Why it is secure now:** least privilege (NIST AC-6), output encoding (CWE-79, ASVS V5.3), provenance of the person's words (OWASP LLM01).
+- **Verification:** core + parity tests 262 passed ([run](../HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md)); preview click-through 15/15 ([run](../HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md)).
+
 ## 2026-12-07 — Checked adapter import into the LoRA trainer
 - **Type:** hardening (new input path)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-130, CWE-754

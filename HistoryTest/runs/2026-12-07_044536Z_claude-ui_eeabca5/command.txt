@@ -1,0 +1,2 @@
+# run in repository folder `claude-ui`, as an argument list (no shell)
+npx tsx --import ./tests/support/register.mjs --test tests/coord.test.ts tests/views-bridge.test.ts
