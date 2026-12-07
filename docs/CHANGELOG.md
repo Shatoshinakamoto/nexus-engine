@@ -403,6 +403,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
+## 2026-12-07 - Develop task cards with diffs (DEV-19)
+
+### Added
+- Develop answers that propose files (```nexus-file path="…"``` blocks, taught in the system prompt when a folder is
+  attached) show a **Changes** card: diff per file, Keep / Discard / Undo through `workspace.apply`, Run checks for
+  the chat's linked checks. `claude-ui/src/lib/fileChanges.ts`, `components/develop/DevelopChanges.tsx`.
+- Plan §3b: checklist for the later full PC pass (this thread's checks plus those other threads asked to fold in).
+
+Tests: [UI](../HistoryTest/runs/2026-12-07_065515Z_claude-ui_f0504e3/RUN.md), [click-through 9/9](../HistoryTest/runs/2026-12-07_065528Z_claude-ui-develop-preview_f0504e3/RUN.md).
+
 ## 2026-12-07 - Develop compare models (DEV-17)
 
 ### Added

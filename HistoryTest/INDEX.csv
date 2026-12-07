@@ -1465,3 +1465,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_065145Z_runtime-latency_6688bd9,2026-12-07T06:51:45Z,runtime-latency,6688bd9,,cloud container,pass,6,0,,LAT-9 MoE grouped expert dispatch A/B on DeepSeek-V2-Lite Q4_0 (rejected)
 2026-12-07_065222Z_claude-ui-settings-preview_e787f55,2026-12-07T06:52:22Z,claude-ui-settings-preview,e787f55,,cloud container,pass,,,,"Settings › Backup export/share/import click-through (browser preview), 13 checks"
 2026-12-07_065300Z_claude-ui_cc629db,2026-12-07T06:53:00Z,claude-ui,cc629db,,cloud container,pass,23,0,0,"OGEC-14 Studio speech: UI typecheck, unit tests, Rust endpoint parity"
+2026-12-07_065515Z_claude-ui_f0504e3,2026-12-07T06:55:15Z,claude-ui,f0504e3,,cloud container,pass,330,0,0,UI tests with Develop task cards with diffs (DEV-19)
+2026-12-07_065528Z_claude-ui-develop-preview_f0504e3,2026-12-07T06:55:28Z,claude-ui-develop-preview,f0504e3,,cloud container,pass,,,,Develop task cards with diffs click-through (DEV-19)
