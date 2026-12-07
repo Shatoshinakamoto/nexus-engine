@@ -206,6 +206,11 @@ export const RUNTIME_ACTIONS = [
   "swarmFetch",
   "swarmPeers",
   "swarmGenerate",
+  // P2P porting plan Phase A/D: owner-local P2P-AI control (options list, setup arguments, join-file check).
+  "p2pControlStatus",
+  "p2pControlOptions",
+  "p2pControlArgs",
+  "p2pControlJoin",
   "slicesPlan",
   "sliceRunStart",
   "sliceFuseStart",
