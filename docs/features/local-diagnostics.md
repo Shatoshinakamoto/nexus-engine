@@ -1,4 +1,4 @@
-# Local diagnostics log (DIAG-1, DIAG-4)
+# Local diagnostics log (DIAG-1, DIAG-4, DIAG-5)
 
 ## 1. Overview
 
@@ -58,6 +58,13 @@ flowchart LR
 
 ## 4. How to use it
 
+In NEXUS Desktop: **Runtime › Diagnostics** (DIAG-5) shows what is collected, the on/off switch, the latest 50
+records with medians, **Preview export** (the whole bundle, exactly as it would be saved), **Save to file** (the
+browser save dialog; nothing is uploaded) and **Delete all** (asks for confirmation in a native dialog). The tab
+reads the records through `diagnosticsGet` and drops any malformed record before showing it.
+
+From a script or terminal:
+
 1. Runtime › Safeguards: turn on **Keep a Local Log of Run Facts (Diagnostics)** (or
    `POST /v1/nexus/safeguards/toggle {"id":"diagnostics_local_log","enabled":true}`).
 2. Chat as usual (non-streamed requests are recorded).
@@ -75,7 +82,7 @@ workspace lock. No CVE lookup was needed for this change (no dependency added or
 - Streamed answers and desktop task runs are not recorded yet; the drive reports (`storage`) are not in the log yet.
 - The pseudonym is stable for a model name, so two bundles from the same person can be linked by it; it is not
   meant to hide which model from someone who can guess names (hash a guessed name and compare).
-- The desktop Diagnostics page (DIAG-5) is not built yet; use the routes.
+- The Diagnostics tab has been checked in the browser preview and by unit tests; a check in the real desktop window waits for the full PC pass.
 
 ## 7. Troubleshooting
 
@@ -87,6 +94,10 @@ workspace lock. No CVE lookup was needed for this change (no dependency added or
 | Records gone after restart | The runtime ran without a state file, so the log was in memory only |
 
 ## 8. Test evidence
+
+DIAG-5 (desktop tab): [`{R}`](../../HistoryTest/runs/{R}/RUN.md): claude-ui typecheck, i18n check and 343 unit
+tests (incl. `tests/diagnostics.test.ts`: hostile records dropped, no body forwarded, delete is a confirmed action,
+honest preview) and the desktop core's 333 tests (incl. regenerated parity fixtures) passed.
 
 [`2026-12-07_073607Z_diagnostics_e64a958`](../../HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958/RUN.md): runtime lib 963 passed (incl. 4 `diagnostics_store` unit tests and the
 23-entry registry), `tests/diagnostics_routes.rs` 1 passed (off by default, numbers only, 401/403 on all routes,

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1291e3747d6fc38b203d6223469bd7acffe27c457f8b736fbf4c864f46ef4c15",
+   "size": 1885
+  },
+  "command.txt": {
+   "sha256": "51efc4bb346ef7e67d82e2d0fa68149bd60e80fc27953a6559add68224ab3750",
+   "size": 275
+  },
+  "environment.md": {
+   "sha256": "dbc72a1104fcd18b0e8ec0c57c5f98c070362960b57df55ed647b325d2f7b697",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "d28c88e277be9e20699151b8dde0882c5eb16dc5a58ee1ee205ddc995ce15596",
+   "size": 786
+  },
+  "results/summary.txt": {
+   "sha256": "18b013e7a66d870d43856754af4e7c8947f852ddc06be0a4214e35ecb72ba730",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6a58949b1ce9214d3f37c9c6f6cfe2550c42b25beb6dacbef9ab33881b3a91b0",
+  "run_id": "2026-12-07_073746Z_claude-ui-develop-preview_9e11457"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bb6e3b99fc3d25044525ceab6728da885d0229f6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:46:09Z",
+  "dirty": true,
+  "duration_s": 62.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_074609Z_claude-ui_bb6e3b9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 343,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DIAG-5 Runtime Diagnostics tab: claude-ui suite, typecheck, i18n, desktop core",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1500,9 +1500,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_072332Z_drive-safeguards_ed7bb10,2026-12-07T07:23:32Z,drive-safeguards,ed7bb10,,cloud container,pass,1099,0,4,"DRV-8 drive temperature and health readings: unit, guard, registry and route tests"
 2026-12-07_072332Z_work-loop-real_b1f13d3,2026-12-07T07:23:32Z,work-loop-real,b1f13d3,,cloud container,pass,,,,"CWF-10 real: local models run the 3-thread work loop (Qwen2.5-Coder 1.5B Q8_0, Qwen2.5 0.5B Q8_0), re-run"
 2026-12-07_073210Z_proxy_02dc556,2026-12-07T07:32:10Z,proxy,02dc556,,cloud container,pass,82,0,0,LC-59: plain streamed chats no longer cut at the 30 s client timeout; nexus-proxy suite
+2026-12-07_073333Z_p2pg-stage_9198954,2026-12-07T07:33:33Z,p2pg-stage,9198954,claude/project-thread-hkmdqq,cloud container,pass,19,0,0,ADR-038 E4: nexus-p2pg vectors + nexus-runtime stage mTLS tests
 2026-12-07_073607Z_diagnostics_e64a958,2026-12-07T07:36:07Z,diagnostics,e64a958,,cloud container,pass,964,0,4,"DIAG-1/DIAG-4 local diagnostics log and routes: unit, route and regression tests"
 2026-12-07_073656Z_claude-rust_9e11457,2026-12-07T07:36:56Z,claude-rust,9e11457,,cloud container,pass,319,0,0,DEV-12 credit comparison: core lib tests
 2026-12-07_073727Z_claude-ui_9e11457,2026-12-07T07:37:27Z,claude-ui,9e11457,,cloud container,pass,340,0,0,DEV-12 credit comparison: UI tests
+2026-12-07_073727Z_p2pg-stage-e2e_9198954,2026-12-07T07:37:27Z,p2pg-stage-e2e,9198954,claude/project-thread-hkmdqq,cloud container,pass,,,,ADR-038 E4: real-model NEXUS/C++ stage pairings (qwen2.5 0.5B q8_0)
 2026-12-07_073746Z_claude-ui-develop-preview_9e11457,2026-12-07T07:37:46Z,claude-ui-develop-preview,9e11457,,cloud container,pass,,,,DEV-12 Credits compare click-through (browser preview)
 2026-12-07_073902Z_swarm_17cae8d,2026-12-07T07:39:02Z,swarm,17cae8d,,cloud container,pass,15,0,0,SWM-11: chat messages and seeded sampling on split generation
 2026-12-07_073904Z_claude-ui_9e11457,2026-12-07T07:39:04Z,claude-ui,9e11457,,cloud container,pass,8,0,,"LC-64 chat: streamed text re-rendered at most once per frame, A/B"
@@ -1510,3 +1512,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_073931Z_passive-max-steps_5ecfc13,2026-12-07T07:39:31Z,passive-max-steps,5ecfc13,,cloud container,pass,14,0,0,Steps-per-round cap for passive training (train_native + passive)
 2026-12-07_074446Z_coord-runner_f776a54,2026-12-07T07:44:46Z,coord-runner,f776a54,,cloud container,pass,2,0,0,CWF-14 runner: unit tests + scripted e2e
 2026-12-07_074455Z_coord-runner-real_f776a54,2026-12-07T07:44:55Z,coord-runner-real,f776a54,,cloud container,partial,,,,"CWF-14 runner on real local models (Qwen2.5 0.5B, Coder 1.5B)"
+2026-12-07_074609Z_claude-ui_bb6e3b9,2026-12-07T07:46:09Z,claude-ui,bb6e3b9,,cloud container,pass,343,0,1,"DIAG-5 Runtime Diagnostics tab: claude-ui suite, typecheck, i18n, desktop core"

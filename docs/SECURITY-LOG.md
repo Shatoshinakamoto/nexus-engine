@@ -15,6 +15,34 @@ This log records every security control, hardening change, vulnerability check, 
   work (CWE-400).
 - **Verification:** `cargo test -p claude-rust-core --lib coord_runner` (2 passed) and `scripts/coord_runner_e2e.py`
   7/7 incl. forged-sender and person-only refusals: HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54.
+## 2026-12-07 — P2P-AI stage worker: signed plans, mutual TLS, sealed frames, replay ledger (ADR-038 E4)
+- **Type:** hardening (new network-facing command)
+- **CVE / CWE / advisory:** none; CWE-295, CWE-287, CWE-294 (replay), CWE-345, CWE-20, CWE-400, CWE-74, CWE-532
+- **Severity:** n/a; KEV no
+- **Affected:** `crates/nexus-p2pg/*`, `crates/nexus-runtime/src/p2pg_stage.rs`, `crates/nexus-runtime/src/p2pg_tls.rs`
+- **What changed:** `nexus-runtime stage worker|head` serve P2P-AI pipeline stages. Peers authenticate with mutual
+  TLS 1.3 only (rustls, CA + optional CRL, one SPIFFE URI SAN); the TLS peer id must equal the plan's peer for the
+  other stage. Plans must be canonical, Ed25519-signed by a trusted gateway, inside their TTL and clock skew, assign
+  this node and device, and are recorded in an owner-only (0600) replay ledger that survives restarts, compacts by
+  temp file + rename and fails closed. Every stage frame after Open is Ed25519-sealed over the plan hash and a strict
+  sequence number; frames are size-capped and the header is checked before the payload is read. Models are hashed
+  (SHA-256) before loading. ChatML markers are inserted by token id, so marker text in a prompt stays text. Log lines
+  are sanitized. Non-Unix key-file permission checks fail closed (TODO(security): Windows DACL check).
+- **Accepted risk:** the test PKI under `crates/nexus-runtime/tests/fixtures/p2pg/` (private keys included) is
+  committed on purpose; it protects nothing, is loopback-only and is documented as TEST ONLY.
+- **Why it is secure now:** NIST IA-3 / SC-8 / SC-23 (mutual device authentication, protected sessions), SI-7 / SI-10
+  (signed and validated inputs), AU-9 (no secrets in logs), ASVS V9 (TLS), CWE controls above.
+- **Verification:** unit, vector and mutual-TLS tests plus the real-model run with every NEXUS/C++ pairing:
+  `HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954`, `HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954`.
+## 2026-12-07 — DIAG-5: desktop Diagnostics tab
+- **Type:** hardening (new desktop view over a privacy-sensitive log)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-79, CWE-915
+- **Severity:** n/a
+- **Affected:** `claude-ui/src/views/RuntimeDiagnostics.tsx`, `claude-ui/src/lib/diagnostics.ts` (new), `claude-ui/src/shared/endpoints.ts`, `src/bridge/types.ts`, `src/bridge/mock.ts`, `claude-rust/core/src/{methods,endpoints,describe}.rs`, `claude-rust/parity/`
+- **What changed:** the desktop can show, export (to a local file) and delete the local diagnostics log, and switch it on or off.
+- **Why it is secure now:** records are shape-checked before display and rendered as text only (CWE-20, CWE-79); no request body is forwarded to the three routes (CWE-915); deleting is a sensitive action confirmed in a native dialog and audited (NIST AC-3, AU-2), and switching uses the existing sensitive `safeguardsToggle`; the export file name is fixed text and a date (CWE-22); the bundle is previewed in full and saved locally, never uploaded (NIST PT-2/PT-4).
+- **Verification:** [`2026-12-07_074609Z_claude-ui_bb6e3b9`](../HistoryTest/runs/2026-12-07_074609Z_claude-ui_bb6e3b9/RUN.md): claude-ui typecheck, i18n and 343 tests, desktop core 333 tests passed; browser-preview screenshot checked with no console errors.
+
 ## 2026-12-07 — Passive training steps cap counts DP steps actually taken
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400 (bounded input)
