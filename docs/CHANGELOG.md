@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Desktop chat stays fast in long conversations (LAT-D1)
+
+### Changed
+- NEXUS Desktop chat: a finished message re-renders only when its own turn changes, so a streamed reply no longer re-renders and re-parses the Markdown of every earlier message. In a 50-turn chat, browser script time per streamed reply fell from 159 to 40 ms (Chromium counters, 3 interleaved rounds). [Benchmark](../HistoryTest/runs/2026-12-07_033300Z_claude-ui_1524579/RUN.md), [unit tests](../HistoryTest/runs/2026-12-07_033955Z_claude-ui_1524579/RUN.md), [browser smoke](../HistoryTest/runs/2026-12-07_034014Z_claude-ui_1524579/RUN.md).
+
+### Added
+- `claude-ui/tests/chat-render-bench.mjs` (render cost per streamed reply) and `LAT_ONLY=sampler` in `latency_lab` (cost of one sampling step over a 151,936-entry vocabulary).
+
 ## 2026-12-06 - Video loop trail work (OGEC-9b)
 
 ### Added

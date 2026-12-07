@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8e66f0c4a4054efa05594c72a20ba860f3b06746403d291a9af0030c1dbd5339",
+   "size": 1531
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "00885895843199498d2a56393910b0b225c76fe1eaaa65cadd047e6c911f2168",
+   "size": 128
+  },
+  "logs/ab.log": {
+   "sha256": "010bdd17d219f185b8d8925edf6c6bcc7673d6cdedb91429cd024a1c5cd8b2d8",
+   "size": 4085
+  },
+  "results/summary.txt": {
+   "sha256": "73391b4d33d8830c2d6401abe1779bac07859a3690a7236fa0a2710a464b213c",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "463a12ad72afed3bf92531d0834cad91da484f1e72d2f381dbc8057f9570d25e",
+  "run_id": "2026-12-07_034014Z_claude-ui_1524579"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T03:41:39Z",
+  "commit": "1524579958809b3dc7822b5647d24843638b4962",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:33:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033300Z_claude-ui_1524579",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-D1 chat render benchmark: 50-turn chat, memoised messages vs before",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

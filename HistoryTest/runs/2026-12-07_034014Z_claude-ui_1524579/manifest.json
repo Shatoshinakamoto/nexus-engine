@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51d43d10e3c3bf9040dd1bc4fd63c6790e690631130da2914d2a8778d76287eb",
+   "size": 1398
+  },
+  "command.txt": {
+   "sha256": "d776c32c4355a17ca9d723de36e771448f857fc5503eb60693cd8a9d8808e226",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "41731bf6cd2c8fc0229bce6467e921e27f25b96da10567c65a9d027c8b1a064d",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "9d92768ac53c6c2023b89970e71d4dda6ccda81fbfb4c960837d1491f6d91855",
+   "size": 10366
+  },
+  "results/summary.txt": {
+   "sha256": "ee65a14d80d2018d0bbbb0d4439071bfebc814f2dbbaadb7103b7043dbcf116a",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c0b26d5d5c794c7e3a735416ae0a1db3497c2461e3c7310ed2bae17d1346f73d",
+  "run_id": "2026-12-07_033955Z_claude-ui_1524579"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1524579958809b3dc7822b5647d24843638b4962",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:40:14Z",
+  "dirty": true,
+  "duration_s": 77.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_034014Z_claude-ui_1524579",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-D1 claude-ui browser smoke (demo bridge, both themes)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
