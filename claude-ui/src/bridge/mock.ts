@@ -8,6 +8,7 @@
  *          (transport.ts only falls back to it when neither shell transport exists).
  */
 
+import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
@@ -1708,6 +1709,14 @@ export function createMockBridge(): Bridge {
       },
       async act(action, payload, as) {
         return delay(mockDevelopAct(action, payload, as));
+      },
+    },
+    coord: {
+      async get(projectId) {
+        return delay(mockCoordGet(projectId));
+      },
+      async act(action, payload) {
+        return delay(mockCoordAct(action, payload));
       },
     },
     events: {

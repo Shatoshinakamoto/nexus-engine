@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 71] = [
+pub const BRIDGE_METHODS: [&str; 73] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -85,6 +85,9 @@ pub const BRIDGE_METHODS: [&str; 71] = [
     "models.pick",
     "develop.get",
     "develop.act",
+    // Coordinator workflows panel (plan CWF-9, 2026-12-07).
+    "coord.get",
+    "coord.act",
     // GitHub repositories in Develop (plan DEV-25, 2026-12-06): read-only, fixed host api.github.com.
     "github.repo",
     "github.tree",

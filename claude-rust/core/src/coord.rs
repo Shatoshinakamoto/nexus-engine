@@ -687,6 +687,17 @@ fn fmt_time(ms: f64) -> String {
     format!("{:02}:{:02} UTC", day / 3_600, (day % 3_600) / 60)
 }
 
+/// A thread that got its turn is working again and no longer waits on the resource.
+fn mark_granted(c: &mut Coord, thread: &str, now: f64) {
+    if let Some(r) = c.roles.iter_mut().find(|r| r.thread_id == thread) {
+        if r.status == "waiting" {
+            r.status = "working".into();
+        }
+        r.waiting_on.clear();
+        r.updated_at = now;
+    }
+}
+
 /// Releases a holder (by thread), books its held time and grants the next waiters, posting their "your turn"
 /// messages and a handoff note to the coordinator. This is what replaces "message the next thread when you are
 /// done": it happens on every release, so nobody has to remember or poll.
@@ -733,6 +744,7 @@ fn release_holder(c: &mut Coord, ri: usize, thread: &str, now: f64, kind: &str) 
             None,
             None,
         )?;
+        mark_granted(c, t, now);
         notified.push(t.clone());
     }
     if let Some(co) = coord {
@@ -1182,6 +1194,7 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
                 post(c, now, &project, "system", t, "turn", "system",
                     format!("Your turn on {name}: you hold {u}/{capacity} units until {}. Release it when you are done.", fmt_time(*until)),
                     Vec::new(), None, None)?;
+                mark_granted(c, t, now);
             }
             let pos = c.resources[ri]
                 .queue
@@ -1265,6 +1278,7 @@ pub fn apply(c: &mut Coord, who: &Who, action: &str, p: &Value, now: f64) -> R<V
                 post(c, now, &project, "system", &t, "turn", "system",
                     format!("Your turn on {name}: you hold {u}/{cap} units until {}. Release it when you are done.", fmt_time(until)),
                     Vec::new(), None, None)?;
+                mark_granted(c, &t, now);
             }
             log(c, who, now, format!("queue of {name} ordered"));
             Ok(json!({ "queue": queue_ids }))
@@ -2264,6 +2278,8 @@ mod tests {
         )
         .unwrap();
         assert_eq!(r["notified"], json!([W2]));
+        let w2 = role_of(&c, W2).unwrap();
+        assert_eq!((w2.status.as_str(), w2.waiting_on.as_str()), ("working", ""));
         let got = deliver(&mut c, W2, 20.0);
         assert_eq!(got[0].kind, "turn");
         // The coordinator hears about the handoff too.

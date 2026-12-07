@@ -601,6 +601,9 @@ impl Bridge {
             // The Develop tab (owner 2026-12-05, plan DEV-1..DEV-9): board read and allow-listed actions.
             "develop.get" => self.develop_get(&p).await,
             "develop.act" => self.develop_act(&p).await,
+            // Coordinator workflows panel (plan CWF-9, 2026-12-07): the window acts as the person.
+            "coord.get" => self.coord_get(&p).await,
+            "coord.act" => self.coord_act(&p).await,
             // GitHub repositories in Develop (plan DEV-25): read-only, behind the Connections switch.
             "github.repo" => self.github_repo(&p).await,
             "github.tree" => self.github_tree(&p).await,
@@ -1773,6 +1776,10 @@ impl Bridge {
 // drop the feature.
 #[path = "develop_bridge.rs"]
 mod develop_bridge;
+
+// Coordinator workflows panel (plan CWF-9); remove with its two match arms to drop it.
+#[path = "coord_bridge.rs"]
+mod coord_bridge;
 
 // GitHub repository support for the Develop tab (plan DEV-25); remove with its three match arms to drop it.
 #[path = "github_bridge.rs"]

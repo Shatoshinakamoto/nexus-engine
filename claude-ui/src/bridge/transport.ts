@@ -146,6 +146,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       get: (projectId) => c("develop.get", projectId ? { projectId } : {}),
       act: (action, payload, as) => c("develop.act", as ? { action, payload, as } : { action, payload }),
     },
+    coord: {
+      get: (projectId) => c("coord.get", projectId ? { projectId } : {}),
+      act: (action, payload) => c("coord.act", { action, payload }),
+    },
     events: {
       on(handler) {
         return transport.subscribe((raw) => {

@@ -85,6 +85,9 @@ export const BRIDGE_METHODS = [
   // The Develop tab (owner 2026-12-05, plan DEV-1..DEV-9): board read and allow-listed board actions.
   "develop.get",
   "develop.act",
+  // Coordinator workflows panel (plan CWF-9, 2026-12-07).
+  "coord.get",
+  "coord.act",
   // GitHub repositories in Develop (plan DEV-25, 2026-12-06): read-only, fixed host api.github.com.
   "github.repo",
   "github.tree",

@@ -38,6 +38,8 @@ const DevelopQueue = lazy(() => import("../components/develop/DevelopQueue"));
 const DevelopChecks = lazy(() => import("../components/develop/DevelopChecks"));
 const DevelopCredits = lazy(() => import("../components/develop/DevelopCredits"));
 const DevelopRouting = lazy(() => import("../components/develop/DevelopRouting"));
+// Coordinator workflows (plan CWF-9, 2026-12-07); remove this line and its tab/route to drop the panel.
+const DevelopCoordinator = lazy(() => import("../components/develop/DevelopCoordinator"));
 const DevelopAgents = lazy(() => import("../components/develop/DevelopAgents"));
 const DevelopProject = lazy(() => import("../components/develop/DevelopProject"));
 const ProjectHome = lazy(() => import("../components/develop/DevelopHome").then((m) => ({ default: m.ProjectHome })));
@@ -244,6 +246,7 @@ export function DevelopView() {
     { value: "plan", label: "Plan · Todos · Goals · Roadmap", count: counts?.plan },
     { value: "checks", label: "Checks", count: counts?.checks },
     { value: "credits", label: "Credits", count: counts?.credits },
+    { value: "coordinator", label: "Coordinator" },
     ...(routingVisible ? [{ value: "routing" as const, label: "Routing" }] : []),
   ];
   const inMode = modeTabs.some((t) => t.value === section);
@@ -314,6 +317,8 @@ export function DevelopView() {
             <DevelopChecks {...panel} />
           ) : section === "credits" ? (
             <DevelopCredits {...panel} />
+          ) : section === "coordinator" ? (
+            <DevelopCoordinator {...panel} />
           ) : section === "routing" && routingVisible ? (
             <DevelopRouting {...panel} gateway={gateway} />
           ) : section === "settings" ? (

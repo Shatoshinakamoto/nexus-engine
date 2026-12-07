@@ -11,6 +11,7 @@
  */
 
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
+import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 
 /** Services the desktop app can supervise or detect. */
 export type ServiceId = "proxy" | "runtime" | "gateway" | "ollama";
@@ -890,6 +891,15 @@ export interface Bridge {
   develop: {
     get(projectId?: string): Promise<{ ok: true; board: DevBoard } | DevelopFail>;
     act(action: DevelopAction, payload: Record<string, unknown>, as?: "person" | "model"): Promise<DevelopActResult>;
+  };
+  /**
+   * Coordinator workflows (plan CWF-9, 2026-12-07): thread roles, messages, shared-resource queues, standing rules,
+   * decisions, directives and memory notes. The window always acts as the person; models use
+   * `nexus-develop mcp --thread=ID`.
+   */
+  coord: {
+    get(projectId?: string): Promise<{ ok: true; coord: CoordView } | CoordFail>;
+    act(action: CoordAction, payload: Record<string, unknown>): Promise<CoordActResult>;
   };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }
