@@ -1,3 +1,8 @@
+## 2026-12-07 - PC pass: desktop on the native runtime and sweep modes on real documents
+
+### Added
+- Test evidence from the owner's Windows PC ([run](../HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md)): the desktop click-through's direct-load chat and Runtime › Retrieval "Try a sweep" checks pass (4/4); sweeps through the desktop's route on real documents with Gemma 4 E2B (ranked doubling 7/7 with 7.3% of the full sweep's prompt tokens) and Gemma 4 26B-A4B (6/6); the 26B template's empty thought channel is confirmed and kept.
+
 ## 2026-12-07 - `.dbrt` container: native model format with lossless conversion (DBRT-NX-1)
 
 ### Added
