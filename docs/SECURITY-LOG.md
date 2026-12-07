@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Cognitive workspace SQL and snapshot hardening (CAP-527..529)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-89, CWE-73, CWE-400, CWE-345, CWE-285
+- **Severity:** n/a (new opt-in feature, hardened at introduction)
+- **Affected:** `crates/nexus-runtime/src/cognitive_workspace.rs`, `crates/nexus-runtime/src/server.rs`
+- **What changed:** SQL runs only on a private in-memory connection with bound parameters; `ATTACH`, `DETACH`,
+  `load_extension`, `VACUUM INTO` and `PRAGMA` are refused (no file access, CWE-73); statement 64 KiB, query 10,000
+  rows, image 16 MiB, all images 256 MiB, context 1M tokens (CWE-400); a snapshot is re-hashed against the commit's
+  SHA-256 before it is restored (CWE-345); every route needs the management token (CWE-285, NIST AC-3).
+- **Why it is secure now:** deny-by-default SQL surface and bounded resources (ASVS V5, NIST SC-5, SI-7).
+- **Verification:** `HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b` (contract tests + runtime lib, pass).
+
 ## 2026-12-07 — Model fetch licence and pickle gates tested directly
 - **Type:** hardening (test and policy record)
 - **CVE / CWE / advisory:** CWE-502 (pickle), CWE-494 (unverified downloads); licence policy principle 6

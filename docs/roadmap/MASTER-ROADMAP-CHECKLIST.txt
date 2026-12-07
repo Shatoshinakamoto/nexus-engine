@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-428 reachable local Markdown documents traced recursively from
+429 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 894.
+      field: only 3 item(s) are marked independently verified, not 897.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -182,6 +182,7 @@ docs/features/baseline-runner.md | checkbox-only | total=0 | source-claimed comp
 docs/features/benchmark-archive.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/big-model-slicing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/claude-desktop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/cognitive-workspace.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/compressed-updates.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/coordinator-workflows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/cpu-kernel-modes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -448,7 +449,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=76 | needs review=16784 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=79 | needs review=16781 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -3046,7 +3047,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=76 | needs review=16784 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=79 | needs review=16781 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -4099,12 +4100,12 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1668 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
 [ ] CAP-526 | **`CAP-526` — `GET /v1/nexus/sweeps/{id}/heatmap` — Real-Time 600B Cortical Coverage & Findings SSE Stream**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1671 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
-[ ] CAP-527 | **`CAP-527` — `POST /v1/nexus/state/fork` — Cognitive Git Branching API (`< 1 ms` Neural + DB Fork)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1674 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
-[ ] CAP-528 | **`CAP-528` — `POST /v1/nexus/state/{revert,checkout}` — Instant Zero-Pollution Neural State Time-Travel API**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1677 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
-[ ] CAP-529 | **`CAP-529` — `POST /v1/nexus/state/{diff,merge}` — Multi-Branch Epistemic Diff & Merge API**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1680 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
+[x] CAP-527 | **`CAP-527` — `POST /v1/nexus/state/fork` — Cognitive Git Branching API (`< 1 ms` Neural + DB Fork)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1674 | source-checked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
+[x] CAP-528 | **`CAP-528` — `POST /v1/nexus/state/{revert,checkout}` — Instant Zero-Pollution Neural State Time-Travel API**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1677 | source-checked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
+[x] CAP-529 | **`CAP-529` — `POST /v1/nexus/state/{diff,merge}` — Multi-Branch Epistemic Diff & Merge API**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1680 | source-checked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
 [ ] CAP-530 | **`CAP-530` — `GET /v1/nexus/datasets/ledger` & `POST /v1/nexus/datasets/append` — Self-Training `.nxdataset` Management API**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1683 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
 [ ] CAP-531 | **`CAP-531` — `POST /v1/nexus/growth/consolidate` — On-Demand or Scheduled Micro-Cell Self-Training & Mitosis API**:

@@ -1,3 +1,18 @@
+## 2026-12-07 - Fourth mode: cognitive workspace with branchable SQLite and KV anchors (79 CAP ids)
+
+### Added
+- `crates/nexus-runtime/src/cognitive_workspace.rs` (opt-in): each cognitive git commit snapshots an in-memory
+  SQLite database (SHA-256 of the serialized image) and a content-addressed KV-cache anchor (`nxkv_` id over the
+  context tokens); fork / revert / diff (row-level) / three-way merge against the common ancestor.
+- Runtime routes `POST /v1/nexus/state/workspace/enable`, `/state/db/execute`, `/state/db/query`, `/state/context`;
+  fork, revert, checkout, diff and merge use the workspace when it is enabled (management token required).
+- `CognitiveStateCommit` gains optional `db_snapshot_sha256` and `kv_anchor_id` (hashed into the V2 commit id only
+  when present, so old ids are unchanged).
+- Contract tests CAP-527..529 (in-process and over HTTP); fork median measured below 1 ms on a 1,000-row table.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b` (all passed).
+
 ## 2026-12-07 - Model fetch lock: licence notes and gate tests fixed
 
 ### Fixed

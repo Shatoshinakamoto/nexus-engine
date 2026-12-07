@@ -1672,3 +1672,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_214941Z_nexus-cli-agent_8b0f7b1,2026-12-07T21:49:41Z,nexus-cli-agent,8b0f7b1,,cloud container,pass,65,0,,CLI-6 tool client + DEV-18 think budget unit tests
 2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2,2026-12-07T21:49:41Z,nexus-cli-agent,8b0f7b1,,cloud container,pass,1,2,,"CLI-6 real: nexus --tools with Qwen2.5-Coder 7B, nexus-proxy and MCP gateway (filesystem server)"
 2026-12-07_215232Z_runtime-fetch-models_9242d55,2026-12-07T21:52:32Z,runtime-fetch-models,9242d55,,cloud container,pass,9,0,0,runtime-fetch-models
+2026-12-07_215434Z_fourth-mode-caps_23d808b,2026-12-07T21:54:34Z,fourth-mode-caps,23d808b,,cloud container,pass,1097,0,4,Fourth mode contract tests: + cognitive workspace (evidence run)
