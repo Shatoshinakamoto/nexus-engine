@@ -19,8 +19,7 @@ This log records every security control, hardening change, vulnerability check, 
   Dependencies: no new crates (syn 2.0.119, proc-macro2 1.0.107, ring 0.17.14 and rusqlite 0.43.0 were already in
   Cargo.lock); OSV/RustSec checked 2026-12-07, no advisories for these versions.
 - **Verification:** `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts`,
-  `cargo test -p nexus-proxy --test fourth_mode_cap_contracts`; HistoryTest run named in
-  `docs/track2/fourth-mode-cap-evidence.json` for CAP-242/243/246/247/249/253/256/257/258/262/265/267/268/539/540.
+  `cargo test -p nexus-proxy --test fourth_mode_cap_contracts`; run `HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d` (90 passed, 0 failed) for CAP-242/243/246/247/249/253/256/257/258/262/265/267/268/539/540.
 
 ## 2026-12-07 — Read-only energy counters (RTM-14)
 - **Type:** hardening (new feature, secure by default)

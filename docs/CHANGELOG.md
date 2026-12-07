@@ -14,7 +14,8 @@
 
 ### Evidence
 - Contract tests `crates/nexus-store/tests/fourth_mode_cap_contracts.rs` and the CAP-539/540 HTTP test in
-  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`; archived run listed in `docs/track2/fourth-mode-cap-evidence.json`.
+  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`: [`HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d`](../HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d/RUN.md)
+  (90 passed, 0 failed); 15 CAP ids ticked (94 / 16,860 total).
 
 ## 2026-12-07 - Eco threads and energy per token (RTM-14)
 
