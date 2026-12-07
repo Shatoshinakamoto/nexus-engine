@@ -2450,10 +2450,11 @@ impl NexusEngine {
     /// NNS-5: trains one predictor per dense layer in `inputs` (from [`Self::take_ffn_capture`]) and installs them
     /// for the `tpred=<keep>` gate, replacing any earlier ones. Layers whose `gate_proj` / `up_proj` cannot be read
     /// as f32, or that would pass [`crate::neuro_trained_predictor::MAX_TRAINED_BYTES`], are skipped (they run dense).
-    /// Returns the per-layer training report. Clears the prompt prefix cache.
+    /// A layer whose fit fails (too few rows, diverged) is skipped too. Returns the per-layer training report of the
+    /// installed layers. Clears the prompt prefix cache.
     ///
     /// # Errors
-    /// Bad options, or a training failure of any layer (nothing is installed then).
+    /// Bad options (nothing is installed then).
     ///
     /// # Security
     /// Weights come from the verified, loaded file; sizes are checked (CWE-190, CWE-400); the predictor only picks
@@ -2479,9 +2480,12 @@ impl NexusEngine {
                 continue;
             }
             let inter = gw.len() / hidden;
-            let (p, r) = crate::neuro_trained_predictor::TrainedPredictor::train(
+            // A layer whose fit fails (too few rows, diverged) is skipped and runs dense.
+            let Ok((p, r)) = crate::neuro_trained_predictor::TrainedPredictor::train(
                 &inputs[&index], &gw, &uw, hidden, inter, gelu, opts,
-            )?;
+            ) else {
+                continue;
+            };
             // SECURITY: total predictor bytes stay under the cap (CWE-400).
             if bytes.saturating_add(p.bytes()) > crate::neuro_trained_predictor::MAX_TRAINED_BYTES {
                 continue;

@@ -264,7 +264,29 @@ impl TrainedPredictor {
             candle_nn::ParamsAdamW { lr: opts.lr, weight_decay: 1e-4, ..Default::default() },
         )
         .map_err(cerr)?;
-        let xs = Tensor::from_slice(&x[..n_train * hidden], (n_train, hidden), &dev).map_err(cerr)?;
+        // Standardise each input feature over the training rows: FFN inputs of real models carry a few huge outlier
+        // channels that make plain AdamW diverge. The scaling is folded back into W1 / b1 after training, so
+        // `scores` takes raw inputs.
+        let mut mu = vec![0.0f64; hidden];
+        let mut var = vec![0.0f64; hidden];
+        for row in x[..n_train * hidden].chunks_exact(hidden) {
+            for (m, &v) in mu.iter_mut().zip(row) {
+                *m += v as f64;
+            }
+        }
+        mu.iter_mut().for_each(|m| *m /= n_train as f64);
+        for row in x[..n_train * hidden].chunks_exact(hidden) {
+            for ((s2, &v), m) in var.iter_mut().zip(row).zip(&mu) {
+                *s2 += (v as f64 - m) * (v as f64 - m);
+            }
+        }
+        let sigma: Vec<f32> = var.iter().map(|v| ((v / n_train as f64).sqrt() as f32).max(1e-6)).collect();
+        let mu: Vec<f32> = mu.iter().map(|&m| m as f32).collect();
+        let xn: Vec<f32> = x[..n_train * hidden]
+            .chunks_exact(hidden)
+            .flat_map(|row| row.iter().zip(&mu).zip(&sigma).map(|((&v, &m), &s)| (v - m) / s))
+            .collect();
+        let xs = Tensor::from_slice(&xn, (n_train, hidden), &dev).map_err(cerr)?;
         let ys = Tensor::from_slice(&labels[..n_train * inter], (n_train, inter), &dev).map_err(cerr)?;
         let mut order: Vec<u32> = (0..n_train as u32).collect();
         let mut rng = opts.seed | 1;
@@ -296,12 +318,23 @@ impl TrainedPredictor {
             loss_sum = sum / steps.max(1) as f32;
         }
         let flat = |t: &Tensor| -> Result<Vec<f32>> { t.flatten_all().map_err(cerr)?.to_vec1::<f32>().map_err(cerr) };
+        // Fold the standardisation: W1' = W1 / sigma (per column), b1' = b1 - W1' mu.
+        let mut w1 = flat(l1.weight())?;
+        let mut b1 = flat(l1.bias().ok_or_else(|| RuntimeError::Format("trained predictor: no bias".into()))?)?;
+        for (row, b) in w1.chunks_exact_mut(hidden).zip(b1.iter_mut()) {
+            let mut shift = 0.0f32;
+            for ((w, &s), &m) in row.iter_mut().zip(&sigma).zip(&mu) {
+                *w /= s;
+                shift += *w * m;
+            }
+            *b -= shift;
+        }
         let p = Self {
             hidden,
             rank: opts.rank,
             inter,
-            w1: flat(l1.weight())?,
-            b1: flat(l1.bias().ok_or_else(|| RuntimeError::Format("trained predictor: no bias".into()))?)?,
+            w1,
+            b1,
             w2: flat(l2.weight())?,
             b2: flat(l2.bias().ok_or_else(|| RuntimeError::Format("trained predictor: no bias".into()))?)?,
         };
