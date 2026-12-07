@@ -1,0 +1,11 @@
+id: 2026-12-07_051120Z_docs_a45200b
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 2
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 0.9
+commit: a45200b562c5f20cdb47d5484e3127035b96ef4c
+machine: cloud

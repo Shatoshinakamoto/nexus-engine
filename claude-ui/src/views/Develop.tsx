@@ -30,14 +30,18 @@ import { useBridge } from "../lib/bridge-context";
 import { newThreadKind, type DevSection } from "../lib/develop";
 import { toast, useApp } from "../lib/store";
 import DevelopRail from "../components/develop/DevelopRail";
+import { SubPanelHub } from "../components/SubPanelHub";
 import { ensureConversation } from "./developConversation";
 
 const DevelopThreads = lazy(() => import("../components/develop/DevelopThreads"));
 const DevelopNotes = lazy(() => import("../components/develop/DevelopNotes"));
 const DevelopQueue = lazy(() => import("../components/develop/DevelopQueue"));
-const DevelopChecks = lazy(() => import("../components/develop/DevelopChecks"));
-const DevelopCredits = lazy(() => import("../components/develop/DevelopCredits"));
 const DevelopRouting = lazy(() => import("../components/develop/DevelopRouting"));
+// Coordinator workflows (plan CWF-9, 2026-12-07); remove this line and its tab/route to drop the panel.
+const DevelopCoordinator = lazy(() => import("../components/develop/DevelopCoordinator"));
+// Quality hub (plan QAH-5, 2026-12-07): Security / Optimization / Latency auditors with Docs, Checks and Credits as
+// sub-panels. The old sections stay reachable (rail, links) and open the hub on their own sub-panel.
+const DevelopQuality = lazy(() => import("../components/develop/DevelopQuality"));
 const DevelopAgents = lazy(() => import("../components/develop/DevelopAgents"));
 const DevelopProject = lazy(() => import("../components/develop/DevelopProject"));
 const ProjectHome = lazy(() => import("../components/develop/DevelopHome").then((m) => ({ default: m.ProjectHome })));
@@ -239,14 +243,16 @@ export function DevelopView() {
     : null;
   const modeTabs: { value: DevSection; label: string; count?: number }[] = [
     { value: "chats", label: "Chat", count: counts?.chats },
-    { value: "agents", label: "Agents & swarm", count: counts?.agents },
-    { value: "ideas", label: "Brainstorm & Research", count: counts?.ideas },
-    { value: "plan", label: "Plan · Todos · Goals · Roadmap", count: counts?.plan },
-    { value: "checks", label: "Checks", count: counts?.checks },
-    { value: "credits", label: "Credits", count: counts?.credits },
+    { value: "plan", label: "Work · Plan · Ideas · Agents · Coordinator", count: counts?.plan },
+    { value: "quality", label: "Quality · Security · Speed", count: counts?.checks },
     ...(routingVisible ? [{ value: "routing" as const, label: "Routing" }] : []),
   ];
-  const inMode = modeTabs.some((t) => t.value === section);
+  // Checks, Credits and Docs are sub-panels of the Quality hub now; their sections still work and light up its tab.
+  const QUALITY_PARTS: readonly DevSection[] = ["checks", "credits", "docs"];
+  // Plan, Brainstorm & Research, Agents & swarm and Coordinator are sub-panels of the Work hub (plan QAH-12).
+  const WORK_PARTS: readonly DevSection[] = ["plan", "ideas", "agents", "coordinator"];
+  const modeValue: DevSection = QUALITY_PARTS.includes(section) ? "quality" : WORK_PARTS.includes(section) ? "plan" : section;
+  const inMode = modeTabs.some((t) => t.value === modeValue);
 
   return (
     <div className={`dev-shell${theme === "claude" ? " theme-claude" : ""}${railOpen ? "" : " rail-closed"}`}>
@@ -290,7 +296,7 @@ export function DevelopView() {
               {project.name}
               {project.archived ? <Badge tone="neutral">Archived</Badge> : null}
             </span>
-            <Tabs<DevSection> label="Develop sections" value={inMode ? section : "chats"} onChange={openSection} tabs={modeTabs} />
+            <Tabs<DevSection> label="Develop sections" value={inMode ? modeValue : "chats"} onChange={openSection} tabs={modeTabs} />
           </div>
         ) : null}
         <Suspense fallback={<Skeleton lines={6} />}>
@@ -304,16 +310,22 @@ export function DevelopView() {
             )
           ) : section === "artifacts" ? (
             <ArtifactsView {...panel} />
-          ) : section === "agents" ? (
-            <DevelopAgents {...panel} />
-          ) : section === "ideas" ? (
-            <DevelopNotes {...panel} />
-          ) : section === "plan" ? (
-            <DevelopQueue {...panel} />
-          ) : section === "checks" ? (
-            <DevelopChecks {...panel} />
-          ) : section === "credits" ? (
-            <DevelopCredits {...panel} />
+          ) : section === "plan" || section === "ideas" || section === "agents" || section === "coordinator" ? (
+            // Work hub (plan QAH-12): the sub-panel follows the section, so the rail keeps showing that kind of chats.
+            <SubPanelHub<DevSection>
+              label="Work sections"
+              value={section}
+              onChange={openSection}
+              storageKey="nexus.develop.work"
+              panels={[
+                { id: "plan", label: "Plan · Todos · Goals · Roadmap", count: counts?.plan, render: () => <Suspense fallback={<Skeleton lines={4} />}><DevelopQueue {...panel} /></Suspense> },
+                { id: "ideas", label: "Brainstorm & Research", count: counts?.ideas, render: () => <Suspense fallback={<Skeleton lines={4} />}><DevelopNotes {...panel} /></Suspense> },
+                { id: "agents", label: "Agents & swarm", count: counts?.agents, render: () => <Suspense fallback={<Skeleton lines={4} />}><DevelopAgents {...panel} /></Suspense> },
+                { id: "coordinator", label: "Coordinator", render: () => <Suspense fallback={<Skeleton lines={4} />}><DevelopCoordinator {...panel} /></Suspense> },
+              ]}
+            />
+          ) : section === "quality" || section === "checks" || section === "credits" || section === "docs" ? (
+            <DevelopQuality {...panel} initial={section === "quality" ? undefined : section} />
           ) : section === "routing" && routingVisible ? (
             <DevelopRouting {...panel} gateway={gateway} />
           ) : section === "settings" ? (

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0474ac16aad295acc705d55c9474d1f53fb52172298d771b494a4a391532cbfe",
+   "size": 1823
+  },
+  "artifacts/real_sarif.py": {
+   "sha256": "d877b1d20a31c880af237b6b1b82a180ad459a24179a033488bf9d2b467f85f5",
+   "size": 2597
+  },
+  "command.txt": {
+   "sha256": "8d136909bb21abd48f2d815af4154f10c342fcb72e8d2c9059dd1f73f89bae68",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "3c27fd43782dbfcfca234df400519f01d2e9fa5d80eba5e6fdad6a52193b39df",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "1043a576122dc58c51d90d032dd028b6ed763276fac6715bc63461e3a25535a6",
+   "size": 1505
+  },
+  "results/summary.txt": {
+   "sha256": "b1af627d5dbb3de35cc654616d6efba8c0fe7e17c7dfb6c8c2c20919578125a7",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d6f1a546dcb08c3ea96cf657c36045cfa171b9ef0d7dc1fbaf7da958afb8e440",
+  "run_id": "2026-12-07_063054Z_claude-ui-develop-preview_ae0614f"
+ },
+ "run": {
+  "area": "audit-kit-real-sarif",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ae0614fa71e4d2b7a6fa3c3699123f42fb9fb974",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:31:22Z",
+  "dirty": false,
+  "duration_s": 3.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_063122Z_audit-kit-real-sarif_ae0614f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "token": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real scanners write SARIF that audit findings reads back with CWE ids (QAH-9)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

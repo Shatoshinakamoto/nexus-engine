@@ -8,6 +8,9 @@
  *          (transport.ts only falls back to it when neither shell transport exists).
  */
 
+import { mockCoordAct, mockCoordGet } from "./mockCoord";
+import { mockDocsAct, mockDocsGet } from "./mockDocs";
+import { markDemoRun, mockAuditFindings, mockAuditPlan } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
@@ -1252,7 +1255,12 @@ export function createMockBridge(): Bridge {
         const streamId = `stream_${hex(6)}`;
         const last = request.messages.at(-1)?.content ?? "";
         const reply = `Here is what NEXUS did with your message.\n\n**Context packing** kept the prompt small: only the tools relevant to *"${last.slice(0, 60)}"* were routed, and large tool output stays in the Airlock as a bookmark instead of in the prompt.\n\n\`\`\`bash\ncurl -s http://127.0.0.1:11435/api/chat -d '{"model":"${request.model}","messages":[{"role":"user","content":"hello"}]}'\n\`\`\`\n\n- Point any Ollama or OpenAI client at \`http://127.0.0.1:11435\`\n- Open **Tools → Route** to see why each tool was chosen`;
-        const words = reply.split(/(?<=\s)/);
+        // DEV-19 preview: asked to edit the README with a folder attached, the demo model proposes a file change.
+        const sys = request.messages[0]?.role === "system" ? request.messages[0].content : "";
+        const fileDemo = /edit the readme/i.test(last) && sys.includes("nexus-file")
+          ? `\n\nHere is the change:\n\n\`\`\`nexus-file path="README.md"\n# Demo project\n\nA tiny project used by the NEXUS Desktop preview.\n\n## Build\n\nRun \`cargo build\`.\n\`\`\`\n`
+          : "";
+        const words = (reply + fileDemo).split(/(?<=\s)/);
         let i = 0;
         setTimeout(() => emit({ type: "chat", event: { streamId, type: "meta", headers: { "x-nexus-original-tokens": "4812", "x-nexus-packed-tokens": "412", "x-nexus-tokens-saved": "4400", "x-nexus-prefix-hash": "9f3c2a71b0e44d1c", "x-nexus-execution-mode": "mock" } } }), 60);
         const timer = setInterval(() => {
@@ -1702,12 +1710,59 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true as const, page: { url, title: "Demo page", text: `Demo text of ${url}. The browser preview reads nothing from the web.\n` } }, 300);
       },
     },
+    // Browser preview only: no stores, no network. Shows the shapes and the flow.
+    settingsBundle: {
+      async exportBundle(req) {
+        const text = JSON.stringify({ format: "nexus-settings/1", profile: req.profile, sections: {} }, null, 2) + "\n";
+        return delay({ ok: true as const, text, code: "NXS:0DEMO0", codeChars: 10, packedBytes: 6, redactions: {}, notes: ["browser preview: nothing was read"] });
+      },
+      async share() {
+        return delay({ ok: true as const, code: "3f9a-1c02-77be-d410", bits: 64, revokeToken: "0".repeat(32), expiresAt: Math.floor(Date.now() / 1000) + 604800, maxUses: 0, passphraseNeeded: false, stores: ["this computer"] });
+      },
+      async preview(input) {
+        if (!input.trim()) return delay({ ok: false as const, error: "Paste a share code, a settings code or a settings file." });
+        return delay({ ok: true as const, handle: "demo", plan: ["Settings file: profile redacted (browser preview)"], hasSecrets: false });
+      },
+      async apply() {
+        return delay({ ok: true as const, done: ["browser preview: nothing changed"] });
+      },
+      async revoke() {
+        return delay({ ok: true as const });
+      },
+    },
     develop: {
       async get(projectId) {
         return delay(mockDevelopGet(projectId));
       },
       async act(action, payload, as) {
-        return delay(mockDevelopAct(action, payload, as));
+        const r = mockDevelopAct(action, payload, as);
+        // Preview only: a run of any check stands in for the scanners writing their SARIF reports (QAH-9).
+        if (action === "checkRun" && r.ok) markDemoRun();
+        return delay(r);
+      },
+    },
+    coord: {
+      async get(projectId) {
+        return delay(mockCoordGet(projectId));
+      },
+      async act(action, payload) {
+        return delay(mockCoordAct(action, payload));
+      },
+    },
+    docs: {
+      async get(id, projectId) {
+        return delay(mockDocsGet(id, projectId));
+      },
+      async act(id, projectId, action, payload) {
+        return delay(mockDocsAct(id, projectId, action, payload ?? {}));
+      },
+    },
+    quality: {
+      async plan(id) {
+        return delay(mockAuditPlan(id));
+      },
+      async findings(id) {
+        return delay(mockAuditFindings(id));
       },
     },
     events: {

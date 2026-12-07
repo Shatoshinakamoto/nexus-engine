@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "290775256b4596f8a0a228a6723853296aebd98de652e39b94d08ddf9e0f70a9",
+   "size": 1744
+  },
+  "artifacts/six_repo.sh": {
+   "sha256": "c5708fd66705d8eb96afba74f520ef33e72f0b5449635a6c2b1c8ccb48272097",
+   "size": 1238
+  },
+  "command.txt": {
+   "sha256": "d848ba1b337c5c21eee397b51a37a1a7fd59c16d9cad729d6f406ddeaeff06c1",
+   "size": 153
+  },
+  "environment.md": {
+   "sha256": "d08ad3121f10d6a705b48509573f6a8b39c1d47c2f4513deaad02b99b52b4c6d",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "33ea465f8b9ec2707ec77ccc7ed12da256614ad4724f7e73aa803bb2d5121d11",
+   "size": 932
+  },
+  "results/summary.txt": {
+   "sha256": "827afe408bff066f55ccae15f93ca7cd13d04f5350c6a060d9abe9e102a2c3c0",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "62999c115d325dc4e6485c70a54e288edcd763c2e2292d7520aedf9509670a9f",
+  "run_id": "2026-12-07_050623Z_claude-rust-docs-kit_4e89154"
+ },
+ "run": {
+  "area": "docs-kit-six-repos",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4e89154b20ff4ad6818e63bbcc1c75a57cc0c7dd",
+  "count_unit": "",
+  "date_utc": "2026-12-07T05:06:38Z",
+  "dirty": false,
+  "duration_s": 3.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_050638Z_docs-kit-six-repos_4e89154",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "DOC thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-develop docs on all six project repositories (check, summary, roadmap parity, memory verify)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

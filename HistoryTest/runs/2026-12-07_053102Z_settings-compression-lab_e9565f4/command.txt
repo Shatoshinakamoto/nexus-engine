@@ -1,0 +1,1 @@
+python3 /tmp/sbench/bench.py; python3 /tmp/sbench/passes.py; python3 /tmp/sbench/slow.py; arena hybrid max search

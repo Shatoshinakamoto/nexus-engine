@@ -1,0 +1,11 @@
+id: 2026-12-07_043256Z_claude-rust-coord-e2e_f682042
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.2
+commit: f68204277c1dad224332bd0bb5cc3e37b5a30b98
+machine: cloud

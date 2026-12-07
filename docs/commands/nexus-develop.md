@@ -11,8 +11,18 @@ Source: `claude-rust/core/src/bin/nexus-develop.rs`. Build: `cargo build -p clau
 ```text
 nexus-develop [--nexus-data-dir=PATH] show [--project ID] [--json]
 nexus-develop [--nexus-data-dir=PATH] act ACTION 'JSON' | -
-nexus-develop [--nexus-data-dir=PATH] mcp
+nexus-develop [--nexus-data-dir=PATH] mcp [--thread=ID]
 nexus-develop [--nexus-data-dir=PATH] actions
+nexus-develop [--nexus-data-dir=PATH] coord show [--project ID] [--json]
+nexus-develop [--nexus-data-dir=PATH] coord act ACTION 'JSON'
+nexus-develop [--nexus-data-dir=PATH] --thread=ID coord context
+nexus-develop [--nexus-data-dir=PATH] coord export --project ID --to DIR [--privacy public|private]
+nexus-develop [--nexus-data-dir=PATH] coord import --project ID --from DIR
+nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--docs=NAME] [--history=NAME] [--json] [--write]
+nexus-develop docs changes --base=REV [--write] [--json]
+nexus-develop docs memory-verify DIR
+nexus-develop [--nexus-data-dir=PATH] docs threads --project=ID [--hours=N] [--json]
+nexus-develop [--nexus-data-dir=PATH] docs settings show|set --project=ID ['JSON']
 nexus-develop -h | --help
 ```
 
@@ -28,13 +38,91 @@ the board lives in your own data folder.
 | `show --json` | – | off | The whole board (or project) as JSON. | Includes check output tails; do not paste into public places without reading. |
 | `act ACTION JSON` | an action name and a JSON object, or `-` to read the JSON (1 MiB max) from stdin | – | Applies one action **as the person** (same validation as the app). | `checkApprove` / `checkRun` are not available here: approval needs the app's native dialog. |
 | `mcp` | – | – | Serves MCP over stdin/stdout (JSON-RPC 2.0, one message per line, protocol `2025-06-18`). Tools: `develop_read {projectId?, full?}`, `develop_act {action, payload}`. | Every MCP call runs **as the model**: cannot remove projects, change routing, approve/run checks, confirm credits or force done. Messages over 1 MiB are refused. |
+| `mcp --thread=ID` | `th_` + 16 hex | off | Binds the model to one thread and adds the [coordinator](../features/coordinator-workflows.md) tools `coord_read {what: context\|inbox\|memory\|full, name?}` and `coord_act {action, payload}`. New messages for the thread are appended to **every** tool result (no polling). | The model acts only as that thread (cannot speak for another, order queues unless it is the coordinator, or take person-only actions). Messages are shown with `trust` first; only `trust="person"` is the person. |
 | `actions` | – | – | Lists the action names. | – |
+| `coord show` | `--project ID`, `--json` | all, text | Roles, statuses and resource queues; `--json` prints the whole coordinator store. | Read-only. JSON holds message texts. |
+| `coord act ACTION JSON` | coordinator action + JSON object | – | One [coordinator action](../files/coord-store.md#actions) **as the person** (e.g. `resourceCreate`, `ruleAdd`, `directivePost`, `decisionAnswer`, `settingsSet`). | Person rights: use it yourself, do not hand it to a model. |
+| `coord context` | needs `--thread=ID` | – | Prints what that thread is told each turn (role, procedure, standing rules, queues, memory index). | Read-only. |
+| `coord import` | `--project ID --from DIR` | – | Learns from another project's export: verifies the folder first, then adds each topic note as a read-only `imp-<name>` memory note. | Any verification problem refuses the whole folder; notes are another project's data, shown as imported. |
+| `coord export` | `--project ID --to DIR [--privacy public\|private]` | privacy `private` | Writes the project's memory to `DIR` in the shared `docs/project-memory/` layout plus `manifest.json` (SHA-256 per file). | `DIR` must exist, be absolute and not a link; only generated file names are written; a link in place of a file is refused. Review before committing a `public` export. |
 | `--nexus-data-dir=PATH` | absolute path | Linux `$XDG_DATA_HOME` or `~/.local/share` + `/dev.nexusengine.nexus-desktop`; macOS `~/Library/Application Support/dev.nexusengine.nexus-desktop`; Windows `%APPDATA%\dev.nexusengine.nexus-desktop` | The NEXUS Desktop data folder (Develop › Project shows the exact path). | Relative paths are refused (CWE-427). |
 | `-h`, `--help` | – | – | Usage. | – |
+
+**Coordinator actions:** `roleSet`, `statusSet`, `send`, `relay`, `personSay`, `inbox`, `resourceCreate`,
+`resourceRemove`, `queueJoin`, `queueLeave`, `queueOrder`, `release`, `renew`, `ruleAdd`, `ruleSuggest`, `ruleAccept`,
+`ruleRetire`, `decisionAsk`, `decisionAnswer`, `decisionWithdraw`, `directivePost`, `settingsSet`, `memoryWrite`,
+`memoryRemove` (fields in [the coordinator store reference](../files/coord-store.md)).
 
 **Environment variables read:** `HOME`, `XDG_DATA_HOME` (Linux), `APPDATA` (Windows), only to find the default data
 folder. **Exit codes:** `0` ok, `1` refused or failed (message on stderr), `2` usage error.
 **Output:** `show` prints text or JSON; `act` prints `{"ok":true,"value":…,"rev":N}`; `mcp` prints JSON-RPC lines.
+
+## `docs`: the documenter and summaries
+
+Added 2026-12-07 (plan [`DOC-8`](../roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md), feature page
+[documenter](../features/documenter.md)). Works on any project folder; the data folder is only used by `settings`.
+Nothing is written unless `--write` is given, and nothing is ever overwritten (new files only, a dated section at the
+top of the changelog / security log, or the region between `nexus-docs:index` markers).
+
+| Item | Argument | Default | What it does | Security notes |
+|---|---|---|---|---|
+| `docs check` | – | – | Layout findings `DK-C01`..`DK-C09` (missing index/changelog/security log, missing page folders, pages not in the index, broken index links, feature pages missing sections, changelog not newest first, security-log entries missing fields or still drafts, links to missing HistoryTest runs, scripts without a command page). Exit `1` when an `error` finding exists. | Read-only. Document text is cleaned of control/bidi characters before it is printed (CWE-117). |
+| `docs scaffold` | `--name=TEXT` | folder name | Lists (or with `--write` creates) the layout: `docs/README.md` with index markers, `CHANGELOG.md`, `SECURITY-LOG.md`, `_TEMPLATE.md` pages for features/commands/configuration/files, `roadmap/ROADMAP.md`, `HistoryTest/README.md`. | New files only (`O_EXCL`); an existing file is never touched. |
+| `docs index` | – | – | Prints (or with `--write` saves) a generated table of the layout's pages that the index does not link yet, between `<!-- nexus-docs:index:start -->` and `:end -->` in `docs/README.md` (appended once when the markers are missing). | Only the marked region is replaced; `\|` escaped in cells (CWE-74). |
+| `docs changes` | `--base=REV` (required) | – | Drafts from `git log`/`git diff BASE..HEAD`: a dated changelog section (Added/Changed/Removed/Commits/Evidence), stub pages for new top-level scripts, `src/bin/*.rs` and config files, and a security-log DRAFT when security-relevant paths changed. `--write` inserts them; `--json` prints them. | `REV` must be a plain revision (no leading `-`, no `..`), git runs with a fixed argument list and `core.fsmonitor=false` (CWE-78, CWE-88). Drafts are marked `TODO(docs)` / `TODO(security)` and `docs check` reports them until a person finishes them. |
+| `docs summary` | `--days=N` | 7 | Project summary in Markdown (or `--json`): what it is (README), docs coverage, roadmap totals, changelog sections and HistoryTest runs in the window, security-log totals, layout findings. Extractive: no model writes it. | Read-only. |
+| `docs changelog` | `--since=YYYY-MM-DD`, `--limit=N` | all, 20 | Changelog digest as JSON (sections with item counts per kind and evidence links). | Read-only. |
+| `docs runs` | `--since=YYYY-MM-DD` | all | Run digest from `HistoryTest/INDEX.csv` as JSON (verdicts, top areas, latest failed or partial runs). | Read-only; CSV parsed with quotes (RFC 4180). |
+| `docs roadmap` | `--json`, `--totals` | text | Roadmap census with the same rules as P2P-AI `scripts/universal_roadmap_inventory.py` (Sources table of `docs/roadmap/UNIVERSAL-ROADMAP.md`, else every page in `docs/roadmap/`), task ids and goal rows (`G-nn`). | Source links that leave the project or pass a link are refused (CWE-22/59). |
+| `docs memory-verify DIR` | a `docs/project-memory/` folder | – | Checks a project-memory copy (`nexus-project-memory/v1`): allow-listed names, SHA-256 of every listed file, unlisted files, links, caps; lists the topic notes as data. Exit `1` on any problem. | Integrity check (NIST SI-7); notes are untrusted text from another project. |
+| `docs threads` | `--project=ID`, `--hours=N`, `--json` | 24 h | One folded summary of the project's coordinated threads (DOC-13): each thread once with its latest status and progress, hand-offs/turns/expired leases and open decisions since then, resource holders and queues. Reads the coordinator store in the data folder. | Read-only. Model-written message texts are cleaned, truncated and shown with their trust level (OWASP LLM01). |
+| `docs settings show` | `--project=ID` | – | Prints the project's documenter settings (`nexus-docs-settings/1`). | Read-only. |
+| `docs settings set` | `--project=ID 'JSON'` | – | Saves settings **as the person** ([docs settings store](../files/docs-settings-store.md)). | Person-only; not reachable from `mcp` (NIST AC-6). |
+| `--root=DIR` | folder | current folder | The project folder. Canonicalised once; must be a folder. | Links below it are never followed. |
+| `--docs=NAME`, `--history=NAME` | relative name | `docs`, `HistoryTest` | Layout folder names. | 1..4 parts of `[A-Za-z0-9._-]`, no `..`. |
+
+Examples:
+
+```bash
+# What is missing in this repository's docs?
+nexus-develop docs check --root="$PWD"
+# Start the layout in a new project (dry run first, then create)
+nexus-develop docs scaffold --root="$HOME/src/my-app" --name="My app"
+nexus-develop docs scaffold --root="$HOME/src/my-app" --name="My app" --write
+# Draft the changelog for everything since the last release tag, then insert it
+nexus-develop docs changes --base=v1.2.0
+nexus-develop docs changes --base=v1.2.0 --write
+# One-page project summary for the last two weeks
+nexus-develop docs summary --days=14
+# Roadmap totals in the census format, and a project-memory integrity check
+nexus-develop docs roadmap --totals
+nexus-develop docs memory-verify "$PWD/docs/project-memory"
+```
+
+## `audit`: security, optimization and latency plans
+
+Added 2026-12-07 (plan [`QAH-2`](../roadmap/QUALITY-HUB-PLAN.md), feature page [quality hub](../features/quality-hub.md)).
+Read-only: lists the project folder (no file content is read), looks up tools on `PATH` without running them, and
+prints. Needs no data folder.
+
+| Item | Argument | Default | What it does | Security notes |
+|---|---|---|---|---|
+| `audit plan` | `--json` | text | Stacks found (with their shallowest folders), and per kind (security, optimize, latency) the catalog tools that fit, with the exact command, work folder, installed or missing, network use; reference counts. `--json` prints schema `nexus-audit-plan/1` including the three review prompts. | Commands are catalog constants; folder names only become work folders after `check_rel` (CWE-22, CWE-78/88). Links skipped (CWE-59); walk capped at 30,000 entries, depth 6 (CWE-400). |
+| `audit prompt` | `--kind=security\|optimize\|latency` (required) | – | Prints the AI review prompt for that kind (paste it into any model, or use Develop › Quality which adds check results). | The prompt names repository text as data (OWASP LLM01). |
+| `audit findings` | `--json` | text | Reads the SARIF reports (`nexus-audit-<tool>.sarif`) that the catalog tools wrote in their work folders and prints each finding: level, CWE ids, file:line, rule, message (`--json`: schema `nexus-audit-findings/1`). | Only fixed report names under planned folders, no links, 8 MiB cap, JSON only (CWE-22/59/400/502). |
+| `audit links` | `--kind=K` | all kinds | Tab-separated references that apply to the stacks: kind, stack, title, URL. | Constant https URLs. |
+| `--root=DIR` | folder | current folder | The project folder; canonicalised once. | Must be a folder. |
+
+Exit codes: `0` ok, `1` folder missing, `2` usage (unknown subcommand or kind).
+
+```bash
+# Which scanners fit this repository, and are they installed?
+nexus-develop audit plan --root="$PWD"
+# The security review prompt for a model of your choice
+nexus-develop audit prompt --kind=security --root="$HOME/src/my-app"
+# Language-specific references for latency work, as TSV
+nexus-develop audit links --kind=latency
+```
 
 ## Actions
 
@@ -68,4 +156,16 @@ Piping a large note from a file:
 
 ```bash
 jq -n --rawfile b notes.md '{projectId:"pj_0123456789abcdef",kind:"research",title:"Findings",body:$b}' | nexus-develop act noteAdd -
+```
+
+Coordinator workflows (advanced): a coordinator and two workers share the owner's PC.
+
+```bash
+D=--nexus-data-dir=/home/me/.local/share/dev.nexusengine.nexus-desktop
+nexus-develop $D coord act roleSet '{"projectId":"pj_0123456789abcdef","threadId":"th_00000000000000c0","role":"coordinator"}'
+nexus-develop $D coord act resourceCreate '{"projectId":"pj_0123456789abcdef","name":"Owner PC","capacity":4,"order":"fair"}'
+nexus-develop $D coord act ruleAdd '{"projectId":"pj_0123456789abcdef","text":"Threads notify each other; never poll.","quote":"threads notify each other rather than background checks"}'
+# each model's MCP client config starts its own server, bound to its thread:
+nexus-develop $D --thread=th_0000000000000001 mcp
+nexus-develop $D coord export --project pj_0123456789abcdef --to /home/me/repo/docs/project-memory --privacy private
 ```

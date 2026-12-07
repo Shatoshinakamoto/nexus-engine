@@ -1,0 +1,26 @@
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-0226edaeae898109)
+
+running 19 tests
+test sweep_exec::tests::bm25_prefers_matching_slice ... ok
+test sweep_exec::tests::chunker_cuts_at_boundaries_and_bounds ... ok
+test sweep_exec::tests::cycles_mode_runs_exactly_n ... ok
+test sweep_exec::tests::confirm_pass_runs_and_marks_confirmed ... ok
+test sweep_exec::tests::doubling_schedule_grows_window ... ok
+test sweep_exec::tests::evidence_cleaning_does_not_weaken_the_rule ... ok
+test sweep_exec::tests::evidence_with_quotes_and_citation_grounds ... ok
+test sweep_exec::tests::evidence_must_be_long_enough_and_present ... ok
+test sweep_exec::tests::incremental_resumes_and_refuses_other_corpus ... ok
+test sweep_exec::tests::full_mode_visits_everything ... ok
+test sweep_exec::tests::invented_quote_never_stops_the_sweep ... ok
+test sweep_exec::tests::options_and_corpus_bounds ... ok
+test sweep_exec::tests::parser_handles_markdown_and_not_found_answer ... ok
+test sweep_exec::tests::parser_reads_the_reply_after_a_reasoning_marker ... ok
+test sweep_exec::tests::stratified_order_spans_corpus ... ok
+test sweep_exec::tests::tampered_state_is_refused ... ok
+test sweep_exec::tests::until_answered_stops_early_with_grounded_answer ... ok
+test sweep_exec::tests::ranked_order_finds_answer_in_first_cycle ... ok
+test sweep_exec::tests::window_shrinks_to_fit_budget_and_oversized_slice_errors ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 935 filtered out; finished in 0.00s
+

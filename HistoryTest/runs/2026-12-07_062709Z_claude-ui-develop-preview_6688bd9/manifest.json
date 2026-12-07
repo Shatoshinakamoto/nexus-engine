@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9033f3be8839fc1ff7cfd2a45dada49efdbd095435d785ad12530b7ced9eb53a",
+   "size": 1749
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "65f45703ed3bfa9471cda0e9527a67907fe38e1f0a6603c617621e4188a4eaeb",
+   "size": 3651
+  },
+  "command.txt": {
+   "sha256": "45814d9f6821755dd5993f296514742984d43146a5a69a209f406564b6528798",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "50fc35360387bdc99ff5bf77f8960cac334415573e6f8daf82c5a58a3bb61856",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "735fb06ff08ead575d997054f8276ef3af151c801f36f5ea121894502587f939",
+   "size": 18
+  },
+  "results/run/01-compare.png": {
+   "sha256": "9519cf9e87776291a35350b4e25d51748977caf00f745ff5e491359fe7878322",
+   "size": 339081
+  },
+  "results/run/02-used.png": {
+   "sha256": "a7fc19c3d987f37ddd737d93f5303acd1c0d3e252ee2d00d940f7f4937654466",
+   "size": 329764
+  },
+  "results/run/results.json": {
+   "sha256": "53b362588b0564244d01a39cbd629de08340e44ed90ab1014284fe1f1925b5af",
+   "size": 721
+  },
+  "results/summary.txt": {
+   "sha256": "4ae8ddf2fb86643a2208cea428778e13090184d0485eecf68c49b73718d556cf",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "54f2ed7109e4701c9579752c9689fc5f62c5b0ac08ce4550d563077d71043c13",
+  "run_id": "2026-12-07_062652Z_claude-ui_6688bd9"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6688bd941d8a81625f0454b251c15d0245bcc1ed",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:27:09Z",
+  "dirty": true,
+  "duration_s": 15.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_062709Z_claude-ui-develop-preview_6688bd9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop compare click-through (DEV-17)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

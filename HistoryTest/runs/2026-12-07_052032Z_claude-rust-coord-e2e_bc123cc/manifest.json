@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac1768bc2d230fa2534878afbfd74c0cd144ca2de242acb0be91f6f5857a6516",
+   "size": 1870
+  },
+  "command.txt": {
+   "sha256": "1ab295084df8a6b6f78022cd1b5901448b822bdacd725c9bf94b9a9e1d194364",
+   "size": 131
+  },
+  "environment.md": {
+   "sha256": "2831cc115c45802c13be6c488379728bba0fa588b02cced8d69753c3439de6b4",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "5b9c88ec346e51bf491fc739aaa6c6b11148139db938735d90d125a09b4e52d3",
+   "size": 6403
+  },
+  "results/summary.txt": {
+   "sha256": "8c71f8d042fd7b383dfb83a354797aaf8354d61825e14e96b02bb0a92b36fadd",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f3da4ad7454ac0232e3e88968f1092b2270d906f513729b77f13941024dee18d",
+  "run_id": "2026-12-07_051849Z_claude-rust-docs-kit_514d698"
+ },
+ "run": {
+  "area": "claude-rust-coord-e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bc123cc78e8aad0ea1a4ec495100d4bb8e6b6518",
+  "count_unit": "",
+  "date_utc": "2026-12-07T05:20:32Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build coordinator workflows into NEXUS (CWF-12)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "two-thread MCP end-to-end incl. coordinator digest",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

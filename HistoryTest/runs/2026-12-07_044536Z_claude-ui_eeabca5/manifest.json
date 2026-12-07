@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "007c5abb37009e7aa549c5f880da59f0f744dd3eb6a6009a0e82296136230a71",
+   "size": 1530
+  },
+  "command.txt": {
+   "sha256": "2ebe6f1545b2f2cf7eaa6a0f55ad556ceb298b8ca0e05a8458f307a0de2e3d5a",
+   "size": 171
+  },
+  "environment.md": {
+   "sha256": "e7bce97f7495581f836bf450a460c96c873da4008646aa4af062e7e587f94de1",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "495b6502bd10e02f51ae8e72510861f578e7754c469b06370971567a273ba133",
+   "size": 4511
+  },
+  "results/summary.txt": {
+   "sha256": "a1e09ef1f4ac77a2836d7815535a9d74630531c9a89fe63b0ab469f43596d189",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89f369ea624b1cb62124ec27e64e6e9c487f77e25e54c2e569e0fbd7eef39ce4",
+  "run_id": "2026-12-07_044535Z_claude-rust_eeabca5"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "eeabca54582d88e995e5ce80bbd1eb4c95a96dbc",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T04:45:36Z",
+  "dirty": false,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_044536Z_claude-ui_eeabca5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build coordinator workflows into NEXUS (CWF-9)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "coord + views-bridge UI tests (final commit)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

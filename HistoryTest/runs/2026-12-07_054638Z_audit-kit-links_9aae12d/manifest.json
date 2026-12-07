@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "26b697665378256bdb9f4b3caaa184ef3c5764babd2b54d70b04c440b56ce855",
+   "size": 1926
+  },
+  "artifacts/all.txt": {
+   "sha256": "17daa5b985375014ad99e1d8345ac503f0406d1a9b6d213a13699f8700523b70",
+   "size": 4269
+  },
+  "artifacts/linkcheck.sh": {
+   "sha256": "0bf148f382d9c5364b893a831f50d12242c64373de850fa8463ab502f6f10cdc",
+   "size": 424
+  },
+  "command.txt": {
+   "sha256": "380e54fb8ec806fbcdda65c6076c92f7b1c093130378069a6e0a6a827df152f3",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "def730e9d09daf558bea1210f36514a2d8b24f4ed6a881c74b0d21a8f3750e13",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "4fb990f500c17b8fd964dfc3bec4d80a70abda5de0a16d5bf3d068e5171df4e3",
+   "size": 4652
+  },
+  "results/summary.txt": {
+   "sha256": "685ab1f94fb540c1eb0f8e7fb3d9f717739f7d272202343696b15ae5ca107cd7",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "76dfc938a439ad3eea5cc6cecd5a4c9449bf629c0bba85e2ff76afed88f7bad1",
+  "run_id": "2026-12-07_054627Z_audit-kit-six-repos_9aae12d"
+ },
+ "run": {
+  "area": "audit-kit-links",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9aae12d040104cc2160bb4c08291c67696a3c6da",
+  "count_unit": "",
+  "date_utc": "2026-12-07T05:46:38Z",
+  "dirty": true,
+  "duration_s": 20.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_054638Z_audit-kit-links_9aae12d",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Reachability of the 81 auditor reference and tool-guide URLs (QAH-3)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -247,6 +247,36 @@ sequenceDiagram
 - The relay learns who talks to whom and how much (not what). A relayed session shows the relay's address as the
   remote address; the peer's own address is not learned.
 
+### Inference stages across peers (`SWM-11`)
+
+A requesting node keeps the model's embedding, output head, sampler and session, and sends the residual stream of
+its tokens to a peer that runs a contiguous layer range of the same model (a stage). The peer keeps that stage's KV
+cache for the sequence, so each call carries only new positions.
+
+```mermaid
+sequenceDiagram
+  participant A as Requesting node (embedding, head, sampler, session)
+  participant B as Stage peer (layers k..L)
+  A->>B: open(swarm id, k..L, width)  [scope checked]
+  B-->>A: stage id (CSPRNG)
+  loop prompt chunk, each new token, an injected delta
+    A->>A: embed + layers 0..k
+    A->>B: run(positions, residuals)
+    B-->>A: residuals after layer L-1
+    A->>A: head + greedy sample
+  end
+  A->>B: close
+```
+
+- Wire format and limits: `nexus_swarm::stage` (types 40/41/42; 512 positions per call, width up to 16,384, 4 open
+  stages per peer, 32 in total, idle stages dropped after 10 minutes).
+- Runtime: `swarm_stage::EngineStageBackend` (stages of shared models, loaded on first use, one at a time) and
+  `swarm_stage::StagedGeneration` (local ranges + remote stages, greedy). `SwarmManager::open_stage` finds a peer
+  advertising `run.cube.stage` for the swarm id (LAN, rendezvous; direct, then relay).
+- Mid-answer injection (`MPI`): the injected tokens are fed through the same stages at the next step boundary, where
+  `GenSession::inject_tokens` puts them; peers only see more positions.
+- Served only while `swarm.inference.enabled` is on; scope `trusted` (default) or `all` per request.
+
 ### Blob topics for training updates (`SWM-14`, transport half)
 
 Signed `.nxu` / `.nxz` updates travel on a topic per base model: `topic_id(base) = SHA-256("NEXUS-SWARM-V1\nnxu-topic\n"
@@ -327,6 +357,7 @@ responder may be used for reflection attacks.
 | Manager starts only with consent, a released kill switch and `NEXUS_SWARM_NETWORK` not `0`; checks the kill switch again after STUN; the kill route drops it at once without waiting for a start in progress | `manager::SwarmManager::start`, `swarm_node::reconcile`, `stop_now` | NIST SC-24, CM-7; `SWM-D3`, `SWM-SR-7` |
 | Private addresses dialed only for peers heard on the LAN; others public only | `manager`, `transport::punch_connect_lan` | CWE-918; `SWM-SR-8` |
 | Pinned rendezvous/relay servers dialed at public addresses only; the operator-only `NEXUS_SWARM_PRIVATE_SERVERS=1` (INSECURE — DEV ONLY, SWM-13) also admits private LAN addresses for those pinned servers only, never loopback and never addresses from adverts; logged as `private-servers-on` | `manager::pinned_server_addr`, `transport::connect_server`, `swarm_node::private_servers_allowed` | CWE-918; NIST SC-7, AU-2 |
+| Inference stages: `run.cube.stage` authorized per request with the current switches and scope; stage ids from the CSPRNG and bound to the opening peer; positions must grow; exact lengths with checked arithmetic, finite values only, both directions; caps on stages per peer/total, items, width; one audit event per untrusted peer under scope `all`; models loaded only from files the node already shares, one at a time | `stage::StageServer`, `stage::RemoteStage`, `swarm_stage` | NIST AC-3, AU-2; CWE-639, CWE-330, CWE-664, CWE-20, CWE-190, CWE-400; `SWM-D7`, `SWM-SR-7` |
 | Rendezvous key pinned in settings (`<node id>@host:port`); unpinned entries refused | `settings::parse_rendezvous` | CWE-295; NIST IA-3 |
 | Strikes for bad slices; three strikes = refused on accept and never dialed | `manager` | `SWM-SR-6`, `SWM-SR-9` |
 | Cumulative disk cap across downloads; one fetch at a time; fetch body allow-listed (hex id, 1 to 16 plain names), management token | `manager::fetch`, `swarm_node::handle_fetch` | CWE-400, CWE-770, CWE-20, CWE-22, CWE-306 |
@@ -490,6 +521,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 ## 6. Limitations and known risks
 
 - The cloud container cannot send UDP (HTTPS proxy only), so real-server checks run on the owner's PC.
+- Inference stages (`SWM-11`): a stage peer sees the residuals of the prompt and answer, from which text can be inferred; keep scope `trusted` unless every authenticated peer may see prompts. Stage calls run token by token (no batched kernels yet) and each remote stage costs one round trip per step, so over the internet it is slower than a local run unless the model does not fit locally. The runtime's HTTP chat path does not split across peers yet; `StagedGeneration` is the API. A stage peer holds a full-size KV state for its sequence.
 - Two nodes on one PC (Windows host and its WSL/Podman VM) cannot hole-punch to each other through the home router (no hairpin path found on 2026-12-07); they meet through the relay, which caps each node at about 2 MiB/s by default. A rendezvous/relay server on a private address needs `NEXUS_SWARM_PRIVATE_SERVERS=1` on the nodes (INSECURE — DEV ONLY) and `--lab` on the server, whose public mode refuses private sources.
 - `stun.l.google.com` and `stun1.l.google.com` can resolve to one IP; then the mapping class rests on Cloudflare vs Google.
 - Only the first RFC 5780 test (mapping) is done; filtering behaviour is learned by trying to punch (`SWM-6`).
@@ -588,6 +620,8 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
 ## 8. Test evidence
+
+- [`2026-12-07_064044Z_swarm_f203b5c`](../../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): `SWM-11` 108 of 108 (swarm suite, runtime swarm tests, `swarm_stage_lab`), real Qwen3-0.6B split across two nodes with an injection gives the local tokens.
 
 - [`2026-12-01_063747Z_swarm_b6f3af3`](../../HistoryTest/runs/2026-12-01_063747Z_swarm_b6f3af3/RUN.md): 20 of 20
   (RFC 5769 vectors, malformed input, responder limits, loopback client and responder, forged answers, retransmit,

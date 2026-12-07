@@ -17,6 +17,215 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](../HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md), [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md)
+## 2026-12-07 - Studio speech: fast voice, speed, Stop and barge-in (OGEC-14)
+
+### Added
+- Studio speech: engine choice (**Fast voice (VITS)**, default, with speed 0.5..=2; **Describe a voice (Parler)**), **Stop** (cancels the task and silences queued audio), **Stop when I start talking** (off by default; microphone through the shell's `voice.arm` window, `claude-ui/src/lib/bargeIn.ts` onset detector).
+- `speechStart` passes `engine` and `speed` (`claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`); `speechProblem` / `speechBody` in `lib/desktopTasks.ts`.
+
+### Evidence
+- [`2026-12-07_065300Z_claude-ui_cc629db`](../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md): typecheck, 23 UI tests (incl. `tests/barge-in.test.ts`), 13 Rust parity tests.
+
+## 2026-12-07 - Latency: MoE expert grouping measured and rejected; stream gate cadence kept (LAT-9, LAT-17)
+
+### Changed
+- `docs/roadmap/LATENCY-PLAN.md`: `LAT-9` done. Grouping all routed experts of a DeepSeek MoE layer into one pool
+  dispatch gave the same tokens but no measurable gain on DeepSeek-V2-Lite (3.61 vs 3.55 tok/s), so no code shipped.
+  `LAT-17` closed: the media stream gate keeps `CHECK_EVERY` 160 bytes (`LAT-SR-4`: no safety gate is weakened for
+  latency).
+- Evidence: `HistoryTest/runs/2026-12-07_065145Z_runtime-latency_6688bd9`.
+
+## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
+
+### Added
+- `coord.rs` setting `replyBudget` (0..20, default 2, 0 = off) and `send` field `reason` (progress | result | blocker |
+  question) for messages to the person: past the budget a progress message is refused until the person writes to that
+  thread; each thread's context shows what is left. Develop › Coordinator "Reply budget" switch. Owner habit O10.
+- Evidence: `HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d` (18 coord unit tests, e2e 20/20),
+  `HistoryTest/runs/2026-12-07_064400Z_claude-ui_4d9966d` (UI suite). Run `2026-12-07_064245Z` marked invalid (harness
+  started without the binary path).
+
+## 2026-12-07 - Reference links open with one click (QAH-11)
+
+### Changed
+- The external-link allow-list (`claude-ui/src/shared/links.ts`, `claude-rust/core/src/links.rs`) now holds the 33 security, language and performance reference hosts used by Develop › Quality (owner decision 2026-12-07). Exact hosts only; listed with reasons in [`files/claude-desktop-allowlists.md`](files/claude-desktop-allowlists.md). Evidence: [`2026-12-07_064739Z_claude-rust-links_a80489d`](../HistoryTest/runs/2026-12-07_064739Z_claude-rust-links_a80489d/RUN.md), [`2026-12-07_064815Z_claude-ui_a80489d`](../HistoryTest/runs/2026-12-07_064815Z_claude-ui_a80489d/RUN.md).
+
+## 2026-12-07 - Coordinator workflows: CWF-11 queues on the P2P-AI gateway
+
+### Changed
+- `docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md`: CWF-11 done in P2P-AI (`2cd9ef87`, opt-in `GATEWAY_COORD_QUEUES=on`):
+  the coordinator's resource queues across machines, with wake-on-turn waits and foreman grants tied to a turn.
+  Evidence in P2P-AI `HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323`. Roadmap row counts now 14/10/2/2.
+
+## 2026-12-07 - Speculative decoding re-measured after the faster kernels (RTM-18)
+
+### Added
+- `tests/real/runtime/spec_remeasure.py`: plain vs prompt lookup (k = 2, 4, 8) vs early exit on real GGUF models, alternating repetitions, token-equality check.
+
+### Evidence
+- [`062920Z`](../HistoryTest/runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md), [`063944Z`](../HistoryTest/runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md): same tokens everywhere; prompt lookup 1.04-1.36x and never slower; early exit 0.19-0.22x (stays off). No default changed.
+## 2026-12-07 - Swarm: inference stages across peers (SWM-11)
+
+### Added
+- `nexus_swarm::stage`: stage protocol (open / run / close), `StageServer`, `RemoteStage`, `StageHooks`; `discovery::serve_node_session_full`; `SwarmManager::open_stage`; managers advertise `run.cube.stage` for shared models when `swarm.inference.enabled` is on and a backend is given.
+- `nexus_runtime::swarm_stage`: `EngineStageBackend` (runs a layer range of a shared model for a peer) and `StagedGeneration` (local ranges + peer stages, greedy, mid-answer injection as a delta prefill through the same stages). The swarm node serves stages when inference sharing is on.
+- Test `crates/nexus-runtime/tests/swarm_stage_lab.rs`: same tokens as a local run, with an injection, scopes trusted/all, via the manager; real-model case with `NEXUS_SWARM_REAL_GGUF`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed; Qwen3-0.6B split 14/28 across two nodes gives the local tokens (0.78 s vs 0.64 s for 12 tokens on loopback).
+## 2026-12-07 - Quality hub round 2: SARIF findings, scheduled re-audits, Develop Work hub (QAH-9, QAH-10, QAH-12)
+
+### Added
+- SARIF findings: gitleaks, semgrep, trivy fs/config, bandit and gosec now write `nexus-audit-<tool>.sarif` in their work folder; `nexus-develop audit findings` and bridge `quality.findings` (82 methods) read them back with CWE ids; Develop › Quality shows a findings table and passes the findings to the AI review.
+- Scheduled re-audits (opt-in, every 1/6/24 h while the page is open, approved checks only) with the next-run time.
+- Develop **Work** tab: Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels.
+
+### Changed
+- Develop's mode bar is now Chat, Work, Quality (and Routing when on); old sections still open on their sub-panel.
+
+### Evidence
+- Real scanners: [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md) (gitleaks 1, bandit 4, semgrep 2 findings; CWE-798/78/502/259). Rust [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md); UI [`2026-12-07_063041Z_claude-ui_ae0614f`](../HistoryTest/runs/2026-12-07_063041Z_claude-ui_ae0614f/RUN.md); click-through 37/37 [`2026-12-07_063054Z_claude-ui-develop-preview_ae0614f`](../HistoryTest/runs/2026-12-07_063054Z_claude-ui-develop-preview_ae0614f/RUN.md).
+## 2026-12-07 - AR-12 measured (not built); AR-04 marked done
+
+### Added
+- `crates/nexus-runtime/examples/ar12_dispatch_bench.rs`: cost of one `matvec_pool::run_shards` dispatch and of its
+  per-call allocations.
+
+### Not built (owner rule: build only measured winners)
+- AR-12 allocation-light dispatch: allocations are about 50 ns of a 1.0-1.7 us dispatch, about 0.1% of a decode step.
+
+### Changed
+- Arena audit: AR-04 (KV-group/head sharding) is covered by LAT-1, LAT-11 and the compressed-KV head split.
+
+### Measured
+- Shared-prefix attention tiles (NX-15): upper bound below the +10% gate at 1.4K context, possible for 4K+ shared
+  prompts (`examples/shared_prefix_attn_bench.rs`). Not built.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_062810Z_ar12-dispatch_50a51ca`, `2026-12-07_063209Z_shared-prefix-tiles_4d659af`.
+
+## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
+
+### Added
+- Native auditor `claude-rust/core/src/audit_kit.rs`: finds 14 stacks by listing the folder, picks tools from a fixed catalog of 38 (24 security, 8 optimization, 6 latency; lockfile variants only where the lockfile exists), 57 references (OWASP, CWE Top 25, NIST SSDF, CISA KEV, NVD, OSV, EPSS, SLSA, per-language guides and advisory databases, performance and latency guides), and one AI review prompt per kind. Plan: [`roadmap/QUALITY-HUB-PLAN.md`](roadmap/QUALITY-HUB-PLAN.md); feature page [`features/quality-hub.md`](features/quality-hub.md).
+- `nexus-develop audit plan|prompt|links` ([command page](commands/nexus-develop.md)) and bridge method `quality.plan` (81 methods after merging main).
+- Develop › **Quality · Security · Speed**: Overview, Security, Optimization, Latency sub-panels with a live Done / Now / Next pipeline, "Add installed tools as checks", "Run approved checks", "Start AI review" (Develop chat with prompt, references and check results); Docs & summaries, Checks and Credits included as sub-panels.
+- `components/SubPanelHub.tsx`: universal tab strip over sub-panels with "Show beside" (a second panel next to the first).
+- App-wide hubs (`layout/hubs.ts`): Runtime & slicing, Routing, Tools & connections, Memory & records, Make & research, each with a strip on its member views; new sidebar preset "Merged hubs".
+
+### Changed
+- Develop's Checks, Credits and Docs & summaries tabs are folded into the Quality tab; their sections still open (on their own sub-panel).
+
+### Evidence
+- Rust: [`2026-12-07_054511Z_claude-rust-audit-kit_9aae12d`](../HistoryTest/runs/2026-12-07_054511Z_claude-rust-audit-kit_9aae12d/RUN.md) (core lib 301 pass). UI: [`2026-12-07_054543Z_claude-ui_9aae12d`](../HistoryTest/runs/2026-12-07_054543Z_claude-ui_9aae12d/RUN.md) (323 pass). Preview click-through 31/31: [`2026-12-07_054600Z_claude-ui-develop-preview_9aae12d`](../HistoryTest/runs/2026-12-07_054600Z_claude-ui-develop-preview_9aae12d/RUN.md). Six repositories planned: [`2026-12-07_054627Z_audit-kit-six-repos_9aae12d`](../HistoryTest/runs/2026-12-07_054627Z_audit-kit-six-repos_9aae12d/RUN.md). Link reachability (67 of 90 verified; github.com, cisa.gov, csrc.nist.gov not verifiable from the cloud): [`2026-12-07_054638Z_audit-kit-links_9aae12d`](../HistoryTest/runs/2026-12-07_054638Z_audit-kit-links_9aae12d/RUN.md) (partial).
+
+## 2026-12-07 - Coordinator digest (CWF-12, part)
+
+### Added
+- The coordinator thread's `coord_read` context now ends with one digest of the last two hours (each thread once with its latest status, hand-offs, turns, expired leases, open decisions), from the documenter's read-only `docs_kit::thread_summary`, labelled as data. Evidence: [`2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc`](../HistoryTest/runs/2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc/RUN.md), 19/19 checks.
+
+## 2026-12-07 - Folded thread summary for the coordinator digest (DOC-13)
+
+### Added
+- `nexus-develop docs threads --project=ID [--hours=N] [--json]` and `docs_kit::thread_summary`: one summary of a
+  project's coordinated threads (latest status per thread, hand-offs, open decisions, resource queues), the
+  read-only helper for CWF-12 ([`features/documenter.md`](features/documenter.md)).
+
+### Evidence
+- Core suite with the folding test: [`2026-12-07_051849Z_claude-rust-docs-kit_514d698`](../HistoryTest/runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md)
+## 2026-12-07 - Settings › Backup: export section switches show their names
+
+### Fixed
+- The section switches in **Export & share project settings** rendered without names; each now sits in a labelled
+  row. Evidence: preview click-through 13/13 [`2026-12-07_065222Z_claude-ui-settings-preview_e787f55`](../HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md).
+
+## 2026-12-07 - Settings export, import and share codes
+
+### Added
+- **Settings › Backup › Export & share settings / Import settings** in NEXUS Desktop and the `nexus-settings` CLI
+  ([`features/settings-export-and-share.md`](features/settings-export-and-share.md),
+  [`commands/nexus-settings.md`](commands/nexus-settings.md)): desktop settings, routing, Develop projects,
+  coordinator rules, documenter settings, connections, local connectors and project memory as a plain
+  `nexus-settings/1` file (full or redacted), an `NXS:` offline code, or a 16/32-character share code.
+- Codecs: frozen settings dictionary v1 ([`files/settings-dictionary.md`](files/settings-dictionary.md)) and a
+  dictionary-primed context-mixing codec (`settings_cm.rs`); typical redacted settings fit 1,024 characters
+  (S1 1,703 B -> 596 chars). Experimental `code --layers N` shows extra layers only grow.
+- Share stores: folder store (`<data>/shares`) and relay protocol v1
+  ([`files/settings-bundle-format.md`](files/settings-bundle-format.md)); the P2P-AI gateway serves it when
+  `GATEWAY_SETTINGS_SHARES` is `open` or `keys`. Relay key from `NEXUS_SHARE_RELAY_KEY` or the saved P2P-AI
+  connection.
+- Bridge `settings.bundleExport`, `settings.bundleShare`, `settings.bundlePreview`, `settings.bundleApply`,
+  `settings.shareRevoke` (80 methods); parity fixtures regenerated.
+- `scripts/real/settings_share_e2e.sh` (development check through a real relay).
+- Dependencies: pbkdf2 0.13.0, hkdf 0.13.0, miniz_oxide 0.9.1.
+
+### Evidence
+- Codec bench [`2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5`](../HistoryTest/runs/2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5/RUN.md);
+  compression lab [`2026-12-07_053102Z_settings-compression-lab_e9565f4`](../HistoryTest/runs/2026-12-07_053102Z_settings-compression-lab_e9565f4/RUN.md);
+  e2e 20/20 [`2026-12-07_053048Z_settings-share-e2e_e9565f4`](../HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4/RUN.md);
+  core 304 passed [`2026-12-07_052414Z_claude-rust_6b7d4a5`](../HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md);
+  UI 319 passed [`2026-12-07_052511Z_claude-ui_6b7d4a5`](../HistoryTest/runs/2026-12-07_052511Z_claude-ui_6b7d4a5/RUN.md).
+
+## 2026-12-07 - Develop › Docs & summaries panel (DOC-10, DOC-11)
+
+### Added
+- NEXUS Desktop **Develop › Docs & summaries**: project summary, roadmap totals, goals and task ids with **Add to
+  plan** (puts the row on the Develop plan board once per id), layout findings, and buttons to set up the layout,
+  refresh the index, draft and insert the changelog, and verify project memory
+  ([`features/documenter.md`](features/documenter.md)).
+- Bridge `docs.get` (read-only) and `docs.act` (person; writes need the project's documenter switch), 75 bridge methods;
+  parity fixtures regenerated.
+
+### Evidence
+- Preview click-through 17/17: [`2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6`](../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md); UI suite 320 passed:
+  [`2026-12-07_051407Z_claude-ui_9f8d6d6`](../HistoryTest/runs/2026-12-07_051407Z_claude-ui_9f8d6d6/RUN.md); core suite 277 passed: [`2026-12-07_051420Z_claude-rust_9f8d6d6`](../HistoryTest/runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md).
+## 2026-12-07 - Learn from another project's memory (CWF-13)
+
+### Added
+- `nexus-develop coord import --project ID --from DIR`: reads another project's `docs/project-memory/` export, checks it with `docs_kit::verify_memory_folder` (refused whole on any problem), re-checks each note's SHA-256, and adds its topic notes as read-only `imp-<name>` memory notes that threads see as "imported from another project".
+
+### Fixed
+- `docs/files/coord-store.md`: a sample index line was read as a broken relative link.
+
+### Evidence
+- [`2026-12-07_051114Z_claude-rust_a45200b`](../HistoryTest/runs/2026-12-07_051114Z_claude-rust_a45200b/RUN.md): 17 coord tests passed. [`2026-12-07_051119Z_claude-rust-coord-e2e_a45200b`](../HistoryTest/runs/2026-12-07_051119Z_claude-rust-coord-e2e_a45200b/RUN.md): 18/18 checks. [`2026-12-07_051120Z_docs_a45200b`](../HistoryTest/runs/2026-12-07_051120Z_docs_a45200b/RUN.md): docs tests, verdict fail from two failures that also fail on the parent commit (roadmap index problems 73 -> 71; feature-page sections); the link test now passes.
+
+## 2026-12-07 - Documenter and project summaries (DOC-0..9)
+
+### Added
+- Native documenter for any project ([`features/documenter.md`](features/documenter.md), plan
+  [`roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md`](roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md)):
+  `claude-rust/core/src/docs_kit.rs` + `docs_cli.rs`, reached through `nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap|memory-verify|settings`.
+  Layout check DK-C01..C09, scaffold (new files only), generated index region, changelog / security-log drafts and
+  page stubs from git, extractive project / changelog / run summaries, roadmap census with task ids and goal rows,
+  project-memory copy verify, person-only settings (`develop/docs.json`, portable `nexus-docs-settings/1`).
+- Docs: [`files/docs-settings-store.md`](files/docs-settings-store.md); `docs` section in
+  [`commands/nexus-develop.md`](commands/nexus-develop.md); plan registered in `scripts/master-roadmap-inventory.py`.
+
+### Evidence
+- `claude-rust-core` suite 276 passed (14 new): [`2026-12-07_050623Z_claude-rust-docs-kit_4e89154`](../HistoryTest/runs/2026-12-07_050623Z_claude-rust-docs-kit_4e89154/RUN.md)
+- Six repositories: check + summary + memory verify on all six, roadmap totals identical to the Python census on
+  P2P-AI, P2P-AI-IDE, P2P-AI-Private (15/15): [`2026-12-07_050638Z_docs-kit-six-repos_4e89154`](../HistoryTest/runs/2026-12-07_050638Z_docs-kit-six-repos_4e89154/RUN.md)
+
+## 2026-12-07 - Project memory and settings copied into the repository
+
+### Added
+- `docs/project-memory/`: Markdown copy of the NexusEngine Claude project's memory (index + 44 topic files),
+  its configured instructions and the owner's standing workflow rules, with a per-repo README and a SHA-256
+  `manifest.json` (schema `nexus-project-memory/v1`). Redacted public copy (rules R01..R08).
+- `scripts/sync_project_memory.py` (refresh + `check`) and `scripts/test_sync_project_memory.py` (7 security tests);
+  the same two files are in all six project repositories. Evidence: [`HistoryTest/runs/2026-12-07_043751Z_project-memory_cc2357f`](../HistoryTest/runs/2026-12-07_043751Z_project-memory_cc2357f/RUN.md).
+- Docs: [`features/project-memory-snapshot.md`](features/project-memory-snapshot.md), [`commands/sync-project-memory.md`](commands/sync-project-memory.md).
+## 2026-12-07 - Coordinator panel in Develop (CWF-9)
+
+### Added
+- NEXUS Desktop **Develop › Coordinator**: threads with role and status, shared resources with the holder and queue (Up/Down to reorder, "Free it now"), decisions waiting for you with the recommended option marked and "cannot be undone" shown, standing rules (add with your words, accept a model's suggestion, retire), a directive box that reaches every open thread (optionally kept as a rule), a message box to the coordinator, the message feed with trust labels, the auto-decide and copy-to-coordinator switches, and memory notes with the export command. Bridge methods `coord.get` / `coord.act` (the window always acts as the person); `claude-rust/core/src/coord_bridge.rs`, `claude-ui/src/components/develop/DevelopCoordinator.tsx`, preview store `bridge/mockCoord.ts`, tests `tests/coord.test.ts`.
+
+### Fixed
+- A thread that gets its turn on a resource is shown as working again (its "waiting on" is cleared).
+
+### Evidence
+- Preview click-through 15/15: [`2026-12-07_044527Z_claude-ui-develop-preview_eeabca5`](../HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md). UI suite: [`2026-12-07_044237Z_claude-ui_2ec35a1`](../HistoryTest/runs/2026-12-07_044237Z_claude-ui_2ec35a1/RUN.md) (317 passed, 1 failed: the every-method test did not call the new methods yet; fixed and re-run in [`2026-12-07_044350Z_claude-ui_2ec35a1`](../HistoryTest/runs/2026-12-07_044350Z_claude-ui_2ec35a1/RUN.md)). Core + parity: [`2026-12-07_044251Z_claude-rust_2ec35a1`](../HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md) (262 passed).
 
 ## 2026-12-07 - NT-12 research: DiLoCo-style rare sharing measured
 
@@ -26,6 +235,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579`](../HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579/RUN.md)
+## 2026-12-07 - Coordinator workflows (CWF-0..7)
+
+### Added
+- `claude-rust/core/src/coord.rs`: the owner's way of running a multi-thread project, built in. Coordinator and worker thread roles; messages between threads (direct, to the coordinator, relayed with the original sender and server-copied person quotes) delivered with the thread's next tool result instead of polling; shared-resource queues (capacity units, fifo/fair/manual order, coordinator ordering, bounded backfill, leases with expiry) that post "your turn" to the next thread and a handoff note to the coordinator on every release; standing rules with the person's quote and date; decisions with a recommended option and an opt-in auto-decide for reversible steps; directives to every open thread; project memory notes and export in the shared `docs/project-memory/` layout with a SHA-256 manifest. Store `develop/coord.json`.
+- `nexus-develop coord show|act|context|export`, and `nexus-develop mcp --thread=ID` with `coord_read` / `coord_act` tools; new messages ride along with every tool result.
+- `scripts/coord_e2e.py`: two-thread MCP end-to-end check with the real binary.
+- Plan [`roadmap/COORDINATOR-WORKFLOWS-PLAN.md`](roadmap/COORDINATOR-WORKFLOWS-PLAN.md) (CWF-0..13), [feature page](features/coordinator-workflows.md), [store reference](files/coord-store.md); `nexus-develop` command page updated.
+
+### Changed
+- `develop.rs`: the board's lock is now the shared `exclusive_lock` helper (same behaviour), used by both stores.
+
+### Evidence
+- [`2026-12-07_043253Z_claude-rust_f682042`](../HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md): 28 passed, 0 failed (15 coord + board tests).
+- [`2026-12-07_043256Z_claude-rust-coord-e2e_f682042`](../HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md): 17/17 checks; the waiting thread got its PC turn on its first call after the release, zero polling calls.
+
+## 2026-12-07 - SD-Turbo tiny-preview decode
+
+### Added
+- `NEXUS_SD_DECODE=tiny`: SD-Turbo decodes with the TAESD tiny decoder found in `taesd/` inside or next to the SD-Turbo folder; refused with `tiny-decoder-missing` when absent. `VaeDecode::Tiny`.
+
+### Evidence
+- [`2026-12-07_063404Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md): 512 px frame 84.2 s -> 47.3 s, 27.3 dB vs banded.
+- [`2026-12-07_063654Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_063654Z_runtime-ogec_2604da3/RUN.md): video loop 0.031 -> 0.051 fps, same trail score.
+
 ## 2026-12-07 - Video loop: gentler refine boxes (OGEC-9b)
 
 ### Changed
@@ -34,6 +267,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-07_040226Z_runtime-ogec_90d925d`](../HistoryTest/runs/2026-12-07_040226Z_runtime-ogec_90d925d/RUN.md): trail score 14.8 dB (0.5) -> 16.8 (0.3) -> 17.6 (0.2); 384 px boxes 17.2 dB at twice the work.
 - [`2026-12-07_040242Z_runtime-ogec_90d925d`](../HistoryTest/runs/2026-12-07_040242Z_runtime-ogec_90d925d/RUN.md): still unchanged, pan steadier (29.7 -> 33.5 dB).
+## 2026-12-07 - Sweeps read replies after a reasoning marker; HTTP sweep benchmark on real documents
+
+### Fixed
+- Sweeps with Gemma 4 E2B (and thinking models that reason before `</think>`) never accepted an answer: the model writes its reasoning, then `<channel|>ANSWER: ...` on one line, and every cycle parsed as `unparsed`. The sweep parser now reads only the text after the last `<channel|>` or `</think>`; evidence is still checked word for word. [Unit tests](../HistoryTest/runs/2026-12-07_041634Z_runtime-sweep-parse_80f9480/RUN.md) (19 passed).
+
+### Added
+- `tests/real/runtime/sweep_bench_http.py` and `tests/real/runtime/fixtures/sweep_real_corpus.json`: the sweep modes benchmarked through `POST /v1/nexus/sweep/run` (the desktop's route) on real project docs with seven questions, incremental driven with the returned state. First run, Qwen2.5 0.5B: too weak for real documents (1/49 correct), and incremental over HTTP costs the same prompt tokens as till-answered in one call. [Run](../HistoryTest/runs/2026-12-07_041700Z_runtime-sweep-http_80f9480/RUN.md).
+- Desktop click-through (`claude-rust/tests/e2e/tauri-native-clickthrough.mjs`): two new checks, chat with the GGUF loaded directly (no conversion) and Runtime › Retrieval "Try a sweep" (incremental, then Next cycle resumes from the saved state). Not yet run: queued for the owner's PC.
+
 ## 2026-12-07 - DeepSeek MLA attention on the worker pool (LAT-9)
 
 ### Changed
@@ -172,6 +414,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
+## 2026-12-07 - Develop task cards with diffs (DEV-19)
+
+### Added
+- Develop answers that propose files (```nexus-file path="…"``` blocks, taught in the system prompt when a folder is
+  attached) show a **Changes** card: diff per file, Keep / Discard / Undo through `workspace.apply`, Run checks for
+  the chat's linked checks. `claude-ui/src/lib/fileChanges.ts`, `components/develop/DevelopChanges.tsx`.
+- Plan §3b: checklist for the later full PC pass (this thread's checks plus those other threads asked to fold in).
+
+Tests: [UI](../HistoryTest/runs/2026-12-07_065515Z_claude-ui_f0504e3/RUN.md), [click-through 9/9](../HistoryTest/runs/2026-12-07_065528Z_claude-ui-develop-preview_f0504e3/RUN.md).
+
+## 2026-12-07 - Develop compare models (DEV-17)
+
+### Added
+- **Compare** on the last Develop answer: a second local model answers the same prompt with the same history; both
+  answers side by side with receipts; **Use this one** / **Keep this one**. `claude-ui/src/lib/compare.ts`,
+  `components/develop/DevelopCompare.tsx`.
+
+Tests: [UI](../HistoryTest/runs/2026-12-07_062652Z_claude-ui_6688bd9/RUN.md), [click-through 8/8](../HistoryTest/runs/2026-12-07_062709Z_claude-ui-develop-preview_6688bd9/RUN.md).
+
 ## 2026-12-07 - Local connectors: Windows low-integrity start (DEV-36c)
 
 ### Added

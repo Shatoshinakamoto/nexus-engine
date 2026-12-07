@@ -21,9 +21,50 @@
  *  - ollama.com: Ollama download page and model library (2026-11-23, Home and Models views).
  *  - huggingface.co: model pages shown in catalog search results (2026-11-23, Models view).
  *  - nodejs.org: Node.js download, needed by claude-rust to run the MCP gateway (2026-11-23, plan §4.9).
+ *  - The 2026-12-07 quality-hub references (owner chose "Add the reference sites" on 2026-12-07, plan QAH-11): security,
+ *    language and performance guides that Develop › Quality links to (audit_kit.rs REFS). Exact hosts only:
+ *    owasp.org, cheatsheetseries.owasp.org, genai.owasp.org, cwe.mitre.org, csrc.nist.gov, nvd.nist.gov, www.cisa.gov, osv.dev, www.first.org, slsa.dev, rustsec.org, anssi-fr.github.io, doc.rust-lang.org, docs.rs, nnethercote.github.io, bheisler.github.io, go.dev, pkg.go.dev, docs.python.org, bandit.readthedocs.io, guides.rubyonrails.org, wiki.sei.cmu.edu, best.openssf.org, learn.microsoft.com, docs.oracle.com, support.apple.com, www.cisecurity.org, docs.github.com, www.shellcheck.net, www.brendangregg.com, perfwiki.github.io, sre.google, web.dev.
  * Changes need review by the project owner; keep the list as short as possible.
  */
-export const EXTERNAL_HOSTS: readonly string[] = ["github.com", "ollama.com", "huggingface.co", "nodejs.org"];
+export const EXTERNAL_HOSTS: readonly string[] = [
+  "github.com",
+  "ollama.com",
+  "huggingface.co",
+  "nodejs.org",
+  "owasp.org",
+  "cheatsheetseries.owasp.org",
+  "genai.owasp.org",
+  "cwe.mitre.org",
+  "csrc.nist.gov",
+  "nvd.nist.gov",
+  "www.cisa.gov",
+  "osv.dev",
+  "www.first.org",
+  "slsa.dev",
+  "rustsec.org",
+  "anssi-fr.github.io",
+  "doc.rust-lang.org",
+  "docs.rs",
+  "nnethercote.github.io",
+  "bheisler.github.io",
+  "go.dev",
+  "pkg.go.dev",
+  "docs.python.org",
+  "bandit.readthedocs.io",
+  "guides.rubyonrails.org",
+  "wiki.sei.cmu.edu",
+  "best.openssf.org",
+  "learn.microsoft.com",
+  "docs.oracle.com",
+  "support.apple.com",
+  "www.cisecurity.org",
+  "docs.github.com",
+  "www.shellcheck.net",
+  "www.brendangregg.com",
+  "perfwiki.github.io",
+  "sre.google",
+  "web.dev",
+];
 
 /** Longest URL accepted for opening in the browser. */
 export const MAX_EXTERNAL_URL = 2048;

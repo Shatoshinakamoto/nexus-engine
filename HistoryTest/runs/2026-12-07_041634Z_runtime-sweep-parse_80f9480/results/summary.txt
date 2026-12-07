@@ -1,0 +1,11 @@
+id: 2026-12-07_041634Z_runtime-sweep-parse_80f9480
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 19
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.4
+commit: 80f9480d0538c3cde388526b835ebe274e69edfa
+machine: cloud

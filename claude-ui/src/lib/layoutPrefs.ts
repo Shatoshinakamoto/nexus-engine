@@ -11,10 +11,11 @@
 
 import { useSyncExternalStore } from "react";
 import { NAV, type NavItem } from "../layout/nav";
+import { mergedHidden } from "../layout/hubs";
 import type { ViewId } from "./store";
 
 export type DisplayMode = "simple" | "advanced";
-export type LayoutPreset = "balanced" | "consumer" | "model-lab" | "engineering";
+export type LayoutPreset = "balanced" | "consumer" | "model-lab" | "engineering" | "merged";
 export type AccentId = "indigo" | "emerald" | "cyan" | "amber" | "rose";
 export type UiScale = 95 | 100 | 105 | 110;
 
@@ -58,6 +59,13 @@ export const PRESET_DEFINITIONS: Record<LayoutPreset, { label: string; descripti
     displayMode: "advanced",
     order: ["home", "models", "studio", "router", "router9", "fourth", "research", "runtime", "chat", "tools", "workflows", "memory", "swarm", "api", "connections", "activity", "help", "settings"],
     hidden: [],
+  },
+  merged: {
+    label: "Merged hubs",
+    description: "One sidebar entry per hub (Runtime & slicing, Routing, Tools & connections, Memory & records, Make & research); the others open from the hub's tabs.",
+    displayMode: "advanced",
+    order: [...DEFAULT_ORDER],
+    hidden: mergedHidden(),
   },
   engineering: {
     label: "Full Engineering",

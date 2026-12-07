@@ -1,0 +1,270 @@
+[
+  {
+    "file": "S0.json",
+    "compactBytes": 474,
+    "candidates": [
+      {
+        "codec": "context-mix+dict",
+        "passes": 1,
+        "bytes": 163
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 1,
+        "bytes": 218
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 2,
+        "bytes": 223
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 3,
+        "bytes": 228
+      },
+      {
+        "codec": "deflate",
+        "passes": 1,
+        "bytes": 290
+      },
+      {
+        "codec": "deflate",
+        "passes": 2,
+        "bytes": 295
+      },
+      {
+        "codec": "deflate",
+        "passes": 3,
+        "bytes": 300
+      },
+      {
+        "codec": "stored",
+        "passes": 1,
+        "bytes": 489
+      }
+    ],
+    "best": {
+      "codec": "context-mix+dict",
+      "bytes": 163,
+      "offlineCodeChars": 265,
+      "encryptedCodeChars": 350
+    },
+    "byteExact": true,
+    "searchMs": 72.1,
+    "unpackMs": 16.5,
+    "forcedLayers": {
+      "1": 218,
+      "2": 223,
+      "3": 228,
+      "4": 233,
+      "8": 253,
+      "16": 293,
+      "32": 373,
+      "64": 527
+    },
+    "fits1024Chars": true,
+    "fits16Chars": false
+  },
+  {
+    "file": "S1.json",
+    "compactBytes": 1703,
+    "candidates": [
+      {
+        "codec": "context-mix+dict",
+        "passes": 1,
+        "bytes": 370
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 1,
+        "bytes": 445
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 2,
+        "bytes": 450
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 3,
+        "bytes": 455
+      },
+      {
+        "codec": "deflate",
+        "passes": 1,
+        "bytes": 869
+      },
+      {
+        "codec": "deflate",
+        "passes": 2,
+        "bytes": 874
+      },
+      {
+        "codec": "deflate",
+        "passes": 3,
+        "bytes": 879
+      },
+      {
+        "codec": "stored",
+        "passes": 1,
+        "bytes": 1718
+      }
+    ],
+    "best": {
+      "codec": "context-mix+dict",
+      "bytes": 370,
+      "offlineCodeChars": 596,
+      "encryptedCodeChars": 681
+    },
+    "byteExact": true,
+    "searchMs": 36.7,
+    "unpackMs": 18.1,
+    "forcedLayers": {
+      "1": 445,
+      "2": 450,
+      "3": 455,
+      "4": 460,
+      "8": 480,
+      "16": 520,
+      "32": 600,
+      "64": 754
+    },
+    "fits1024Chars": true,
+    "fits16Chars": false
+  },
+  {
+    "file": "S2v.json",
+    "compactBytes": 17981,
+    "candidates": [
+      {
+        "codec": "context-mix+dict",
+        "passes": 1,
+        "bytes": 2230
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 1,
+        "bytes": 2641
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 2,
+        "bytes": 2646
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 3,
+        "bytes": 2651
+      },
+      {
+        "codec": "deflate",
+        "passes": 1,
+        "bytes": 8397
+      },
+      {
+        "codec": "deflate",
+        "passes": 2,
+        "bytes": 8402
+      },
+      {
+        "codec": "deflate",
+        "passes": 3,
+        "bytes": 8407
+      },
+      {
+        "codec": "stored",
+        "passes": 1,
+        "bytes": 17996
+      }
+    ],
+    "best": {
+      "codec": "context-mix+dict",
+      "bytes": 2230,
+      "offlineCodeChars": 3572,
+      "encryptedCodeChars": 3657
+    },
+    "byteExact": true,
+    "searchMs": 90.6,
+    "unpackMs": 33.2,
+    "forcedLayers": {
+      "1": 2641,
+      "2": 2646,
+      "3": 2651,
+      "4": 2656,
+      "8": 2676,
+      "16": 2716,
+      "32": 2796,
+      "64": 2956
+    },
+    "fits1024Chars": false,
+    "fits16Chars": false
+  },
+  {
+    "file": "S3.json",
+    "compactBytes": 25894,
+    "candidates": [
+      {
+        "codec": "context-mix+dict",
+        "passes": 1,
+        "bytes": 4632
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 1,
+        "bytes": 5504
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 2,
+        "bytes": 5509
+      },
+      {
+        "codec": "deflate+dict",
+        "passes": 3,
+        "bytes": 5514
+      },
+      {
+        "codec": "deflate",
+        "passes": 1,
+        "bytes": 11906
+      },
+      {
+        "codec": "deflate",
+        "passes": 2,
+        "bytes": 11911
+      },
+      {
+        "codec": "deflate",
+        "passes": 3,
+        "bytes": 11916
+      },
+      {
+        "codec": "stored",
+        "passes": 1,
+        "bytes": 25909
+      }
+    ],
+    "best": {
+      "codec": "context-mix+dict",
+      "bytes": 4632,
+      "offlineCodeChars": 7416,
+      "encryptedCodeChars": 7501
+    },
+    "byteExact": true,
+    "searchMs": 88.5,
+    "unpackMs": 45.8,
+    "forcedLayers": {
+      "1": 5504,
+      "2": 5509,
+      "3": 5514,
+      "4": 5519,
+      "8": 5539,
+      "16": 5579,
+      "32": 5659,
+      "64": 5819
+    },
+    "fits1024Chars": false,
+    "fits16Chars": false
+  }
+]

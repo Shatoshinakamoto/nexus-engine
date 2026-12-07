@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "18e88ef8bf7bae18e35ab6eecc7191f401227975cba3e51d93fe31b93c0bc555",
+   "size": 1894
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "82cf8764405e2f426e022447d74f77a214866c42ec0064ad4e916b8bb2bd7f97",
+   "size": 7334
+  },
+  "command.txt": {
+   "sha256": "5c8651638fef85ef22a822a467499c867f5dc9a8ff2267c7bd6c9019e4b1cb18",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "8883ee852ab848ca9b8ade03427e20f487755f946ba5583b428f70f0621147c5",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "aace05fc018a02d6762ee7b1fe16a3416bae840cce668aceacd4be2ec6169f05",
+   "size": 20
+  },
+  "results/summary.txt": {
+   "sha256": "57d4b19dfa4d78bbbccec7f0749097d6ddc9d740dd80deb76911ae027d1b1e28",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c96531cf0d0fa8ecae92e6ece21ac654317560940d65943103a064d6e2b14856",
+  "run_id": "2026-12-07_054543Z_claude-ui_9aae12d"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9aae12d040104cc2160bb4c08291c67696a3c6da",
+  "count_unit": "",
+  "date_utc": "2026-12-07T05:46:00Z",
+  "dirty": true,
+  "duration_s": 17.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_054600Z_claude-ui-develop-preview_9aae12d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/shoot.mjs": {
+    "username": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Develop > Quality and app-wide hubs click-through in the browser preview (QAH-5..8)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

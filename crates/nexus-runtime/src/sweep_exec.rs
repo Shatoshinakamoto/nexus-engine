@@ -739,9 +739,25 @@ fn evidence_span(e: &str) -> String {
     strip_quotes(v)
 }
 
+/// Text after the last end-of-reasoning marker, or the whole reply when there is none (2026-12-07).
+///
+/// Gemma 4 E2B, prompted with an empty thought channel, still often writes its reasoning as plain text, closes it
+/// with `<channel|>` and only then writes `ANSWER:` on the same line, so every cycle parsed as `unparsed` (HTTP sweep
+/// bench, run 2026-12-07). Thinking models that ignore a closed `<think></think>` do the same with `</think>`.
+///
+/// Security: this only narrows the text that is parsed; an answer must still carry evidence found verbatim in a
+/// shown slice (CWE-345), and text before the marker (which may quote the slices) can no longer supply a label.
+fn after_reasoning(text: &str) -> &str {
+    ["<channel|>", "</think>"]
+        .iter()
+        .filter_map(|m| text.rfind(m).map(|i| i + m.len()))
+        .max()
+        .map_or(text, |i| &text[i..])
+}
+
 fn parse_reply(text: &str) -> Parsed {
     let mut p = Parsed::default();
-    for line in text.lines() {
+    for line in after_reasoning(text).lines() {
         if let Some(a) = after_label(line, "ANSWER") {
             if p.answer.is_none() && !a.is_empty() {
                 p.answer = Some(strip_quotes(a));
@@ -1360,6 +1376,21 @@ mod tests {
             text: "word ".repeat(2000),
         }];
         assert!(run_sweep(&mut m, Q, &big, &o, None).is_err());
+    }
+
+    #[test]
+    fn parser_reads_the_reply_after_a_reasoning_marker() {
+        // Gemma 4 E2B reply from the 2026-12-07 HTTP sweep bench (reasoning, then `<channel|>ANSWER:` on one line).
+        let raw = "Excerpt [1] states: \"x\"\n\nExcerpt [1] contains the answer.<channel|>ANSWER: copper-otter-nine\n\
+                   EVIDENCE: \"The archive room password is copper-otter-nine, written on the card.\"";
+        let p = parse_reply(raw);
+        assert_eq!(p.answer.as_deref(), Some("copper-otter-nine"));
+        assert!(p.evidence.unwrap().starts_with("The archive room password"));
+        // A label inside the reasoning does not count once a marker follows it.
+        let p = parse_reply("ANSWER: wrong\n</think>\nNOT FOUND");
+        assert!(p.answer.is_none() && p.not_found);
+        // No marker: the whole reply is parsed as before.
+        assert_eq!(parse_reply("ANSWER: 42").answer.as_deref(), Some("42"));
     }
 
     #[test]

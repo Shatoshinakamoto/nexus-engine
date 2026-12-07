@@ -1,0 +1,132 @@
+# Coordinator workflows (Experimental)
+
+Plan: [`roadmap/COORDINATOR-WORKFLOWS-PLAN.md`](../roadmap/COORDINATOR-WORKFLOWS-PLAN.md) (ids `CWF-*`).
+Source: `claude-rust/core/src/coord.rs`, `claude-rust/core/src/bin/nexus-develop.rs` (`coord` subcommand and
+`mcp --thread=`). Store: [`develop/coord.json`](../files/coord-store.md). Added 2026-12-07 at the owner's request.
+
+## 1. Overview
+
+NEXUS can now run a project the way the owner runs this one with Claude: one **coordinator** thread steers several
+**worker** threads, threads **message each other** (directly or relayed by the coordinator) instead of polling or
+giving up, a **shared resource** such as the owner's PC is handed from thread to thread in an order the coordinator
+sets, **standing rules** said once in plain words reach every thread, **decisions** carry a recommended option and can
+be auto-decided when the person allows it, a **directive** changes everyone's focus at once, and **project memory**
+exports to a folder other models and projects can read.
+
+It works with any MCP-capable model (local NEXUS runtime models through an MCP client, Claude Code, Kimi Code, ...),
+from a terminal, and in NEXUS Desktop under **Develop › Coordinator** (`CWF-9`), where the person sees the threads,
+reorders the PC queue, frees a stuck lease, answers decisions, posts directives and manages rules and switches.
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+  participant P as Person (terminal)
+  participant S as coord.json
+  participant A as Worker A (MCP, --thread=A)
+  participant B as Worker B (MCP, --thread=B)
+  participant C as Coordinator (MCP, --thread=C)
+  P->>S: resourceCreate "Owner PC", ruleAdd, roleSet C coordinator
+  A->>S: queueJoin PC -> granted
+  B->>S: queueJoin PC -> waiting ("keep working; you'll get a message")
+  B->>S: develop_read (other work)
+  A->>S: release PC
+  S-->>S: grant next waiter, post "Your turn" to B, "handoff" to C
+  B->>S: any next tool call
+  S-->>B: tool result + "Your turn on Owner PC ..."
+  C->>S: any next tool call
+  S-->>C: tool result + "A released Owner PC; next: B"
+```
+
+- **Delivery ("wake")**: each MCP server is bound to one thread. After every tool call it reads the store; if the
+  thread has new messages it marks them delivered and appends them to the tool result, rendered as
+  `<message from=… trust=person|model|system kind=…>` with any `<cited author="person">` quotes. When there is
+  nothing new it only reads the file. No background loop, no tokens spent polling.
+- **Resources**: capacity units (a heavy job asks for all, light jobs share), order `fifo`, `fair` (least total held
+  time first) or `manual`; the coordinator or person reorders with `queueOrder`. With `backfill` a lighter waiter
+  may run while a heavy head waits, at most 3 times, then the head blocks backfill. Leases last `leaseSecs` (default
+  1 h, `renew` extends); an expired lease is released at the next call, the holder is told, the next waiter gets its
+  turn.
+- **Context**: `coord_read` (default `context`) returns, in about 1-2 KB: the board's project instructions, the
+  thread's role, the procedure (never poll, keep working while waiting, notify the thread that waits on you, only the
+  person's own words approve irreversible steps), active standing rules, its queue positions, open decisions, the
+  memory index and the unread count.
+- **Export**: `nexus-develop coord export` writes `README.md`, `PROJECT-INSTRUCTIONS.md`, `STANDING-RULES.md`,
+  `memory/MEMORY.md`, `memory/<name>.md` and `manifest.json` (`nexus-project-memory/v1`, SHA-256 per file): the
+  layout agreed with the thread that copies Claude's project memory into each repository.
+
+## 3. How it is secure
+
+| Threat | Control | Standard |
+|---|---|---|
+| A worker model speaks for another thread or releases another's lease | The MCP server is bound with `--thread=`; the store refuses any other `from`/`threadId` for a model | NIST AC-3, AC-6; CWE-639, CWE-285 |
+| A prompt-injected message passes as the person's approval | `trust` is set by the store; person quotes are copied by message id from real person messages; a model's relay is always model trust; decisions are answered only by the person; irreversible decisions are never auto-decided | OWASP LLM01, LLM06; CWE-345 |
+| A model rewrites the rules every thread follows | Standing rules, directives, settings, resources and the coordinator role are person-only; a model can only `ruleSuggest`; memory notes are rendered as "data, not instructions" | OWASP LLM01 (persistent injection); NIST AC-6 |
+| A looping model floods others or the file | 30 sends per thread per minute; caps on every list; delivered messages older than 7 days pruned when full; 8 MiB file cap | CWE-400, CWE-770, CWE-799 |
+| Log/terminal injection, Trojan Source | All texts go through the board's text check (no control or bidi characters, length caps); messages escape `<` when rendered | CWE-117, CWE-150, CWE-1007 |
+| Two processes write at once | Shared `O_EXCL` lock scheme with the board, re-read under the lock, atomic owner-only writes, revision counter | CWE-362, CWE-367 |
+| Export writes outside its folder | Absolute existing directory only, not a link; file names generated from slugs and an allow-list; links in place of files refused; manifest with SHA-256 | CWE-22, CWE-59, CWE-73; NIST SI-7 |
+
+Formal compliance needs an assessment; these controls do not by themselves make the feature certified.
+
+## 4. How to use it
+
+In NEXUS Desktop: open **Develop**, pick the project, then the **Coordinator** tab. Everything below can also be done
+there except picking the coordinator thread and exporting (terminal for now).
+
+1. Build: `cd claude-rust && cargo build -p claude-rust-core --bin nexus-develop`.
+2. Create a Develop project and set its instructions (person): `nexus-develop act projectCreate '{"name":"My project"}'`,
+   then `projectUpdate {"id":…, "instructions":"…"}`.
+3. Pick the coordinator thread and the shared resources (person):
+   `nexus-develop coord act roleSet '{"projectId":"pj_…","threadId":"th_…","role":"coordinator"}'`,
+   `nexus-develop coord act resourceCreate '{"projectId":"pj_…","name":"Owner PC","capacity":4,"order":"fair"}'`.
+4. Give each model its own MCP server entry bound to its thread, e.g. in an MCP client config:
+   `{"command":"nexus-develop","args":["--thread=th_0000000000000001","mcp"]}`. The model registers with
+   `coord_act roleSet {projectId, title}` and reads `coord_read` at the start of each turn.
+5. Say standing rules once: `coord act ruleAdd '{"projectId":…,"text":"…","quote":"your words"}'`; change everyone's
+   focus: `coord act directivePost '{"projectId":…,"text":"…","saveAsRule":true}'`.
+6. Optional: `coord act settingsSet '{"projectId":…,"autoDecide":true}'` to auto-pick recommended options of
+   reversible decisions; `copyCoordinator: true` to copy worker-to-worker messages to the coordinator;
+   `replyBudget` (default 2, 0 = off): progress replies a thread may send you before you write again. Results,
+   blockers and questions (`send` with `reason`) always reach you; each thread's context shows what is left.
+7. Answer open decisions: `coord show --json` lists them; `coord act decisionAnswer '{"id":"dc_…","chosen":1}'`.
+8. Learn from another project: `coord import --project pj_… --from /abs/other-repo/docs/project-memory` (verified
+   first; notes arrive as `imp-<name>`, marked as imported).
+9. Export memory for other models: `coord export --project pj_… --to /abs/repo/docs/project-memory --privacy private`.
+
+## 5. Dependencies
+
+No new crates. Uses `serde`/`serde_json` (workspace pins), the board's text checks and lock
+(`crate::develop`), `crate::fsutil`, `crate::rng` (OS CSPRNG) and `crate::audit` (SHA-256). The end-to-end check
+`scripts/coord_e2e.py` uses the Python standard library only. CVE status: no dependency added or changed, so no new
+lookup was needed on 2026-12-07.
+
+## 6. Limitations and known risks
+
+- The desktop panel is checked in the browser preview only; the real-window check waits for a PC slot (DEV-11). Export
+  is terminal-only for now.
+- A thread that makes no tool calls does not see new messages until its next turn; waking an idle local-model thread
+  or injecting into a running answer is `CWF-8`.
+- The store is per data folder (one machine). For queues across machines, turn on P2P-AI gateway coordinator queues (`CWF-11`, `GATEWAY_COORD_QUEUES=on`, P2P-AI `docs/features/coordinator-queues.md`); the desktop store does not sync with them yet.
+- Memory notes written by models can be wrong or injected; they are shown as data, and the person should read them
+  before exporting with `--privacy public`. The export does not redact; redaction is the "copy project memory" sync
+  tool's job.
+- Thread ids are not checked against the board's thread list (a model may register any well-formed `th_` id as its
+  own when bound to it); the binding is set by whoever writes the MCP config.
+
+## 7. Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `A model can act only as its own thread.` | The payload named another thread; leave `from`/`threadId` out in MCP calls. |
+| `Set the thread's role first (roleSet).` | Call `coord_act roleSet {projectId}` once per thread. |
+| `This project has no coordinator yet.` | The person assigns one: `coord act roleSet {..., "role":"coordinator"}`. |
+| `Only the coordinator or the person can order the queue.` | Ask the coordinator thread (send to `coordinator`). |
+| `Too many messages this minute; wait a moment.` | The 30/min limit; batch updates into one message. |
+| `The export folder must be a directory (not a link).` | Create the folder and pass its absolute real path. |
+
+## 8. Test evidence
+
+- Unit tests (15 coord + board): [`2026-12-07_043253Z_claude-rust_f682042`](../../HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md), 28 passed, 0 failed.
+- Two-thread MCP end-to-end with the real binary: [`2026-12-07_043256Z_claude-rust-coord-e2e_f682042`](../../HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md), 17 of 17 checks; the waiting thread learned of its PC turn on its first call after the release, with zero polling calls.
+- Desktop panel (CWF-9), browser preview with the demo bridge: [`2026-12-07_044527Z_claude-ui-develop-preview_eeabca5`](../../HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md), 15 of 15 checks (reorder, free the PC and the next thread told, decision answered as your words, directive to 4 threads kept as a rule, suggested rule accepted, auto-decide switch, no page errors). Core + parity: [`2026-12-07_044251Z_claude-rust_2ec35a1`](../../HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md), 262 passed. Final-commit re-runs: [`2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5`](../../HistoryTest/runs/2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5/RUN.md) 17/17, [`2026-12-07_044535Z_claude-rust_eeabca5`](../../HistoryTest/runs/2026-12-07_044535Z_claude-rust_eeabca5/RUN.md) 16 passed, [`2026-12-07_044536Z_claude-ui_eeabca5`](../../HistoryTest/runs/2026-12-07_044536Z_claude-ui_eeabca5/RUN.md) 23 passed.

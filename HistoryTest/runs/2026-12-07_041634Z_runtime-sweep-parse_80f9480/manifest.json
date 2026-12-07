@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d92afb17f408f1ef377fea16e8ab80adc2afed8a6b565a6acab76e7a8020ca62",
+   "size": 1487
+  },
+  "command.txt": {
+   "sha256": "b99827c6c6a3705b8e7ad64f50a26dac27ba6b9ebbc750ad92875a958606b60a",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "d1f2fba332dc156e5a192fa7d36f24ba064970a6faaffdc93094fb1920b3e076",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "6034506bf3f4112e8dbd34b311e723722594d6942745df168d5fe1c379b19b08",
+   "size": 1573
+  },
+  "results/summary.txt": {
+   "sha256": "81a3794933c953982dc0dd7ef0f6a9512e68379ce6ab128f7b4cea9e334e4f1a",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b750c14487a6847c5b677320350e2e64501921b2dd5963bf8797594cce60ec22",
+  "run_id": "2026-12-07_035201Z_router9_e23c014"
+ },
+ "run": {
+  "area": "runtime-sweep-parse",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "80f9480d0538c3cde388526b835ebe274e69edfa",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T04:16:34Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_041634Z_runtime-sweep-parse_80f9480",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sweep_exec unit tests after the reasoning-marker parse fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

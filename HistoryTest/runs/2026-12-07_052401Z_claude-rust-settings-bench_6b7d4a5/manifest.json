@@ -1,0 +1,84 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "02754fc397f4f08493eb3d943faf83a5165625315bf09ce946d945969171ce9c",
+   "size": 2248
+  },
+  "command.txt": {
+   "sha256": "cec0a0e7644daaf79b07127931108aad7637ff92ddde13571c2922914a1346cc",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "d8af43653b288d7540538e902017087bfb650875b730aec663059ececde82af6",
+   "size": 216
+  },
+  "logs/output.log": {
+   "sha256": "155215aba9938f5c2bcdc1cf9f844c2d2f223163928af282c9febd975b0fb025",
+   "size": 4931
+  },
+  "projects/input/S0.json": {
+   "sha256": "b35f7eebd58825be3c3acdd4ad16e21b37c084cdf6bd7210a0f68711fb7701fa",
+   "size": 474
+  },
+  "projects/input/S1.json": {
+   "sha256": "2d0281882bfc038ce99fc85f73760defb1e0d7d319146dea5512099a414dd667",
+   "size": 1469
+  },
+  "projects/input/S2v.json": {
+   "sha256": "ab2b0cc32f8cbf3671200f398e76edd989043dc5f174a3131abb26fab96c6fe9",
+   "size": 17858
+  },
+  "projects/input/S3.json": {
+   "sha256": "24d9581056bb526b2f2aa0f84b6252ca2bfdf5d66acbd6bd20000fe66244b30a",
+   "size": 25834
+  },
+  "results/summary.txt": {
+   "sha256": "02ff96fe790d9f19a61e859bfccb9ee52e06ed8a19f8e5fd2b141b097f022084",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f3a0f6c80f4075c2de9ecbc0a4abf68fc838ae5fd12e817d2e58c8869c74c966",
+  "run_id": "2026-12-07_051420Z_claude-rust_9f8d6d6"
+ },
+ "run": {
+  "area": "claude-rust-settings-bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6b7d4a5e493bcd4da2105ed08320c8113fdf90b6",
+  "count_unit": "",
+  "date_utc": "2026-12-07T05:24:01Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "projects/input/S1.json": {
+    "password": 1
+   },
+   "projects/input/S2v.json": {
+    "password": 1
+   },
+   "projects/input/S3.json": {
+    "password": 1
+   }
+  },
+  "requested_by": "thread: Add project settings export and share codes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-settings bench: codec sizes on four settings samples",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

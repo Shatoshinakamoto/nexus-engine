@@ -167,7 +167,67 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 06:56:15 | train-fixes | `5957343` | pass | [media_signing + lora_train unit tests and lora_native after auto swept mode and key-folder fixes](runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md) |
 | 2026-12-07 06:56:11 | nt12-vision-audio-adapters | `5957343` | pass | [NT-12 research: LoRA adapters on vision (SmolVLM 256M) and audio (Voxtral Mini 3B) models](runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md) |
+| 2026-12-07 06:55:28 | claude-ui-develop-preview | `f0504e3` | pass | [Develop task cards with diffs click-through (DEV-19)](runs/2026-12-07_065528Z_claude-ui-develop-preview_f0504e3/RUN.md) |
+| 2026-12-07 06:55:15 | claude-ui | `f0504e3` | pass | [UI tests with Develop task cards with diffs (DEV-19)](runs/2026-12-07_065515Z_claude-ui_f0504e3/RUN.md) |
+| 2026-12-07 06:53:00 | claude-ui | `cc629db` | pass | [OGEC-14 Studio speech: UI typecheck, unit tests, Rust endpoint parity](runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md) |
+| 2026-12-07 06:52:22 | claude-ui-settings-preview | `e787f55` | pass | [Settings › Backup export/share/import click-through (browser preview), 13 checks](runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md) |
+| 2026-12-07 06:51:45 | runtime-latency | `6688bd9` | pass | [LAT-9 MoE grouped expert dispatch A/B on DeepSeek-V2-Lite Q4_0 (rejected)](runs/2026-12-07_065145Z_runtime-latency_6688bd9/RUN.md) |
+| 2026-12-07 06:48:15 | claude-ui | `a80489d` | pass | [claude-ui tests after the allow-list change (QAH-11)](runs/2026-12-07_064815Z_claude-ui_a80489d/RUN.md) |
+| 2026-12-07 06:47:39 | claude-rust-links | `a80489d` | pass | [claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)](runs/2026-12-07_064739Z_claude-rust-links_a80489d/RUN.md) |
+| 2026-12-07 06:44:00 | claude-ui | `4d9966d` | pass | [claude-ui full unit suite after CWF-12 reply-budget switch](runs/2026-12-07_064400Z_claude-ui_4d9966d/RUN.md) |
+| 2026-12-07 06:43:39 | claude-rust-coord-e2e | `4d9966d` | pass | [CWF-12 reply budget: coord unit tests + 3-process MCP e2e](runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d/RUN.md) |
+| 2026-12-07 06:42:49 | runtime-ogec | `2604da3` | pass | [image_diffusion_candle + ogec_video unit tests (tiny-preview decode)](runs/2026-12-07_064249Z_runtime-ogec_2604da3/RUN.md) |
+| 2026-12-07 06:42:45 | claude-rust-coord-e2e | `4d9966d` | invalid | [INVALID (Harness mistake: coord_e2e.py was started without the binary path argument, so the e2e never ran. Re-run follows.): CWF-12 reply budget: coord unit tests + 3-process MCP e2e](runs/2026-12-07_064245Z_claude-rust-coord-e2e_4d9966d/RUN.md) |
+| 2026-12-07 06:40:44 | swarm | `f203b5c` | pass | [SWM-11 stages across two nodes: synthetic + real Qwen3-0.6B same tokens, scopes, injection](runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md) |
+| 2026-12-07 06:39:44 | runtime-spec | `7ad7a61` | pass | [Prompt-lookup speculation, 3 repetitions, after the faster CPU kernels](runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md) |
+| 2026-12-07 06:36:54 | runtime-ogec | `2604da3` | pass | [Video loop with the tiny-preview decoder, moving object, 16 frames](runs/2026-12-07_063654Z_runtime-ogec_2604da3/RUN.md) |
+| 2026-12-07 06:34:04 | runtime-ogec | `2604da3` | pass | [Tiny-preview decode: one 512 px SD-Turbo image-to-image frame, banded vs tiny](runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md) |
+| 2026-12-07 06:32:09 | shared-prefix-tiles | `4d659af` | pass | [Shared-prefix attention tiles: upper bound from page reuse](runs/2026-12-07_063209Z_shared-prefix-tiles_4d659af/RUN.md) |
+| 2026-12-07 06:31:52 | audit-kit-real-sarif | `5cc6059` | pass | [Real scanners SARIF read-back, rerun after the gitleaks CWE-798 mapping (QAH-9)](runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md) |
+| 2026-12-07 06:31:22 | audit-kit-real-sarif | `ae0614f` | pass | [Real scanners write SARIF that audit findings reads back with CWE ids (QAH-9)](runs/2026-12-07_063122Z_audit-kit-real-sarif_ae0614f/RUN.md) |
+| 2026-12-07 06:30:54 | claude-ui-develop-preview | `ae0614f` | pass | [Quality findings, schedule and Work hub click-through (QAH-9/10/12), 37 checks](runs/2026-12-07_063054Z_claude-ui-develop-preview_ae0614f/RUN.md) |
+| 2026-12-07 06:30:41 | claude-ui | `ae0614f` | pass | [claude-ui tests after QAH-9/10/12 (findings, schedule, Work hub)](runs/2026-12-07_063041Z_claude-ui_ae0614f/RUN.md) |
+| 2026-12-07 06:30:15 | claude-rust-audit-kit | `ae0614f` | pass | [claude-rust core lib tests incl. SARIF findings (QAH-9)](runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md) |
+| 2026-12-07 06:29:20 | runtime-spec | `763d3c7` | pass | [Speculative decoding re-measured after the faster CPU kernels](runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md) |
+| 2026-12-07 06:28:10 | ar12-dispatch | `50a51ca` | pass | [AR-12: matvec_pool dispatch cost vs its per-call allocations](runs/2026-12-07_062810Z_ar12-dispatch_50a51ca/RUN.md) |
+| 2026-12-07 06:27:09 | claude-ui-develop-preview | `6688bd9` | pass | [Develop compare click-through (DEV-17)](runs/2026-12-07_062709Z_claude-ui-develop-preview_6688bd9/RUN.md) |
+| 2026-12-07 06:26:52 | claude-ui | `6688bd9` | pass | [UI tests with Develop compare (DEV-17)](runs/2026-12-07_062652Z_claude-ui_6688bd9/RUN.md) |
+| 2026-12-07 05:46:38 | audit-kit-links | `9aae12d` | partial | [Reachability of the 81 auditor reference and tool-guide URLs (QAH-3)](runs/2026-12-07_054638Z_audit-kit-links_9aae12d/RUN.md) |
+| 2026-12-07 05:46:27 | audit-kit-six-repos | `9aae12d` | pass | [nexus-develop audit plan on the six attached repositories (QAH-2)](runs/2026-12-07_054627Z_audit-kit-six-repos_9aae12d/RUN.md) |
+| 2026-12-07 05:46:00 | claude-ui-develop-preview | `9aae12d` | pass | [Develop > Quality and app-wide hubs click-through in the browser preview (QAH-5..8)](runs/2026-12-07_054600Z_claude-ui-develop-preview_9aae12d/RUN.md) |
+| 2026-12-07 05:45:43 | claude-ui | `9aae12d` | pass | [claude-ui tests incl. quality.test.ts (pipeline, hubs) and every-method bridge test (QAH)](runs/2026-12-07_054543Z_claude-ui_9aae12d/RUN.md) |
+| 2026-12-07 05:45:11 | claude-rust-audit-kit | `9aae12d` | pass | [claude-rust core lib tests incl. audit_kit + quality.plan bridge (QAH)](runs/2026-12-07_054511Z_claude-rust-audit-kit_9aae12d/RUN.md) |
+| 2026-12-07 05:31:02 | settings-compression-lab | `e9565f4` | pass | [Can settings reach 16 or 1024 characters? Arena codecs, repeated passes, primed codecs](runs/2026-12-07_053102Z_settings-compression-lab_e9565f4/RUN.md) |
+| 2026-12-07 05:30:48 | settings-share-e2e | `e9565f4` | pass | [Share codes end to end through a real P2P-AI gateway relay](runs/2026-12-07_053048Z_settings-share-e2e_e9565f4/RUN.md) |
+| 2026-12-07 05:25:11 | claude-ui | `6b7d4a5` | pass | [claude-ui suite with Settings export & share card](runs/2026-12-07_052511Z_claude-ui_6b7d4a5/RUN.md) |
+| 2026-12-07 05:24:14 | claude-rust | `6b7d4a5` | pass | [claude-rust-core suite with settings export/share](runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md) |
+| 2026-12-07 05:24:01 | claude-rust-settings-bench | `6b7d4a5` | pass | [nexus-settings bench: codec sizes on four settings samples](runs/2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5/RUN.md) |
+| 2026-12-07 05:20:32 | claude-rust-coord-e2e | `bc123cc` | pass | [two-thread MCP end-to-end incl. coordinator digest](runs/2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc/RUN.md) |
+| 2026-12-07 05:18:49 | claude-rust-docs-kit | `514d698` | pass | [claude-rust-core suite with thread summary (DOC-13)](runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md) |
+| 2026-12-07 05:16:22 | claude-rust | `4385149` | pass | [claude-rust-core suite after merging main (docs panel + CWF-13)](runs/2026-12-07_051622Z_claude-rust_4385149/RUN.md) |
+| 2026-12-07 05:14:20 | claude-rust | `9f8d6d6` | pass | [claude-rust-core suite + parity with docs bridge (DOC-10)](runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md) |
+| 2026-12-07 05:14:07 | claude-ui | `9f8d6d6` | pass | [claude-ui suite + typecheck with the Docs panel](runs/2026-12-07_051407Z_claude-ui_9f8d6d6/RUN.md) |
+| 2026-12-07 05:13:56 | claude-ui-develop-preview | `9f8d6d6` | pass | [Develop › Docs & summaries click-through in the browser preview (DOC-10/11)](runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md) |
+| 2026-12-07 05:11:20 | docs | `a45200b` | fail | [docs tests after the coordinator pages](runs/2026-12-07_051120Z_docs_a45200b/RUN.md) |
+| 2026-12-07 05:11:19 | claude-rust-coord-e2e | `a45200b` | pass | [two-thread MCP end-to-end incl. memory import](runs/2026-12-07_051119Z_claude-rust-coord-e2e_a45200b/RUN.md) |
+| 2026-12-07 05:11:14 | claude-rust | `a45200b` | pass | [coord unit tests incl. memory import](runs/2026-12-07_051114Z_claude-rust_a45200b/RUN.md) |
+| 2026-12-07 05:06:38 | docs-kit-six-repos | `4e89154` | pass | [nexus-develop docs on all six project repositories (check, summary, roadmap parity, memory verify)](runs/2026-12-07_050638Z_docs-kit-six-repos_4e89154/RUN.md) |
+| 2026-12-07 05:06:23 | claude-rust-docs-kit | `4e89154` | pass | [claude-rust-core suite with docs_kit + docs_cli (DOC-1..9)](runs/2026-12-07_050623Z_claude-rust-docs-kit_4e89154/RUN.md) |
+| 2026-12-07 04:45:36 | claude-ui | `eeabca5` | pass | [coord + views-bridge UI tests (final commit)](runs/2026-12-07_044536Z_claude-ui_eeabca5/RUN.md) |
+| 2026-12-07 04:45:35 | claude-rust | `eeabca5` | pass | [coord unit tests (final commit)](runs/2026-12-07_044535Z_claude-rust_eeabca5/RUN.md) |
+| 2026-12-07 04:45:35 | claude-rust-coord-e2e | `eeabca5` | pass | [two-thread MCP end-to-end (final commit)](runs/2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5/RUN.md) |
+| 2026-12-07 04:45:27 | claude-ui-develop-preview | `eeabca5` | pass | [Coordinator panel click-through in the browser preview (final commit)](runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md) |
+| 2026-12-07 04:44:32 | claude-ui-develop-preview | `2ec35a1` | pass | [Coordinator panel click-through in the browser preview](runs/2026-12-07_044432Z_claude-ui-develop-preview_2ec35a1/RUN.md) |
+| 2026-12-07 04:43:50 | claude-ui | `2ec35a1` | pass | [re-run of the one failed UI test after adding coord calls to it](runs/2026-12-07_044350Z_claude-ui_2ec35a1/RUN.md) |
+| 2026-12-07 04:42:51 | claude-rust | `2ec35a1` | pass | [claude-rust core lib + parity tests with coord bridge methods](runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md) |
+| 2026-12-07 04:42:37 | claude-ui | `2ec35a1` | fail | [claude-ui unit tests with the Coordinator panel](runs/2026-12-07_044237Z_claude-ui_2ec35a1/RUN.md) |
+| 2026-12-07 04:37:51 | project-memory | `cc2357f` | pass | [Project memory snapshot: sync tool security tests, check, gitleaks](runs/2026-12-07_043751Z_project-memory_cc2357f/RUN.md) |
+| 2026-12-07 04:35:21 | claude-rust | `7ea9af9` | pass | [coord + develop unit tests incl. coord::portable](runs/2026-12-07_043521Z_claude-rust_7ea9af9/RUN.md) |
+| 2026-12-07 04:32:56 | claude-rust-coord-e2e | `f682042` | pass | [two-thread MCP end-to-end of coordinator workflows](runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md) |
+| 2026-12-07 04:32:53 | claude-rust | `f682042` | pass | [coord + develop unit tests after CWF-1..7](runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md) |
 | 2026-12-07 04:32:10 | lora-set-adapter | `1524579` | pass | [lora_native tests incl. set_adapter_tensors (NT-12 lab helper)](runs/2026-12-07_043210Z_lora-set-adapter_1524579/RUN.md) |
+| 2026-12-07 04:17:00 | runtime-sweep-http | `80f9480` | partial | [Sweep modes through POST /v1/nexus/sweep/run on real docs, Qwen2.5 0.5B (cloud CPU)](runs/2026-12-07_041700Z_runtime-sweep-http_80f9480/RUN.md) |
+| 2026-12-07 04:16:34 | runtime-sweep-parse | `80f9480` | pass | [sweep_exec unit tests after the reasoning-marker parse fix](runs/2026-12-07_041634Z_runtime-sweep-parse_80f9480/RUN.md) |
 | 2026-12-07 04:05:00 | runtime-latency | `beccd10` | pass | [LAT-9 real DeepSeek-V2-Lite decode: MLA heads on pool vs scoped threads](runs/2026-12-07_040500Z_runtime-latency_beccd10/RUN.md) |
 | 2026-12-07 04:02:42 | runtime-ogec | `90d925d` | pass | [OGEC-9b box strength 0.2 on the still and pan clips, 8 frames](runs/2026-12-07_040242Z_runtime-ogec_90d925d/RUN.md) |
 | 2026-12-07 04:02:26 | runtime-ogec | `90d925d` | pass | [OGEC-9b trail score: box strength 0.5 / 0.3 / 0.2 and 384 px boxes](runs/2026-12-07_040226Z_runtime-ogec_90d925d/RUN.md) |

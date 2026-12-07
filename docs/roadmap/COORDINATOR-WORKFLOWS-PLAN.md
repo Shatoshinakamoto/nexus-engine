@@ -1,0 +1,92 @@
+# Coordinator workflows plan (`CWF-*`)
+
+**Asked by:** the project owner, 2026-12-07 (project thread "Build coordinator workflows into NEXUS").
+**Status of this file:** plan plus what was built on 2026-12-07. A status cell is this plan author's claim; "verified"
+needs the done-when text to run on a real build.
+
+## 1. What the owner asked for
+
+The owner runs the NexusEngine project as one Claude coordinator ("main thread") plus many worker threads. Over
+weeks they shaped how that works by telling Claude in plain words, and they asked (2026-12-07) for all of it to be
+**built into NEXUS Engine** (and P2P-AI where it fits), some parts native, others as switches, so nobody has to
+prompt for it again. They also want project memory and per-project instructions stored where another model or
+project can read and learn from them.
+
+The habits below come from the owner's own messages and the project memory. Each one maps to a task.
+
+| # | What the owner does today (in their words, shortened) | Date | Built-in feature | Task |
+|---|---|---|---|---|
+| O1 | A coordinator starts threads with instructions and the owner's own messages attached | 2026-11-23 on | Coordinator and worker roles; person words copied into messages by id, never retyped | CWF-1 |
+| O2 | "Threads notify each other ... rather than background checks ... with give ups, this causes stall outs" | 2026-12-06 | Thread messages delivered with every tool result (the "wake"); no polling, no give-up timers | CWF-1, CWF-6 |
+| O3 | "Let the coordinator decide the order ... equal run time and PC access ... what can test at the same time" | 2026-12-07 | Shared-resource queue: coordinator orders, fair order, capacity units for light jobs in parallel, automatic "your turn" to the next thread, leases that expire | CWF-2 |
+| O4 | "Continue forward on things it can do in the cloud while it waits so it doesn't just idle" | 2026-12-07 | Waiting is a status (`waitingOn`), not a stop; join reply tells the thread to keep working | CWF-1, CWF-2 |
+| O5 | Standing rules said once (GPU safety, A: drive, commit to main, merge lowest first, build only measured wins) | 2026-11-28 on | Standing rules with the owner's verbatim quote and date, sent to every thread; models may only suggest | CWF-3 |
+| O6 | "Go with the recommended option, auto-decide, keep moving"; but irreversible steps need the owner's own words, and a relayed rule is not approval | 2026-11-28 | Decisions with a recommended option; auto-decide switch for reversible steps only; answers only from the person | CWF-4 |
+| O7 | "Move forward and continue on all open threads"; change focus or workflow by just saying so | 2026-12-05 on | Directives: one plain-words message to every open thread, optionally kept as a rule | CWF-5 |
+| O8 | Project memory: index + one file per topic, saved as you learn; copy it into each repo so other models learn from it | 2026-12-07 | Memory documents (4 KB each) and export in the shared `docs/project-memory/` layout with a hashed manifest | CWF-7 |
+| O9 | Per-project instructions (the secure-development standards) apply to every thread | 2026-11-23 | Board project instructions sent first in every thread's coordinator context | CWF-6 |
+| O10 | Progress checklists, few replies, outcome first | ongoing | Per-thread progress lines and a coordinator digest | CWF-12 |
+| O11 | Test evidence archived (HistoryTest), dual verification cloud + PC | 2026-11-23 on | Already in the repo tooling; the queue gives PC turns | (existing) |
+
+## 2. Design in one picture
+
+```mermaid
+flowchart LR
+  P[Person: window or terminal] -->|personSay, directivePost, ruleAdd, decisionAnswer, resourceCreate| S[(coord.json, owner-only)]
+  C[Coordinator thread model] -->|relay, queueOrder, send| S
+  W1[Worker thread model A] -->|send, queueJoin, release, statusSet| S
+  W2[Worker thread model B] -->|send, queueJoin, release, statusSet| S
+  S -->|new messages ride along with each tool result| W1
+  S -->|"your turn" on release| W2
+  S -->|handoff notes| C
+  S -->|export| M[docs/project-memory/ in a repo]
+```
+
+- One store per data folder, next to the Develop board: `<data>/develop/coord.json`, shared lock scheme with the board.
+- A model is bound to exactly one thread (`nexus-develop mcp --thread=ID`); it acts only as that thread.
+- No background loops: delivery happens when a thread makes any tool call, and leases are checked at the same time.
+
+## 3. Tasks
+
+| Id | Task | Done when | Status |
+| --- | --- | --- | --- |
+| `CWF-0` | This plan: owner habits O1..O11 mapped to tasks; registered in the master roadmap inventory. | Plan on main. | done 2026-12-07 |
+| `CWF-1` | Core store `claude-rust/core/src/coord.rs`: roles (one coordinator per project, person-assigned), statuses with `waitingOn` and progress lines, messages (direct, to "coordinator", to "person"), relays that keep the original sender and copy cited person words, trust set by the store (person/model/system), delivery once, rate limit 30/min, caps and pruning. | Unit tests: impersonation refused, person-only actions refused for models, cites only from person messages, model relay never becomes person trust, delivery once. | done: 15 unit tests ([run](../../HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md)) |
+| `CWF-2` | Shared-resource queues: capacity units (heavy job takes all, light jobs share), order fifo / fair (least held time) / manual, coordinator or person orders, backfill with at most 3 skips of a heavy head, leases (default 1 h, renew), expiry releases and notifies, release grants the next waiters and posts "your turn" plus a handoff note to the coordinator. | Unit tests for hand-off, ordering, fair order, backfill bound, expiry; end-to-end: the waiting thread learns of its turn on its next call with zero polling calls. | done (cloud); PC use by real threads open |
+| `CWF-3` | Standing rules: person adds with verbatim quote and date (project or all projects), models only suggest, person accepts or retires; active rules go into every thread's context. | Unit test: suggested rule does not reach context; e2e: rule text in context. | done |
+| `CWF-4` | Decisions: 2-4 options, recommended index, reason, `reversible` (default false); project switch `autoDecide` (off by default) auto-picks the recommended option for reversible ones only; answers only from the person, delivered as person words to the asking thread. | Unit + e2e: open while off, auto when on and reversible, never auto when irreversible, model cannot answer. | done |
+| `CWF-5` | Directives: the person's plain-words change of workflow or focus goes to every thread that is not done, as person words, and can be saved as a rule at once. | e2e: all three threads receive it as person words. | done |
+| `CWF-6` | `nexus-develop` integration: `mcp --thread=ID` adds `coord_read` (context, inbox, memory, full) and `coord_act`; every tool result carries the thread's new messages, rendered with trust first; context starts with the board's project instructions; terminal `coord show/act/context/export`. | Two-process e2e with real binaries (17 checks). | done: 17/17 ([run](../../HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md)) |
+| `CWF-7` | Project memory documents (slug names, 80-character descriptions, 4 KB bodies; written by models as notes, rendered as data) and export to `docs/project-memory/` (README, PROJECT-INSTRUCTIONS, STANDING-RULES with quotes, memory/MEMORY.md index + topic files, manifest.json `nexus-project-memory/v1` with SHA-256), the layout agreed with the "Copy project memory into each repo" thread. | Unit + e2e: hashes match, rules quoted, symlink and traversal refused. | done; import ("learn from another project", read-only, untrusted) open |
+| `CWF-8` | Wake into running answers: deliver a message to a thread that is mid-answer on the native runtime through mid-prompt injection (`as: "context"`, MPX-3), and start an idle local-model thread's next turn when a message arrives (desktop runner). | A local model mid-answer receives a "your turn" message and changes course. | not started |
+| `CWF-9` | Desktop: bridge `coord.get` / `coord.act` and a Coordinator panel in the Develop tab (threads with roles and status, inbox, resource queues with drag order, rules, decisions as cards with the recommended option marked, directives box, memory notes, export button). | Browser-preview click-through, then the PC window (DEV-11 slot). | partial 2026-12-07: bridge `coord.get`/`coord.act` (window = person) and Develop › Coordinator (threads, queues with Up/Down and "Free it now", decisions with the recommended option marked, rules add/accept/retire, directive box, message to the coordinator, message feed with trust, switches, memory notes); preview click-through 15/15 ([run](../../HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md)), UI suite ([run](../../HistoryTest/runs/2026-12-07_044237Z_claude-ui_2ec35a1/RUN.md) 1 failure fixed in [run](../../HistoryTest/runs/2026-12-07_044350Z_claude-ui_2ec35a1/RUN.md)), core + parity 262 passed ([run](../../HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md)); real Tauri window open (DEV-11 PC slot), export button in the window not built (CLI only) |
+| `CWF-10` | Local-model work loop (with DEV-10): the coordinator role played by a local model splits work into board items, starts worker threads, orders the PC queue, and relays; workers run one item per fresh context. | A 3-thread run on local models finishes a small multi-file task with checks passing. | not started |
+| `CWF-11` | P2P-AI: the same queue across nodes on the gateway (opt-in `GATEWAY_COORD_QUEUES`), reusing foreman grants (NR-10) and shared boards (NR-11) so one node's GPU or PC is a resource with leases and "your turn" messages. | Gateway test: two nodes, one resource, hand-off message on release. | **done 2026-12-07** (P2P-AI `2cd9ef87`): `coord_queues.go`, admin resources, owner-only tickets, `.../wait` long poll woke 1 ms after the release, foreman grants tied to a held `coord_ticket` (capped at the lease, revoked with it); P2P-AI `docs/features/coordinator-queues.md`, `HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323`. Not yet: shared across federation members, persisted queues |
+| `CWF-12` | Batched status: a coordinator digest that folds unread status changes and handoffs into one summary per turn, and a reply budget (after two replies with nothing needed from the person, progress goes to the checklist only). | Digest test with 10 status changes gives one summary. | **done 2026-12-07**: digest (coordinator's `coord_read` context carries one digest of the last 2 hours from `docs_kit::thread_summary`, DOC-13; e2e 19/19, [run](../../HistoryTest/runs/2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc/RUN.md)) and reply budget (setting `replyBudget`, default 2; `send` to the person takes `reason` progress\|result\|blocker\|question, only progress counts until the person writes; context shows what is left; Develop › Coordinator switch; unit test + e2e 20/20, [run](../../HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d/RUN.md)) |
+| `CWF-13` | Import another project's `docs/project-memory/` as read-only, untrusted notes (verify the manifest hashes first) so a new project can learn from an existing one. | Import of this repo's export lists its notes, flags tampered files. | done 2026-12-07: `nexus-develop coord import --project ID --from DIR` (`coord::import_memory`), layout check by `docs_kit::verify_memory_folder` (documenter thread, DOC ids), whole folder refused on any problem, hash re-checked per note, notes become `imp-<name>` marked as imported; unit test + e2e check 18/18 (see CHANGELOG) |
+
+## 4. Decisions taken (owner rule: go with the recommended option)
+
+- **Own store file, not the board**: coordination traffic (many small messages) would bloat and churn `board.json`;
+  `coord.json` keeps the board readable and lets the feature be removed by deleting one module and one subcommand.
+- **Delivery with tool results, not a background poller**: matches the owner's "notify, don't poll" rule and costs no
+  tokens when nothing is new (the inbox check only reads the file; it writes only when something is delivered).
+- **Auto-decide off by default** even though the owner prefers it: it is a per-project switch the person turns on, so
+  the safe default holds for other users; irreversible decisions are never auto-decided.
+- **Memory notes may be written by models, rules may not**: memory is working notes (rendered as data); rules steer
+  every thread and are person-only (persistent prompt-injection risk, OWASP LLM01).
+- **Shared export layout** with the "Copy project memory into each repo" thread (2026-12-07): `docs/project-memory/`,
+  schema `nexus-project-memory/v1`, so Claude's copy and NEXUS's export are read the same way.
+- **Direct commits to `main`**, new code in its own files (`coord.rs`, `scripts/coord_e2e.py`).
+
+## 5. Security summary
+
+Threats: a worker model speaks for another thread or for the person; a prompt-injected message pretends to be an
+approval; a model rewrites standing rules to steer every thread; a looping model floods others; a hand-edited
+store bypasses caps; an export writes outside its folder.
+Controls: actor binding (`Who::Model { thread }`, NIST AC-3/AC-6, CWE-639), trust set by the store and person
+quotes copied by id (OWASP LLM01), person-only rules/decisions/directives/settings/resources, irreversible
+decisions never automatic, rate limit and caps (CWE-400/770/799), text checks (CWE-117/150/1007), shared O_EXCL
+lock and atomic writes (CWE-362/367), export name allow-list, symlink refusal and SHA-256 manifest (CWE-22/59,
+NIST SI-7). Details: [feature page](../features/coordinator-workflows.md), [store file](../files/coord-store.md),
+[security log](../SECURITY-LOG.md).

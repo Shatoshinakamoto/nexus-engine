@@ -599,8 +599,21 @@ impl Bridge {
             "workspace.apply" => self.workspace_apply(&p).await,
 
             // The Develop tab (owner 2026-12-05, plan DEV-1..DEV-9): board read and allow-listed actions.
+            "settings.bundleExport" => self.settings_bundle_export(&p).await,
+            "settings.bundleShare" => self.settings_bundle_share(&p).await,
+            "settings.bundlePreview" => self.settings_bundle_preview(&p).await,
+            "settings.bundleApply" => self.settings_bundle_apply(&p).await,
+            "settings.shareRevoke" => self.settings_share_revoke(&p).await,
             "develop.get" => self.develop_get(&p).await,
             "develop.act" => self.develop_act(&p).await,
+            // Coordinator workflows panel (plan CWF-9, 2026-12-07): the window acts as the person.
+            "coord.get" => self.coord_get(&p).await,
+            "coord.act" => self.coord_act(&p).await,
+            // Documenter panel (plan DOC-10, 2026-12-07): attached folders only; writes need the project's opt-in.
+            "docs.get" => self.docs_get(&p).await,
+            "docs.act" => self.docs_act(&p).await,
+            "quality.plan" => self.audit_plan(&p).await,
+            "quality.findings" => self.audit_findings(&p).await,
             // GitHub repositories in Develop (plan DEV-25): read-only, behind the Connections switch.
             "github.repo" => self.github_repo(&p).await,
             "github.tree" => self.github_tree(&p).await,
@@ -1774,6 +1787,16 @@ impl Bridge {
 #[path = "develop_bridge.rs"]
 mod develop_bridge;
 
+// Coordinator workflows panel (plan CWF-9); remove with its two match arms to drop it.
+#[path = "coord_bridge.rs"]
+mod coord_bridge;
+
+// Documenter panel (plan DOC-10); remove with its two match arms to drop it.
+#[path = "docs_bridge.rs"]
+mod docs_bridge;
+#[path = "audit_bridge.rs"]
+mod audit_bridge;
+
 // GitHub repository support for the Develop tab (plan DEV-25); remove with its three match arms to drop it.
 #[path = "github_bridge.rs"]
 mod github_bridge;
@@ -1801,6 +1824,10 @@ fn local_target(p: &Value) -> bool {
 // rule to drop it.
 #[path = "voice_bridge.rs"]
 mod voice_bridge;
+
+// Settings export, import and share codes (2026-12-07); remove with its five match arms to drop it.
+#[path = "settings_bridge.rs"]
+mod settings_bridge;
 
 // Chat with models on saved Connections from Develop (plan DEV-27); remove with its match arm to drop it.
 #[path = "remote_chat_bridge.rs"]
@@ -3517,6 +3544,48 @@ mod tests {
         );
     }
 
+    /// Settings export and share codes (2026-12-07): export -> offline code -> preview -> apply needs the
+    /// person's yes in the native dialog; a share code round-trips through the folder store; keys need a
+    /// passphrase and a dialog; revoke works only with the revoke token.
+    #[tokio::test]
+    async fn settings_bundle_export_share_preview_apply() {
+        let s = setup("bridge-settings", vec![]);
+        let pj = s.ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "Shared", "instructions": "Be careful."}})).await;
+        assert_eq!(pj["ok"], true);
+        let ex = s.ok("settings.bundleExport", json!({"profile": "redacted", "sections": ["routing", "projects"]})).await;
+        assert_eq!(ex["ok"], true, "{ex}");
+        let code = ex["code"].as_str().unwrap().to_string();
+        assert!(code.starts_with("NXS:"));
+        // Keys: refused without a long passphrase.
+        let k = s.ok("settings.bundleExport", json!({"profile": "full", "sections": ["secrets"], "passphrase": "short"})).await;
+        assert_eq!(k["ok"], false);
+        // Share code through the folder store.
+        let sh = s.ok("settings.bundleShare", json!({"profile": "redacted", "sections": ["projects"], "bits": 64, "expiresSecs": 3600, "maxUses": 0})).await;
+        assert_eq!(sh["ok"], true, "{sh}");
+        let share_code = sh["code"].as_str().unwrap().to_string();
+        assert_eq!(share_code.replace('-', "").len(), 16);
+        let pv = s.ok("settings.bundlePreview", json!({"input": share_code})).await;
+        assert_eq!(pv["ok"], true, "{pv}");
+        assert!(pv["plan"].to_string().contains("Shared"));
+        // Offline code preview, then apply: declined first, then allowed.
+        let pv = s.ok("settings.bundlePreview", json!({"input": code})).await;
+        let handle = pv["handle"].as_str().unwrap().to_string();
+        s.answers(Some(false));
+        assert_eq!(s.ok("settings.bundleApply", json!({"handle": handle})).await["declined"], true);
+        s.answers(Some(true));
+        let ap = s.ok("settings.bundleApply", json!({"handle": handle})).await;
+        assert_eq!(ap["ok"], true, "{ap}");
+        assert!(ap["done"].to_string().contains("updated project Shared"));
+        // A used handle is gone.
+        assert_eq!(s.ok("settings.bundleApply", json!({"handle": handle})).await["ok"], false);
+        // Revoke needs the right token.
+        let bad = s.ok("settings.shareRevoke", json!({"code": share_code, "revokeToken": "0".repeat(32)})).await;
+        assert_eq!(bad["ok"], false);
+        let good = s.ok("settings.shareRevoke", json!({"code": share_code, "revokeToken": sh["revokeToken"]})).await;
+        assert_eq!(good["ok"], true);
+        assert_eq!(s.ok("settings.bundlePreview", json!({"input": share_code})).await["ok"], false);
+    }
+
     /// Develop tab (DEV-4): a model can propose a check but never approve or run it; the person approves the exact
     /// command in a dialog; the run is confined to the attached folder and counts only for the approved command.
     #[cfg(unix)]
@@ -3578,6 +3647,72 @@ mod tests {
         let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
         assert!(log.contains("develop.checkRun"), "the run is in the activity log");
     }
+    /// Documenter panel (DOC-10): reads only attached folders; writes need the project's opt-in and only add.
+    #[tokio::test]
+    async fn audit_plan_reads_only_attached_folders() {
+        let s = setup("bridge-audit", vec![]);
+        assert_eq!(code(&s.ok("quality.plan", json!({"id": "ws_0123456789abcdef"})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("quality.plan", json!({"id": "/etc"})).await), "E_BAD_REQUEST");
+        let project = s.dir.join("auditproj");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(project.join("Cargo.toml"), "[package]\n").unwrap();
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let got = s.ok("quality.plan", json!({"id": ws})).await;
+        assert_eq!(got["ok"], true);
+        assert_eq!(got["schema"], "nexus-audit-plan/1");
+        assert!(got["kinds"]["security"]["tools"].as_array().unwrap().iter().any(|t| t["id"] == "cargo-audit"));
+        std::fs::write(project.join("nexus-audit-gitleaks.sarif"), r#"{"runs":[{"results":[{"ruleId":"aws","message":{"text":"secret"}}]}]}"#).unwrap();
+        let f = s.ok("quality.findings", json!({"id": ws})).await;
+        assert_eq!(f["ok"], true, "{f}");
+        assert_eq!(f["total"], 1);
+        assert_eq!(code(&s.ok("quality.findings", json!({"id": "ws_0123456789abcdef"})).await), "E_BAD_REQUEST");
+    }
+
+    #[tokio::test]
+    async fn docs_get_and_act_use_attached_folders_and_opt_in() {
+        let s = setup("bridge-docs", vec![]);
+        let project = s.dir.join("docproj");
+        std::fs::create_dir_all(project.join("docs")).unwrap();
+        std::fs::write(project.join("README.md"), "# Doc project\n\nA test project.\n").unwrap();
+        // Not attached: refused.
+        assert_eq!(code(&s.ok("docs.get", json!({"id": "ws_0123456789abcdef"})).await), "E_BAD_REQUEST");
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let got = s.ok("docs.get", json!({"id": ws})).await;
+        assert_eq!(got["ok"], true, "{got}");
+        assert_eq!(got["summary"]["title"], "Doc project");
+        assert!(got["findings"].to_string().contains("DK-C01"));
+        let pj = s
+            .ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "P"}}))
+            .await["value"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        // Writes are refused until the person turns the documenter on.
+        let r = s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "scaffold", "payload": {"name": "D"}})).await;
+        assert_eq!(code(&r), "E_BAD_REQUEST");
+        assert!(!project.join("docs/CHANGELOG.md").exists());
+        let on = json!({"schema": "nexus-docs-settings/1", "enabled": true});
+        assert_eq!(s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "settingsSet", "payload": on})).await["ok"], true);
+        let r = s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "scaffold", "payload": {"name": "D"}})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        assert!(project.join("docs/CHANGELOG.md").exists());
+        let got = s.ok("docs.get", json!({"id": ws, "projectId": pj})).await;
+        assert_eq!(got["settings"]["enabled"], true);
+        assert!(!got["findings"].to_string().contains("DK-C01"), "{}", got["findings"]);
+        // Bad settings and unknown actions are refused.
+        let bad = json!({"schema": "nexus-docs-settings/1", "docsDir": "../../etc"});
+        assert_eq!(code(&s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "settingsSet", "payload": bad})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("docs.act", json!({"id": ws, "projectId": pj, "action": "rmrf"})).await), "E_BAD_REQUEST");
+    }
+
     /// The bridge runs one check at a time (a process-wide flag), so the tests that run checks take turns.
     static DEVELOP_RUNS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 

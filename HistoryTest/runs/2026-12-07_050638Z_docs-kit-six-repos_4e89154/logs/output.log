@@ -1,0 +1,28 @@
+== nexus-engine (4e89154b)
+check: 146 findings (0 errors) {"DK-C03": 2, "DK-C05": 5, "DK-C06": 7, "DK-C07": 26, "DK-C09": 106}
+summary: ok
+memory-verify: ok
+== P2P-AI (4067a45c)
+check: 119 findings (0 errors) {"DK-C03": 6, "DK-C05": 83, "DK-C06": 1, "DK-C07": 11, "DK-C08": 5, "DK-C09": 13}
+summary: ok
+memory-verify: ok
+roadmap parity: ok
+== P2P-AI-IDE (c5f8218)
+check: 12 findings (0 errors) {"DK-C03": 1, "DK-C05": 3, "DK-C07": 8}
+summary: ok
+memory-verify: ok
+roadmap parity: ok
+== P2P-AI-Private (06ddb34)
+check: 3 findings (0 errors) {"DK-C02": 1, "DK-C05": 1, "DK-C07": 1}
+summary: ok
+memory-verify: ok
+roadmap parity: ok
+== TandemForge (615e872)
+check: 34 findings (2 errors) {"DK-C01": 2, "DK-C02": 4, "DK-C07": 1, "DK-C08": 14, "DK-C09": 13}
+summary: ok
+memory-verify: ok
+== arena-nexus-engine (ee1e1fd)
+check: 8 findings (3 errors) {"DK-C01": 3, "DK-C02": 4, "DK-C09": 1}
+summary: ok
+memory-verify: ok
+passed=15 failed=0

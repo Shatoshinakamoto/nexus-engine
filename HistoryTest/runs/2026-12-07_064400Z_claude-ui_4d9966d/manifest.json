@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2a961cd3155730433f7b0b9373be2157f89a30f50fa9830538569cfa9de4650d",
+   "size": 1471
+  },
+  "command.txt": {
+   "sha256": "7bdef781ae4ee3932a46b378764345b0275e866539fefa91c327df464120a38b",
+   "size": 243
+  },
+  "environment.md": {
+   "sha256": "39e48b3e264a3b644170701b8fe9259e4914c937cb03b672b444223928633831",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "5fc8a8c8dd4b8dd2150c23550f42f3edf40a84554e57922373159b40a683e073",
+   "size": 39
+  },
+  "results/summary.txt": {
+   "sha256": "72e8e1a047496a770d3da8c98c2f4eee67630e81a64b40910381083fbaa6fadf",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9b04e727811ad84cf8fcc4a54b43090bfa3af69f8514d87c2741bb4e67ccff6d",
+  "run_id": "2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4d9966df7bf52661536cae6e28d4aa5927a885df",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:44:00Z",
+  "dirty": true,
+  "duration_s": 14.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_064400Z_claude-ui_4d9966d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 326,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui full unit suite after CWF-12 reply-budget switch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

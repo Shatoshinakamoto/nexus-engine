@@ -1,0 +1,221 @@
+{
+ "S1": {
+  "bytes": 1703,
+  "chains": {
+   "deflate": {
+    "pass_sizes": [
+     854,
+     859,
+     864,
+     869,
+     889,
+     929,
+     1009,
+     1169
+    ],
+    "best_pass": 1,
+    "best_bytes": 854,
+    "encode_s_64": 0.0065,
+    "decode_s_64": 0.0001,
+    "byte_exact": true
+   },
+   "deflate+dict(first pass)": {
+    "pass_sizes": [
+     431,
+     436,
+     441,
+     446,
+     466,
+     506,
+     586,
+     742
+    ],
+    "best_pass": 1,
+    "best_bytes": 431,
+    "encode_s_64": 0.0058,
+    "decode_s_64": 0.0001,
+    "byte_exact": true
+   },
+   "xz": {
+    "pass_sizes": [
+     908,
+     912,
+     916,
+     920,
+     936,
+     968,
+     1035,
+     1164
+    ],
+    "best_pass": 1,
+    "best_bytes": 908,
+    "encode_s_64": 2.3917,
+    "decode_s_64": 0.0003,
+    "byte_exact": true
+   },
+   "bz2": {
+    "pass_sizes": [
+     939,
+     1212,
+     1523,
+     1883,
+     3555,
+     7331,
+     14583,
+     28788
+    ],
+    "best_pass": 1,
+    "best_bytes": 939,
+    "encode_s_64": 0.1244,
+    "decode_s_64": 0.0432,
+    "byte_exact": true
+   }
+  }
+ },
+ "S2": {
+  "bytes": 16879,
+  "chains": {
+   "deflate": {
+    "pass_sizes": [
+     7837,
+     7842,
+     7847,
+     7852,
+     7872,
+     7912,
+     7992,
+     8152
+    ],
+    "best_pass": 1,
+    "best_bytes": 7837,
+    "encode_s_64": 0.0062,
+    "decode_s_64": 0.0002,
+    "byte_exact": true
+   },
+   "deflate+dict(first pass)": {
+    "pass_sizes": [
+     1526,
+     1531,
+     1536,
+     1541,
+     1561,
+     1601,
+     1681,
+     1839
+    ],
+    "best_pass": 1,
+    "best_bytes": 1526,
+    "encode_s_64": 0.0035,
+    "decode_s_64": 0.0001,
+    "byte_exact": true
+   },
+   "xz": {
+    "pass_sizes": [
+     7577,
+     7581,
+     7585,
+     7589,
+     7605,
+     7637,
+     7701,
+     7830
+    ],
+    "best_pass": 1,
+    "best_bytes": 7577,
+    "encode_s_64": 2.3782,
+    "decode_s_64": 0.0007,
+    "byte_exact": true
+   },
+   "bz2": {
+    "pass_sizes": [
+     7424,
+     7910,
+     8366,
+     8814,
+     10665,
+     14227,
+     21297,
+     35995
+    ],
+    "best_pass": 1,
+    "best_bytes": 7424,
+    "encode_s_64": 0.1401,
+    "decode_s_64": 0.0527,
+    "byte_exact": true
+   }
+  }
+ },
+ "S3": {
+  "bytes": 26068,
+  "chains": {
+   "deflate": {
+    "pass_sizes": [
+     11883,
+     11888,
+     11893,
+     11898,
+     11918,
+     11958,
+     12038,
+     12198
+    ],
+    "best_pass": 1,
+    "best_bytes": 11883,
+    "encode_s_64": 0.0063,
+    "decode_s_64": 0.0002,
+    "byte_exact": true
+   },
+   "deflate+dict(first pass)": {
+    "pass_sizes": [
+     5665,
+     5670,
+     5675,
+     5680,
+     5700,
+     5740,
+     5820,
+     5980
+    ],
+    "best_pass": 1,
+    "best_bytes": 5665,
+    "encode_s_64": 0.0039,
+    "decode_s_64": 0.0001,
+    "byte_exact": true
+   },
+   "xz": {
+    "pass_sizes": [
+     11386,
+     11390,
+     11394,
+     11398,
+     11414,
+     11446,
+     11510,
+     11638
+    ],
+    "best_pass": 1,
+    "best_bytes": 11386,
+    "encode_s_64": 2.6753,
+    "decode_s_64": 0.0005,
+    "byte_exact": true
+   },
+   "bz2": {
+    "pass_sizes": [
+     11174,
+     11638,
+     12071,
+     12530,
+     14325,
+     17791,
+     24867,
+     39816
+    ],
+    "best_pass": 1,
+    "best_bytes": 11174,
+    "encode_s_64": 0.1609,
+    "decode_s_64": 0.0637,
+    "byte_exact": true
+   }
+  }
+ }
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/dkev/six_repo.sh /home/user/nexus-engine/claude-rust/target/debug/nexus-develop

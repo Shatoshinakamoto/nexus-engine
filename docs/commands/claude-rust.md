@@ -233,6 +233,12 @@ Added 2026-11-30 (thread "Bring all new features into the desktop app"). It driv
 NEXUS runtime** with a real model; no Ollama, llama.cpp or mock upstream is started (runs through those count as
 mocks in this project).
 
+Since 2026-12-07 it also chats with the GGUF loaded directly (`Chat (direct load):`, no conversion; the reply must
+name Paris) and runs Runtime › Retrieval "Try a sweep" (`Runtime › Retrieval:`): an incremental, in-order sweep of
+one slice per call over the test's own three short sections, then "Next cycle" until it is answered or every slice
+was read; the resumed call must continue the cycle count. Both are skipped by `--mpi-only`. Re-check just these with
+`--only "Chat (direct load):,Runtime › Retrieval:"`.
+
 | Option | Type, default | What it does |
 |---|---|---|
 | `--model <file>` | absolute path, required | A GGUF text model. It is copied into the run's models folder and, as `*-copy.gguf`, into a separate folder picked with Browse folder. |

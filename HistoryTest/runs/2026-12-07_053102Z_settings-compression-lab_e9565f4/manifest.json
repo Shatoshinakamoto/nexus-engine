@@ -1,0 +1,104 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cff05fac43ced42685b292d4c87aabb9fdde2f4fb5edd0f1fb2afc75af96069d",
+   "size": 3186
+  },
+  "artifacts/scripts/bench.py": {
+   "sha256": "ae84f6d1d1a402c1f20d68e1461a5f7b18e249fda66ccd9cb2555c6e29e87f8d",
+   "size": 3641
+  },
+  "artifacts/scripts/passes.py": {
+   "sha256": "cf5ddf3beec7badcfb839fc768196b012db5d5cc58527a9a6ccbb1716bc7fee1",
+   "size": 2049
+  },
+  "artifacts/scripts/slow.py": {
+   "sha256": "ac96991fb3f986daec26ea41759ce5d2cb0f4301fce7824543a73244b73a272e",
+   "size": 1392
+  },
+  "command.txt": {
+   "sha256": "369b490e976d226ede325594d5796baa21e187cbb02d6f9509b4dd9e52effc8b",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "a91d44246414ba62ccdd71f11e705413416e2e388d754e1f4655729eb80f283c",
+   "size": 143
+  },
+  "projects/input/S0.json": {
+   "sha256": "b35f7eebd58825be3c3acdd4ad16e21b37c084cdf6bd7210a0f68711fb7701fa",
+   "size": 474
+  },
+  "projects/input/S1.json": {
+   "sha256": "2d0281882bfc038ce99fc85f73760defb1e0d7d319146dea5512099a414dd667",
+   "size": 1469
+  },
+  "projects/input/S2v.json": {
+   "sha256": "ab2b0cc32f8cbf3671200f398e76edd989043dc5f174a3131abb26fab96c6fe9",
+   "size": 17858
+  },
+  "projects/input/S3.json": {
+   "sha256": "24d9581056bb526b2f2aa0f84b6252ca2bfdf5d66acbd6bd20000fe66244b30a",
+   "size": 25834
+  },
+  "results/results/arena-max.txt": {
+   "sha256": "f584f2b9b590acf68d8013920dd5db717f55e393c31e83f9422cfb15dd7d65c7",
+   "size": 859
+  },
+  "results/results/passes-results.json": {
+   "sha256": "6646e8a80eb5f6fc284c1df65e3139380f2868e28c584a0ba67024d3e83bdf1b",
+   "size": 3261
+  },
+  "results/results/slow-results.json": {
+   "sha256": "031a24cd634c80f54abe1a24fe6fb71c3b520161051589f3048fc0bb53931315",
+   "size": 1002
+  },
+  "results/summary.txt": {
+   "sha256": "afeb557a39d3452c10d728b73d51160c1a47f5a34561c3da168f3f8e404b1e7c",
+   "size": 346
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cfb8dd572fb2d7cd57b7553c4c0f97a09d505b57411a8d8cdf0538c375ec153d",
+  "run_id": "2026-12-07_053048Z_settings-share-e2e_e9565f4"
+ },
+ "run": {
+  "area": "settings-compression-lab",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T05:31:02Z",
+  "commit": "e9565f4f11d9b4657ccc2a413447ae3592eba89e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T05:31:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_053102Z_settings-compression-lab_e9565f4",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "reported",
+  "redactions": {
+   "projects/input/S1.json": {
+    "password": 1
+   },
+   "projects/input/S2v.json": {
+    "password": 1
+   },
+   "projects/input/S3.json": {
+    "password": 1
+   }
+  },
+  "requested_by": "thread: Add project settings export and share codes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Can settings reach 16 or 1024 characters? Arena codecs, repeated passes, primed codecs",
+  "verdict": "pass",
+  "verdict_reason": "Measurements done and byte-exact where a codec ran; results support the design."
+ },
+ "schema": 1
+}

@@ -148,7 +148,12 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/features/project-memory-snapshot.md`](./features/project-memory-snapshot.md) | Project memory snapshot: the Claude project's memory, instructions and standing workflow rules copied into [`project-memory/`](./project-memory/README.md); refreshed with [`commands/sync-project-memory.md`](./commands/sync-project-memory.md). |
 | [`docs/features/router9.md`](./features/router9.md) | 9router routing ported into NEXUS (`nexus-router9`, Experimental, opt-in `/r9`): combos with fallback, round robin, smart switch (optional local router model), fusion, warm-first, swarm; warm pool planned from memory and kept loaded; setup benchmark with could/couldn't per task; NEXUS runtime auto-fill; fixes for local Ollama (prompts cut to 2,050 tokens, 60 s load/stop loops, round robin reloads); new desktop 9router tab (2026-12-06). |
+| [`docs/features/coordinator-workflows.md`](./features/coordinator-workflows.md) | Coordinator workflows (Experimental): coordinator + worker threads, thread messages delivered with every tool result (no polling), shared-resource queues with "your turn" hand-off, standing rules, decisions with auto-decide, directives, project memory export (2026-12-07). Plan: [`roadmap/COORDINATOR-WORKFLOWS-PLAN.md`](./roadmap/COORDINATOR-WORKFLOWS-PLAN.md). |
+| [`docs/features/documenter.md`](./features/documenter.md) | Documenter and project summaries (Experimental): layout check DK-C01..C09, scaffold, index, changelog/security-log drafts from git, project/changelog/run summaries, roadmap census with task ids and goals, project-memory verify, for any project (2026-12-07). Plan: [`roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md`](./roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md). |
+| [`docs/features/quality-hub.md`](./features/quality-hub.md) | Quality hub (Experimental): security, optimization and latency auditor for any attached project (stack detection, fixed tool catalog run as approved Develop checks, OWASP/CWE/NIST and language references, AI review chats with live Now/Next status), the universal sub-panel hub and app-wide hub strips with the "Merged hubs" sidebar preset (2026-12-07). Plan: [`roadmap/QUALITY-HUB-PLAN.md`](./roadmap/QUALITY-HUB-PLAN.md). |
+| [`docs/features/settings-export-and-share.md`](./features/settings-export-and-share.md) | Settings export, import and share codes: full/redacted file, 1,024-char offline code (frozen dictionary + context mixing), 16-char end-to-end encrypted share codes with expiry and revoke, why 16 chars cannot hold the settings themselves (2026-12-07). |
 | [`docs/features/develop-tab.md`](./features/develop-tab.md) | NEXUS Desktop Develop tab (Experimental): threads, agents & swarm, brainstorm/research, plan/todos/goals/roadmap queue, local checks with GitHub Actions import, credits scan, routing policy; models drive it from chat or MCP (2026-12-05). Plan: [`roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md`](./roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md). |
 | [`docs/features/direct-model-loading.md`](./features/direct-model-loading.md) | Direct model loading (`NFL-1`): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no `.nxm` conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30). |
 | [`docs/features/gpu-safety.md`](./features/gpu-safety.md) | GPU safety after the Windows display stall (2026-12-01): GS-1..GS-8 safeguards, List GPUs vs confirmed Test GPUs, audit of every GPU code path. |
@@ -248,6 +253,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | Document | One-Line Description |
 |---|---|
 | [`docs/commands/nexus-router9.md`](./commands/nexus-router9.md) | `nexus-router9`: stand-alone 9router-compatible endpoint (`--host`, `--port`, `--config`, `--print-default-config`). |
+| [`docs/commands/nexus-settings.md`](./commands/nexus-settings.md) | `nexus-settings`: export, offline codes, share codes (folder or relay), import preview/apply, revoke, codec bench. |
 | [`docs/commands/nexus-develop.md`](./commands/nexus-develop.md) | `nexus-develop`: read and change the Develop board from a terminal (`show`, `act`, `actions`) and serve it to MCP clients (`mcp`). |
 | [`docs/commands/nexus-cli.md`](./commands/nexus-cli.md) | Command-line guide for `nexus-cli` (`status`, `tools register`, `tools route`, `graph inspect`, `airlock query`, `benchmark`). |
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
@@ -323,6 +329,10 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | Document | One-Line Description |
 |---|---|
 | [`docs/files/router9-providers.md`](./files/router9-providers.md) | `registry/router9-providers.json`: the 69-provider catalogue for the 9router tab, every entry with its reason and source, and what was left out. |
+| [`docs/files/settings-bundle-format.md`](./files/settings-bundle-format.md) | `nexus-settings/1` bundle, NXS packed form and offline code, NXE envelope, share token, folder store and relay protocol v1. |
+| [`docs/files/settings-dictionary.md`](./files/settings-dictionary.md) | Frozen settings dictionary v1 (SHA-256 pinned) that primes the settings codecs. |
+| [`docs/files/docs-settings-store.md`](./files/docs-settings-store.md) | Documenter settings store (`develop/docs.json`): every key, defaults, allowed values, who may change it. |
+| [`docs/files/coord-store.md`](./files/coord-store.md) | The coordinator store (`develop/coord.json`): roles, messages, resources, rules, decisions, memory, settings; every field, limit and who may change what; the export layout. |
 | [`docs/files/develop-board.md`](./files/develop-board.md) | The Develop board file (`develop/board.json`): location, lock, every field and limit, who may change what. |
 | [`docs/files/sqlite-schema.md`](./files/sqlite-schema.md) | Complete SQLite schema specification (`nexus_state.db`), FTS5 virtual table triggers, column registry, change-approval policy, and misconfiguration risks. |
 | [`docs/files/tool-card-schema.md`](./files/tool-card-schema.md) | JSON Schema definition for pre-compiled MCP ToolCard engrams. |

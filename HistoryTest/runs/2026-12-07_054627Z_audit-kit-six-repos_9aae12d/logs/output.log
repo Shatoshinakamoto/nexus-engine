@@ -1,0 +1,236 @@
+########## nexus-engine
+Folder: nexus-engine
+Stacks: Rust [.]; JavaScript / TypeScript [.]; Python [research/weight-compiler]; Containers [.]; CI workflows [.github/workflows]; Shell scripts [benchmarks, scripts, site/tools, site/examples/scripts, tests/real/runtime]
+
+== Security ==
+  [missing] Secret scan (gitleaks) :: gitleaks detect --no-git --no-banner --redact --source . (in .)
+  [missing] Dependency advisories (OSV-Scanner) :: osv-scanner scan source -r . (in .)
+  [missing] Static analysis (Semgrep) :: semgrep scan --config p/default --metrics=off --error (in .)
+  [missing] Vulnerabilities, secrets, misconfig (Trivy) :: trivy fs --scanners vuln,secret,misconfig --exit-code 1 . (in .)
+  [missing] RustSec advisories (cargo audit) :: cargo audit (in .)
+  [missing] Licences, bans, sources (cargo deny) :: cargo deny check (in .)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in .)
+  [missing] PyPI advisories (pip-audit) :: pip-audit -r requirements.txt (in research/weight-compiler)
+  [missing] Python code scan (Bandit) :: bandit -r . -q -x ./.venv,./venv,./node_modules (in research/weight-compiler)
+  [missing] Dockerfile lint (hadolint) :: hadolint Dockerfile (in .)
+  [missing] GitHub Actions audit (zizmor) :: zizmor --offline . (in .)
+  [missing] Workflow lint (actionlint) :: actionlint (in .)
+  25 references; AI review prompt ready.
+
+== Optimization ==
+  [installed] Performance lints (clippy perf) :: cargo clippy --all-targets -- -W clippy::perf -W clippy::large_enum_variant (in .)
+  [installed] Build time profile (cargo --timings) :: cargo build --release --timings (in .)
+  [installed] Performance lints (ruff PERF) :: ruff check --select PERF,C4,UP --statistics . (in research/weight-compiler)
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in .)
+  6 references; AI review prompt ready.
+
+== Latency ==
+  [installed] Benchmarks (cargo bench) :: cargo bench (in .)
+  [installed] Slowest tests (pytest --durations) :: python3 -m pytest -q --durations=25 (in research/weight-compiler)
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in .)
+  [missing] Command timing (hyperfine) :: hyperfine --version (in .)
+  8 references; AI review prompt ready.
+
+########## P2P-AI
+Folder: P2P-AI
+Stacks: Rust [P2P-AI-Desktop/core, P2P-AI-Nodes/Rust, P2P-AI-Nodes/winbox-codex, P2P-AI-Desktop/app/src-tauri]; JavaScript / TypeScript [P2P-AI-Clients/TypeScript, P2P-AI-Desktop/app, P2P-AI-Nodes/TypeScript, P2P-AI-Web/TypeScript, decentralized/directory, decentralized/gateway, decentralized/gateway-core, decentralized/protocol, decentralized/web, deploy/desktop-commander, deploy/universal-tools, protocol/control, site/tools, P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace]; Python [P2P-AI-Clients/Python, P2P-AI-Nodes/Python]; Go [P2P-AI-Clients/Go, P2P-AI-Gateways/Go, P2P-AI-Nodes/Go]; C / C++ [P2P-AI-Distributed/CPP, P2P-AI-Nodes/CPP]; Containers [.]; CI workflows [.github/workflows]; Shell scripts [deploy, scripts, P2P-AI-Nodes/Python/packaging/linux, P2P-AI-Nodes/Python/packaging/macos]
+
+== Security ==
+  [missing] Secret scan (gitleaks) :: gitleaks detect --no-git --no-banner --redact --source . (in .)
+  [missing] Dependency advisories (OSV-Scanner) :: osv-scanner scan source -r . (in .)
+  [missing] Static analysis (Semgrep) :: semgrep scan --config p/default --metrics=off --error (in .)
+  [missing] Vulnerabilities, secrets, misconfig (Trivy) :: trivy fs --scanners vuln,secret,misconfig --exit-code 1 . (in .)
+  [missing] RustSec advisories (cargo audit) :: cargo audit (in P2P-AI-Desktop/core)
+  [missing] RustSec advisories (cargo audit) :: cargo audit (in P2P-AI-Nodes/Rust)
+  [missing] RustSec advisories (cargo audit) :: cargo audit (in P2P-AI-Nodes/winbox-codex)
+  [missing] RustSec advisories (cargo audit) :: cargo audit (in P2P-AI-Desktop/app/src-tauri)
+  [missing] Licences, bans, sources (cargo deny) :: cargo deny check (in P2P-AI-Desktop/core)
+  [missing] Licences, bans, sources (cargo deny) :: cargo deny check (in P2P-AI-Nodes/Rust)
+  [missing] Licences, bans, sources (cargo deny) :: cargo deny check (in P2P-AI-Nodes/winbox-codex)
+  [missing] Licences, bans, sources (cargo deny) :: cargo deny check (in P2P-AI-Desktop/app/src-tauri)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in P2P-AI-Clients/TypeScript)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in P2P-AI-Desktop/app)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in P2P-AI-Nodes/TypeScript)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in P2P-AI-Web/TypeScript)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in decentralized/directory)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in decentralized/gateway)
+  [missing] PyPI advisories (pip-audit) :: pip-audit -r requirements.txt (in P2P-AI-Clients/Python)
+  [missing] PyPI advisories (pip-audit) :: pip-audit -r requirements.txt (in P2P-AI-Nodes/Python)
+  [missing] PyPI advisories (pip-audit project) :: pip-audit . (in P2P-AI-Clients/Python)
+  [missing] Python code scan (Bandit) :: bandit -r . -q -x ./.venv,./venv,./node_modules (in P2P-AI-Clients/Python)
+  [missing] Python code scan (Bandit) :: bandit -r . -q -x ./.venv,./venv,./node_modules (in P2P-AI-Nodes/Python)
+  [missing] Go advisories (govulncheck) :: govulncheck ./... (in P2P-AI-Clients/Go)
+  [missing] Go advisories (govulncheck) :: govulncheck ./... (in P2P-AI-Gateways/Go)
+  [missing] Go advisories (govulncheck) :: govulncheck ./... (in P2P-AI-Nodes/Go)
+  [missing] Go code scan (gosec) :: gosec -quiet ./... (in P2P-AI-Clients/Go)
+  [missing] Go code scan (gosec) :: gosec -quiet ./... (in P2P-AI-Gateways/Go)
+  [missing] Go code scan (gosec) :: gosec -quiet ./... (in P2P-AI-Nodes/Go)
+  [missing] C/C++ checks (cppcheck) :: cppcheck --enable=warning,portability --error-exitcode=1 -q . (in P2P-AI-Distributed/CPP)
+  [missing] C/C++ checks (cppcheck) :: cppcheck --enable=warning,portability --error-exitcode=1 -q . (in P2P-AI-Nodes/CPP)
+  [missing] Risky C calls (Flawfinder) :: flawfinder --minlevel=3 --error-level=4 . (in P2P-AI-Distributed/CPP)
+  [missing] Risky C calls (Flawfinder) :: flawfinder --minlevel=3 --error-level=4 . (in P2P-AI-Nodes/CPP)
+  [missing] GitHub Actions audit (zizmor) :: zizmor --offline . (in .)
+  [missing] Workflow lint (actionlint) :: actionlint (in .)
+  29 references; AI review prompt ready.
+
+== Optimization ==
+  [installed] Performance lints (clippy perf) :: cargo clippy --all-targets -- -W clippy::perf -W clippy::large_enum_variant (in P2P-AI-Desktop/core)
+  [installed] Performance lints (clippy perf) :: cargo clippy --all-targets -- -W clippy::perf -W clippy::large_enum_variant (in P2P-AI-Nodes/Rust)
+  [installed] Performance lints (clippy perf) :: cargo clippy --all-targets -- -W clippy::perf -W clippy::large_enum_variant (in P2P-AI-Nodes/winbox-codex)
+  [installed] Performance lints (clippy perf) :: cargo clippy --all-targets -- -W clippy::perf -W clippy::large_enum_variant (in P2P-AI-Desktop/app/src-tauri)
+  [installed] Build time profile (cargo --timings) :: cargo build --release --timings (in P2P-AI-Desktop/core)
+  [installed] Build time profile (cargo --timings) :: cargo build --release --timings (in P2P-AI-Nodes/Rust)
+  [installed] Build time profile (cargo --timings) :: cargo build --release --timings (in P2P-AI-Nodes/winbox-codex)
+  [installed] Build time profile (cargo --timings) :: cargo build --release --timings (in P2P-AI-Desktop/app/src-tauri)
+  [installed] Performance lints (ruff PERF) :: ruff check --select PERF,C4,UP --statistics . (in P2P-AI-Clients/Python)
+  [installed] Performance lints (ruff PERF) :: ruff check --select PERF,C4,UP --statistics . (in P2P-AI-Nodes/Python)
+  [missing] Go checks (staticcheck) :: staticcheck ./... (in P2P-AI-Clients/Go)
+  [missing] Go checks (staticcheck) :: staticcheck ./... (in P2P-AI-Gateways/Go)
+  [missing] Go checks (staticcheck) :: staticcheck ./... (in P2P-AI-Nodes/Go)
+  [installed] Go vet :: go vet ./... (in P2P-AI-Clients/Go)
+  [installed] Go vet :: go vet ./... (in P2P-AI-Gateways/Go)
+  [installed] Go vet :: go vet ./... (in P2P-AI-Nodes/Go)
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in P2P-AI-Clients/TypeScript)
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in P2P-AI-Desktop/app)
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in P2P-AI-Nodes/TypeScript)
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in P2P-AI-Web/TypeScript)
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in decentralized/directory)
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in decentralized/gateway)
+  [missing] C/C++ performance (cppcheck) :: cppcheck --enable=performance -q . (in P2P-AI-Distributed/CPP)
+  [missing] C/C++ performance (cppcheck) :: cppcheck --enable=performance -q . (in P2P-AI-Nodes/CPP)
+  9 references; AI review prompt ready.
+
+== Latency ==
+  [installed] Benchmarks (cargo bench) :: cargo bench (in P2P-AI-Desktop/core)
+  [installed] Benchmarks (cargo bench) :: cargo bench (in P2P-AI-Nodes/Rust)
+  [installed] Benchmarks (cargo bench) :: cargo bench (in P2P-AI-Nodes/winbox-codex)
+  [installed] Benchmarks (cargo bench) :: cargo bench (in P2P-AI-Desktop/app/src-tauri)
+  [installed] Benchmarks (go test -bench) :: go test -run ^$ -bench . -benchmem ./... (in P2P-AI-Clients/Go)
+  [installed] Benchmarks (go test -bench) :: go test -run ^$ -bench . -benchmem ./... (in P2P-AI-Gateways/Go)
+  [installed] Benchmarks (go test -bench) :: go test -run ^$ -bench . -benchmem ./... (in P2P-AI-Nodes/Go)
+  [installed] Slowest tests (pytest --durations) :: python3 -m pytest -q --durations=25 (in P2P-AI-Clients/Python)
+  [installed] Slowest tests (pytest --durations) :: python3 -m pytest -q --durations=25 (in P2P-AI-Nodes/Python)
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in P2P-AI-Clients/TypeScript)
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in P2P-AI-Desktop/app)
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in P2P-AI-Nodes/TypeScript)
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in P2P-AI-Web/TypeScript)
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in decentralized/directory)
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in decentralized/gateway)
+  [missing] Command timing (hyperfine) :: hyperfine --version (in .)
+  9 references; AI review prompt ready.
+
+########## P2P-AI-IDE
+Folder: P2P-AI-IDE
+Stacks: Rust [core, app/src-tauri]; JavaScript / TypeScript [app, vscode-extension]; CI workflows [.github/workflows]; Shell scripts [app/tests]
+
+== Security ==
+  [missing] Secret scan (gitleaks) :: gitleaks detect --no-git --no-banner --redact --source . (in .)
+  [missing] Dependency advisories (OSV-Scanner) :: osv-scanner scan source -r . (in .)
+  [missing] Static analysis (Semgrep) :: semgrep scan --config p/default --metrics=off --error (in .)
+  [missing] Vulnerabilities, secrets, misconfig (Trivy) :: trivy fs --scanners vuln,secret,misconfig --exit-code 1 . (in .)
+  [missing] RustSec advisories (cargo audit) :: cargo audit (in core)
+  [missing] RustSec advisories (cargo audit) :: cargo audit (in app/src-tauri)
+  [missing] Licences, bans, sources (cargo deny) :: cargo deny check (in core)
+  [missing] Licences, bans, sources (cargo deny) :: cargo deny check (in app/src-tauri)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in app)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in vscode-extension)
+  [missing] GitHub Actions audit (zizmor) :: zizmor --offline . (in .)
+  [missing] Workflow lint (actionlint) :: actionlint (in .)
+  21 references; AI review prompt ready.
+
+== Optimization ==
+  [installed] Performance lints (clippy perf) :: cargo clippy --all-targets -- -W clippy::perf -W clippy::large_enum_variant (in core)
+  [installed] Performance lints (clippy perf) :: cargo clippy --all-targets -- -W clippy::perf -W clippy::large_enum_variant (in app/src-tauri)
+  [installed] Build time profile (cargo --timings) :: cargo build --release --timings (in core)
+  [installed] Build time profile (cargo --timings) :: cargo build --release --timings (in app/src-tauri)
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in app)
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in vscode-extension)
+  5 references; AI review prompt ready.
+
+== Latency ==
+  [installed] Benchmarks (cargo bench) :: cargo bench (in core)
+  [installed] Benchmarks (cargo bench) :: cargo bench (in app/src-tauri)
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in app)
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in vscode-extension)
+  [missing] Command timing (hyperfine) :: hyperfine --version (in .)
+  7 references; AI review prompt ready.
+
+########## P2P-AI-Private
+Folder: P2P-AI-Private
+Stacks: JavaScript / TypeScript [master/registry, master/web]; Shell scripts [deploy, master/scripts]
+
+== Security ==
+  [missing] Secret scan (gitleaks) :: gitleaks detect --no-git --no-banner --redact --source . (in .)
+  [missing] Dependency advisories (OSV-Scanner) :: osv-scanner scan source -r . (in .)
+  [missing] Static analysis (Semgrep) :: semgrep scan --config p/default --metrics=off --error (in .)
+  [missing] Vulnerabilities, secrets, misconfig (Trivy) :: trivy fs --scanners vuln,secret,misconfig --exit-code 1 . (in .)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in master/registry)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in master/web)
+  17 references; AI review prompt ready.
+
+== Optimization ==
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in master/registry)
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in master/web)
+  3 references; AI review prompt ready.
+
+== Latency ==
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in master/registry)
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in master/web)
+  [missing] Command timing (hyperfine) :: hyperfine --version (in .)
+  5 references; AI review prompt ready.
+
+########## TandemForge
+Folder: TandemForge
+Stacks: Rust [.]; JavaScript / TypeScript [apps/desktop]; Python [packages/python]; Containers [packages/python]; CI workflows [.github/workflows]; Shell scripts [scripts]
+
+== Security ==
+  [missing] Secret scan (gitleaks) :: gitleaks detect --no-git --no-banner --redact --source . (in .)
+  [missing] Dependency advisories (OSV-Scanner) :: osv-scanner scan source -r . (in .)
+  [missing] Static analysis (Semgrep) :: semgrep scan --config p/default --metrics=off --error (in .)
+  [missing] Vulnerabilities, secrets, misconfig (Trivy) :: trivy fs --scanners vuln,secret,misconfig --exit-code 1 . (in .)
+  [missing] RustSec advisories (cargo audit) :: cargo audit (in .)
+  [missing] Licences, bans, sources (cargo deny) :: cargo deny check (in .)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in apps/desktop)
+  [missing] PyPI advisories (pip-audit) :: pip-audit -r requirements.txt (in packages/python)
+  [missing] PyPI advisories (pip-audit project) :: pip-audit . (in packages/python)
+  [missing] Python code scan (Bandit) :: bandit -r . -q -x ./.venv,./venv,./node_modules (in packages/python)
+  [missing] Dockerfile lint (hadolint) :: hadolint Dockerfile (in packages/python)
+  [missing] GitHub Actions audit (zizmor) :: zizmor --offline . (in .)
+  [missing] Workflow lint (actionlint) :: actionlint (in .)
+  25 references; AI review prompt ready.
+
+== Optimization ==
+  [installed] Performance lints (clippy perf) :: cargo clippy --all-targets -- -W clippy::perf -W clippy::large_enum_variant (in .)
+  [installed] Build time profile (cargo --timings) :: cargo build --release --timings (in .)
+  [installed] Performance lints (ruff PERF) :: ruff check --select PERF,C4,UP --statistics . (in packages/python)
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in apps/desktop)
+  6 references; AI review prompt ready.
+
+== Latency ==
+  [installed] Benchmarks (cargo bench) :: cargo bench (in .)
+  [installed] Slowest tests (pytest --durations) :: python3 -m pytest -q --durations=25 (in packages/python)
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in apps/desktop)
+  [missing] Command timing (hyperfine) :: hyperfine --version (in .)
+  8 references; AI review prompt ready.
+
+########## arena-nexus-engine
+Folder: arena-nexus-engine
+Stacks: JavaScript / TypeScript [nexus-develop]
+
+== Security ==
+  [missing] Secret scan (gitleaks) :: gitleaks detect --no-git --no-banner --redact --source . (in .)
+  [missing] Dependency advisories (OSV-Scanner) :: osv-scanner scan source -r . (in .)
+  [missing] Static analysis (Semgrep) :: semgrep scan --config p/default --metrics=off --error (in .)
+  [missing] Vulnerabilities, secrets, misconfig (Trivy) :: trivy fs --scanners vuln,secret,misconfig --exit-code 1 . (in .)
+  [installed] npm advisories (npm audit) :: npm audit --audit-level=moderate (in nexus-develop)
+  16 references; AI review prompt ready.
+
+== Optimization ==
+  [installed] Unused files and dependencies (knip) :: npx --no-install knip (in nexus-develop)
+  3 references; AI review prompt ready.
+
+== Latency ==
+  [installed] Project benchmarks (npm run bench) :: npm run bench --if-present (in nexus-develop)
+  [missing] Command timing (hyperfine) :: hyperfine --version (in .)
+  5 references; AI review prompt ready.
+

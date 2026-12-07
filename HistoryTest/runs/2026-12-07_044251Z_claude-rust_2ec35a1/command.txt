@@ -1,0 +1,2 @@
+# run in repository folder `claude-rust`, as an argument list (no shell)
+bash -c cargo test -p claude-rust-core --lib && cargo test -p claude-rust-core --test parity

@@ -1,0 +1,135 @@
+/**
+ * File: claude-ui/src/bridge/coord-types.ts
+ * Purpose: TypeScript shapes of the coordinator store (claude-rust core/src/coord.rs) as `coord.get` / `coord.act`
+ *          return them. Coordinator workflows, owner request 2026-12-07, plan CWF-9 in
+ *          docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md.
+ * Security: types only; the shell validates every field and the window always acts as the person.
+ */
+
+export type CoordRole = "coordinator" | "worker";
+export type CoordStatus = "working" | "waiting" | "blocked" | "review" | "done";
+export type CoordTrust = "person" | "model" | "system";
+
+export interface CoordRoleRec {
+  threadId: string;
+  projectId: string;
+  role: CoordRole;
+  title: string;
+  status: CoordStatus;
+  waitingOn: string;
+  progress: { text: string; state: "todo" | "doing" | "done" }[];
+  updatedAt: number;
+}
+
+export interface CoordMessage {
+  id: string;
+  projectId: string;
+  from: string;
+  to: string;
+  kind: "note" | "relay" | "turn" | "handoff" | "directive" | "decision" | "lease-expired";
+  trust: CoordTrust;
+  text: string;
+  cites: { messageId: string; text: string; at: number }[];
+  relayedBy?: string | null;
+  origin?: string | null;
+  at: number;
+  deliveredAt?: number | null;
+}
+
+export interface CoordResource {
+  id: string;
+  projectId: string;
+  name: string;
+  capacity: number;
+  leaseSecs: number;
+  order: "fifo" | "fair" | "manual";
+  backfill: boolean;
+  holders: { threadId: string; units: number; note: string; since: number; until: number }[];
+  queue: { threadId: string; units: number; note: string; joinedAt: number; skipped: number }[];
+  heldMs: [string, number][];
+  createdAt: number;
+}
+
+export interface CoordRule {
+  id: string;
+  projectId: string;
+  text: string;
+  quote: string;
+  saidAt: number;
+  status: "active" | "suggested" | "retired";
+  addedBy: string;
+}
+
+export interface CoordDecision {
+  id: string;
+  projectId: string;
+  threadId: string;
+  question: string;
+  options: { label: string; consequence: string }[];
+  recommended: number;
+  reason: string;
+  reversible: boolean;
+  status: "open" | "answered" | "auto" | "withdrawn";
+  chosen?: number | null;
+  at: number;
+  answeredAt?: number | null;
+}
+
+export interface CoordMemoryDoc {
+  projectId: string;
+  name: string;
+  description: string;
+  body: string;
+  updatedAt: number;
+  updatedBy: string;
+}
+
+export interface CoordSettings {
+  projectId: string;
+  autoDecide: boolean;
+  copyCoordinator: boolean;
+  /** CWF-12: progress replies a thread may send the person before it writes again (0 = off, default 2). */
+  replyBudget?: number;
+}
+
+export interface CoordView {
+  version: number;
+  rev: number;
+  roles: CoordRoleRec[];
+  messages: CoordMessage[];
+  resources: CoordResource[];
+  rules: CoordRule[];
+  decisions: CoordDecision[];
+  memory: CoordMemoryDoc[];
+  settings: CoordSettings[];
+  log: { at: number; who: string; text: string }[];
+}
+
+export type CoordAction =
+  | "roleSet"
+  | "statusSet"
+  | "send"
+  | "relay"
+  | "personSay"
+  | "inbox"
+  | "resourceCreate"
+  | "resourceRemove"
+  | "queueJoin"
+  | "queueLeave"
+  | "queueOrder"
+  | "release"
+  | "renew"
+  | "ruleAdd"
+  | "ruleSuggest"
+  | "ruleAccept"
+  | "ruleRetire"
+  | "decisionAsk"
+  | "decisionAnswer"
+  | "decisionWithdraw"
+  | "directivePost"
+  | "settingsSet"
+  | "memoryWrite"
+  | "memoryRemove";
+
+export type CoordFail = { ok: false; error: string; code?: string };
+export type CoordActResult = { ok: true; value?: unknown; rev?: number } | CoordFail;

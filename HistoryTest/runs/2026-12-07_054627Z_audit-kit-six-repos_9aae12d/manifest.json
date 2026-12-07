@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f92090c91ebf874d1639c480a4ecfe4c18f8fd4c1e10a7cb2668dc8f2b2cce02",
+   "size": 1678
+  },
+  "artifacts/six.sh": {
+   "sha256": "ee130aa3c4344e50994a24dd365c3919a9cb78106a36aa7dd8e654eab451ddeb",
+   "size": 255
+  },
+  "command.txt": {
+   "sha256": "cfda34ddc55cc0f0117a69bf778a455669bf633ae0843b6b76afdda8b4efc571",
+   "size": 261
+  },
+  "environment.md": {
+   "sha256": "fe04a6f0601f277c9a57a834c06b50e8a3919c70369578a350771bc36880aadc",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "4b6c0913c34de6dd8f9f5efb43b0948af35cc4858ae0a6d17d60ee06b6a8c181",
+   "size": 18032
+  },
+  "results/summary.txt": {
+   "sha256": "8237be6c02ec922e21fb05e2f8373d97ef31e2abd58162df836e9964ca651403",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "564d9bc0821053f1b95088c2676c322dc1b3db347ea9322247628c34d7d4421e",
+  "run_id": "2026-12-07_054600Z_claude-ui-develop-preview_9aae12d"
+ },
+ "run": {
+  "area": "audit-kit-six-repos",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9aae12d040104cc2160bb4c08291c67696a3c6da",
+  "count_unit": "",
+  "date_utc": "2026-12-07T05:46:27Z",
+  "dirty": true,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_054627Z_audit-kit-six-repos_9aae12d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-develop audit plan on the six attached repositories (QAH-2)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

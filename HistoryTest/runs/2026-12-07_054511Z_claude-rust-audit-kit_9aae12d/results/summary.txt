@@ -1,0 +1,11 @@
+id: 2026-12-07_054511Z_claude-rust-audit-kit_9aae12d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 301
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 25.4
+commit: 9aae12d040104cc2160bb4c08291c67696a3c6da
+machine: cloud

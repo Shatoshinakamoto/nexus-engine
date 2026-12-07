@@ -1,0 +1,11 @@
+id: 2026-12-07_050638Z_docs-kit-six-repos_4e89154
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 3.5
+commit: 4e89154b20ff4ad6818e63bbcc1c75a57cc0c7dd
+machine: cloud

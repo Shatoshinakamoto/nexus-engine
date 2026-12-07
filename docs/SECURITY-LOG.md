@@ -10,6 +10,130 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** without a memory budget the trainer now sweeps when the resident base would exceed 3/4 of available memory, before any weight is dequantised. The key loader no longer chmods an existing parent folder to 0700 (it did so for any folder the user passed, including the working folder); it still creates new folders 0700 and the key file 0600, atomically and never replaced. A bare file name resolves to the current folder.
 - **Why it is secure now:** memory use is bounded by mode choice (NIST SC-5); the private key keeps owner-only file permissions (NIST SC-12, CWE-732) without side effects on the user's folders.
 - **Verification:** `cargo test --release -p nexus-runtime --lib media_signing` (4 passed) and `--test lora_native` (9 passed), run [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md); Voxtral swept at 8.6 GB in [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](../HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md).
+## 2026-12-07 — Studio barge-in uses the microphone only inside the consent window
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-359, CWE-915
+- **Severity:** n/a
+- **Affected:** `claude-ui/src/views/Studio.tsx`, `claude-ui/src/lib/bargeIn.ts`, `claude-ui/src/lib/desktopTasks.ts`, `claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`
+- **What changed:** optional "Stop when I start talking" listens to the microphone while generated speech plays; `speechStart` forwards `engine` and `speed`.
+- **Why it is secure now:** off by default; the microphone opens only after the shell's `voice.arm` (native consent, audited, time-limited window, NIST AC-3/AU-2); audio is reduced to one level number per frame and dropped, nothing is recorded, stored or sent (CWE-359); all tracks stop when listening ends; `engine` is an allow-list and `speed` is range-checked in the page and again in the runtime, and the shell forwards documented keys only (CWE-20, CWE-915).
+- **Verification:** [`2026-12-07_065300Z_claude-ui_cc629db`](../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md) (onset detector ignores NaN/negative/Infinity levels; speed refusals; endpoint parity).
+## 2026-12-07 — SWM-11: inference stages across peers
+- **Type:** hardening (new network-facing feature, off by default)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-190, CWE-330, CWE-400, CWE-639, CWE-664, CWE-770
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/stage.rs` (new), `discovery.rs` (`serve_node_session_full`), `manager.rs` (`ManagerConfig::stages`, `open_stage`, `run.cube.stage` advert), `crates/nexus-runtime/src/swarm_stage.rs` (new), `swarm_node.rs`
+- **What changed:** peers can run a layer range of a shared model for another node (residuals in, residuals out over the encrypted, compressed swarm session).
+- **Why it is secure now:** served only with `swarm.inference.enabled`, and every request is authorized against `run.cube.stage` with the current switches and peer scope (`trusted` by default; `all` writes one `stage-served-untrusted-peer` security event per peer, NIST AC-3 / AU-2, `SWM-D7`); the kill switch denies; stage ids come from the CSPRNG and are bound to the peer that opened them (CWE-330, CWE-639); positions must grow so cache rows cannot be rewritten (CWE-664); lengths are checked with checked arithmetic and values must be finite in both directions (CWE-20, CWE-190, CWE-125); stages per peer (4) and in total (32), items per call (512), width (16,384) and idle time are capped (CWE-400, CWE-770); models are loaded only from files the node already shares, one at a time, on the blocking pool. **Accepted risk:** a stage peer sees residuals from which prompt text can be inferred; this is the owner's decision for scope `all` (`SWM-D7`).
+- **Verification:** [`2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed (incl. `stage` unit tests for scope, refusals, caps and audit; `swarm_stage_lab` same tokens with injection in both scopes and via the manager).
+## 2026-12-07 — External allow-list widened to 33 reference hosts (QAH-11)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-601 considered
+- **Severity:** low (no CVSS; design change)
+- **Affected:** `claude-ui/src/shared/links.ts`, `claude-rust/core/src/links.rs`, `docs/files/claude-desktop-allowlists.md`
+- **What changed:** the owner chose to let Develop › Quality's reference links open in the browser. 33 exact hosts were added (OWASP, MITRE CWE, NIST, CISA, OSV, FIRST, SLSA, RustSec, language documentation and performance guides).
+- **Why it is acceptable:** the rules stay the same (https only, exact host, no credentials or port, length and control-character checks, rate limit in the shell), so look-alikes and subdomains are refused. The residual risk is that a model reply could open any page on these documentation hosts; three are `*.github.io` project pages owned by their authors. None hosts arbitrary user uploads at the listed host.
+- **Verification:** `cargo test -p claude-rust-core --lib` (test `every_reference_opens_and_look_alikes_do_not`), `--test parity`, `npm test` in claude-ui (`audit-diff-links.test.ts` pins the list and look-alikes); see the HistoryTest runs linked from the changelog.
+
+## 2026-12-07 — Coordinator reply budget: bounded setting, person-only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-770
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord.rs`, `claude-ui/src/components/develop/DevelopCoordinator.tsx`
+- **What changed:** `replyBudget` (0..20) limits progress messages a model thread sends the person; `reason` is an
+  allow-listed word. Only the person changes the setting (`settingsSet` is person-only); `validate` refuses a stored
+  budget above 20.
+- **Why it is secure now:** bounded, allow-listed input (CWE-20); limits model-driven message volume to the person
+  (CWE-770, NIST SC-5 spirit); results, blockers and questions are never suppressed, so safety-relevant asks still arrive.
+- **Verification:** `HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d` (unit + e2e 20/20).
+
+## 2026-12-07 — Auditor reads tool reports as untrusted data (QAH-9, QAH-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-400, CWE-502, CWE-117 addressed by design
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/audit_kit.rs` (`sarif_findings`, `collect_findings`), `audit_bridge.rs` (`quality.findings`), `DevelopQuality.tsx`
+- **What changed:** SARIF reports are read only at the catalog's fixed names under planned work folders via `docs_kit::confined` (no `..`, no link components), refused if not a plain file or over 8 MiB, parsed as JSON only, capped at 1,000 findings, every text cleaned. Findings go to the review prompt labelled as data. Scheduled re-audits run only approved checks (same digest rule) and only while the page is open; interval values are allow-listed. gitleaks runs with `--redact`, so its report holds no secret values (checked in the evidence run).
+- **Why it is secure now:** a hostile folder or tool cannot make NEXUS read outside the folder or exhaust memory, and cannot gain execution through the schedule (NIST AC-6, CM-7; OWASP LLM01 for the prompt).
+- **Verification:** [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md), [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md); tests `sarif_reports_become_findings_with_cwe`, `collect_reads_only_catalog_reports_inside_the_folder`, `audit_plan_reads_only_attached_folders`; gitleaks on the new runs: no leaks.
+
+## 2026-12-07 — Auditor runs nothing itself; fixed commands only (QAH-1..8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-78, CWE-88, CWE-22, CWE-59, CWE-117, CWE-1007, CWE-400, CWE-601, CWE-862, CWE-20, OWASP LLM01 addressed by design
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/audit_kit.rs`, `audit_bridge.rs`, `bin/nexus-develop.rs`; `claude-ui` `DevelopQuality.tsx`, `SubPanelHub.tsx`, `layout/hubs.ts`, `HubStrip.tsx`, `lib/layoutPrefs.ts`
+- **What changed:** the new security/optimization/latency auditor only lists attached folders and returns plans. Tool commands are catalog constants; folder names are used only as work folders after `workspace::check_rel`; names with control or bidi characters are dropped; the walk skips links and is capped. Tools reach the machine only as Develop checks that the person approves (exact command + folder digest) before they run. Review prompts name repository text and tool output as data. Reference links open only on allow-listed hosts; others are copied (no allow-list change). Hub UI choices are read back only when they name a known panel or view.
+- **Why it is secure now:** no new execution path (NIST AC-6, CM-7); injection and traversal closed by construction (CWE-78/88/22/59); prompt-injection exposure limited to proposals that keep their approval gates (OWASP LLM01).
+- **Verification:** [`2026-12-07_054511Z_claude-rust-audit-kit_9aae12d`](../HistoryTest/runs/2026-12-07_054511Z_claude-rust-audit-kit_9aae12d/RUN.md), [`2026-12-07_054543Z_claude-ui_9aae12d`](../HistoryTest/runs/2026-12-07_054543Z_claude-ui_9aae12d/RUN.md), [`2026-12-07_054600Z_claude-ui-develop-preview_9aae12d`](../HistoryTest/runs/2026-12-07_054600Z_claude-ui-develop-preview_9aae12d/RUN.md); tests `hostile_names_never_reach_a_plan`, `links_are_not_followed`, `plans_only_fitting_tools_with_fixed_commands`, `audit_plan_reads_only_attached_folders`; gitleaks on the new runs and sources: no leaks.
+
+## 2026-12-07 — Settings export and share codes: encryption, redaction, import as the person
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-312, CWE-522, CWE-200, CWE-359, CWE-345, CWE-916, CWE-409, CWE-400, CWE-22, CWE-918, CWE-214, CWE-862; OWASP LLM01
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/settings_bundle.rs`, `settings_pack.rs`, `settings_cm.rs`, `settings_share.rs`, `settings_bridge.rs`, `bin/nexus-settings.rs`, `claude-ui/src/components/SettingsShare.tsx`
+- **What changed:** secret values leave only on request, inside a PBKDF2-SHA256 (600k) + AES-256-GCM envelope with a passphrase of at least 12 characters, after a native confirmation; the redacted profile applies R01-R10; share stores hold only ciphertext under a SHA-256-derived id; revoke token stored as a hash and compared in constant time; envelope header bound as AAD with a rounds floor; every decode size-capped and hash-checked; imports show a plan, act as the person, keep checks unapproved and Connections off, validate documenter folders and memory paths; relays https-only, no redirects, key only to that relay; passphrase and relay key never on argv.
+- **Why it is secure now:** SP 800-132, SP 800-38D, RFC 5869 / SP 800-56C (SC-13), end-to-end confidentiality (SC-8, SC-28), least privilege and explicit approval (AC-3, AC-6), input validation (SI-10).
+- **Verification:** 30 unit tests (tamper, bombs, wrong passphrase, redaction parity with the Python tool, documenter traversal refused); bridge test; e2e 20/20 (use limits, revoke with wrong/right token, passphrase, keys-mode relay) — [e2e run](../HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4/RUN.md), [core suite](../HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md).
+
+## 2026-12-07 — Accepted risks: 64-bit share codes, advisory folder limits
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-330 (entropy), CWE-284
+- **Severity:** low (short-lived, revocable shares)
+- **Affected:** `settings_pack.rs` (ShareToken), `settings_share.rs` (FolderStore), P2P-AI relay
+- **What changed:** default share codes carry 64 random bits (owner wanted 16 characters). Mitigations: default expiry 7 days (max 30), use limits, revoke, rate limit on the P2P-AI relay, secrets always need a passphrase too, `--bits 128` offered. Post-quantum: ~32-bit strength against Grover, so not for long-term secrets. Folder-store expiry and use limits are advisory (anyone who can write the folder can copy files); confidentiality does not depend on them. Relay shares live in memory and are lost on restart.
+- **Why it is secure now:** risk bounded by time, uses and encryption; documented in the feature page.
+- **Verification:** [e2e run](../HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4/RUN.md), [core suite](../HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md).
+
+## 2026-12-07 — New crypto/compression dependencies
+- **Type:** hardening (supply chain)
+- **CVE / CWE / advisory:** none found (OSV.dev queried 2026-12-07 for pbkdf2 0.13.0, hkdf 0.13.0, hmac 0.13.0, miniz_oxide 0.9.1, aes-gcm 0.11.1)
+- **Severity:** n/a
+- **Affected:** `claude-rust/Cargo.toml`, `Cargo.lock`
+- **What changed:** exact pins `=0.13.0` (pbkdf2, hkdf) and `=0.9.1` (miniz_oxide, no default features, pure Rust); lockfile checksums.
+- **Why it is secure now:** vetted RustCrypto primitives instead of hand-written KDFs (SA-12, SSDF PW.4).
+- **Verification:** OSV queries; `cargo test -p claude-rust-core` 304 passed ([run](../HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md)).
+
+## 2026-12-07 — Docs panel: attached folders only, opt-in writes (DOC-10)
+- **Type:** hardening (new opt-in panel)
+- **CVE / CWE / advisory:** none; CWE-862, CWE-79, CWE-22
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/docs_bridge.rs`, `claude-rust/core/src/bridge.rs`, `claude-rust/core/src/methods.rs`, `claude-ui/src/components/develop/DevelopDocs.tsx`
+- **What changed:** the window can read documenter results only for folders attached through the native dialog (workspace id, never a raw path); `scaffold`, `index` and `changesWrite` are refused until the person turns the project's documenter on; models have no route to these methods; values render as React text.
+- **Why it is secure now:** consent before folder access (NIST AC-3), least functionality by default (CM-7), output encoding (ASVS V5.3).
+- **Verification:** bridge test `docs_get_and_act_use_attached_folders_and_opt_in` (unattached refused, writes refused while off, traversal settings refused) in [`2026-12-07_051420Z_claude-rust_9f8d6d6`](../HistoryTest/runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md); preview click-through 17/17 [`2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6`](../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md).
+## 2026-12-07 — Memory import is verified first and stays data (CWF-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-367, CWE-400, CWE-150, CWE-1007; OWASP LLM01
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord.rs` (`import_memory`), `bin/nexus-develop.rs` (`coord import`)
+- **What changed:** another project's exported memory can be imported only after the layout verifier passes with no problem; each note is re-hashed when read (closes the verify-then-read gap), read capped at 256 KiB, links refused, control and bidi characters dropped, cut to 4 KB, named `imp-<name>` and marked as imported so prompts show it as another project's data. Only the person's terminal can import.
+- **Why it is secure now:** integrity (NIST SI-7), least privilege (AC-6), injection-resistant rendering (OWASP LLM01).
+- **Verification:** unit test with a tampered note ([run](../HistoryTest/runs/2026-12-07_051114Z_claude-rust_a45200b/RUN.md)); e2e 18/18 ([run](../HistoryTest/runs/2026-12-07_051119Z_claude-rust-coord-e2e_a45200b/RUN.md)).
+
+## 2026-12-07 — Documenter reads untrusted repositories safely (DOC-1..9)
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-78, CWE-88, CWE-74, CWE-117, CWE-400, CWE-1333; OWASP LLM01
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `claude-rust/core/src/docs_kit.rs`, `claude-rust/core/src/docs_cli.rs`, `claude-rust/core/src/bin/nexus-develop.rs`
+- **What changed:** new documenter that reads any project folder. Paths are confined to the project with no link components; walks, pages, findings and git output are capped; new files use O_EXCL and existing logs only get an inserted section or a marked region (atomic write); git runs with a fixed argv, an allow-listed revision (no leading `-`, no `..`), `core.fsmonitor=false` and `--no-ext-diff`; document text is cleaned of control/bidi characters and table cells escape `|`; writes need `--write`; settings are person-only; memory copies are verified by SHA-256 with unlisted files and links flagged.
+- **Why it is secure now:** least privilege and dry-run by default (NIST AC-6, CM-3), integrity checks (SI-7), input validation (ASVS V5.1), bounded resources (SC-5).
+- **Verification:** unit tests for traversal/link refusal, option-looking revisions, insert-only writes and tamper detection; suite 276 passed ([`2026-12-07_050623Z_claude-rust-docs-kit_4e89154`](../HistoryTest/runs/2026-12-07_050623Z_claude-rust-docs-kit_4e89154/RUN.md)); six-repo run 15/15 ([`2026-12-07_050638Z_docs-kit-six-repos_4e89154`](../HistoryTest/runs/2026-12-07_050638Z_docs-kit-six-repos_4e89154/RUN.md)).
+
+## 2026-12-07 — Project memory copy: redaction and integrity checks
+- **Type:** hardening (new published content)
+- **CVE / CWE / advisory:** none; controls for CWE-200, CWE-359, CWE-20, CWE-22, CWE-59, CWE-400
+- **Severity:** n/a
+- **Affected:** `docs/project-memory/`, `scripts/sync_project_memory.py`, `scripts/test_sync_project_memory.py`
+- **What changed:** project memory and settings are now copied into the repo. Public copy: machine and display names (hashed deny list), Windows paths and drive letters, internal thread/session ids, e-mail addresses, UUID-shaped references and hosting deployment ids are replaced by placeholders. Inputs are allow-listed and size-capped, symlinks refused, writes kept inside the destination.
+- **Why it is secure now:** `check` recomputes SHA-256 of every file and fails on any text still matching a redaction rule (NIST SI-7, AC-22); gitleaks runs on the folder before commit. Accepted risk: deny-list words are stored as SHA-256 and can be guessed by dictionary.
+- **Verification:** `python3 -I scripts/test_sync_project_memory.py` (7 passed), `sync_project_memory.py check` ok, `gitleaks detect --no-git --source docs/project-memory` no leaks (HistoryTest run linked in the changelog).
+## 2026-12-07 — Coordinator panel: window acts only as the person (CWF-9)
+- **Type:** hardening (new opt-in panel)
+- **CVE / CWE / advisory:** none; CWE-79, CWE-285, CWE-639; OWASP LLM01
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord_bridge.rs`, `bridge.rs`, `methods.rs`; `claude-ui/src/components/develop/DevelopCoordinator.tsx`, `bridge/methods.ts`
+- **What changed:** two bridge methods let the person's window read the coordinator store and act on it. Unlike `develop.act` there is no `as` switch: the window can never act as a model thread, so it cannot send messages in a thread's name. Every value renders as React text; each message shows its trust label so model text never looks like the person's words. All validation stays in `crate::coord`.
+- **Why it is secure now:** least privilege (NIST AC-6), output encoding (CWE-79, ASVS V5.3), provenance of the person's words (OWASP LLM01).
+- **Verification:** core + parity tests 262 passed ([run](../HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md)); preview click-through 15/15 ([run](../HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md)).
 
 ## 2026-12-07 — Checked adapter import into the LoRA trainer
 - **Type:** hardening (new input path)
@@ -19,6 +143,23 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new method to load adapter tensors into a trainer. Every tensor must name a known target, match its shape and byte length, and hold only finite values; duplicates and missing targets are refused, and nothing is written unless all pass.
 - **Why it is secure now:** tensors from another trainer or a verified update cannot resize, partially overwrite or poison the trainer with NaN (ASVS V5.1, NIST SI-10).
 - **Verification:** `cargo test --release -p nexus-runtime --test lora_native` (new test passes); lab run [`HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579`](../HistoryTest/runs/2026-12-07_033510Z_nt12-diloco_1524579/RUN.md).
+## 2026-12-07 — Coordinator workflows: actor binding, provenance and person-only steering (CWF-1..7)
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; CWE-639, CWE-285, CWE-345, CWE-400, CWE-770, CWE-799, CWE-117, CWE-150, CWE-1007, CWE-362, CWE-367, CWE-22, CWE-59, CWE-73; OWASP LLM01, LLM06
+- **Severity:** n/a (new code, no known vulnerability); KEV no
+- **Affected:** `claude-rust/core/src/coord.rs` (new), `claude-rust/core/src/bin/nexus-develop.rs` (`coord`, `mcp --thread=`), `claude-rust/core/src/develop.rs` (lock helper shared)
+- **What changed:** models talk to each other and share resources through a new store. A model is bound to one thread by the MCP server's `--thread=` switch and the store refuses any other sender or lease holder. Trust (person/model/system) is set by the store; person words are cited only by copying real person messages by id, and a model's relay is always model trust, so injected text cannot pass as the person's approval. Decisions are answered only by the person; irreversible ones are never auto-decided; auto-decide is off by default. Standing rules, directives, settings, resources and the coordinator role are person-only (persistent prompt-injection guard); memory notes are shown as data. Texts are checked (length, no control/bidi characters), sends are rate-limited (30/min), every list is capped, the file is locked and written atomically. Export writes only generated names into an existing absolute non-link directory and refuses links in place of files; a manifest lists SHA-256 per file.
+- **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6), provenance of approvals (OWASP LLM01/LLM06), bounded resources (NIST SC-6), integrity (NIST SI-7, AU-10 via hashed manifest), input validation (ASVS V5.1).
+- **Verification:** `cargo test -p claude-rust-core --lib -- coord:: develop::` 28 passed ([run](../HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md)); `scripts/coord_e2e.py` 17/17 incl. impersonation, queue-order, rule and decision refusals ([run](../HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md)). gitleaks is not installed in this cloud session; the change adds no secrets (no keys, tokens or hosts in code or tests).
+## 2026-12-07 — Sweep parser reads only the reply after a reasoning marker
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-345 (grounded answers), OWASP LLM01 context
+- **Severity:** n/a (correctness fix; no known vulnerability); KEV no
+- **Affected:** `crates/nexus-runtime/src/sweep_exec.rs` (`after_reasoning`, `parse_reply`)
+- **What changed:** the `ANSWER` / `EVIDENCE` / `NOTE` labels are read only from the text after the last `<channel|>` or `</think>` in a cycle's reply.
+- **Why it is secure now:** the change only narrows the parsed text. Labels written inside the model's reasoning (which may quote the slices) can no longer be taken as the answer, and an answer is still accepted only when its evidence is found word for word in a shown slice (`MIN_EVIDENCE_CHARS`).
+- **Verification:** unit test `parser_reads_the_reply_after_a_reasoning_marker`; [`2026-12-07_041634Z_runtime-sweep-parse_80f9480`](../HistoryTest/runs/2026-12-07_041634Z_runtime-sweep-parse_80f9480/RUN.md); live check on Gemma 4 E2B answered with grounded evidence.
+
 ## 2026-12-07 — Bounded kernel calibration for the Auto pick (RTM-2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770 (resource exhaustion), CWE-20
@@ -35,6 +176,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** outside lab mode the nodes refused every rendezvous/relay entry at a non-public address, so two nodes behind different NATs of one PC (Windows host and its WSL/Podman VM) could not meet at a server on the LAN. `NEXUS_SWARM_PRIVATE_SERVERS=1` now admits private LAN addresses (RFC 1918, link-local, unique-local) for those key-pinned servers only.
 - **Why it is secure now:** off by default and read from the process environment only, never from `swarm.json` or an HTTP route, so a settings writer cannot widen what the node dials (CWE-918); loopback and reserved ranges stay refused; addresses from peer adverts still go through the public-only `connect`/`punch_connect`; the server must still prove its pinned key in TLS 1.3 (CWE-295); each start with it on is a security event (`private-servers-on`, NIST AU-2) and the status shows `private_servers: true`. **SECURITY-WARNING: INSECURE — DEV ONLY**; keep it unset in real use.
 - **Verification:** `cargo test -p nexus-swarm` 95 passed, 0 failed, incl. new `tests/private_servers.rs` (switch off: LAN refused; switch on: loopback and 192.0.2.0/24 refused, LAN dialed; plain `connect` unchanged).
+
+## 2026-12-07 — SD-Turbo tiny-preview decoder loading
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-400, CWE-502
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/image_diffusion_candle.rs`
+- **What changed:** `NEXUS_SD_DECODE=tiny` loads the TAESD decoder at engine load.
+- **Why it is secure now:** the file path is built from the models folder layout only, never from a request (CWE-22); the existing `TinyDecoder::load` caps the file at 64 MiB and reads safetensors from a buffer (CWE-400, CWE-502); a missing file is a named refusal, not a silent fallback (fail closed); latents keep the shape and size checks of `ogec_decode` (CWE-20).
+- **Verification:** [`2026-12-07_064249Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_064249Z_runtime-ogec_2604da3/RUN.md) (unit tests incl. finder refusal), [`2026-12-07_063404Z_runtime-ogec_2604da3`](../HistoryTest/runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md).
 
 ## 2026-12-06 — OGEC-9b video loop: new settings stay bounded
 - **Type:** hardening
