@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "88b6eb428b71ee49b76bc2b5e9e19097619750d62f711178e9adca2dbaa84cc8",
+   "size": 1581
+  },
+  "command.txt": {
+   "sha256": "d967fff4b7e1581fec0275911e627853ff58c66823eb9635e9bb47150d5018f5",
+   "size": 141
+  },
+  "environment.md": {
+   "sha256": "b53d273f372ca7180a70429230a41ffba49377502ace4a00d0f9baf006b194c7",
+   "size": 243
+  },
+  "logs/output.log": {
+   "sha256": "55cbca32955f648b7bdfc16c488b33f4d0f10bf70070deffd9c87730e2ff1feb",
+   "size": 893
+  },
+  "results/summary.txt": {
+   "sha256": "80712ee4d1adb57a52614d0b7d1b08a0d6113deb76ebe62cffab95ea2bdf675c",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d041f368b32c7c6cbddf8ec925634e5d8221e39570da64501dfa165c8b1470fd",
+  "run_id": "2026-12-07_075503Z_swarm_35e957e"
+ },
+ "run": {
+  "area": "runtime-gemma4-batched",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4a76a44702dd21517d7c5b9e633b4f0f75e18ce0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:05:05Z",
+  "dirty": false,
+  "duration_s": 55.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_080505Z_runtime-gemma4-batched_4a76a44",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gemma 4 E2B batched prefill equals the token path (real GGUF)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

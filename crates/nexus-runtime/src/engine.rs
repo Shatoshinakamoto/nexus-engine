@@ -3674,10 +3674,31 @@ impl NexusEngine {
         if hidden.len() != arch.hidden_size {
             return Err(RuntimeError::InvalidInput("residual length does not match hidden_size".into()));
         }
-        let mut table = vec![0.0f32; lp];
-        embed_lookup_named(&self.file, "per_layer_token_embd.weight", token_id, &mut table)?;
         let mut proj = vec![0.0f32; lp];
         self.linear("per_layer_model_proj.weight", hidden, &mut proj, state)?;
+        self.finish_ple_inputs(token_id, &mut proj)?;
+        state.ple = Some((pos, proj));
+        Ok(())
+    }
+
+    /// The token-dependent half of [`Self::prepare_ple`]: turns `proj = per_layer_model_proj * hidden` into the
+    /// per-layer inputs of `token_id` in place. Shared by the token path and the batched pass (NRT-4, 2026-12-07),
+    /// so both run the same arithmetic.
+    ///
+    /// # Security
+    /// `proj` must be `ple_dim * layers` long (checked, CWE-125); the token id is bounds-checked by the table lookup.
+    fn finish_ple_inputs(&self, token_id: u32, proj: &mut [f32]) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let Some(p) = arch.variant.ple_dim else {
+            return Err(RuntimeError::Format("per-layer inputs in a model without PLE".into()));
+        };
+        let n_layers = self.file.manifest().layers.len();
+        let lp = p * n_layers;
+        if proj.len() != lp {
+            return Err(RuntimeError::InvalidInput("per-layer input projection has the wrong length".into()));
+        }
+        let mut table = vec![0.0f32; lp];
+        embed_lookup_named(&self.file, "per_layer_token_embd.weight", token_id, &mut table)?;
         let norm_w = self.get_norm("per_layer_proj_norm.weight")?;
         let proj_scale = 1.0 / (arch.hidden_size as f32).sqrt();
         let table_scale = (p as f32).sqrt();
@@ -3691,7 +3712,6 @@ impl NexusEngine {
                 *out = (normed[j] + table[l * p + j] * table_scale) * half;
             }
         }
-        state.ple = Some((pos, proj));
         Ok(())
     }
 
@@ -3724,13 +3744,59 @@ impl NexusEngine {
         };
         let mut g = vec![0.0f32; p];
         self.linear(require_role(layer, "ple_gate")?, hidden, &mut g, state)?;
+        let mut out = vec![0.0f32; arch.hidden_size];
         let mut gated = vec![0.0f32; p];
         geglu_elementwise(&g, &slice, &mut gated)?;
-        let mut out = vec![0.0f32; arch.hidden_size];
         self.linear(require_role(layer, "ple_proj")?, &gated, &mut out, state)?;
+        self.add_ple_output(layer, &out, hidden)
+    }
+
+    /// `hidden += RMSNorm(out)` with the layer's `ple_post_norm` (the last step of [`Self::apply_ple`], shared with
+    /// the batched pass).
+    fn add_ple_output(&self, layer: &LayerDescriptor, out: &[f32], hidden: &mut [f32]) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
         let mut normed = vec![0.0f32; arch.hidden_size];
-        rmsnorm(&out, self.get_norm(require_role(layer, "ple_post_norm")?)?, arch.rms_norm_eps, &mut normed)?;
+        rmsnorm(out, self.get_norm(require_role(layer, "ple_post_norm")?)?, arch.rms_norm_eps, &mut normed)?;
         hidden.iter_mut().zip(&normed).for_each(|(h, x)| *h += x);
+        Ok(())
+    }
+
+    /// NRT-4 (2026-12-07): the per-layer embedding step of the batched pass, the same arithmetic as
+    /// [`Self::apply_ple`] per item (gate and projection weights read once for the whole batch).
+    ///
+    /// # Security
+    /// `ple` holds one prepared vector per item, each `ple_dim * layers` long (checked, CWE-125).
+    fn batch_apply_ple(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        ple: &[Vec<f32>],
+        hidden: &mut [Vec<f32>],
+        ads: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
+    ) -> Result<()> {
+        let p = self
+            .file
+            .manifest()
+            .architecture
+            .variant
+            .ple_dim
+            .ok_or_else(|| RuntimeError::Format("per-layer embedding tensors in a model without PLE".into()))?;
+        if ple.len() != hidden.len() || ple.iter().any(|v| v.len() < (layer_pos + 1) * p) {
+            return Err(RuntimeError::InvalidInput("per-layer embedding inputs do not match the batch".into()));
+        }
+        let hrefs: Vec<&[f32]> = hidden.iter().map(|v| v.as_slice()).collect();
+        let gs = self.linear_batch(require_role(layer, "ple_gate")?, &hrefs, ads)?;
+        let mut gated: Vec<Vec<f32>> = Vec::with_capacity(hidden.len());
+        for (g, v) in gs.iter().zip(ple) {
+            let mut a = vec![0.0f32; p];
+            geglu_elementwise(g, &v[layer_pos * p..(layer_pos + 1) * p], &mut a)?;
+            gated.push(a);
+        }
+        let grefs: Vec<&[f32]> = gated.iter().map(|v| v.as_slice()).collect();
+        let outs = self.linear_batch(require_role(layer, "ple_proj")?, &grefs, ads)?;
+        for (h, o) in hidden.iter_mut().zip(&outs) {
+            self.add_ple_output(layer, o, h)?;
+        }
         Ok(())
     }
 
@@ -3778,11 +3844,9 @@ impl NexusEngine {
         // expert routing and activation) and MLA attention (NRT-4).
         // NRT-4: MLA attention (DeepSeek) batches too: projections shared, each token then appended and attended
         // in order (`mla_project` + `mla_attend_token`).
-        // NRT-3: Gemma 4 per-layer embeddings and KV-shared layers run on the token path only.
-        let v = &self.file.manifest().architecture.variant;
+        // NRT-4 (2026-12-07): Gemma 4 per-layer embeddings and KV-shared layers batch too (`batch_apply_ple`, and
+        // shared layers attend with the cache lengths their source layer recorded for each item).
         self.gpu_q8.is_none()
-            && v.ple_dim.is_none()
-            && v.kv_shared_from.is_none()
             && self.file.manifest().layers.iter().all(|l| {
                 // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`). NRT-3: the Gemma 4 26B-A4B
                 // dense + expert layer (`pre_ffn_norm_2`) runs on the token path only.
@@ -3877,7 +3941,13 @@ impl NexusEngine {
                 ));
             }
         }
-        if !self.batched_forward_supported() || items.len() == 1 {
+        // NRT-4: KV-shared layers attend through `attn_attend_items`, which reads exact F32 pages only; a compressed
+        // KV store keeps such models on the token path (same results, just not batched).
+        let shared_kv_needs_f32 = arch.variant.kv_shared_from.is_some()
+            && states.iter().any(|st| {
+                st.kv_caches.iter().flatten().any(|c| c.store() != crate::kv_store::KvStore::F32)
+            });
+        if !self.batched_forward_supported() || items.len() == 1 || shared_kv_needs_f32 {
             let mut out = Vec::with_capacity(items.len());
             for it in items {
                 // LAT-A1: items that want no logits skip the LM head (same KV / state, see forward_token_no_logits).
@@ -4008,6 +4078,34 @@ impl NexusEngine {
         }
         // RCR-5: each item's own adapter, in item order (the order of every per-item vector below).
         let ads: Vec<_> = items.iter().map(|it| states[it.state].adapter.clone()).collect();
+        // NRT-4 Gemma 4 E2B/E4B: each item's per-layer inputs, from its id and its scaled embedding, exactly as
+        // `prepare_ple` builds them on the token path. They need the embedding, so a PLE batch must start at layer 0.
+        let ple_inputs: Option<Vec<Vec<f32>>> = match arch.variant.ple_dim {
+            Some(p) => {
+                if layers.start != 0 {
+                    return Err(RuntimeError::InvalidInput(
+                        "a per-layer-embedding batch must start at layer 0".into(),
+                    ));
+                }
+                let lp = p * manifest.layers.len();
+                let hrefs: Vec<&[f32]> = hidden.iter().map(|v| v.as_slice()).collect();
+                let mut projs = self.linear_batch("per_layer_model_proj.weight", &hrefs, &ads)?;
+                count_matvecs(states, 1);
+                for (it, proj) in items.iter().zip(projs.iter_mut()) {
+                    if proj.len() != lp {
+                        return Err(RuntimeError::Format("per_layer_model_proj has the wrong width".into()));
+                    }
+                    self.finish_ple_inputs(it.token, proj)?;
+                }
+                Some(projs)
+            }
+            None => None,
+        };
+        // NRT-4 Gemma 4 KV-shared layers: the cache length each item saw right after its own append in a source
+        // layer, so a later shared layer attends over exactly the keys the token path would have (no item sees a
+        // later item of its sequence). Keyed by the source layer's absolute position.
+        let shared_kv = arch.variant.kv_shared_from.is_some();
+        let mut source_lens: std::collections::HashMap<usize, Vec<usize>> = std::collections::HashMap::new();
         // `layer_pos` stays absolute so each layer finds its own KV cache in every state.
         for (layer_pos, layer) in manifest
             .layers
@@ -4045,6 +4143,41 @@ impl NexusEngine {
                         *a += rs * *b;
                     }
                 }
+            } else if shared_kv && arch.variant.kv_source_layer(layer.index) != Some(layer.index) {
+                // NRT-4: KV-shared layer. Only the query is projected and rotated (no append, as on the token path);
+                // each item attends with the length its source layer recorded for it.
+                let src = arch
+                    .variant
+                    .kv_source_layer(layer.index)
+                    .filter(|&s| s < layer_pos)
+                    .ok_or_else(|| RuntimeError::Format(format!("no KV source for layer {}", layer.index)))?;
+                let lens = source_lens.get(&src).cloned().ok_or_else(|| {
+                    RuntimeError::InvalidInput(format!(
+                        "KV-shared layer {} ran before its source layer in this batch",
+                        layer.index
+                    ))
+                })?;
+                if lens.len() != n {
+                    return Err(RuntimeError::InvalidInput("recorded KV lengths do not match the batch".into()));
+                }
+                let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
+                count_matvecs(states, 1);
+                let mut rotated = Vec::with_capacity(n);
+                for ((it, q), &len) in items.iter().zip(qs).zip(&lens) {
+                    let q = self.attn_prepare(layer, layer_pos, it.pos, q, Vec::new(), Vec::new(), states[it.state])?;
+                    rotated.push((it.state, len, q));
+                }
+                let attn_outs = self.attn_attend_items(layer, layer_pos, &rotated, states)?;
+                let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
+                let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
+                count_matvecs(states, 1);
+                for (h, mut p) in hidden.iter_mut().zip(proj) {
+                    self.add_bias(layer, "o_bias", &mut p)?;
+                    self.apply_post_norm(layer, "post_attn_norm", &mut p, &mut scratch)?;
+                    for (a, b) in h.iter_mut().zip(&p) {
+                        *a += rs * *b;
+                    }
+                }
             } else {
             let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
             let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs, &ads)?;
@@ -4073,19 +4206,23 @@ impl NexusEngine {
                     let len = self.attn_cache_len(layer, layer_pos, states[it.state])?;
                     rotated.push((it.state, len, q));
                 }
+                if shared_kv {
+                    source_lens.insert(layer_pos, rotated.iter().map(|r| r.1).collect());
+                }
                 attn_outs = self.attn_attend_items(layer, layer_pos, &rotated, states)?;
             } else {
+                let mut lens = Vec::with_capacity(if shared_kv { n } else { 0 });
                 for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
-                    // Items of one sequence run here in order: append, then attend over the prefix.
-                    attn_outs.push(self.attn_post_qkv(
-                        layer,
-                        layer_pos,
-                        it.pos,
-                        q,
-                        k,
-                        v,
-                        states[it.state],
-                    )?);
+                    // Items of one sequence run here in order: append, then attend over the prefix (the same two
+                    // halves `attn_post_qkv` runs; split so a KV source can record each item's length).
+                    let q = self.attn_prepare(layer, layer_pos, it.pos, q, k, v, states[it.state])?;
+                    if shared_kv {
+                        lens.push(self.attn_cache_len(layer, layer_pos, states[it.state])?);
+                    }
+                    attn_outs.push(self.attn_attend(layer, layer_pos, &q, states[it.state])?);
+                }
+                if shared_kv {
+                    source_lens.insert(layer_pos, lens);
                 }
             }
             let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
@@ -4106,6 +4243,9 @@ impl NexusEngine {
                 let t0 = layer_profile::start();
                 self.batch_moe_block(layer, states, items, hidden, &ads)?;
                 layer_profile::add(&layer_profile::MOE_NS, t0);
+                if let Some(ple) = ple_inputs.as_ref().filter(|_| layer.tensors.contains_key("ple_gate")) {
+                    self.batch_apply_ple(layer, layer_pos, ple, hidden, &ads)?;
+                }
                 self.apply_out_scale(layer, hidden)?;
                 continue;
             }
@@ -4122,6 +4262,9 @@ impl NexusEngine {
                 let mut proj_buf = vec![0.0f32; hs];
                 for (it, h) in items.iter().zip(hidden.iter_mut()) {
                     self.run_dense_mlp_block(layer, h, &mut norm_buf, &mut proj_buf, states[it.state])?;
+                }
+                if let Some(ple) = ple_inputs.as_ref().filter(|_| layer.tensors.contains_key("ple_gate")) {
+                    self.batch_apply_ple(layer, layer_pos, ple, hidden, &ads)?;
                 }
                 self.apply_out_scale(layer, hidden)?;
                 continue;
@@ -4160,7 +4303,10 @@ impl NexusEngine {
                     *a += rs * *b;
                 }
             }
-            self.apply_out_scale(layer, hidden)?;
+            if let Some(ple) = ple_inputs.as_ref().filter(|_| layer.tensors.contains_key("ple_gate")) {
+                    self.batch_apply_ple(layer, layer_pos, ple, hidden, &ads)?;
+                }
+                self.apply_out_scale(layer, hidden)?;
         }
         Ok(())
     }
@@ -8896,6 +9042,17 @@ pub fn matvec_tensor_batch(
                 if let Some(res) =
                     nexus_ternary_kernels::fast_kernels::try_matmul_q8_0_multi(n, cols, d, xs, &mut dsts)
                 {
+                    res?;
+                    r += n;
+                    continue;
+                }
+            }
+            // NRT-4: Q4_0 rows are decoded once for up to 8 items (bit-identical to the per-item AVX2 kernel).
+            // `None` = no AVX2: per-item loop below.
+            if dtype == NexusTensorDtype::Q4_0 && xs.len() > 1 {
+                let mut dsts: Vec<&mut [f32]> =
+                    outs_t.iter_mut().map(|o| &mut o[r - row0..r - row0 + n]).collect();
+                if let Some(res) = nexus_ternary_kernels::ops::try_matmul_q4_0_multi(n, cols, d, xs, &mut dsts) {
                     res?;
                     r += n;
                     continue;

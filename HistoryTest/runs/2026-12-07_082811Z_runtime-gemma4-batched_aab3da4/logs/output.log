@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.38s
+     Running tests/gemma4_e2b_native.rs (target/release/deps/gemma4_e2b_native-3b98cefcca253237)
+
+running 1 test
+6 tokens: token path 1.06 s, batched 0.96 s
+  layer_profile attention_s=0.25 attention_kernel_s=0.00 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.72 expert_passes=0
+  prompt-only batched pass 0.89 s
+  layer_profile attention_s=0.37 attention_kernel_s=0.00 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.72 expert_passes=0
+6 tokens: worst |batched - token| / range = 0e0, same argmax 6/6
+146 tokens: token path 25.72 s, batched 21.79 s
+  layer_profile attention_s=6.42 attention_kernel_s=0.26 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=18.28 expert_passes=0
+test gemma4_e2b_batched_prefill_matches_token_path has been running for over 60 seconds
+  prompt-only batched pass 19.28 s
+  layer_profile attention_s=9.26 attention_kernel_s=0.35 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=18.28 expert_passes=0
+146 tokens: worst |batched - token| / range = 0e0, same argmax 146/146
+test gemma4_e2b_batched_prefill_matches_token_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 70.87s
+

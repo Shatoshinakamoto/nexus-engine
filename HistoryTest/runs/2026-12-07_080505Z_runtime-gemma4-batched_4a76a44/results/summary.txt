@@ -1,0 +1,11 @@
+id: 2026-12-07_080505Z_runtime-gemma4-batched_4a76a44
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 55.1
+commit: 4a76a44702dd21517d7c5b9e633b4f0f75e18ce0
+machine: cloud
