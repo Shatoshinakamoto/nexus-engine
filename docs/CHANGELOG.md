@@ -12,8 +12,10 @@
 - Runtime routes `GET/POST /v1/nexus/mesh/{config,peers,sync,audit}` and `POST /v1/nexus/skills/{export,import,inspect}`
   (`mesh_routes.rs`), management token on all of them (GET included).
 - Contract tests: `crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs` (26) and the runtime API test; the evidence
-  script reads the new test file.
-- PC checks FM-PC-4..6 in `docs/qa/single-pc-pass-2026-12.md`.
+  script reads the new test file. Evidence run
+  [2026-12-07_221603Z_fourth-mode-caps_5464f7d](../HistoryTest/runs/2026-12-07_221603Z_fourth-mode-caps_5464f7d/RUN.md)
+  (pass): 32 CAP ids ticked, total verified 111 / 16,860.
+- PC checks FM-PC-7..9 in `docs/qa/single-pc-pass-2026-12.md`.
 
 ### Evidence
 - See the HistoryTest run linked in the follow-up entry below this one's commit (fourth-mode-caps, 2026-12-07).

@@ -132,7 +132,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the mesh is off unless enabled; peers need CA-pinned certificates and namespace allow-listing; all signatures are domain separated (`NEXUS-MESH-V1`, separate from the swarm key); items are sealed per namespace with AES-256-GCM (AAD = namespace + id); egress passes a mandatory fail-closed scrubber and ingress is re-scrubbed, verified and quarantined; imports are single transactions; the audit log is hash-chained and protected by triggers; only this node or the CA can revoke or purge; every HTTP route needs the management token; `.nxbrain` uses PBKDF2-HMAC-SHA256 (600 000 iterations) + AES-256-GCM.
 - **Why it is secure now:** NIST AC-3/AC-4/AC-6 (deny by default, allow-lists), IA-3/IA-5(2) (device authentication with pinned CA), SC-8/SC-13/SC-28 (signed, encrypted at rest), SI-3/SI-4/SI-7 (quarantine, honey tokens, integrity), AU-9/AU-10 (protected, chained audit), SP 800-57 key separation.
 - **Accepted risks:** (1) `master.key` lives next to `mesh.db` (0600) until TPM / FIDO2 sealing (CAP-236) is built; (2) the CLI and HTTP row import accept rows on scrubber + receipt checks without re-running them; (3) audit truncation at the tail needs an external copy of the last hash; (4) PBKDF2 instead of Argon2id (FIPS-approved, no new crate). Owner may revisit each.
-- **Verification:** contract tests (26 mesh + 1 runtime API) in the fourth-mode-caps HistoryTest run of 2026-12-07 (linked in the CHANGELOG).
+- **Verification:** contract tests (26 mesh + 1 runtime API) in the fourth-mode-caps HistoryTest run `HistoryTest/runs/2026-12-07_221603Z_fourth-mode-caps_5464f7d` (pass).
 
 ## 2026-12-07 — SWM-17: profile gates on peer stages
 - **Type:** hardening
