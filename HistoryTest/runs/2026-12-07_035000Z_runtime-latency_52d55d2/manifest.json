@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5887dba8e7e1d165026607c67ff4d34cc0a5d57b43854bbdf337425dd2d8e502",
+   "size": 1530
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "57819e9ea1ca961ab305f95977371e2dbf113006c83cdfb276dcf3e3555a3341",
+   "size": 134
+  },
+  "logs/mla.log": {
+   "sha256": "4091c028caa0ad8832b1433e464c103910f0ee64e51341ddba19df225b7ac1d4",
+   "size": 734
+  },
+  "results/summary.txt": {
+   "sha256": "d184119d73584dc1becc986c8396c074a2ea64fb85d18af4a0eef1fa89fcab39",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a93db5ce7266433be222f8e08b11f71bca41de5dcf46be870d9ff9608074a485",
+  "run_id": "2026-12-07_034710Z_runtime-latency_52d55d2"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T03:50:47Z",
+  "commit": "52d55d227b230a12ef35c07d2d56b14b8a0ef51f",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:50:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_035000Z_runtime-latency_52d55d2",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-9 MLA heads on the matvec pool vs scoped threads (synthetic DeepSeek-V2)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

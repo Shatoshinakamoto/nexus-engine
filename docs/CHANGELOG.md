@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - DeepSeek MLA attention on the worker pool (LAT-9)
+
+### Changed
+- DeepSeek MLA attention heads now run on the persistent matvec pool instead of new OS threads for every layer of every token. Same logits; on the synthetic DeepSeek-V2 fixture at 512 context, 70-126 to 62-91 us per token. `NEXUS_MLA_POOL=0` restores the old threads. New lab `examples/mla_pool_lab.rs`. [Bench](../HistoryTest/runs/2026-12-07_035000Z_runtime-latency_52d55d2/RUN.md), [tests](../HistoryTest/runs/2026-12-07_034710Z_runtime-latency_52d55d2/RUN.md) (969 passed, 0 failed).
+
 ## 2026-12-07 - Desktop chat stays fast in long conversations (LAT-D1)
 
 ### Changed
