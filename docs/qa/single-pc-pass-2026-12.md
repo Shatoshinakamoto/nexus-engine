@@ -1,0 +1,54 @@
+# Single full PC pass: index of every thread's PC checks (December 2026)
+
+Owner, 2026-12-07 20:45Z: finish the universal roadmap from the cloud, then run **one single PC pass** on the
+owner's Windows PC. This page is the one place that lists where every PC check lives, in the order the coordinator
+set for PC time (2026-12-07 queue). Each plan keeps its own checklist; this index does not copy them, so it does not
+go stale when a thread adds a check.
+
+## How to run the pass
+
+- Rules in project memory "long-runs": everything on the **A: drive** (worktrees, temp model folders, outputs),
+  never `%TEMP%` on C:; Remote Control in the pre-approved folder; `git worktree add --detach` per commit, removed
+  afterwards; no installs, commits or pushes from the PC; do not start apps on the owner's screen unless the check
+  needs it. GPU checks follow `docs/security/gpu-safety-rules.md` (no GPU work without the owner's yes).
+- Before large-model checks, re-hash big files on A: (a flipped bit was seen 2026-12-01) and clear NTFS compression
+  on output folders (2026-12-06 finding).
+- Archive each check with `python3 -I scripts/history_test.py add --machine pc ...` and link the run from the
+  plan row it closes.
+
+## Checks by thread (coordinator queue order)
+
+| # | Thread / area | Where the PC checks are |
+|---:|---|---|
+| 1 | Develop tab and NEXUS CLI | [DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md](../roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md), section "3b. Checklist for the full PC pass" (includes the DOC-10 desktop window check) |
+| 2 | Native runtime | [NATIVE-RUNTIME-PLAN.md](../roadmap/NATIVE-RUNTIME-PLAN.md), "Later full PC pass"; [NATIVE-FORMAT-LOADING-PLAN.md](../roadmap/NATIVE-FORMAT-LOADING-PLAN.md), section 9 |
+| 3 | Drives and diagnostics | [STORAGE-AND-DIAGNOSTICS-PLAN.md](../roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md), section 6 |
+| 4 | Network training | [NETWORK-TRAINING-ROADMAP.md](../roadmap/NETWORK-TRAINING-ROADMAP.md), "Checks for the later full PC pass" |
+| 5 | Runtime methods | [RUNTIME-METHODS-PLAN.md](../roadmap/RUNTIME-METHODS-PLAN.md), section 5; multi-device rows in [MULTI-DEVICE-COMPUTE-PLAN.md](../roadmap/MULTI-DEVICE-COMPUTE-PLAN.md) (CPU rows only; GPU MDC-5..19 parked) |
+| 6 | Latency | [LATENCY-PLAN.md](../roadmap/LATENCY-PLAN.md), section 6 |
+| 7 | Arena suggestions | PC rows in [arena-suggestions-audit.md](../research/arena-suggestions-audit.md); PC-measured ideas in [LATENCY-IDEAS.md](../roadmap/LATENCY-IDEAS.md) |
+| 8 | Omnimodal generative cortex | [OMNIMODAL-GENERATIVE-CORTEX-PLAN.md](../roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md), section 9.18 |
+| 9 | Neuro-synaptic | [NEURO-SYNAPTIC-PLAN.md](../roadmap/NEURO-SYNAPTIC-PLAN.md), section 7.20 |
+| 10 | Peer swarm | [PEER-SWARM-PLAN.md](../roadmap/PEER-SWARM-PLAN.md), section 8a (SWM-11 two-machine pass) |
+| 11 | P2P restructure, desktop, release | [pc-pass-desktop-p2p-release.md](./pc-pass-desktop-p2p-release.md) (11 checks) |
+| 12 | Coordinator workflows | [COORDINATOR-WORKFLOWS-PLAN.md](../roadmap/COORDINATOR-WORKFLOWS-PLAN.md), section 6 (PC-CWF-5..8) |
+| 13 | Settings export, documenter, quality hub | [DOCUMENTER-AND-SUMMARIES-PLAN.md](../roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md) section 7; [QUALITY-HUB-PLAN.md](../roadmap/QUALITY-HUB-PLAN.md) section 8 |
+| 14 | Sweep modes | [SWEEP-MODES-ROADMAP.md](../roadmap/SWEEP-MODES-ROADMAP.md), section F |
+| 15 | Fourth mode (FM-V) | the list below |
+
+## Fourth mode checks (FM-V, added 2026-12-07)
+
+The fourth mode contract tests run in the cloud on Linux only. On the PC (Windows, MSVC):
+
+- [ ] FM-PC-1: `cargo test -p nexus-ollama --test fourth_mode_cap_contracts`, `-p nexus-runtime --test
+      fourth_mode_cap_contracts`, `-p nexus-proxy --test fourth_mode_cap_contracts`, `-p nexus-airlock`. Expect all
+      pass; the evidence run to compare with is `HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd`.
+- [ ] FM-PC-2: CAP-028 segment encryption on Windows: the same test exercises ring's AES-GCM on x86-64 Windows
+      (hardware AES path); also time `decrypt_segment_page` on a 1 GiB SEG 4 written to `A:\nexus-tests\fmv\`
+      (release build) and record pages per second. No GPU.
+- [ ] FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
+      release medians in the run's NOTES).
+
+## Not part of this pass
+
+ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.

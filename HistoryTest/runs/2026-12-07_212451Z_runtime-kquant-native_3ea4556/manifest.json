@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "942d10b369ddcbbabae41264ce441398dd8e88e52149c8f96dd2014eee486c81",
+   "size": 1605
+  },
+  "command.txt": {
+   "sha256": "7ca52be84906c6db4f442f051791adc70a6b60b11328979b2d80e0b02b22a5c9",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "29e0751ab6b6e6dc0950a24c50c7eeb9afb4f86e4288ff854fcdc1a5a4048837",
+   "size": 238
+  },
+  "logs/output.log": {
+   "sha256": "ce3e7b91625f3903be94819974437dc0e5370aed0188a83aabe4d635b450ccd4",
+   "size": 1210
+  },
+  "results/summary.txt": {
+   "sha256": "3fa6367ad1a051010f21c9ba527446e7464238e7f051e2e251f45b1cbb3308c6",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7226018527a8b572468092750b41aeb527df56cb4543ad16aeee26afba0da62e",
+  "run_id": "2026-12-07_212451Z_kernels-kquant_3ea4556"
+ },
+ "run": {
+  "area": "runtime-kquant-native",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3ea4556e4bd9b8ddb61eabad3ad7a3f881e31e42",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:24:51Z",
+  "dirty": false,
+  "duration_s": 18.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_212451Z_runtime-kquant-native_3ea4556",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime-kquant-native",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

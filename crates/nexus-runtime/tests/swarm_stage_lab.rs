@@ -699,3 +699,121 @@ async fn grant_fixes_the_stage_peer_and_refuses_outsiders() {
     }
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// SWM-16: a stage backend whose stages answer slowly (a loaded or distant peer).
+struct Slow {
+    inner: Arc<EngineStageBackend>,
+    delay: std::time::Duration,
+}
+struct SlowRun {
+    inner: Box<dyn nexus_swarm::stage::StageRun>,
+    delay: std::time::Duration,
+}
+impl nexus_swarm::stage::StageRun for SlowRun {
+    fn run(&mut self, p: &[u32], h: &mut [f32]) -> Result<(), Status> {
+        std::thread::sleep(self.delay);
+        self.inner.run(p, h)
+    }
+}
+impl nexus_swarm::stage::StageBackend for Slow {
+    fn open(&self, swarm: &[u8; 32], layers: std::ops::Range<u32>, dim: u32) -> Result<Box<dyn nexus_swarm::stage::StageRun>, Status> {
+        let inner = nexus_swarm::stage::StageBackend::open(&*self.inner, swarm, layers, dim)?;
+        Ok(Box::new(SlowRun { inner, delay: self.delay }))
+    }
+}
+
+/// SWM-16 load re-placement: a stage on a slow peer moves to a faster one after three slow decode steps (inputs
+/// replayed), the tokens do not change, and the slow peer is not asked again. Without another peer the slow one
+/// keeps the stage.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_slow_stage_peer_is_replaced_and_the_tokens_do_not_change() {
+    let dir = tmp("slow");
+    let path = synthetic(&dir);
+    let engine = Arc::new(NexusEngine::load(&path, Some(512)).unwrap());
+    let total = engine.manifest().layers.len();
+    let cut = total / 2;
+    let dim = engine.embedding_dim() as u32;
+    let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
+    let me = endpoint(Arc::clone(&me_id));
+    let trusted: HashSet<[u8; 32]> = [me_id.public_key()].into_iter().collect();
+    let fast_backend = Arc::new(EngineStageBackend::new());
+    fast_backend.insert(SWARM, Arc::clone(&engine));
+    let fast = peer_with(fast_backend.clone(), trusted.clone());
+    let slow = peer_with(Arc::new(Slow { inner: fast_backend.clone(), delay: std::time::Duration::from_millis(150) }), trusted.clone());
+    let key = |p: &SwarmEndpoint| -> [u8; 32] { hex::decode(p.node_id()).unwrap().try_into().unwrap() };
+    let prompt = vec![4, 9, 3, 7, 5, 2, 6];
+    let want = reference(&engine, &prompt, 12, None);
+    for other in [true, false] {
+        let s = me.connect(slow.local_addr().unwrap(), key(&slow)).await.unwrap();
+        let remote = RemoteStage::open(s, &SWARM, cut as u32..total as u32, dim).await.unwrap();
+        let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..cut), Segment::Remote(remote)]).unwrap();
+        let asked: Arc<Mutex<Vec<Vec<[u8; 32]>>>> = Arc::new(Mutex::new(Vec::new()));
+        let (me2, fast2, asked2) = (Arc::clone(&me), Arc::clone(&fast), Arc::clone(&asked));
+        g.set_reopen(Box::new(move |layers, exclude| {
+            let (me2, fast2, asked2) = (Arc::clone(&me2), Arc::clone(&fast2), Arc::clone(&asked2));
+            Box::pin(async move {
+                asked2.lock().unwrap().push(exclude);
+                if !other {
+                    return Err(Status::Busy);
+                }
+                let k: [u8; 32] = hex::decode(fast2.node_id()).unwrap().try_into().unwrap();
+                let s = me2.connect(fast2.local_addr().unwrap(), k).await.map_err(|_| Status::Busy)?;
+                RemoteStage::open(s, &SWARM, layers, dim).await
+            })
+        }));
+        g.set_slow_limit(std::time::Duration::from_millis(60));
+        let t = Instant::now();
+        let got = g.generate_greedy(&prompt, 12, None).await.unwrap();
+        let secs = t.elapsed().as_secs_f64();
+        let migrations = g.migrations();
+        g.close().await;
+        assert_eq!(got, want, "other peer {other}: tokens changed");
+        let asked = asked.lock().unwrap().clone();
+        assert!(asked[0].contains(&key(&slow)), "the slow peer is left out when looking for another");
+        if other {
+            assert_eq!(migrations, 1);
+            assert_eq!(asked.len(), 1, "moved once, then fast");
+        } else {
+            assert_eq!(migrations, 0, "no other peer: the slow one keeps the stage");
+        }
+        eprintln!("RESULT slow-peer other={other} migrations={migrations} seconds={secs:.2}");
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// SWM-16 many sessions: several generations share one stage peer at the same time (each has its own stage and KV
+/// state there); every session gets its own local tokens. Throughput of 1 vs 3 concurrent sessions is printed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn several_sessions_share_a_stage_peer() {
+    let dir = tmp("sessions");
+    let path = synthetic(&dir);
+    let engine = Arc::new(NexusEngine::load(&path, Some(512)).unwrap());
+    let total = engine.manifest().layers.len();
+    let cut = total / 2;
+    let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
+    let me = endpoint(Arc::clone(&me_id));
+    let trusted: HashSet<[u8; 32]> = [me_id.public_key()].into_iter().collect();
+    let (p, _) = peer(Arc::clone(&engine), PeerScope::Trusted, trusted);
+    let prompts: Vec<Vec<u32>> = vec![vec![4, 9, 3, 7, 5], vec![2, 6, 8, 1], vec![7, 7, 3, 9, 4, 2]];
+    let wants: Vec<Vec<u32>> = prompts.iter().map(|pr| reference(&engine, pr, 16, None)).collect();
+    // One session alone.
+    let t = Instant::now();
+    let one = staged(&engine, &me, &p, cut, &prompts[0], 16, None).await.unwrap();
+    let one_secs = t.elapsed().as_secs_f64();
+    assert_eq!(one, wants[0]);
+    // Three at once on the same peer.
+    let t = Instant::now();
+    let mut set = tokio::task::JoinSet::new();
+    for (i, pr) in prompts.iter().enumerate() {
+        let (engine, me, p, pr) = (Arc::clone(&engine), Arc::clone(&me), Arc::clone(&p), pr.clone());
+        set.spawn(async move { (i, staged(&engine, &me, &p, cut, &pr, 16, None).await.unwrap()) });
+    }
+    while let Some(r) = set.join_next().await {
+        let (i, got) = r.unwrap();
+        assert_eq!(got, wants[i], "session {i}");
+    }
+    let three_secs = t.elapsed().as_secs_f64();
+    let toks = 16.0;
+    eprintln!("RESULT sessions: 1 session {:.1} tok/s; 3 sessions {:.1} tok/s total", toks / one_secs, 3.0 * toks / three_secs);
+    let _ = std::fs::remove_dir_all(dir);
+}

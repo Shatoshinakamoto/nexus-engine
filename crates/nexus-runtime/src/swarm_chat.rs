@@ -234,7 +234,7 @@ pub async fn handle_chat(State(state): State<Arc<RuntimeAppState>>, Json(body): 
             "model": model,
             "choices": [{"index": 0, "message": {"role": "assistant", "content": ts.shown()}, "finish_reason": finish}],
             "usage": {"prompt_tokens": prompt, "completion_tokens": completion, "total_tokens": prompt + completion as u64},
-            "nexus_swarm": {"plan": v["plan"], "failovers": v["failovers"], "seconds": v["seconds"]},
+            "nexus_swarm": {"plan": v["plan"], "failovers": v["failovers"], "migrations": v["migrations"], "seconds": v["seconds"]},
         }))
         .into_response();
     }

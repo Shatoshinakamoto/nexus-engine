@@ -171,6 +171,7 @@ export const RUNTIME_ACTIONS = [
   "retrievalSettingsGet",
   "retrievalSettingsSet",
   "retrievalResolve",
+  "retrievalModelDefaultsSet",
   "directLoadGet",
   "directLoadSet",
   "directLoadModels",
@@ -206,6 +207,11 @@ export const RUNTIME_ACTIONS = [
   "swarmFetch",
   "swarmPeers",
   "swarmGenerate",
+  // P2P porting plan Phase A/D: owner-local P2P-AI control (options list, setup arguments, join-file check).
+  "p2pControlStatus",
+  "p2pControlOptions",
+  "p2pControlArgs",
+  "p2pControlJoin",
   "slicesPlan",
   "sliceRunStart",
   "sliceFuseStart",
@@ -273,6 +279,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "stateFork",
   "growthLimitsSet",
   "retrievalSettingsSet",
+  // SWP-C6: writes a new model file into the models folder.
+  "retrievalModelDefaultsSet",
   // Direct model loading decides which local model files the runtime opens.
   "directLoadSet",
   // Training uses the machine for a long time and installing an adapter changes every answer of a model.

@@ -90,8 +90,9 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md`](./roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md) | Drive health, benchmark archive and opt-in diagnostics (`DRV-*`, `BENCH-*`, `DIAG-*`, 2026-12-02): drive safeguards built and planned, the benchmark archive, the opt-in diagnostics store and endpoint plan with its privacy rules. |
 | [`docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md`](./roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md) | DIAG-6 design (rewritten 2026-12-07 to the owner's direction): decentralized, opt-in public diagnostics over the NEXUS swarm, STRIDE threat model, field allow-list, user notice, collector caps. |
 | [`docs/features/swarm-grants.md`](./features/swarm-grants.md) | Swarm grants (P2P-AI ADR-038 E10 / E9d, 2026-12-07): pinned-issuer, short-lived grants that trust their members for one inference swarm or `.nxu` topic; p2p profile routes and `swarm grants` CLI. |
+| [`docs/features/nxm-segment-encryption.md`](./features/nxm-segment-encryption.md) | `.nxm` v2 per-segment, per-page AES-256-GCM encryption (fourth mode CAP-028, 2026-12-07): random-access page decrypt, SEG 0/1/2 stay plain. |
+| [`docs/features/fourth-mode-verification.md`](./features/fourth-mode-verification.md) | Fourth mode capability verification (FM-V, 2026-12-07): contract tests, evidence file and script, 74 / 16,860 CAP ids verified. |
 | [`docs/features/nexus-p2p-core.md`](./features/nexus-p2p-core.md) | Shared P2P-AI desktop core (`crates/nexus-p2p-core`, recorded copy with SHA-256 provenance) and the owner-local `/v1/nexus/p2p/control` routes (options list, setup arguments, join-file check; off by default). |
-| [`docs/features/fourth-mode-verification.md`](./features/fourth-mode-verification.md) | Fourth mode capability verification (FM-V, 2026-12-07): contract tests, evidence file and script, 72 / 16,860 CAP ids verified. |
 | [`docs/features/peer-swarm.md`](./features/peer-swarm.md) | Automatic peering and model slice swarms: what is built (`nexus-swarm` STUN codec, client, responder), how it is secure, usage, test evidence. |
 | [`docs/files/nexus-stun-servers.md`](./files/nexus-stun-servers.md) | The default NEXUS STUN list: every entry, why, who asked, date; kept separate from P2P-AI's list. |
 | [`docs/commands/nexus-stuns.md`](./commands/nexus-stuns.md) | `nexus-stuns`: NEXUS public STUN server, rendezvous directory and signed server list; rootless UBI micro image. |
@@ -217,6 +218,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: the Tauri 2 app and Rust core (`claude-rust/`) with its React interface (`claude-ui/`), MCP gateway as a single executable, first-run wizard, approvals inbox, installers and signing; the Electron shell was removed on 2026-11-24 (step N5). This is the default desktop app. |
 
 ---
+- [`qa/pc-pass-desktop-p2p-release.md`](qa/pc-pass-desktop-p2p-release.md) - PC pass list for the desktop, P2P porting, remediation, release and audit rows the cloud cannot close.
 - [`qa/mock-audit-2026-11-29.md`](qa/mock-audit-2026-11-29.md) - Codebase-wide audit of mocks, placeholders, fabricated values and unearned roadmap ticks, with the fix status of each finding.
 - [`qa/real-run/w1-runtime.md`](qa/real-run/w1-runtime.md) - W1 real-run results: runtime with real models, parity with `transformers`, server runs, findings and not-run list.
 - [`commands/fetch-models.md`](commands/fetch-models.md) - pinned downloader for the real-run test models.
@@ -252,6 +254,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`features/robust-aggregation.md`](features/robust-aggregation.md) - robust local aggregation: combines verified `.nxu` updates with clipping, trimmed mean / median / Multi-Krum and trust weighting (roadmap NT-04). Command: [`commands/update.md`](commands/update.md#update-aggregate).
 - [`features/auto-tuning.md`](features/auto-tuning.md) - per-model automatic training settings: a learning-rate sweep, then refinement over time, kept under the norm cap. Command: [`commands/passive.md`](commands/passive.md#tune-id).
 - [`features/fit-predictor.md`](features/fit-predictor.md) - experimental fit predictor (bandwidth probe + GGUF header facts predict memory fit and decode speed) and the Q8 kernel lab (roadmap RTM-1..3, RTM-5). Command: [`commands/nexus-fit.md`](commands/nexus-fit.md).
+- [`features/native-kquant-kernels.md`](features/native-kquant-kernels.md) - opt-in native Q4_K / Q6_K / BF16 matvec for GGUF models (`NEXUS_KQUANT_NATIVE=1`, plan NFL-2).
 - [`features/cpu-kernel-modes.md`](features/cpu-kernel-modes.md) - faster CPU matvec kernels (`NEXUS_CPU_KERNELS`, default bit-identical `exact`) and the batched Q8_0 kernel for prompts and parallel chats (roadmap RTM-5..7).
 - [`features/cpu-topology-and-bandwidth.md`](features/cpu-topology-and-bandwidth.md) - CPU topology (sockets, cores, caches, NUMA) and measured memory bandwidth in `HardwareProfile`; used by Tune for my device (roadmap MDC-1, RTM-1).
 - [`files/fit-cards.md`](files/fit-cards.md) - signed machine / model / measured fit cards (`nexus-fit-card-v1`, schema `files/fit-card-v1.schema.json`) for sharing fit evidence (roadmap RTM-4, arena AR-08).

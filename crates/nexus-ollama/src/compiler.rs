@@ -900,8 +900,21 @@ pub(crate) fn engine_dtype_for(ty: GgmlType) -> Option<NexusTensorDtype> {
         GgmlType::F16 => Some(NexusTensorDtype::F16),
         GgmlType::Q8_0 => Some(NexusTensorDtype::Q8_0),
         GgmlType::Q4_0 => Some(NexusTensorDtype::Q4_0),
+        // NFL-2 (opt-in): with `NEXUS_KQUANT_NATIVE=1` these stay in place and run on the native K-quant / BF16
+        // kernels; otherwise they are transcoded at load as before (the default until the PC pass measures them).
+        GgmlType::Q4_K if native_kquant_enabled() => Some(NexusTensorDtype::Q4_K),
+        GgmlType::Q6_K if native_kquant_enabled() => Some(NexusTensorDtype::Q6_K),
+        GgmlType::BF16 if native_kquant_enabled() => Some(NexusTensorDtype::BF16),
         _ => None,
     }
+}
+
+/// NFL-2: `NEXUS_KQUANT_NATIVE=1` keeps Q4_K / Q6_K / BF16 tensors in place (exactly `1`; anything else is off).
+///
+/// # Security
+/// A fixed switch value; it only chooses between two verified load paths (CWE-20).
+pub fn native_kquant_enabled() -> bool {
+    std::env::var("NEXUS_KQUANT_NATIVE").is_ok_and(|v| v == "1")
 }
 
 /// Text-model metadata that comes from outside the GGUF file (an Ollama manifest).
@@ -1350,6 +1363,10 @@ pub fn encode_tensor(
                 cosine_similarity: 1.0,
                 mse: 0.0,
             })
+        }
+        // NFL-2: these are only ever borrowed in place from a GGUF, never chosen as an encode target above.
+        NexusTensorDtype::Q4_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
+            Err(Error::Unsupported(format!("{} is not an encode target", target_dtype.as_str())))
         }
     }
 }

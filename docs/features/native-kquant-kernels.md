@@ -1,0 +1,79 @@
+# Native K-quant and BF16 kernels (`NFL-2`, opt-in)
+
+## 1. Overview
+
+GGUF models are mostly published as K-quants (`Q4_K_M` mixes `Q4_K` and `Q6_K`). Until now the direct loader widened
+every K-quant and BF16 tensor to `Q8_0` at load: one dequantise pass over the whole model and about 1.06 bytes of RAM
+per weight. With `NEXUS_KQUANT_NATIVE=1`, `Q4_K`, `Q6_K` and `BF16` tensors stay in place (memory-mapped from the
+GGUF) and run on native kernels instead. Measured on the cloud box (4 vCPU) with Qwen 2.5 7B `Q4_K_M` ([`2026-12-07_212515Z_runtime-kquant-native_3ea4556`](../../HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md)):
+
+| | Default (transcode to Q8_0) | `NEXUS_KQUANT_NATIVE=1` |
+|---|---|---|
+| Load | 73.8 s | 0.1 s (pages are read on first use) |
+| Weights in RAM | about 8 GB (Q8_0 copy) | 4.4 GB (the file, shared page cache) |
+| Prefill, 15 tokens, token by token | 4.77 s | 6.40 s (includes the first read of the file) |
+| Decode | 3.04 tok/s | 2.80 tok/s (0.92x) |
+| Greedy tokens (8) | same | same |
+
+It stays **off by default** until the owner's PC (memory-bound decode, where reading half the bytes may win) has
+measured it; see "Later PC pass" in [`NATIVE-FORMAT-LOADING-PLAN.md`](../roadmap/NATIVE-FORMAT-LOADING-PLAN.md).
+
+## 2. How it works
+
+- `nexus-ollama`: `engine_dtype_for` maps `Q4_K` / `Q6_K` / `BF16` to new manifest dtypes (`NexusTensorDtype::Q4_K`,
+  `Q6_K`, `BF16`) only when the switch is on, so the direct loader borrows them in place. Everything else (Q5_0, IQ,
+  ...) is transcoded as before.
+- `nexus-ternary-kernels::kquant`: block decoders port ggml's `dequantize_row_q4_K` / `_q6_K` (MIT) and equal
+  `nexus_ollama::dequantize` bit for bit (used for embedding rows). The matvec kernels regroup the same dot product
+  per sub-block: `sum_s d*sc_s * (codes . x) - dmin*m_s * sum(x)` for Q4_K, `d*sc_g * ((q-32) . x)` per 16-weight
+  group for Q6_K, in eight fixed lanes with plain multiply then add. An AVX2 form and a portable form follow the same
+  steps and give the same bits (tested), so a row's result does not depend on the CPU, thread count or row shard.
+- `nexus-runtime`: the new dtypes run in the serial, row-sharded and batched matvec paths (batched runs one item at a
+  time for these types), the shard planner (`RowEncoding::Blocks`), and embedding lookup. The NNS activation gate has
+  no block-masked kernel for them and runs the plain matvec.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Malformed tensor sizes from an untrusted GGUF | rows, columns, block alignment (256 for K-quants, 8 for BF16) and the exact byte length are checked with overflow-checked arithmetic before any byte is read; the shard planner refuses zero block sizes | CWE-20, CWE-125, CWE-190, CWE-369 |
+| Out-of-bounds SIMD loads | `unsafe` only in the AVX2 module, behind a runtime AVX2 check; every load is inside a slice the checks above validated | CWE-125, CWE-787 |
+| Silent change of results | off by default; when on, logits stay within 9.3e-4 of an F16 transcode on Qwen 0.5B with every argmax equal; AVX2 and portable forms are bit-identical | NIST SI-7 |
+| Older readers meeting new dtypes | a `.nexus` written while the switch is on records the new dtype names; older runtimes refuse the file instead of misreading it | CWE-704 |
+
+## 4. How to use it
+
+```bash
+# Direct-load a GGUF with K-quant tensors kept in place (exactly "1"; anything else is off).
+NEXUS_KQUANT_NATIVE=1 nexus-runtime serve --models-dir ~/models
+# A/B the portable kernel against AVX2 (same results, for timing only).
+NEXUS_KQUANT_NATIVE=1 NEXUS_KQUANT_PORTABLE=1 nexus-runtime serve --models-dir ~/models
+# The check used for the evidence below.
+NEXUS_KQUANT_MODEL=/path/model-Q4_K_M.gguf cargo test -p nexus-runtime --release --test kquant_native -- --nocapture --test-threads 1
+```
+
+## 5. Dependencies
+
+None new. Ports of ggml reference code (MIT, credited in the file header).
+
+## 6. Limitations and known risks
+
+- Decode is 0.92x of the Q8_0 path on the compute-bound cloud box; prefill is slower (no multi-input kernel for these
+  types yet, and the first pass reads the file from disk).
+- Q5_K, Q3_K, Q2_K and IQ types are still transcoded (`NFL-2` follow-ups, `NFL-2b`).
+- Results differ slightly from the default Q8_0 transcode (that transcode is itself lossy: 2.5e-2 of the logit range on
+  7B); the native path is the closer one to the file's own weights.
+
+## 7. Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| Model still shows `Q8_0` tensors only | the switch must be exactly `1` in the runtime's environment |
+| "cols must be a multiple of 256" | a K-quant tensor with unusual width; turn the switch off for that model |
+| Slower than expected | the first tokens read the file from disk; compare warm runs |
+
+## 8. Test evidence
+
+- Kernels vs float64 reference, AVX2 = portable, shard = whole: [`2026-12-07_212451Z_kernels-kquant_3ea4556`](../../HistoryTest/runs/2026-12-07_212451Z_kernels-kquant_3ea4556/RUN.md).
+- Decoders = load-time dequantiser; real Qwen 2.5 0.5B vs Q8_0 and F16 transcodes: [`2026-12-07_212451Z_runtime-kquant-native_3ea4556`](../../HistoryTest/runs/2026-12-07_212451Z_runtime-kquant-native_3ea4556/RUN.md).
+- Qwen 2.5 7B Q4_K_M speed and tokens on the cloud box: [`2026-12-07_212515Z_runtime-kquant-native_3ea4556`](../../HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md).

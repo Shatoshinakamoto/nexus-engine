@@ -219,6 +219,10 @@ pub mod structured_ffn;
 pub mod supervised_service;
 pub mod supervisor;
 pub mod sweep_exec;
+/// SWP-14..18, SWP-R2..R8, SWP-C3/C8 (opt-in sweep extras: sources, orderers, voting, map-merge).
+pub mod sweep_plus;
+/// SWP-15/16: sweep slices from the document index, the `.nxdataset` ledger and a confined codebase folder.
+pub mod sweep_sources;
 pub mod tags;
 pub mod task_contract;
 pub mod tensor_shards;

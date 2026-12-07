@@ -1,0 +1,11 @@
+id: 2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1
+verdict: fail
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5f10da126e98d9ac0306e1d572d36c3aa3cf7288
+machine: cloud

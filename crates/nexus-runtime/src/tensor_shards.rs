@@ -66,6 +66,10 @@ pub fn plan_tensor_shards(
         NexusTensorDtype::F16 => RowEncoding::F16,
         NexusTensorDtype::Q8_0 => RowEncoding::Q8,
         NexusTensorDtype::Q4_0 => RowEncoding::Q4,
+        // NFL-2 (opt-in) in-place K-quant / BF16 tensors.
+        NexusTensorDtype::Q4_K => RowEncoding::Blocks { block_elems: 256, block_bytes: 144 },
+        NexusTensorDtype::Q6_K => RowEncoding::Blocks { block_elems: 256, block_bytes: 210 },
+        NexusTensorDtype::BF16 => RowEncoding::Blocks { block_elems: 8, block_bytes: 16 },
         NexusTensorDtype::Ternary2BitGrouped => RowEncoding::Ternary {
             group_size: entry.group_size.unwrap_or(0),
             scales_bytes: usize::try_from(entry.scales_byte_len.unwrap_or(0)).map_err(|_| {
@@ -291,6 +295,9 @@ fn routed_impl(
             NexusTensorDtype::F16 => matvec_f16(count, cols, data, x, output)?,
             NexusTensorDtype::Q8_0 => matvec_q8_0(count, cols, data, x, output)?,
             NexusTensorDtype::Q4_0 => matvec_q4_0(count, cols, data, x, output)?,
+            NexusTensorDtype::Q4_K => nexus_ternary_kernels::kquant::matvec_q4_k(count, cols, data, x, output)?,
+            NexusTensorDtype::Q6_K => nexus_ternary_kernels::kquant::matvec_q6_k(count, cols, data, x, output)?,
+            NexusTensorDtype::BF16 => nexus_ternary_kernels::kquant::matvec_bf16(count, cols, data, x, output)?,
             NexusTensorDtype::Ternary2BitGrouped => {
                 if shard.scales.is_none() {
                     return Err(RuntimeError::Format("missing ternary scales".into()));

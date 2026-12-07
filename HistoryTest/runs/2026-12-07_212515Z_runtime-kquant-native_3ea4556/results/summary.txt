@@ -1,0 +1,11 @@
+id: 2026-12-07_212515Z_runtime-kquant-native_3ea4556
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 167.3
+commit: 3ea4556e4bd9b8ddb61eabad3ad7a3f881e31e42
+machine: cloud

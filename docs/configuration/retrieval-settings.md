@@ -16,7 +16,7 @@ until it is fixed (fail closed).
 |---|---|---|---|---|---|---|
 | `allow_model_defaults` | bool | `true` | | no | Use the `retrieval` block a model file carries. | Set `false` to ignore recommendations from downloaded models you do not trust; values are range-checked either way. |
 | `profile.mode` | string | `until_answered` | `full`, `cycles`, `until_answered`, `incremental` | no | Sweep mode. | `full` reads everything (most compute). |
-| `profile.order` | string | `ranked` | `ranked`, `sequential`, `stratified` | no | Slice visiting order. | none |
+| `profile.order` | string | `ranked` | `ranked`, `sequential`, `stratified`, `random`, `hotspot`, `antithetic` (last three added 2026-12-07, SWP-18; seeded from the question and slices) | no | Slice visiting order. | none |
 | `profile.schedule` | string | `fixed` | `fixed`, `doubling` | no | Slices per cycle schedule. | none |
 | `profile.slices_per_cycle` | integer | 4 | 1..64 | no | Window size. | Bounds prompt size (CWE-400). |
 | `profile.cycles` | integer | none | 1..256 | for `cycles` mode | Cycles to run. | Bounds work. |

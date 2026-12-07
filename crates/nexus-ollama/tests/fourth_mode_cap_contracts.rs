@@ -560,3 +560,117 @@ fn cap017_038_waterfall_tiers_follow_activation_rank() {
     assert_eq!(w.cell_tiers[&13], WaterfallTier::VramL1PinnedPowerLaw);
     assert_eq!(w.cell_tiers[&10], WaterfallTier::DramL2WarmRing);
 }
+
+/// CAP-028: selective per-segment encryption at rest: only the chosen segments (SEG 4
+/// engrams, SEG 7 adapters) are encrypted while SEG 0/1/2 stay byte-identical and readable;
+/// any single 4096-byte page decrypts on its own to exactly that slice of the original
+/// segment; the sealed root verifies over ciphertext through a disk round trip; a wrong key,
+/// one flipped ciphertext bit, a swapped page, an edited header or a truncated envelope are
+/// all refused; SEG 0/1 and double encryption are refused; two encryptions of the same data
+/// differ (fresh salt, so the page-index nonce is never reused under one key).
+#[test]
+fn cap028_selective_segment_encryption_page_random_access() {
+    use nexus_ollama::nxm_segment_crypto::*;
+    let seg4: Vec<u8> = (0..3 * 4096 + 123u32)
+        .map(|i| (i * 7 % 256) as u8)
+        .collect();
+    let seg7: Vec<u8> = (0..5000u32).map(|i| (i % 13) as u8).collect();
+    let seg2: Vec<u8> = (0..10_000u32).map(|i| (i % 251) as u8).collect();
+    let mut c = NxmV2Container {
+        seg0_superblock_json: "{\"arch\":\"t\"}".into(),
+        seg1_execution_dag_json: "[]".into(),
+        seg2_tiled_weights: seg2.clone(),
+        seg3_ssm_state_templates: vec![],
+        seg4_spatial_engram_index: seg4.clone(),
+        seg5_verifier_grammar_contracts: b"root ::= x".to_vec(),
+        seg6_multimodal_codecs: vec![1, 2, 3],
+        seg7_cow_episodic_adapter_ring: seg7.clone(),
+        encrypted_segments_mask: 0,
+        global_merkle_root: [0; 32],
+    };
+    let key = SegmentMasterKey::generate().unwrap();
+    assert_eq!(format!("{key:?}"), "SegmentMasterKey(<redacted>)");
+    assert!(
+        c.encrypt_segments(&key, 0b0000_0001).is_err(),
+        "SEG 0 must stay readable"
+    );
+    assert!(
+        c.encrypt_segments(&key, 0b0000_0010).is_err(),
+        "SEG 1 must stay readable"
+    );
+    c.encrypt_segments(&key, 0b1001_0000).unwrap();
+    assert_eq!(c.encrypted_segments_mask, 0b1001_0000);
+    assert!(
+        c.encrypt_segments(&key, 0b0001_0000).is_err(),
+        "double encryption"
+    );
+    // Base weights and readable segments untouched; encrypted segments hide the plaintext.
+    assert_eq!(c.seg2_tiled_weights, seg2);
+    assert_eq!(c.seg0_superblock_json, "{\"arch\":\"t\"}");
+    for w in seg4.windows(64).step_by(509) {
+        assert!(!c.seg4_spatial_engram_index.windows(64).any(|x| x == w));
+    }
+    assert_eq!(
+        envelope_page_count(&c.seg4_spatial_engram_index).unwrap(),
+        4
+    );
+    // Disk round trip with verified root (computed over ciphertext: no key needed).
+    let bytes = c.to_page_aligned_bytes().unwrap();
+    let back = NxmV2Container::from_page_aligned_bytes_verified(&bytes).unwrap();
+    // Random access: each page alone equals that slice of the original.
+    for p in [3u64, 0, 2, 1] {
+        let s = p as usize * 4096;
+        let e = (s + 4096).min(seg4.len());
+        assert_eq!(back.decrypt_segment_page(&key, 4, p).unwrap(), &seg4[s..e]);
+    }
+    assert!(
+        back.decrypt_segment_page(&key, 4, 4).is_err(),
+        "page out of range"
+    );
+    assert_eq!(back.decrypt_segment(&key, 7).unwrap(), seg7);
+    assert!(
+        back.decrypt_segment(&key, 2).is_err(),
+        "SEG 2 is not encrypted"
+    );
+    // Wrong key.
+    let other = SegmentMasterKey::from_bytes(&[42u8; 32]).unwrap();
+    assert!(back.decrypt_segment_page(&other, 4, 0).is_err());
+    assert!(SegmentMasterKey::from_bytes(&[1u8; 31]).is_err());
+    // Envelope bound to its segment index.
+    assert!(decrypt_segment_page(&key, 5, &back.seg4_spatial_engram_index, 0).is_err());
+    let env = back.seg4_spatial_engram_index.clone();
+    let hdr = 8 + 32 + 16;
+    // One flipped ciphertext bit in page 1 breaks only page 1.
+    let mut t = env.clone();
+    t[hdr + 4096 + 16 + 10] ^= 1;
+    assert!(decrypt_segment_page(&key, 4, &t, 1).is_err());
+    assert_eq!(decrypt_segment_page(&key, 4, &t, 0).unwrap(), &seg4[..4096]);
+    // Swapping pages 0 and 1 is detected (AAD binds the page index).
+    let mut sw = env.clone();
+    let rec = 4096 + 16;
+    let (p0, p1) = (
+        env[hdr..hdr + rec].to_vec(),
+        env[hdr + rec..hdr + 2 * rec].to_vec(),
+    );
+    sw[hdr..hdr + rec].copy_from_slice(&p1);
+    sw[hdr + rec..hdr + 2 * rec].copy_from_slice(&p0);
+    assert!(decrypt_segment_page(&key, 4, &sw, 0).is_err());
+    assert!(decrypt_segment_page(&key, 4, &sw, 1).is_err());
+    // Header edits and truncation are refused.
+    let mut h = env.clone();
+    h[8] ^= 1; // salt
+    assert!(decrypt_segment_page(&key, 4, &h, 0).is_err());
+    let mut l = env.clone();
+    l[40] ^= 1; // plaintext length
+    assert!(decrypt_segment_page(&key, 4, &l, 0).is_err());
+    assert!(decrypt_segment_page(&key, 4, &env[..env.len() - 1], 0).is_err());
+    // Fresh salt: the same plaintext never encrypts to the same envelope.
+    let a = encrypt_segment(&key, 4, &seg4).unwrap();
+    let b = encrypt_segment(&key, 4, &seg4).unwrap();
+    assert_ne!(a, b);
+    assert_eq!(decrypt_segment(&key, 4, &a).unwrap(), seg4);
+    // Empty segment encrypts to a header-only envelope and decrypts back to empty.
+    let z = encrypt_segment(&key, 3, &[]).unwrap();
+    assert_eq!(z.len(), hdr);
+    assert!(decrypt_segment(&key, 3, &z).unwrap().is_empty());
+}

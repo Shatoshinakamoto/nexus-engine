@@ -1,0 +1,58 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 48s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/release/deps/nexus_runtime-0cc1e6b1fd8beed4)
+
+running 11 tests
+test swarm_chat::tests::openai_bodies_map_onto_staged_runs ... ok
+test swarm_chat::tests::features_that_would_not_run_are_refused ... ok
+test swarm_api::tests::change_rules ... ok
+test swarm_chat::tests::text_streams_hold_back_possible_stops_and_cut_at_the_first ... ok
+test swarm_node::tests::fetch_requests_are_checked ... ok
+test swarm_grants::tests::grants_need_pinned_issuer_membership_and_the_model ... ok
+test swarm_node::tests::gguf_models_get_a_manifest_covering_every_byte ... ok
+test swarm_node::tests::stage_requests_and_plans_are_checked ... ok
+test swarm_node::tests::only_first_files_of_split_sets_are_listed ... ok
+test fourth_mode::tests::test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth ... ok
+test swarm_manifest::tests::same_model_same_swarm_and_one_byte_changes_it ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 991 filtered out; finished in 0.00s
+
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running tests/swarm_stage_lab.rs (/home/user/nexus-engine/target/release/deps/swarm_stage_lab-12680f7bc8e24417)
+
+running 12 tests
+test batched_stage_rows_equal_rows_one_at_a_time ... ok
+[nexus-runtime] loaded 'dense.gguf' directly (gguf-direct): 21 of 21 tensors used in place, 0 MiB transcoded into RAM
+reference: 12 tokens
+RESULT gate=sffn=0.6 cut=1/2 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+RESULT gate=sdown=0.5 cut=1/2 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+RESULT gate=keep=0.5 cut=1/2 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+test gated_split_across_two_nodes_matches_one_gated_node ... ok
+[nexus-runtime] loaded 'dense.gguf' directly (gguf-direct): 21 of 21 tensors used in place, 0 MiB transcoded into RAM
+test grant_fixes_the_stage_peer_and_refuses_outsiders ... ok
+test manager_finds_a_stage_peer_by_swarm_id ... ok
+test a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+test sampled_generation_split_across_two_nodes_matches_local ... ok
+RESULT sessions: 1 session 1268.5 tok/s; 3 sessions 2277.8 tok/s total
+test several_sessions_share_a_stage_peer ... ok
+test split_across_two_peers_gives_the_local_tokens ... ok
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+test split_layers_across_two_nodes_give_the_local_tokens_in_both_scopes ... ok
+RESULT slow-peer other=true migrations=1 seconds=0.62
+RESULT slow-peer other=false migrations=0 seconds=1.99
+test a_slow_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+RESULT layers=28 cut=14 tokens=12 local_s=1.01 split_s=1.16
+RESULT three_way=9/9/10 split3_s=1.71
+RESULT gate=sffn=0.75 cut=14/28 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+RESULT prefill_tokens=225 split_prefill_plus_4_s=4.10
+RESULT gate=pred=0.5 cut=14/28 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+test real_gguf_gated_split_matches_one_gated_node ... ok
+RESULT chat_sampled_tokens=12 text="<think>\nOkay, the user is asking me to name a"
+test real_gguf_split_across_two_nodes_matches_local ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.63s
+

@@ -754,8 +754,10 @@ The apps are called release-ready only when every line below has archived eviden
 - [x] `npm audit`, `cargo audit`, `osv-scanner` and `gitleaks` clean or each finding recorded as an accepted risk. *(Automated scans & accepted risks archived in `HistoryTest/runs/` and `docs/SECURITY-LOG.md`.)*
 - [x] CSP verified at runtime (no violations), IPC allow-list tests, payload caps, path-confinement tests. *(Verified in `2026-12-02_204705Z_security-tier5_4eb55d3`, `2026-12-02_204818Z_claude-rust_4eb55d3`, and `2026-12-02_205239Z_claude-ui_4eb55d3`.)*
 - [ ] Installers build for Linux, Windows and macOS; SBOM attached; checksums published; signing done with the
-      owner's certificates (until then: "unsigned preview" label).
-- [ ] Config migration from version to version, clean uninstall, and update path tested.
+      owner's certificates (until then: "unsigned preview" label). *(2026-12-07: Linux and Windows installers, SBOM and
+      checksums are built; macOS needs a Mac and signing needs the owner's release certificate, so this stays open.)*
+- [ ] Config migration from version to version, clean uninstall, and update path tested. *(2026-12-07: on the PC pass
+      list: install the previous installer, change settings, install this one over it, check the settings, uninstall.)*
 - [x] Docs complete: feature, command and configuration pages, changelog, security log. *(Maintained continuously across `docs/` and published on the `nexus-engine-docs` site.)*
 - [x] (fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
       checklists below are verified by test or by inspecting the packaged app; the offline smoke (idea 55) passes. *(Tauri capability & error-code contract verified in `claude-rust` / `claude-ui` tests; Electron checklist superseded 2026-11-24.)*
@@ -937,14 +939,14 @@ what to do next.
 
 ## 11. Delivery plan (reviewable PRs)
 
-| PR | Content | Done when |
-|---|---|---|
-| **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/` |
-| **2** | `claude-electron`: main process, preload bridge, supervisor for all services, proxy/runtime clients, streaming chat, models, settings, keychain | Electron unit tests + headless Electron smoke under Xvfb |
-| **3** | `claude-rust`: Tauri commands mirroring the bridge, supervisor, scanner, keychain, config | `cargo test`, `cargo clippy -D warnings`, Tauri build on Linux |
-| **4** | Features that need the shells: approvals inbox wiring, diagnostics bundle, settings transfer, Studio import (P48), first-run wizard (section 5.5), engine tuning re-apply (idea 45), orphan check (section 4.8) | Feature tests per item, in both shells |
-| **5** | Packaging and release: icons, installers with bundled service binaries (P52), Electron fuses (section 9.3), SBOM, signing hooks, update feed (section 10.4), release workflow | Unsigned installers build in CI; signing waits for the owner's certificates |
-| **6 (optional)** | Additive backend APIs from §8 (event stream, token ledger, approval hook) | Proxy/gateway tests, reviewed separately |
+| PR | Content | Done when | Status |
+|---|---|---|---|
+| **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/` | Done: merged with PR #19 (`23df4fc`, 2026-11-24); `claude-ui` 356 tests pass on 2026-12-07 (`HistoryTest/runs/2026-12-07_211759Z_claude-ui_bed7bea`) |
+| **2** | `claude-electron`: main process, preload bridge, supervisor for all services, proxy/runtime clients, streaming chat, models, settings, keychain | Electron unit tests + headless Electron smoke under Xvfb | Done: built in PR #19, then retired by N5 on 2026-11-24 (last at `4f9662b`, answers frozen in `claude-rust/parity/frozen-electron.json`) |
+| **3** | `claude-rust`: Tauri commands mirroring the bridge, supervisor, scanner, keychain, config | `cargo test`, `cargo clippy -D warnings`, Tauri build on Linux | Done: PR #19; `claude-rust-core` tests pass in `HistoryTest/runs/2026-12-07_211211Z_runtime_d794d28` |
+| **4** | Features that need the shells: approvals inbox wiring, diagnostics bundle, settings transfer, Studio import (P48), first-run wizard (section 5.5), engine tuning re-apply (idea 45), orphan check (section 4.8) | Feature tests per item, in both shells | Done: PR 4a/4b/4c in PR #19; the two Windows path rules were tested on the owner's PC on 2026-11-24 |
+| **5** | Packaging and release: icons, installers with bundled service binaries (P52), Electron fuses (section 9.3), SBOM, signing hooks, update feed (section 10.4), release workflow | Unsigned installers build in CI; signing waits for the owner's certificates | Partial: unsigned installers with bundled services, fuses, SBOM and workflow built (NSIS and MSI on the owner's PC, `HistoryTest/runs/2026-11-24_075427Z_claude-rust_fe2b6a8`); GitHub Actions has queued every run since 2026-11-19 without starting it, so the CI build part is not met |
+| **6 (optional)** | Additive backend APIs from §8 (event stream, token ledger, approval hook) | Proxy/gateway tests, reviewed separately | Done: `GET /nexus/events` (`crates/nexus-proxy/src/events.rs`), `GET /nexus/metrics/tokens` (`ledger.rs`) and the gateway approval hook (`packages/mcp-gateway/src/host/approvals.ts`), each with its own tests |
 
 Status of PR 5 on 2026-11-24: icons, unsigned installers for both shells with the gateway and the service programs
 bundled (P52, SHA-256 in `package-manifest.json` and `SHA256SUMS`), the Electron fuses of section 9.3 (read back from
@@ -968,13 +970,13 @@ path without a drive letter and any path that is not the file's real path) and a
 
 ### 11.1 Later phases (after the first release)
 
-| Phase | Content |
-|---|---|
-| **7** | Chat Workspace with read tools and diff-reviewed edits (P22, P51), API playground (P30). **Done 2026-11-24** (commit `cde528c`): the API view and the Chat › Workspace drawer, see [`features/claude-desktop.md`](../features/claude-desktop.md) section 2. |
-| **8** | Connections: P2P-AI gateways and OpenAI-compatible providers (P26), P2P-AI node helper (P27). **Done 2026-11-24** (commit `d2c04e2`): the Connections view with its own switch and the node helper card. Using a connection for chat is a later step; for now a connection can be saved and tested. |
-| **9** | Missions with acceptance checks (P24) and sandboxed runs (P23). **Done 2026-11-24** (commit `84c67bb`): Workflows › Missions with plain-text acceptance checks that fail closed; the Sandboxed runs card stays off until a sandbox adapter exists. |
-| **10** | Tool-share connector (P28) once the P2P-AI gateway side lands. **Shown as planned 2026-11-24** (commit `520397d`): Tools › Share (planned) previews what would be offered or held, behind a disabled switch with a Planned badge; the connector itself waits for the P2P-AI gateway side. |
-| **11** | Tags in the Models view (`UNX-DSK-01`, accepted 2026-11-25): badges, evidence drawer, unknown and user labels, detected format and disagreements, found-on-this-computer groups, licence and integrity, taxonomy filters, offline switch. See section 11.3. Not started. |
+| Phase | Content | Status |
+|---|---|---|
+| **7** | Chat Workspace with read tools and diff-reviewed edits (P22, P51), API playground (P30). **Done 2026-11-24** (commit `cde528c`): the API view and the Chat › Workspace drawer, see [`features/claude-desktop.md`](../features/claude-desktop.md) section 2. | Done (`cde528c`) |
+| **8** | Connections: P2P-AI gateways and OpenAI-compatible providers (P26), P2P-AI node helper (P27). **Done 2026-11-24** (commit `d2c04e2`): the Connections view with its own switch and the node helper card. Using a connection for chat is a later step; for now a connection can be saved and tested. | Done (`d2c04e2`) for the phase as defined: save and test a connection |
+| **9** | Missions with acceptance checks (P24) and sandboxed runs (P23). **Done 2026-11-24** (commit `84c67bb`): Workflows › Missions with plain-text acceptance checks that fail closed; the Sandboxed runs card stays off until a sandbox adapter exists. | Partial: Missions done (`84c67bb`); the Sandboxed runs card is still off (`claude-ui/src/views/Workflows.tsx`) |
+| **10** | Tool-share connector (P28) once the P2P-AI gateway side lands. **Shown as planned 2026-11-24** (commit `520397d`): Tools › Share (planned) previews what would be offered or held, behind a disabled switch with a Planned badge; the connector itself waits for the P2P-AI gateway side. | Planned: waits on the P2P-AI gateway's tool share side (P2P-AI integration design N6), which P2P-AI has not built yet |
+| **11** | Tags in the Models view (`UNX-DSK-01`, accepted 2026-11-25): badges, evidence drawer, unknown and user labels, detected format and disagreements, found-on-this-computer groups, licence and integrity, taxonomy filters, offline switch. See section 11.3. Not started. | Done: `claude-ui/src/views/Models.tsx` implements `DR-01`..`DR-08` and `DR-28` against the tag routes (bridge `models.inspect`/`explain`/`taxonomy`/`label`); covered by `claude-ui` tests (356 pass, `HistoryTest/runs/2026-12-07_211759Z_claude-ui_bed7bea`) |
 
 Each PR updates `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md`, the feature/command/configuration pages, and archives its
 test runs under `HistoryTest/runs/`.
@@ -1010,13 +1012,13 @@ approvals inbox, paged confirmations, left-running offer) and the same parity-te
 Electron variant can do is run the MCP gateway without a separately installed Node.js (gate check 2), so that is
 the first task of the new order:
 
-| New step | What | Done when |
-|---|---|---|
-| N1 | Gateway without a system Node.js: a Node.js single-executable (SEA) build of the gateway bundle per system, bundled as a Tauri resource and started by the supervisor instead of `node gateway.js`, with its SHA-256 in the manifest | The installed deb and the Windows installer run the gateway on a machine without Node.js |
-| N2 | U2 now: final name **NEXUS Desktop** and bundle id (section 12), first run imports from `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust` including the vault with the person's approval | Import tested from both on Linux and Windows |
-| N3 | Windows installer (NSIS) of the Tauri app on the owner's PC, then macOS when a Mac is available | Recorded runs |
-| N4 | Signing and the update feed (section 10.4), when the owner supplies certificates and keys | Signed install and update tested |
-| N5 | Remove `claude-electron/` (U4) and the parity cases that only served it | One app, one set of docs |
+| New step | What | Done when | Status |
+|---|---|---|---|
+| N1 | Gateway without a system Node.js: a Node.js single-executable (SEA) build of the gateway bundle per system, bundled as a Tauri resource and started by the supervisor instead of `node gateway.js`, with its SHA-256 in the manifest | The installed deb and the Windows installer run the gateway on a machine without Node.js | Done: `claude-rust/scripts/build-gateway-sea.mjs`; the Windows installer's gateway ran without Node.js on the owner's PC (`HistoryTest/runs/2026-11-24_075427Z_claude-rust_fe2b6a8`) |
+| N2 | U2 now: final name **NEXUS Desktop** and bundle id (section 12), first run imports from `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust` including the vault with the person's approval | Import tested from both on Linux and Windows | Partial: id, program name and settings import built and tested on Linux; the Windows import check is in the PC pass list; vault import stays a follow-up the owner can ask for |
+| N3 | Windows installer (NSIS) of the Tauri app on the owner's PC, then macOS when a Mac is available | Recorded runs | Partial: Windows NSIS and MSI recorded on the owner's PC (`2026-11-24_075427Z`); macOS needs a Mac |
+| N4 | Signing and the update feed (section 10.4), when the owner supplies certificates and keys | Signed install and update tested | Partial: signing (`signing.mjs`, self-signed path from PR #21) and the updater (`update-signing.mjs`) are built and tested with throwaway keys; a release certificate and the update feed host come from the owner |
+| N5 | Remove `claude-electron/` (U4) and the parity cases that only served it | One app, one set of docs | Done: `claude-electron/` removed 2026-11-24 |
 
 N1 was built on 2026-11-24 (`claude-rust/scripts/build-gateway-sea.mjs`, the bundled-program rule in the Rust supervisor).
 
@@ -1058,24 +1060,27 @@ Gate checks 1 and 5 shrink to the Tauri app alone (measured, not compared); chec
 
 **Gate before the Electron variant is retired** (every check archived in `HistoryTest/`):
 
-1. The Tauri app passes the same end-to-end, accessibility (axe) and contrast checks as the Electron app on Windows
-   (WebView2), macOS (WKWebView) and Linux (WebKitGTK), with the screenshots compared.
-2. The MCP gateway runs without a separately installed Node.js: a Node.js single-executable build of the bundle for
+- [ ] 1. The Tauri app passes the same end-to-end, accessibility (axe) and contrast checks as the Electron app on Windows
+   (WebView2), macOS (WKWebView) and Linux (WebKitGTK), with the screenshots compared. *(2026-12-07: open; Linux
+   and Windows click-throughs exist (desktop-parity-2), the axe/contrast comparison per webview is in the PC pass list,
+   macOS needs a Mac.)*
+- [x] 2. The MCP gateway runs without a separately installed Node.js: a Node.js single-executable build of the bundle for
    each system (section 4.9), or a Rust gateway once a maintained Rust MCP SDK covers what `packages/mcp-gateway`
-   does.
-3. Signed installers and signed updates work for the Tauri builds on all three systems (section 10.4).
-4. Nothing is left that only the Electron variant can do.
-5. Install size, memory after an hour of use and cold start are measured for both variants and recorded.
+   does. *(Met by N1, see the table above.)*
+- [ ] 3. Signed installers and signed updates work for the Tauri builds on all three systems (section 10.4). *(Open: N4.)*
+- [x] 4. Nothing is left that only the Electron variant can do. *(Met 2026-11-24, see above.)*
+- [ ] 5. Install size, memory after an hour of use and cold start are measured for both variants and recorded.
+   *(Open: the Tauri app alone is measured now that Electron is gone; listed for the PC pass.)*
 
 If a check fails on one system only (for example an old WebKitGTK on some Linux distribution), the Electron build
 stays for that system alone until the gap closes. It keeps using `claude-ui/`, so nothing else changes.
 
-| Step | What happens | Done when |
-|---|---|---|
-| U1 | Until the gate: both variants as now, kept equal by the parity fixtures. The first-run wizard's "import from the other app" (PR 4) is already the path that will carry settings over. | The gate's checks pass |
-| U2 | The Tauri app becomes **NEXUS Desktop** with its final bundle id (section 12). Its first run imports from both `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust`. Chat history, saved workflows and prompts come too: with the person's approval the new app reads the old app's vault key from the keychain (macOS asks the person), decrypts the old vault and encrypts it again with its own key. The old files stay until the old app is removed. | Import tested from both variants on all three systems |
-| U3 | A last Electron release shows an in-app notice and points its update feed at the universal app; then Electron builds stop. | Update path tested |
-| U4 | One release later: `claude-electron/` leaves the build and CI (it stays in git history), the CI matrix drops to one shell and the docs drop the variant pages. The parity fixtures stay, now checking the window's previews (`claude-ui/src/shared`) against the core; later those previews can ask the core over the bridge, so each rule exists once. | One app, one installer per system, one set of docs |
+| Step | What happens | Done when | Status |
+|---|---|---|---|
+| U1 | Until the gate: both variants as now, kept equal by the parity fixtures. The first-run wizard's "import from the other app" (PR 4) is already the path that will carry settings over. | The gate's checks pass | Done: the owner made the Tauri app the universal app on 2026-11-24, ahead of the gate; the Electron variant was frozen and then removed (N5) |
+| U2 | The Tauri app becomes **NEXUS Desktop** with its final bundle id (section 12). Its first run imports from both `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust`. Chat history, saved workflows and prompts come too: with the person's approval the new app reads the old app's vault key from the keychain (macOS asks the person), decrypts the old vault and encrypts it again with its own key. The old files stay until the old app is removed. | Import tested from both variants on all three systems | Partial: same as N2 |
+| U3 | A last Electron release shows an in-app notice and points its update feed at the universal app; then Electron builds stop. | Update path tested | Done: not needed, because no Electron build was ever released, so there is no Electron update feed to redirect |
+| U4 | One release later: `claude-electron/` leaves the build and CI (it stays in git history), the CI matrix drops to one shell and the docs drop the variant pages. The parity fixtures stay, now checking the window's previews (`claude-ui/src/shared`) against the core; later those previews can ask the core over the bridge, so each rule exists once. | One app, one installer per system, one set of docs | Done: N5 and the move of the old apps to `deprecated/`; CI and docs carry one shell |
 
 After the merge the repository keeps `claude-ui/` (the interface) and `claude-rust/` (the app: core and shell). A
 rename of `claude-rust/` to a neutral name can happen in U4 if the owner wants one.

@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TEST_FILES = [
     ROOT / "crates/nexus-ollama/tests/fourth_mode_cap_contracts.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs",
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"
@@ -46,7 +47,7 @@ EVIDENCE_PATH = ROOT / "docs/track2/fourth-mode-cap-evidence.json"
 # (no separators, no `..`), so --run cannot point outside HistoryTest/runs (CWE-22).
 RUN_NAME = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}Z_[A-Za-z0-9._-]{1,80}$")
 # SECURITY: anchored patterns with bounded repetition only (no ReDoS, CWE-1333).
-TEST_FN = re.compile(r"^fn ([a-z0-9_]{1,120})\(\)")
+TEST_FN = re.compile(r"^(?:async )?fn ([a-z0-9_]{1,120})\(\)")
 FIRST_DOC = re.compile(r"^/// ((?:CAP-\d{3,5} ){0,40}CAP-\d{3,5}):")
 LOG_LINE = re.compile(r"^test ([a-z0-9_]{1,120}) \.\.\. (ok|FAILED|ignored)$", re.M)
 MD_ENTRY = re.compile(r"^(\d+\.\s+)\[( |x)\](\s+\*\*`CAP-(\d+)`\s+—)", re.M)
@@ -64,7 +65,7 @@ def test_caps() -> dict[str, list[int]]:
         lines = path.read_text(encoding="utf-8").splitlines()
         for i, line in enumerate(lines):
             m = TEST_FN.match(line)
-            if not m or i < 1 or lines[i - 1].strip() != "#[test]":
+            if not m or i < 1 or lines[i - 1].strip() not in ("#[test]", "#[tokio::test]"):
                 continue
             # Walk up to the first line of the contiguous doc comment block.
             j = i - 2
