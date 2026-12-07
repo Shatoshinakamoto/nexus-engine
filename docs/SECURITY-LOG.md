@@ -14,7 +14,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** bounded input and resource use (NIST SI-10, SC-5), no command interpreter, every
   failure falls back to the logical CPU count.
 - **Verification:** `cargo test --release -p nexus-runtime --lib -- cpu_topology mem_bandwidth hardware` (22 pass);
-  Windows and macOS targets compile-checked with clippy (no warnings). HistoryTest run `runtime-topology` 2026-12-07.
+  Windows and macOS targets compile-checked with clippy (no warnings). `HistoryTest/runs/2026-12-07_210652Z_runtime-topology_8a315ea`.
 
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)

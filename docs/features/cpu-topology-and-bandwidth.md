@@ -106,4 +106,4 @@ L3 504 MiB (host-reported), 1 NUMA node; bandwidth 11.1 / 23.3 / 38.9 GB/s at 1 
 ## 8. Test evidence
 
 - Unit tests: `cargo test --release -p nexus-runtime --lib -- cpu_topology mem_bandwidth hardware` (22 pass).
-- Run folder: see the 2026-12-07 `runtime-topology` entry in `HistoryTest/runs/`.
+- Run folder: [2026-12-07_210652Z_runtime-topology_8a315ea](../../HistoryTest/runs/2026-12-07_210652Z_runtime-topology_8a315ea/RUN.md).
