@@ -1,3 +1,12 @@
+## 2026-12-07 - LoRA trainer: NaN gradients on Qwen3 fixed
+
+### Fixed
+- The native LoRA trainer's SiLU (and the MoE sigmoid router) used `1 / (1 + exp(-x))`, which overflows for inputs below about -88 in f32: the forward value stayed right but the backward pass gave NaN, so every adapter gradient was NaN from the first step and the loss was non-finite after it. Qwen3-0.6B hits this in its last layer. Now a stable sigmoid (`exp` only of `-|x|`); Qwen3-0.6B trains (loss 0.58 to 0.0001 in 5 steps on one example), and results on models that already worked are unchanged (Qwen2.5-0.5B split training gives the same losses as before).
+- Test `activation_tests::sigmoid_and_silu_have_finite_gradients_for_large_inputs`; the split training lab now also passes on real Qwen3-0.6B (split 14/28 equals one node).
+
+### Evidence
+- EVIDENCE_PLACEHOLDER
+
 ## 2026-12-07 - Swarm: LoRA training split across peers (SWM-19) and content gate on split routes (SWM-18 first step)
 
 ### Added

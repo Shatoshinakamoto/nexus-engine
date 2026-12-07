@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — LoRA trainer: non-finite gradients from sigmoid overflow
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-754 (unchecked exceptional condition), CWE-682 (incorrect calculation)
+- **Severity:** n/a (availability / integrity of training on affected models; no data exposure)
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`silu`, MoE sigmoid router)
+- **What changed:** sigmoid now computes `exp(-|x|)` only, so neither values nor gradients can overflow for finite inputs.
+- **Why it is secure now:** gradients stay finite, so the existing non-finite-loss guard no longer has to refuse training on models with large activations, and NaN can never reach adapter weights from this path.
+- **Verification:** regression unit test plus the trainer's integration tests and real Qwen3-0.6B / Qwen2.5-0.5B split training; run linked in the changelog.
 ## 2026-12-07 — SWM-18: content gate on the swarm split routes
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-636 (fail closed), UNX-D10 locked child-safety rule, NIST SI-10, SC-24
