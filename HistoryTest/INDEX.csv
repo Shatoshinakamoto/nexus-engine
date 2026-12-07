@@ -1399,3 +1399,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_034710Z_runtime-latency_52d55d2,2026-12-07T03:47:10Z,runtime-latency,52d55d2,,cloud container,pass,969,0,4,LAT-9 MLA heads on the pool: runtime lib + MLA/MoE batch + slices suites
 2026-12-07_035000Z_runtime-latency_52d55d2,2026-12-07T03:50:00Z,runtime-latency,52d55d2,,cloud container,pass,0,0,0,LAT-9 MLA heads on the matvec pool vs scoped threads (synthetic DeepSeek-V2)
 2026-12-07_035201Z_router9_e23c014,2026-12-07T03:52:01Z,router9,e23c014,,cloud container,pass,32,0,,nexus-router9 unit tests after candidate and keeper fixes
+2026-12-07_040500Z_runtime-latency_beccd10,2026-12-07T04:05:00Z,runtime-latency,beccd10,,cloud container,pass,0,0,0,LAT-9 real DeepSeek-V2-Lite decode: MLA heads on pool vs scoped threads

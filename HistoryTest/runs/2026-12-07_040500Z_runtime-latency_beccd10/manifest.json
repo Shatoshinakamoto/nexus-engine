@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bbd462ceae5e5a7e72fbb83dbaba2895ad302fee8630174ac0388e31269b3d67",
+   "size": 1490
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "089acea9eb78881ca28ce540d248975048fb1985b79944f21e1a8cd3ef0f53c1",
+   "size": 134
+  },
+  "logs/mla-real.log": {
+   "sha256": "8029cb2c9901da30092c1bba4397500498d0c6ab23b96e4c07f81dd3f1fe3328",
+   "size": 1076
+  },
+  "results/summary.txt": {
+   "sha256": "f8764e5ce8a14124820acbcca7ddd103d01134a61efa62945b9c5af1ba59cea8",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b750c14487a6847c5b677320350e2e64501921b2dd5963bf8797594cce60ec22",
+  "run_id": "2026-12-07_035201Z_router9_e23c014"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T04:05:08Z",
+  "commit": "beccd10ddf019c43f41b2d39e993f28714c70df2",
+  "count_unit": "",
+  "date_utc": "2026-12-07T04:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_040500Z_runtime-latency_beccd10",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-9 real DeepSeek-V2-Lite decode: MLA heads on pool vs scoped threads",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

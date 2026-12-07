@@ -1,0 +1,20 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-latency",
+  "bench_id": "2026-12-07_040500Z_runtime-latency_beccd10",
+  "branch_or_pr": "",
+  "category": "token-speed",
+  "commit": "beccd10ddf019c43f41b2d39e993f28714c70df2",
+  "date_utc": "2026-12-07T04:05:00Z",
+  "machine": "cloud container",
+  "made_by": "add",
+  "made_utc": "2026-12-07T04:05:16Z",
+  "source_run": "2026-12-07_040500Z_runtime-latency_beccd10",
+  "title": "LAT-9 real DeepSeek-V2-Lite decode: MLA heads on pool vs scoped threads",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [],
+ "schema": 1
+}
