@@ -188,6 +188,19 @@ fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String>
     let n_expert = meta_u64(&h, &format!("{arch}.expert_count")).unwrap_or(0);
     let n_used = meta_u64(&h, &format!("{arch}.expert_used_count")).unwrap_or(0);
     let moe = (n_expert > 1 && n_used > 0).then_some((n_used, n_expert));
+    // Multi-token-prediction ("nextn") layers sit after the main stack (Qwen3.5, GLM-4.5,
+    // DeepSeek-V3). The engine neither loads nor runs them, so they count toward the file
+    // only. SECURITY: checked subtraction; absent keys mean none (CWE-190).
+    let blocks = meta_u64(&h, &format!("{arch}.block_count")).unwrap_or(0);
+    let nextn = meta_u64(&h, &format!("{arch}.nextn_predict_layers")).unwrap_or(0);
+    let first_nextn = blocks.checked_sub(nextn).filter(|_| nextn > 0);
+    let is_nextn = |name: &str| -> bool {
+        let Some(first) = first_nextn else { return false };
+        name.strip_prefix("blk.")
+            .and_then(|r| r.split('.').next())
+            .and_then(|n| n.parse::<u64>().ok())
+            .is_some_and(|n| n >= first)
+    };
     let kv_elem: u64 = match layout {
         RuntimeLayout::Nexus => 4,
         RuntimeLayout::AsStored => 2,
@@ -226,6 +239,9 @@ fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String>
             .entry(nexus_detect::gguf::ggml_type_name(t.ggml_type))
             .or_insert(0);
         *e = e.saturating_add(stored);
+        if is_nextn(&t.name) {
+            continue;
+        }
         res_b = res_b.saturating_add(res);
         // Bytes streamed for one decoded token.
         let active = if t.name == "token_embd.weight" {
