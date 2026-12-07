@@ -58,6 +58,8 @@ const MAX_FETCH_NAMES: usize = 16;
 struct Node {
     manager: SwarmManager,
     shared: HashSet<PathBuf>,
+    /// `share_diag` when the manager started (its switches are fixed at start; DIAG-6).
+    diag: bool,
 }
 
 /// The running node. Held only for short, non-blocking steps (never across STUN, hashing or downloads), so the
@@ -193,6 +195,17 @@ pub async fn reconcile(models_dir: PathBuf) {
     }
     let settings = settings.unwrap_or_default();
     let swarm_dir = crate::swarm_api::identity_path(&path).parent().map(Path::to_path_buf).unwrap_or_default();
+    // DIAG-6: a manager started with `share_diag` off cannot serve the diagnostics topic; restart it when the person
+    // turns sharing on. Turning it off needs no restart: the publisher withdraws the report at once.
+    {
+        let mut g = slot();
+        if g.as_ref().is_some_and(|n| !n.diag && settings.share_diag) {
+            if let Some(n) = g.take() {
+                n.manager.stop();
+                record("swarm-restarted-share-diag");
+            }
+        }
+    }
     let running = slot().is_some();
     if !running {
         let id_path = crate::swarm_api::identity_path(&path);
@@ -213,6 +226,8 @@ pub async fn reconcile(models_dir: PathBuf) {
             let audit: nexus_swarm::stage::StageAudit = Arc::new(|_peer: &[u8; 32]| record("stage-served-untrusted-peer"));
             cfg.stages = Some(nexus_swarm::stage::StageHooks { backend: crate::swarm_stage::shared_backend(), audit: Some(audit) });
         }
+        // ADR-038 E10 / E9d: one grant store for the process, shared with the p2p profile grant routes.
+        cfg.grants = crate::swarm_grants::store();
         match SwarmManager::start(cfg).await {
             Ok(manager) => {
                 // SECURITY: the kill switch may have been engaged while STUN ran; never keep a manager then (SWM-D3).
@@ -221,7 +236,7 @@ pub async fn reconcile(models_dir: PathBuf) {
                     return;
                 }
                 record("swarm-started");
-                *slot() = Some(Node { manager, shared: HashSet::new() });
+                *slot() = Some(Node { manager, shared: HashSet::new(), diag: settings.share_diag });
             }
             Err(e) => {
                 set_last(&e.to_string());
@@ -550,6 +565,12 @@ pub fn stage_plan(total: usize, stages: usize, local: Option<usize>) -> Result<(
 /// peers the swarm finds (who may compute is the peers' own scope; this node's user chose to send). Errors are fixed
 /// texts (CWE-209). Each run is a security event.
 pub async fn handle_stage_generate(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<StageGenerateRequest>) -> Response {
+    run_stage_generate(&state, req, false).await
+}
+
+/// Shared body of the management route and the p2p profile route (`require_grant`: the run must be covered by a
+/// live swarm grant that names this node as head, ADR-038 E10).
+pub(crate) async fn run_stage_generate(state: &RuntimeAppState, req: StageGenerateRequest, require_grant: bool) -> Response {
     let bad = |code: StatusCode, e: &str| (code, Json(json!({"ok": false, "error": e}))).into_response();
     if let Err(e) = parse_stage_generate(&req) {
         return bad(StatusCode::UNPROCESSABLE_ENTITY, &e);
@@ -562,7 +583,7 @@ pub async fn handle_stage_generate(State(state): State<Arc<RuntimeAppState>>, Js
     if BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
         return bad(StatusCode::TOO_MANY_REQUESTS, "a staged generation is already running");
     }
-    let out = stage_generate(&state.models_dir, req, handle).await;
+    let out = stage_generate(&state.models_dir, req, handle, require_grant).await;
     BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
     match out {
         Ok(v) => {
@@ -576,7 +597,7 @@ pub async fn handle_stage_generate(State(state): State<Arc<RuntimeAppState>>, Js
     }
 }
 
-async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: nexus_swarm::manager::FetchHandle) -> Result<Value, String> {
+async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: nexus_swarm::manager::FetchHandle, require_grant: bool) -> Result<Value, String> {
     let path = models_dir.join(&req.model);
     if !path.is_file() {
         return Err("model not found in the models folder".into());
@@ -586,6 +607,23 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
     let p2 = path.clone();
     let (manifest, _) = tokio::task::spawn_blocking(move || cached_manifest(&cache, &p2)).await.map_err(|_| "manifest".to_string())??;
     let swarm = manifest.swarm_id();
+    // SECURITY: through the p2p profile a run must be covered by a live grant naming this node as head, so the
+    // prompt's residuals go only to the grant's stage members (ADR-038 E10, NIST AC-4). The swarm layer then dials
+    // only those members (`GrantStore::head_peers`).
+    if require_grant {
+        let own = with_manager(|m| m.node_key()).ok_or("swarm is not running")?;
+        let now = nexus_swarm::discovery::unix_now() as i64;
+        if crate::swarm_grants::store().head_peers(&swarm, &own, (0, 0), now).is_none() {
+            // SECURITY: a grantless "head only" run (P2P-AI ADR-039 M6 option B) only when the owner turned on
+            // grants.own_peering with grants accepted and an issuer pinned; the stage peers are then found by NEXUS's
+            // own peering and their own scopes decide, as on the management route. Recorded as a security event
+            // (NIST AU-2). Otherwise refused (deny by default, NIST AC-3).
+            if !crate::swarm_grants::settings().own_peering_head() {
+                return Err("no live swarm grant names this node as head for this model".into());
+            }
+            record("swarm-own-peering-run");
+        }
+    }
     let p3 = path.clone();
     let engine = tokio::task::spawn_blocking(move || crate::NexusEngine::load(&p3, None)).await.map_err(|_| "load".to_string())?.map_err(|_| "the model could not be loaded".to_string())?;
     let total = engine.manifest().layers.len();

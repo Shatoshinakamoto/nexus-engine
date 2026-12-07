@@ -1,0 +1,13 @@
+ok 1 - the app starts its real proxy and native runtime (no mock upstream, no Ollama)
+ok 2 - Develop: a new chat in a project answers with the local model (native runtime, direct GGUF)   (reply "Paris is the capital of France.", 765 in / 7 out / 2.9 s)
+ok 3 - Develop › Quality: attach the folder, import a GitHub Actions step, approve and run it green; Credits scan; Docs & summaries; AI review
+ok 4 - Develop › Quality hub (QAH-14) and Docs & summaries (DOC-10/12): the window steps of the documenter thread
+ok 5 - Develop › Coordinator: seeded roles and the Owner PC resource show; Send to all threads and Add rule work from the tab
+ok 6 - Settings › Backup: redacted file and offline code, QR code, the offline code previewed and imported (native confirmation)   (offline code 744 chars, 2 confirmations)
+ok 7 - Connections on: Credits compares an upstream file; Settings offers shares on this network; the offer goes off with Connections   (1 matching file of 12; lanOffer true -> false after Connections off; no firewall prompt seen by a 2 s window-title watcher 11:34:30Z-11:43:16Z)
+not ok 8 - Local connectors: the Everything test server (npx) is saved, starts, lists its tools and runs echo
+  # tools: {"ok":false,"error":"The program could not be started. Check that it is installed.","code":"E_UNAVAILABLE"}
+not ok 9 - Develop: Read aloud speaks the last answer when the runtime has a speech model
+  # no speech backend is installed
+ok 10 - every main view opens without page errors   (21 views)
+# 8 passed, 2 failed

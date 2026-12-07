@@ -1,0 +1,157 @@
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "ports": {
+    "proxy": 43943,
+    "runtime": 33509,
+    "gateway": 38533,
+    "ollama": 35115
+  },
+  "results": [
+    {
+      "n": 1,
+      "name": "the app starts its real proxy and native runtime (no mock upstream, no Ollama)",
+      "ok": true,
+      "ms": 3045,
+      "detail": [
+        "proxy:running",
+        "runtime:running",
+        "gateway:stopped",
+        "ollama:stopped"
+      ]
+    },
+    {
+      "n": 2,
+      "name": "Develop: a new chat in a project answers with the local model (native runtime, direct GGUF)",
+      "ok": true,
+      "ms": 18820,
+      "detail": {
+        "model": "qwen2.5-0.5b-instruct-q4_k_m",
+        "reply": "qwen2.5-0.5b-instruct-q4_k_m\n\n\n\n\n👍\n👎\nParis is the capital of France.\n\n759 in · 7 out · 7.0 s",
+        "thread": "th_fcce3435251fe5d7"
+      }
+    },
+    {
+      "n": 3,
+      "name": "Develop › Quality: attach the folder, import a GitHub Actions step, approve and run it green; Credits scan; Docs & summaries; AI review",
+      "ok": true,
+      "ms": 23902,
+      "detail": {
+        "git": true,
+        "scan": [
+          "1",
+          "5"
+        ],
+        "documenterSwitch": "no dialog",
+        "startedReview": false,
+        "beside": "Security"
+      }
+    },
+    {
+      "n": 4,
+      "name": "Develop › Quality hub (QAH-14) and Docs & summaries (DOC-10/12): the window steps of the documenter thread",
+      "ok": true,
+      "ms": 29103,
+      "detail": {
+        "Overview shows the current commit": "Current commit b5e66c43",
+        "Add to .gitignore removes the notice": "ok",
+        "Security: add installed tools as checks": "no installed tools found (gitleaks, OSV-Scanner, Semgrep not on PATH)",
+        "Security: approve one tool check and run approved checks": "nothing to approve (no installed tools)",
+        "Security: Start AI review opens the review chat": "ok",
+        "Re-run after each new commit re-runs the approved check": "skipped: no approved audit check (no audit tool installed)",
+        "Show beside puts a second panel next to the first": "Security",
+        "Docs: documenter switched on": "on",
+        "Docs: Set up the docs layout": "clicked",
+        "Docs: Refresh the docs index": "clicked",
+        "Docs: Verify project memory": "Project memory\nProblems: The folder must be an existing absolute folder (not a link).\n",
+        "Docs: Draft changelog makes a draft": {
+          "hasAreas": true,
+          "start": "# PC pass fixture\n\nA tiny project for the Develop click-through.\n\nSummary of 2026-12-07 (changes and runs since 2026-11-"
+        },
+        "Docs: Add to plan": "ok",
+        "Docs: Ask a model for an overview opens the model-written chat (DOC-12)": "ok",
+        "Hub strip on a Runtime page switches views": "Fourth mode"
+      }
+    },
+    {
+      "n": 5,
+      "name": "Develop › Coordinator: seeded roles and the Owner PC resource show; Send to all threads and Add rule work from the tab",
+      "ok": true,
+      "ms": 1502,
+      "detail": {
+        "projectId": "pj_f62ac581e612e5d0",
+        "threadId": "th_fcce3435251fe5d7"
+      }
+    },
+    {
+      "n": 6,
+      "name": "Settings › Backup: redacted file and offline code, QR code, the offline code previewed and imported (native confirmation)",
+      "ok": true,
+      "ms": 4367,
+      "detail": {
+        "offlineChars": 755,
+        "confirmations": 2
+      }
+    },
+    {
+      "n": 7,
+      "name": "Connections on: Credits compares an upstream file; Settings offers shares on this network; the offer goes off with Connections",
+      "ok": true,
+      "ms": 7594,
+      "detail": {
+        "compare": "1 matching file of 12 compared (1446 fingerprints upstream). Source: https://raw.githubusercontent.com/Shatoshinakamoto/nexus-engine/main/README.md",
+        "lanOffer": "true",
+        "afterConnectionsOff": "false",
+        "appDialogsSeen": null,
+        "note": "a Windows Defender Firewall prompt belongs to another process; watch the screen"
+      }
+    },
+    {
+      "n": 8,
+      "name": "Local connectors: the Everything test server (npx) is saved, starts, lists its tools and runs echo",
+      "ok": true,
+      "ms": 9055,
+      "detail": {
+        "tools": 16,
+        "isolation": "bubblewrap"
+      }
+    },
+    {
+      "n": 9,
+      "name": "Develop: Read aloud speaks the last answer when the runtime has a speech model",
+      "ok": false,
+      "ms": 62,
+      "error": "no speech: Read aloud failed: no speech backend is installed; the text-to-speech worker is user-installed and isolated (UNX-D6); the request was validated but no audio was synthesized (install a Piper or VITS voice in the runtime to test this)"
+    },
+    {
+      "n": 10,
+      "name": "every main view opens without page errors",
+      "ok": true,
+      "ms": 16747,
+      "detail": {
+        "views": [
+          "Home",
+          "Chat",
+          "Models",
+          "Develop",
+          "Studio",
+          "IDE / ADE",
+          "Tools",
+          "Workflows",
+          "Memory",
+          "Runtime",
+          "API",
+          "Connections",
+          "Router",
+          "9router",
+          "Swarm & Graph",
+          "Fourth mode",
+          "Research",
+          "Activity",
+          "Help",
+          "Settings",
+          "Collapse"
+        ]
+      }
+    }
+  ]
+}

@@ -119,6 +119,10 @@ SPEC = {
     "qwen2.5-coder-1.5b-instruct-gguf": dict(repo="Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF",
                                              files=["qwen2.5-coder-1.5b-instruct-q8_0.gguf"],
                                              role="small coder chat model (Q8_0) for the CWF-10 work-loop real run"),
+    # CLI-2 (2026-12-07): a coder model large enough to fix a bug through the `nexus` agent loop, Apache-2.0.
+    "qwen2.5-coder-7b-instruct-gguf": dict(repo="Qwen/Qwen2.5-Coder-7B-Instruct-GGUF",
+                                           files=["qwen2.5-coder-7b-instruct-q4_k_m.gguf"], large=True,
+                                           role="7B coder chat model (Q4_K_M) for the CLI-2 agent real run"),
     "smollm2-135m-base": dict(repo="HuggingFaceTB/SmolLM2-135M",
                               files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
                                      "special_tokens_map.json", "merges.txt", "vocab.json"],

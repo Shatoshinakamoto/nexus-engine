@@ -55,6 +55,8 @@ export interface SwarmSettings {
   seed: boolean;
   share_nxn: boolean;
   share_nxu: boolean;
+  /** DIAG-6: share a redacted public diagnostics summary (absent on older runtimes). */
+  share_diag?: boolean;
   inference: { enabled: boolean; peers: "trusted" | "all" };
   training: { enabled: boolean; peers: "trusted" | "all" };
   stun_servers: string[];
@@ -66,7 +68,7 @@ export interface SwarmSettings {
 }
 
 /** The switches the desktop may change (the runtime refuses any other key). */
-export type SwarmSwitch = "lan_listen" | "seed" | "share_nxn" | "share_nxu" | "inference_enabled" | "training_enabled";
+export type SwarmSwitch = "lan_listen" | "seed" | "share_nxn" | "share_nxu" | "share_diag" | "inference_enabled" | "training_enabled";
 export type SwarmScope = "inference_peers" | "training_peers";
 
 /**

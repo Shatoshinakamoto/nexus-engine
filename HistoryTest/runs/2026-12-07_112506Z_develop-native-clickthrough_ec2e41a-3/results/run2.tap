@@ -1,0 +1,5 @@
+ok 1 - the app starts its real proxy and native runtime (no mock upstream, no Ollama)
+not ok 2 - Local connectors: the Everything test server (npx) is saved, starts, lists its tools and runs echo
+  # tools: {"ok":false,"error":"Windows could not label the connector's folder.","code":"E_UNAVAILABLE"}
+ok 3 - every main view opens without page errors
+# 2 passed, 1 failed

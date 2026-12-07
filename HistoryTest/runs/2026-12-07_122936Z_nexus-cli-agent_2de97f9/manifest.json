@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3b1e0f3604726a3a04572407feb58d910b863fadec33e51363348a4b169f07b8",
+   "size": 2381
+  },
+  "artifacts/agdrive.py": {
+   "sha256": "1d0867d9bef0859928bee324f98c512aea35a24d0941a840a6f598ac4249b999",
+   "size": 800
+  },
+  "artifacts/run.sh": {
+   "sha256": "cee5b16f04ad3c014dca04d61a2045b13a80a5443ce4db0fbb5b225d0f34b2c4",
+   "size": 2171
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "61f12b64167103291392ff37925b0a9bbff6df67e881f996469be3ba8eab4dbb",
+   "size": 208
+  },
+  "logs/ask.log.txt": {
+   "sha256": "3b06ca48772a1b9a3b9b4afe98eb71041092779d8ac0f25e69a537db2847db16",
+   "size": 1621
+  },
+  "logs/auto-edit.log.txt": {
+   "sha256": "4bfe64f2164b96d6268d292f0b7b1727911e96798bb1ec47a4ba3dfae067788d",
+   "size": 1421
+  },
+  "logs/plan.log.txt": {
+   "sha256": "c4884438b005a26f09fb8ccab775e77fb60832f696e88349c5f43705362ab2b6",
+   "size": 1348
+  },
+  "results/ask.diff": {
+   "sha256": "8b79b07a8cb9d78917de52ae9bb4319a49f4130943875bf40a81ecb76c107f16",
+   "size": 245
+  },
+  "results/auto-edit.diff": {
+   "sha256": "8b79b07a8cb9d78917de52ae9bb4319a49f4130943875bf40a81ecb76c107f16",
+   "size": 245
+  },
+  "results/summary.txt": {
+   "sha256": "dea99773724f87310fbffd601af28addc83783c68b5f9726ea81a973e6c49d14",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "35125dcc52b713e5902bf5f909c90ec1c010a6621bf61acaef2a468a797d3831",
+  "run_id": "2026-12-07_114619Z_dev10-delta-repair_c0f3a95"
+ },
+ "run": {
+  "area": "nexus-cli-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T12:38:18Z",
+  "commit": "2de97f9a98faaf78d25765c376d30d968b1a9a35",
+  "count_unit": "",
+  "date_utc": "2026-12-07T12:29:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_122936Z_nexus-cli-agent_2de97f9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "artifacts/run.sh": {
+    "email": 1
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI (CLI-2)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CLI-2 nexus agent real run, Qwen2.5-Coder 7B, three modes",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

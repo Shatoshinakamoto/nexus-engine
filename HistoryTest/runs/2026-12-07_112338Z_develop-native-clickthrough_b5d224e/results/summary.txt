@@ -1,0 +1,11 @@
+id: 2026-12-07_112338Z_develop-native-clickthrough_b5d224e
+verdict: partial
+verdict_reason: not recorded
+passed: 9
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b5d224e55384e7ef9686823b7e4f5dde84c11157
+machine: cloud

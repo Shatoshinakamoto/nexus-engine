@@ -1,0 +1,11 @@
+id: 2026-12-07_110920Z_packages_0089c13
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 33
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 16.9
+commit: 0089c137521f3e62d66028f257af36ab3dd536b9
+machine: cloud

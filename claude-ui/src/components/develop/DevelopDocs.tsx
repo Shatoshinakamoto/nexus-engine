@@ -316,7 +316,8 @@ export default function DevelopDocs(props: DevPanelProps) {
                   disabled={busy}
                   onClick={async () => {
                     const v = await act("memoryVerify", {});
-                    if (v) toast(v.ok ? "ok" : "danger", "Project memory", v.ok ? "Verified." : `Problems: ${(v.problems as string[] | undefined)?.slice(0, 3).join("; ") ?? "unknown"}`);
+                    // A missing folder is information, not a failure (DEV-11 PC pass note).
+                    if (v) toast(v.ok ? "ok" : v.missing ? "info" : "danger", "Project memory", v.ok ? "Verified." : v.missing ? String((v.problems as string[] | undefined)?.[0] ?? "No project-memory folder yet.") : `Problems: ${(v.problems as string[] | undefined)?.slice(0, 3).join("; ") ?? "unknown"}`);
                   }}
                 >
                   Verify project memory

@@ -2,6 +2,95 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02
+- **Severity:** none (new code)
+- **Affected:** claude-rust/core/src/agent_cli.rs, src/bin/nexus.rs, work_loop.rs (run_check public, chat_turns)
+- **What changed:** model-named paths must stay inside the folder with no link on the way. Secret-looking files are
+  never read or written. Commands are argv only; shells, privilege raisers and inline code are refused, and every
+  other command needs a yes on a real terminal (no terminal = no), bound to SHA-256(argv + folder) for this run.
+  Commands run with a cleared environment, time limit and output cap. The `--check` files cannot be changed. The
+  endpoint is https or loopback http only, and the key comes from the environment only.
+- **Why it is secure now:** deny by default (NIST AC-3), least privilege (AC-6), input validation (SI-10), integrity
+  of the person's check (SI-7).
+- **Verification:** `cargo test -p claude-rust-core --lib -- agent_cli` (8 tests, including escapes, shells,
+  secrets and links); real runs in HistoryTest/runs/*_nexus-cli-agent_*.
+- **Accepted risk:** approved commands are not sandboxed yet (CLI-3). They run with the person's rights.
+## 2026-12-07 — Head-only swarm runs need the owner's opt-in on top of grants (P2P-AI ADR-039 M6 option B)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-636, CWE-863
+- **Severity:** n/a (new opt-in path, defensive design)
+- **Affected:** `crates/nexus-swarm/src/settings.rs`, `crates/nexus-runtime/src/swarm_node.rs`, `swarm_grants.rs`, `main.rs`
+- **What changed:** the p2p route `POST /nexus/p2p/swarm/generate` may run without a grant only when
+  `grants.own_peering` is on **and** grants are accepted with a pinned issuer (`SwarmSettings::own_peering_head`).
+  The p2p profile token gate is unchanged. Each such run is recorded (`swarm-own-peering-run`).
+- **Why it is secure now:** deny by default (NIST AC-3); the switch alone opens nothing (fail closed, CWE-636); the
+  stage peers still serve only within their own scopes (NIST AC-4); every run is audited (NIST AU-2).
+- **Verification:** `cargo test -p nexus-swarm --lib settings` (`own_peering_needs_grants_on_and_an_issuer`); `HistoryTest/runs/2026-12-07_115929Z_runtime-swarm-grants_1162f0c` (pass)
+
+## 2026-12-07 — Windows connectors: no batch files on the default start path
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-78 class (CVE-2024-24576 "BatBadBut": batch-file argument escaping on Windows); CWE-209
+- **Severity:** none assigned (found by the DEV-11 PC run as a start failure, not an exploit)
+- **Affected:** claude-rust/core/src/mcp_stdio.rs, win_sandbox.rs
+- **What changed:** the default (non-low-integrity) Windows start now goes through the same resolver as the sandboxed
+  start: absolute PATH entries only, `.cmd`/`.bat` refused, `npx`/`npm` mapped to node.exe + the cli.js. The
+  low-integrity folder-label failure still fails closed and now reports the Win32 error code without the path.
+- **Why it is secure now:** no connector argument is ever parsed by cmd.exe (NIST SI-10, ASVS V5.3.8); no relative
+  PATH lookup (CWE-427).
+- **Verification:** `cargo test -p claude-rust-core --lib -- mcp_stdio win_sandbox local_mcp` 12/12; Windows type
+  check via scratch crate (`cargo check --target x86_64-pc-windows-msvc`); PC rerun pending. Runs
+  HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2 and -3.
+
+## 2026-12-07 — Decentralized public diagnostics (DIAG-6)
+- **Type:** hardening (new data-sharing feature built secure by default)
+- **CVE / CWE / advisory:** none; mitigates CWE-359, CWE-200, CWE-20, CWE-22, CWE-73, CWE-116, CWE-400, CWE-770
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-swarm/src/{capability,topic,manager,settings}.rs`, `crates/nexus-runtime/src/{diagnostics_public,diagnostics_store,storage_reports,swarm_api,swarm_node,main,server}.rs`, `claude-ui` Diagnostics and Swarm pages
+- **What changed:** an opt-in (`share_diag`, off by default) public diagnostics summary shared over the swarm, and a
+  collector. Fields are an allow-list (models as labels, buckets, rounding, UTC day, random id); the publisher
+  validates its own summary before sharing (fail closed); withdrawal within 60 s on switch-off or log delete; the
+  collector validates every summary (size cap, typed `deny_unknown_fields`, allow-lists, ranges), re-serializes it,
+  names files by SHA-256 with `create_new`, and enforces caps on files, bytes, per-node files and time; it uses a
+  throw-away swarm identity and only the `share_diag` switch. Switch changes are audited (`share-diag-on/off`).
+- **Accepted risk:** summaries are public by design (owner decision 2026-12-07) and cannot be recalled once read;
+  readers see the node's swarm id and address as with all swarm traffic; summaries can be faked (per-node caps only);
+  older builds refuse adverts listing `share.diag` (pre-release only).
+- **Why it is secure now:** NIST PT-2 / PT-4 (purpose, notice, consent), AC-3 (own capability, deny by default),
+  AU-2 (audited switch), SI-10 (input validation), CISA Secure by Design (off by default).
+- **Verification:** HistoryTest `2026-12-07_110836Z_diagnostics_4b0d80a`: 356 desktop tests, desktop core, nexus-swarm
+  suite, runtime diagnostics/swarm unit tests, `diag_public_lab`, `swarm_profile_lab`, `diagnostics_routes`; all pass.
+
+## 2026-12-07 — Swarm grants: pinned-issuer, single-swarm trust for P2P-AI placements (ADR-038 E10 / E9d)
+- **Type:** hardening (new trust path, off by default)
+- **CVE / CWE / advisory:** none; CWE-347, CWE-294, CWE-613, CWE-269, CWE-863, CWE-20, CWE-400, CWE-200
+- **Severity:** n/a (new feature, opt-in)
+- **Affected:** `crates/nexus-swarm/src/{grant,stage,topic,settings,manager,exchange}.rs`,
+  `crates/nexus-runtime/src/{swarm_grants,swarm_node,server,api_surface,main}.rs`
+- **What changed:** grants are accepted only with `grants.accept` on and from at most 4 pinned issuer keys; Ed25519
+  over a distinct domain, one canonical byte form, strict allow-lists, ≤ 1 h / 24 h windows, replay list, single use,
+  revoke. A live grant scopes trust to one swarm id or training topic and refuses non-members there even with scope
+  `all`; switches, consent and the kill switch still apply. The grant must name this node and a model it holds.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), signature and replay controls (CWE-347, CWE-294), least
+  privilege per swarm (CWE-269), audit events for accepted, refused and revoked grants (NIST AU-2).
+- **Verification:** `cargo test -p nexus-swarm` (grant, stage, topic tests), `cargo test -p nexus-runtime --lib swarm`,
+  `cargo test -p nexus-runtime --test p2p_profile`; HistoryTest runs listed in `docs/CHANGELOG.md`.
+## 2026-12-07 — Work loop EDIT blocks and receipt replay stay inside the item's files
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-400, CWE-345 (none filed)
+- **Severity:** none (new feature, controls applied from the start)
+- **Affected:** `claude-rust/core/src/work_loop.rs` (`parse_edits`, `apply_edits`, `tree_digest`), `nexus-develop work`
+- **What changed:** model `EDIT:` blocks go through the same `safe_rel_path` + `write_allowed` checks as `FILE:` blocks
+  (item's own files only, check files protected, existing regular file only via `symlink_metadata`, 2 MiB read cap);
+  at most 16 edits per answer; a SEARCH must match exactly once (an ambiguous match is refused, never guessed). The
+  AR-15 tree hash walks without following links, stops at 20,000 files / 256 MiB (no replay then), streams SHA-256 with
+  length prefixes so two different trees cannot hash alike. The check runs with `PYTHONDONTWRITEBYTECODE=1`.
+- **Why it is secure now:** model output cannot write outside its item or reach the check's files (ASVS V12.3, NIST
+  SI-10); replay is keyed on content, not timestamps (NIST SI-7). Accepted risk: a check that depends on state outside
+  the folder (network, clock) is replayed when files are unchanged; documented in the feature page.
+- **Verification:** `cargo test -p claude-rust-core --lib work_loop` + `scripts/work_loop_e2e.py` 11/11
+  (`HistoryTest/runs/2026-12-07_095145Z_work-loop_43bc1e0`).
 ## 2026-12-07 — `.dbrt` container reader and writer (DBRT-NX-1)
 - **Type:** hardening (new parser for untrusted model files)
 - **CVE / CWE / advisory:** none; addresses CWE-20, CWE-125, CWE-190, CWE-209, CWE-345, CWE-367, CWE-377, CWE-400, CWE-436, CWE-459, CWE-732, CWE-754, CWE-787

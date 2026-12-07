@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c for f in /tmp/dev10arch/*.jsonl; do echo "== $(basename $f)"; cat "$f"; done

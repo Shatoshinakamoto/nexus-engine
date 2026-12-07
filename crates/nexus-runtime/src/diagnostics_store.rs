@@ -297,11 +297,18 @@ fn median(mut v: Vec<f64>) -> f64 {
 pub async fn handle_get(State(state): State<Arc<RuntimeAppState>>) -> Response {
     let enabled = state.safeguards.read().await.is_enabled(SWITCH_ID);
     let records = state.diagnostics.records();
+    // DIAG-6: exactly what would be shared publicly now, so the person can read it before and while sharing.
+    let preview = crate::diagnostics_public::preview(&state);
     Json(serde_json::json!({
         "enabled": enabled,
         "switch": SWITCH_ID,
         "max_records": MAX_RECORDS,
         "records": records,
+        "public_share": {
+            "status": crate::diagnostics_public::status(),
+            "preview": preview,
+            "min_runs": crate::diagnostics_public::MIN_RUNS,
+        },
     }))
     .into_response()
 }
@@ -337,6 +344,8 @@ pub async fn handle_export(State(state): State<Arc<RuntimeAppState>>) -> Respons
 /// `POST /v1/nexus/diagnostics/delete` (management): deletes every record, in memory and on disk.
 pub async fn handle_delete(State(state): State<Arc<RuntimeAppState>>) -> Response {
     let n = state.diagnostics.delete_all();
+    // DIAG-6: deleting the log also stops sharing its public summary at once.
+    crate::swarm_node::with_manager(|m| m.withdraw_diagnostics());
     Json(serde_json::json!({ "deleted": n })).into_response()
 }
 

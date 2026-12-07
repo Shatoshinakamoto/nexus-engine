@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "962903cfff9bf18682db2238321681f2771e8011d9c84b9f10b92a459aeca614",
+   "size": 2518
+  },
+  "artifacts/develop-checks.mjs": {
+   "sha256": "74cd4c6ac2d75cb4af6dfb327808f2a39162fbe36b2a2c5020689ab87378de8c",
+   "size": 31586
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a448b41225290a139eb2340712afc74249fe6f492d22144ac5a8da7aa98181e9",
+   "size": 146
+  },
+  "logs/ct6.tap": {
+   "sha256": "a7a6b1bdc6e389c4bede308f42e95e3f3a790ffc952c89b1a54aeb24a088e504",
+   "size": 1354
+  },
+  "results/results.json": {
+   "sha256": "8b6d393c196e8f655e2123204c661d75e5f38e110d239052dafa5a48b35578cd",
+   "size": 5354
+  },
+  "results/summary.txt": {
+   "sha256": "52e482a0fe0ce984db3760644c01c8d5427916450a6b87b0db169c1ab5d2f847",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fa990de9b5e4461b8c5def268dc995c5c08dda10bb658660a181413d50dad67e",
+  "run_id": "2026-12-07_111511Z_work-loop_c0f3a95"
+ },
+ "run": {
+  "area": "develop-native-clickthrough",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T11:23:38Z",
+  "commit": "b5d224e55384e7ef9686823b7e4f5dde84c11157",
+  "count_unit": "",
+  "date_utc": "2026-12-07T11:23:38Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_112338Z_develop-native-clickthrough_b5d224e",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {
+   "artifacts/develop-checks.mjs": {
+    "email": 6
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DEV-11 Develop real-window click-through (cloud, Linux WebKitGTK)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

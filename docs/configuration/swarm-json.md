@@ -28,6 +28,7 @@ here. No key holds a secret.
 | `seed` | bool | `true` | | no | Upload verified slices of allowed models | Bounded by `max_upload_kbps` and `max_disk_mb`; only when `enabled` |
 | `share_nxn` | bool | `false` | | no | Share `.nxn` containers | Off by default |
 | `share_nxu` | bool | `false` | | no | Share signed `.nxu` updates | Off by default |
+| `share_diag` | bool | `false` | | no | DIAG-6: share a redacted public diagnostics summary on the one public diagnostics topic and collect others' | Off by default; when on, the summary is readable by ANY authenticated peer (decentralized, public by design). Keep off unless you want to publish it |
 | `inference.enabled` | bool | `false` | | no | Shared inference stages | **Peers see prompts** |
 | `inference.peers` | string | `"trusted"` | `"trusted"`, `"all"` | no | Who may share inference | `"all"` trusts any authenticated peer: warning + audit event (`SWM-D7`) |
 | `training.enabled` | bool | `false` | | no | Swarm training | **Peers see training data** |
@@ -36,6 +37,9 @@ here. No key holds a secret.
 | `relays` | list of `<node id>@host:port` | `[]` | at most 16; node id = 64 lowercase hex | no | NEXUS relays used only when a direct connection fails (`SWM-12`); the manager stays registered at the first that answers | The node id pins the relay's key (CWE-295). The relay forwards end-to-end encrypted bytes it cannot read, but learns which nodes talk and how much. Empty means direct connections only |
 | `rendezvous` | list of `<node id>@host:port` | `[]` | at most 16; node id = 64 lowercase hex | no | Rendezvous servers the manager registers with and asks for peers (`SWM-9`) | The node id pins the rendezvous's key (CWE-295): an entry without it is refused. Empty means LAN only. A rendezvous learns which swarms you are in |
 | `trusted_peers` | list of node ids | `[]` | 64 lowercase hex, at most 256 | no | Peers trusted for shared compute | Add only ids you got from the person directly |
+| `grants.accept` | bool | `false` | | no | Accept swarm grants (ADR-038 E10 / E9d, [`features/swarm-grants.md`](../features/swarm-grants.md)) relayed by the local P2P-AI node | Off = every grant is refused. On, a grant from a pinned issuer trusts its members for **one** swarm or training topic and one time window, and refuses everyone else there even with scope `all` (NIST AC-3, CWE-269). Read on every grant request |
+| `grants.issuers` | list of keys | `[]` | 64 lowercase hex Ed25519 public keys, at most 4 | no | Issuers whose grants are accepted (normally your P2P-AI gateway's node-command key, the key your node already pins) | A pinned issuer can name members of shared compute on this node within your switches: pin only your own gateway's key (CWE-347). Empty = no grant is accepted |
+| `grants.own_peering` | bool | `false` | | no | Allow grantless "head only" staged runs through the p2p profile (P2P-AI ADR-039 M6 option B): this node is head and NEXUS's own peering finds the stages | Counts only while `grants.accept` is on and an issuer is pinned, and the p2p profile token still applies (fail closed, CWE-636). On, the prompt's activations reach peers the gateway did not name (their own scopes decide): keep off unless you accept that (NIST AC-4) |
 | `port` | integer | `0` | 0 to 65535 | no | Swarm UDP port (`0` = pick one) | Used from `SWM-6` |
 | `max_disk_mb` | integer | `51200` | 0 to 104857600 | no | Disk the swarm may fill with downloaded models, counted across every download of a run | Bounds storage use (CWE-400); a model larger than the room left is refused before anything is written |
 | `max_upload_kbps` | integer | `20000` | 1 or more | no | Upload cap | Bounds bandwidth use (CWE-400) |
@@ -65,12 +69,14 @@ saves `enabled: false`. Turning the swarm on again with consent releases it.
   "seed": true,
   "share_nxn": false,
   "share_nxu": false,
+  "share_diag": false,
   "inference": { "enabled": true, "peers": "trusted" },
   "training": { "enabled": false, "peers": "trusted" },
   "stun_servers": ["stun.cloudflare.com:3478", "stun.l.google.com:19302", "stun1.l.google.com:19302"],
   "rendezvous": [],
   "relays": [],
   "trusted_peers": ["0000000000000000000000000000000000000000000000000000000000000000"],
+  "grants": { "accept": false, "issuers": [], "own_peering": false },
   "port": 0,
   "max_disk_mb": 51200,
   "max_upload_kbps": 20000

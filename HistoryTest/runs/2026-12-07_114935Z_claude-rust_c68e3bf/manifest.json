@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "521ab585e8491be8b2a585b14e291aefdfb08ebd98199b3efd78a1972f1420ae",
+   "size": 1666
+  },
+  "command.txt": {
+   "sha256": "474d33c037c23562627c7dd3c18653125fc9daf89a4818e5868f9b7ffdce254c",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "88283a7ed7902d82e1c97b60b29468095c14be2952f702885b2859ad3949436e",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "be8d63a6ee8490f224299e797ddf093add4d6c07198ec41f51b235c43b721123",
+   "size": 476
+  },
+  "results/summary.txt": {
+   "sha256": "2bf14958b06c908aafc5582aafc6e13e0c679067088be2f2ab14b54be219a5b8",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "35125dcc52b713e5902bf5f909c90ec1c010a6621bf61acaef2a468a797d3831",
+  "run_id": "2026-12-07_114619Z_dev10-delta-repair_c0f3a95"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c68e3bfa9eff25931d037a9535d97f9f60b411fe",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T11:49:35Z",
+  "dirty": true,
+  "duration_s": 47.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_114935Z_claude-rust_c68e3bf",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 332,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "DOC-10 PC note",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs memoryVerify: plain answer when a project has no project-memory folder",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

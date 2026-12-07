@@ -1,0 +1,11 @@
+id: 2026-12-07_095145Z_work-loop_43bc1e0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2.0
+commit: 43bc1e066081e08b43ff87abdcddf70b4971859b
+machine: cloud

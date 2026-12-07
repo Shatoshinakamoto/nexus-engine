@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "da92af5e58c2c3f29bf6fd1a830bc18f90119874ec4f674dceac4d3e0ecace9c",
+   "size": 1611
+  },
+  "command.txt": {
+   "sha256": "47b223843a7cc23d28e6a3ea8830926d3a4090f761fda138c71d73dd63be39f5",
+   "size": 891
+  },
+  "environment.md": {
+   "sha256": "cc6db2144582ac61bfa4f8de6c088e190bc0e0e6da77e750d6f192460dc9acc9",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "b1e68b0fad950ab4f30b8c0a3d56d6297a4c6c85f7f6627f35ce0f7b38348801",
+   "size": 1447
+  },
+  "results/summary.txt": {
+   "sha256": "ed1e812321a38bc601bc2f4aa31732c1f713f2a4e6352a5b90791919018ce9bf",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fb13d54b28f118a95ee8545ffd09714d5273efa4c41dd9cb19104b05258a87c",
+  "run_id": "2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e"
+ },
+ "run": {
+  "area": "merge-check",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0089c137521f3e62d66028f257af36ab3dd536b9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T10:42:19Z",
+  "dirty": true,
+  "duration_s": 545.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_104219Z_merge-check_0089c13",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 355,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Post-merge check of main before the PC pass (drive safeguards + diagnostics areas)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

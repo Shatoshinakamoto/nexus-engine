@@ -859,10 +859,38 @@ pub struct RunReport {
     pub determinism_matched: usize,
     pub determinism_mismatched: usize,
     pub dynamic_events: Vec<DynamicEvent>,
+    /// DRV-16: a fresh one-reader re-read of each range whose sweeps disagreed (at most
+    /// [`MAX_DETERMINISM_RECHECKS`]), so a report tells a one-off wrong read from a file that changed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub determinism_rechecks: Vec<DeterminismRecheck>,
     /// What the drive safeguards measured and did (absent when none were configured).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub storage: Option<crate::storage_guard::StorageReport>,
     pub slices: Vec<SliceResult>,
+}
+
+/// Most disagreeing ranges re-read after a run. Expert slices can be several GB each, so the
+/// cap keeps the extra reading bounded (CWE-400) while still covering every case seen so far
+/// (the worst owner-PC run had 5).
+pub const MAX_DETERMINISM_RECHECKS: usize = 8;
+
+/// DRV-16: outcome of re-reading one range whose digest differed between sweeps.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct DeterminismRecheck {
+    pub plan_id: usize,
+    pub group: String,
+    pub bytes: u64,
+    /// SHA-256 of a fresh re-read through new handles by one reader after all sweeps
+    /// (absent when the re-read was skipped or failed).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reread_sha256: Option<String>,
+    /// Sweeps whose digest differs from the re-read (all sweeps when there is no re-read).
+    pub odd_sweeps: Vec<usize>,
+    /// `transient`: the re-read matches the other sweeps, so one read went wrong while the file is
+    /// fine (RAM or the read path, not the drive contents). `changed`: the re-read matches no sweep or
+    /// only the minority, so the bytes on disk may really differ. `unresolved`: the re-read failed or
+    /// was cancelled. `skipped`: over [`MAX_DETERMINISM_RECHECKS`].
+    pub verdict: String,
 }
 
 struct Gate {
@@ -1009,6 +1037,8 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
     let mut all_results = Vec::new();
     let mut sweeps = Vec::new();
     let mut over_budget = false;
+    // DRV-16: the layout of every range that loaded, so disagreeing ranges can be re-read after the run.
+    let specs: Mutex<BTreeMap<(usize, String), SliceSpec>> = Mutex::new(BTreeMap::new());
 
     for sweep in 0..opts.sweeps {
         let mut queue: VecDeque<SliceSpec> = plan.slices.iter().cloned().collect();
@@ -1025,6 +1055,7 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
                 let (queue, results, seq, failure, gate, cv, events, min_avail, shrunk) = (
                     &queue, &results, &seq, &failure, &gate, &cv, &events, &min_avail, &shrunk,
                 );
+                let specs = &specs;
                 sc.spawn(move || {
                     let mut buf: Vec<u8> = Vec::new();
                     // DRV-16 (2026-12-06): each worker reads through its own handles. Two owner-PC runs with 4
@@ -1212,6 +1243,9 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
                         cv.notify_all();
                         match outcome {
                             Ok(r) => {
+                                if let Ok(mut sp) = specs.lock() {
+                                    sp.entry((slice.id, slice.group.clone())).or_insert_with(|| slice.clone());
+                                }
                                 if let Ok(mut rs) = results.lock() {
                                     rs.push(r);
                                 }
@@ -1268,6 +1302,12 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
             Some(_) => mismatched += 1,
         }
     }
+    let determinism_rechecks = if mismatched > 0 {
+        let specs = specs.into_inner().unwrap_or_default();
+        recheck_mismatches(set, opts, &all_results, &specs)
+    } else {
+        Vec::new()
+    };
     let end_mem = mem_sample();
     Ok(RunReport {
         architecture: plan.architecture.clone(),
@@ -1287,9 +1327,107 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
         determinism_matched: matched,
         determinism_mismatched: mismatched,
         dynamic_events: events.into_inner().unwrap_or_default(),
+        determinism_rechecks,
         storage: opts.storage.as_ref().map(|g| g.report()),
         slices: all_results,
     })
+}
+
+/// DRV-16: re-reads each range whose sweeps disagreed, one range at a time through fresh handles
+/// (no other worker running), and classifies the disagreement. A wrong read under parallel load
+/// that a quiet re-read does not repeat points at RAM or the read path; a re-read that matches no
+/// sweep points at the file. The run still fails its determinism check either way: this only adds
+/// evidence and never turns a mismatch into a pass (fail closed, CWE-754).
+///
+/// Bounded: at most [`MAX_DETERMINISM_RECHECKS`] ranges, each no larger than one admitted slice, honours
+/// the stop flag and the drive read safeguard.
+fn recheck_mismatches(
+    set: &ShardSet,
+    opts: &RunOptions,
+    results: &[SliceResult],
+    specs: &BTreeMap<(usize, String), SliceSpec>,
+) -> Vec<DeterminismRecheck> {
+    // Every sweep's digest per range, in sweep order.
+    let mut by_range: BTreeMap<(usize, String), Vec<(usize, String)>> = BTreeMap::new();
+    for r in results {
+        by_range
+            .entry((r.plan_id, r.group.clone()))
+            .or_default()
+            .push((r.sweep, r.sha256.clone()));
+    }
+    let mut out = Vec::new();
+    for (key, seen) in by_range {
+        if seen.iter().all(|(_, d)| *d == seen[0].1) {
+            continue;
+        }
+        let bytes = specs.get(&key).map(|s| s.bytes).unwrap_or(0);
+        let mut item = DeterminismRecheck {
+            plan_id: key.0,
+            group: key.1.clone(),
+            bytes,
+            reread_sha256: None,
+            odd_sweeps: seen.iter().map(|(s, _)| *s).collect(),
+            verdict: "skipped".into(),
+        };
+        if out.len() >= MAX_DETERMINISM_RECHECKS {
+            out.push(item);
+            continue;
+        }
+        item.verdict = "unresolved".into();
+        if opts.control.stopped() {
+            out.push(item);
+            continue;
+        }
+        let Some(spec) = specs.get(&key) else {
+            out.push(item);
+            continue;
+        };
+        // SECURITY (CWE-400): the drive read safeguard still paces this extra read.
+        let waited = match &opts.storage {
+            Some(g) => {
+                crate::storage_guard::sleep_unless_stopped(g.before_read(spec.bytes), || {
+                    opts.control.stopped()
+                })
+            }
+            None => Duration::ZERO,
+        };
+        let digest = (|| -> Result<String> {
+            // Fresh handles: nothing is shared with the sweeps that disagreed.
+            let files: Vec<File> = set
+                .paths
+                .iter()
+                .map(File::open)
+                .collect::<std::io::Result<_>>()?;
+            let mut buf = Vec::new();
+            for p in &spec.parts {
+                read_part(&files[p.shard], p, &mut buf)?;
+            }
+            Ok(hex::encode(Sha256::digest(&buf)))
+        })();
+        if let Some(g) = &opts.storage {
+            g.after_read(spec.bytes, waited);
+        }
+        let Ok(d) = digest else {
+            out.push(item);
+            continue;
+        };
+        let odd: Vec<usize> = seen
+            .iter()
+            .filter(|(_, x)| *x != d)
+            .map(|(s, _)| *s)
+            .collect();
+        let agree = seen.len() - odd.len();
+        item.verdict = if agree > odd.len() {
+            "transient"
+        } else {
+            "changed"
+        }
+        .into();
+        item.odd_sweeps = odd;
+        item.reread_sha256 = Some(d);
+        out.push(item);
+    }
+    out
 }
 
 // =============================================================================
@@ -2115,6 +2253,71 @@ mod tests {
         assert!(rep.budget_never_exceeded);
         assert!(rep.peak_inflight_bytes <= 8 << 20);
         assert!(rep.dynamic_events.is_empty(), "no pressure, no events");
+    }
+
+    /// DRV-16: a range whose sweeps disagree is re-read once; a one-off wrong digest is called
+    /// `transient`, a majority that disagrees with the file is `changed`, and the cap is kept.
+    #[test]
+    fn mismatched_ranges_are_reread_and_classified() {
+        let d = tmp("recheck");
+        let g = build_synthetic_packed_moe_gguf(&d.join("m.gguf")).unwrap();
+        let set = ShardSet::open(&g).unwrap();
+        let opts = RunOptions {
+            budget: BudgetMode::Fixed(8 << 20),
+            workers: 2,
+            sweeps: 3,
+            min_free_bytes: 0,
+            spot_elements: None,
+            max_slice_bytes: Some(MIN_SLICE_BYTES),
+            limit_slices: None,
+            pressure_wait: Duration::from_secs(1),
+            control: Default::default(),
+            storage: None,
+        };
+        let rep = run_slices(&set, &opts).unwrap();
+        assert!(
+            rep.determinism_rechecks.is_empty(),
+            "nothing to re-read on a clean run"
+        );
+        let specs: BTreeMap<(usize, String), SliceSpec> = plan_slices(&set, MIN_SLICE_BYTES)
+            .unwrap()
+            .slices
+            .into_iter()
+            .map(|s| ((s.id, s.group.clone()), s))
+            .collect();
+        let bad = "00".repeat(32);
+        // Range A: sweep 1 read wrong once. Range B: sweeps 0 and 2 disagree with the file.
+        let mut rs = rep.slices.clone();
+        let (a, b) = (rs[0].plan_id, rs[1].plan_id);
+        for r in rs.iter_mut() {
+            if (r.plan_id == a && r.sweep == 1) || (r.plan_id == b && r.sweep != 1) {
+                r.sha256 = bad.clone();
+            }
+        }
+        let out = recheck_mismatches(&set, &opts, &rs, &specs);
+        assert_eq!(out.len(), 2);
+        let ra = out.iter().find(|x| x.plan_id == a).unwrap();
+        assert_eq!(ra.verdict, "transient");
+        assert_eq!(ra.odd_sweeps, vec![1]);
+        assert!(ra.reread_sha256.as_deref().is_some_and(|x| x != bad));
+        let rb = out.iter().find(|x| x.plan_id == b).unwrap();
+        assert_eq!(rb.verdict, "changed");
+        assert_eq!(rb.odd_sweeps, vec![0, 2]);
+        // Cap: every range wrong in sweep 0 -> only the first MAX are re-read.
+        let mut all = rep.slices.clone();
+        for r in all.iter_mut().filter(|r| r.sweep == 0) {
+            r.sha256 = bad.clone();
+        }
+        let out = recheck_mismatches(&set, &opts, &all, &specs);
+        if out.len() > MAX_DETERMINISM_RECHECKS {
+            assert!(out[MAX_DETERMINISM_RECHECKS..]
+                .iter()
+                .all(|x| x.verdict == "skipped"));
+        }
+        assert_eq!(
+            out.iter().filter(|x| x.verdict == "transient").count(),
+            out.len().min(MAX_DETERMINISM_RECHECKS)
+        );
     }
 
     #[test]

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "80863dbbc5f46f7c49fed94e755f43a6bde7ae8a1162c2d4153f791fe7fcc063",
+   "size": 2269
+  },
+  "command.txt": {
+   "sha256": "670c59e1583d11bc72461aca7f4d6efea19301c96a58478454eafe8e47daa75b",
+   "size": 148
+  },
+  "environment.md": {
+   "sha256": "1e85882ea376fa558a2f4d0c50d2c166565952f32251c12e7d2123404045ab94",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "75973df93d2e4561e73c3b904d26958b2654322e913f800a6eedab02e3d87a9c",
+   "size": 1812
+  },
+  "results/summary.txt": {
+   "sha256": "d67ba1bc27153789d89eed367250dc62ea83eecd396af016e8aa1cb5e0577e80",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fa990de9b5e4461b8c5def268dc995c5c08dda10bb658660a181413d50dad67e",
+  "run_id": "2026-12-07_111511Z_work-loop_c0f3a95"
+ },
+ "run": {
+  "area": "dev10-delta-repair",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c0f3a958",
+  "count_unit": "",
+  "date_utc": "2026-12-07T11:46:19Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_114619Z_dev10-delta-repair_c0f3a95",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DEV-10 delta repair with Qwen2.5-Coder 1.5B on a 30 KB module (edits mode)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

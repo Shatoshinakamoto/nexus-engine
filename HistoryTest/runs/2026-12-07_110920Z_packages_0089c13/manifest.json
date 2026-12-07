@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3a794536ad3ea80dff55e7f37866c4adc5616f7308674ab7667ce80d66d9843f",
+   "size": 1443
+  },
+  "command.txt": {
+   "sha256": "c2f7390ac6312069ecb11ec7e93ff8f76f8175a52a7907b45b43d12b6b67cb6a",
+   "size": 72
+  },
+  "environment.md": {
+   "sha256": "a819a3af1a53101000b9e6340eb61f902364ee93c1efd9855f9963a3cb64e53c",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "d3714769a8070a57515d433253bd64627575b5a47b2410696e9eab8e7650c143",
+   "size": 52979
+  },
+  "results/summary.txt": {
+   "sha256": "cf9e7be4205578b736c903cc229ec396fa5612f79fbc66f2c6aad0ad769b98e3",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "414daef2f8a38a9f93ae38c7e2b83a0b0caa163f38d82e49a5e13afb6bd99c09",
+  "run_id": "2026-12-07_110913Z_claude-rust_0089c13"
+ },
+ "run": {
+  "area": "packages",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0089c137521f3e62d66028f257af36ab3dd536b9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T11:09:20Z",
+  "dirty": true,
+  "duration_s": 16.9,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_110920Z_packages_0089c13",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 33,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "main verification 2026-12-07",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "main verification: npm test (packages, benchmarks, deprecated desktop workspaces)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

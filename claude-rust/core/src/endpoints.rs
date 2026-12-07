@@ -477,6 +477,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                     "seed",
                     "share_nxn",
                     "share_nxu",
+                    "share_diag",
                     "inference_enabled",
                     "inference_peers",
                     "training_enabled",

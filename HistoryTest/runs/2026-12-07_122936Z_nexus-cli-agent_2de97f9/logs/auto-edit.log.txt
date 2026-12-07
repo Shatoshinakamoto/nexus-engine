@@ -1,0 +1,52 @@
+--- model, step 1 ---
+READ: test_stats.py
+---
+step 1: Read { path: "test_stats.py", range: None }
+  FILE: test_stats.py
+--- model, step 2 ---
+READ: stats.py
+---
+step 2: Read { path: "stats.py", range: None }
+  FILE: stats.py
+--- model, step 3 ---
+EDIT: stats.py
+```
+"""Small statistics helpers."""
+
+
+def mean(xs):
+    """Average of a non-empty list."""
+    return sum(xs) / len(xs)
+
+
+def median(xs):
+    """Middle value of a non-empty list."""
+    s = sorted(xs)
+    n = len(s)
+    mid = n // 2
+    if n % 2 == 1:
+        return s[mid]
+    return (s[mid - 1] + s[mid]) / 2
+```
+---
+step 3: (no action)
+  wrote stats.py (16 lines)
+  (no action line; the changes above were handled)
+--- model, step 4 ---
+RUN: ["python3", "test_stats.py"]
+---
+step 4: Run { argv: ["python3", "test_stats.py"] }
+
+Command (no shell): ["python3","test_stats.py"]
+Folder: the project folder
+Run this command? [y/N] 
+y
+  exit 0 (passed)
+--- model, step 5 ---
+DONE: Fixed the median function in stats.py to pass the test in test_stats.py.
+---
+step 5: Done { summary: "Fixed the median function in stats.py to pass the test in test_stats.py." }
+  the person's check passed
+{"finished":true,"summary":"Fixed the median function in stats.py to pass the test in test_stats.py.","steps":5,"filesWritten":["stats.py"],"editsApplied":0,"commandsRun":1,"commandsPassed":1,"refused":[],"todos":[],"checksRun":1}
+
+[driver] questions answered yes: 1, exit 0
