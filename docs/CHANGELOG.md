@@ -13,6 +13,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - `claude-ui/tests/chat-render-bench.mjs` (render cost per streamed reply) and `LAT_ONLY=sampler` in `latency_lab` (cost of one sampling step over a 151,936-entry vocabulary).
+## 2026-12-07 - Per-machine exact kernel pick (RTM-2)
+
+### Added
+- `NEXUS_EXACT_TRANSPOSED_HSUM=auto` (opt-in): times the `0`, `1` and `rows` exact decode variants once per process on a 64 MiB synthetic matrix and keeps the fastest (default `1` unless another is 3 % faster). All variants are bit-identical.
+- `nexus-fit --kernel-pick [--threads N] [--json]`: the same timing as a command, printing the value to set.
+
+### Evidence
+- [`032857Z`](../HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md): cloud picks `rows` 3 of 3, matching real decode; same tokens.
+## 2026-12-07 - Swarm: STUN servers picked in the socket's address family (SWM-13)
+
+### Fixed
+- A Windows node never learned its public address with the default STUN list: the resolver lists IPv6 first and the manager sent from its IPv4 socket to the first address. `manager::first_of_family` now picks the first address of the socket's family, for STUN servers and for pinned rendezvous/relay servers. Test `stun_server_address_matches_the_socket_family`.
+
+### Evidence
+- PC two-NAT run [`HistoryTest/runs/2026-12-07_032800Z_swarm_01aac3c`](../HistoryTest/runs/2026-12-07_032800Z_swarm_01aac3c/RUN.md): Windows node + Linux node behind Podman and WSL NAT met at a LAN rendezvous (`NEXUS_SWARM_PRIVATE_SERVERS=1`); no direct path, the relay carried the 676 MB GGUF in 316 s (the 2 MiB/s per-node relay cap), SHA-256 equal. Found the bug above.
+
+## 2026-12-07 - Swarm: dev-only private-address servers (SWM-13)
+
+### Added
+- `NEXUS_SWARM_PRIVATE_SERVERS=1` (**INSECURE — DEV ONLY**, environment only): key-pinned rendezvous and relay servers may sit at private LAN addresses, so two nodes behind different NATs of one PC can meet over STUN at a LAN server. Logged as `private-servers-on`; status shows `private_servers: true`. New `SwarmEndpoint::connect_server`, `ManagerConfig::private_servers`, test `crates/nexus-swarm/tests/private_servers.rs`.
 
 ## 2026-12-06 - Video loop trail work (OGEC-9b)
 
@@ -119,6 +139,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
+## 2026-12-07 - Local connectors: Windows low-integrity start (DEV-36c)
+
+### Added
+- Opt-in `NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1`: local connectors on Windows start suspended with a restricted,
+  low-integrity token, join their Job Object, then run; only the connector's own folder (labelled low) is writable.
+  Batch files are refused; `npx.cmd` runs as `node.exe` + `npx-cli.js`. New isolation label `windows-low-integrity`.
+- `claude-rust/core/src/win_sandbox.rs` (Job Object moved here from `mcp_stdio.rs`; quoting, environment block and
+  program lookup unit-tested on every platform).
+
+### Changed
+- `mcp_stdio::Session` holds boxed pipes and a process enum so a program started outside tokio can be used.
+- windows-sys features add `Win32_Security_Authorization` and `Win32_System_SystemServices` (same pinned version).
+
+Tests: [Rust](../HistoryTest/runs/2026-12-07_033826Z_claude-rust_74be271/RUN.md), [real servers](../HistoryTest/runs/2026-12-07_033907Z_claude-rust-local-mcp-real_74be271/RUN.md),
+[Windows type check](../HistoryTest/runs/2026-12-07_033839Z_claude-rust-winsandbox-check_74be271/RUN.md), [UI](../HistoryTest/runs/2026-12-07_033843Z_claude-ui_74be271/RUN.md).
+
+## 2026-12-07 - Develop read aloud (DEV-29b)
+
+### Added
+- **Read aloud** button on each Develop answer: plain sentences (no code blocks) go in pieces of at most 500
+  characters to the local runtime's `/v1/audio/speech`; the WAV plays through Web Audio; press again to stop.
+- Bridge method `voice.speak` (71 methods); `HttpRequest.binary_reply` returns 2xx bodies as base64.
+
+Tests: [Rust](../HistoryTest/runs/2026-12-07_033056Z_claude-rust_1524579/RUN.md), [UI](../HistoryTest/runs/2026-12-07_033122Z_claude-ui_1524579/RUN.md),
+[click-through 5/5](../HistoryTest/runs/2026-12-07_033134Z_claude-ui-develop-preview_1524579/RUN.md).
+
 ## 2026-12-06 - Develop dictation (DEV-29)
 
 ### Added
@@ -338,6 +384,19 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
 - A/B switch `NEXUS_PREFILL_SUBCHUNK` (`LAT-19`, default unchanged). `NEXUS_MATVEC_SHARDS_PER_THREAD` is the same knob as `LAT-A12` (default 2, from the PC measurement).
 - `latency_lab` `LAT_ONLY=decode` quick mode.
 - [Latency candidate list](research/latency-candidates.md): 74 ideas with kind, estimate and measured status (`LAT-16b`, complements the PC audit list `LAT-16`).
+
+## 2026-12-07 - Resource guard for RAM and CPU (DRV-14)
+
+### Added
+- `nexus-ollama/src/resource_monitor.rs`: a monitor of free RAM and CPU load (Linux and Windows) and a resource
+  guard that asks long runs for short bounded pauses while the machine stays short of RAM or CPU.
+- The read and write drive guards carry it (`StorageGuardConfig.resource`, `WriteGuardConfig.resource`); their
+  reports gain `resource`.
+- Safeguard `resource_guard` ("Pause Long Runs When RAM or CPU Runs Short", off by default; 21 safeguards now).
+- CLI flags `--resource-guard` and `--min-free-ram-pct` on `slice-run`, `slice-fuse` and `compile`.
+
+### Evidence
+- [`2026-12-07_033032Z_drive-safeguards_1524579`](../HistoryTest/runs/2026-12-07_033032Z_drive-safeguards_1524579/RUN.md), [`2026-12-07_033253Z_drive-safeguards_1524579`](../HistoryTest/runs/2026-12-07_033253Z_drive-safeguards_1524579/RUN.md).
 
 ## 2026-12-06 - slice-run workers read through their own file handles (DRV-16)
 

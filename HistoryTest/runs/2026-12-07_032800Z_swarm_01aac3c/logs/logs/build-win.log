@@ -1,0 +1,9 @@
+   Compiling nexus-runtime v0.1.0 (A:\nexus-tests\swarm13\nat2\src\crates\nexus-runtime)
+   Compiling nexus-swarm v0.1.0 (A:\nexus-tests\swarm13\nat2\src\crates\nexus-swarm)
+   Compiling nexus-ternary-kernels v0.1.0 (A:\nexus-tests\swarm13\nat2\src\crates\nexus-ternary-kernels)
+   Compiling axum v0.7.9
+   Compiling nexus-detect v0.1.0 (A:\nexus-tests\swarm13\nat2\src\crates\nexus-detect)
+   Compiling nexus-p2p-profile v0.1.0 (A:\nexus-tests\swarm13\nat2\src\crates\nexus-p2p-profile)
+   Compiling nexus-ollama v0.1.0 (A:\nexus-tests\swarm13\nat2\src\crates\nexus-ollama)
+    Finished `release` profile [optimized] target(s) in 2m 11s
+rc=0 seconds=132

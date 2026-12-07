@@ -1,0 +1,8 @@
+    Checking windows-link v0.2.1
+    Checking pin-project-lite v0.2.19
+    Checking bytes v1.12.2
+    Checking windows-sys v0.61.2
+    Checking mio v1.2.5
+    Checking tokio v1.54.1
+    Checking wscheck v0.0.0 (/tmp/wscheck)
+    Finished `dev` profile [unoptimized] target(s) in 3.68s

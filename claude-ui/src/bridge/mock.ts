@@ -17,6 +17,7 @@ import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
+import { encodeWav, toBase64 } from "../lib/voice";
 import type {
   AuditEntry,
   Bridge,
@@ -1581,6 +1582,13 @@ export function createMockBridge(): Bridge {
         if (!head.startsWith("RIFF")) return delay({ ok: false as const, error: "The recording is not a WAV file.", code: "E_BAD_REQUEST" as const });
         const seconds = Math.max(0, (audio.length * 3) / 4 - 44) / 32000;
         return delay({ ok: true as const, text: "(Demo dictation: the browser preview has no speech-to-text.)", seconds }, 500);
+      },
+      async speak(text) {
+        // The preview has no runtime: a quiet short tone per piece stands in for speech.
+        if (!text.trim() || text.length > 1000) return delay({ ok: false as const, error: "Read aloud takes 1 to 1000 characters at a time.", code: "E_BAD_REQUEST" as const });
+        const rate = 16000;
+        const tone = new Float32Array(rate * 1.5).map((_, i) => 0.05 * Math.sin((2 * Math.PI * 440 * i) / rate));
+        return delay({ ok: true as const, audio: toBase64(encodeWav(tone, rate)), seconds: 1.5 }, 200);
       },
     },
     localMcp: {

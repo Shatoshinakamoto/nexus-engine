@@ -1,0 +1,6 @@
+{"pick":"rows","ms_0":3.012,"ms_1":2.392,"ms_rows":1.785,"threads":4,"mib":64,"features_ok":true}
+{"pick":"rows","ms_0":3.999,"ms_1":2.754,"ms_rows":1.986,"threads":4,"mib":64,"features_ok":true}
+{"pick":"rows","ms_0":3.949,"ms_1":2.662,"ms_rows":1.921,"threads":4,"mib":64,"features_ok":true}
+Phi-4-mini-instruct-Q4_K_M.gguf          [1] decode 5.64 tok/s  [rows] decode 6.19 tok/s  [auto] decode 6.2 tok/s  same=True
+SmolLM2-135M-Instruct-Q8_0.gguf          [1] decode 95.79 tok/s  [rows] decode 104.72 tok/s  [auto] decode 96.98 tok/s  same=True
+qwen2.5-0.5b-instruct-q8_0.gguf          [1] decode 29.5 tok/s  [rows] decode 35.92 tok/s  [auto] decode 34.22 tok/s  same=True

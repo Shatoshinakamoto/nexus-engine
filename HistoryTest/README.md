@@ -167,7 +167,21 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 03:40:14 | claude-ui | `1524579` | pass | [LAT-D1 claude-ui browser smoke (demo bridge, both themes)](runs/2026-12-07_034014Z_claude-ui_1524579/RUN.md) |
 | 2026-12-07 03:39:55 | claude-ui | `1524579` | pass | [LAT-D1 claude-ui unit tests](runs/2026-12-07_033955Z_claude-ui_1524579/RUN.md) |
+| 2026-12-07 03:39:07 | claude-rust-local-mcp-real | `74be271` | pass | [Real reference MCP servers after the Session refactor (DEV-36c), variable exported](runs/2026-12-07_033907Z_claude-rust-local-mcp-real_74be271/RUN.md) |
+| 2026-12-07 03:38:43 | claude-ui | `74be271` | pass | [UI tests with the low-integrity isolation label (DEV-36c)](runs/2026-12-07_033843Z_claude-ui_74be271/RUN.md) |
+| 2026-12-07 03:38:39 | claude-rust-winsandbox-check | `74be271` | pass | [Windows type-check of win_sandbox.rs and a replica of the Session low-integrity branch (x86_64-pc-windows-msvc)](runs/2026-12-07_033839Z_claude-rust-winsandbox-check_74be271/RUN.md) |
+| 2026-12-07 03:38:39 | claude-rust-local-mcp-real | `74be271` | invalid | [INVALID (NEXUS_REAL_LOCAL_MCP was given with --env, which the recorder does not pass to the test; the test printed its skip line and finished in 0.00 s. Rerun with the variable exported.): Real refere](runs/2026-12-07_033839Z_claude-rust-local-mcp-real_74be271/RUN.md) |
+| 2026-12-07 03:38:26 | claude-rust | `74be271` | pass | [Core tests with Windows low-integrity planning (DEV-36c)](runs/2026-12-07_033826Z_claude-rust_74be271/RUN.md) |
 | 2026-12-07 03:33:00 | claude-ui | `1524579` | pass | [LAT-D1 chat render benchmark: 50-turn chat, memoised messages vs before](runs/2026-12-07_033300Z_claude-ui_1524579/RUN.md) |
+| 2026-12-07 03:32:53 | drive-safeguards | `1524579` | pass | [DRV-14: Windows type-check of resource_monitor.rs with the drive guards](runs/2026-12-07_033253Z_drive-safeguards_1524579/RUN.md) |
+| 2026-12-07 03:31:47 | swarm | `6f7ea5e` | pass | [nexus-swarm suite after the STUN address-family fix](runs/2026-12-07_033147Z_swarm_6f7ea5e/RUN.md) |
+| 2026-12-07 03:31:34 | claude-ui-develop-preview | `1524579` | pass | [Develop read-aloud click-through (DEV-29b)](runs/2026-12-07_033134Z_claude-ui-develop-preview_1524579/RUN.md) |
+| 2026-12-07 03:31:22 | claude-ui | `1524579` | pass | [UI tests with read aloud (DEV-29b)](runs/2026-12-07_033122Z_claude-ui_1524579/RUN.md) |
+| 2026-12-07 03:30:56 | claude-rust | `1524579` | pass | [Core tests with read aloud (DEV-29b): voice.speak, speech WAV checks, binary replies](runs/2026-12-07_033056Z_claude-rust_1524579/RUN.md) |
+| 2026-12-07 03:30:32 | drive-safeguards | `1524579` | pass | [DRV-14 resource guard (RAM/CPU monitor) and its wiring](runs/2026-12-07_033032Z_drive-safeguards_1524579/RUN.md) |
+| 2026-12-07 03:28:57 | runtime-cpu-kernels | `fbda864` | pass | [Auto per-machine exact decode pick vs fixed settings, cloud](runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md) |
+| 2026-12-07 03:28:00 | swarm | `01aac3c` | pass | [SWM-13: two-node NAT run on one PC (Windows host + Podman VM), relay-only success](runs/2026-12-07_032800Z_swarm_01aac3c/RUN.md) |
+| 2026-12-07 03:05:56 | swarm | `5aa1f18` | pass | [nexus-swarm suite + runtime swarm unit tests with NEXUS_SWARM_PRIVATE_SERVERS](runs/2026-12-07_030556Z_swarm_5aa1f18/RUN.md) |
 | 2026-12-06 22:53:01 | runtime-ogec | `6c0d66c` | pass | [OGEC-9b trail score: swept area vs a painting of the background alone](runs/2026-12-06_225301Z_runtime-ogec_6c0d66c/RUN.md) |
 | 2026-12-06 22:52:41 | runtime-ogec | `6c0d66c` | pass | [OGEC-9b model-free proxy matrix (3 clips x 5 loop settings)](runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md) |
 | 2026-12-06 22:39:26 | runtime-ogec | `12c8ddf` | pass | [OGEC-9b loop with painted context, moving object, 16 frames](runs/2026-12-06_223926Z_runtime-ogec_12c8ddf/RUN.md) |

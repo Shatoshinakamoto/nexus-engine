@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6fefeb1a9a4cda8a9c4ffb5d09a1383db5197f5dcb279406dc343eecf2a0aa49",
+   "size": 1561
+  },
+  "command.txt": {
+   "sha256": "f8a04e131ae9853a879ce6ad0896b699348936d2fa6b142fc25b082c4274f3d9",
+   "size": 81
+  },
+  "environment.md": {
+   "sha256": "0cd69e202fd16c0a884aac68da58f4fccec527256801b98b418e05c0ef1087ce",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "a3141d5c7dd8b214e23f1d571ccc4a6da47c1e81d0713aa1f83ea5e36b58e6a2",
+   "size": 1413
+  },
+  "results/summary.txt": {
+   "sha256": "533b60c5c557aa03cc873e676b0cc024a1619715a463587893cc405a13e9ed8a",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed7b39c4051dae03e1681a6106be6abdfd39639bba33c7736d543cef5f8637de",
+  "run_id": "2026-12-06_225301Z_runtime-ogec_6c0d66c"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5aa1f188d0468ffbae91ffa4eed78cc3f38010f5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T03:05:56Z",
+  "dirty": false,
+  "duration_s": 20.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_030556Z_swarm_5aa1f18",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 101,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "SWM-13 private servers switch",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-swarm suite + runtime swarm unit tests with NEXUS_SWARM_PRIVATE_SERVERS",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "afff77174e6505b3dae46258f1755d654feb1dd00588f23e1837e2c59294b2d9",
+   "size": 4033
+  },
+  "command.txt": {
+   "sha256": "402bd7c060b056b6dc13abb52f3398f641694a1f49b4ee7dc095ce73023ad2a0",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "14c4603a78ec70c340739b216a17f55fbf442c23d0e49f78cb832d446488c8f4",
+   "size": 622
+  },
+  "logs/logs/build-linux.log": {
+   "sha256": "0995a7df1ee61e7bb6b56ed55c94f7dd9631ce1ffb6cd7619cbdae39250865c2",
+   "size": 10029
+  },
+  "logs/logs/build-win.log": {
+   "sha256": "b300e95db30405db5a5387dc88aa723d65e68b04eca2002ca524215318c7acc8",
+   "size": 664
+  },
+  "logs/logs/linux-build.sh": {
+   "sha256": "94261eaf367b7d786877a06a9257027685e52f4790afca752b736889aa1d9aa1",
+   "size": 842
+  },
+  "logs/logs/nexus-stuns.log": {
+   "sha256": "b167bf0453e5cd8dd2d458b024120a83ad01b5598790ee05ee6e519f0a37958c",
+   "size": 663
+  },
+  "logs/logs/nodeA-security-events.jsonl": {
+   "sha256": "668acd24cd548f2f172aa4550a0e4772b4dc3cdff3d0a48176d2b682431b2d9f",
+   "size": 454
+  },
+  "logs/logs/nodeA-serve.log": {
+   "sha256": "f4c558a7ddfabf8bdec393510ad8f075124cdbdfe66ff2d386eb302bb5163538",
+   "size": 106
+  },
+  "logs/logs/nodeB-security-events.jsonl": {
+   "sha256": "c921a95dc2eb8ada5254fe02032feebd084243bf6def1d17773433e94581ef8e",
+   "size": 462
+  },
+  "logs/logs/stunprobe.py": {
+   "sha256": "a811c27290587ccfbe69a7bce7e672e87010b8402bcfb107b72e9176b31eefa4",
+   "size": 777
+  },
+  "logs/output.log": {
+   "sha256": "ff44a98d454746b5a8c9b6c5686bbd52974b8ee90531de63c65146c955e485aa",
+   "size": 1456
+  },
+  "results/results/nodeA-swarm.json": {
+   "sha256": "17db920539c3b55238230a52a4c8b8efe65c9b9e699c27f1c56ad470fbf25754",
+   "size": 414
+  },
+  "results/results/nodeB-swarm.json": {
+   "sha256": "33f1da7ace90b145cd6918f9593e9f57eb02672dd98377e357a8368ab2af27d8",
+   "size": 340
+  },
+  "results/results/summary.txt": {
+   "sha256": "15d6b5a48d3469d4c367f58cf515abd5748ab3f2f8bb11b31bdc23f5e39979a6",
+   "size": 1440
+  },
+  "results/summary.txt": {
+   "sha256": "d551e05429e3d6cf4afb97088e101da538f47d61d38149e77ebc2d9533c2e793",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "274da893a21f98b5a6423c2e5cc2c67e3edd88833f0dffc65adc3da91cb8c5c0",
+  "run_id": "2026-12-07_030556Z_swarm_5aa1f18"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "claude/project-thread-u4polm",
+  "collected_utc": "",
+  "commit": "01aac3c02a53b99ffe39a8c5482aefb1b6b29f78",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:28:00Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_032800Z_swarm_01aac3c",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "SWM-13",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-13: two-node NAT run on one PC (Windows host + Podman VM), relay-only success",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

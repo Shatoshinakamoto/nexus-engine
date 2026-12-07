@@ -57,6 +57,7 @@ fn isolation_line(iso: &ms::Isolation, c: &ms::LocalConnector) -> String {
             "Isolation: macOS sandbox. It cannot read your home folder; it can change only its own folder{}.",
             if c.folders.is_empty() { String::new() } else { " and the shared folders".into() }
         ),
+        ms::Isolation::WindowsLowIntegrity => "Isolation: low integrity on Windows (test mode). The program can change files only in its own connector folder, and it stops with the connector with process and memory caps, but it can still read your files and use the network.".into(),
         ms::Isolation::WindowsJob => "Isolation: limited on Windows. The program and everything it starts stop with the connector, with process and memory caps, but it can read and change your files like any program you start yourself.".into(),
         ms::Isolation::None => "Isolation: none on this computer. The program can read and change your files like any program you start yourself.".into(),
     }

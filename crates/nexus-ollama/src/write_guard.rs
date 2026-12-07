@@ -81,6 +81,9 @@ pub struct WriteGuardConfig {
     /// DRV-13: automatic throttle for long constant writes (see `auto_throttle.rs`); off unless `enabled`.
     #[serde(default)]
     pub auto_throttle: crate::auto_throttle::AutoThrottleConfig,
+    /// DRV-14: short bounded pauses while the machine's free RAM stays low or its CPU stays pegged (off by default).
+    #[serde(default)]
+    pub resource: crate::resource_monitor::ResourceGuardConfig,
 }
 
 impl WriteGuardConfig {
@@ -92,7 +95,8 @@ impl WriteGuardConfig {
         if self.cooldown_ms != 0 && !(100..=30_000).contains(&self.cooldown_ms) {
             return fmt_err("write cool-down must be 100 to 30000 ms");
         }
-        self.auto_throttle.validate()
+        self.auto_throttle.validate()?;
+        self.resource.validate()
     }
 
     fn cooldown(&self) -> Duration {
@@ -134,6 +138,9 @@ pub struct WriteReport {
     /// What the automatic throttle learned and did, with its usage timeline (absent when it was off).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub throttle: Option<crate::auto_throttle::ThrottleReport>,
+    /// DRV-14: what the resource guard measured and did (absent when off).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<crate::resource_monitor::ResourceReport>,
 }
 
 #[derive(Debug)]
@@ -166,6 +173,8 @@ struct State {
 pub struct WriteGuard {
     cfg: WriteGuardConfig,
     state: Mutex<State>,
+    /// DRV-14 resource guard, present when switched on.
+    resource: Option<crate::resource_monitor::ResourceGuard>,
 }
 
 impl WriteGuard {
@@ -179,8 +188,14 @@ impl WriteGuard {
         } else {
             None
         };
+        let resource = if cfg.resource.enabled {
+            Some(crate::resource_monitor::ResourceGuard::new(cfg.resource.clone())?)
+        } else {
+            None
+        };
         let now = std::time::Instant::now();
         Ok(Self {
+            resource,
             cfg,
             state: Mutex::new(State {
                 started: now,
@@ -333,11 +348,22 @@ impl WriteGuard {
     /// The pause to take now (zero when none is pending), capped at 30 s. The caller sleeps it and reports
     /// the time actually slept with `paused`.
     pub fn take_pause(&self) -> Duration {
+        // DRV-14: a pause while the machine is short of RAM or CPU, taken when no write cool-down is due.
+        let resource = match &self.resource {
+            Some(r) => {
+                let p = r.take_pause();
+                if !p.is_zero() {
+                    r.paused(p);
+                }
+                p
+            }
+            None => Duration::ZERO,
+        };
         let Ok(mut s) = self.state.lock() else {
-            return Duration::ZERO;
+            return resource;
         };
         if !s.pending {
-            return Duration::ZERO;
+            return resource;
         }
         s.pending = false;
         s.cooldowns += 1;
@@ -389,6 +415,7 @@ impl WriteGuard {
             free_checks: s.free_checks,
             min_free_seen: s.min_free,
             events: s.events.clone(),
+            resource: self.resource.as_ref().map(|r| r.report()),
             throttle: s
                 .throttle
                 .as_ref()
@@ -638,6 +665,35 @@ mod tests {
 
     const MIB: u64 = 1 << 20;
     const GIB: u64 = 1 << 30;
+
+    /// DRV-14: the resource guard rides on the write guard: its report appears only when it is on, and a bad
+    /// setting is refused when the write guard is built.
+    #[test]
+    fn resource_guard_is_reported_only_when_on_and_validated() {
+        let off = WriteGuard::new(WriteGuardConfig::default()).unwrap();
+        assert!(off.report().resource.is_none());
+        let on = WriteGuard::new(WriteGuardConfig {
+            resource: crate::resource_monitor::ResourceGuardConfig {
+                enabled: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        })
+        .unwrap();
+        // One real reading of this machine; pauses need three low readings in a row, so none is due yet.
+        assert!(on.take_pause() <= Duration::from_secs(30));
+        let r = on.report().resource.unwrap();
+        assert!(r.samples >= 1);
+        assert!(WriteGuard::new(WriteGuardConfig {
+            resource: crate::resource_monitor::ResourceGuardConfig {
+                enabled: true,
+                min_free_ram_pct: 90,
+                ..Default::default()
+            },
+            ..Default::default()
+        })
+        .is_err());
+    }
 
     fn guard(floor: Option<u64>, pause: bool) -> WriteGuard {
         WriteGuard::new(WriteGuardConfig {

@@ -119,6 +119,13 @@ enum Commands {
         /// DRV-15: lowest throttled level, percent of the learned peak (10..=95; default 50)
         #[arg(long)]
         throttle_low_pct: Option<u8>,
+        /// DRV-14: pause briefly while the machine's free RAM stays under --min-free-ram-pct or its CPU stays
+        /// over 95 % busy, so other programs keep room
+        #[arg(long, default_value_t = false)]
+        resource_guard: bool,
+        /// DRV-14: free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
+        #[arg(long)]
+        min_free_ram_pct: Option<u8>,
     },
 
     /// Compile a text model into the native .nxm v2 8-segment container (UNX-CON-13).
@@ -235,6 +242,13 @@ enum Commands {
         /// DRV-13: lowest throttled level, percent of the learned peak (10..=95; default 50)
         #[arg(long)]
         throttle_low_pct: Option<u8>,
+        /// DRV-14: pause briefly while the machine's free RAM stays under --min-free-ram-pct or its CPU stays
+        /// over 95 % busy, so other programs keep room
+        #[arg(long, default_value_t = false)]
+        resource_guard: bool,
+        /// DRV-14: free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
+        #[arg(long)]
+        min_free_ram_pct: Option<u8>,
         /// Component store root for a `.nxm` (default: its directory)
         #[arg(long)]
         store: Option<PathBuf>,
@@ -300,6 +314,13 @@ enum Commands {
         /// DRV-13: lowest throttled level, percent of the learned peak (10..=95; default 50)
         #[arg(long)]
         throttle_low_pct: Option<u8>,
+        /// DRV-14: pause briefly while the machine's free RAM stays under --min-free-ram-pct or its CPU stays
+        /// over 95 % busy, so other programs keep room
+        #[arg(long, default_value_t = false)]
+        resource_guard: bool,
+        /// DRV-14: free-RAM floor for --resource-guard, percent of installed RAM (1..=50; default 10)
+        #[arg(long)]
+        min_free_ram_pct: Option<u8>,
     },
 
     /// Verify a `.nxm` v2.1 composite container's RFC 8785 JCS directory, ECDSA P-256 signature, and optional linked payloads (`UNX-P2`)
@@ -729,6 +750,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             auto_throttle,
             throttle_high_pct,
             throttle_low_pct,
+            resource_guard,
+            min_free_ram_pct,
         } => {
             // DRV-15 write safeguards: on only when a flag asks for them; the guard is range-checked (CWE-20).
             let write_cfg = nexus_ollama::write_guard::WriteGuardConfig {
@@ -736,10 +759,12 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 slowdown_pause: write_slowdown_pause,
                 cooldown_ms: 0,
                 auto_throttle: throttle_cfg(auto_throttle, throttle_high_pct, throttle_low_pct),
+                resource: resource_cfg(resource_guard, min_free_ram_pct),
             };
             let write_guard = if write_cfg.min_free_bytes.is_some()
                 || write_cfg.slowdown_pause
                 || write_cfg.auto_throttle.enabled
+                || write_cfg.resource.enabled
             {
                 Some(std::sync::Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?))
             } else {
@@ -970,6 +995,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             auto_throttle,
             throttle_high_pct,
             throttle_low_pct,
+            resource_guard,
+            min_free_ram_pct,
             store,
             component,
             roots,
@@ -983,6 +1010,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 read_volume_warn: read_volume_warn_gib.map(|g| g.saturating_mul(1 << 30)),
                 hdd_single_reader,
                 auto_throttle: throttle_cfg(auto_throttle, throttle_high_pct, throttle_low_pct),
+                resource: resource_cfg(resource_guard, min_free_ram_pct),
                 ..Default::default()
             };
             let guard = if storage_cfg.any_on() {
@@ -1068,6 +1096,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             auto_throttle,
             throttle_high_pct,
             throttle_low_pct,
+            resource_guard,
+            min_free_ram_pct,
         } => {
             let method = match method.as_str() {
                 "linear" => nexus_ollama::big_model::FuseMethod::Linear { t },
@@ -1086,10 +1116,12 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 slowdown_pause: write_slowdown_pause,
                 cooldown_ms: 0,
                 auto_throttle: throttle_cfg(auto_throttle, throttle_high_pct, throttle_low_pct),
+                resource: resource_cfg(resource_guard, min_free_ram_pct),
             };
             let write_guard = if write_cfg.min_free_bytes.is_some()
                 || write_cfg.slowdown_pause
                 || write_cfg.auto_throttle.enabled
+                || write_cfg.resource.enabled
             {
                 Some(std::sync::Arc::new(
                     nexus_ollama::write_guard::WriteGuard::new(write_cfg)?,
@@ -1632,6 +1664,16 @@ fn throttle_cfg(
         enabled: on,
         high_pct: high.unwrap_or(0),
         low_pct: low.unwrap_or(0),
+        ..Default::default()
+    }
+}
+
+/// Builds the DRV-14 resource-guard settings from the CLI flags (`None` = default floor); range-checked by
+/// `ResourceGuardConfig::validate` when the guard is built (CWE-20).
+fn resource_cfg(on: bool, min_free_ram_pct: Option<u8>) -> nexus_ollama::resource_monitor::ResourceGuardConfig {
+    nexus_ollama::resource_monitor::ResourceGuardConfig {
+        enabled: on,
+        min_free_ram_pct: min_free_ram_pct.unwrap_or(0),
         ..Default::default()
     }
 }

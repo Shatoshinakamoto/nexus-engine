@@ -59,6 +59,9 @@ pub struct HttpRequest {
     /// A non-JSON body with its content type (for example a checked WAV recording for speech-to-text, DEV-29),
     /// used instead of `body`; capped by `body_max_bytes` like a JSON body.
     pub raw: Option<(&'static str, Vec<u8>)>,
+    /// When set, a 2xx reply body is returned base64-encoded in `HttpReply.text` (binary audio for read aloud,
+    /// DEV-29b); other replies stay text so their error JSON can be read.
+    pub binary_reply: bool,
 }
 
 impl HttpRequest {
@@ -79,6 +82,7 @@ impl HttpRequest {
             body_max_bytes: MAX_BODY_BYTES,
             headers: vec![],
             raw: None,
+            binary_reply: false,
         }
     }
 }
@@ -350,7 +354,12 @@ pub async fn request(req: &HttpRequest) -> Result<HttpReply, BridgeError> {
         status: res.status,
         headers: std::mem::take(&mut res.headers),
         content_type: std::mem::take(&mut res.content_type),
-        text: String::from_utf8_lossy(&body).into_owned(),
+        text: if req.binary_reply && (200..300).contains(&res.status) {
+            use base64::Engine as _;
+            base64::engine::general_purpose::STANDARD.encode(&body)
+        } else {
+            String::from_utf8_lossy(&body).into_owned()
+        },
     })
 }
 

@@ -1,6 +1,6 @@
 /**
  * File: claude-ui/src/lib/voice.ts
- * Purpose: dictation for Develop chats (plan DEV-29). Records the microphone while the person keeps a recording
+ * Purpose: dictation and read aloud for Develop chats (plan DEV-29, DEV-29b). Records the microphone while the person keeps a recording
  *          open (at most two minutes), turns it into 16 kHz mono 16-bit WAV and hands it to the shell, which sends
  *          it to the local NEXUS runtime's speech-to-text and returns the text.
  * Inputs: microphone samples from the web view (only after the shell opened the microphone window, `voice.arm`).
@@ -126,4 +126,157 @@ export async function startRecording(onLimit: () => void): Promise<Recording> {
     },
     cancel: end,
   };
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+// Read aloud (plan DEV-29b): answers are turned into plain sentences, sent in short pieces to the shell's
+// `voice.speak` (local runtime text-to-speech), and the returned WAV is played with Web Audio. Web Audio needs no
+// `media-src` in the window's Content-Security-Policy, so the policy stays unchanged.
+// ----------------------------------------------------------------------------------------------------------------
+
+/** Longest piece sent in one `voice.speak` call (the shell accepts up to 1000 characters). */
+export const SPEAK_CHUNK_CHARS = 500;
+
+/**
+ * Turns Markdown into text worth hearing: code blocks become "(code block)", inline code, emphasis, headings,
+ * quote marks and list bullets are dropped, links keep their words, and the result is split at sentence ends into
+ * pieces of at most `max` characters (a single long sentence is cut at a space).
+ */
+export function speechPieces(markdown: string, max = SPEAK_CHUNK_CHARS): string[] {
+  const plain = markdown
+    .replace(/```[\s\S]*?(```|$)/g, " (code block) ")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, "")
+    .replace(/[*_~|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!plain) return [];
+  const sentences = plain.match(/[^.!?]+[.!?]*\s*/g) ?? [plain];
+  const out: string[] = [];
+  let cur = "";
+  const push = (s: string) => {
+    if (s.trim()) out.push(s.trim());
+  };
+  for (let s of sentences) {
+    while (s.length > max) {
+      const cut = s.lastIndexOf(" ", max) > max / 2 ? s.lastIndexOf(" ", max) : max;
+      push(cur);
+      cur = "";
+      push(s.slice(0, cut));
+      s = s.slice(cut);
+    }
+    if ((cur + s).length > max) {
+      push(cur);
+      cur = s;
+    } else cur += s;
+  }
+  push(cur);
+  return out;
+}
+
+/** PCM16 WAV decoded for Web Audio: one Float32Array per channel. */
+export interface DecodedWav {
+  rate: number;
+  channels: Float32Array<ArrayBuffer>[];
+}
+
+/**
+ * Decodes a 16-bit PCM WAV (as the shell already checked it) by walking its chunks with bounds checks.
+ * @returns null for anything that is not 16-bit PCM with 1-2 channels.
+ */
+export function decodeWav(bytes: Uint8Array): DecodedWav | null {
+  if (bytes.length < 44) return null;
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tag = (o: number) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+  if (tag(0) !== "RIFF" || tag(8) !== "WAVE") return null;
+  let i = 12;
+  let fmt: { format: number; channels: number; rate: number; bits: number } | null = null;
+  while (i + 8 <= bytes.length) {
+    const id = tag(i);
+    const size = v.getUint32(i + 4, true);
+    const body = i + 8;
+    if (body + size > bytes.length) return null;
+    if (id === "fmt " && size >= 16) {
+      fmt = { format: v.getUint16(body, true), channels: v.getUint16(body + 2, true), rate: v.getUint32(body + 4, true), bits: v.getUint16(body + 14, true) };
+    } else if (id === "data") {
+      if (!fmt || fmt.format !== 1 || fmt.bits !== 16 || fmt.channels < 1 || fmt.channels > 2) return null;
+      const frames = Math.floor(size / (2 * fmt.channels));
+      const channels = Array.from({ length: fmt.channels }, () => new Float32Array(frames));
+      for (let f = 0; f < frames; f++) {
+        for (let c = 0; c < fmt.channels; c++) channels[c][f] = v.getInt16(body + (f * fmt.channels + c) * 2, true) / 0x8000;
+      }
+      return { rate: fmt.rate, channels };
+    }
+    i = body + size + (size & 1);
+  }
+  return null;
+}
+
+/** Bytes from base64. */
+export function fromBase64(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** A running read-aloud; `stop()` ends playback and skips the remaining pieces. */
+export interface Speaking {
+  stop(): void;
+  done: Promise<{ ok: true } | { ok: false; error: string }>;
+}
+
+/**
+ * Reads pieces one after another: the next piece is fetched while the current one plays.
+ * @param speak the shell call (`bridge.voice.speak`).
+ */
+export function speakPieces(
+  pieces: string[],
+  speak: (text: string) => Promise<{ ok: true; audio: string } | { ok: false; error: string }>,
+): Speaking {
+  let stopped = false;
+  let ctx: AudioContext | null = null;
+  let source: AudioBufferSourceNode | null = null;
+  let wake: (() => void) | null = null;
+  const stop = () => {
+    stopped = true;
+    try {
+      source?.stop();
+    } catch {
+      // Already stopped.
+    }
+    wake?.();
+    void ctx?.close();
+  };
+  const done = (async (): Promise<{ ok: true } | { ok: false; error: string }> => {
+    if (!pieces.length) return { ok: true };
+    ctx = new AudioContext();
+    let next = speak(pieces[0]);
+    for (let i = 0; i < pieces.length && !stopped; i++) {
+      const r = await next;
+      if (i + 1 < pieces.length) next = speak(pieces[i + 1]);
+      if (stopped) break;
+      if (!r.ok) {
+        stop();
+        return { ok: false, error: r.error };
+      }
+      const wav = decodeWav(fromBase64(r.audio));
+      if (!wav || !wav.channels[0].length) continue;
+      const buf = ctx.createBuffer(wav.channels.length, wav.channels[0].length, wav.rate);
+      wav.channels.forEach((ch, c) => buf.copyToChannel(ch, c));
+      source = ctx.createBufferSource();
+      source.buffer = buf;
+      source.connect(ctx.destination);
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+        source!.onended = () => resolve();
+        source!.start();
+      });
+    }
+    if (!stopped) void ctx.close();
+    return { ok: true };
+  })();
+  return { stop, done };
 }
