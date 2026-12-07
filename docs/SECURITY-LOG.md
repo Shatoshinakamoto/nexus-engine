@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Documenter reads untrusted repositories safely (DOC-1..9)
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-78, CWE-88, CWE-74, CWE-117, CWE-400, CWE-1333; OWASP LLM01
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `claude-rust/core/src/docs_kit.rs`, `claude-rust/core/src/docs_cli.rs`, `claude-rust/core/src/bin/nexus-develop.rs`
+- **What changed:** new documenter that reads any project folder. Paths are confined to the project with no link components; walks, pages, findings and git output are capped; new files use O_EXCL and existing logs only get an inserted section or a marked region (atomic write); git runs with a fixed argv, an allow-listed revision (no leading `-`, no `..`), `core.fsmonitor=false` and `--no-ext-diff`; document text is cleaned of control/bidi characters and table cells escape `|`; writes need `--write`; settings are person-only; memory copies are verified by SHA-256 with unlisted files and links flagged.
+- **Why it is secure now:** least privilege and dry-run by default (NIST AC-6, CM-3), integrity checks (SI-7), input validation (ASVS V5.1), bounded resources (SC-5).
+- **Verification:** unit tests for traversal/link refusal, option-looking revisions, insert-only writes and tamper detection; suite 276 passed ([`2026-12-07_050623Z_claude-rust-docs-kit_4e89154`](../HistoryTest/runs/2026-12-07_050623Z_claude-rust-docs-kit_4e89154/RUN.md)); six-repo run 15/15 ([`2026-12-07_050638Z_docs-kit-six-repos_4e89154`](../HistoryTest/runs/2026-12-07_050638Z_docs-kit-six-repos_4e89154/RUN.md)).
+
 ## 2026-12-07 — Project memory copy: redaction and integrity checks
 - **Type:** hardening (new published content)
 - **CVE / CWE / advisory:** none; controls for CWE-200, CWE-359, CWE-20, CWE-22, CWE-59, CWE-400

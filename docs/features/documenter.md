@@ -127,6 +127,7 @@ existing advisory scan ([`commands/advisory-scan.md`](../commands/advisory-scan.
 
 ## 8. Test evidence
 
-- Unit and CLI tests (14 new, `docs_kit` + `docs_cli`) and the whole `claude-rust-core` suite: see the
-  changelog entry of 2026-12-07 for the HistoryTest run folders.
-- Six-repository run (check, summary, roadmap parity with the Python census, memory verify): same entry.
+- Unit and CLI tests (14 new, `docs_kit` + `docs_cli`) and the whole `claude-rust-core` suite, 276 passed:
+  [`2026-12-07_050623Z_claude-rust-docs-kit_4e89154`](../../HistoryTest/runs/2026-12-07_050623Z_claude-rust-docs-kit_4e89154/RUN.md).
+- Six-repository run (check, summary, roadmap parity with the Python census, memory verify), 15/15:
+  [`2026-12-07_050638Z_docs-kit-six-repos_4e89154`](../../HistoryTest/runs/2026-12-07_050638Z_docs-kit-six-repos_4e89154/RUN.md).

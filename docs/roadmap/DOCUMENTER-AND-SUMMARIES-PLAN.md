@@ -112,6 +112,8 @@ Following these standards does not by itself make a project compliant; formal co
 
 ## 6. Results of the first build (2026-12-07)
 
+Evidence: [`2026-12-07_050623Z_claude-rust-docs-kit_4e89154`](../../HistoryTest/runs/2026-12-07_050623Z_claude-rust-docs-kit_4e89154/RUN.md) (suite 276 passed), [`2026-12-07_050638Z_docs-kit-six-repos_4e89154`](../../HistoryTest/runs/2026-12-07_050638Z_docs-kit-six-repos_4e89154/RUN.md) (six repos, 15/15).
+
 `nexus-develop docs check` on each repository's `main` (cloud, debug build; each run under half a second):
 
 | Repository | Findings | Errors | By id |

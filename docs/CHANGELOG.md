@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Documenter and project summaries (DOC-0..9)
+
+### Added
+- Native documenter for any project ([`features/documenter.md`](features/documenter.md), plan
+  [`roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md`](roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md)):
+  `claude-rust/core/src/docs_kit.rs` + `docs_cli.rs`, reached through `nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap|memory-verify|settings`.
+  Layout check DK-C01..C09, scaffold (new files only), generated index region, changelog / security-log drafts and
+  page stubs from git, extractive project / changelog / run summaries, roadmap census with task ids and goal rows,
+  project-memory copy verify, person-only settings (`develop/docs.json`, portable `nexus-docs-settings/1`).
+- Docs: [`files/docs-settings-store.md`](files/docs-settings-store.md); `docs` section in
+  [`commands/nexus-develop.md`](commands/nexus-develop.md); plan registered in `scripts/master-roadmap-inventory.py`.
+
+### Evidence
+- `claude-rust-core` suite 276 passed (14 new): [`2026-12-07_050623Z_claude-rust-docs-kit_4e89154`](../HistoryTest/runs/2026-12-07_050623Z_claude-rust-docs-kit_4e89154/RUN.md)
+- Six repositories: check + summary + memory verify on all six, roadmap totals identical to the Python census on
+  P2P-AI, P2P-AI-IDE, P2P-AI-Private (15/15): [`2026-12-07_050638Z_docs-kit-six-repos_4e89154`](../HistoryTest/runs/2026-12-07_050638Z_docs-kit-six-repos_4e89154/RUN.md)
+
 ## 2026-12-07 - Project memory and settings copied into the repository
 
 ### Added
