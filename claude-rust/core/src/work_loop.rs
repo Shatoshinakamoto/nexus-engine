@@ -122,6 +122,8 @@ pub struct WorkReport {
     pub files_written: usize,
     /// DEV-10: SEARCH/REPLACE edits applied to long files.
     pub edits_applied: usize,
+    /// AR-15: check runs skipped because every file matched a state the check had already judged.
+    pub checks_replayed: usize,
     pub refused_writes: Vec<String>,
     pub check_tails: Vec<String>,
 }
@@ -131,7 +133,7 @@ impl WorkReport {
     pub fn to_json(&self) -> Value {
         json!({
             "passed": self.passed, "rounds": self.rounds, "modelCalls": self.model_calls,
-            "filesWritten": self.files_written, "editsApplied": self.edits_applied, "refusedWrites": self.refused_writes,
+            "filesWritten": self.files_written, "editsApplied": self.edits_applied, "checksReplayed": self.checks_replayed, "refusedWrites": self.refused_writes,
             "coordinator": self.coordinator, "workers": self.workers, "itemIds": self.item_ids,
             "items": self.items.iter().map(|i| json!({"title": i.title, "files": i.files})).collect::<Vec<_>>(),
             "lastCheckOutput": self.check_tails.last(),
@@ -608,6 +610,57 @@ pub fn apply_edits(text: &str, edits: &[(String, String)]) -> Result<String, Str
     Ok(cur)
 }
 
+/// AR-15: SHA-256 over every regular file under `root` (relative path + content), skipping VCS and build folders and
+/// never following links. None when the tree is too large to hash cheaply (then the check simply runs).
+/// Security: bounded (20,000 files, 256 MiB, CWE-400); links skipped (CWE-59).
+fn tree_digest(root: &Path) -> Option<String> {
+    let mut files = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    let mut bytes = 0u64;
+    while let Some(dir) = stack.pop() {
+        let rd = std::fs::read_dir(&dir).ok()?;
+        for e in rd.flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            if [
+                ".git",
+                "target",
+                "node_modules",
+                "__pycache__",
+                ".venv",
+                ".pytest_cache",
+            ]
+            .contains(&name.as_str())
+            {
+                continue;
+            }
+            let ft = e.file_type().ok()?;
+            if ft.is_dir() {
+                stack.push(e.path());
+            } else if ft.is_file() {
+                bytes += e.metadata().ok()?.len();
+                files.push(e.path());
+            }
+            if files.len() > 20_000 || bytes > 256 << 20 {
+                return None;
+            }
+        }
+    }
+    files.sort();
+    // Streamed file by file (no whole-tree buffer). Each entry is length-prefixed so path/content boundaries are
+    // unambiguous (two different trees cannot produce the same byte stream).
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    for f in files {
+        let rel = f.strip_prefix(root).ok()?.to_string_lossy().to_string();
+        let body = std::fs::read(&f).ok()?;
+        h.update((rel.len() as u64).to_le_bytes());
+        h.update(rel.as_bytes());
+        h.update((body.len() as u64).to_le_bytes());
+        h.update(&body);
+    }
+    Some(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
 /// Lists the project folder for the coordinator (relative paths, skipping build and VCS folders; at most 200).
 fn listing(root: &Path) -> String {
     let mut out = Vec::new();
@@ -826,6 +879,9 @@ fn run_check(root: &Path, c: &CheckSpec) -> Result<(bool, Option<i32>, String), 
             cmd.env(k, v);
         }
     }
+    // Workers rewrite files within the same second at the same size; Python would then trust its cached bytecode
+    // (mtime + size) and judge the OLD code. No bytecode is written, so every round checks what is on disk.
+    cmd.env("PYTHONDONTWRITEBYTECODE", "1");
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("The check did not start: {e}"))?;
@@ -1036,6 +1092,9 @@ pub fn run(
 
     let mut failure: Option<String> = None;
     let mut edit_notes: std::collections::HashMap<usize, String> = std::collections::HashMap::new();
+    // AR-15 receipts: (digest of every project file, round, check result).
+    let mut receipts: Vec<(String, usize, (bool, Option<i32>, String))> = Vec::new();
+    let mut unchanged_since: Option<usize> = None;
     for round in 1..=rounds {
         rep.rounds = round;
         for (i, it) in plan.iter().enumerate() {
@@ -1074,6 +1133,9 @@ pub fn run(
                 inbox.get("rendered").and_then(Value::as_str).unwrap_or(""),
                 files_view(&root, &it.files, &format!("{} {} {}", it.title, it.instructions, failure.as_deref().unwrap_or("")), spec.whole_files)
             );
+            if let Some(r0) = unchanged_since {
+                user.push_str(&format!("\nLast round the project files ended up exactly as they were after round {r0}, so the same failure stands. Change your files.\n"));
+            }
             if let Some(n) = edit_notes.remove(&i) {
                 user.push_str(&format!("\nYour last EDIT was not applied: {n}\n"));
             }
@@ -1137,7 +1199,32 @@ pub fn run(
             )?;
             let _ = cstore.act(&me, "send", &json!({"to": "coordinator", "text": format!("Item {} written: {}", i + 1, it.title)}));
         }
-        let (passed, code, tail) = run_check(&root, &check)?;
+        // Arena AR-15 (revision-guarded replay of tool receipts): when every project file is byte-identical to a
+        // state the check already judged, its receipt is reused instead of running the check again, and the workers
+        // are told plainly that nothing changed.
+        let state = tree_digest(&root);
+        let (passed, code, tail) = match state
+            .as_ref()
+            .and_then(|d| receipts.iter().find(|(k, _, _)| k == d))
+        {
+            Some((_, r0, res)) => {
+                rep.checks_replayed += 1;
+                let _ = writeln!(
+                    log,
+                    "round {round}: files unchanged since round {r0}; check result replayed"
+                );
+                unchanged_since = Some(*r0);
+                res.clone()
+            }
+            None => {
+                unchanged_since = None;
+                let res = run_check(&root, &check)?;
+                if let Some(d) = state {
+                    receipts.push((d, round, res.clone()));
+                }
+                res
+            }
+        };
         let _ = writeln!(
             log,
             "round {round}: check {} (exit {code:?})",
