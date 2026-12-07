@@ -363,7 +363,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   speechStart: (b) => ({
     method: "POST",
     path: "/v1/nexus/tasks/speech",
-    body: pick(obj(b), ["input", "description", "seed", "temperature", "max_seconds"]),
+    // OGEC-14: `engine` (auto | vits | parler) and `speed` (VITS, 0.5..=2); the runtime checks both again.
+    body: pick(obj(b), ["input", "description", "seed", "temperature", "max_seconds", "engine", "speed"]),
   }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {

@@ -36,7 +36,7 @@ Times are milliseconds since the Unix epoch.
 | `send` | own thread / person | `from?, to (thread id \| coordinator \| person), text, cites? [person message ids], reason? (progress \| result \| blocker \| question)` | One message; 30 per thread per minute; same project only. To the person, `reason` (default progress) becomes the message kind; past the reply budget a progress message is refused until the person writes to that thread (CWF-12). | |
 | `relay` | coordinator / person | `messageId, to, note?` | Passes a message on, keeping its sender as `origin` and copying person words into `cites`. |
 | `personSay` | person | `projectId, to?, text` | Records the person's own words (citable). |
-| `inbox` | own thread / person | `threadId?` | Delivers up to 8 new messages. |
+| `inbox` | own thread / person | `threadId?` | Delivers up to 8 new messages: `{messages, rendered, more}`; `rendered` is the trust-labelled text the MCP server appends to tool results (CWF-8 uses it to wake a desktop thread). |
 | `resourceCreate` / `resourceRemove` | person | `projectId, name, capacity?, leaseSecs?, order?, backfill?` / `id` | Shared resource. |
 | `queueJoin` / `queueLeave` | own thread / person | `resourceId, threadId?, units?, note?` | Wait for or take units; granted at once when they fit. |
 | `queueOrder` | coordinator / person | `resourceId, order [thread ids]` | New order (a `fair` queue becomes `manual`); grants what fits. |

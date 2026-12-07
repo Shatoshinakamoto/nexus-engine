@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e9ef470b147217361fd1c17dcd1571ec43347cd39aa3fd9d8d135908e1199340",
+   "size": 1680
+  },
+  "command.txt": {
+   "sha256": "34fa2593528057735b2bf89701027665903e159dfca2768e70b85f03dbaae4c6",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "dee56b55a95b0a60b760125def8e46be0e4f3a5368ff09407da465bd4f120d3c",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "781be2bb9eeed8ab41760194cba9b67ff2b0b9b8afa25a13d4c7d9f8e03db93e",
+   "size": 1796
+  },
+  "results/summary.txt": {
+   "sha256": "7ad2b60d147246ad078b3e5a5da612fff01666bb80de8054081ad7ed6f2432e4",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b072ce6e4b9579c66c2985c3bd371040ba9892817fb83a84fbe929de12665a6b",
+  "run_id": "2026-12-07_064815Z_claude-ui_a80489d"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c6b1f56d997614f642182b92828c6b64030239c8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:56:28Z",
+  "dirty": false,
+  "duration_s": 39.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065628Z_swarm_c6b1f56",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 112,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "SWM-11 part 2",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-11: generate route, two-peer splits, real Qwen3-0.6B three-way",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

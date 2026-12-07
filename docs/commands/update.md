@@ -6,6 +6,7 @@ Feature page: [`features/nxu-updates.md`](../features/nxu-updates.md). Format: [
 nexus-runtime update sign    --adapter A.safetensors --base B.safetensors --out X.nxu --arch FAMILY --alpha N [options]
 nexus-runtime update verify  X.nxu --base B.safetensors|B.nexus [--arch FAMILY] [--max-rel-norm R] [--max-mib N]
 nexus-runtime update inspect X.nxu [--max-mib N]
+nexus-runtime update replay  X.nxu --model M --data D.jsonl [--lr R] [--batch N] [--seed N] [--role ROLE]... [--sweep] [--max-resident-mb MB] [--max-mib N]
 nexus-runtime update aggregate --inbox DIR --base B.safetensors --arch FAMILY --out Y.nxu [options]
 nexus-runtime update pack   X.nxu --out X.nxz [--stride 1|2|4] [--against PREV.nxu] [--max-mib N]
 nexus-runtime update unpack X.nxz --out Y.nxu [--against PREV.nxu] [--max-mib N]
@@ -52,6 +53,44 @@ Runs every verifier check. Use this before using an update from anyone.
 | `--arch` | string | none | family id | Also require this family. With a `.nexus` base it must equal the family the file records, or the update is refused `wrong_base`. |
 | `--max-rel-norm` | number | 0.05 | above 0, at most 1 | Cap of the relative change per target. Raising it weakens the poisoning bound. |
 | `--max-mib` | integer | 256 | 1 to 4096 | Largest file read (checked before reading). |
+
+## `update replay`
+
+Re-runs the training an update claims and checks that it gives the **same adapter bytes** (roadmap NT-16). Native
+LoRA training is bit-reproducible on one machine, across thread counts and resident or swept mode
+([`research/nt12-verifiable-training.md`](../research/nt12-verifiable-training.md)), so a match shows the update is
+exactly what honest training on that data with those settings produces. Use it on rounds trained from public or
+shared data, or between your own machines. It costs as much as the original training.
+
+Rank, alpha, step count and number format are read from the update; the rest must be the original run's.
+
+| Option | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `FILE` | path | required | regular file | The update to check (untrusted; authenticated first). |
+| `--model` | path | required | `.nexus` or GGUF | The base. Its SHA-256 must equal the update's base, checked before any training. |
+| `--data` | path | required | JSONL | The training data the update claims. |
+| `--lr` | number | 0.001 | (0, 1] | Original learning rate (`--lr auto` runs cannot be replayed). |
+| `--batch` | integer | 4 | 1 to 64 | Original batch size. |
+| `--seed` | integer | 1 | any | Original initialisation seed. |
+| `--role` | string, repeatable | trainer default | LoRA roles | Original roles. |
+| `--sweep` | flag | off | | Replay slice-swept (same bytes, less memory). |
+| `--max-resident-mb` | integer | none | MiB | Memory budget, as for `train-lora`. |
+| `--max-mib` | integer | 256 | 1 to 4096 | Largest update file read. |
+
+Output: the trainer's own report line, then `{"replay": {"ok": true|false, "claimed_body_sha256": ..., "replayed_body_sha256": ...}}`.
+Exit code 0 on a match, 1 otherwise. Refused before training: a forged or expired file, a different base, an update
+trained with differential privacy (its noise comes from the OS CSPRNG and cannot be reproduced, by design), mixed
+number formats.
+
+Security: the replay trains into a fresh owner-only temp folder with a throw-away key and deletes it afterwards; the
+throw-away key signs nothing that leaves that folder. Not yet measured: whether different machines (CPU instruction
+sets, operating systems) give the same bytes; check that before relying on replay across machines.
+
+```bash
+nexus-runtime update replay round.nxu --model base.nexus --data public-rows.jsonl --lr 5e-4 --batch 2
+```
+
+Evidence: [`HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12`](../../HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md).
 
 ## `update inspect`
 

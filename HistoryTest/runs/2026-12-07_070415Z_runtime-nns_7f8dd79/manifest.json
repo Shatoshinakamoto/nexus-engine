@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad56c6af05a0780c6ca9bbea866e5a478c0e873b9d05eae055f65e4c02939197",
+   "size": 1629
+  },
+  "command.txt": {
+   "sha256": "08927f63e2da30acd366a7dc98fef22f007908301bf0266f688df4b3e3bf3e1f",
+   "size": 53
+  },
+  "environment.md": {
+   "sha256": "724bc27b84a80b1d0d019567aaf46433c884f84d6d9983495f2f1ea03b2b7ce0",
+   "size": 130
+  },
+  "logs/nxn-fuzz.log": {
+   "sha256": "76eae45f10b8d3b5ffe0c81f6779c76be402af34aa0203c5bb6b21420c0da3a5",
+   "size": 117
+  },
+  "results/summary.txt": {
+   "sha256": "55f3d38d6a5df05e1c7e526ca590f593416d37a3839a967597404ea041c428ce",
+   "size": 277
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b072ce6e4b9579c66c2985c3bd371040ba9892817fb83a84fbe929de12665a6b",
+  "run_id": "2026-12-07_064815Z_claude-ui_a80489d"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-07T07:04:15Z",
+  "commit": "7f8dd79b7fc9ab4221a296233a35e4ce3ef0a118",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:04:15Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070415Z_runtime-nns_7f8dd79",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-6 fuzz",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nns_nxn tests incl. .nxn fuzz corpus replay + 20,000 mutations",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

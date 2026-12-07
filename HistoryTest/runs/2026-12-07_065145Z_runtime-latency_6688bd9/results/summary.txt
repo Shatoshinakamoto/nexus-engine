@@ -1,0 +1,11 @@
+id: 2026-12-07_065145Z_runtime-latency_6688bd9
+verdict: pass
+verdict_reason: No measurable gain: the routed experts are already sharded across the pool per matvec, so batching dispatches saves only microseconds against ~270 ms per token. Change not shipped.
+passed: 6
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6688bd948
+machine: cloud

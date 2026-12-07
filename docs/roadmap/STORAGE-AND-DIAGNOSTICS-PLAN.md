@@ -47,8 +47,8 @@ The issue, its evidence and what wears a drive are written up in
 | `DRV-3` | Read-volume budget warning per run; switch `storage_read_volume_budget` (on, 2 TiB) | Unit tests; event in the report | `[x]` |
 | `DRV-4` | One ordered reader on spinning disks; switch `storage_hdd_single_reader` (on); Linux detection | Unit tests; event in the report | `[x]` Linux |
 | `DRV-4b` | Windows and macOS drive-type detection (Windows: storage seek-penalty property query; macOS: IOKit medium type) | Owner's PC reports its NVMe drives as solid state and any HDD as rotational | `[~]` Windows code 2026-12-05; PC check and macOS open |
-| `DRV-5` | RAM cache for hot slices and hot MoE experts within the RAM budget, so repeated sweeps and per-token expert reads come from RAM | A 671B decode reads at least 30 % fewer bytes per token for the same output | `[ ]` |
-| `DRV-6` | One ordered reader per drive for memory-mapped models larger than RAM (replaces the competing page-in prefetch, which measured slower); paced by the DRV-1/DRV-2 guard | 671B time to first token no worse than token by token without prefetch, with a steady read queue | `[ ]` |
+| `DRV-5` | RAM cache for hot slices and hot MoE experts within the RAM budget, so repeated sweeps and per-token expert reads come from RAM | A 671B decode reads at least 30 % fewer bytes per token for the same output | `[~]` hot experts built 2026-12-07, opt-in `NEXUS_HOT_EXPERT_CACHE` (`hot_cache.rs`; 2026-12-07_071150Z_drive-safeguards_2c71a1f); hot slices for `slice-run` sweeps and the PC measurement remain |
+| `DRV-6` | One ordered reader per drive for memory-mapped models larger than RAM (replaces the competing page-in prefetch, which measured slower); paced by the DRV-1/DRV-2 guard | 671B time to first token no worse than token by token without prefetch, with a steady read queue | `[~]` built 2026-12-07, opt-in `NEXUS_ORDERED_READER` (`ordered_reader.rs`; 2026-12-07_070305Z_drive-safeguards_f0504e3); PC timing in the later full PC pass |
 | `DRV-7` | Write-side guard for fuse, convert and grow: free-space floor checked before each shard (reuse `growth_limits` free-space query), write pacing after the drive's fast cache fills, temporary files on the output drive only | A fuse refuses to start or pauses before the drive is full; no collapse below a set write speed without an event | `[~]` fuse done 2026-12-05 (`write_guard.rs`, two switches); convert and grow open |
 | `DRV-8` | Drive temperature and health readings (NVMe temperature, percentage used, media errors; HDD SMART) through the opt-in diagnostics (`DIAG-2`), feeding DRV-2 with a real temperature instead of a speed heuristic | Readings on the owner's PC with a clear message when not permitted | `[ ]` |
 | `DRV-9` | Paging guard: refuse or shrink a run that would push the OS into heavy paging of model data to the system drive (Windows commit charge and page file, Linux swap use) | The 30B run that hit "page file too small" fails early with a clear reason, or fits | `[ ]` |
@@ -103,3 +103,19 @@ Security and privacy rules for every `DIAG` row:
 `DRV-13` auto-throttle on the PC → `DRV-15`, `DRV-14` → `DRV-6` and `DRV-5` (biggest
 expected gain for 600B-class models) → `DIAG-1`, `DIAG-2`, `DIAG-3` (energy) → `DRV-7`, `DRV-9`, `DRV-8` →
 `BENCH-4` → `DIAG-4`, `DIAG-5` → `DIAG-6` design review with the owner.
+
+## 6. Checks for the later full PC pass
+
+The owner paused separate PC runs on 2026-12-07; these drive checks wait for one full local test pass on the owner's
+PC (all on the A: drive, models read-only, nothing deleted). Each result is archived with
+`python3 -I scripts/history_test.py add --machine pc`.
+
+| Check | Task | What to run | Pass when |
+|---|---|---|---|
+| PC-DRV-16 | DRV-16 | `nexus-ollama slice-run --workers 4`, 3 sweeps on the 671B, build with per-worker file handles (from `2c7dc1b2` on) | 0 wrong slice digests (errors back = RAM under load) |
+| PC-DRV-5 | DRV-5 | 671B decode, 64 tokens, `NEXUS_HOT_EXPERT_CACHE` off, then 16 and 32 GiB; read bytes from the OS counters and `hot_expert_cache_stats` | at least 30 % fewer drive bytes per token, same tokens |
+| PC-DRV-6 | DRV-6 | 671B decode and batched prefill from a cold cache, `NEXUS_ORDERED_READER` off, then on (and with `_MAX_MIBS`) | time to first token no worse than off; counters show reads ahead |
+| PC-DRV-13 | DRV-13 | a long sliced read and a long fuse with `--auto-throttle` | drive speed holds, run finishes, report shows the chosen level |
+| PC-DRV-14 | DRV-14 | `slice-run --resource-guard` while RAM is nearly full | pauses reported, run finishes |
+| PC-DRV-15 | DRV-15 | a large conversion with `compile --min-free-gib --write-slowdown-pause` | output identical to the unguarded run; floor stop leaves no files |
+| PC-DRV-12 | DRV-12 | archive the existing results in `A:\nexus-tests\drv12` into `HistoryTest/benchmarks` | archived and indexed |

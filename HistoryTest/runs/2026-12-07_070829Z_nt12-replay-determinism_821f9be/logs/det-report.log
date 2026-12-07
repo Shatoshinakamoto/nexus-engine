@@ -1,0 +1,17 @@
+NT-12 verifiable training: is native LoRA training bit-reproducible? cloud box 4 cores, 2026-12-07
+Same rows.jsonl (2 rows), --steps 10 --batch 2 --rank 8 --lr 5e-4, default seed unless noted; body_sha256 from 'update inspect' (hash of tensor table + data, excludes signature/time)
+SmolVLM-256M Q8_0 GGUF and Qwen 2.5 0.5B .nexus (F16).
+
+resA 13.604712971 s "body_sha256": "cd63910596f6937efbec55486a303c6f87e0591194a36c00ea13ac365a3d0c23"
+resB 12.776212593 s "body_sha256": "cd63910596f6937efbec55486a303c6f87e0591194a36c00ea13ac365a3d0c23"
+res1thr 16.121613524 s "body_sha256": "cd63910596f6937efbec55486a303c6f87e0591194a36c00ea13ac365a3d0c23"
+sweptA 21.464351237 s "body_sha256": "cd63910596f6937efbec55486a303c6f87e0591194a36c00ea13ac365a3d0c23"
+swept1thr 22.302923161 s "body_sha256": "cd63910596f6937efbec55486a303c6f87e0591194a36c00ea13ac365a3d0c23"
+f32A "body_sha256": "eb019214da22b06c3e7c0d39fa38a508be0f3909b3cc2e9bfde18f73423709b6"
+f32-1thr "body_sha256": "eb019214da22b06c3e7c0d39fa38a508be0f3909b3cc2e9bfde18f73423709b6"
+f32swept "body_sha256": "eb019214da22b06c3e7c0d39fa38a508be0f3909b3cc2e9bfde18f73423709b6"
+f32swept2thr "body_sha256": "eb019214da22b06c3e7c0d39fa38a508be0f3909b3cc2e9bfde18f73423709b6"
+f32seed7 "body_sha256": "6aa9530d321a02a55617a5524d1a6b256c32debddf74c6a60ad74ae8c1ec0800"
+qwenA 80 s "body_sha256": "9e568768abd2300711cd29842ee4c6aeffe3e44c0588d35fa8df7867c4c0c8fb"
+qwen1thr 66 s "body_sha256": "9e568768abd2300711cd29842ee4c6aeffe3e44c0588d35fa8df7867c4c0c8fb"
+qwenSwept 89 s "body_sha256": "9e568768abd2300711cd29842ee4c6aeffe3e44c0588d35fa8df7867c4c0c8fb"

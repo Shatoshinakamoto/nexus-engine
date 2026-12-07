@@ -375,6 +375,37 @@ def stun_seeds() -> None:
     w(t, "11_empty", b"")
 
 
+def nxn_seeds() -> None:
+    """`.nxn` v1 profiles (NNS-6, OGEC-13). Mode byte 0: raw file bytes (the
+    fuzz target cannot be given a valid signature from here, so these reach
+    the pre-signature checks). Mode byte 1: [flags][count] then per section
+    [kind][len u16][body]; the target signs them with a throwaway key so the
+    checks after the signature run."""
+    t = "fuzz_nxn"
+    magic = b"NXN\x01\0\0\0\0"
+    head = magic + struct.pack("<HHI", 1, 0, 1) + b"\xab" * 32 + b"\0" * 16 + struct.pack("<I", 2)
+    w(t, "01_raw_truncated_header", b"\0" + head)
+    w(t, "02_raw_bad_magic", b"\0" + b"NXM" + head[3:] + b"\0" * 64)
+    w(t, "03_raw_huge_section_count", b"\0" + head[:64] + struct.pack("<I", 0xFFFFFFFF) + b"\0" * 60)
+
+    def sec(kind: int, body: bytes) -> bytes:
+        return bytes([kind]) + struct.pack("<H", len(body)) + body
+
+    def thresholds(n: int, rows: int, keep: float = 0.5, kind: int = 1, reserved: bytes = b"\0\0\0") -> bytes:
+        fixed = struct.pack("<IffI", 1, 0.01, 0.9, 64) + bytes([kind]) + reserved + struct.pack("<fIII", keep, 10794, 11000, n)
+        return fixed + b"".join(struct.pack("<Iff", i, 0.5, 0.5) for i in range(rows))
+
+    w(t, "04_gate_valid", b"\x01" + bytes([1, 0]) + sec(2, thresholds(2, 2)))
+    w(t, "05_gate_layer_count_lie", b"\x01" + bytes([1, 0]) + sec(2, thresholds(0xFFFFFFFF, 1)))
+    w(t, "06_gate_nan_keep", b"\x01" + bytes([1, 0]) + sec(2, thresholds(1, 1, keep=float("nan"))))
+    w(t, "07_gate_reserved_set", b"\x01" + bytes([1, 0]) + sec(2, thresholds(1, 1, reserved=b"\x01\0\0")))
+    w(t, "08_flag_without_section", b"\x01" + bytes([3, 0]) + sec(2, thresholds(1, 1)))
+    w(t, "09_efferent_record", b"\x01" + bytes([2, 0]) + sec(7, bytes([4, 2]) + b"\0" * 30))
+    w(t, "10_efferent_short", b"\x01" + bytes([2, 0]) + sec(7, b"\x04"))
+    w(t, "11_two_sections_one_unknown", b"\x01" + bytes([1, 1]) + sec(2, thresholds(1, 1)) + sec(8, b"x" * 40))
+    w(t, "12_empty", b"")
+
+
 def main() -> None:
     gguf_header_seeds()
     gguf_tensor_seeds()
@@ -387,6 +418,7 @@ def main() -> None:
     folders_seeds()
     nxu_seeds()
     nxz_seeds()
+    nxn_seeds()
     stun_seeds()
     total = sum(1 for p in ROOT.rglob("*") if p.is_file())
     print(f"corpus files: {total}")

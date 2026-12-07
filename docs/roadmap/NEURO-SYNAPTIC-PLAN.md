@@ -214,10 +214,10 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | done (2026-12-01, section 7.9: modest trade-off, off by default) |
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | done (2026-12-01, section 7.4) |
 | `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | partial: training-free predictors built and measured (section 7.11); `pred` beats `sffn` on quality on Phi-4-mini, not on speed; a trained predictor is open |
-| `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target still open) |
+| `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target `fuzz_nxn` added 2026-12-07) |
 | `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | done 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching open |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | partial: mux and duplex test done (section 7.16); route wiring waits for the realtime socket |
-| `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | partial: Q8_0 experts to 4-bit copies built and measured (section 7.17); the 671B (Q4_K) needs a lower-bit copy format first |
+| `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | partial: 4-bit and 2-bit (`Q2A`) copies, the `.q2a` sidecar, the faster 2-bit kernel and opt-in cold start built and measured (sections 7.17 to 7.19); the 671B timing on its new `.nexus` file waits for the full PC pass (7.20) |
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); fused hot-layer kernels open |
 | `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | partial 2026-12-02: near-duplicate frame reuse (tolerance per 32 px patch) and exact streaming audio window reuse built and measured (section 7.14); patch-level reuse inside the encoder open |
 | `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | done: not adopted (section 7.15) |
@@ -788,6 +788,23 @@ another process held ~16.5 GB and committed memory started at 51-58 GB (25 GB on
 ~230 GB instead of ~66 GB. Cold start cut the first token by 42 s but slowed decoding 2.4x. Open: a clean re-run
 with nothing else loaded, and printing the elastic counters from the CLI.
 Run: [`2026-12-05_150644Z_runtime-nns-elastic-real_43c06de`](../../HistoryTest/runs/2026-12-05_150644Z_runtime-nns-elastic-real_43c06de/RUN.md).
+
+### 7.20 Checks for the later full PC test pass (listed 2026-12-07)
+
+PC runs are paused until one full local pass of every thread's checks (owner, 2026-12-07). The fused 671B GGUF that
+7.18 and 7.19 used was deleted on 2026-12-06 to free space, so its sidecar `ds671b.q2a` no longer matches any model.
+NNS checks for that pass, in order (CPU only, nothing else heavy running):
+
+1. Build a new sidecar for `A:\nexus-tests\nt14\model\deepseek-v3-671b.nexus` (read the model read-only; write the
+   sidecar elsewhere on A:), then `elastic verify` it. About 1 h.
+2. 671B, same prompt and limits as 7.18: elastic off; `budget=8` + sidecar; the same with
+   `NEXUS_NNS_ELASTIC_COLD_START=1`. Record first token, decode, disk read, peak working set and the
+   `[nexus-runtime] elastic ...` counter line. About 30 min.
+3. Windows working set (open since 7.18): during step 2, log the working set every 10 s to see whether it grows
+   during load, prefill or decode, and whether released pages ever leave it.
+4. Granite 4 Tiny `real_moe_model_elastic_row` with the sidecar at 2 and 4 GiB on Windows, to compare with the cloud rows
+   in 7.19.
+5. `cargo test --release -p nexus-runtime` on Windows (all NNS tests, including the Windows `release_range` path).
 
 ## 8. Coordination
 

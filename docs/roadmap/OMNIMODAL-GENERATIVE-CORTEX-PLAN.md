@@ -188,7 +188,7 @@ video and audio fields.
 | `OGEC-11` | Research: full-duplex speech model (Moshi / Mimi class) natively. | new engine | `OGEC-5`, `NRT-8` | Native run with measured latency, archived. | research |
 | `OGEC-12` | Research: joint audio-video generation / lip sync (`OGEC-C8`). | PC / GPU only | `OGEC-9` | Sync offset measured on a joint model. | research |
 | `OGEC-13` | Efferent profile record writer: measured `steps_default`, `tau_vis`, decode tile, audio chunk size per component, stored through `NNS-6`. | `nxn.rs` (owned by `NNS`) | `NNS-6`, `OGEC-1b`, `OGEC-2`, `OGEC-4` | Round trip and refusal tests; a real profile for SD-Turbo. | done 2026-12-05: `.nxn` kind 7 + `ogec_profile.rs`, `nxn efferent` / `inspect-efferent`, real SD-Turbo profile (section 9.13) |
-| `OGEC-14` | Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI. | `claude-ui` | `OGEC-4`, `OGEC-5` | Desktop click-through run on the PC. | todo |
+| `OGEC-14` | Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI. | `claude-ui` | `OGEC-4`, `OGEC-5` | Desktop click-through run on the PC. | partial 2026-12-07: Studio speech has engine choice (fast VITS / Parler), speed, Stop and "stop when I start talking" (section 9.17); preview toggle waits for a desktop image page; click-through on the PC is in the PC checks list (section 9.18) |
 
 ---
 
@@ -623,6 +623,31 @@ Image-to-image still encodes with the full VAE encoder.
 - The decode is about 40% of a 512 px frame on CPU, so the tiny decoder nearly halves the time per frame; the loop
   output looks the same at a glance (slightly softer detail). Good for previews and the video loop; the default stays
   banded for final pictures. Unit tests [`064249Z`](../../HistoryTest/runs/2026-12-07_064249Z_runtime-ogec_2604da3/RUN.md).
+
+### 9.17 `OGEC-14`: desktop speech controls (2026-12-07)
+
+Studio (`claude-ui/src/views/Studio.tsx`) speech now offers **Fast voice (VITS)** (default, speed 0.5..=2) and
+**Describe a voice (Parler)**; `speechStart` passes `engine` and `speed` through the TypeScript and Rust endpoint
+tables. **Stop** cancels the runtime task and stops every playing or queued Web Audio buffer at once (the window side
+of `OGEC-5`). **Stop when I start talking** (off by default) listens through the shell's consent-gated microphone
+window while speech plays and stops it when `SpeechOnset` (`claude-ui/src/lib/bargeIn.ts`) sees about 120 ms of
+level 4x above the learned noise floor. Typecheck, 23 UI tests (incl. onset detector: fires once on speech, not on
+clicks, bursts, quiet rooms or invalid levels) and 13 Rust parity tests pass: run [`065300Z`](../../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md).
+
+Not done: the preview decoder toggle (the desktop has no image page yet; the runtime switch is
+`NEXUS_SD_DECODE=tiny`, section 9.16), and a real click-through (listed in 9.18).
+
+### 9.18 PC checks for the later full local pass
+
+The owner will run one full local PC pass of everything later (2026-12-07). OGEC items to check there, all on A::
+
+| Check | How | Pass when |
+|---|---|---|
+| VITS voice (`OGEC-6c`) | `live_ogec_vits_speech.py` against the PC runtime; `ogec_vits_stream` timing | 16/16; RTF < 1, first audio under 1 s |
+| Video loop (`OGEC-9`, `9b`) | `ogec_video_measure.py` (still, pan, action; default box strength 0.2), trail score | runs finish; trail score close to the cloud's 17.6 dB |
+| Tiny-preview decode | same loop with `NEXUS_SD_DECODE=tiny` | about 1.6x faster than banded |
+| Studio speech (`OGEC-14`) | click-through: Fast voice, speed 1.5, Parler with a description, Stop mid-sentence, barge-in with and without headphones | audio plays while streaming; Stop silences at once; speaking stops playback; mic indicator turns off |
+| Idle release with VITS (`OGEC-7`) | leave the runtime idle past `NEXUS_GEN_IDLE_SECS` after speech | VITS slot released, memory drops |
 
 ---
 

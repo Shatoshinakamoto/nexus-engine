@@ -189,6 +189,22 @@ pub fn mla_pool_enabled() -> bool {
     *ON.get_or_init(|| !matches!(std::env::var("NEXUS_MLA_POOL").as_deref(), Ok("0") | Ok("off")))
 }
 
+/// Shared-prefix attention tiles (arena NX-15): `NEXUS_ATTN_SHARED_TILES=0` keeps the per-item attention loop
+/// (A/B switch). Bit-identical either way. Read once per process.
+/// Shared-prefix tile shards that had shared pages to tile (tests check the path really ran).
+static SHARED_TILE_RUNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Number of attention shards so far that read shared pages through tiles (tests and labs).
+#[doc(hidden)]
+pub fn shared_tile_runs() -> u64 {
+    SHARED_TILE_RUNS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn shared_tiles_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_ATTN_SHARED_TILES").as_deref(), Ok("0") | Ok("off")))
+}
+
 pub fn parallel_attention_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| !matches!(std::env::var("NEXUS_PARALLEL_ATTENTION").as_deref(), Ok("0") | Ok("off")))
@@ -983,6 +999,22 @@ pub struct NexusEngine {
     /// call, which is once per decode step and ~44k tensors on the 671B). The manifest and RAM size never change
     /// for a loaded engine, so the cached answer is the same answer.
     batched_fit: std::sync::OnceLock<bool>,
+    /// DRV-6 (opt-in, `NEXUS_ORDERED_READER`): one background reader that pages the next layer's weights in, in
+    /// file order. Started on first use; `None` inside = off. Shut down in `Drop` before `file` is unmapped.
+    ordered_reader: std::sync::OnceLock<Option<crate::ordered_reader::OrderedReader>>,
+}
+
+impl Drop for NexusEngine {
+    /// Stops the DRV-6 ordered reader before the fields (and with them the weight mapping) are dropped.
+    ///
+    /// # Security
+    /// The reader thread holds raw addresses into `file`'s mapping; joining it here, before field drop, is what keeps
+    /// those addresses valid for its whole life (CWE-416).
+    fn drop(&mut self) {
+        if let Some(Some(r)) = self.ordered_reader.get_mut() {
+            r.shutdown();
+        }
+    }
 }
 
 /// Upper bound on the dequantised MLA `kv_b_proj` cache (NRT-3). DeepSeek-V2-Lite needs about 216 MiB for all 27
@@ -1117,6 +1149,7 @@ impl NexusEngine {
         }
         let engine = Self::from_nexus_file(file, ram_budget_mb)?;
         engine.autoload_nxn(path_ref);
+        engine.autoload_hot_expert_cache();
         Ok(engine)
     }
 
@@ -1562,6 +1595,7 @@ impl NexusEngine {
                 crate::reuse_cache::enabled_from_env(),
             ),
             batched_fit: std::sync::OnceLock::new(),
+            ordered_reader: std::sync::OnceLock::new(),
         })
     }
 
@@ -1823,6 +1857,12 @@ impl NexusEngine {
                 return Err(RuntimeError::InvalidInput("elastic budget must be 64 KiB to 4096 GiB".into()));
             }
         }
+        if budget.is_some() && self.file.hot_cache_stats().is_some() {
+            // DRV-5 and NNS-9 answer the same RAM question differently; see `enable_hot_expert_cache`.
+            return Err(RuntimeError::InvalidInput(
+                "elastic precision (NNS-9) cannot be turned on while the hot expert cache (DRV-5) is on".into(),
+            ));
+        }
         *self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()) =
             budget.map(|b| crate::neuro_elastic::ElasticExperts::new(b).with_bits(bits));
         if let Ok(mut c) = self.prefix_cache.lock() {
@@ -1898,7 +1938,8 @@ impl NexusEngine {
                         // SECURITY: only file-backed pages are dropped; RAM buffers (tensors transcoded at load)
                         // would read back as zeros (CWE-119).
                         if let Some(e) = self.file.tensor_entry(name).filter(|e| self.file.tensor_is_file_backed(e)) {
-                            if let Ok(b) = self.file.tensor_bytes(e) {
+                            // SECURITY: the mapped bytes, never a DRV-5 RAM copy (CWE-119).
+                            if let Ok(b) = self.file.tensor_file_bytes(e) {
                                 freed += crate::neuro_elastic::release_pages(b);
                             }
                         }
@@ -1923,7 +1964,8 @@ impl NexusEngine {
             }
             source = Some(e.dtype);
             file_backed &= self.file.tensor_is_file_backed(e);
-            slices[i] = self.file.tensor_bytes(e)?;
+            // SECURITY: the mapped bytes, never a DRV-5 RAM copy: these ranges may be advised away (CWE-119).
+            slices[i] = self.file.tensor_file_bytes(e)?;
             bytes = bytes.saturating_add(slices[i].len() as u64);
         }
         // SECURITY: RAM-held experts (transcoded at load) record empty ranges, so nothing of theirs is ever advised
@@ -4297,6 +4339,75 @@ impl NexusEngine {
         let t_kernel = layer_profile::start();
         let threads = crate::matvec_threads().max(1);
         let n = rotated.len();
+        // Shared-prefix tiles (arena NX-15): items whose caches hold the same pages (one sequence's prompt tokens,
+        // or several requests on one cached system prompt) read those pages once per tile for all of them.
+        if shared_tiles_enabled() && opts.window.is_none() && n >= 2 {
+            let mut prepared: Vec<(&[f32], &[&[f32]], &[&[f32]], usize)> = Vec::with_capacity(n);
+            for (si, len, q) in rotated {
+                let (kp, vp) = refs[*si].as_ref().ok_or_else(|| RuntimeError::Format("attention view missing".into()))?;
+                let off = states[*si].kv_caches.get(cache_pos).and_then(|c| c.as_ref()).map_or(0, |c| c.reclaimed_tokens());
+                prepared.push((q.as_slice(), kp.as_slice(), vp.as_slice(), *len - off));
+            }
+            // Group by the first key page (same slice = same cache pages); then the common page run of each group.
+            let mut groups: Vec<(usize, Vec<usize>)> = Vec::new();
+            for (i, p) in prepared.iter().enumerate() {
+                let key = p.1.first().map_or(0, |pg| pg.as_ptr() as usize);
+                match groups.iter_mut().find(|(k, _)| *k == key && key != 0) {
+                    Some((_, g)) => g.push(i),
+                    None => groups.push((key, vec![i])),
+                }
+            }
+            let same = |a: &[f32], b: &[f32]| std::ptr::eq(a.as_ptr(), b.as_ptr()) && a.len() == b.len();
+            let shared_of = |g: &[usize]| -> usize {
+                let lead = &prepared[g[0]];
+                let max_pages = g.iter().map(|&i| prepared[i].3 / KV_PAGE_TOKENS).min().unwrap_or(0);
+                let pages = (0..max_pages)
+                    .take_while(|&p| g.iter().all(|&i| same(prepared[i].1[p], lead.1[p]) && same(prepared[i].2[p], lead.2[p])))
+                    .count();
+                pages * KV_PAGE_TOKENS
+            };
+            let hs = (n_q * groups.len() / (2 * threads)).clamp(1, n_q);
+            let mut outs: Vec<Vec<f32>> = (0..n).map(|_| vec![0.0f32; q_dim]).collect();
+            // SECURITY: each item's output is split into disjoint head chunks before any worker starts (CWE-362).
+            let mut chunks: Vec<std::vec::IntoIter<&mut [f32]>> =
+                outs.iter_mut().map(|o| o.chunks_mut(hs * head_dim).collect::<Vec<_>>().into_iter()).collect();
+            type TPart<'a> = (&'a [f32], &'a [&'a [f32]], &'a [&'a [f32]], usize, &'a mut [f32]);
+            let mut shards: Vec<(std::ops::Range<usize>, usize, Vec<TPart<'_>>)> = Vec::new();
+            for (_, g) in &groups {
+                let shared = shared_of(g);
+                for h0 in (0..n_q).step_by(hs) {
+                    let mut parts = Vec::with_capacity(g.len());
+                    for &i in g {
+                        let (q, kp, vp, len) = prepared[i];
+                        let chunk = chunks[i].next().ok_or_else(|| RuntimeError::Format("attention chunk missing".into()))?;
+                        parts.push((q, kp, vp, len, chunk));
+                    }
+                    shards.push((h0..(h0 + hs).min(n_q), shared, parts));
+                }
+            }
+            crate::matvec_pool::run_shards(shards, |(heads, shared, parts)| {
+                if shared > 0 && parts.len() > 1 {
+                    SHARED_TILE_RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                }
+                let mut items: Vec<nexus_ternary_kernels::SharedPrefixQuery<'_>> = parts
+                    .into_iter()
+                    .map(|(q, k_pages, v_pages, seq_len, out)| nexus_ternary_kernels::SharedPrefixQuery {
+                        q,
+                        k_pages,
+                        v_pages,
+                        seq_len,
+                        out,
+                    })
+                    .collect();
+                nexus_ternary_kernels::gqa_attention_multi_shared(
+                    &mut items, shared, KV_PAGE_TOKENS, n_q, n_kv, head_dim, opts, heads,
+                )
+                .map_err(RuntimeError::from)
+            })?;
+            layer_profile::add(&layer_profile::ATTN_KERNEL_NS, t_kernel);
+            PREFILL_ATTN_ITEMS_RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            return Ok(outs);
+        }
         // Shards are (KV head group, every `strides`-th item): one worker keeps one KV head's pages hot across many
         // items, and striding spreads the causal (growing) spans evenly. About two shards per thread.
         let groups = if n_kv > 0 && n_q % n_kv == 0 { n_kv } else { 1 };
@@ -4961,9 +5072,104 @@ impl NexusEngine {
         });
     }
 
+    /// DRV-6: the ordered reader, started on first use when `NEXUS_ORDERED_READER=1|on|true`; `None` = off (default).
+    fn ordered_reader(&self) -> Option<&crate::ordered_reader::OrderedReader> {
+        self.ordered_reader
+            .get_or_init(|| crate::ordered_reader::ReaderConfig::from_env().and_then(crate::ordered_reader::OrderedReader::start))
+            .as_ref()
+    }
+
+    /// DRV-6: turns the ordered reader on with `cfg` for this engine, as `NEXUS_ORDERED_READER` would. Returns
+    /// `false` when the reader was already decided (on or off) for this engine; the first decision stands, so a
+    /// running reader is never replaced under the compute.
+    pub fn enable_ordered_reader(&self, cfg: crate::ordered_reader::ReaderConfig) -> bool {
+        self.ordered_reader.set(crate::ordered_reader::OrderedReader::start(cfg)).is_ok()
+    }
+
+    /// DRV-5: keeps RAM copies of hot routed-expert weights (`expert.*` roles) up to `budget` bytes, copying an expert
+    /// tensor on its `min_hits`-th read. Returns `false` when a cache was already installed for this model.
+    ///
+    /// Not combined with NNS-9 elastic precision: elastic experts hand their mapped pages back to the OS and run cold
+    /// experts from copies, which is a different answer to the same RAM question; turning both on is refused.
+    ///
+    /// # Security
+    /// The budget is clamped to half the machine's RAM (CWE-400); only file-backed tensors are copied.
+    pub fn enable_hot_expert_cache(&self, budget: u64, min_hits: u32) -> Result<bool> {
+        if self.nns_elastic.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
+            return Err(RuntimeError::Format(
+                "hot expert cache (DRV-5) and elastic precision (NNS-9) cannot both be on".into(),
+            ));
+        }
+        let total = nexus_ollama::big_model::mem_sample().total_phys;
+        let budget = if total > 0 { budget.min(total / 2) } else { budget };
+        let names: Vec<&str> = self
+            .file
+            .manifest()
+            .layers
+            .iter()
+            .flat_map(|l| l.tensors.iter())
+            .filter(|(role, _)| role.starts_with("expert."))
+            .map(|(_, n)| n.as_str())
+            .collect();
+        Ok(self.file.enable_hot_cache(&names, budget, min_hits))
+    }
+
+    /// DRV-5: `NEXUS_HOT_EXPERT_CACHE=<GiB>` (and `NEXUS_HOT_EXPERT_CACHE_MIN_HITS`) at load. Off when unset; a bad
+    /// value or a clash with elastic precision prints one warning and leaves it off (fail safe).
+    fn autoload_hot_expert_cache(&self) {
+        let gib = std::env::var("NEXUS_HOT_EXPERT_CACHE").ok();
+        let hits = std::env::var("NEXUS_HOT_EXPERT_CACHE_MIN_HITS").ok();
+        let Some(raw) = gib.as_deref().filter(|v| !v.trim().is_empty() && v.trim() != "0" && v.trim() != "off") else {
+            return;
+        };
+        match nexus_ollama::hot_cache::parse_env(Some(raw), hits.as_deref()) {
+            Some((budget, min_hits)) => {
+                if let Err(e) = self.enable_hot_expert_cache(budget, min_hits) {
+                    eprintln!("[nexus-runtime] NEXUS_HOT_EXPERT_CACHE ignored: {e}");
+                }
+            }
+            None => eprintln!("[nexus-runtime] NEXUS_HOT_EXPERT_CACHE ignored: expected a whole number of GiB"),
+        }
+    }
+
+    /// DRV-5: counters of the hot expert cache, or `None` when it is off.
+    pub fn hot_expert_cache_stats(&self) -> Option<nexus_ollama::hot_cache::HotCacheStats> {
+        self.file.hot_cache_stats()
+    }
+
+    /// DRV-6: counters of the ordered reader, or `None` when it is off.
+    pub fn ordered_reader_stats(&self) -> Option<crate::ordered_reader::ReaderSnapshot> {
+        self.ordered_reader.get().and_then(|r| r.as_ref()).map(|r| r.stats())
+    }
+
+    /// DRV-6: `(address, length)` of each named tensor inside this engine's own weight mapping.
+    ///
+    /// # Security
+    /// Only slices returned by `tensor_bytes` (bounds-checked against the mapping, CWE-125) are used; unknown names
+    /// are skipped. The addresses stay valid until `Drop` shuts the reader down (CWE-416).
+    fn tensor_ranges<S: AsRef<str>>(&self, names: &[S]) -> Vec<(usize, usize)> {
+        names
+            .iter()
+            .filter_map(|n| self.file.tensor_entry(n.as_ref()))
+            .filter_map(|e| self.file.tensor_bytes(e).ok())
+            .map(|b| (b.as_ptr() as usize, b.len()))
+            .collect()
+    }
+
     /// NRT-4: pages in every non-expert weight of `layer` (attention, norms, router, shared expert) when
     /// [`Self::prefetch_on`].
     fn prefetch_layer_dense(&self, layer: &LayerDescriptor) {
+        if let Some(reader) = self.ordered_reader() {
+            // DRV-6: the single ordered reader replaces the many-thread prefetch (they would compete). While this
+            // layer runs, it reads the NEXT layer's non-expert weights in file order.
+            let layers = &self.file.manifest().layers;
+            if let Some(next) = layers.iter().position(|l| l.index == layer.index).and_then(|p| layers.get(p + 1)) {
+                let names: Vec<&str> =
+                    next.tensors.iter().filter(|(role, _)| !role.starts_with("expert.")).map(|(_, n)| n.as_str()).collect();
+                reader.submit(self.tensor_ranges(&names));
+            }
+            return;
+        }
         if self.prefetch_on() {
             let names: Vec<&str> =
                 layer.tensors.iter().filter(|(role, _)| !role.starts_with("expert.")).map(|(_, n)| n.as_str()).collect();
@@ -4973,7 +5179,8 @@ impl NexusEngine {
 
     /// NRT-4: pages in the gate / up / down weights of the chosen `experts` of `layer` when [`Self::prefetch_on`].
     fn prefetch_experts(&self, layer: &LayerDescriptor, experts: impl Iterator<Item = usize>) {
-        if self.prefetch_on() {
+        let reader = self.ordered_reader();
+        if reader.is_some() || self.prefetch_on() {
             let mut names: Vec<&str> = Vec::new();
             for e in experts {
                 for p in ["gate_proj", "up_proj", "down_proj"] {
@@ -4982,7 +5189,12 @@ impl NexusEngine {
                     }
                 }
             }
-            self.prefetch_tensors(&names);
+            match reader {
+                // DRV-6: the chosen experts, merged and in file order, read by the one reader while the
+                // compute works through them in turn.
+                Some(r) => r.submit(self.tensor_ranges(&names)),
+                None => self.prefetch_tensors(&names),
+            }
         }
     }
 

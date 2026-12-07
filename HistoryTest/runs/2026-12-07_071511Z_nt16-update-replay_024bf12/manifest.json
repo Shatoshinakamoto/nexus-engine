@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cb91c1a482139d7b71a5da64b009ce82648728024970cd59d1f766b7b8615178",
+   "size": 1642
+  },
+  "command.txt": {
+   "sha256": "d16468d8b15f292d76d7960d41792aa7feb8ca6e6f727bc211f16be5b80d2a08",
+   "size": 223
+  },
+  "environment.md": {
+   "sha256": "deb67e36671ef18f122af90cc7549620600a388347cb124720d54e2a7d5b7396",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "7b13afef1144d0910e52e7f27f135c2bae7bf275abff2c249a9c6752a1a33748",
+   "size": 1592
+  },
+  "results/summary.txt": {
+   "sha256": "a701178d6aae796be199d6975384ef1a74fa0b3cba99184f943174ebd536405a",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f3e1b11dee94f63b01c4ceb63476b3aadcfe3201f75b0cb71b77c65ceba2fa41",
+  "run_id": "2026-12-07_070829Z_nt12-replay-determinism_821f9be"
+ },
+ "run": {
+  "area": "nt16-update-replay",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "024bf121a643114ac0ee47f82ed94ede00b69d39",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:15:11Z",
+  "dirty": true,
+  "duration_s": 65.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071511Z_nt16-update-replay_024bf12",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-16 update replay: lora_native (10 tests incl. CLI replay) + real SmolVLM replay checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

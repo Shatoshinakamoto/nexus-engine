@@ -276,6 +276,7 @@ sequenceDiagram
 - Mid-answer injection (`MPI`): the injected tokens are fed through the same stages at the next step boundary, where
   `GenSession::inject_tokens` puts them; peers only see more positions.
 - Served only while `swarm.inference.enabled` is on; scope `trusted` (default) or `all` per request.
+- `POST /v1/nexus/swarm/generate` (management token) runs a shared model with its layers split between this node and up to four peer stages (greedy, up to 256 tokens); see `docs/commands/swarm.md`.
 
 ### Blob topics for training updates (`SWM-14`, transport half)
 
@@ -304,6 +305,32 @@ sequenceDiagram
   256 per topic, 1 GiB held in all; one upload cap for slices and blobs.
 - The swarm checks only the hash. Signature, base model, one-update-per-signer and aggregation are the training side
   (`NT-*`), which also decides when to report a peer.
+
+### Shared `.nxn` profiles (`SWM-17`)
+
+Signed Neuro-Synaptic profiles (`.nxn`, `docs/features/` NNS pages) travel on a second topic per base model,
+`profile_topic_id(base) = SHA-256("NEXUS-SWARM-V1\nnxn-topic\n" || base)`, with the same `have` / `get` requests as
+updates. The topic kind (`topic::TopicKind::Nxn`) decides the switch (`share.nxn`, off by default, separate from
+`share.nxu`) and the size cap (4 MiB, `MAX_PROFILE_BYTES`, the `.nxn` file cap).
+
+```mermaid
+sequenceDiagram
+  participant A as node A (has a profile)
+  participant B as node B (base loaded)
+  participant V as B: swarm_profile::verify_received
+  A-->>B: advert: profile topic, share.nxn
+  B->>A: have(topic) / get(...) (A checks share.nxn, scope, consent, kill)
+  B->>B: SHA-256 of the blob, size <= 4 MiB
+  B->>V: ReceivedBlob
+  V->>V: nxn::parse_and_verify(bytes, loaded base digest, trusted key ids)
+  V-->>B: profile (suggests only, NNS-D3) or refusal + strike on the sender
+```
+
+- API: `SwarmManager::publish_profile(base, bytes)`, `subscribe_profiles(base)`; runtime
+  `nexus_runtime::swarm_profile::{verify_received, accept_profile}`.
+- A peer allowed neither topic kind gets "denied" for every topic, never "unknown topic", so it cannot probe which
+  profiles a node holds.
+- Still open in `SWM-17`: NNSR-gated stages (ask only the peers holding the slices the gate picks).
 
 ## 3. How it is secure
 
@@ -367,6 +394,8 @@ responder may be used for reflection attacks.
 | Blob delivered only when the whole blob hashes to the have-list entry; exact chunk sizes; mismatch = strike | `topic::get_blob`, `manager::pull_round` | CWE-345, CWE-494; `SWM-SR-6` |
 | Fixed-length requests, have-list capped at 256 entries and exact length, blob size checked before allocation, checked offsets, held bytes capped, bounded seen-set | `topic` | CWE-20, CWE-190, CWE-400, CWE-770 |
 | Topic ids domain-separated from model swarm ids | `topic::topic_id` | CWE-347 (domain separation) |
+| Profile topics: own domain, `share.nxn` switch per request, 4 MiB cap before allocation; no topic-existence answer to a peer allowed neither kind | `topic::TopicKind`, `TopicServer::handle`, `get_blob_capped` | NIST AC-3, CWE-200, CWE-400; `SWM-D3`, `SWM-SR-7` |
+| A received profile is used only after signature, trusted key and base digest pass; a refusal strikes the sender | `swarm_profile::verify_received` | CWE-345, CWE-347, NIST SI-7; `SWM-SR-6` |
 | `nexus-stuns`: public mode by default (`--lab` is dev only), rate limits, bounded answers, counters-only logs, unknown flags refused, clean SIGTERM stop | `bin/nexus-stuns.rs`, `responder` | CWE-406, CWE-770, CWE-117, CWE-20; `SWM-SR-2` |
 | Image: digest-pinned bases, UBI micro (no shell or package manager), static binary, UID 10001, no capabilities, read-only root, one writable 0700 key volume | `deploy/nexus-stuns/Containerfile` | CIS Docker 4.1, 4.3, 5.3, 5.12; OpenShift restricted-v2; NIST AC-6, CM-7 |
 | Relay sees ciphertext only: callers pin the callee's key in an inner TLS 1.3 handshake over the spliced stream, callees require the caller's key; the relay holds no session key | `relay::connect`, `relay::RelayListener` | NIST SC-8, SC-13, IA-3; CWE-300, CWE-319; `SWM-G4`, `SWM-SR-4` |
@@ -620,6 +649,10 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
 ## 8. Test evidence
+
+- [`2026-12-07_070607Z_swarm_8827081`](../../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md): `SWM-17` profile sharing: 114 of 114 (whole
+  `nexus-swarm` suite, `swarm_profile_lab`, `network_training_lab`, `swarm_stage_lab`, runtime swarm unit tests).
+- [`2026-12-07_065628Z_swarm_c6b1f56`](../../HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md): `SWM-11` part 2: generate route checks, splits across two peers; real Qwen3-0.6B 14/14 and 9/9/10 give the local tokens.
 
 - [`2026-12-07_064044Z_swarm_f203b5c`](../../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): `SWM-11` 108 of 108 (swarm suite, runtime swarm tests, `swarm_stage_lab`), real Qwen3-0.6B split across two nodes with an injection gives the local tokens.
 
