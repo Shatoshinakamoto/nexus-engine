@@ -125,3 +125,4 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
   - (CLI-3) the bubblewrap jail: writes outside the folder, writes into `.git` and network access all fail.
 - Real runs on the native runtime: see `HistoryTest/runs/*_nexus-cli-agent_*` (listed in the CHANGELOG entry for
   2026-12-07).
+- CLI-6 and DEV-18 (2026-12-07): unit tests [HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1](../../HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1/RUN.md) (65 pass); real `--tools` run through nexus-proxy and the MCP gateway [HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2](../../HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2/RUN.md) (final run pass; two earlier runs failed and led to fixes).
