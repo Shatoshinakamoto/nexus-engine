@@ -472,6 +472,15 @@ Tests: [Rust](../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md)
   [`2026-12-06_084238Z_drive-safeguards_52e7bed`](../HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md) (full runtime lib, 928 passed),
   [`2026-12-06_084302Z_desktop-ui_52e7bed`](../HistoryTest/runs/2026-12-06_084302Z_desktop-ui_52e7bed/RUN.md) (299 passed, 1 skipped).
 
+## 2026-12-07 - 9router warm pool: verified on a GPU PC; small helpers kept in planning
+
+### Fixed
+- **Plan right after a benchmark found fewer models than the benchmark** (`crates/nexus-router9/src/pool.rs`): with 49 installed models the planner kept only the 18 most valuable as candidates, cutting the small helper (qwen2.5:3b) that fit beside the lead. Candidates now only include models that fit the budget alone, and 6 of the 18 slots go to the smallest ones.
+- **Keeper showed no measured size for freshly loaded members** (`orchestra.rs`): it now reads `/api/ps` again right after loading.
+
+### Verified
+- PC rerun of the GPU-fit fix (Radeon RX 7900 XT 20 GB, `OLLAMA_NUM_PARALLEL=3`): the benchmark planned gpt-oss:20b + qwen2.5:3b (17.08 of 18.25 GB, measured), both stayed fully in graphics memory with 0 reloads and 0 evictions, and the swarm-pc combo answered both test chats correctly (45 in 4.1 s, 205 in 4.7 s). gpt-oss:20b passed 6/6 again. Test evidence: EVIDENCE_PC2
+
 ## 2026-12-06 - 9router: NEXUS runtime works as a provider (live-tested)
 
 ### Fixed
