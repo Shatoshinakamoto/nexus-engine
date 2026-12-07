@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — DIAG-2/3: CPU energy sensor and energy-measure CLI
+- **Type:** hardening (new opt-in sensor and CLI command)
+- **CVE / CWE / advisory:** CVE-2020-8694 (PLATYPUS, Intel RAPL power side channel; the reason Linux 5.10+ makes `energy_uj` root-only — respected, not worked around); CWE-250, CWE-78, CWE-73, CWE-400, CWE-703
+- **Severity:** n/a for NEXUS (no vulnerable code added; the CVE is a platform issue the design avoids re-opening)
+- **Affected:** `crates/nexus-ollama/src/energy.rs` (new), `src/main.rs` (`energy-measure`), `scripts/bench_archive.py`
+- **What changed:** the sensor reads only top-level RAPL zones with bounded reads (64 bytes, 64 zones), reports a refused read as `not_permitted` and never requests elevation; docs tell people not to loosen the counter's permissions. The CLI runs the measured command without a shell, writes its report only to a new file (`create_new`) and passes the command's failure on. Nothing runs unless the person calls the command.
+- **Why it is secure now:** least privilege (NIST SP 800-53 AC-6), no command injection surface (CWE-78), no overwrite (CWE-73), bounded input (CWE-400).
+- **Verification:** nexus-ollama lib 146, CLI smoke, bench_archive 19 passed; Windows type-check clean: `HistoryTest/runs/2026-12-07_081254Z_diagnostics_a37aedc`.
+
 ## 2026-12-07 — DRV-11: drive-health card and storage reports route
 - **Type:** hardening (new management read route and desktop view)
 - **CVE / CWE / advisory:** none; controls for CWE-306, CWE-200, CWE-20, CWE-79, CWE-22

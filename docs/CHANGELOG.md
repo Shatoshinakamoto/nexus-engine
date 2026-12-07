@@ -1,3 +1,14 @@
+## 2026-12-07 - DIAG-2/3: CPU energy per benchmark; BENCH-6 matched-protocol checklist
+
+### Added
+- `nexus_ollama::energy` (Linux RAPL package energy, wrap-aware; `not_permitted` / `not_available` stated plainly) and
+  `nexus-ollama energy-measure [--out F] [--tokens N] [--interval-ms MS] -- <command>`: joules, average watts and
+  joules per token for any benchmark command (run without a shell).
+- `bench_archive.py` reads `energy_j` (J), `avg_power_w` (W) and `joules_per_token` (J/token) from results and points
+  to `energy-measure` when a run has no energy.
+- `HistoryTest/benchmarks/README.md`: "Comparing two benchmarks (matched protocol)" checklist (BENCH-6).
+- Evidence: `HistoryTest/runs/2026-12-07_081254Z_diagnostics_a37aedc`.
+
 ## 2026-12-07 - DRV-11: drive-health card on Runtime › Safeguards
 
 ### Added

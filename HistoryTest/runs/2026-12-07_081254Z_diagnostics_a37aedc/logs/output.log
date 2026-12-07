@@ -1,0 +1,47 @@
+test energy::tests::missing_or_bad_counters_say_why ... ok
+test energy::tests::report_serializes_with_missing_reason ... ok
+test energy::tests::root_only_counter_is_not_permitted ... ok
+test energy::tests::sums_packages_skips_subzones_and_handles_wrap ... ok
+test result: ok. 146 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+{
+  "energy_j": {
+    "detail": "this system offers no CPU energy counter (no powercap)",
+    "status": "not_available"
+  },
+  "exit_code": 0,
+  "schema": 1,
+  "sensor": "none",
+  "tokens": 4,
+  "wall_s": 1.00216015,
+  "zones": []
+}
+{
+  "energy_j": {
+    "detail": "this system offers no CPU energy counter (no powercap)",
+    "status": "not_available"
+  },
+  "exit_code": 0,
+  "schema": 1,
+  "sensor": "none",
+  "tokens": 4,
+  "wall_s": 1.00216015,
+  "zones": []
+}
+Error: io error: File exists (os error 17)
+{
+  "energy_j": {
+    "detail": "this system offers no CPU energy counter (no powercap)",
+    "status": "not_available"
+  },
+  "exit_code": 1,
+  "schema": 1,
+  "sensor": "none",
+  "wall_s": 0.001388881,
+  "zones": []
+}
+Error: invalid format: the measured command failed (exit status: 1)
+CLI-SMOKE-OK
+Ran 19 tests in 0.174s
+
+OK
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s

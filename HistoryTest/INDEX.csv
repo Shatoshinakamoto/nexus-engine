@@ -1529,3 +1529,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_075534Z_settings-lan_c03aaf6,2026-12-07T07:55:34Z,settings-lan,c03aaf6,,cloud container,pass,,,,Settings share lookup by code over the LAN protocol (loopback)
 2026-12-07_075539Z_settings-share-e2e_c03aaf6,2026-12-07T07:55:39Z,settings-share-e2e,c03aaf6,,cloud container,pass,,,,"Settings share codes through a real P2P-AI gateway relay, incl. restart persistence"
 2026-12-07_080503Z_claude-ui_082076f,2026-12-07T08:05:03Z,claude-ui,082076f,,cloud container,pass,351,0,1,"DRV-11 drive-health card: claude-ui suite, desktop core, runtime storage_reports route"
+2026-12-07_081254Z_diagnostics_a37aedc,2026-12-07T08:12:54Z,diagnostics,a37aedc,,cloud container,pass,19,0,0,DIAG-2/3 CPU energy sensor + energy-measure CLI + bench archive energy keys

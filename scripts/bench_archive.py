@@ -101,7 +101,12 @@ TEXT_METRICS = [
 # Metric keys in JSON / JSONL results (lower-cased key must match).
 JSON_KEY_RE = re.compile(r"(tok(?:en)?s?_per_s(?:ec(?:ond)?)?|tok/s|tps|gib_per_s|mib_per_s|ttft(?:_ms|_s)?|first_token(?:_ms|_s)?"
                          r"|ms_per_tok(?:en)?|wall_s|prefill_s|decode_s|read_ms|joules?|energy\w{0,10}|watts?"
+                         # DIAG-3: `nexus-ollama energy-measure` reports (energy_j above, plus these two).
+                         r"|joules_per_tok(?:en)?|avg_power_w"
                          r"|peak_\w{0,20}bytes|speedup)$")
+
+# Units for keys whose name does not say it plainly (DIAG-3 energy reports).
+JSON_KEY_UNITS = {"energy_j": "J", "joules_per_token": "J/token", "avg_power_w": "W", "wall_s": "s"}
 
 
 def die(msg, code=2):
@@ -204,7 +209,8 @@ def json_metrics(obj, source, prefix="", rows=None, depth=0):
             path = (prefix + "." + key) if prefix else key
             if isinstance(v, (int, float)) and not isinstance(v, bool) and JSON_KEY_RE.search(key.lower()):
                 if v == v and abs(v) != float("inf"):
-                    rows.append({"name": key.lower(), "value": float(v), "unit": "", "context": path[:200],
+                    rows.append({"name": key.lower(), "value": float(v), "unit": JSON_KEY_UNITS.get(key.lower(), ""),
+                                 "context": path[:200],
                                  "source": source})
             elif isinstance(v, (dict, list)):
                 json_metrics(v, source, path, rows, depth + 1)
@@ -398,9 +404,12 @@ def report_md(entry, secs, env_md, cmd_txt, metrics, zip_list, extra):
           "Questions to answer when this benchmark is reviewed for improvements. Fill in dated answers in "
           "`NOTES.md`; never rewrite this report.", "",
           "- **Energy:** %s" % (extra.get("energy") or (
-              "recorded, see the measurements above" if any(m["name"] in ("energy", "power") for m in metrics)
-              else "not measured in this run (no wall-power or RAPL reading). Planned: opt-in diagnostics, "
-                   "docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md (DIAG-3).")),
+              "recorded, see the measurements above" if any(
+                  m["name"] in ("energy", "power") or m["name"].startswith(("joule", "watt", "energy", "avg_power"))
+                  for m in metrics)
+              else "not measured in this run (no wall-power or RAPL reading). Measure it with "
+                   "`nexus-ollama energy-measure --out results/energy.json -- <command>` (Linux RAPL, when "
+                   "readable) or pass a wall-meter reading with --energy (DIAG-3).")),
           "- **Token speed / output speed:** which step bounds it here (compute, memory bandwidth, disk reads, "
           "threads)? Compare with the newest entry of the same category in `INDEX.md`.",
           "- **Disk:** did the model fit in RAM, or were weights re-read from disk per token or per sweep? "

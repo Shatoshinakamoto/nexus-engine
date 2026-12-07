@@ -168,6 +168,18 @@ class Metrics(unittest.TestCase):
         rows = B.json_metrics({"result": {"tokens_per_second": 7.5}}, "r.json")
         self.assertTrue(any(r["value"] == 7.5 for r in rows), rows)
 
+    def test_energy_measure_report_keys_and_units(self) -> None:
+        # DIAG-3: the `nexus-ollama energy-measure` JSON is picked up with units; a missing reading adds no row.
+        rows = B.json_metrics({"energy_j": 120.5, "avg_power_w": 40.2, "joules_per_token": 0.6, "wall_s": 3.0,
+                               "tokens": 200, "zones": ["package-0"]}, "results/energy.json")
+        got = {r["name"]: (r["value"], r["unit"]) for r in rows}
+        self.assertEqual(got["energy_j"], (120.5, "J"))
+        self.assertEqual(got["avg_power_w"], (40.2, "W"))
+        self.assertEqual(got["joules_per_token"], (0.6, "J/token"))
+        self.assertNotIn("tokens", got)
+        missing = B.json_metrics({"energy_j": {"status": "not_permitted", "detail": "root only"}}, "e.json")
+        self.assertEqual(missing, [])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
