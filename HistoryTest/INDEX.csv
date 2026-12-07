@@ -1682,3 +1682,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b,2026-12-07T22:11:27Z,fourth-mode-swarm-sweeps,4fd803b,,cloud container,fail,,,,Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)
 2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2,2026-12-07T22:11:43Z,fourth-mode-swarm-sweeps,3b7fbf2,,cloud container,pass,133,0,0,Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)
 2026-12-07_221322Z_runtime-prefix-attn_6021057,2026-12-07T22:13:22Z,runtime-prefix-attn,6021057,,cloud container,pass,,,,RTM-10 shared-prefix attention lab: sessions 2/8/16 x prefix 1k/4k/8k
+2026-12-07_222806Z_mesh-egress_47c3648,2026-12-07T22:28:06Z,mesh-egress,47c3648,,cloud container,pass,77,0,0,"P2P C2: one wire-side secret check for outbound peer text (mesh delta, ledger export, public diagnostics)"

@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — One wire-side secret check for every outbound peer text path
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-798, CWE-200, CWE-532 (none filed)
+- **Severity:** no CVSS; internal finding (p2p porting plan C2): the DPO negative and tags of mesh rows left unscrubbed
+- **Affected:** `crates/nexus-runtime/src/{mesh_egress,fourth_mode,dataset_ledger_export,diagnostics_public}.rs`
+- **What changed:** one module lists every outbound text path and checks each right before the send (scrub for mesh
+  rows, refuse for exports and public reports); one marker list with the word-boundary rule.
+- **Why it is secure now:** no text path leaves without the same check (NIST SC-7, SI-15); refusals never echo the
+  secret (CWE-209).
+- **Verification:** `HistoryTest/runs/2026-12-07_222806Z_mesh-egress_47c3648`.
+
 ## 2026-12-07 — Fourth mode sweep lifecycle, carve and migration routes
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-89, CWE-306, CWE-345, CWE-347, CWE-362, CWE-367, CWE-400, CWE-770

@@ -1,3 +1,17 @@
+## 2026-12-07 - One wire-side secret check for outbound peer text (p2p porting plan C2)
+
+### Added
+- `crates/nexus-runtime/src/mesh_egress.rs`: `EgressPath::ALL` (mesh delta, ledger export, public diagnostics),
+  one marker list and boundary rule, `guard_text` / `guard_bytes`. Docs: `features/mesh-egress.md`.
+
+### Fixed
+- Mesh delta rows now scrub the DPO negative and domain tags too (only the solution was scrubbed at write time).
+- Ledger exports no longer refuse rows for words like "task-list" (plain substring scan replaced by the boundary rule).
+- DIAG-6 public reports pass the shared check before publishing.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_222806Z_mesh-egress_47c3648`.
+
 ## 2026-12-07 - Fourth mode slice swarms, sweeps and grid rows (Domains I-II)
 
 ### Added
