@@ -10,7 +10,7 @@
   `target_tok_per_sec` measured, `require_proof_receipt` `nxsla_` SHA-256 receipt); `x-nexus-sla-verdict` and
   `x-nexus-sla-report` headers.
 - `half` 2.7.1 is now a direct dependency of nexus-runtime (already in the lock).
-- Feature pages `docs/features/latent-thought-bus.md`, `docs/features/sla-contract-envelope.md`; FM-PC-4 in the
+- Feature pages `docs/features/latent-thought-bus.md`, `docs/features/sla-contract-envelope.md`; FM-PC-7 in the
   single PC pass list.
 
 ### Fixed
