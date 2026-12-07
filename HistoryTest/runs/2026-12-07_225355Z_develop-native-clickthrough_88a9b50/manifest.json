@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "171606ae2667443abc001ea33836f4f9411e9482127f4ac37a0b7bca769a916b",
+   "size": 2000
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2fa44d4c0e8ea2f0ea96ff93ea24222dfd1836e52691dbc21aae7a8fcca4e1ab",
+   "size": 146
+  },
+  "logs/driver.log": {
+   "sha256": "3c5c9f42c448a37ca04a6d8e30c96fa3574c62caf1ccc295cdd529f9110fd631",
+   "size": 458
+  },
+  "logs/tap.log": {
+   "sha256": "085fb09fff6a8155f99ecee754d619a58286f772c826a02710a157fd5fda113c",
+   "size": 5455
+  },
+  "results/results.json": {
+   "sha256": "11cc1f790e9c9910da1e5ee351060d2f4d7df5bbf05f30e2c1894d7685d3885b",
+   "size": 2762
+  },
+  "results/summary.txt": {
+   "sha256": "e8bfa343fd7f9a202a2794f81ca20e2bd5c3c74b1f58afcceac292bf8c2f250d",
+   "size": 454
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3144677723b2fc66ce79230272ee3eb04ce8f775835aa1fd735ac387b4d5ca0b",
+  "run_id": "2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2"
+ },
+ "run": {
+  "area": "develop-native-clickthrough",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:53:55Z",
+  "commit": "88a9b507542fd6a02e839f7947f24429ff32600e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:53:55Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_225355Z_develop-native-clickthrough_88a9b50",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {
+   "logs/tap.log": {
+    "hostname": 2
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "run 5: all 6 pass, but the model copied usedIn src/kquant.rs from the prompt example",
+  "verdict": "invalid",
+  "verdict_reason": "The model copied usedIn from the creditAdd example in the prompt, so the pass did not show a real review. Example made neutral; check now requires the finding's file (run 6 passes)."
+ },
+ "schema": 1
+}

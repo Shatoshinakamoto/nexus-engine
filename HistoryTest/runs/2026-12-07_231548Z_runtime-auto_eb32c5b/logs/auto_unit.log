@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 0.25s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-f70bf02d0465d268)
+
+running 5 tests
+test auto_plan::tests::missing_facts_fall_back_and_bad_knobs_refused ... ok
+test auto_plan::tests::compute_bound_or_unknown_keeps_drafting_off ... ok
+test auto_plan::tests::calm_uses_knee_and_budget ... ok
+test auto_plan::tests::env_lines_are_shell_safe ... ok
+test auto_plan::tests::speed_first_uses_cores_and_lookup ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1069 filtered out; finished in 0.00s
+

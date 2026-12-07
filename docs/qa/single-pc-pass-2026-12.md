@@ -35,6 +35,7 @@ go stale when a thread adds a check.
 | 13 | Settings export, documenter, quality hub | [DOCUMENTER-AND-SUMMARIES-PLAN.md](../roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md) section 7; [QUALITY-HUB-PLAN.md](../roadmap/QUALITY-HUB-PLAN.md) section 8 |
 | 14 | Sweep modes | [SWEEP-MODES-ROADMAP.md](../roadmap/SWEEP-MODES-ROADMAP.md), section F |
 | 15 | Fourth mode (FM-V) | the list below |
+| 16 | P2P-AI restructure (NR-7/8, 14, 15, 18) | the section "P2P-AI restructure (NR) checks" below |
 
 ## Fourth mode checks (FM-V, added 2026-12-07)
 
@@ -48,9 +49,32 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       (release build) and record pages per second. No GPU.
 - [ ] FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
       release medians in the run's NOTES).
-- [ ] FM-PC-10: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
+- [ ] FM-PC-XI-1: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
       `cap545_sla_contract_envelope` test (part of FM-PC-1) must see the 16 MiB cap refused (503) there too. CAP-543:
       record the latent exchange median the same test prints in a release build (`--nocapture` in a separate pass).
+- [ ] FM-PC-XI-2: CAP-426 cross-machine replay: record a `.nxrepro` capsule in the cloud on the synthetic test model
+      (`cap426_nxrepro_capsule_replays_exactly` shows how), copy it with the model to `A:\nexus-tests\fmv\`, and
+      replay it on the PC; record `identical` or the first divergent token (SIMD rounding differences are the
+      expected cause if any).
+- [ ] FM-PC-XI-3: CAP-418..420 on NTFS: `cargo test -p nexus-store --test fourth_mode_coordination_caps` on the PC
+      (SQLite WAL locking across connections on Windows; the test uses the OS temp folder, set TMP to
+      `A:\nexus-tests\tmp` first so nothing lands on C:).
+- [ ] FM-PC-XI-4: CAP-436 GPU probe on a real adapter: with the owner's yes for GPU work, enable GPU Q8
+      offload on one tensor (`with_gpu_q8`) and confirm `gpu_q8_probe_failure()` is `None` and the log has
+      no CAP-436 line; also run `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap436` on
+      Windows (AVX2 path, probe time in the log).
+- [ ] FM-PC-XI-5: CAP-424 on a large model: start `/v1/nexus/sweep/stream` on a big `.nexus` model, send a
+      chat to `/v1/chat/completions` mid-sweep, and read `qos::stats()` yield latency from the test log
+      (`cargo test --release -p nexus-runtime --test fourth_mode_cap_contracts cap424 -- --nocapture` too).
+- [ ] FM-PC-XI-6: CAP-421 on Windows: run the runtime with a large model, leave it idle for 60 s, and compare
+      the process working set in Task Manager before and after (the log shows "CAP-421 idle suspension");
+      then send a chat and note the first-token time.
+- [ ] FM-PC-XI-7: CAP-423 on the PC: with a large model, post a 64 x 8B plan to `/v1/nexus/slices/configure` and
+      check the `x-nexus-ram-ceiling` header against Task Manager's available memory; then start a real sweep
+      while another program holds most of the RAM and confirm no out-of-memory crash.
+- [ ] FM-PC-XI-8: CAP-411 wiring: once the desktop Stop button / CLI Ctrl+C call `interrupt::run_until_interrupt`,
+      stop an answer mid-way, add a correction and check the answer continues without re-reading the prompt.
+- [ ] FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 
@@ -98,6 +122,77 @@ Numbered from 20 so parallel fourth mode threads do not collide.
 - [ ] FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
   `/contracts/trap/invoke`, `/verify/proof` and `GET /v1/nexus/verify/key` from PowerShell (`Invoke-RestMethod`);
   confirm 401 without the token. Note for later: the oracle signing key is per process (not persisted yet).
+
+## Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+
+CPU only, no GPU. Page: `docs/features/fourth-mode-backbones-growth-assimilation.md`.
+
+- [ ] FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
+  archive the run and compare with `HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b` (102 pass). Checks f32 numerics of NSA, MLA,
+  mLSTM, YaRN and the DFA masks on MSVC x86-64.
+- [ ] FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
+  promotion test (CAP-150, 4 reader threads) pass on Windows; run CAP-150 10 times
+  (`cargo test ... cap150 -- --test-threads=1` in a loop) to check it is not flaky under the Windows scheduler.
+- [ ] FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
+  small `cargo test -- --ignored` harness or a scratch binary) and record how many manifests verify and how long
+  hashing takes; write nothing outside `A:\nexus-tests\fmv\`.
+
+## Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+
+CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agents.md`. Work under `A:\nexus-tests\fmv\`.
+
+- [ ] FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
+  fourth_mode_xii_xiii_profiles -- --test-threads=1`; archive the run and compare with
+  `HistoryTest/runs/2026-12-07_233430Z_fourth-mode-caps_77e891f` (61 of 62 expected: CAP-499 is Linux-only and is
+  compiled out on Windows). Checks DPI rounding (CAP-471), float canonicalisation and savepoint rename on NTFS.
+- [ ] FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
+  two-crate refactor with `cargo check --offline`) pass with Git for Windows; note the time each takes.
+- [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
+  (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
+  and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.
+
+## Desktop `.dbrt` conversion and category database (added 2026-12-07)
+
+Thread "Add .dbrt database model format to desktop"; feature pages `features/catdb-context.md` and
+`features/dbrt-container.md` section 4. No GPU.
+
+- [ ] DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
+  convert_dbrt_catdb_http --test dbrt_load`; archive the run. Checks bundled SQLite FTS5/JSON1, the 0600/0700
+  mode code paths being skipped cleanly on Windows, and staging + rename on NTFS (A: drive).
+- [ ] DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
+  Model Workshop › Convert with a real GGUF on A:: Output ".dbrt database runtime", then repack the `.dbrt` to
+  `.nexus` and to `.nxm`; chat with the `.dbrt` model; Browse files shows `*.dbrt`.
+- [ ] DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
+  database bound to a real model, teach 3+ categories, "Try a prompt", forget a passage, then chat with the bound
+  model with "Use with bound models automatically" on and confirm the answer uses the taught facts.
+- [ ] DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
+  with a different spelling (`HTTPS://`, `utm_` parameters, `#fragment`) and confirm `fresh`.
+## P2P-AI restructure (NR) checks (added 2026-12-07)
+
+Run in the P2P-AI repository (Go gateway, Go node, directory); source of truth: P2P-AI
+`docs/restructure/NEXUS-NODES-RESTRUCTURE.md` section 3a. Archive each in P2P-AI `HistoryTest/` with `--machine pc`.
+
+| Id | Check | Steps |
+|---|---|---|
+| NR-7 / NR-8 | Dual-engine volunteer on real hardware | Go node with Ollama + `nexus_runtime_url` (native lane) on one machine; send heavy and light chat jobs through a local gateway with `GATEWAY_ENGINE_ROUTING=auto`; a tools-only node pairs with a run's home shard |
+| NR-14 | Real shadow trace | `GATEWAY_ENGINE_ROUTING=shadow` + `GATEWAY_ENGINE_SHADOW_FILE` on a short real workload; then `engine-replay` on that file (held-out EV-1) |
+| NR-15 | Fit routing with real speeds | `nexus-fit --eta 0.2 --json` on the PC's models into node `fit_report`; gateway `GATEWAY_FIT_ROUTING=on`; check `GET /v1/admin/fit` moves to `measured` after 3 jobs. Then a signed card: `nexus-runtime bench ... --json` x3, `nexus-fit --card measured ... --sign`, node `fit_signed_cards`, gateway `GATEWAY_FIT_CARD_KEYS=<signer key>`; the view shows `source: signed` |
+| NR-18 | Operator sign-in with a passkey | desktop sign-in with Windows Hello, consent to `operate`; gateway `GATEWAY_DISCOVERY_OPERATOR=on` publishing to a local directory with `DIRECTORY_OPERATOR=on`; a second gateway beyond the cap gets `operator_limit` |
+| NR-19 | Not on the PC | first real Cloudflare failover run is on the owner's Linux server (P2P-AI-Private `docs/master-failsafe.md` section 4 step 6) |
+## Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+
+Ids carry the domain number (FM-PC-VIII-n) so parallel fourth mode threads do not collide.
+
+- [ ] FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
+  archive the run. The Unix-only tests (CAP-300 streaming, CAP-304 supervisor, the `env` child in CAP-287, the
+  symlink case in CAP-301) are skipped there by `cfg(unix)`; everything else (frames, pins, gate, Ed25519 receipts,
+  HMAC approvals, SQLite ledger, overlay commit with NTFS renames, admission over loopback) must pass. No GPU.
+- [ ] FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
+  `mcp_nx::proc::run_with_timeout` with a 1 s timeout (small Rust test or `cargo test` scratch), then check with
+  `tasklist` that no `ping.exe` is left. Today Windows uses `taskkill /T`; if a grandchild survives, a Job Object is
+  needed before CAP-314 can be ticked.
+- [ ] FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
+  abort on line 10, supervisor respawn of a crashing worker). Record timings; no tick change unless they pass.
 
 ## Not part of this pass
 

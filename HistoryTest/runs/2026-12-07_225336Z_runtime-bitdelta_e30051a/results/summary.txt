@@ -1,0 +1,11 @@
+id: 2026-12-07_225336Z_runtime-bitdelta_e30051a
+verdict: pass
+verdict_reason: owner rule: build only what benchmarks show helps; this gates the RTM-11 loader overlay
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e30051abbc0bc9b8aa52932a8f55ac2399d6d2e4
+machine: cloud

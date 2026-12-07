@@ -10,7 +10,7 @@
 //!          `models.scan`, so the pages treat a dropped model exactly like a detected one).
 //! Security:
 //!  - Allow-listed model types only: the extensions of `models::format_of` (.gguf, .safetensors and its
-//!    .safetensors.index.json, .nxm, .nexus, .onnx, .pt/.pth/pytorch_model*.bin, .npy/.npz) and Ollama blobs
+//!    .safetensors.index.json, .nxm, .nexus, .dbrt, .onnx, .pt/.pth/pytorch_model*.bin, .npy/.npz) and Ollama blobs
 //!    (`sha256-<64 hex>`) that start with the GGUF magic. Everything else is skipped with a reason (CWE-434,
 //!    deny by default).
 //!  - No symlink escapes (CWE-59, CWE-61): a dropped item that is itself a link is refused; inside a dropped folder
@@ -46,7 +46,7 @@ const MIN_MODEL_BYTES: u64 = 1024;
 
 /// The allowed model types, as shown to the person when something is skipped.
 pub const ALLOWED_TYPES: &str =
-    ".gguf, .safetensors, .safetensors.index.json, .nxm, .nexus, .onnx, .pt, .pth, pytorch_model*.bin, .npy, .npz, Ollama blobs";
+    ".gguf, .safetensors, .safetensors.index.json, .nxm, .nexus, .dbrt, .onnx, .pt, .pth, pytorch_model*.bin, .npy, .npz, Ollama blobs";
 
 fn shown(p: &Path) -> String {
     // The last two path parts are enough to recognise an item without echoing a whole private path.

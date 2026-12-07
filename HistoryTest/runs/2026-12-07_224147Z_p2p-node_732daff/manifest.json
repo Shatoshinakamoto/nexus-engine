@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fced69d974e15c6a9a45377bd0d1fa3e8b9548a8b37930df526fb6bbf278ec14",
+   "size": 1648
+  },
+  "command.txt": {
+   "sha256": "a712c03d4f3613f7648ce04e4a48ef681e155ad894e1c3e6cff8dc81e91ac9cf",
+   "size": 440
+  },
+  "environment.md": {
+   "sha256": "cdbd875f647c0b5e9ba44a02b6d32d99ffa74cb5cd7459ba983d873a28cbf7f7",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "115ed2f7ee1edd99602e871c68a93855ee39268135e053354d18e316ef134503",
+   "size": 7663
+  },
+  "results/summary.txt": {
+   "sha256": "4fbc4ef758d9a6e2de3db9f7cd4b4d0f66e7a65162f3b8d653384668bf988e29",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50f99f8b50232b16a78c8cdf4a2a68a8b1fff6cc3e458d1c8686a670777c24f1",
+  "run_id": "2026-12-07_223020Z_claude-rust-package_6a3c510"
+ },
+ "run": {
+  "area": "p2p-node",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "732daff9539552c9fe717ec19c236bae6d29e0e7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:41:47Z",
+  "dirty": true,
+  "duration_s": 2.8,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_224147Z_p2p-node_732daff",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "P2P B2: node setup routes; real P2P-AI Go node (P2P-AI 0016d9bb) accepts the config and runs under the supervisor",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

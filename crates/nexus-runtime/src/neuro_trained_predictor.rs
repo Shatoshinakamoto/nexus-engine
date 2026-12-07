@@ -140,7 +140,7 @@ fn act(a: f32, gelu: bool) -> f32 {
 /// Shape mismatch or a candle failure.
 pub fn exact_magnitudes(x: &[f32], gate: &[f32], up: &[f32], hidden: usize, inter: usize, gelu: bool) -> Result<Vec<f32>> {
     let wn = hidden.checked_mul(inter).ok_or_else(|| RuntimeError::Format("trained predictor: size".into()))?;
-    if hidden == 0 || x.len() % hidden != 0 || gate.len() != wn || up.len() != wn {
+    if hidden == 0 || !x.len().is_multiple_of(hidden) || gate.len() != wn || up.len() != wn {
         return Err(RuntimeError::Format("trained predictor: shape mismatch".into()));
     }
     let n = x.len() / hidden;
@@ -230,7 +230,7 @@ impl TrainedPredictor {
         opts: TrainOptions,
     ) -> Result<(Self, TrainReport)> {
         let opts = opts.checked()?;
-        if hidden == 0 || inter == 0 || x.len() % hidden != 0 {
+        if hidden == 0 || inter == 0 || !x.len().is_multiple_of(hidden) {
             return Err(RuntimeError::Format("trained predictor: shape mismatch".into()));
         }
         // SECURITY: cap the rows used so a long capture cannot blow up training memory (CWE-400).

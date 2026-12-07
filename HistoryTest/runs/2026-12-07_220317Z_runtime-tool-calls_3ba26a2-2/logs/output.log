@@ -1,0 +1,14 @@
+/home/user/nexus-engine/tests/real/runtime/test_tools_real.py:56: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=6, laddr=('127.0.0.1', 35386), raddr=('127.0.0.1', 36115)>
+  http.client.HTTPConnection("127.0.0.1", cls.port, timeout=2).request("GET", "/health")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_declared_tool_is_called (__main__.ToolsReal.test_declared_tool_is_called) ... ok
+test_multi_turn_tool_loop (__main__.ToolsReal.test_multi_turn_tool_loop)
+NRT-6: call -> tool result -> answer, with the exact OpenAI message shapes a client sends back. ... ok
+test_tool_choice_none_returns_text (__main__.ToolsReal.test_tool_choice_none_returns_text) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 6.777s
+
+OK
+
+loop answer: {"content": "The weather in Paris is currently at 31 degrees Celsius, and the sky is sunny.", "role": "assistant"}

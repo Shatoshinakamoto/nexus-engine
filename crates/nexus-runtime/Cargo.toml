@@ -37,6 +37,8 @@ nexus-swarm.workspace = true
 # Opt-in fourth mode private knowledge mesh (Domain VI) for the /v1/nexus/mesh and /v1/nexus/skills routes
 # (mesh_routes.rs). Workspace crate; its only new third-party code is the toml parser already in Cargo.lock.
 nexus-mesh.workspace = true
+# Opt-in category database (routed context, teach/forget, research cache) for .dbrt / NEXUS models.
+nexus-catdb.workspace = true
 # P2P-AI split-model stage protocol (ADR-038 E4): `nexus-runtime stage worker|head`. Workspace crate.
 nexus-p2pg.workspace = true
 # Shared P2P-AI desktop core (options list, setup arguments, join files) for the owner-local
@@ -103,6 +105,10 @@ ciborium = "=0.2.2"
 
 [dev-dependencies]
 reqwest.workspace = true
+# TEST ONLY: tests/p2pg_stage.rs makes its mutual-TLS PKI at run time instead of committing private keys (docs test
+# T2-F20-03). rcgen is the rustls project's certificate generator; ring provider (already in the lock) and PEM only.
+# Exact pin; checked with cargo audit / OSV on 2026-12-07 (see docs/SECURITY-LOG.md).
+rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"] }
 
 # Growth limits (growth_limits.rs): free disk space via statvfs on Unix. libc 0.2.191 is already in the
 # lock (tokio, mio) and pinned the same way in claude-rust; no new crate is downloaded.

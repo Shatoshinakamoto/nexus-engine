@@ -76,6 +76,8 @@ pub fn format_of(name: &str) -> Option<&'static str> {
         _ if n.ends_with(".safetensors.index.json") => "safetensors",
         _ if n.ends_with(".nexus") => "nexus-ternary",
         _ if n.ends_with(".nxm") => "nxm",
+        // `.dbrt` database-runtime model container (DBRT-NX-1); the runtime opens it by its magic bytes.
+        _ if n.ends_with(".dbrt") => "dbrt",
         _ if n.ends_with(".onnx") => "onnx",
         _ if n.ends_with(".pt") || n.ends_with(".pth") || pytorch_bin => "pytorch",
         _ if n.ends_with(".npy") || n.ends_with(".npz") => "numpy",

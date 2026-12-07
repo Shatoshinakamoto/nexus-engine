@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release -p nexus-runtime --lib -- tool_calls embed_rerank::tests::assistant tool_result_injection

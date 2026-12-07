@@ -1,0 +1,68 @@
+//! File: crates/nexus-catdb/src/lib.rs
+//!
+//! Purpose: `nexus-catdb`, the opt-in **category database** that gives a NEXUS model (a `.dbrt`
+//! database-runtime model or any `.nexus` / `.nxm` model) category-directed context:
+//!
+//! - [`db`]: the SQLite store and executor: category > sub-category tree, per-category token
+//!   counts, prompt routing (beam search, multinomial naive Bayes over counts), routed FTS5
+//!   context search, exact teach / forget without retraining, the research cache.
+//! - [`research`]: link normalisation, so one page has one cache key and is read once.
+//! - [`text`]: the tokenizer (allow-listed alphanumeric tokens).
+//!
+//! It is the native Rust counterpart of the CatDB and dbrt prototypes in arena-nexus-engine
+//! (`catdb/`, `dbrt/`, owner's experimental `.dbrt` format): the classifier and passage parts
+//! that sit next to the `.dbrt` model container (`DBRT-NX-1`, crates/nexus-ollama/src/dbrt.rs).
+//! Design: docs/features/catdb-context.md.
+//!
+//! Inputs/outputs and trust boundaries: prompts, passages, links and research pages are
+//! untrusted text; category paths are allow-listed; the database file is owner-controlled
+//! (0600). Nothing in this crate opens a network connection (CWE-918).
+//!
+//! Security controls (details per module): CWE-89 (bound parameters only), CWE-74 (FTS5 query
+//! built from allow-listed tokens), CWE-20 / CWE-400 (allow-lists and caps on every input),
+//! CWE-732 / CWE-59 (owner-only file, no links), CWE-209 (fixed error codes), CWE-522 (links with
+//! credentials refused), OWASP LLM01 (context labelled as reference data). Following these
+//! controls does not by itself make a system compliant with any standard; that needs assessment.
+//!
+//! Dependencies: rusqlite, serde, serde_json, sha2, hex, clap (all workspace pins, no new crate).
+
+pub mod db;
+pub mod research;
+pub mod text;
+
+pub use db::{
+    parse_category, CatDb, CategoryInfo, Classification, ContextPassage, ContextResult,
+    PassageInfo, ResearchLookup, RoutedPath, Stats, TeachOutcome, KIND,
+};
+
+/// A catdb failure, as one fixed code (never a value from the input or SQLite's text, CWE-209).
+///
+/// Codes: `bad_category`, `category_too_deep`, `empty_text`, `text_too_large`, `bad_text`,
+/// `bad_label`, `no_tokens`, `not_found`, `too_many_categories`, `too_many_passages`,
+/// `corrupt_passage`, `corrupt_tree`, `bad_url`, `url_credentials`, `bad_ttl`, `not_a_file`,
+/// `not_catdb`, `bad_name`, `io`, `store`, `encode`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CatDbError(pub &'static str);
+
+impl std::fmt::Display for CatDbError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "catdb: {}", self.0)
+    }
+}
+
+impl std::error::Error for CatDbError {}
+
+/// Validates a catdb database name (the file is `<name>.catdb` in the catdb folder).
+///
+/// Security: allow-list `[a-z0-9_-]`, 1..=48 characters, so a name can never be a path (CWE-22).
+pub fn validate_db_name(name: &str) -> Result<&str, CatDbError> {
+    if name.is_empty()
+        || name.len() > 48
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+    {
+        return Err(CatDbError("bad_name"));
+    }
+    Ok(name)
+}

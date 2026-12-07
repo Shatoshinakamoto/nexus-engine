@@ -28,6 +28,11 @@ flowchart LR
   - `StepCache`: per-run state. The first `WARMUP_STEPS` (2) steps and the last step always run the U-Net (early steps
     set the layout, the last one the fine detail).
     - `every=<n>`: after the warm-up, one step in `n` runs the U-Net and the others reuse its prediction.
+    - `deep=<n>[:<depth>]` (NNS-7 part 2, research, measured worse): DeepCache inside the U-Net. One step in `n`
+      (`2..5`) runs the whole U-Net and keeps every up-block output; the other steps run only the outer `depth`
+      (`1` or `2`) down and up blocks and reuse the deeper features (`unet_deepcache.rs`). On CPU a depth-1 pass
+      still costs about 60 % of a full pass, so it saved less and changed the picture more than `adaptive=0.1`
+      (plan section 7.23, run `2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359`).
     - `adaptive=<threshold>`: after each computed step it measures how much the prediction changed since the previous
       computed step (mean absolute difference relative to the mean magnitude, per step). It keeps reusing while the
       estimated accumulated change stays under the threshold, at most `MAX_CONSECUTIVE_SKIPS` (3) steps in a row.
@@ -40,7 +45,7 @@ flowchart LR
 
 | Threat | Control | Reference |
 |---|---|---|
-| A malformed or hostile setting | Allow-list grammar (`off`, `every=2..4`, `adaptive=0.01..1`), at most 32 bytes, non-finite numbers refused; an invalid value leaves the cache off with one warning. | CWE-20, NIST SP 800-53 SI-10, OWASP ASVS V5.1, `NNS-SR-2` |
+| A malformed or hostile setting | Allow-list grammar (`off`, `every=2..4`, `adaptive=0.01..1`, `deep=2..5[:1|2]`), at most 32 bytes, non-finite numbers refused; an invalid value leaves the cache off with one warning. | CWE-20, NIST SP 800-53 SI-10, OWASP ASVS V5.1, `NNS-SR-2` |
 | Unbounded work or memory | Only one previous prediction (numbers, one latent's size) is kept per run and dropped at the end; skips are capped in a row. | CWE-400, NIST SP 800-53 SC-5 |
 | Data leaking between requests | The state lives for one request only; it holds no prompts or pixels. | CWE-200 |
 | A corrupt trajectory | The pipeline refuses a skip at step 0 and a replacement of the wrong shape; the policy never asks for either. | CWE-754 |
@@ -86,7 +91,7 @@ No new crates. Uses `candle-core` (already used by the diffusion backend) to rea
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `NEXUS_NNS_STEP_CACHE ignored, step cache stays off` on stderr | Value outside the grammar. | Use `off`, `every=2`, `every=3`, `every=4` or `adaptive=<0.01..1>`. |
+| `NEXUS_NNS_STEP_CACHE ignored, step cache stays off` on stderr | Value outside the grammar. | Use `off`, `every=2`, `every=3`, `every=4`, `adaptive=<0.01..1>` or `deep=<2..5>[:<1|2>]`. |
 | No speed-up | Cache off, a 1-8 step model, or very few steps. | Set the variable; use 20 or more steps. |
 | Artefacts or a changed scene | Threshold too high. | Lower to `adaptive=0.1` or turn it off. |
 

@@ -1,0 +1,1 @@
+perf record -F 999 -g -- nexus-runtime run qwen05-q8.nexus --prompt '...' --max-tokens 200 --temp 0; perf report --no-children --sort symbol --stdio

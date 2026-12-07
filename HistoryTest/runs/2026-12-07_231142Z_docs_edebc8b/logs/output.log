@@ -1,0 +1,7 @@
+FAIL master_roadmap_index_check :: 1 problem(s)
+      FIND: not linked from the roadmap: docs/features/native-tool-calls.md
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness

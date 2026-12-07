@@ -166,6 +166,55 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 23:42:37 | qa03-conformance | `b435a91` | pass | [UNX-QA-03 conformance with FIM suffix (Qwen2.5-Coder-0.5B for fill-in-middle)](runs/2026-12-07_234237Z_qa03-conformance_b435a91/RUN.md) |
+| 2026-12-07 23:39:39 | fourth-mode-caps | `6a3cbb4` | pass | [Fourth mode CAP contracts, all TEST_FILES incl. Domains XII-XIII; adds CAP-430 stagnation escape](runs/2026-12-07_233939Z_fourth-mode-caps_6a3cbb4/RUN.md) |
+| 2026-12-07 23:36:57 | fourth-mode-caps | `2d3e64b` | pass | [Fourth mode CAP contracts, all TEST_FILES; adds CAP-430 stagnation escape](runs/2026-12-07_233657Z_fourth-mode-caps_2d3e64b/RUN.md) |
+| 2026-12-07 23:34:30 | fourth-mode-caps | `77e891f` | pass | [FM-V evidence after merge: every TEST_FILES file incl. Domains XII-XIII and Domain VIII MCP-NX](runs/2026-12-07_233430Z_fourth-mode-caps_77e891f/RUN.md) |
+| 2026-12-07 23:30:21 | fourth-mode-caps | `b106261` | pass | [FM-V evidence: every TEST_FILES contract test incl. Domains XII-XIII base + extended rows](runs/2026-12-07_233021Z_fourth-mode-caps_b106261/RUN.md) |
+| 2026-12-07 23:30:00 | fourth-mode-caps | `f2dcc1d` | pass | [Fourth mode CAP contracts, all TEST_FILES incl. Domain VIII MCP-NX and Domain XI profile rows](runs/2026-12-07_233000Z_fourth-mode-caps_f2dcc1d/RUN.md) |
+| 2026-12-07 23:29:37 | runtime-shards | `c09846c` | pass | [Decode barrier-wait follow-up: matvec row shards per thread 2/8/16/32 on 4 models](runs/2026-12-07_232937Z_runtime-shards_c09846c/RUN.md) |
+| 2026-12-07 23:28:30 | fourth-mode-caps | `33b1fcf` | pass | [Fourth mode CAP contracts incl. Domain XI profile rows](runs/2026-12-07_232830Z_fourth-mode-caps_33b1fcf/RUN.md) |
+| 2026-12-07 23:25:58 | fourth-mode-caps | `392836c` | fail | [FM-V evidence: every TEST_FILES contract test incl. Domains XII-XIII base + extended rows](runs/2026-12-07_232558Z_fourth-mode-caps_392836c/RUN.md) |
+| 2026-12-07 23:22:42 | fourth-mode-caps | `a39c5cb` | pass | [FM-V contract tests, all TEST_FILES (adds Domain VIII MCP-NX ids)](runs/2026-12-07_232242Z_fourth-mode-caps_a39c5cb/RUN.md) |
+| 2026-12-07 23:21:52 | fourth-mode-caps | `ba08e39` | pass | [Fourth mode CAP contracts incl. CAP-411 user interrupt](runs/2026-12-07_232152Z_fourth-mode-caps_ba08e39/RUN.md) |
+| 2026-12-07 23:15:48 | runtime-auto | `eb32c5b` | pass | [RTM-16 nexus-fit --auto: unit tests + A/B vs defaults on 3 models](runs/2026-12-07_231548Z_runtime-auto_eb32c5b/RUN.md) |
+| 2026-12-07 23:15:21 | fourth-mode-caps | `ed27f62` | pass | [Fourth mode CAP contracts incl. CAP-423 RAM ceiling](runs/2026-12-07_231521Z_fourth-mode-caps_ed27f62/RUN.md) |
+| 2026-12-07 23:14:16 | runtime-dbrt-catdb | `896112f` | pass | [After merging main: catdb crate, runtime .dbrt/catdb HTTP tests, desktop shell core + parity](runs/2026-12-07_231416Z_runtime-dbrt-catdb_896112f/RUN.md) |
+| 2026-12-07 23:13:23 | fourth-mode-caps | `d721e0b` | pass | [FM-V evidence: all fourth-mode contract files incl. Domains III-V](runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b/RUN.md) |
+| 2026-12-07 23:11:42 | docs | `edebc8b` | partial | [Docs tests after the catdb / .dbrt desktop docs](runs/2026-12-07_231142Z_docs_edebc8b/RUN.md) |
+| 2026-12-07 23:07:59 | runtime-dbrt-catdb | `b98b2dd` | pass | [Runtime: .dbrt conversion jobs, repack between NEXUS containers, catdb routes and chat hook; existing dbrt and convert-j](runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd/RUN.md) |
+| 2026-12-07 23:07:59 | claude-ui | `b98b2dd` | pass | [Desktop: claude-ui typecheck + tests, i18n check, claude-rust-core tests incl. parity](runs/2026-12-07_230759Z_claude-ui_b98b2dd/RUN.md) |
+| 2026-12-07 23:07:47 | catdb | `b98b2dd` | pass | [nexus-catdb crate: routing, context, teach/forget, research cache, hostile input](runs/2026-12-07_230747Z_catdb_b98b2dd/RUN.md) |
+| 2026-12-07 23:07:39 | runtime | `c35dfb5` | pass | [LoRA trainer stable sigmoid: Qwen3-0.6B NaN fix](runs/2026-12-07_230739Z_runtime_c35dfb5/RUN.md) |
+| 2026-12-07 23:06:06 | runtime-nns-profile | `970bb21` | pass | [NNS-10 decode profile on Qwen2.5 0.5B Q8_0: where fused hot-layer kernels could help](runs/2026-12-07_230606Z_runtime-nns-profile_970bb21/RUN.md) |
+| 2026-12-07 23:05:45 | fourth-mode-caps | `dcb6566` | pass | [Fourth mode CAP contracts incl. CAP-421 idle suspension and CAP-424 QoS lanes](runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566/RUN.md) |
+| 2026-12-07 22:59:29 | fourth-mode-caps | `9f8b4e7` | pass | [Fourth mode CAP contracts incl. CAP-424 QoS lanes](runs/2026-12-07_225929Z_fourth-mode-caps_9f8b4e7/RUN.md) |
+| 2026-12-07 22:53:55 | develop-native-clickthrough | `88a9b50` | invalid | [run 5: all 6 pass, but the model copied usedIn src/kquant.rs from the prompt example](runs/2026-12-07_225355Z_develop-native-clickthrough_88a9b50/RUN.md) |
+| 2026-12-07 22:53:49 | develop-native-clickthrough | `88a9b50` | pass | [run 6: all 6 pass; the model suggested ggml, url https://github.com/ggml-org/ggml, usedIn src/main.rs from the finding;](runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2/RUN.md) |
+| 2026-12-07 22:53:49 | develop-native-clickthrough | `88a9b50` | fail | [run 4: model read the findings but wrote itemAdd instead of creditAdd](runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50/RUN.md) |
+| 2026-12-07 22:53:49 | claude-rust | `88a9b50` | pass | [DEV-3/DEV-7 unit + real repository credit scan](runs/2026-12-07_225349Z_claude-rust_88a9b50/RUN.md) |
+| 2026-12-07 22:53:48 | develop-native-clickthrough | `88a9b50` | fail | [run 3: DEV-3 passes; DEV-7 judged a streaming reply](runs/2026-12-07_225348Z_develop-native-clickthrough_88a9b50-3/RUN.md) |
+| 2026-12-07 22:53:48 | develop-native-clickthrough | `88a9b50` | fail | [run 2: Save to folder gave no confirmation; Credits reply 'upstream unreachable'](runs/2026-12-07_225348Z_develop-native-clickthrough_88a9b50-2/RUN.md) |
+| 2026-12-07 22:53:48 | develop-native-clickthrough | `88a9b50` | fail | [run 1: harness found no Save to folder, Credits thread used llama3.2](runs/2026-12-07_225348Z_develop-native-clickthrough_88a9b50/RUN.md) |
+| 2026-12-07 22:53:46 | runtime-nns-deepcache-real | `50c8359` | fail | [NNS-7 DeepCache inner U-Net feature cache on SD 2.1-base: negative](runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359/RUN.md) |
+| 2026-12-07 22:53:36 | runtime-bitdelta | `e30051a` | pass | [RTM-11 BitDelta gate: 1-bit delta of SmolLM2-135M-Instruct over its base, end to end](runs/2026-12-07_225336Z_runtime-bitdelta_e30051a/RUN.md) |
+| 2026-12-07 22:49:27 | swarm-fitroute | `c37cad1` | pass | [RTM-19 fit facts in swarm adverts + routing score; whole nexus-swarm suite](runs/2026-12-07_224927Z_swarm-fitroute_c37cad1/RUN.md) |
+| 2026-12-07 22:49:27 | fourth-mode-caps | `d732770` | pass | [Fourth mode CAP contracts incl. CAP-436 kernel mount probe](runs/2026-12-07_224927Z_fourth-mode-caps_d732770/RUN.md) |
+| 2026-12-07 22:46:15 | p2p-node | `732daff` | pass | [P2P B2 re-run: node setup routes; real P2P-AI Go node (P2P-AI 0016d9bb) accepts the config and runs under the supervisor](runs/2026-12-07_224615Z_p2p-node_732daff/RUN.md) |
+| 2026-12-07 22:44:48 | docs-tests | `5b303da` | pass | [Docs tests after merging main](runs/2026-12-07_224448Z_docs-tests_5b303da/RUN.md) |
+| 2026-12-07 22:44:17 | runtime-fitfacts | `a53e1e7` | pass | [RTM-2 header-only model facts vs engine on 9 GGUF files](runs/2026-12-07_224417Z_runtime-fitfacts_a53e1e7/RUN.md) |
+| 2026-12-07 22:43:38 | runtime-direct-load | `3ba26a2` | pass | [runtime-direct-load](runs/2026-12-07_224338Z_runtime-direct-load_3ba26a2/RUN.md) |
+| 2026-12-07 22:42:19 | docs-tests | `37dc0fb` | pass | [Docs tests incl. T2-F20-03 secret scan (after fixes)](runs/2026-12-07_224219Z_docs-tests_37dc0fb/RUN.md) |
+| 2026-12-07 22:42:18 | p2p-core | `37dc0fb` | pass | [Tests whose fake PEM strings were split](runs/2026-12-07_224218Z_p2p-core_37dc0fb/RUN.md) |
+| 2026-12-07 22:41:47 | p2p-node | `732daff` | invalid | [INVALID (Test design race, not a product failure: with --include-ignored the live Go-node test and the off-by-default test ran in one process; the live test switched the process-wide control flag on b](runs/2026-12-07_224147Z_p2p-node_732daff/RUN.md) |
+| 2026-12-07 22:41:23 | runtime-direct-identity | `3ba26a2` | pass | [runtime-direct-identity](runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md) |
+| 2026-12-07 22:41:22 | runtime-direct-identity | `3ba26a2` | pass | [runtime-direct-identity](runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md) |
+| 2026-12-07 22:39:37 | docs-tests | `37dc0fb` | fail | [Docs tests incl. T2-F20-03 secret scan](runs/2026-12-07_223937Z_docs-tests_37dc0fb/RUN.md) |
+| 2026-12-07 22:39:36 | p2pg-stage | `37dc0fb` | pass | [P2PG stage tests with run-time PKI](runs/2026-12-07_223936Z_p2pg-stage_37dc0fb/RUN.md) |
+| 2026-12-07 22:36:36 | fourth-mode-caps | `fc372bf` | pass | [FM-V contract tests, all TEST_FILES (adds CAP-413, 414, 417)](runs/2026-12-07_223636Z_fourth-mode-caps_fc372bf/RUN.md) |
+| 2026-12-07 22:34:42 | runtime-recommend | `5eb6b2d` | pass | [RTM-3 + AR-19 predict-then-confirm recommender: unit tests + 7 real models + tamper cases](runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d/RUN.md) |
+| 2026-12-07 22:33:44 | fourth-mode-caps | `debe048` | pass | [Fourth mode Domains IX-X contract tests (typed output, traps, provenance, CAP-542/548, extended profiles)](runs/2026-12-07_223344Z_fourth-mode-caps_debe048/RUN.md) |
+| 2026-12-07 22:31:03 | fourth-mode-caps | `efada2b` | pass | [FM-V contract tests, all TEST_FILES (adds CAP-418..420, CAP-426)](runs/2026-12-07_223103Z_fourth-mode-caps_efada2b/RUN.md) |
+| 2026-12-07 22:30:48 | runtime-tool-bench | `3ba26a2` | pass | [runtime-tool-bench](runs/2026-12-07_223048Z_runtime-tool-bench_3ba26a2/RUN.md) |
 | 2026-12-07 22:30:20 | claude-rust-package | `6a3c510` | pass | [CLI-9 real deb: nexus and nexus-desktop installer puts nexus + nexus-develop on PATH](runs/2026-12-07_223020Z_claude-rust-package_6a3c510/RUN.md) |
 | 2026-12-07 22:28:06 | mesh-egress | `47c3648` | pass | [P2P C2: one wire-side secret check for outbound peer text (mesh delta, ledger export, public diagnostics)](runs/2026-12-07_222806Z_mesh-egress_47c3648/RUN.md) |
 | 2026-12-07 22:27:31 | qa03-conformance | `a8cfb94` | fail | [UNX-QA-03 conformance suites with real models (live reasoning/code/FIM checks added)](runs/2026-12-07_222731Z_qa03-conformance_a8cfb94/RUN.md) |
@@ -191,6 +240,8 @@ runs.
 | 2026-12-07 22:06:22 | nexus-cli-agent | `ce38533` | pass | [CLI-5 agent_* unit tests](runs/2026-12-07_220622Z_nexus-cli-agent_ce38533/RUN.md) |
 | 2026-12-07 22:05:01 | fourth-mode-caps | `dcf920d` | pass | [Fourth mode contract tests: + Domain VII SQLite-NX (CAP-242..268, 539, 540) (evidence run)](runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d/RUN.md) |
 | 2026-12-07 22:03:25 | runtime-sweep-bench | `772f8d4` | partial | [SWP-B4: paraphrased and two-hop questions, sweep extras (Qwen2.5 1.5B q4_0, cloud CPU)](runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4/RUN.md) |
+| 2026-12-07 22:03:17 | runtime-tool-calls | `3ba26a2` | pass | [runtime-tool-calls](runs/2026-12-07_220317Z_runtime-tool-calls_3ba26a2-2/RUN.md) |
+| 2026-12-07 22:03:17 | runtime-tool-calls | `3ba26a2` | pass | [runtime-tool-calls](runs/2026-12-07_220317Z_runtime-tool-calls_3ba26a2/RUN.md) |
 | 2026-12-07 22:01:00 | runtime-eco | `4b9792b` | pass | [RTM-14 energy counters + Eco thread choice: unit tests and cloud smoke](runs/2026-12-07_220100Z_runtime-eco_4b9792b/RUN.md) |
 | 2026-12-07 21:54:34 | fourth-mode-caps | `23d808b` | pass | [Fourth mode contract tests: + cognitive workspace (evidence run)](runs/2026-12-07_215434Z_fourth-mode-caps_23d808b/RUN.md) |
 | 2026-12-07 21:52:32 | runtime-fetch-models | `9242d55` | pass | [runtime-fetch-models](runs/2026-12-07_215232Z_runtime-fetch-models_9242d55/RUN.md) |

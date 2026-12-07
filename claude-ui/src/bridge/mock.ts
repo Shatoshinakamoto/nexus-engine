@@ -204,7 +204,7 @@ export function createMockBridge(): Bridge {
     min_free_disk_bytes: 10 * 2 ** 30,
   };
   // Retrieval settings (owner 2026-11-30); same defaults as the runtime: empty profile, model defaults allowed.
-  let directLoad = { enabled: true, transcode: "q8_0", max_transcoded_mb: null as number | null, ollama: true, lmstudio: true, verify_ollama_digest: false };
+  let directLoad = { enabled: true, transcode: "q8_0", max_transcoded_mb: null as number | null, ollama: true, lmstudio: true, verify_ollama_digest: false, identity: "off" };
   let retrievalSettings: { profile: Record<string, unknown>; allow_model_defaults: boolean } = { profile: {}, allow_model_defaults: true };
 
   /**
@@ -776,6 +776,14 @@ export function createMockBridge(): Bridge {
         return ok({ ok: true, loop_enabled: false, tick_seconds: 30, swarm_running: false, models: [] });
       case "generationsGet":
         return ok({ models: [] });
+      case "catdbConfig":
+        // Honest preview: no runtime, so the category database is off and holds nothing.
+        return ok({ enabled: false, auto_bound: false });
+      case "catdbList":
+        return ok({ enabled: false, auto_bound: false, databases: [] });
+      case "catdbConfigSet":
+      case "catdbOp":
+        return { ok: false, error: "The category database lives in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "networkTrainingSet":
       case "generationsSet":
         return { ok: false, error: "Network training and adapter generations run on real models; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
@@ -815,6 +823,10 @@ export function createMockBridge(): Bridge {
       case "p2pControlOptions":
       case "p2pControlArgs":
       case "p2pControlJoin":
+      case "p2pNodeStatus":
+      case "p2pNodePrepare":
+      case "p2pNodeStart":
+      case "p2pNodeStop":
         return { ok: false, error: "P2P control runs in the NEXUS runtime; start it with --enable-p2p-control.", status: 404, code: "E_UPSTREAM" };
       case "swarmPeers":
         return ok({ ok: true, running: false, peers: [] });

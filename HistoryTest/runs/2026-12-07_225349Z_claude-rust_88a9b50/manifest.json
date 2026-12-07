@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bbe5b8c036df49977ba80727bee998531723c685481c7676aa34f9718ec5ffd0",
+   "size": 2087
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2e0426cd2d7bc10c1d001280b33751d520366dec4b3e79bdc8fa56bce34eb8af",
+   "size": 130
+  },
+  "logs/core-unit.log": {
+   "sha256": "93493afe5acbf2527eccbee9c46dc75e270084578740d1df16e3587b4bb1e463",
+   "size": 25201
+  },
+  "logs/real-scan.log": {
+   "sha256": "cb5795902b882a91b12a3da51d89eab619a592c46f88a534fb4f6cc3feb49232",
+   "size": 410
+  },
+  "logs/ui-unit.log": {
+   "sha256": "a9119ea338822a02d765acbe558c67ff2939da866f8ea384cf4ab3205a658699",
+   "size": 77058
+  },
+  "results/summary.txt": {
+   "sha256": "4b2d66aef9950bc526335bfc2f452a9dac96438df7150725a21a86ae9ebf2582",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3144677723b2fc66ce79230272ee3eb04ce8f775835aa1fd735ac387b4d5ca0b",
+  "run_id": "2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:53:49Z",
+  "commit": "88a9b507542fd6a02e839f7947f24429ff32600e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:53:49Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_225349Z_claude-rust_88a9b50",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 735,
+  "record": "imported",
+  "redactions": {
+   "logs/core-unit.log": {
+    "hostname": 2,
+    "secret": 1
+   },
+   "logs/ui-unit.log": {
+    "hostname": 4
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DEV-3/DEV-7 unit + real repository credit scan",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

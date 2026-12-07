@@ -59,6 +59,7 @@ pub mod decode_loop;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
 pub mod desktop_tasks;
 pub mod dialects;
+pub mod direct_identity;
 pub mod direct_load;
 pub mod documents;
 pub mod embed_rerank;
@@ -70,6 +71,12 @@ pub mod fourth_mode;
 pub mod cognitive_workspace;
 /// Binary latent thought bus (CAP-543, opt-in).
 pub mod latent_bus;
+/// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
+pub mod idle_suspend;
+pub mod interrupt;
+pub mod qos;
+pub mod ram_ceiling;
+pub mod repro_capsule;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;
 pub mod fourth_mode_domains;
@@ -85,6 +92,17 @@ pub mod fourth_mode_traps;
 pub mod fourth_mode_provenance;
 pub mod fourth_mode_routes;
 pub mod fourth_mode_profiles;
+// Fourth mode Domains III-V (2026-12-07, opt-in): beyond-transformer backbone primitives,
+// self-growth and cross-model assimilation. Nothing in the default runtime calls these modules.
+pub mod fourth_mode_backbones;
+pub mod fourth_mode_growth;
+pub mod fourth_mode_assimilation;
+// Fourth mode Domains XII-XIII (2026-12-07, opt-in; nothing in the default runtime path calls these).
+pub mod fourth_mode_world_state;
+pub mod fourth_mode_world_parsers;
+pub mod fourth_mode_swe_audit;
+pub mod fourth_mode_swe_harness;
+pub mod fourth_mode_world_swe_profiles;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
@@ -139,6 +157,10 @@ pub mod media_safety_models;
 pub mod media_signing;
 // RTM-4 signed fit cards (machine / model / measured). Remove with src/fit_card.rs.
 pub mod fit_card;
+// RTM-3 + AR-19 predict-then-confirm recommender over fit cards. Remove with src/fit_recommend.rs.
+pub mod fit_recommend;
+// RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
+pub mod auto_plan;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod merge_backend;
@@ -175,6 +197,7 @@ pub mod neuro_q2a_sidecar;
 pub mod neuro_frame_reuse;
 pub mod neuro_token_reuse;
 pub mod neuro_trained_predictor;
+pub mod unet_deepcache;
 pub mod neuro_thalamus;
 pub mod nxn;
 pub mod mesh_egress;
@@ -195,6 +218,7 @@ pub mod ogec_vae;
 pub mod ogec_vits;
 // ADR-038 E4: P2P-AI split-model stage worker and head over mutual TLS (docs/features/p2pg-stage-worker.md).
 pub mod p2p_control;
+pub mod p2p_node_setup;
 pub mod p2pg_stage;
 pub mod p2pg_tls;
 pub mod paged_attention;
@@ -261,6 +285,10 @@ pub mod video_audio_backend;
 pub mod swarm_api;
 // Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
 pub mod mesh_routes;
+/// Thread "Add .dbrt database model format to desktop" (2026-12-07): `.dbrt` output and repacking between NEXUS containers in conversion jobs.
+pub mod convert_repack;
+/// Opt-in category database routes (`/v1/nexus/catdb/*`) and the chat context hook (crate nexus-catdb).
+pub mod catdb_routes;
 pub mod swarm_grants;
 pub mod swarm_node;
 pub mod swarm_chat;
@@ -453,14 +481,14 @@ pub fn matvec_threads() -> usize {
 }
 
 /// Most row shards per matvec thread (`CWE-400`).
-pub const MATVEC_MAX_SHARDS_PER_THREAD: usize = 8;
+pub const MATVEC_MAX_SHARDS_PER_THREAD: usize = 64;
 
 /// Default of [`matvec_shards_per_thread`]. Measured on the owner's PC (2026-12-06, Ryzen 9 5900X, 8 matvec threads,
 /// three rotated rounds): Qwen2.5 0.5B long-context decode 43.3 -> 49.2 tok/s and sampled 48.4 -> 54.0 with 2 shards
 /// per thread; SmolLM2 135M unchanged within noise; 4 was no better than 2.
 pub const DEFAULT_MATVEC_SHARDS_PER_THREAD: usize = 2;
 
-/// LAT-A12: row shards per matvec thread, `NEXUS_MATVEC_SHARDS_PER_THREAD` (1..=8), default
+/// LAT-A12: row shards per matvec thread, `NEXUS_MATVEC_SHARDS_PER_THREAD` (1..=64, raised from 8 on 2026-12-07 so the PC can test 16 and 32), default
 /// [`DEFAULT_MATVEC_SHARDS_PER_THREAD`]; `1` is the split used before LAT-A12. More, smaller shards let the pool's
 /// dynamic task claiming balance cores that finish at different speeds. Every value computes each row with the same
 /// kernel, so results are identical. Read once per process.

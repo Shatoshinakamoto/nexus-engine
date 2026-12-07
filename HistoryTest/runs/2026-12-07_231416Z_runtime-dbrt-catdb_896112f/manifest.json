@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "407d8c2f5df126d5cb377a1bb59b50c355d0e66ff18b4ebfc0ae836f6153c8bc",
+   "size": 1697
+  },
+  "command.txt": {
+   "sha256": "ea1a372b5e9dcdb81e9045c8ff3c6fff5c73a147446b4e2aa0d84df99b838b8a",
+   "size": 363
+  },
+  "environment.md": {
+   "sha256": "405961b0b6eb87d46a4aa2b378df637d62a5b62f5285e75a39ad05152047c785",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "171163af889f2a8d7184b3bae546bf52d0924a909da487b62ccc71a32d67949c",
+   "size": 1168
+  },
+  "results/summary.txt": {
+   "sha256": "1cf581006d03508cbd4fbb3475cd641ec436b215d87c2c6a9ae92d7b3d6e2c8a",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b0658d46e816f19fa29aaf5d6c4f90afbe8318fd16631c0587dcf5b654674b43",
+  "run_id": "2026-12-07_231142Z_docs_edebc8b"
+ },
+ "run": {
+  "area": "runtime-dbrt-catdb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "896112f7c74f540cdd3417b4d4e336f309ae984b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T23:14:16Z",
+  "dirty": false,
+  "duration_s": 160.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_231416Z_runtime-dbrt-catdb_896112f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 389,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add .dbrt database model format to desktop",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "After merging main: catdb crate, runtime .dbrt/catdb HTTP tests, desktop shell core + parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

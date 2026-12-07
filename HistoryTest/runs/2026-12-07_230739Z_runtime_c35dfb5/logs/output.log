@@ -1,0 +1,89 @@
+    Finished `release` profile [optimized] target(s) in 0.25s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/release/deps/nexus_runtime-5e75bc4468cb37fb)
+
+running 8 tests
+test lora_train::dp_tests::a_small_gradient_is_kept_and_missing_matrices_are_skipped ... ok
+test lora_train::dp_tests::non_finite_gradients_are_refused ... ok
+test lora_train::dp_tests::a_large_gradient_is_clipped_to_the_clip_norm ... ok
+test lora_train::dp_tests::one_row_moves_the_sum_by_at_most_the_clip_whatever_it_holds ... ok
+test lora_train::activation_tests::sigmoid_and_silu_have_finite_gradients_for_large_inputs ... ok
+test lora_train::media_tests::spans_must_fit_and_be_finite ... ok
+test lora_train::media_tests::row_media_stays_inside_the_data_folder ... ok
+test lora_train::media_tests::the_media_digest_changes_with_any_picture ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 1037 filtered out; finished in 0.00s
+
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running tests/lora_native.rs (/home/user/nexus-engine/target/release/deps/lora_native-fe723dbd2fa08a93)
+
+running 10 tests
+test real_model_trainer_matches_engine ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test trainer_forward_equals_engine_forward ... ok
+test set_adapter_tensors_round_trips_and_refuses_bad_input ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test gradients_match_finite_differences ... ok
+test update_verify_cli_accepts_a_nexus_base ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+test update_replay_accepts_only_the_same_training ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+    Finished `release` profile [optimized] target(s) in 0.29s
+     Running tests/lora_dp.rs (/home/user/nexus-engine/target/release/deps/lora_dp-2570cd6964725037)
+
+running 5 tests
+test bad_dp_settings_are_refused_before_training ... ok
+test swept_dp_training_runs_and_stays_finite ... ok
+test dp_noise_is_fresh_while_plain_training_repeats ... ok
+test the_training_job_signs_the_dp_claim ... ok
+test dp_training_learns_and_signs_its_epsilon ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.67s
+
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running tests/lora_deepseek.rs (/home/user/nexus-engine/target/release/deps/lora_deepseek-bcf67bf99f09ddce)
+
+running 6 tests
+test real_deepseek_trainer_matches_engine ... ok
+test deepseek_models_are_trainable_and_layouts_are_recognised ... ok
+test trainer_forward_equals_engine_forward ... ok
+test swept_training_equals_resident_training ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test gradients_match_finite_differences ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.01s
+
+    Finished `release` profile [optimized] target(s) in 0.27s
+     Running tests/nrt11_adapter_export.rs (/home/user/nexus-engine/target/release/deps/nrt11_adapter_export-22db65f21a10e183)
+
+running 1 test
+test adapter_exports_and_loads_back_bit_exact ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running tests/swarm_stage_lab.rs (/home/user/nexus-engine/target/release/deps/swarm_stage_lab-440b5524c6ea015b)
+
+running 2 tests
+RESULT split_train cut=1/2 steps=4 loss_first=4.8842 loss_last=4.0401 one_node_last=4.0401 max_adapter_diff=0.00e0 time=0.08s
+RESULT split_train cut=0/2 steps=3 loss_first=4.8842 loss_last=4.3901 one_node_last=4.3901 max_adapter_diff=0.00e0 time=0.06s
+test split_lora_training_matches_one_node ... ok
+RESULT split_train cut=14/28 steps=3 loss_first=1.4868 loss_last=0.3058 one_node_last=0.3058 max_adapter_diff=0.00e0 time=5.83s
+test real_model_split_lora_training_matches_one_node ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 24.09s
+
+    Finished `release` profile [optimized] target(s) in 0.25s
+     Running tests/swarm_stage_lab.rs (/home/user/nexus-engine/target/release/deps/swarm_stage_lab-440b5524c6ea015b)
+
+running 2 tests
+RESULT split_train cut=1/2 steps=4 loss_first=4.8842 loss_last=4.0401 one_node_last=4.0401 max_adapter_diff=0.00e0 time=0.08s
+RESULT split_train cut=0/2 steps=3 loss_first=4.8842 loss_last=4.3901 one_node_last=4.3901 max_adapter_diff=0.00e0 time=0.07s
+test split_lora_training_matches_one_node ... ok
+RESULT split_train cut=12/24 steps=3 loss_first=1.3330 loss_last=0.4471 one_node_last=0.4471 max_adapter_diff=0.00e0 time=4.92s
+test real_model_split_lora_training_matches_one_node ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 23.56s
+

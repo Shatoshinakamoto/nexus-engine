@@ -31,11 +31,24 @@ memory-bandwidth probe and the files' headers. Part of the [runtime methods plan
 | `--no-bandwidth` | flag | off | | Machine card without the ~1 s bandwidth sweep. | |
 | `--out FILE` | path | stdout | | Where to write the card. | |
 | `--verify-card FILE` | path | | | Checks structure and signature; prints kind, signer key id and (measured) median decode speed. Exit 0 valid, 1 invalid. | 64 KiB cap |
+| `--recommend` | flag | | | Predict-then-confirm recommender (`RTM-3`): needs `--with-card` files (one machine card, model cards = candidates, measured cards = evidence); prints JSON predictions with 80 % intervals and a shortlist of 3. | cards verified; a bad card stops the command (CWE-345) |
+| `--with-card FILE` | path, repeatable | | at most 1,281 | A fit card for `--recommend`. | 64 KiB cap per card |
+| `--quality`, `--speed`, `--memory` | float | 0.5 | 0..1 | How much the user wants each knob. | range-checked (CWE-20) |
+| `--floor-tps X` | float | 5 (`--recommend`) | > 0 | Slowest acceptable decode speed; eligible needs P(speed >= X) >= 0.9. | |
+| `--ram-gb G` | float | half the machine card's RAM | 0..65536 | RAM the models may use. | range-checked |
+| `--plan-baseline SHA` | 64 hex | | | With `--recommend`: freeze a confirmation plan (`AR-19`) with this model as baseline and the best other shortlisted model as nominee; prints `plan` and `plan_sha256`. | plan hash fixed before runs (NIST SI-7) |
+| `--pairs N` | integer | 5 | 1..64 | Paired confirmation runs the plan requires. | |
+| `--auto` | flag | | | Auto settings (`RTM-16`): measures topology, bandwidth knee and the kernel pick, then prints settings with a reason each from the three knobs; with `--with-card` cards also the recommender's result and measured efficiency (drafting only when eta >= 0.65). About 2 s, 64 MiB. | knobs range-checked |
+| `--emit FORMAT` | `json`, `env` | `json` | | With `--auto`: JSON, or `# reason` + `NAME=value` lines for allow-listed names only. | env lines shell-safe (CWE-78) |
+| `--no-kernel-pick` | flag | | | With `--auto`: skip timing the exact kernels. | |
+| `--confirm PLAN.json` | path | | | Decide a frozen plan. Exit 0 promote, 3 keep baseline, 1/2 error. | refuses changed plans, reused cards, wrong counts |
+| `--plan-sha HEX` | 64 hex | | | The `plan_sha256` printed when the plan was frozen (required with `--confirm`). | |
+| `--pair B.json,N.json` | two paths, repeatable | | at most 64 | One baseline and one nominee measured card from fresh runs. | |
 | `--json` | flag | off | | JSON report instead of a table. | output names files by base name only |
 | `-h`, `--help` | flag | | | Usage. | |
 
 Environment variables: none. Exit codes: 0 success (unreadable models are reported as `skip:` on stderr and
-left out), 2 bad usage.
+left out), 2 bad usage. `--confirm`: 0 promote, 3 keep baseline, 1 unreadable plan or card, 2 bad usage.
 
 ## Output
 
@@ -53,4 +66,7 @@ nexus-fit --kernel-pick                                          # which exact d
 nexus-fit --hardware                                             # topology + measured bandwidth as JSON
 nexus-fit --card machine --sign --out machine.json               # signed machine fit card
 nexus-fit --verify-card machine.json                             # check a card from another machine
+nexus-fit --recommend --with-card machine.json --with-card model_a.json --with-card measured_a.json --speed 0.8
+nexus-fit --confirm plan.json --plan-sha HEX --pair b1.json,n1.json --pair b2.json,n2.json
+nexus-fit --auto --speed 0.9 --memory 0.3 --emit env > auto.env   # review, then load the lines into the server's environment
 ```

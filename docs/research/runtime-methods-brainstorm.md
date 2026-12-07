@@ -260,3 +260,12 @@ the format must carry per-architecture `eta`, and Auto must never present a pred
 * Speculative decoding acceptance formula: Leviathan, Kalman, Matias, "Fast Inference from Transformers via
   Speculative Decoding" (ICML 2023).
 * Little's law: J. D. C. Little, Operations Research 9(3), 1961.
+
+## Measured 2026-12-07: 1-bit deltas (RTM-11)
+
+`scripts/real/bitdelta_lab.py` on SmolLM2-135M base -> Instruct (512 tokens of prose and of Rust, calibration on a
+third text): sign(delta) with per-row scales fitted by least squares on each layer's input Gram matrix gives KL 0.055
+to 0.057 against the real fine-tune at 1.02 bits per delta weight; the BitDelta paper's initial scale (mean |delta|,
+before its distillation step) gives 0.14 to 0.16, no better than serving the base alone (0.15). A rank-128 delta
+(2026-12-06 lab) gives 0.046 to 0.050 at about 7 bits per weight. Evidence: `HistoryTest/runs/2026-12-07_225336Z_runtime-bitdelta_e30051a`.
+

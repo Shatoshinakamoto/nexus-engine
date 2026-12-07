@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd claude-ui && npx tsc -p tsconfig.json --noEmit && npm test 2>&1 | tail -12 && npm run check:i18n && cd ../claude-rust && ../claude-ui/node_modules/.bin/tsx parity/generate-fixtures.ts --check && cargo test -p claude-rust-core 2>&1 | grep -E '^test result|FAILED|panicked'

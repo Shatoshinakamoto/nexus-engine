@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File: scripts/gen-p2pg-test-pki.sh
-# Purpose: (Re)generates the TEST-ONLY PKI used by crates/nexus-runtime/tests/p2pg_stage.rs (ADR-038 E4): a
+# Purpose: Makes a TEST-ONLY PKI of the same shape as crates/nexus-runtime/tests/p2pg_stage.rs (ADR-038 E4), for
+#          manual runs (that test now makes its own with rcgen at run time, so nothing is committed): a
 #          cluster CA, three node certificates (node-a head, node-b tail, node-c an outsider with a valid
 #          certificate) and a certificate from a second, untrusted CA. Same shape as P2P-AI's
 #          deploy/sharded/shard_e2e.py: EC P-256, SAN IP:127.0.0.1 + URI spiffe://p2p.test/peer/<id>.
-# SECURITY-WARNING: TEST ONLY. The private keys are committed on purpose so the tests are reproducible;
-#          never use them anywhere else. 100-year validity so the fixtures do not expire under the tests.
-# Usage: scripts/gen-p2pg-test-pki.sh [OUT_DIR]   (default crates/nexus-runtime/tests/fixtures/p2pg)
+# SECURITY-WARNING: TEST ONLY. Never commit the output (the docs secret scan T2-F20-03 refuses private keys) and
+#          never use these keys anywhere else. 100-year validity so a manual test folder does not expire.
+# Usage: scripts/gen-p2pg-test-pki.sh OUT_DIR   (required; pick a folder outside the repository)
 # Requires: openssl 3.
 # =============================================================================
 set -euo pipefail
-out="${1:-crates/nexus-runtime/tests/fixtures/p2pg}"
+out="${1:?usage: gen-p2pg-test-pki.sh OUT_DIR}"
 mkdir -p "$out"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

@@ -54,6 +54,10 @@ pub struct DirectLoadSettings {
     /// Check Ollama blobs against their sha256 digest before loading (default off: reads the whole file).
     #[serde(default)]
     pub verify_ollama_digest: bool,
+    /// NFL-6: identity of GGUF / safetensors models: `off` (default), `digest` (sha256 once, cached by size +
+    /// mtime, recorded as the source digest) or `verify` (re-read on every load and compared with `<file>.sha256`).
+    #[serde(default)]
+    pub identity: crate::direct_identity::IdentityMode,
 }
 
 fn default_true() -> bool {
@@ -72,6 +76,7 @@ impl Default for DirectLoadSettings {
             ollama: true,
             lmstudio: true,
             verify_ollama_digest: false,
+            identity: crate::direct_identity::IdentityMode::Off,
         }
     }
 }
@@ -117,6 +122,12 @@ impl DirectLoadSettings {
             match cand.validate() {
                 Ok(()) => s = cand,
                 Err(e) => eprintln!("[nexus-runtime] warning: NEXUS_DIRECT_TRANSCODE ignored: {e}"),
+            }
+        }
+        if let Ok(v) = std::env::var("NEXUS_DIRECT_IDENTITY") {
+            match crate::direct_identity::IdentityMode::parse(&v) {
+                Ok(m) => s.identity = m,
+                Err(e) => eprintln!("[nexus-runtime] warning: NEXUS_DIRECT_IDENTITY ignored: {e}"),
             }
         }
         if let Ok(v) = std::env::var("NEXUS_DIRECT_MAX_RAM_MB") {
@@ -369,15 +380,24 @@ pub fn resolve_direct_name(models_dir: &Path, name: &str) -> Option<DirectModel>
 
 /// Opens a listed model.
 pub fn open_direct_model(models_dir: &Path, m: &DirectModel) -> Result<NexusFile> {
-    let _ = models_dir;
-    let opts = settings().options();
+    let s = settings();
+    let opts = s.options();
     let file = match m.source {
         DirectSource::Ollama => {
             let dir = nexus_ollama::discover_models_dir(None)
                 .ok_or_else(|| RuntimeError::ModelNotFound("no Ollama models folder found".into()))?;
             nexus_ollama::open_ollama_direct(&dir, &m.label, &opts)?
         }
-        _ => nexus_ollama::open_direct(&m.path, &opts)?,
+        _ => {
+            // NFL-6: identity (and, in verify mode, the pin check) before the model is opened, so a tampered
+            // file is refused before any of it is mapped (NIST SI-7). Cache in the models folder.
+            let id = crate::direct_identity::model_identity(models_dir, &m.path, s.identity)?;
+            let mut f = nexus_ollama::open_direct(&m.path, &opts)?;
+            if let Some(id) = id {
+                f.set_direct_source_digest(id);
+            }
+            f
+        }
     };
     report(&file, &m.label);
     Ok(file)
@@ -418,7 +438,14 @@ pub fn open_if_direct(path: &Path) -> Result<Option<NexusFile>> {
         (nexus_ollama::open_direct(&m.path, &opts)?, id.to_string())
     } else {
         let label = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        (nexus_ollama::open_direct(path, &opts)?, label)
+        // NFL-6: a file given by path keeps its digest cache in its own folder (written only if it can be).
+        let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        let id = crate::direct_identity::model_identity(dir, path, s.identity)?;
+        let mut f = nexus_ollama::open_direct(path, &opts)?;
+        if let Some(id) = id {
+            f.set_direct_source_digest(id);
+        }
+        (f, label)
     };
     report(&file, &label);
     Ok(Some(file))

@@ -372,6 +372,16 @@ pub struct RuntimeAppState {
 }
 
 impl RuntimeAppState {
+    /// CAP-421: the engines loaded now (cheap Arc clones; the lock is released before returning).
+    pub(crate) fn loaded_engines(&self) -> Vec<Arc<NexusEngine>> {
+        match self.engines.try_read() {
+            Ok(g) => g.values().cloned().collect(),
+            Err(_) => Vec::new(),
+        }
+    }
+}
+
+impl RuntimeAppState {
     /// Initializes [`RuntimeAppState`] for `models_dir`, probing host hardware once.
     ///
     /// If `NEXUS_RUNTIME_STATE_PATH` is set in the environment, loads/saves Fourth Mode snapshots there.
@@ -1097,6 +1107,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/gpu/",
     // SECURITY: knowledge mesh views describe namespaces, peers, trust and audit history (CAP-537, CWE-200).
     "/v1/nexus/mesh/",
+    // SECURITY: category database listings show taught categories and passage counts (catdb, CWE-200).
+    "/v1/nexus/catdb/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1132,6 +1144,9 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     // mounts (CAP-537/538, CWE-306).
     "/v1/nexus/mesh/",
     "/v1/nexus/skills/",
+    // SECURITY: category database config, teach/forget and research cache writes change what chats are given
+    // as context (catdb, CWE-306).
+    "/v1/nexus/catdb/",
     // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
     "/v1/nexus/p2p/control",
     // Starting and stopping helper processes is management (RRW1-09, `UNX-RUN-02`).
@@ -1578,6 +1593,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/p2p/control/options", get(crate::p2p_control::handle_options))
         .route("/v1/nexus/p2p/control/args", post(crate::p2p_control::handle_args))
         .route("/v1/nexus/p2p/control/join", post(crate::p2p_control::handle_join))
+        // P2P porting B2: prepare / start / stop the bundled Go node under the supervisor (same switch and guard).
+        .route("/v1/nexus/p2p/control/node", get(crate::p2p_node_setup::handle_status))
+        .route("/v1/nexus/p2p/control/node/prepare", post(crate::p2p_node_setup::handle_prepare))
+        .route("/v1/nexus/p2p/control/node/start", post(crate::p2p_node_setup::handle_start))
+        .route("/v1/nexus/p2p/control/node/stop", post(crate::p2p_node_setup::handle_stop))
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))
@@ -2273,6 +2293,13 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/skills/export", post(crate::mesh_routes::handle_skills_export))
         .route("/v1/nexus/skills/import", post(crate::mesh_routes::handle_skills_import))
         .route("/v1/nexus/skills/inspect", post(crate::mesh_routes::handle_skills_inspect))
+        // Opt-in category database for .dbrt / NEXUS models (catdb_routes.rs, docs/features/catdb-context.md).
+        .route(
+            "/v1/nexus/catdb/config",
+            get(crate::catdb_routes::handle_config_get).post(crate::catdb_routes::handle_config_post),
+        )
+        .route("/v1/nexus/catdb/list", get(crate::catdb_routes::handle_list))
+        .route("/v1/nexus/catdb/op", post(crate::catdb_routes::handle_op))
         // Fourth-mode Domain XIV (2026-12-07): carve / merge-delta (CAP-522/523), sweep lifecycle
         // pause/resume/export/import (CAP-525) and the coverage heatmap SSE (CAP-526). Management routes.
         .route("/v1/nexus/models/carve", post(crate::fourth_mode_api::handle_models_carve))
@@ -2526,6 +2553,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // CAP-545: per-request `sla_contract` envelope; innermost, so auth, CORS and body caps run first.
         .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
+        // CAP-424: chat / completion requests hold the interactive QoS lane (background sweeps yield).
+        .layer(middleware::from_fn(crate::qos::interactive_lane_middleware))
+        // CAP-421: every request resets the idle clock.
+        .layer(middleware::from_fn(crate::idle_suspend::activity_middleware))
         // The transport backstop must admit the largest declared class;
         // the per-route middleware below enforces the declared caps.
         .layer(DefaultBodyLimit::max(
@@ -2591,6 +2622,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     tokio::spawn(crate::network_training::run_loop(Arc::clone(&state)));
     // DIAG-6: shares the redacted public diagnostics report only while `share_diag` and the local log are on.
     tokio::spawn(crate::diagnostics_public::run_loop(Arc::clone(&state)));
+    // CAP-421: hands idle models' weight pages back to the OS (NEXUS_IDLE_SUSPEND_SECS, default 60, 0 = off).
+    crate::idle_suspend::spawn_idle_task(Arc::clone(&state));
     let router = build_router_with_limit(state, config.max_body_bytes);
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
@@ -2807,6 +2840,10 @@ pub(crate) struct OpenAiChatRequest {
     /// RCR-5 part 2: run this request with a library adapter of the model (its update digest).
     #[serde(default)]
     nexus_adapter: Option<String>,
+    /// catdb (opt-in, docs/features/catdb-context.md): name of a category database whose routed context for the
+    /// last user message is added as its own system message. Refused when the feature is off or the name is unknown.
+    #[serde(default)]
+    nexus_catdb: Option<String>,
     /// Unknown fields beyond the stated subset, captured by `serde(flatten)`
     /// and validated against the neutral schema's named reasons (`UNX-API-13`).
     #[serde(flatten)]
@@ -2882,6 +2919,26 @@ pub(crate) async fn handle_v1_chat_completions(
     for m in &messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
+    // catdb: routed, category-related context from the local category database (explicit `nexus_catdb`, or a
+    // database bound to this model when `auto_bound` is on). Off by default; added as its own system message after
+    // the caller's system prompt and gated like the prompt (OWASP LLM01).
+    {
+        let last_user = messages.iter().rev().find(|m| m.role == "user").map(|m| m.content.clone()).unwrap_or_default();
+        let models_dir = state.models_dir.clone();
+        let explicit = req.nexus_catdb.clone();
+        let model_name = clean_model.clone();
+        let block = tokio::task::spawn_blocking(move || {
+            crate::catdb_routes::chat_context(&models_dir, explicit.as_deref(), &model_name, &last_user)
+        })
+        .await
+        .map_err(|_| ApiError(RuntimeError::InvalidInput("catdb: internal".into())))?
+        .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("catdb: {}", e.0))))?;
+        if let Some(block) = block {
+            gate_chat_text(&state, &block, crate::media_content_gate::Stage::Prompt).await?;
+            let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
+            messages.insert(at, ChatMessageInput { role: "system".to_string(), content: block });
+        }
+    }
     // LIC-10b: a licence pool is checked against the model before it loads (fail closed, CWE-863).
     licence_pool_check(&state, &clean_model, req.nexus_licence_pool.as_ref()).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
@@ -2945,7 +3002,14 @@ pub(crate) async fn handle_v1_chat_completions(
     crate::tool_calls::validate_tool_definitions(&tools).map_err(RuntimeError::InvalidInput)?;
     let tool_choice = crate::tool_calls::NormalizedToolChoice::from_json(req.tool_choice.as_ref())
         .map_err(RuntimeError::InvalidInput)?;
-    if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
+    let mistral_tools = engine.tokenizer().tool_prompt_format() == crate::tokenizer::ToolPromptFormat::Mistral;
+    if mistral_tools && !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
+        // NRT-6: the template's own `[AVAILABLE_TOOLS]` block, carried to the renderer by the internal last message.
+        messages.push(ChatMessageInput {
+            role: crate::tokenizer::TOOLS_DEFINITION_ROLE.to_string(),
+            content: crate::tool_calls::tools_definition_json(&tools),
+        });
+    } else if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
         let hermes = engine.tokenizer().supports_hermes_tools();
         let block = if hermes {
             crate::tool_calls::format_tools_prompt_block_hermes(&tools, &tool_choice)
@@ -8417,8 +8481,19 @@ struct SlicesConfigureInput {
 async fn handle_v1_nexus_slices_configure(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<SlicesConfigureInput>,
-) -> std::result::Result<Json<crate::fourth_mode::SliceSwarmAllocation>, ApiError> {
-    let mut alloc = req.config.compute_allocation()?;
+) -> std::result::Result<(axum::http::HeaderMap, Json<crate::fourth_mode::SliceSwarmAllocation>), ApiError> {
+    // CAP-423: the plan must fit under 70% of the RAM available now; #B (then M) is scaled down, or
+    // the request is refused, instead of risking an OOM kill (CWE-770, NIST SC-6).
+    let fit = crate::ram_ceiling::fit_now(&req.config)?;
+    let mut headers = axum::http::HeaderMap::new();
+    if let Ok(v) = HeaderValue::from_str(&serde_json::json!({
+        "scaled_down": fit.scaled_down,
+        "ceiling_mb": fit.ceiling_mb.round(),
+        "requested_ram_mb": fit.requested_ram_mb.round(),
+    }).to_string()) {
+        headers.insert("x-nexus-ram-ceiling", v);
+    }
+    let mut alloc = fit.allocation;
     if let Some(qid) = req
         .custom_quorum_id
         .as_deref()
@@ -8433,7 +8508,7 @@ async fn handle_v1_nexus_slices_configure(
             })?;
         alloc.slice_roles = labels;
     }
-    Ok(Json(alloc))
+    Ok((headers, Json(alloc)))
 }
 
 #[derive(Debug, Deserialize)]
@@ -8449,10 +8524,12 @@ async fn handle_v1_nexus_sweeps_start(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StartSweepRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    // CAP-423: fit the slice plan under the RAM ceiling before the sweep starts.
+    let ram_fit = crate::ram_ceiling::fit_now(&req.config)?;
     let mut cycler = crate::fourth_mode::ProgressiveModelCycler::new(
         req.sweep_id.clone(),
         req.workspace_id.clone(),
-        req.config,
+        ram_fit.granted.clone(),
         req.policy,
     )?;
 
@@ -8492,6 +8569,7 @@ async fn handle_v1_nexus_sweeps_start(
         "proof_of_coverage_certificate": cert,
         "certificate_details": cert_details,
         "checkpoint": ckpt,
+        "ram_ceiling": ram_fit,
     })))
 }
 
@@ -11379,7 +11457,7 @@ mod tests {
             concurrency_m: 4,
             quorum_mode: crate::fourth_mode::QuorumMode::RedBlueVerifierJudge,
         };
-        let Json(alloc) = handle_v1_nexus_slices_configure(
+        let (_, Json(alloc)) = handle_v1_nexus_slices_configure(
             State(Arc::clone(&state)),
             Json(SlicesConfigureInput {
                 config: cfg.clone(),
@@ -17640,6 +17718,8 @@ fn run_prepared(
     p: &PreparedSweep,
     on_cycle: &mut dyn FnMut(&crate::sweep_exec::CycleRecord) -> bool,
 ) -> Result<SweepOutcome> {
+    // CAP-424: sweeps run in the background lane and yield to interactive chat at layer boundaries.
+    let _lane = crate::qos::enter_lane(crate::qos::Lane::Sweep);
     if !p.shard_engines.is_empty() {
         if p.resume.is_some() {
             return Err(RuntimeError::InvalidInput("a parallel sweep cannot resume a saved state".into()));

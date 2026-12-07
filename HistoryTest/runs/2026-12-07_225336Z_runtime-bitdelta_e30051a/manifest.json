@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d4c65bf6ed5eae5d746767ce7b2f92b4c92294fd895677ba701bf579c9aadfd8",
+   "size": 2584
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9dc409dab1627efef50d5d457163b3b726499c3ad964b0f6892faea694d734f6",
+   "size": 135
+  },
+  "logs/bitdelta.log": {
+   "sha256": "7e2d7e528c51411a83d4afe9565b49ddf8f09472423ad1478121784b5c931b83",
+   "size": 2600
+  },
+  "results/bitdelta.log": {
+   "sha256": "7e2d7e528c51411a83d4afe9565b49ddf8f09472423ad1478121784b5c931b83",
+   "size": 2600
+  },
+  "results/summary.txt": {
+   "sha256": "5f186fef7eba9d9560303fe4d9a2b5679663076a0293bb9b91063652ab1a54b2",
+   "size": 346
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a7aa17ac2e67b13d488353d3dbc86fe1fe4e048b753da517b9d66653cf11cca1",
+  "run_id": "2026-12-07_224927Z_swarm-fitroute_c37cad1"
+ },
+ "run": {
+  "area": "runtime-bitdelta",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:53:36Z",
+  "commit": "e30051abbc0bc9b8aa52932a8f55ac2399d6d2e4",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:53:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_225336Z_runtime-bitdelta_e30051a",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-11 BitDelta gate: 1-bit delta of SmolLM2-135M-Instruct over its base, end to end",
+  "verdict": "pass",
+  "verdict_reason": "owner rule: build only what benchmarks show helps; this gates the RTM-11 loader overlay"
+ },
+ "schema": 1
+}

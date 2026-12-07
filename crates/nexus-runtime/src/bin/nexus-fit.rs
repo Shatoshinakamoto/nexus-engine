@@ -188,6 +188,21 @@ fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String>
     let n_expert = meta_u64(&h, &format!("{arch}.expert_count")).unwrap_or(0);
     let n_used = meta_u64(&h, &format!("{arch}.expert_used_count")).unwrap_or(0);
     let moe = (n_expert > 1 && n_used > 0).then_some((n_used, n_expert));
+    // Multi-token-prediction ("nextn") layers sit after the main stack (Qwen3.5, GLM-4.5,
+    // DeepSeek-V3). The engine neither loads nor runs them, so they count toward the file
+    // only. SECURITY: checked subtraction; absent keys mean none (CWE-190).
+    let blocks = meta_u64(&h, &format!("{arch}.block_count")).unwrap_or(0);
+    let nextn = meta_u64(&h, &format!("{arch}.nextn_predict_layers")).unwrap_or(0);
+    let first_nextn = blocks.checked_sub(nextn).filter(|_| nextn > 0);
+    let is_nextn = |name: &str| -> bool {
+        let Some(first) = first_nextn else {
+            return false;
+        };
+        name.strip_prefix("blk.")
+            .and_then(|r| r.split('.').next())
+            .and_then(|n| n.parse::<u64>().ok())
+            .is_some_and(|n| n >= first)
+    };
     let kv_elem: u64 = match layout {
         RuntimeLayout::Nexus => 4,
         RuntimeLayout::AsStored => 2,
@@ -226,6 +241,9 @@ fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String>
             .entry(nexus_detect::gguf::ggml_type_name(t.ggml_type))
             .or_insert(0);
         *e = e.saturating_add(stored);
+        if is_nextn(&t.name) {
+            continue;
+        }
         res_b = res_b.saturating_add(res);
         // Bytes streamed for one decoded token.
         let active = if t.name == "token_embd.weight" {
@@ -292,9 +310,16 @@ fn model_hash(path: &Path, scope: &str) -> Result<String, String> {
     use sha2::{Digest, Sha256};
     use std::io::Read;
     let mut f = File::open(path).map_err(|_| "cannot open model".to_string())?;
-    let len = f.metadata().map_err(|_| "cannot stat model".to_string())?.len();
+    let len = f
+        .metadata()
+        .map_err(|_| "cannot stat model".to_string())?
+        .len();
     let mut h = Sha256::new();
-    let limit = if scope == "header" { 16u64 << 20 } else { u64::MAX };
+    let limit = if scope == "header" {
+        16u64 << 20
+    } else {
+        u64::MAX
+    };
     if scope == "header" {
         h.update(b"nexus-header-scope-v1\0");
         h.update(len.to_le_bytes());
@@ -303,7 +328,9 @@ fn model_hash(path: &Path, scope: &str) -> Result<String, String> {
     let mut done = 0u64;
     while done < limit {
         let want = ((limit - done).min(buf.len() as u64)) as usize;
-        let n = f.read(&mut buf[..want]).map_err(|_| "read error".to_string())?;
+        let n = f
+            .read(&mut buf[..want])
+            .map_err(|_| "read error".to_string())?;
         if n == 0 {
             break;
         }
@@ -319,7 +346,7 @@ fn model_hash(path: &Path, scope: &str) -> Result<String, String> {
 /// Cards hold no paths or names (validated by `fit_card`); bench files are size-capped
 /// (16 MiB) before parsing; the signing key is the per-user `.nxu` key.
 fn card_main(args: &[String], kind: &str) -> i32 {
-    use nexus_runtime::fit_card::{self, CardBody, FitCard, ModelCard, MeasuredCard, RunSample};
+    use nexus_runtime::fit_card::{self, CardBody, FitCard, MeasuredCard, ModelCard, RunSample};
     let layout = match opt(args, "--layout").unwrap_or("nexus") {
         "as-stored" => RuntimeLayout::AsStored,
         _ => RuntimeLayout::Nexus,
@@ -365,7 +392,11 @@ fn card_main(args: &[String], kind: &str) -> i32 {
     let body = match kind {
         "machine" => {
             let hw = nexus_runtime::hardware::HardwareProfile::probe();
-            let hw = if args.iter().any(|a| a == "--no-bandwidth") { hw } else { hw.with_measured_bandwidth() };
+            let hw = if args.iter().any(|a| a == "--no-bandwidth") {
+                hw
+            } else {
+                hw.with_measured_bandwidth()
+            };
             CardBody::Machine(fit_card::machine_card(&hw, &salt))
         }
         "model" => {
@@ -393,7 +424,11 @@ fn card_main(args: &[String], kind: &str) -> i32 {
                 file_bytes: std::fs::metadata(p).map(|m| m.len()).unwrap_or(0),
                 architecture: fit_card::clean(&facts.arch),
                 params: facts.params,
-                dtype_bytes: facts.dtype_bytes.iter().map(|(k, v)| (fit_card::clean(k), *v)).collect(),
+                dtype_bytes: facts
+                    .dtype_bytes
+                    .iter()
+                    .map(|(k, v)| (fit_card::clean(k), *v))
+                    .collect(),
                 resident_bytes: facts.resident_bytes,
                 active_bytes_per_token: facts.active_bytes_per_token,
                 kv_bytes_per_token: facts.kv_bytes_per_token,
@@ -411,7 +446,8 @@ fn card_main(args: &[String], kind: &str) -> i32 {
                 return 2;
             }
             let mut runs = Vec::new();
-            let (mut prompt_ids, mut first_tokens): (Option<Vec<u32>>, Option<Vec<u32>>) = (None, None);
+            let (mut prompt_ids, mut first_tokens): (Option<Vec<u32>>, Option<Vec<u32>>) =
+                (None, None);
             let (mut backend, mut quant) = (String::from("cpu"), String::from("unknown"));
             for b in &benches {
                 // SECURITY: size cap before parsing (CWE-400).
@@ -428,10 +464,18 @@ fn card_main(args: &[String], kind: &str) -> i32 {
                 };
                 let ids = |k: &str| -> Vec<u32> {
                     v[k].as_array()
-                        .map(|a| a.iter().filter_map(|x| x.as_u64()).map(|x| x as u32).collect())
+                        .map(|a| {
+                            a.iter()
+                                .filter_map(|x| x.as_u64())
+                                .map(|x| x as u32)
+                                .collect()
+                        })
                         .unwrap_or_default()
                 };
-                let (ttft, total) = (v["ttft_ms"].as_f64().unwrap_or(-1.0), v["total_ms"].as_f64().unwrap_or(-1.0));
+                let (ttft, total) = (
+                    v["ttft_ms"].as_f64().unwrap_or(-1.0),
+                    v["total_ms"].as_f64().unwrap_or(-1.0),
+                );
                 if !(ttft >= 0.0 && total > 0.0 && ttft.is_finite() && total.is_finite()) {
                     eprintln!("bench report lacks ttft_ms / total_ms");
                     return 1;
@@ -525,7 +569,9 @@ fn card_main(args: &[String], kind: &str) -> i32 {
 /// `nexus-fit --verify-card FILE`: structure + signature check. Exit 0 valid, 1 invalid.
 fn verify_card_main(path: &str) -> i32 {
     let bytes = match std::fs::metadata(path) {
-        Ok(m) if m.len() <= nexus_runtime::fit_card::MAX_CARD_BYTES as u64 => std::fs::read(path).unwrap_or_default(),
+        Ok(m) if m.len() <= nexus_runtime::fit_card::MAX_CARD_BYTES as u64 => {
+            std::fs::read(path).unwrap_or_default()
+        }
         _ => {
             eprintln!("card missing or too large");
             return 1;
@@ -536,14 +582,21 @@ fn verify_card_main(path: &str) -> i32 {
             let extra = match &card.card {
                 nexus_runtime::fit_card::CardBody::Measured(m) => m
                     .median_decode_milli_tok_s()
-                    .map(|v| format!(", median decode {:.2} tok/s over {} runs", v as f64 / 1000.0, m.runs.len()))
+                    .map(|v| {
+                        format!(
+                            ", median decode {:.2} tok/s over {} runs",
+                            v as f64 / 1000.0,
+                            m.runs.len()
+                        )
+                    })
                     .unwrap_or_default(),
                 _ => String::new(),
             };
             println!(
                 "valid {} card, {}{}",
                 card.kind(),
-                key.map(|k| format!("signed by key {k}")).unwrap_or_else(|| "unsigned".into()),
+                key.map(|k| format!("signed by key {k}"))
+                    .unwrap_or_else(|| "unsigned".into()),
                 extra
             );
             0
@@ -552,6 +605,330 @@ fn verify_card_main(path: &str) -> i32 {
             println!("INVALID: {e}");
             1
         }
+    }
+}
+
+/// Reads a fit card file with the size cap. SECURITY: size checked before reading (CWE-400);
+/// errors never echo the path (CWE-209).
+fn read_card_bytes(path: &str) -> Option<Vec<u8>> {
+    match std::fs::metadata(path) {
+        Ok(m) if m.len() <= nexus_runtime::fit_card::MAX_CARD_BYTES as u64 => {
+            std::fs::read(path).ok()
+        }
+        _ => None,
+    }
+}
+
+/// Parses a 0..=1 knob flag (default `d`). SECURITY: range-checked (CWE-20).
+fn knob(args: &[String], flag: &str, d: f64) -> Option<f64> {
+    match opt(args, flag) {
+        None => Some(d),
+        Some(v) => v
+            .parse::<f64>()
+            .ok()
+            .filter(|x| x.is_finite() && (0.0..=1.0).contains(x)),
+    }
+}
+
+/// `nexus-fit --recommend --with-card F... [--quality Q] [--speed S] [--memory M]
+/// [--floor-tps X] [--ram-gb G] [--plan-baseline SHA]` (RTM-3 + AR-19).
+///
+/// Cards: exactly one machine card, one or more model cards (the candidates) and any number
+/// of measured cards (the evidence). Prints predictions (never measurements, RTM-D1), the
+/// shortlist and, with `--plan-baseline`, a frozen confirmation plan and its SHA-256.
+///
+/// # Security
+/// Every card is size-capped, parsed and signature-checked by `fit_card::parse_and_verify`;
+/// invalid cards are refused, not skipped, so a tampered card cannot sway the result.
+fn recommend_value(args: &[String]) -> Result<serde_json::Value, i32> {
+    use nexus_runtime::fit_card::{parse_and_verify, CardBody};
+    use nexus_runtime::fit_recommend as fr;
+    use sha2::{Digest, Sha256};
+    let paths: Vec<&str> = args
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| a.as_str() == "--with-card")
+        .filter_map(|(i, _)| args.get(i + 1).map(String::as_str))
+        .collect();
+    if paths.is_empty() || paths.len() > fr::MAX_OBS + fr::MAX_CANDIDATES + 1 {
+        eprintln!("give one machine card, model cards and measured cards with --with-card");
+        return Err(2);
+    }
+    let (mut machine, mut models, mut runs, mut card_hashes) = (None, vec![], vec![], vec![]);
+    for (i, p) in paths.iter().enumerate() {
+        let Some(bytes) = read_card_bytes(p) else {
+            eprintln!("card #{} missing or too large", i + 1);
+            return Err(1);
+        };
+        let card = match parse_and_verify(&bytes) {
+            Ok((c, _)) => c,
+            Err(e) => {
+                eprintln!("card #{} refused: {e}", i + 1);
+                return Err(1);
+            }
+        };
+        match card.card {
+            CardBody::Machine(m) => {
+                if machine.replace(m).is_some() {
+                    eprintln!("more than one machine card");
+                    return Err(2);
+                }
+            }
+            CardBody::Model(m) => models.push(m),
+            CardBody::Measured(m) => {
+                card_hashes.push(hex::encode(Sha256::digest(&bytes)));
+                runs.push(m)
+            }
+        }
+    }
+    let Some(machine) = machine else {
+        eprintln!("no machine card");
+        return Err(2);
+    };
+    let obs: Vec<_> = runs
+        .iter()
+        .filter_map(|r| {
+            models
+                .iter()
+                .find(|m| m.model_sha256 == r.model_sha256)
+                .and_then(|m| fr::observe(&machine, m, r))
+        })
+        .collect();
+    let (Some(q), Some(sp), Some(me)) = (
+        knob(args, "--quality", 0.5),
+        knob(args, "--speed", 0.5),
+        knob(args, "--memory", 0.5),
+    ) else {
+        eprintln!("--quality, --speed and --memory take 0..1");
+        return Err(2);
+    };
+    let floor = opt(args, "--floor-tps")
+        .and_then(|v| v.parse::<f64>().ok())
+        .unwrap_or(5.0);
+    // SECURITY: RAM budget range-checked (CWE-20); default = half the card's total RAM.
+    let ram = match opt(args, "--ram-gb") {
+        Some(v) => match v
+            .parse::<f64>()
+            .ok()
+            .filter(|g| g.is_finite() && *g > 0.0 && *g <= 65_536.0)
+        {
+            Some(g) => (g * 1e9) as u64,
+            None => {
+                eprintln!("--ram-gb must be 0..65536");
+                return Err(2);
+            }
+        },
+        None => (machine.ram_total_gib as u64).saturating_mul(1 << 30) / 2,
+    };
+    let knobs = fr::Knobs {
+        quality: q,
+        speed: sp,
+        memory: me,
+    };
+    let preds = match fr::recommend(&machine, &models, &obs, knobs, floor, ram) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("cannot recommend: {e}");
+            return Err(1);
+        }
+    };
+    let shortlist: Vec<&str> = preds
+        .iter()
+        .filter(|p| p.eligible)
+        .take(3)
+        .map(|p| p.model_sha256.as_str())
+        .collect();
+    let mut out = serde_json::json!({
+        "note": "predictions, not measurements: confirm with a frozen plan before switching",
+        "observations": obs.len(),
+        "predictions": preds,
+        "shortlist": shortlist,
+    });
+    if let Some(base) = opt(args, "--plan-baseline") {
+        let Some(nominee) = shortlist.iter().find(|s| **s != base) else {
+            eprintln!("no nominee other than the baseline");
+            return Err(1);
+        };
+        let pairs = opt(args, "--pairs")
+            .and_then(|v| v.parse::<u32>().ok())
+            .unwrap_or(5);
+        let plan = fr::FrozenPlan {
+            kind: fr::PLAN_KIND.into(),
+            machine_id: machine.machine_id.clone(),
+            baseline_sha256: base.to_string(),
+            nominee_sha256: nominee.to_string(),
+            discovery_card_sha256: card_hashes,
+            pairs,
+            margin_bps: 500,
+            max_slowdown_bps: 1000,
+        };
+        match plan.sha256() {
+            Ok(h) => {
+                out["plan"] = serde_json::to_value(&plan).unwrap_or_default();
+                out["plan_sha256"] = h.into();
+            }
+            Err(e) => {
+                eprintln!("plan: {e}");
+                return Err(1);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Prints [`recommend_value`] as JSON; returns the exit code.
+fn recommend_main(args: &[String]) -> i32 {
+    match recommend_value(args) {
+        Ok(v) => {
+            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            0
+        }
+        Err(code) => code,
+    }
+}
+
+/// `nexus-fit --auto [--quality Q] [--speed S] [--memory M] [--no-kernel-pick] [--emit json|env]
+/// [--with-card F...]` (RTM-16): measures the machine (topology, bandwidth knee, kernel pick), chooses runtime
+/// settings with a reason for each, and with fit cards also recommends a model.
+///
+/// # Security
+/// Knobs range-checked (CWE-20); `--emit env` prints only allow-listed names with digit / word values
+/// (`auto_plan::env_lines`, CWE-78); probes are bounded (64 MiB, 64 threads).
+fn auto_main(args: &[String]) -> i32 {
+    use nexus_runtime::auto_plan::{self, AutoFacts};
+    let (Some(q), Some(sp), Some(me)) = (
+        knob(args, "--quality", 0.5),
+        knob(args, "--speed", 0.5),
+        knob(args, "--memory", 0.5),
+    ) else {
+        eprintln!("--quality, --speed and --memory take 0..1");
+        return 2;
+    };
+    let topo = nexus_runtime::cpu_topology::CpuTopology::probe();
+    let bw = nexus_runtime::mem_bandwidth::cached();
+    let (total_ram, _) = ram_available();
+    let kernel_pick = if args.iter().any(|a| a == "--no-kernel-pick") {
+        None
+    } else {
+        let t = nexus_ternary_kernels::fast_kernels::default_calibration_threads();
+        Some(
+            nexus_ternary_kernels::fast_kernels::calibrate_exact_hsum(t, 64)
+                .choice
+                .as_str()
+                .to_string(),
+        )
+    };
+    let rec = if args.iter().any(|a| a == "--with-card") {
+        match recommend_value(args) {
+            Ok(v) => Some(v),
+            Err(code) => return code,
+        }
+    } else {
+        None
+    };
+    // Decode efficiency from the recommender's posterior when it rests on measured runs (not the prior).
+    let eta = rec
+        .as_ref()
+        .and_then(|r| r["predictions"].as_array())
+        .and_then(|p| {
+            p.iter()
+                .find(|x| x["eta"]["level"].as_str() != Some("prior"))
+        })
+        .and_then(|x| x["eta"]["mean_ln"].as_f64())
+        .map(f64::exp);
+    let facts = AutoFacts {
+        physical_cores: topo.physical_cores,
+        logical_cpus: topo.logical_cpus,
+        knee_threads: (bw.peak_mb_s > 0).then_some(bw.knee_threads),
+        peak_mb_s: (bw.peak_mb_s > 0).then_some(bw.peak_mb_s),
+        ram_total_bytes: total_ram,
+        kernel_pick,
+        eta,
+    };
+    let knobs = auto_plan::Knobs {
+        quality: q,
+        speed: sp,
+        memory: me,
+    };
+    let settings = match auto_plan::plan(&facts, knobs) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("cannot plan: {e}");
+            return 1;
+        }
+    };
+    match opt(args, "--emit").unwrap_or("json") {
+        "env" => {
+            print!("{}", auto_plan::env_lines(&settings));
+            if let Some(m) = rec
+                .as_ref()
+                .and_then(|r| r["shortlist"].get(0))
+                .and_then(|v| v.as_str())
+            {
+                // SECURITY: a 64-hex model hash, checked by the card validator; printed as a comment only.
+                println!("# recommended model sha256: {m}");
+            }
+        }
+        "json" => {
+            let v = serde_json::json!({"knobs": knobs, "facts": facts, "settings": settings, "recommendation": rec});
+            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        }
+        _ => {
+            eprintln!("--emit takes json or env");
+            return 2;
+        }
+    }
+    0
+}
+
+/// `nexus-fit --confirm PLAN.json --plan-sha HEX --pair BASE.json,NOMINEE.json...` (AR-19).
+/// Prints the decision JSON. Exit 0 = promote, 3 = keep baseline, 1/2 = error.
+///
+/// # Security
+/// The plan hash given on the command line was recorded before the runs; `confirm` refuses
+/// a changed plan, reused discovery cards, wrong counts and invalid cards (fail safe).
+fn confirm_main(args: &[String], plan_path: &str) -> i32 {
+    use nexus_runtime::fit_recommend as fr;
+    let Some(plan_bytes) = read_card_bytes(plan_path) else {
+        eprintln!("plan missing or too large");
+        return 1;
+    };
+    let plan: fr::FrozenPlan = match serde_json::from_slice(&plan_bytes) {
+        Ok(p) => p,
+        Err(_) => {
+            eprintln!("plan malformed");
+            return 1;
+        }
+    };
+    let Some(sha) = opt(args, "--plan-sha") else {
+        eprintln!("--plan-sha is required (the hash printed when the plan was frozen)");
+        return 2;
+    };
+    let mut pairs = vec![];
+    for (i, a) in args.iter().enumerate() {
+        if a != "--pair" {
+            continue;
+        }
+        let Some((b, n)) = args.get(i + 1).and_then(|v| v.split_once(',')) else {
+            eprintln!("--pair takes BASE.json,NOMINEE.json");
+            return 2;
+        };
+        if pairs.len() >= fr::MAX_PAIRS {
+            eprintln!("too many pairs");
+            return 2;
+        }
+        let (Some(bb), Some(nb)) = (read_card_bytes(b), read_card_bytes(n)) else {
+            eprintln!("pair #{} card missing or too large", pairs.len() + 1);
+            return 1;
+        };
+        pairs.push((bb, nb));
+    }
+    let d = fr::confirm(&plan, sha, &pairs);
+    println!("{}", serde_json::to_string_pretty(&d).unwrap_or_default());
+    if d.decision == "promote" {
+        0
+    } else {
+        3
     }
 }
 
@@ -611,6 +988,10 @@ fn usage() -> ! {
                 nexus-fit --card machine|model|measured [--model F] [--bench R.json]... [--hash file|header]\n\
                           [--setting K=V]... [--commit SHA] [--sign] [--out FILE]\n\
                 nexus-fit --verify-card FILE\n\
+                nexus-fit --recommend --with-card F... [--quality Q] [--speed S] [--memory M]\n\
+                          [--floor-tps X] [--ram-gb G] [--plan-baseline SHA [--pairs N]]\n\
+                nexus-fit --auto [--quality Q] [--speed S] [--memory M] [--emit json|env] [--with-card F...]\n\
+                nexus-fit --confirm PLAN.json --plan-sha HEX --pair BASE.json,NOMINEE.json...\n\
          --hardware prints the HardwareProfile JSON with CPU topology and measured bandwidth\n\
            (MDC-1 / RTM-1); about a second, 64 MiB.\n\
          --kernel-pick times the exact decode kernel variants on this machine and prints the\n\
@@ -633,6 +1014,16 @@ fn main() {
     }
     if let Some(p) = opt(&args, "--verify-card") {
         std::process::exit(verify_card_main(p));
+    }
+    // RTM-3 + AR-19: predict-then-confirm recommender over verified fit cards.
+    if args.iter().any(|a| a == "--auto") {
+        std::process::exit(auto_main(&args));
+    }
+    if args.iter().any(|a| a == "--recommend") {
+        std::process::exit(recommend_main(&args));
+    }
+    if let Some(p) = opt(&args, "--confirm") {
+        std::process::exit(confirm_main(&args, p));
     }
     // MDC-1 / RTM-1: host profile with CPU topology and measured bandwidth (no model needed).
     if args.iter().any(|a| a == "--hardware") {

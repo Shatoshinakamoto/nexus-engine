@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "87742c123c21d57e9383c6f2a1ac96a53304234094aeb03ebf6dbdc184a5432a",
+   "size": 2877
+  },
+  "artifacts/deep_cmp0.png": {
+   "sha256": "b944d3f5927afc117cc250824a8903e7e5d9e2d8d0250cb418bd5828a096b60a",
+   "size": 373941
+  },
+  "artifacts/deep_cmp1.png": {
+   "sha256": "fda95a788b74961a9df366869c2bc10b6625bdf4b3fd65962cd13fccc04303ac",
+   "size": 434053
+  },
+  "artifacts/deep_cmp2.png": {
+   "sha256": "b8d27b9cd2a7f63af31cfe1c826008ae582a73d10c9f9bfdc4afffcc396cbd8b",
+   "size": 540835
+  },
+  "command.txt": {
+   "sha256": "39edc402fc4636c703341f64db80b86798e0dd27b56caf4ff6a2df64a0d493b2",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "4da560be24babd5e50ec3aee823662726a7564e512f9cec844fd3a5ff194ebb0",
+   "size": 145
+  },
+  "logs/deep_run.log": {
+   "sha256": "37905fb1aee4904dfa056431025ae049011e395cb0abd6874c80c149ad5abae3",
+   "size": 3646
+  },
+  "results/deep_run.json": {
+   "sha256": "f3fc43a32ba0075df0e33a53fe1c6cd0ac80d286a743ad805ea44a8a9976607c",
+   "size": 2211
+  },
+  "results/summary.txt": {
+   "sha256": "af73f708c27e182caa7bc6d837892ef29ac69852e8b6fca41c653d78c4b823f2",
+   "size": 281
+  }
+ },
+ "previous": {
+  "manifest_sha256": "74287e4e2305261a934bb79866c90f4d9827c9a330c6020c2301a924e9ec2d96",
+  "run_id": "2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1"
+ },
+ "run": {
+  "area": "runtime-nns-deepcache-real",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:53:46Z",
+  "commit": "50c835914a2a5fe28ba7783a5fe30c6908da09f5",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:53:46Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Neuro-Synaptic thread, NNS-7 part 2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-7 DeepCache inner U-Net feature cache on SD 2.1-base: negative",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

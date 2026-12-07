@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff1ea55671e9c526680564c037ccffcbe0576cf8b3fd24a21e0247ec1ac8a2f7",
+   "size": 2685
+  },
+  "command.txt": {
+   "sha256": "96d48e1d4ea943a0bd67cdf1852b17fd4e2a2321135ab99da4f584996f610635",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "bba95934080dd62ca94e0e3f4213940f80fe5b0af5f32a6839a70b3ac5f76b3d",
+   "size": 138
+  },
+  "logs/perf_run.txt": {
+   "sha256": "10731f367f1cd8ad53d3b4edb3bfc06add171cf4fbaa52c59051d8325290adcb",
+   "size": 1186
+  },
+  "results/perf_dso.txt": {
+   "sha256": "ba61e614c933f92a0d0a8cd3d77483c4ea4bf608b905dce9c9fae8ab42ee5cb7",
+   "size": 245
+  },
+  "results/perf_top.txt": {
+   "sha256": "1748059d3664012793b1ead9d47360c63bb949dbdb80b76c5e73ef8fae9c3051",
+   "size": 3959
+  },
+  "results/summary.txt": {
+   "sha256": "699c41c38c9fde56eeead9d33cb23d241326458679e2c8db960cb5a71b1d85d0",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "958ac0a3a0f74e03b8e24d1ec6ec02f7140886b18470c1915e425070b83ef036",
+  "run_id": "2026-12-07_225355Z_develop-native-clickthrough_88a9b50"
+ },
+ "run": {
+  "area": "runtime-nns-profile",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T23:06:06Z",
+  "commit": "970bb213f789e1613d6ebdfae04ab570070636f8",
+  "count_unit": "",
+  "date_utc": "2026-12-07T23:06:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_230606Z_runtime-nns-profile_970bb21",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Neuro-Synaptic thread, NNS-10",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-10 decode profile on Qwen2.5 0.5B Q8_0: where fused hot-layer kernels could help",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

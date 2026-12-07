@@ -502,3 +502,110 @@ fn cap363_ec05_completion_requires_live_provenance() {
     }
     assert!(upd("done", Some(&live)).is_err());
 }
+
+/// Builds a plain `math:calculate` request for the CAP-430 test (no approvals, no mocks).
+fn calc(session: &str, expr: &str) -> nexus_proxy::executor::ToolExecuteRequest {
+    nexus_proxy::executor::ToolExecuteRequest {
+        tool_call_id: None,
+        session_id: Some(session.into()),
+        tool_name: "math:calculate".into(),
+        args: json!({ "expression": expr }),
+        side_effect_level: None,
+        idempotency_key: None,
+        server_version: None,
+        approved: None,
+        allow_write: None,
+        allow_destructive: None,
+        ttl: None,
+        mock_output: None,
+        simulate_failure: None,
+        approval_id: None,
+    }
+}
+
+/// CAP-430: with the stagnation escape on, two consecutive tool steps that add no new session
+/// state (here a repeated `math:calculate`, the second answered from the readonly cache) trigger a
+/// pivot: the stagnant call is refused until a different call makes progress, and the active
+/// specialist slice rotates to the registered slice most orthogonal to it (smallest |cosine|,
+/// computed independently in this test). With the escape off, the same loop never pivots.
+#[test]
+fn cap430_stagnation_escape_pivots_after_two_zero_progress_steps() {
+    use nexus_proxy::executor::execute_tool_pipeline_tuned;
+    use nexus_proxy::stagnation;
+
+    // SECURITY: local deterministic adapters only for this test process (no network, no MCP).
+    std::env::set_var("NEXUS_MOCK_TOOLS", "1");
+    let store = Arc::new(NexusStore::open_in_memory().unwrap());
+    let airlock = Arc::new(Airlock::with_threshold(250));
+    let cache = Arc::new(ToolCache::new());
+    let fm = Arc::new(FailureMemory::new());
+    let verifier = Arc::new(Verifier::new());
+    let tuning = nexus_proxy::ProxyRuntimeTuning::default();
+    let run = |req| execute_tool_pipeline_tuned(req, &store, &airlock, &cache, &fm, &verifier, &tuning);
+
+    // Off (default): ten identical calls, no pivot, never refused.
+    stagnation::set_enabled(false);
+    for _ in 0..10 {
+        let r = run(calc("s-off", "6 * 7"));
+        assert!(r.success, "{}", r.summary);
+        assert!(!r.next_capabilities.iter().any(|c| c.starts_with("pivot:")));
+    }
+
+    stagnation::set_enabled(true);
+    let slices = vec![
+        ("slice:parse".to_string(), vec![1.0f32, 0.0, 0.0]),
+        ("slice:audit".to_string(), vec![0.9f32, 0.1, 0.0]),
+        ("slice:patch".to_string(), vec![0.0f32, 0.2, -1.0]),
+    ];
+    stagnation::register_slices(slices.clone()).unwrap();
+    stagnation::set_active_slice("s-on", "slice:parse").unwrap();
+    // Independent reference: most orthogonal slice to "parse" by |cos|.
+    let cos = |a: &[f32], b: &[f32]| {
+        let d: f32 = a.iter().zip(b).map(|(x, y)| x * y).sum();
+        let n = |v: &[f32]| v.iter().map(|x| x * x).sum::<f32>().sqrt();
+        (d / (n(a) * n(b))).abs()
+    };
+    let expected = slices[1..]
+        .iter()
+        .min_by(|a, b| cos(&slices[0].1, &a.1).partial_cmp(&cos(&slices[0].1, &b.1)).unwrap())
+        .unwrap()
+        .0
+        .clone();
+    assert_eq!(expected, "slice:patch");
+
+    // Step 1: new state. Step 2: same output (cache hit) = zero progress. Step 3: zero again -> pivot.
+    let s1 = run(calc("s-on", "6 * 7"));
+    assert!(s1.success && !s1.cache_hit);
+    let s2 = run(calc("s-on", "6 * 7"));
+    assert!(s2.success && s2.cache_hit && s2.summary == s1.summary);
+    assert!(!s2.next_capabilities.iter().any(|c| c.starts_with("pivot:")));
+    let s3 = run(calc("s-on", "6 * 7"));
+    assert!(s3.success);
+    assert!(s3.next_capabilities.contains(&"pivot:blocked:math:calculate".to_string()), "{:?}", s3.next_capabilities);
+    assert!(s3.next_capabilities.contains(&format!("pivot:slice:{expected}")));
+    assert!(s3.summary.contains("[stagnation escape]"));
+    assert_eq!(stagnation::active_slice("s-on").as_deref(), Some(expected.as_str()));
+
+    // Step 4: the stagnant call is refused (forced strategy pivot); nothing ran.
+    let s4 = run(calc("s-on", "6 * 7"));
+    assert!(!s4.success && s4.summary.starts_with("Stagnation escape:"));
+    // Another session is unaffected.
+    assert!(run(calc("s-other", "6 * 7")).success);
+
+    // Step 5: a different call with a new answer is progress; it lifts the block.
+    let s5 = run(calc("s-on", "6 * 8"));
+    assert!(s5.success && s5.summary != s1.summary);
+    assert!(!s5.next_capabilities.iter().any(|c| c.starts_with("pivot:")));
+    let s6 = run(calc("s-on", "6 * 7"));
+    assert!(s6.success, "{}", s6.summary);
+
+    // Unit-level: delta norm is sqrt(new units) and exactly 0 on a repeat.
+    let u = stagnation::step_units("a\nb\nc\nd", &[], None);
+    let p1 = stagnation::after_call("s-unit", "t", "h", &u).unwrap();
+    assert_eq!((p1.new_units, p1.delta_norm), (4, 2.0));
+    let p2 = stagnation::after_call("s-unit", "t", "h", &u).unwrap();
+    assert_eq!((p2.new_units, p2.delta_norm, p2.zero_streak), (0, 0.0, 1));
+
+    stagnation::set_enabled(false);
+    std::env::remove_var("NEXUS_MOCK_TOOLS");
+}

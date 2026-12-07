@@ -35,7 +35,7 @@ use candle_core::{DType, Device, Module, Tensor};
 use candle_nn::VarBuilder;
 use candle_transformers::models::stable_diffusion::{
     clip, ddim::DDIMSchedulerConfig, schedulers::PredictionType, schedulers::SchedulerConfig,
-    schedulers::TimestepSpacing, uni_pc::UniPCSchedulerConfig, unet_2d, vae,
+    schedulers::TimestepSpacing, uni_pc::UniPCSchedulerConfig, vae,
 };
 use tokenizers::Tokenizer;
 
@@ -97,6 +97,20 @@ pub type StepHook<'h> = &'h mut dyn FnMut(usize, usize, &Tensor, &Tensor) -> Res
 /// usual. Skipping step 0 is refused (`step-skip-without-previous`): there is nothing to reuse.
 pub type SkipHook<'h> = &'h mut dyn FnMut(usize, usize) -> bool;
 
+/// NNS-7 part 2: what one step does (from a [`PlanHook`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StepPlan {
+    /// Run the whole U-Net.
+    Full,
+    /// DeepCache: run only the outer `depth` U-Net blocks and reuse the deeper features of the last full step.
+    Shallow(usize),
+    /// Reuse the previous guided prediction (no U-Net pass).
+    Reuse,
+}
+
+/// Pre-step decision with three outcomes (NNS-7): `(step index, timestep) -> plan`.
+pub type PlanHook<'h> = &'h mut dyn FnMut(usize, usize) -> StepPlan;
+
 /// Result of [`SdPipeline::generate_with_hooks`]: the RGB8 pixels and how many U-Net passes were skipped.
 #[derive(Debug, Clone)]
 pub struct SdOutput {
@@ -111,7 +125,8 @@ pub struct SdPipeline {
     eos: u32,
     pad: u32,
     text_model: clip::ClipTextTransformer,
-    unet: unet_2d::UNet2DConditionModel,
+    /// NNS-7: candle's SD 2 U-Net reproduced with DeepCache support (same weights, same `forward`).
+    unet: crate::unet_deepcache::DeepCacheUNet,
     vae: vae::AutoEncoderKL,
     device: Device,
     prediction: PredictionType,
@@ -189,7 +204,7 @@ impl SdPipeline {
         let text_model = clip::ClipTextTransformer::new(vb, &clip::Config::v2_1()).map_err(e2s)?;
         let (vb, model_sha256) =
             component(weight_file(dir, "unet", "diffusion_pytorch_model"), MAX_UNET_BYTES, &device, "unet")?;
-        let unet = unet_2d::UNet2DConditionModel::new(vb, 4, 4, false, unet_config()).map_err(e2s)?;
+        let unet = crate::unet_deepcache::DeepCacheUNet::new(vb, 4, 4, unet_config()).map_err(e2s)?;
         let (vb, _) = component(weight_file(dir, "vae", "diffusion_pytorch_model"), MAX_VAE_BYTES, &device, "vae")?;
         let vae = vae::AutoEncoderKL::new(vb, 3, 3, vae_config()).map_err(e2s)?;
         Ok(Self { tokenizer, bos, eos, pad, text_model, unet, vae, device, prediction, steps_offset, model_sha256 })
@@ -234,7 +249,28 @@ impl SdPipeline {
     pub fn generate_with_hooks(
         &self,
         req: &SdRequest<'_>,
-        mut skip: Option<SkipHook<'_>>,
+        skip: Option<SkipHook<'_>>,
+        hook: Option<StepHook<'_>>,
+    ) -> Result<SdOutput, String> {
+        match skip {
+            Some(f) => {
+                let mut plan = |i: usize, t: usize| if f(i, t) { StepPlan::Reuse } else { StepPlan::Full };
+                self.generate_with_plan(req, Some(&mut plan), hook)
+            }
+            None => self.generate_with_plan(req, None, hook),
+        }
+    }
+
+    /// [`Self::generate_with_hooks`] with a three-way pre-step plan ([`PlanHook`], NNS-7): full pass, shallow
+    /// DeepCache pass, or reuse of the previous prediction. `skipped_steps` counts reused and shallow steps.
+    ///
+    /// # Security
+    /// As [`Self::generate_with_hooks`]; a shallow pass is refused by the U-Net unless a full pass of this run stored
+    /// features of the same shape (CWE-20), and a reuse needs a prediction of this run.
+    pub fn generate_with_plan(
+        &self,
+        req: &SdRequest<'_>,
+        mut plan: Option<PlanHook<'_>>,
         mut hook: Option<StepHook<'_>>,
     ) -> Result<SdOutput, String> {
         // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
@@ -279,16 +315,25 @@ impl SdPipeline {
         // NNS-7: the last guided prediction the U-Net made (or reused), for a skipped step.
         let mut prev_eps: Option<Tensor> = None;
         let mut skipped_steps = 0usize;
+        // NNS-7 part 2: up-block features of this run's last full pass (dropped at the end of the call).
+        let mut feats = crate::unet_deepcache::DeepFeatures::default();
         for (i, &t) in timesteps.iter().enumerate() {
-            let skip_now = skip.as_mut().is_some_and(|f| f(i, t));
-            let eps = if skip_now {
+            let step_plan = plan.as_mut().map_or(StepPlan::Full, |f| f(i, t));
+            let eps = if step_plan == StepPlan::Reuse {
                 // SECURITY: CWE-20 - only a prediction of this run can be reused; none exists before step 0.
                 skipped_steps += 1;
                 prev_eps.clone().ok_or_else(|| "step-skip-without-previous".to_string())?
             } else {
                 let input = if guided { Tensor::cat(&[&x, &x], 0).map_err(e2s)? } else { x.clone() };
                 let input = sched.scale_model_input(input, t).map_err(e2s)?;
-                let out = self.unet.forward(&input, t as f64, &text).map_err(e2s)?;
+                let pass = match step_plan {
+                    StepPlan::Shallow(d) => {
+                        skipped_steps += 1;
+                        crate::unet_deepcache::UNetPass::Shallow(d)
+                    }
+                    _ => crate::unet_deepcache::UNetPass::Full,
+                };
+                let out = self.unet.forward_pass(&input, t as f64, &text, pass, Some(&mut feats)).map_err(e2s)?;
                 if guided {
                     let parts = out.chunk(2, 0).map_err(e2s)?;
                     let (u, c) = (&parts[0], &parts[1]);

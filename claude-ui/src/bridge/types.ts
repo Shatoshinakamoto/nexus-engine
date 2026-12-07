@@ -213,6 +213,10 @@ export const RUNTIME_ACTIONS = [
   "p2pControlOptions",
   "p2pControlArgs",
   "p2pControlJoin",
+  "p2pNodeStatus",
+  "p2pNodePrepare",
+  "p2pNodeStart",
+  "p2pNodeStop",
   "slicesPlan",
   "sliceRunStart",
   "sliceFuseStart",
@@ -235,6 +239,11 @@ export const RUNTIME_ACTIONS = [
   "networkTrainingSet",
   "generationsGet",
   "generationsSet",
+  // Category database for .dbrt / NEXUS models (docs/features/catdb-context.md): switch, list, operations.
+  "catdbConfig",
+  "catdbConfigSet",
+  "catdbList",
+  "catdbOp",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -266,6 +275,10 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",
   "safeguardsProfile",
   "governorSet",
+  // P2P porting B2: writing a node setup and starting or stopping a node that serves other people.
+  "p2pNodePrepare",
+  "p2pNodeStart",
+  "p2pNodeStop",
   "sweepPeersAdd",
   "sweepPeersRemove",
   "tuneForDeviceApply",
@@ -313,6 +326,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // disabling or deleting a generation changes every later answer of that model.
   "networkTrainingSet",
   "generationsSet",
+  // catdb: turning it on (or on for bound models) changes what every chat of those models is given as context.
+  "catdbConfigSet",
 ];
 
 /**
@@ -415,6 +430,7 @@ export type ModelFormat =
   | "safetensors"
   | "nexus-ternary"
   | "nxm"
+  | "dbrt"
   | "onnx"
   | "pytorch"
   | "numpy"

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "db9f42ffa08f5b69577a3c821356987e5e20a663103052bfbccdb1f5e84b34ed",
+   "size": 2087
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a3fd027f0a34af4cd5f40c5b01d4208f9116b30a481fedad0b221b9682ecaf7b",
+   "size": 131
+  },
+  "logs/auto_unit.log": {
+   "sha256": "343365492428027a248d68773d66bcf011a739f2b04d897132f4f75ad4123c46",
+   "size": 590
+  },
+  "results/auto_ab_final.txt": {
+   "sha256": "8b8000266ead6c040f65aa22f319a05cd24d5e017ae4a9c8b44aed485093289f",
+   "size": 609
+  },
+  "results/summary.txt": {
+   "sha256": "99e9f29700d6ef1229ed6ecd57df72b3f417ec5cce715923915860aebd32533b",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d6c8e2aa365d90ddab0382d815222f560cecce488b3473c83b31d7ec2a531ddd",
+  "run_id": "2026-12-07_225336Z_runtime-bitdelta_e30051a"
+ },
+ "run": {
+  "area": "runtime-auto",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T23:15:48Z",
+  "commit": "eb32c5b50ec3a97fa089d58c5d2064f71cf8b1d9",
+  "count_unit": "",
+  "date_utc": "2026-12-07T23:15:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_231548Z_runtime-auto_eb32c5b",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-16 nexus-fit --auto: unit tests + A/B vs defaults on 3 models",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

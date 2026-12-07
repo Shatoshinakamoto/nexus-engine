@@ -2078,3 +2078,841 @@ async fn cap537_538_mesh_and_skills_api_over_http() {
     server.abort();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// CAP-426: deterministic seed and trajectory replay capsule (`.nxrepro`).
+/// (Related, NOT verified by this test: cross-machine replay, which is PC check FM-PC-XI-2.)
+/// A sampled (temperature 0.9, seed 1234) step on a real compiled `.nexus` model is recorded with its
+/// prompt envelope, seed, slice ids, a state checkpoint and an Airlock artifact; the capsule survives a
+/// round trip through bytes and replays token-for-token. A different seed diverges (the seed is what
+/// the capsule pins), and tampered capsules, a different model and corrupted artifacts are refused.
+#[test]
+fn cap426_nxrepro_capsule_replays_exactly() {
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::repro_capsule::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_repro_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    let params = GenParams { max_tokens: 24, temperature: 0.9, top_k: 0, top_p: 1.0, seed: 1234, ..GenParams::default() };
+
+    let ckpt = CapsuleBlob::new("ssm_state_layer0", &[7u8; 256]).unwrap();
+    let art = CapsuleBlob::new("art_0123456789ab", b"cargo test output: 1 failed").unwrap();
+    let (res, cap) = ReproCapsule::record(
+        &engine,
+        &model,
+        "w3 x3 page boundary bug",
+        &params,
+        vec!["1b:parser".into(), "1b:cwe-auditor".into()],
+        Some(ckpt),
+        vec![art],
+    )
+    .unwrap();
+    assert!(res.token_ids.len() >= 8, "the step must produce tokens");
+    let bytes = cap.to_bytes().unwrap();
+    let loaded = ReproCapsule::from_bytes(&bytes).unwrap();
+    assert_eq!(loaded, cap);
+    assert_eq!(loaded.body.slice_ids, vec!["1b:parser", "1b:cwe-auditor"]);
+    assert_eq!(loaded.body.artifacts[0].bytes().unwrap(), b"cargo test output: 1 failed");
+
+    // Replay on a fresh engine instance: identical trajectory.
+    let engine2 = NexusEngine::load(&model, Some(512)).unwrap();
+    let rep = loaded.replay(&engine2, &model).unwrap();
+    assert!(rep.identical, "diverged at {:?}", rep.first_divergence);
+    assert_eq!(rep.replay_token_ids, res.token_ids);
+
+    // The seed is what pins the trajectory: a different seed diverges.
+    let mut other = loaded.clone();
+    other.body.params.seed = 99;
+    let rep = other.replay(&engine2, &model).unwrap();
+    assert!(!rep.identical && rep.first_divergence.is_some(), "seed 99 reproduced seed 1234 exactly");
+
+    // Tampering, wrong model, corrupted artifact.
+    let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    v["body"]["params"]["seed"] = serde_json::json!(99);
+    assert!(ReproCapsule::from_bytes(&serde_json::to_vec(&v).unwrap()).is_err(), "edited body accepted");
+    let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    v["body"]["artifacts"][0]["base64"] = serde_json::json!("AAAA");
+    assert!(ReproCapsule::from_bytes(&serde_json::to_vec(&v).unwrap()).is_err(), "corrupted artifact accepted");
+    assert!(ReproCapsule::from_bytes(b"{\"format\":\"other\"}").is_err());
+    let other_model = dir.join("m2.nexus");
+    let mut mb = std::fs::read(&model).unwrap();
+    let last = mb.len() - 1;
+    mb[last] ^= 1;
+    std::fs::write(&other_model, mb).unwrap();
+    assert!(loaded.replay(&engine2, &other_model).is_err(), "different model accepted");
+    assert!(CapsuleBlob::new("../x", b"").is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-436: self-benchmarking known-answer micro-probe on every model mount, with scalar fallback.
+/// (Related, NOT verified by this test: the GPU Q8 probe on a real adapter, which is PC check FM-PC-XI-4.)
+/// Mounting a real compiled `.nexus` model runs the probe through the kernels the process really uses
+/// (AVX2/NEON dispatch and the RTM-5 fast kernels) and records its time. A kernel that returns one wrong
+/// bit (fault injection) switches the whole process to the verified scalar kernels, which then still
+/// give exact answers and still mount models; if the fallback is also wrong the mount is refused. The
+/// GPU check judges a kernel closure the same way (no GPU device is created in this test).
+#[test]
+fn cap436_mount_probe_known_answers_and_scalar_fallback() {
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::NexusEngine;
+    use nexus_ternary_kernels::fast_kernels::{q8_with_mode, CpuKernelMode};
+    use nexus_ternary_kernels::mount_probe::*;
+    use nexus_ternary_kernels::TernaryError;
+
+    reset_trust_for_tests();
+    // 1. Healthy kernels pass, on the real SIMD path, and the probe is cheap.
+    let healthy = probe_on_mount();
+    assert_eq!(healthy.verdict, ProbeVerdict::Passed, "{healthy:?}");
+    assert_eq!(healthy.path_before, nexus_ternary_kernels::active_simd_name());
+    assert_eq!(healthy.path_after, healthy.path_before);
+    assert!(healthy.elapsed_us < 50_000, "probe took {} us", healthy.elapsed_us);
+    // Median of 25 probes, for the self-benchmark figure in the docs (debug build in CI).
+    let mut times: Vec<u64> = (0..25).map(|_| probe_on_mount().elapsed_us).collect();
+    times.sort_unstable();
+    eprintln!("cap436 probe median {} us on path {}", times[12], healthy.path_before);
+
+    // 2. Every opt-in CPU kernel mode also returns the exact known answers (reassociation-proof vectors).
+    for mode in [CpuKernelMode::Exact, CpuKernelMode::Fast, CpuKernelMode::Int8, CpuKernelMode::Classic] {
+        let r = check_q8_known_answer(|rows, cols, data, x| {
+            let mut out = vec![0.0f32; rows];
+            match q8_with_mode(mode, rows, cols, data, x, &mut out) {
+                Some(r) => r.map_err(|e| e.to_string())?,
+                None => nexus_ternary_kernels::matvec_q8_0(rows, cols, data, x, &mut out).map_err(|e| e.to_string())?,
+            }
+            Ok(out)
+        });
+        assert!(r.is_ok(), "{mode:?}: {r:?}");
+    }
+
+    // 3. A mount runs the probe and keeps the report.
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_probe_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    assert_eq!(engine.mount_probe().verdict, ProbeVerdict::Passed);
+    let greedy = nexus_runtime::GenParams { max_tokens: 6, temperature: 0.0, ..nexus_runtime::GenParams::default() };
+    let simd_tokens = engine.generate("hello", &greedy, |_, _| true).unwrap().token_ids;
+
+    // 4. Fault injection: a Q8 kernel with one wrong output -> process falls back to scalar.
+    fn bad_q8(rows: usize, cols: usize, d: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), TernaryError> {
+        nexus_ternary_kernels::matvec_q8_0(rows, cols, d, x, out)?;
+        out[3] += 1.0;
+        Ok(())
+    }
+    let mut faulty = KernelSet::active();
+    faulty.q8 = bad_q8;
+    let fell = probe_with(&faulty);
+    assert_eq!(fell.verdict, ProbeVerdict::FellBackToScalar, "{fell:?}");
+    assert_eq!(fell.mismatches, vec!["q8_0".to_string()]);
+    assert!(fell.mount_allowed());
+    assert!(!simd_trusted() && !avx2_trusted());
+    assert_eq!(active_path(), "scalar");
+    assert_eq!(fell.path_after, "scalar");
+    // The fast kernels are bypassed now too.
+    let (rows, cols, data, x) = q8_known_answer_inputs();
+    let mut out = vec![0.0f32; rows];
+    assert!(nexus_ternary_kernels::fast_kernels::try_matvec_q8_0(rows, cols, &data, &x, &mut out).is_none());
+    // After the fallback, the next mount probes the scalar path and passes; the model still runs.
+    let engine2 = NexusEngine::load(&model, Some(512)).unwrap();
+    assert_eq!(engine2.mount_probe().verdict, ProbeVerdict::Passed);
+    assert_eq!(engine2.mount_probe().path_before, "scalar");
+    let scalar_tokens = engine2.generate("hello", &greedy, |_, _| true).unwrap().token_ids;
+    assert!(!scalar_tokens.is_empty());
+    eprintln!("cap436 simd tokens {simd_tokens:?} scalar tokens {scalar_tokens:?}");
+
+    // 5. Fallback also wrong -> Failed, mount not allowed (fail closed).
+    let mut bad_fallback = KernelSet::scalar();
+    bad_fallback.q8 = bad_q8;
+    let failed = probe_with_fallback(&faulty, &bad_fallback);
+    assert_eq!(failed.verdict, ProbeVerdict::Failed);
+    assert!(!failed.mount_allowed());
+    assert!(failed.mismatches.contains(&"scalar:q8_0".to_string()));
+
+    // 6. GPU judge: correct closure passes, one wrong bit or an error is refused.
+    let exact = |rows: usize, cols: usize, d: &[u8], x: &[f32]| {
+        let mut o = vec![0.0f32; rows];
+        nexus_ternary_kernels::simd::matvec_q8_0_scalar(rows, cols, d, x, &mut o).map_err(|e| e.to_string())?;
+        Ok(o)
+    };
+    assert!(check_q8_known_answer(exact).is_ok());
+    assert!(check_q8_known_answer(|r, c, d, x| {
+        let mut o = exact(r, c, d, x)?;
+        o[0] = f32::from_bits(o[0].to_bits() ^ 1);
+        Ok(o)
+    })
+    .is_err());
+    assert!(check_q8_known_answer(|_, _, _, _| Err("device lost".into())).is_err());
+
+    reset_trust_for_tests();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-424: priority QoS lanes: an interactive chat request preempts a background sweep at the next layer boundary (< 2 ms).
+/// (Related, NOT verified by this test: a 600B sweep on the PC, which is PC check FM-PC-XI-5.)
+/// A real compiled `.nexus` model generates in the background `Sweep` lane on its own thread. When an
+/// interactive request starts, the background thread parks at its next layer boundary: the measured
+/// yield latency is under 2 ms, no background token is produced while the interactive generation runs,
+/// and after the interactive work ends the background run resumes and produces exactly the tokens of an
+/// unpreempted run. The HTTP middleware holds the interactive lane for the whole streamed body.
+#[test]
+fn cap424_interactive_chat_preempts_background_sweep() {
+    use axum::routing::post;
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::qos::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_qos_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = Arc::new(NexusEngine::load(&model, Some(512)).unwrap());
+    let bg_params = GenParams { max_tokens: 200, temperature: 0.0, ..GenParams::default() };
+    let baseline = engine.generate("background sweep slice", &bg_params, |_, _| true).unwrap().token_ids;
+    assert!(baseline.len() >= 20, "background run too short: {}", baseline.len());
+
+    // Background sweep thread, slowed down a little per token so the interactive request lands mid-run.
+    let produced = Arc::new(AtomicUsize::new(0));
+    let (e2, p2, bp) = (Arc::clone(&engine), Arc::clone(&produced), bg_params.clone());
+    let bg = std::thread::spawn(move || {
+        let _lane = enter_lane(Lane::Sweep);
+        e2.generate("background sweep slice", &bp, |_, _| {
+            p2.fetch_add(1, Ordering::SeqCst);
+            // Short pause between tokens (not a layer boundary; it adds at most 0.3 ms to the measured latency).
+            std::thread::sleep(Duration::from_micros(300));
+            true
+        })
+        .unwrap()
+        .token_ids
+    });
+    let t = Instant::now();
+    while produced.load(Ordering::SeqCst) < 3 {
+        assert!(t.elapsed() < Duration::from_secs(60), "background never started");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+
+    // Interactive request arrives.
+    let yields_before = stats().yields;
+    let guard = interactive_begin();
+    let t = Instant::now();
+    while stats().yields == yields_before {
+        assert!(t.elapsed() < Duration::from_secs(5), "background never yielded");
+        std::thread::yield_now();
+    }
+    let s = stats();
+    eprintln!("cap424 yield latency {} us (max {} us)", s.last_yield_us, s.max_yield_us);
+    assert!(s.last_yield_us < 2000.0, "yield took {} us", s.last_yield_us);
+    // A token in flight when the request arrived may finish its callback; then nothing moves.
+    std::thread::sleep(Duration::from_millis(20));
+    let frozen = produced.load(Ordering::SeqCst);
+    let inter = engine
+        .generate("interactive chat", &GenParams { max_tokens: 12, temperature: 0.0, ..GenParams::default() }, |_, _| true)
+        .unwrap();
+    assert!(!inter.token_ids.is_empty());
+    std::thread::sleep(Duration::from_millis(20));
+    assert_eq!(produced.load(Ordering::SeqCst), frozen, "background produced tokens while interactive work ran");
+    drop(guard);
+    let resumed = bg.join().unwrap();
+    assert_eq!(resumed, baseline, "a preempted run must equal the unpreempted run");
+    assert_eq!(interactive_in_flight(), 0);
+
+    // HTTP: the middleware holds the interactive lane for the whole streamed body.
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async {
+        let app = axum::Router::new()
+            .route(
+                "/v1/chat/completions",
+                post(|| async {
+                    assert_eq!(interactive_in_flight(), 1);
+                    let chunks = futures_util::stream::iter((0..3).map(|i| {
+                        assert_eq!(interactive_in_flight(), 1, "lane released before the body ended");
+                        Ok::<_, std::convert::Infallible>(format!("chunk{i}\n"))
+                    }));
+                    axum::body::Body::from_stream(chunks)
+                }),
+            )
+            .route("/v1/nexus/sweep/run", post(|| async { interactive_in_flight().to_string() }))
+            .layer(axum::middleware::from_fn(interactive_lane_middleware));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let c = reqwest::Client::new();
+        let body = c.post(format!("{base}/v1/chat/completions")).send().await.unwrap().text().await.unwrap();
+        assert_eq!(body, "chunk0\nchunk1\nchunk2\n");
+        assert_eq!(c.post(format!("{base}/v1/nexus/sweep/run")).send().await.unwrap().text().await.unwrap(), "0");
+        // Give the server a moment to drop the finished body.
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(interactive_in_flight(), 0);
+        server.abort();
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-421: zero-overhead idle suspension: after the idle time, every file-backed weight page is handed back to the OS, and the next request wakes the model.
+/// (Related, NOT verified by this test: the 60 s default on a running server and Windows residency, which is PC check FM-PC-XI-6.)
+/// A real compiled `.nexus` model is used, then the idle clock passes a (shortened) idle time: the
+/// weight pages measured mapped in the process (Linux pagemap) drop to only the partial edge pages of tensors, the
+/// suspension happens once per idle period, nothing happens before the idle time, and the next
+/// generation produces the same tokens as before with its wake time recorded. The HTTP middleware
+/// resets the idle clock on every request.
+#[test]
+fn cap421_idle_suspension_releases_weight_pages() {
+    use axum::routing::get;
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::idle_suspend::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+    use std::time::{Duration, Instant};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_idle_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    let p = GenParams { max_tokens: 8, temperature: 0.0, ..GenParams::default() };
+    let before = engine.generate("idle test", &p, |_, _| true).unwrap().token_ids;
+
+    // Not idle yet: nothing happens.
+    note_activity();
+    assert!(maybe_suspend([&engine], Duration::from_secs(3600)).is_empty());
+    std::thread::sleep(Duration::from_millis(60));
+    let reports = maybe_suspend([&engine], Duration::from_millis(50));
+    assert_eq!(reports.len(), 1);
+    let r = reports[0];
+    eprintln!("cap421 report {r:?}");
+    let page = 4096u64;
+    let (rb, ra) = (r.resident_before.unwrap(), r.resident_after.unwrap());
+    assert!(rb > 0 && r.released_bytes > 0, "{r:?}");
+    // Only partial pages at tensor edges may stay (at most two per tensor).
+    assert!(ra <= 2 * page * r.tensors as u64, "{r:?}");
+    assert!(ra < rb, "{r:?}");
+    // Once per idle period.
+    assert!(maybe_suspend([&engine], Duration::from_millis(50)).is_empty());
+
+    // Wake: the next request faults the pages back and answers the same.
+    let t = Instant::now();
+    let mut first_ms = None;
+    let after = engine
+        .generate("idle test", &p, |_, _| {
+            first_ms.get_or_insert(t.elapsed().as_secs_f64() * 1000.0);
+            true
+        })
+        .unwrap()
+        .token_ids;
+    assert_eq!(after, before);
+    let wake = first_ms.unwrap();
+    eprintln!("cap421 wake to first token {wake:.2} ms; resident again {:?}", resident_weight_bytes(&engine));
+    assert!(wake < 25.0, "wake took {wake} ms (target < 25 ms)");
+    assert!(resident_weight_bytes(&engine).unwrap() > ra);
+
+    // HTTP: requests reset the idle clock.
+    std::thread::sleep(Duration::from_millis(120));
+    assert!(idle_for() >= Duration::from_millis(100));
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    rt.block_on(async {
+        let app = axum::Router::new()
+            .route("/health", get(|| async { "ok" }))
+            .layer(axum::middleware::from_fn(activity_middleware));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        assert_eq!(reqwest::get(format!("{base}/health")).await.unwrap().text().await.unwrap(), "ok");
+        server.abort();
+    });
+    assert!(idle_for() < Duration::from_millis(100));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-423: memory ceiling: a slice-swarm plan must fit in 70% of the RAM available now; #B is scaled down (then M) instead of risking an OOM kill, and a plan that cannot fit is refused.
+/// (Related, NOT verified by this test: a real 600B run under memory pressure on the PC, which is PC check FM-PC-XI-7.)
+/// The fitter is checked against the allocation formula at fixed free-RAM figures (fits unchanged,
+/// halves #B, reduces M, refuses, unknown free RAM fails closed to a 1 GiB budget), then with the RAM
+/// the OS reports now, and through the real router: `/v1/nexus/slices/configure` returns the scaled plan
+/// with an `x-nexus-ram-ceiling` header and `/v1/nexus/sweeps/start` starts the granted plan.
+#[test]
+fn cap423_ram_ceiling_scales_slice_plans() {
+    use nexus_runtime::fourth_mode::{QuorumMode, SliceSwarmConfig};
+    use nexus_runtime::ram_ceiling::*;
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use serde_json::{json, Value};
+    use std::sync::Arc;
+
+    let cfg = |total: f64, slice: f64, core: f64, m: usize| SliceSwarmConfig {
+        total_model_b: total,
+        core_trunk_b: core,
+        slice_size_b: slice,
+        concurrency_m: m,
+        quorum_mode: QuorumMode::ParallelSweep,
+    };
+    let need = |c: &SliceSwarmConfig| c.compute_allocation().unwrap().total_active_ram_mb;
+
+    // Fits: unchanged.
+    let small = cfg(600.0, 1.0, 0.5, 4);
+    let f = fit(&small, Some(16_000.0)).unwrap();
+    assert!(!f.scaled_down && f.granted == small);
+    assert!((f.ceiling_mb - 11_200.0).abs() < 1e-6);
+
+    // Too big for 1,000 MiB free: #B halved until it fits, M kept.
+    let f = fit(&small, Some(1_000.0)).unwrap();
+    assert!(f.scaled_down);
+    assert!(f.granted.slice_size_b < 1.0 && f.granted.concurrency_m == 4);
+    assert!(f.allocation.total_active_ram_mb <= 700.0, "{f:?}");
+    assert!(f.requested_ram_mb > 700.0);
+    assert!(f.granted.core_trunk_b <= f.granted.slice_size_b);
+
+    // #B at the floor still too big for M = 8: M is reduced.
+    let one_min = need(&cfg(600.0, MIN_SLICE_B, MIN_SLICE_B, 1));
+    let eight_min = need(&cfg(600.0, MIN_SLICE_B, MIN_SLICE_B, 8));
+    let avail = (one_min + (eight_min - one_min) / 2.0) / CEILING_FRACTION;
+    let f = fit(&cfg(600.0, 2.0, 0.5, 8), Some(avail)).unwrap();
+    assert!((f.granted.slice_size_b - MIN_SLICE_B).abs() < 1e-9 && f.granted.concurrency_m < 8 && f.granted.concurrency_m >= 1, "{f:?}");
+    assert!(f.allocation.total_active_ram_mb <= f.ceiling_mb);
+
+    // Not even one smallest slice fits: refused (no OOM).
+    let e = fit(&small, Some(one_min / CEILING_FRACTION * 0.5)).unwrap_err().to_string();
+    assert!(e.contains("refused") && e.contains("RAM ceiling"), "{e}");
+
+    // Unknown free RAM: fail closed to 70% of 1 GiB.
+    let f = fit(&cfg(600.0, 4.0, 0.5, 8), None).unwrap();
+    assert!((f.ceiling_mb - 1024.0 * 0.7).abs() < 1e-6 && f.allocation.total_active_ram_mb <= f.ceiling_mb);
+
+    // The RAM the OS reports now.
+    let avail_now = available_ram_mb().expect("this OS reports available RAM");
+    let huge = cfg(600.0, 8.0, 0.5, 64);
+    let f = fit_now(&huge).unwrap();
+    eprintln!("cap423 available {avail_now:.0} MiB, granted {:?} needing {:.0} MiB", f.granted, f.allocation.total_active_ram_mb);
+    assert!(f.scaled_down && f.allocation.total_active_ram_mb <= f.ceiling_mb);
+    assert!(f.ceiling_mb <= avail_now * CEILING_FRACTION * 1.10);
+
+    // Real router.
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    rt.block_on(async {
+        let dir = std::env::temp_dir().join(format!("nexus_fmv_ramceil_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let app = build_router(Arc::new(RuntimeAppState::new(&dir, Some(512))));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let c = reqwest::Client::new();
+        let plan = json!({"total_model_b": 600.0, "core_trunk_b": 0.5, "slice_size_b": 8.0, "concurrency_m": 64, "quorum_mode": "parallel_sweep"});
+        let r = c.post(format!("{base}/v1/nexus/slices/configure")).json(&plan).send().await.unwrap();
+        assert_eq!(r.status().as_u16(), 200);
+        let h: Value = serde_json::from_str(r.headers().get("x-nexus-ram-ceiling").unwrap().to_str().unwrap()).unwrap();
+        assert_eq!(h["scaled_down"], json!(true));
+        let a: Value = r.json().await.unwrap();
+        assert!(a["total_active_ram_mb"].as_f64().unwrap() <= h["ceiling_mb"].as_f64().unwrap() + 1.0);
+        assert!(a["config"]["slice_size_b"].as_f64().unwrap() < 8.0);
+        let start = json!({"sweep_id": "ramceil", "workspace_id": "ws", "config": plan, "policy": "incremental_turns"});
+        let r = c.post(format!("{base}/v1/nexus/sweeps/start")).json(&start).send().await.unwrap();
+        assert_eq!(r.status().as_u16(), 200);
+        let v: Value = r.json().await.unwrap();
+        assert_eq!(v["ram_ceiling"]["scaled_down"], json!(true));
+        assert!(v["ram_ceiling"]["granted"]["slice_size_b"].as_f64().unwrap() < 8.0);
+        server.abort();
+        let _ = std::fs::remove_dir_all(&dir);
+    });
+}
+
+/// CAP-411: preemptive user interrupt at token granularity that keeps the exact model state, rolls back an uncommitted tool savepoint and accepts a mid-thought correction.
+/// (Related, NOT verified by this test: wiring to the desktop Stop button and CLI Ctrl+C, which is PC check FM-PC-XI-8.)
+/// A real compiled `.nexus` model generates in a session while another thread raises the interrupt
+/// after a few tokens. Generation stops before the next token; the tool's uncommitted SQLite write is
+/// rolled back while an earlier committed write stays; the snapshot, resumed with no correction, gives
+/// exactly the tokens of an uninterrupted run; and a correction injected into the same session is
+/// read into the same session (the original prompt is not re-read) and generation goes on.
+#[test]
+fn cap411_user_interrupt_keeps_state_and_accepts_correction() {
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::interrupt::*;
+    use nexus_runtime::{GenParams, NexusEngine, SpecOptions};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_interrupt_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    let p = GenParams { max_tokens: 40, temperature: 0.0, ..GenParams::default() };
+    let prompt = engine.prompt_token_ids("explain the bug in the parser").unwrap();
+
+    // Uninterrupted reference.
+    let mut s = engine.begin_session(prompt.clone(), &p, SpecOptions::off()).unwrap();
+    let h = InterruptHandle::new();
+    assert!(matches!(run_until_interrupt(&mut s, &h, None, &mut |_, _| true).unwrap(), RunOutcome::Finished));
+    let reference = s.finish(&mut |_, _| true).token_ids;
+    assert!(reference.len() >= 10);
+
+    // Tool database: one committed row, then an open savepoint with a half-done write.
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE edits(id INTEGER PRIMARY KEY, what TEXT); INSERT INTO edits(what) VALUES ('committed before');").unwrap();
+    let mut tool = ToolSavepoint::begin(&db, 7).unwrap();
+    db.execute("INSERT INTO edits(what) VALUES (?1)", ["half-done tool write"]).unwrap();
+
+    // Interrupt from another thread after 5 tokens.
+    let handle = InterruptHandle::new();
+    let seen = Arc::new(AtomicUsize::new(0));
+    let (h2, s2) = (handle.clone(), Arc::clone(&seen));
+    let ui = std::thread::spawn(move || {
+        while s2.load(Ordering::SeqCst) < 5 {
+            std::thread::yield_now();
+        }
+        h2.request();
+    });
+    let mut s = engine.begin_session(prompt.clone(), &p, SpecOptions::off()).unwrap();
+    let mut got = Vec::new();
+    let outcome = run_until_interrupt(&mut s, &handle, Some(&mut tool), &mut |id, _| {
+        got.push(id);
+        seen.fetch_add(1, Ordering::SeqCst);
+        // Slow the "model" down a little so the UI thread's interrupt lands mid-generation.
+        std::thread::sleep(std::time::Duration::from_millis(2));
+        true
+    })
+    .unwrap();
+    ui.join().unwrap();
+    let point = match outcome {
+        RunOutcome::Interrupted(p) => p,
+        RunOutcome::Finished => panic!("generation was not interrupted"),
+    };
+    assert!(point.generated >= 5 && point.generated < reference.len(), "stopped at {}", point.generated);
+    assert_eq!(got.len(), point.generated, "no token after the interrupt");
+    assert_eq!(&got[..], &reference[..got.len()], "tokens before the interrupt equal the reference");
+    assert!(point.tool_rolled_back && !tool.is_open());
+    let rows: Vec<String> = db.prepare("SELECT what FROM edits ORDER BY id").unwrap().query_map([], |r| r.get(0)).unwrap().map(|r| r.unwrap()).collect();
+    assert_eq!(rows, vec!["committed before".to_string()], "the uncommitted tool write must be gone");
+    assert!(!handle.is_requested(), "the interrupt was consumed");
+
+    // Resume the snapshot with no correction: exactly the uninterrupted tokens.
+    let mut resumed = s.fork();
+    resumed.rollback(point.checkpoint).unwrap();
+    let mut rest = Vec::new();
+    let h = InterruptHandle::new();
+    assert!(matches!(run_until_interrupt(&mut resumed, &h, None, &mut |id, _| { rest.push(id); true }).unwrap(), RunOutcome::Finished));
+    let full = resumed.finish(&mut |_, _| true).token_ids;
+    assert_eq!(full, reference, "resuming the snapshot must equal never stopping");
+
+    // Correction injected into the same live session: no re-read of the prompt, generation continues.
+    let before_prompt = s.prompt_ids().to_vec();
+    let before_gen = s.generated();
+    let before_injected = s.injected_tokens();
+    resume_with_correction(&mut s, "Actually, focus on the tokenizer, not the parser.").unwrap();
+    assert!(s.pending_injection() > 0, "the correction is queued in the live session");
+    assert!(resume_with_correction(&mut s, "   ").is_err());
+    let h = InterruptHandle::new();
+    let mut after = Vec::new();
+    assert!(matches!(run_until_interrupt(&mut s, &h, None, &mut |id, _| { after.push(id); true }).unwrap(), RunOutcome::Finished));
+    assert!(s.generated() > before_gen, "generation continued after the correction");
+    assert!(s.injected_tokens() > before_injected && s.pending_injection() == 0, "the correction was read into the same session");
+    assert_eq!(s.prompt_ids(), &before_prompt[..], "the original prompt was not re-read");
+    let _ = s.finish(&mut |_, _| true);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// -----------------------------------------------------------------------------
+// Domain XI profile rows (CAP-1554..1617): the topic crossed with an operational quality.
+// Same six-quality harness as fourth_mode_swarm_sweep_caps.rs and fourth_mode_iii_v_caps.rs (wire frame,
+// invariant gate, provenance, bounded SLA, savepoints with crash recovery, canary self-healing fallback),
+// applied to the Domain XI topics this thread built, on their real state. Row id = topic index t +
+// quality base: wire 1554, gate 1562, provenance 1570, SLA 1578, savepoint 1586, canary 1610.
+// Topics: 0 cognitive_fork, 1 cognitive_revert, 2 merge/diff, 3 latent thought packet bus,
+// 5 speculative self-drafting. Not ticked: 4 proprioception vector and 6 dreaming (not built), 7 idle
+// suspension (no serialisable topic state), and the telemetry, tenant, power and divergence columns.
+// -----------------------------------------------------------------------------
+
+#[allow(clippy::too_many_arguments)]
+fn xi_check_qualities<T, I, O>(
+    kind: u16,
+    state: T,
+    invariant: fn(&T) -> nexus_runtime::error::Result<()>,
+    corrupt: fn(&mut T),
+    step: fn(&mut T),
+    regress: fn(&mut T),
+    canaries: Vec<(I, O)>,
+    eval: fn(&T, &I) -> O,
+) where
+    T: serde::Serialize + serde::de::DeserializeOwned + Clone,
+    O: PartialEq,
+{
+    use nexus_runtime::fourth_mode_core::generate_ed25519_pkcs8;
+    use nexus_runtime::fourth_mode_grid::*;
+    let json = |s: &T| serde_json::to_value(s).unwrap();
+    // Wire frame: round trip; wrong kind, truncation and a flipped bit are refused.
+    let f = encode_frame(kind, &state).unwrap();
+    assert_eq!(json(&decode_frame_state::<T>(&f, kind).unwrap()), json(&state));
+    assert!(decode_frame(&f, kind + 1).is_err());
+    assert!(decode_frame(&f[..f.len() - 1], kind).is_err());
+    let mut flip = f.clone();
+    flip[12] ^= 1;
+    assert!(decode_frame(&flip, kind).is_err());
+    // Gate: the invariant passes; a corrupted state never executes.
+    invariant(&state).unwrap();
+    assert_eq!(gated_execute(&state, invariant, |_| 7).unwrap(), 7);
+    let mut broken = state.clone();
+    corrupt(&mut broken);
+    let mut ran = false;
+    assert!(gated_execute(&broken, invariant, |_| ran = true).is_err());
+    assert!(!ran, "a state failing its invariant must not execute");
+    // Provenance: verifies; fails for a changed state or a wrong key.
+    let key = generate_ed25519_pkcs8().unwrap();
+    let b = bind_provenance(&state, &key).unwrap();
+    verify_provenance(&state, &b, &b.public_key_hex).unwrap();
+    assert!(verify_provenance(&broken, &b, &b.public_key_hex).is_err());
+    assert!(verify_provenance(&state, &b, &"ab".repeat(32)).is_err());
+    // SLA: byte, step and deadline limits.
+    let size = serde_json::to_vec(&state).unwrap().len();
+    let sla = BoundedSla { max_state_bytes: size, max_steps: 3, deadline_ms: 60_000 };
+    assert_eq!(sla.admit(&state).unwrap(), size);
+    assert!(BoundedSla { max_state_bytes: size - 1, ..sla }.admit(&state).is_err());
+    let mut s2 = state.clone();
+    assert_eq!(sla.run(&mut s2, 3, step).unwrap(), 3);
+    assert!(sla.run(&mut s2, 4, step).is_err());
+    let slow = BoundedSla { deadline_ms: 5, max_steps: 100, ..sla };
+    assert!(slow.run(&mut s2, 100, |s| { std::thread::sleep(std::time::Duration::from_millis(2)); step(s) }).is_err());
+    // Savepoints: exact rollback; crash recovery ignores a torn temp file.
+    let mut sp = Savepoints::<T>::new();
+    let id = sp.savepoint(&state).unwrap();
+    let mut s3 = state.clone();
+    step(&mut s3);
+    sp.savepoint(&s3).unwrap();
+    assert_eq!(json(&sp.rollback_to(id).unwrap()), json(&state));
+    let dir = scratch_dir(&format!("xi_sp_{kind}")).unwrap();
+    let path = dir.join("latest.nxsave");
+    sp.persist_latest(&path).unwrap();
+    std::fs::write(path.with_extension("tmp"), b"torn").unwrap();
+    assert_eq!(json(&Savepoints::<T>::recover(&path).unwrap()), json(&state));
+    let _ = std::fs::remove_dir_all(&dir);
+    // Canary: a regressed state is rejected and the good one kept; the good one is accepted.
+    let mut regressed = state.clone();
+    regress(&mut regressed);
+    let (kept, rep) = canary_guard(&state, &regressed, &canaries, eval);
+    assert!(!rep.accepted && !rep.failed_canaries.is_empty());
+    assert_eq!(json(&kept), json(&state));
+    let (took, rep) = canary_guard(&regressed, &state, &canaries, eval);
+    assert!(rep.accepted);
+    assert_eq!(json(&took), json(&state));
+}
+
+/// Invariant shared by the Cognitive Git topics: HEAD and every parent exist, states are finite.
+fn xi_repo_invariant(g: &CognitiveGitRepo) -> nexus_runtime::error::Result<()> {
+    let bad = |m: &str| nexus_runtime::error::RuntimeError::InvalidInput(m.into());
+    if !g.commits.contains_key(&g.head_commit_id) {
+        return Err(bad("HEAD names no commit"));
+    }
+    for c in g.commits.values() {
+        if c.parent_commit_id.as_ref().is_some_and(|p| !g.commits.contains_key(p)) {
+            return Err(bad("dangling parent"));
+        }
+        if c.ssm_state_h.iter().any(|v| !v.is_finite()) {
+            return Err(bad("non-finite SSM state"));
+        }
+    }
+    Ok(())
+}
+
+fn xi_repo() -> (CognitiveGitRepo, String, String, String) {
+    let mut g = CognitiveGitRepo::new();
+    let root = g.head_commit_id.clone();
+    let a = g.fork("a", &[1.0, 2.0], [("x".to_string(), "1".to_string())].into()).unwrap();
+    g.revert(&root, None).unwrap();
+    let b = g.fork("b", &[3.0, 0.0], [("x".to_string(), "2".to_string()), ("y".into(), "3".into())].into()).unwrap();
+    (g, root, a, b)
+}
+
+/// CAP-1554 CAP-1562 CAP-1570 CAP-1578 CAP-1586 CAP-1610: cognitive_fork() SSM state + savepoint brancher x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback.
+#[test]
+fn grid_xi_cognitive_fork() {
+    let (g, _, a, _) = xi_repo();
+    let can = vec![(a.clone(), g.commits[&a].ssm_state_h.clone())];
+    xi_check_qualities(
+        1554,
+        g,
+        xi_repo_invariant,
+        |g| g.head_commit_id = "missing".into(),
+        |g| {
+            let n = g.commits.len() as f32;
+            g.fork("step", &[n, n], BTreeMap::new()).unwrap();
+        },
+        |g| {
+            // A regressed build that perturbs every stored SSM state.
+            for c in g.commits.values_mut() {
+                if let Some(v) = c.ssm_state_h.first_mut() {
+                    *v += 9.0;
+                }
+            }
+        },
+        can,
+        |g, id| g.commits.get(id).map(|c| c.ssm_state_h.clone()).unwrap_or_default(),
+    );
+}
+
+/// CAP-1555 CAP-1563 CAP-1571 CAP-1579 CAP-1587 CAP-1611: cognitive_revert() zero-pollution rollback x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback.
+#[test]
+fn grid_xi_cognitive_revert() {
+    let (mut g, _, a, _) = xi_repo();
+    let back = g.revert(&a, Some("lesson: x=1 failed".into())).unwrap();
+    assert_eq!(g.head_commit_id, back.commit_id);
+    let can = vec![((), (g.commits[&g.head_commit_id].ssm_state_h.clone(), g.commits[&g.head_commit_id].failure_memory_lessons.clone()))];
+    xi_check_qualities(
+        1555,
+        g,
+        xi_repo_invariant,
+        |g| {
+            let h = g.head_commit_id.clone();
+            g.commits.get_mut(&h).unwrap().parent_commit_id = Some("gone".into());
+        },
+        |g| {
+            let h = g.head_commit_id.clone();
+            g.revert(&h, Some("again".into())).unwrap();
+        },
+        |g| {
+            let h = g.head_commit_id.clone();
+            g.commits.get_mut(&h).unwrap().failure_memory_lessons.clear();
+        },
+        can,
+        |g, _| {
+            let c = &g.commits[&g.head_commit_id];
+            (c.ssm_state_h.clone(), c.failure_memory_lessons.clone())
+        },
+    );
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct XiMergeState {
+    repo: CognitiveGitRepo,
+    a: String,
+    b: String,
+}
+
+/// CAP-1556 CAP-1564 CAP-1572 CAP-1580 CAP-1588 CAP-1612: cognitive_merge() / cognitive_diff() multi-branch synthesizer x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback.
+#[test]
+fn grid_xi_cognitive_merge_diff() {
+    let (g, _, a, b) = xi_repo();
+    let st = XiMergeState { repo: g, a, b };
+    fn inv(s: &XiMergeState) -> nexus_runtime::error::Result<()> {
+        xi_repo_invariant(&s.repo)?;
+        if !s.repo.commits.contains_key(&s.a) || !s.repo.commits.contains_key(&s.b) {
+            return Err(nexus_runtime::error::RuntimeError::InvalidInput("branch missing".into()));
+        }
+        Ok(())
+    }
+    fn merged(s: &XiMergeState, w: &f32) -> (Vec<String>, Vec<f32>) {
+        let mut r = s.repo.clone();
+        let d = r.diff(&s.a, &s.b).unwrap();
+        let (m, _) = r.merge_reporting_conflicts(&s.a, &s.b, *w).unwrap();
+        (d.conflicting_keys, r.commits[&m].ssm_state_h.clone())
+    }
+    let can = vec![(0.25f32, merged(&st, &0.25)), (0.5f32, merged(&st, &0.5))];
+    xi_check_qualities(
+        1556,
+        st,
+        inv,
+        |s| s.b = "nope".into(),
+        |s| {
+            let (m, _) = s.repo.merge_reporting_conflicts(&s.a.clone(), &s.b.clone(), 0.5).unwrap();
+            s.repo.head_commit_id = m;
+        },
+        |s| {
+            let b = s.b.clone();
+            s.repo.commits.get_mut(&b).unwrap().entity_bindings.insert("x".into(), "1".into());
+        },
+        can,
+        merged,
+    );
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct XiLatentBusState {
+    /// NXLP v2 wire packets in flight (real encoder output).
+    frames: Vec<Vec<u8>>,
+}
+
+/// CAP-1557 CAP-1565 CAP-1573 CAP-1581 CAP-1589 CAP-1613: binary Latent Thought Packet bus x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback.
+#[test]
+fn grid_xi_latent_packet_bus() {
+    use nexus_runtime::latent_bus::LatentPacket;
+    let pk = |s: &str, r: &str, v: &[f32]| LatentPacket::new(s, r, v).encode().unwrap();
+    let st = XiLatentBusState { frames: vec![pk("slice-a", "slice-b", &[0.5, -1.0, 2.0]), pk("slice-b", "slice-a", &[1.5, 0.25])] };
+    fn inv(s: &XiLatentBusState) -> nexus_runtime::error::Result<()> {
+        for f in &s.frames {
+            LatentPacket::decode(f)?.validate()?;
+        }
+        Ok(())
+    }
+    let can = vec![(0usize, vec![0.5f32, -1.0, 2.0]), (1usize, vec![1.5f32, 0.25])];
+    xi_check_qualities(
+        1557,
+        st,
+        inv,
+        |s| {
+            let n = s.frames[0].len();
+            s.frames[0][n - 1] ^= 0xff; // breaks the SHA-256 trailer
+        },
+        |s| {
+            let n = s.frames.len() as f32;
+            s.frames.push(LatentPacket::new("slice-c", "slice-a", &[n]).encode().unwrap());
+        },
+        |s| s.frames[0] = LatentPacket::new("slice-a", "slice-b", &[0.0, 0.0, 0.0]).encode().unwrap(),
+        can,
+        |s, i| LatentPacket::decode(&s.frames[*i]).map(|p| p.anchors_f32()).unwrap_or_default(),
+    );
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct XiDraftState {
+    draft: Vec<u32>,
+    verifier_top: Vec<u32>,
+    vocab: u32,
+}
+
+/// CAP-1559 CAP-1567 CAP-1575 CAP-1583 CAP-1591 CAP-1615: core-drafts / slices-verify speculative self-drafting x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback.
+#[test]
+fn grid_xi_speculative_self_draft() {
+    let st = XiDraftState { draft: vec![5, 9, 2, 7], verifier_top: vec![5, 9, 3, 7], vocab: 32 };
+    fn inv(s: &XiDraftState) -> nexus_runtime::error::Result<()> {
+        let bad = |m: &str| nexus_runtime::error::RuntimeError::InvalidInput(m.into());
+        if s.draft.is_empty() || s.draft.len() > 64 || s.verifier_top.len() > 64 {
+            return Err(bad("draft length"));
+        }
+        if s.draft.iter().chain(&s.verifier_top).any(|t| *t >= s.vocab) {
+            return Err(bad("token out of vocabulary"));
+        }
+        Ok(())
+    }
+    let can = vec![((), verify_speculative_self_draft(&st.draft, &st.verifier_top))];
+    assert_eq!(can[0].1, (vec![5, 9, 3], 2), "accepts the agreeing prefix plus the verifier's correction");
+    xi_check_qualities(
+        1559,
+        st,
+        inv,
+        |s| s.draft[0] = 999,
+        |s| {
+            let t = s.draft.len() as u32 % 32;
+            s.draft.push(t);
+            s.verifier_top.push(t);
+        },
+        |s| s.verifier_top[0] = 6,
+        can,
+        |s, _| verify_speculative_self_draft(&s.draft, &s.verifier_top),
+    );
+}

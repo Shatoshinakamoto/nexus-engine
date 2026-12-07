@@ -1,0 +1,11 @@
+id: 2026-12-07_224615Z_p2p-node_732daff
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 375
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 87.3
+commit: 732daff9539552c9fe717ec19c236bae6d29e0e7
+machine: cloud

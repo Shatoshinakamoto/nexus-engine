@@ -39,3 +39,10 @@ regex.workspace = true
 futures-util = "0.3"
 # OS CSPRNG for mid-prompt injection session ids (MPI-11, CWE-330); same version the runtime crate uses.
 getrandom = "0.2"
+# MCP-NX (fourth mode Domain VIII, src/mcp_nx/): Ed25519 receipts + HMAC approval cards (ring), the per-ToolCard
+# SQLite ledger (rusqlite) and process-group kill on Unix (libc). All three are existing workspace pins already in
+# Cargo.lock, so no new third-party code is pulled in (SSDF PW.4).
+ring.workspace = true
+rusqlite.workspace = true
+[target.'cfg(unix)'.dependencies]
+libc = "=0.2.191"
