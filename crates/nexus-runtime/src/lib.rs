@@ -162,6 +162,7 @@ pub mod ogec_tts;
 pub mod ogec_vae;
 pub mod ogec_vits;
 // ADR-038 E4: P2P-AI split-model stage worker and head over mutual TLS (docs/features/p2pg-stage-worker.md).
+pub mod p2p_control;
 pub mod p2pg_stage;
 pub mod p2pg_tls;
 pub mod paged_attention;

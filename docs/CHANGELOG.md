@@ -1,3 +1,20 @@
+## 2026-12-07 - P2P core shared with P2P-AI, dependency advisories, Windows hard-link rule
+
+### Added
+- `crates/nexus-p2p-core`: a recorded copy of P2P-AI's desktop core (options list, setup arguments, join files, keys,
+  node approval, federation, network checks, signed master list; 17 modules, 88 tests) made by the new
+  `scripts/sync-p2p-core.py` (`--check`, `--verify`, SHA-256 per file in `UPSTREAM.json`). P2P porting plan Phase A.
+- `nexus-runtime serve --enable-p2p-control` (or `NEXUS_P2P_CONTROL=1`): owner-local `/v1/nexus/p2p/control`,
+  `/options`, `/args`, `/join`; off by default, never on the volunteer profile, management-guarded.
+- `deploy/volunteer/options.json` (copied from P2P-AI, compiled into the runtime).
+- Census: a registered plan table may carry a `Status` column (`scripts/master-roadmap-inventory.py`).
+
+### Security
+- serde_json 1.0.154 -> 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650) in the workspace, `claude-rust` (exact pin
+  raised) and both deprecated desktop apps; `cookie` 0.18.3 (RUSTSEC-2026-0594) in the deprecated apps;
+  `pin-project-lite` 0.2.19 everywhere (AUD-NEX-02). `cargo audit`: 0 vulnerabilities in all four lockfiles.
+- Supervisor refuses hard-linked programs on Windows too (AUD-NEX-06, code; Windows test in the PC pass).
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed

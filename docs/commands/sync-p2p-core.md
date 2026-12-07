@@ -1,0 +1,53 @@
+# `scripts/sync-p2p-core.py`
+
+Copies the P2P-AI desktop core modules into `crates/nexus-p2p-core` and records where they came from
+([feature page](../features/nexus-p2p-core.md)).
+
+```text
+python3 -I scripts/sync-p2p-core.py --p2p-ai <P2P-AI checkout> [--check]
+python3 -I scripts/sync-p2p-core.py --verify
+```
+
+**Privileges:** none; an ordinary user who can write the repository. Run with `-I` so Python does not import modules
+from the current directory.
+
+## Options
+
+| Option | Argument | Default | What it does |
+|---|---|---|---|
+| `--p2p-ai` | path | none (required unless `--verify`) | The P2P-AI checkout to copy from. Its `HEAD` commit is recorded. |
+| `--check` | none | off | Compute the copy in memory and fail (exit 1) when any file in this repository differs; writes nothing. |
+| `--verify` | none | off | No checkout needed: check every written file against `crates/nexus-p2p-core/UPSTREAM.json` and fail on a changed or unrecorded file. |
+| `-h`, `--help` | none | | Show help. |
+
+## What it reads and writes
+
+* Reads: `P2P-AI-Desktop/core/src/*.rs` (the plan's modules and their dependency closure), six offline test files
+  and their data under `P2P-AI-Desktop/core/tests/`, `deploy/volunteer/options.json`. Only regular files; a symlink
+  stops the script. It runs `git rev-parse HEAD` in the checkout (argument array, no shell).
+* Writes: `crates/nexus-p2p-core/src/`, `crates/nexus-p2p-core/tests/`, `crates/nexus-p2p-core/UPSTREAM.json`,
+  `deploy/volunteer/options.json`. `Cargo.toml` of the crate is maintained by hand.
+
+## Exit codes and output
+
+`0` success; `1` drift found (`DIFFERS:`, `DRIFT:` or `UNRECORDED:` lines name the files); `2` bad arguments;
+any refusal (`refused: ...`) stops with a message.
+
+## Security
+
+* Fixed relative paths and a file-name allow-list (CWE-22); symlinks refused (CWE-59).
+* SHA-256 of every upstream and written file (NIST SI-7, SP 800-161), so a review can match the copy to P2P-AI.
+* No environment variables are read.
+
+## Examples
+
+```bash
+# Basic: refresh from a sibling checkout
+python3 -I scripts/sync-p2p-core.py --p2p-ai ../P2P-AI
+
+# CI-style: fail when the copy differs from a given checkout
+python3 -I scripts/sync-p2p-core.py --p2p-ai ../P2P-AI --check
+
+# Offline: make sure nobody edited the copy by hand
+python3 -I scripts/sync-p2p-core.py --verify && cargo test -p nexus-p2p-core
+```

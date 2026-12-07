@@ -1042,6 +1042,8 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
 /// The production read route families that require the management token
 /// (`UNX-API-16`).
 const MANAGEMENT_READ_PREFIXES: &[&str] = &[
+    // SECURITY: the P2P control reads describe this owner's setup choices (p2p porting plan, Phase A).
+    "/v1/nexus/p2p/control",
     "/v1/nexus/jobs/",
     "/v1/nexus/production/",
     "/v1/nexus/datasets/",
@@ -1076,6 +1078,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
+    "/v1/nexus/p2p/control",
     // Starting and stopping helper processes is management (RRW1-09, `UNX-RUN-02`).
     "/v1/nexus/supervisor/",
     "/v1/nexus/composites/",
@@ -1507,6 +1511,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/nexus/p2p/swarm/revoke", post(crate::swarm_grants::handle_revoke))
         .route("/nexus/p2p/swarm/generate", post(crate::swarm_grants::handle_generate))
         .route("/api/pull", post(handle_p2p_pull))
+        // Owner-local P2P-AI control (off unless --enable-p2p-control; never on the volunteer profile).
+        .route("/v1/nexus/p2p/control", get(crate::p2p_control::handle_status))
+        .route("/v1/nexus/p2p/control/options", get(crate::p2p_control::handle_options))
+        .route("/v1/nexus/p2p/control/args", post(crate::p2p_control::handle_args))
+        .route("/v1/nexus/p2p/control/join", post(crate::p2p_control::handle_join))
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))

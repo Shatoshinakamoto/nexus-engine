@@ -2,6 +2,47 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — serde_json, cookie and pin-project-lite advisories fixed (AUD-NEX-02)
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** RUSTSEC-2026-0650 (serde_json: stack overflow parsing `Value` through a RawValue key,
+  CWE-674), RUSTSEC-2026-0649 (serde_json: RawValue from a Map skips validation, CWE-20), RUSTSEC-2026-0594 (cookie:
+  private-cookie nonces can repeat after fork, deprecated apps only), yanked pin-project-lite 0.2.17/0.2.18
+- **Severity:** no CVSS published in RustSec/OSV at check time (2026-12-07); KEV: not listed. Impact for NEXUS:
+  denial of service from untrusted JSON bodies (runtime, proxy, desktop bridge).
+- **Affected:** `Cargo.lock`, `claude-rust/Cargo.toml` + `Cargo.lock`, `deprecated/desktop-rust/Cargo.lock`,
+  `deprecated/nexus-desktop/src-tauri/Cargo.lock`
+- **What changed:** serde_json 1.0.157 (exact pin raised in `claude-rust`), cookie 0.18.3, pin-project-lite 0.2.19.
+- **Why it is secure now:** fixed versions per the advisories (NIST SI-2, SSDF PW.4). Accepted risks kept: `paste`
+  (unmaintained build-time proc macro via candle → gemm, no runtime code) and Tauri's Linux GTK3 stack warnings
+  (`glib`, `proc-macro-error`, `zbus_names`, `zvariant`, `chrono`), which move with Tauri.
+- **Verification:** cargo-audit 0.22.0 on all four lockfiles: 0 vulnerabilities; tests in the run folder named in
+  the CHANGELOG entry of the same day.
+
+## 2026-12-07 — Supervisor refuses hard-linked programs on Windows (AUD-NEX-06)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-59, CWE-62, CWE-367
+- **Severity:** Medium (same as AUD-NEX-04 on Unix)
+- **Affected:** `crates/nexus-runtime/src/supervised_service.rs` (`resolve_program`, new `windows_link_count`)
+- **What changed:** on Windows the opened program's `nNumberOfLinks` (GetFileInformationByHandle) must be 1;
+  unreadable link state is refused (fail closed).
+- **Why it is secure now:** a hard link in the trusted folder can no longer run a file that also lives (and can be
+  rewritten) elsewhere (STIG APSC-DV-002010 class, NIST CM-7).
+- **Verification:** type-checked for `x86_64-pc-windows-msvc`; Unix rule 6/6 supervisor tests; the Windows unit test
+  `windows_link_tests` runs in the owner's PC pass (listed in the plan).
+
+## 2026-12-07 — Owner-local P2P control routes (p2p porting plan, Phase A)
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-78, CWE-88, CWE-200, CWE-209, CWE-346, CWE-400, CWE-532
+- **Severity:** none (new code)
+- **Affected:** `crates/nexus-p2p-core/` (copy of P2P-AI desktop core), `crates/nexus-runtime/src/p2p_control.rs`,
+  `server.rs` (routes, management prefixes), `main.rs` (`--enable-p2p-control`)
+- **What changed:** off-by-default routes that list the volunteer options, build the setup argument array and check a
+  join file with P2P-AI's own code; never active on the volunteer profile; token never returned.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), management guard, allow-listed arguments (no shell),
+  64 KiB cap, SHA-256 provenance of the copied code (NIST SI-7, SP 800-161).
+- **Verification:** `cargo test -p nexus-p2p-core` (88), `--test p2p_control_routes` (off/on, refusals, token not
+  echoed, foreign Origin 403, 413), `--lib p2p_control` (options hash = recorded hash).
+
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02

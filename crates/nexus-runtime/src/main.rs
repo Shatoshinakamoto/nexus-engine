@@ -231,6 +231,10 @@ enum Commands {
         /// routes, limits; it also allows a non-loopback --host (backend idea 13).
         #[arg(long, env = "NEXUS_PROFILE", value_parser = ["p2p-ai"])]
         profile: Option<String>,
+        /// Owner-local P2P-AI control routes (`/v1/nexus/p2p/control/*`: options list, setup arguments, join-file
+        /// check). Off by default (or NEXUS_P2P_CONTROL=1); never on with --profile p2p-ai (porting plan, Phase A).
+        #[arg(long, default_value_t = false)]
+        enable_p2p_control: bool,
         /// File holding the P2P-AI bearer token (at least 32 bytes); required with --profile p2p-ai.
         #[arg(long, env = "NEXUS_P2P_TOKEN_FILE")]
         p2p_token_file: Option<PathBuf>,
@@ -2762,7 +2766,12 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             p2p_max_tokens,
             p2p_max_concurrent,
             max_sessions,
+            enable_p2p_control,
         } => {
+            if enable_p2p_control {
+                // SECURITY: still refused while the volunteer profile is active (checked per request).
+                nexus_runtime::p2p_control::enable();
+            }
             // RCR-13: set before any model loads, so every engine picks it up. SECURITY: clap already bounds it to
             // 1..=64 and the setter checks again (CWE-20).
             if let Some(n) = max_sessions {
