@@ -1,0 +1,11 @@
+id: 2026-12-07_093512Z_runtime-latency_ce583c6
+verdict: pass
+verdict_reason: No consistent gain; a v3-only build would also drop CPUs without AVX2. Not adopted.
+passed: 24
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ce583c67
+machine: cloud

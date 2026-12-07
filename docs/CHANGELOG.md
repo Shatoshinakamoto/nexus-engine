@@ -1,3 +1,11 @@
+## 2026-12-07 - Latency candidates: x86-64-v3 build measured and dropped (LC-71)
+
+### Changed
+- `docs/research/latency-candidates.md`: LC-71 (`-Ctarget-cpu=x86-64-v3`) gave no consistent gain over the normal
+  build (same tokens), so release builds keep the portable baseline with runtime AVX2 dispatch. LC-42, LC-67 and
+  LC-68 closed with the reason. LC-39 sub-chunk sweep (16/32/64/128): no consistent winner, default 64 kept
+  (`HistoryTest/runs/2026-12-07_093906Z_runtime-latency_ce583c6`); LC-15 and LC-25 closed. Evidence: `HistoryTest/runs/2026-12-07_093512Z_runtime-latency_ce583c6`.
+
 ## 2026-12-07 - Faster ternary matvec, same bits (LC-29)
 
 ### Changed

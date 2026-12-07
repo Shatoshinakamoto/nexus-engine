@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "55ee4c11c365d8f74e90eb9667c3f66de644eaee543af04211f15c2611e39ece",
+   "size": 2153
+  },
+  "artifacts/v3_ab.sh": {
+   "sha256": "6214f7289a13bea6f427f7fa851ca7c97aaeb669277442aced54bb7885401f88",
+   "size": 812
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "062dd93de7cd51fd6d27a7314c24d45337da93000b3c6f8a66b65346bf6f8c48",
+   "size": 134
+  },
+  "logs/ab.log": {
+   "sha256": "650659cf4bb8c7c156e2a0c3eb687db0d9fcf2374639367ed3471295303e67f9",
+   "size": 3642
+  },
+  "results/summary.txt": {
+   "sha256": "8ba9c8a78532d6874c0b8f498b970cbe7afb8212c218d5786771606569b913f5",
+   "size": 310
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0024bdb536ca5fa363c6b470bf02a0540046d91d0b177fb22e341204ede77de",
+  "run_id": "2026-12-07_092048Z_ternary-kernels_55df329"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T09:35:12Z",
+  "commit": "ce583c67",
+  "count_unit": "",
+  "date_utc": "2026-12-07T09:35:12Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093512Z_runtime-latency_ce583c6",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "latency audit LC-71",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LC-71 x86-64-v3 build vs normal release build, interleaved A/B (rejected)",
+  "verdict": "pass",
+  "verdict_reason": "No consistent gain; a v3-only build would also drop CPUs without AVX2. Not adopted."
+ },
+ "schema": 1
+}

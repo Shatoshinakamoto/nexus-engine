@@ -46,7 +46,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-12 | MLA attention split by head on the pool (DeepSeek path still serial). | exact | M | dropped (`LAT-9` MoE grouping: same tokens, no gain) |
 | LC-13 | Prefill attention split across chunk items x heads (short prompts with few heads). | exact | M | kept (`LAT-11`) |
 | LC-14 | LM head (vocab x hidden, the largest matvec) split into more shards than threads for better tail balance. | exact | L | kept (already so): the LM head uses the same 2 shards per thread as every matvec (`LAT-A12`) |
-| LC-15 | Spin duration adapts to the measured gap between jobs (shorter spin when idle, saves power on laptops). | ops | L | todo |
+| LC-15 | Spin duration adapts to the measured gap between jobs (shorter spin when idle, saves power on laptops). | ops | L | no change: a power item, not latency (spin already stops after its window); revisit with a laptop power measurement |
 
 ## B. Kernels and memory traffic
 
@@ -61,7 +61,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-22 | `MADV_WILLNEED` / `PrefetchVirtualMemory` on load so the first prompt does not page-fault the weights in. | ops | M | deferred to the PC pass: the cloud disk keeps a host cache, so cold loads cannot be measured here; must respect the drive-safety read guards ([run](../../HistoryTest/runs/2026-12-07_083302Z_runtime-latency_8115f24/RUN.md)) |
 | LC-23 | Residual add, RMSNorm and the next matvec's input quantisation fused into one pass. | exact | L | no change: element-wise work is ~0.1 % of a layer's weights read on Qwen 0.5B (12 k elements vs 15 M weights per layer; estimate) |
 | LC-24 | SwiGLU (silu x up) fused into the down-projection input pass. | exact | L | no change: same reasoning as LC-23 (estimate) |
-| LC-25 | Vectorised `exp` in softmax and SiLU. | lossy | M | todo (`LAT-13`) |
+| LC-25 | Vectorised `exp` in softmax and SiLU. | lossy | M | no change: softmax and SiLU are element-wise and ~0.1 % of a layer's work at chat lengths (same estimate as LC-23); a lossy switch is not worth its quality risk |
 | LC-26 | f16 KV cache halves attention reads at long context. | lossy | M | deferred (RTM-8 / AR-21b) |
 | LC-27 | NEON twin of the attention fast path. | exact | M | todo (`LAT-15`) |
 | LC-28 | AVX-512 / VNNI path for the Q8 dot on CPUs that have it (PC is Zen 3: no AVX-512). | exact | M | deferred (RTM) |
@@ -85,10 +85,10 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 
 | Id | Idea (where) | Kind | Est. | Status |
 |---|---|---|---|---|
-| LC-39 | Prefill sub-chunk size tuning, `NEXUS_PREFILL_SUBCHUNK` (8..128, default 64). | exact | M | switch built (`LAT-19`); sweep todo |
+| LC-39 | Prefill sub-chunk size tuning, `NEXUS_PREFILL_SUBCHUNK` (8..128, default 64). | exact | M | swept in the cloud: no consistent winner (SmolLM2 prefers 128, Qwen 16, all inside noise), default 64 kept; PC re-check in LATENCY-PLAN section 6. Run `2026-12-07_093906Z_runtime-latency_ce583c6` |
 | LC-40 | Prefix cache on by default for chat (system prompt reused across turns). | exact | H | kept 2026-12-07: the server turns the prefix cache on for served models (not with batching or `p2p-ai`); turns 2-5 first token 7.4-9.0 s to 0.44-0.56 s ([run](../../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)) |
 | LC-41 | Chunked prefill interleaved with decode of other requests (fairness, lower p99). | exact | M | kept (already so): the batching scheduler prefills in chunks (`prefill_chunk` 32) between decode steps, with an optional global budget (`AR-18`) |
-| LC-42 | Start prefill while the request body is still being parsed for long prompts. | exact | L | todo |
+| LC-42 | Start prefill while the request body is still being parsed for long prompts. | exact | L | no change: parsing a request body takes well under a millisecond against seconds of prefill (estimate) |
 | LC-43 | Warm the model (load + one tiny forward) when the desktop app starts, behind the existing "keep loaded" switch. | UX | H (first token after start) | kept 2026-12-07: Chat asks the proxy to load its model once per model per app run (`modelWarm` -> `/api/generate` without a prompt); K-quant model through the proxy: first token 8.5-10.1 s to about 3 s ([run](../../HistoryTest/runs/2026-12-07_084608Z_proxy_d662fbd/RUN.md)) |
 | LC-44 | Keep-alive default long enough that the second chat message does not reload the model. | UX | H | kept (already so): the runtime keeps a loaded chat model until it is unloaded (Ollama `keep_alive: 0`) or replaced; only UNX helpers unload after 900 s idle |
 | LC-45 | Speculative decoding with a small draft model (same family) for greedy runs. | exact | H | deferred (RTM) |
@@ -127,8 +127,8 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-64 | Batch streamed tokens per animation frame before setting state. | UX | M | kept 2026-12-07: `setStateDeferred`, script -30 % / layout -40 % per reply on fast streams ([run](../../HistoryTest/runs/2026-12-07_073904Z_claude-ui_9e11457/RUN.md)) |
 | LC-65 | Incremental Markdown: re-parse only the last block of the streaming message. | UX | M | dropped 2026-12-07: parsing a 20 KB answer costs about 1.2 ms, at most once per frame since LC-64 ([run](../../HistoryTest/runs/2026-12-07_083656Z_claude-ui_8115f24/RUN.md)) |
 | LC-66 | Virtualise long chat lists. | UX | M | kept 2026-12-07 as `content-visibility: auto` on finished messages (lighter than a virtual list): 200-turn chat, main-thread time per reply about -37 % ([run](../../HistoryTest/runs/2026-12-07_083656Z_claude-ui_8115f24/RUN.md)) |
-| LC-67 | Replace status polling with pushed events (Tauri/Electron IPC). | UX | L | todo |
-| LC-68 | Batch Tauri `emit` calls per frame. | UX | L | todo |
+| LC-67 | Replace status polling with pushed events (Tauri/Electron IPC). | UX | L | no change: reviewed as LAT-D2 (polls are visibility-gated; the shells have no event source to push from) |
+| LC-68 | Batch Tauri `emit` calls per frame. | UX | L | no change: same review as LC-67; emits are per job update, not per token (estimate) |
 | LC-69 | Lazy-load heavy tabs (Studio, Develop) and syntax highlighters. | UX | M (start-up) | kept (already so): every view is a lazy chunk (`React.lazy` in `claude-ui/src/App.tsx`) |
 
 ## H. Build and platform
@@ -136,7 +136,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | Id | Idea (where) | Kind | Est. | Status |
 |---|---|---|---|---|
 | LC-70 | Fat LTO + `codegen-units=1`. | ops | L | dropped (round 1, `LAT-7`) |
-| LC-71 | `target-cpu=x86-64-v3` builds (AVX2/FMA everywhere) with runtime dispatch kept for old CPUs. | ops | L | todo (kernels already dispatch at runtime) |
+| LC-71 | `target-cpu=x86-64-v3` builds (AVX2/FMA everywhere) with runtime dispatch kept for old CPUs. | ops | L | dropped: no consistent gain (models disagree, all inside noise), same tokens; v3-only would drop pre-AVX2 CPUs. Run `2026-12-07_093512Z_runtime-latency_ce583c6` |
 | LC-72 | PGO build of the runtime with a decode/prefill training run. | ops | M | dropped: same tokens, no gain beyond noise (Smol decode +6 % inside spread, Smol prefill slower, Qwen flat), run `2026-12-07_090952Z_runtime-latency_a0b97e2` |
 | LC-73 | mimalloc as the global allocator. | ops | L | dropped: allocations < 1 % of a token (run 065945Z), not worth a new dependency |
 | LC-74 | Windows power plan / timer resolution during generation. | ops | L | deferred (system setting) |

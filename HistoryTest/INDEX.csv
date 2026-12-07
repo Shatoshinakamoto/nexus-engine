@@ -1563,3 +1563,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c,2026-12-07T09:06:43Z,runtime-nns-tokens-real,2a5c81c,claude/project-thread-d4u7oq,cloud container,partial,1,,,"SmolVLM-256M: patch-level reuse inside the SigLIP encoder, static and moving clips"
 2026-12-07_090952Z_runtime-latency_a0b97e2,2026-12-07T09:09:52Z,runtime-latency,a0b97e2,,cloud container,pass,24,0,,"LC-72 PGO build vs normal release build, interleaved A/B (rejected)"
 2026-12-07_092048Z_ternary-kernels_55df329,2026-12-07T09:20:48Z,ternary-kernels,55df329,,cloud container,pass,1035,0,,"LC-29 ternary AVX2 matvec decodes 16 weights per load: 1.24x, bit-identical"
+2026-12-07_093512Z_runtime-latency_ce583c6,2026-12-07T09:35:12Z,runtime-latency,ce583c6,,cloud container,pass,24,0,,"LC-71 x86-64-v3 build vs normal release build, interleaved A/B (rejected)"
+2026-12-07_093906Z_runtime-latency_ce583c6,2026-12-07T09:39:06Z,runtime-latency,ce583c6,,cloud container,pass,24,0,,"LC-39 NEXUS_PREFILL_SUBCHUNK sweep 16/32/64/128 (no change, default 64 kept)"
