@@ -61,6 +61,14 @@ sequenceDiagram
   the other source files (and their first doc line), most relevant to the item first, within N characters. The
   planner sees it with the file list; each worker sees it next to its own files. Measured on a 40-module project:
   the 1.5B worker found and reused the existing helper only with the map.
+- **Delta repair for long files (DEV-10, arena fix-after-prompt row)**: a file over 12 KiB is shown to the worker
+  as an outline plus the blocks that mention its item, and the worker changes it with `EDIT:` search/replace blocks
+  instead of rewriting it. A failed SEARCH goes back to the worker with the reason. `--whole-files` keeps the old
+  behaviour for comparison.
+- **Receipt replay (arena AR-15)**: before each check the loop hashes the project files; when they match a state
+  already judged, that result is replayed and the workers are told nothing changed, so a stuck worker hears it plainly
+  instead of getting the same failure text again. Checks that depend on things outside the folder (network, clock)
+  would also be replayed, so keep checks deterministic.
 - **Warm rounds (CWF-15)**: `nexus-develop work --warm` keeps each worker's KV on `nexus-runtime` between rounds
   (MPX-10 hot sessions) and puts the parts of the worker prompt that do not change first, so a retry after a failed
   check prefills only what changed. Mid-answer injection of the check result was measured and not used: workers end

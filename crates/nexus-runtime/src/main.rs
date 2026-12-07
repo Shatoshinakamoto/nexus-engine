@@ -818,6 +818,14 @@ enum SwarmAction {
         op: String,
         node_id: String,
     },
+    /// Swarm grants (ADR-038 E10 / E9d): `on` / `off` accepts grants at all; `add <key>` / `remove <key>` pins or
+    /// unpins an issuer (64-character Ed25519 public key, at most 4). Off and empty by default.
+    Grants {
+        /// on, off, add or remove
+        op: String,
+        /// The issuer key for add / remove.
+        key: Option<String>,
+    },
     /// Replace the STUN server list (host:port, comma separated). `default` restores the NEXUS list.
     Stun { servers: String },
     /// Create the node key if missing and print the node id.
@@ -996,6 +1004,34 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                 "trusted-peer-removed"
             }]);
             serde_json::json!({"saved": true, "trusted_peers": s.trusted_peers})
+        }
+        SwarmAction::Grants { op, key } => {
+            let mut s = ss::load(&path)?;
+            // SECURITY: key format and the issuer cap are checked by `SwarmSettings::validate` in `save` (CWE-20).
+            let ev = match (op.as_str(), key) {
+                ("on", None) => {
+                    s.grants.accept = true;
+                    "swarm-grants-on"
+                }
+                ("off", None) => {
+                    s.grants.accept = false;
+                    "swarm-grants-off"
+                }
+                ("add", Some(k)) => {
+                    if !s.grants.issuers.contains(&k) {
+                        s.grants.issuers.push(k);
+                    }
+                    "swarm-grant-issuer-added"
+                }
+                ("remove", Some(k)) => {
+                    s.grants.issuers.retain(|p| p != &k);
+                    "swarm-grant-issuer-removed"
+                }
+                _ => return Err("use: grants on | off | add <key> | remove <key>".into()),
+            };
+            ss::save(&path, &s)?;
+            sa::record_events(&[ev]);
+            serde_json::json!({"saved": true, "grants": {"accept": s.grants.accept, "issuers": s.grants.issuers}})
         }
         SwarmAction::Stun { servers } => {
             let mut s = ss::load(&path)?;

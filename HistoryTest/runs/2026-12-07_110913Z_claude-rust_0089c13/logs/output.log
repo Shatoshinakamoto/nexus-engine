@@ -1,0 +1,230 @@
+
+> @nexus-engine/claude-rust-packaging@0.1.0 test
+> node --test tests/scripts/signing.test.mjs tests/scripts/update-signing.test.mjs tests/scripts/external-signing.test.mjs tests/scripts/installer-hooks.test.mjs tests/scripts/no-conflict-markers.test.mjs
+
+TAP version 13
+# Subtest: the app version comes from [workspace.package] and must be plain x.y.z
+ok 1 - the app version comes from [workspace.package] and must be plain x.y.z
+  ---
+  duration_ms: 38.885317
+  type: 'test'
+  ...
+# Subtest: verify options: absolute paths, a plain publisher name, an optional 40-hex thumbprint
+ok 2 - verify options: absolute paths, a plain publisher name, an optional 40-hex thumbprint
+  ---
+  duration_ms: 47.270185
+  type: 'test'
+  ...
+# Subtest: the common name is read as one value, quotes and all
+ok 3 - the common name is read as one value, quotes and all
+  ---
+  duration_ms: 3.511745
+  type: 'test'
+  ...
+# Subtest: only a Valid, timestamped signature by the exact publisher is accepted
+ok 4 - only a Valid, timestamped signature by the exact publisher is accepted
+  ---
+  duration_ms: 0.669007
+  type: 'test'
+  ...
+# Subtest: signed programs must carry the product name and the build's version
+ok 5 - signed programs must carry the product name and the build's version
+  ---
+  duration_ms: 0.217216
+  type: 'test'
+  ...
+# Subtest: only an unsigned Windows MSI build without update packages is taken
+ok 6 - only an unsigned Windows MSI build without update packages is taken
+  ---
+  duration_ms: 7.570644
+  type: 'test'
+  ...
+# Subtest: each program to sign is found exactly once inside the unpacked MSI
+ok 7 - each program to sign is found exactly once inside the unpacked MSI
+  ---
+  duration_ms: 0.543967
+  type: 'test'
+  ...
+# Subtest: the service may only add signatures to the named programs
+ok 8 - the service may only add signatures to the named programs
+  ---
+  duration_ms: 0.418975
+  type: 'test'
+  ...
+# Subtest: the signed manifest and SHA256SUMS describe the signed files
+ok 9 - the signed manifest and SHA256SUMS describe the signed files
+  ---
+  duration_ms: 3.561518
+  type: 'test'
+  ...
+# Subtest: a test-signed run checks everything but trust, and is never called signed
+ok 10 - a test-signed run checks everything but trust, and is never called signed
+  ---
+  duration_ms: 1.000684
+  type: 'test'
+  ...
+# Subtest: an exported MSI table is read as columns and rows
+ok 11 - an exported MSI table is read as columns and rows
+  ---
+  duration_ms: 0.957312
+  type: 'test'
+  ...
+# Subtest: the installer database may differ only in the signature tables and the signed programs' sizes
+ok 12 - the installer database may differ only in the signature tables and the signed programs' sizes
+  ---
+  duration_ms: 1.221723
+  type: 'test'
+  ...
+# Subtest: signed programs get their new hashes in resources and services
+ok 13 - signed programs get their new hashes in resources and services
+  ---
+  duration_ms: 0.744605
+  type: 'test'
+  ...
+# Subtest: the hook runs before install and before uninstall
+ok 14 - the hook runs before install and before uninstall
+  ---
+  duration_ms: 2.590952
+  type: 'test'
+  ...
+# Subtest: only processes inside the install folder's bin folder are stopped, never by name
+ok 15 - only processes inside the install folder's bin folder are stopped, never by name
+  ---
+  duration_ms: 0.312649
+  type: 'test'
+  ...
+# Subtest: the system PowerShell is used by absolute path, and a survivor stops the installer with code 5
+ok 16 - the system PowerShell is used by absolute path, and a survivor stops the installer with code 5
+  ---
+  duration_ms: 0.110101
+  type: 'test'
+  ...
+# Subtest: package.mjs hands the hook to the NSIS bundle
+ok 17 - package.mjs hands the hook to the NSIS bundle
+  ---
+  duration_ms: 0.113495
+  type: 'test'
+  ...
+# Subtest: F17: a fresh per-machine MSI install goes to Program Files and never uses the per-user NSIS folder
+ok 18 - F17: a fresh per-machine MSI install goes to Program Files and never uses the per-user NSIS folder
+  ---
+  duration_ms: 0.311127
+  type: 'test'
+  ...
+# Subtest: F17: the NSIS uninstaller removes the per-user install-folder value
+ok 19 - F17: the NSIS uninstaller removes the per-user install-folder value
+  ---
+  duration_ms: 0.076843
+  type: 'test'
+  ...
+# Subtest: WebView2 is embedded at build time, never downloaded and run from %TEMP% at install time
+ok 20 - WebView2 is embedded at build time, never downloaded and run from %TEMP% at install time
+  ---
+  duration_ms: 0.11079
+  type: 'test'
+  ...
+# Subtest: no tracked file contains merge-conflict markers
+ok 21 - no tracked file contains merge-conflict markers
+  ---
+  duration_ms: 315.01273
+  type: 'test'
+  ...
+# Subtest: the Windows installer fragment is well-formed enough to build (no markers, one Wix root)
+ok 22 - the Windows installer fragment is well-formed enough to build (no markers, one Wix root)
+  ---
+  duration_ms: 0.36831
+  type: 'test'
+  ...
+# Subtest: without --sign nothing is signed, and a stray signing setting is refused
+ok 23 - without --sign nothing is signed, and a stray signing setting is refused
+  ---
+  duration_ms: 1.336624
+  type: 'test'
+  ...
+# Subtest: Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+ok 24 - Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+  ---
+  duration_ms: 0.883072
+  type: 'test'
+  ...
+# Subtest: Windows with the owner's own self-signed certificate: explicit switch, optional timestamp
+ok 25 - Windows with the owner's own self-signed certificate: explicit switch, optional timestamp
+  ---
+  duration_ms: 0.732826
+  type: 'test'
+  ...
+# Subtest: read-back signatures: what each method accepts
+ok 26 - read-back signatures: what each method accepts
+  ---
+  duration_ms: 0.582956
+  type: 'test'
+  ...
+# Subtest: Windows with Azure Trusted Signing
+ok 27 - Windows with Azure Trusted Signing
+  ---
+  duration_ms: 0.234613
+  type: 'test'
+  ...
+# Subtest: Windows settings that are missing, partial, mixed or malformed are refused
+ok 28 - Windows settings that are missing, partial, mixed or malformed are refused
+  ---
+  duration_ms: 0.694813
+  type: 'test'
+  ...
+# Subtest: macOS needs a Developer ID identity and notarisation credentials
+ok 29 - macOS needs a Developer ID identity and notarisation credentials
+  ---
+  duration_ms: 0.465021
+  type: 'test'
+  ...
+# Subtest: Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+ok 30 - Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+  ---
+  duration_ms: 0.10573
+  type: 'test'
+  ...
+# Subtest: no options and no key: no updater
+ok 31 - no options and no key: no updater
+  ---
+  duration_ms: 2.844999
+  type: 'test'
+  ...
+# Subtest: a private key without the options is refused
+ok 32 - a private key without the options is refused
+  ---
+  duration_ms: 0.447943
+  type: 'test'
+  ...
+# Subtest: both options with the private key: the overlay turns signed update packages and signed versions on
+ok 33 - both options with the private key: the overlay turns signed update packages and signed versions on
+  ---
+  duration_ms: 0.848252
+  type: 'test'
+  ...
+# Subtest: half settings are refused
+ok 34 - half settings are refused
+  ---
+  duration_ms: 0.235292
+  type: 'test'
+  ...
+# Subtest: feed addresses must be https without credentials
+ok 35 - feed addresses must be https without credentials
+  ---
+  duration_ms: 0.54538
+  type: 'test'
+  ...
+# Subtest: public key files are checked
+ok 36 - public key files are checked
+  ---
+  duration_ms: 0.51573
+  type: 'test'
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 374.006119

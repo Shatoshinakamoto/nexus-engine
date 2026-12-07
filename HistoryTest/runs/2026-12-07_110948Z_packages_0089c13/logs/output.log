@@ -1,0 +1,1260 @@
+
+> nexus-engine@0.1.0 test
+> npm run test --workspaces --if-present
+
+
+> @nexus-engine/mcp-gateway@0.1.0 test
+> npx tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: approval configuration
+    # Subtest: is off by default and needs a separate approver token for write or destructive tools only
+    ok 1 - is off by default and needs a separate approver token for write or destructive tools only
+      ---
+      duration_ms: 2.132561
+      type: 'test'
+      ...
+    1..1
+ok 1 - approval configuration
+  ---
+  duration_ms: 3.540326
+  type: 'suite'
+  ...
+# Subtest: approval queue
+    # Subtest: binds to the exact arguments, is used once and expires
+    ok 1 - binds to the exact arguments, is used once and expires
+      ---
+      duration_ms: 0.790031
+      type: 'test'
+      ...
+    # Subtest: caps pending approvals
+    ok 2 - caps pending approvals
+      ---
+      duration_ms: 0.458334
+      type: 'test'
+      ...
+    # Subtest: digests canonical JSON
+    ok 3 - digests canonical JSON
+      ---
+      duration_ms: 0.203709
+      type: 'test'
+      ...
+    1..3
+ok 2 - approval queue
+  ---
+  duration_ms: 1.643388
+  type: 'suite'
+  ...
+# Subtest: approval HTTP flow
+    # Subtest: holds the call, lets only the approver decide, then runs it once
+    ok 1 - holds the call, lets only the approver decide, then runs it once
+      ---
+      duration_ms: 78.305111
+      type: 'test'
+      ...
+    # Subtest: answers 404 for the approval routes when the hook is off
+    ok 2 - answers 404 for the approval routes when the hook is off
+      ---
+      duration_ms: 8.275713
+      type: 'test'
+      ...
+    1..2
+ok 3 - approval HTTP flow
+  ---
+  duration_ms: 87.083727
+  type: 'suite'
+  ...
+# Subtest: MCP Gateway HTTP service security boundaries
+    # Subtest: requires static server, tool allow-list, explicit risk policy, and loopback binding
+    ok 1 - requires static server, tool allow-list, explicit risk policy, and loopback binding
+      ---
+      duration_ms: 1.915838
+      type: 'test'
+      ...
+    # Subtest: rejects unauthenticated calls and forwards only authenticated registered call fields
+    ok 2 - rejects unauthenticated calls and forwards only authenticated registered call fields
+      ---
+      duration_ms: 42.823218
+      type: 'test'
+      ...
+    # Subtest: bounds request bodies before invoking an MCP server
+    ok 3 - bounds request bodies before invoking an MCP server
+      ---
+      duration_ms: 5.7982
+      type: 'test'
+      ...
+    # Subtest: sanitizes upstream failures and releases the in-flight slot for retries
+    ok 4 - sanitizes upstream failures and releases the in-flight slot for retries
+      ---
+      duration_ms: 5.049574
+      type: 'test'
+      ...
+    # Subtest: propagates HTTP disconnects as cancellation to the MCP call
+    ok 5 - propagates HTTP disconnects as cancellation to the MCP call
+      ---
+      duration_ms: 4007.039467
+      type: 'test'
+      ...
+    # Subtest: discovers and executes a real local stdio MCP server through the HTTP bridge
+    ok 6 - discovers and executes a real local stdio MCP server through the HTTP bridge
+      ---
+      duration_ms: 282.080018
+      type: 'test'
+      ...
+    # Subtest: executes the counting large-output stdio fixture used by proxy archival tests
+    ok 7 - executes the counting large-output stdio fixture used by proxy archival tests
+      ---
+      duration_ms: 286.710884
+      type: 'test'
+      ...
+    # Subtest: fails discovery and publishes no tools for an unsupported MCP input schema
+    ok 8 - fails discovery and publishes no tools for an unsupported MCP input schema
+      ---
+      duration_ms: 165.499563
+      type: 'test'
+      ...
+    # Subtest: discovers and executes a real local SSE MCP server through the HTTP bridge
+    ok 9 - discovers and executes a real local SSE MCP server through the HTTP bridge
+      ---
+      duration_ms: 155.417789
+      type: 'test'
+      ...
+    1..9
+ok 4 - MCP Gateway HTTP service security boundaries
+  ---
+  duration_ms: 4953.983862
+  type: 'suite'
+  ...
+# (node:1113) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: SecretRedactor (CWE-532, OWASP ASVS V8.3)
+    # Subtest: should redact sk- API keys and bearer tokens
+    ok 1 - should redact sk- API keys and bearer tokens
+      ---
+      duration_ms: 1.472358
+      type: 'test'
+      ...
+    # Subtest: should redact AWS access keys and password fields
+    ok 2 - should redact AWS access keys and password fields
+      ---
+      duration_ms: 0.445913
+      type: 'test'
+      ...
+    # Subtest: should recursively redact objects and arrays
+    ok 3 - should recursively redact objects and arrays
+      ---
+      duration_ms: 0.401753
+      type: 'test'
+      ...
+    1..3
+ok 5 - SecretRedactor (CWE-532, OWASP ASVS V8.3)
+  ---
+  duration_ms: 3.035507
+  type: 'suite'
+  ...
+# Subtest: RateLimiter (CWE-400)
+    # Subtest: should enforce request limits within sliding window
+    ok 1 - should enforce request limits within sliding window
+      ---
+      duration_ms: 0.344181
+      type: 'test'
+      ...
+    1..1
+ok 6 - RateLimiter (CWE-400)
+  ---
+  duration_ms: 0.43794
+  type: 'suite'
+  ...
+# Subtest: Stdio MCP environment isolation (CWE-200)
+    # Subtest: should not inherit parent credentials or runtime injection variables
+    ok 1 - should not inherit parent credentials or runtime injection variables
+      ---
+      duration_ms: 0.24116
+      type: 'test'
+      ...
+    # Subtest: should reject malformed environment override names
+    ok 2 - should reject malformed environment override names
+      ---
+      duration_ms: 0.519709
+      type: 'test'
+      ...
+    1..2
+ok 7 - Stdio MCP environment isolation (CWE-200)
+  ---
+  duration_ms: 1.045182
+  type: 'suite'
+  ...
+# Subtest: AllowListEnforcer (CWE-284, CWE-863)
+    # Subtest: should deny every server when no server allow-list is configured
+    ok 1 - should deny every server when no server allow-list is configured
+      ---
+      duration_ms: 0.255497
+      type: 'test'
+      ...
+    # Subtest: should keep the MCP host pool closed until a server is explicitly approved
+    ok 2 - should keep the MCP host pool closed until a server is explicitly approved
+      ---
+      duration_ms: 0.364838
+      type: 'test'
+      ...
+    # Subtest: should allow tools only inside explicitly approved servers
+    ok 3 - should allow tools only inside explicitly approved servers
+      ---
+      duration_ms: 0.182104
+      type: 'test'
+      ...
+    # Subtest: should deny unlisted servers and tools
+    ok 4 - should deny unlisted servers and tools
+      ---
+      duration_ms: 0.211237
+      type: 'test'
+      ...
+    1..4
+ok 8 - AllowListEnforcer (CWE-284, CWE-863)
+  ---
+  duration_ms: 1.211916
+  type: 'suite'
+  ...
+# Subtest: ToolCard Compiler (F-11, CWE-20)
+    # Subtest: should compile an MCP tool definition into a valid ToolCard
+    ok 1 - should compile an MCP tool definition into a valid ToolCard
+      ---
+      duration_ms: 5.760318
+      type: 'test'
+      ...
+    # Subtest: should infer destructive side-effect level accurately
+    ok 2 - should infer destructive side-effect level accurately
+      ---
+      duration_ms: 0.607284
+      type: 'test'
+      ...
+    # Subtest: should compute deterministic normalized L2 embeddings
+    ok 3 - should compute deterministic normalized L2 embeddings
+      ---
+      duration_ms: 1.450195
+      type: 'test'
+      ...
+    1..3
+ok 9 - ToolCard Compiler (F-11, CWE-20)
+  ---
+  duration_ms: 8.112598
+  type: 'suite'
+  ...
+# Subtest: SqliteStore & Hybrid Router (F-03, F-12, CWE-89)
+    # Subtest: scopes graph edges as well as nodes, including legacy cross-session edges
+    ok 1 - scopes graph edges as well as nodes, including legacy cross-session edges
+      ---
+      duration_ms: 34.739885
+      type: 'test'
+      ...
+    # Subtest: should store and retrieve ToolCards and compute state summary
+    ok 2 - should store and retrieve ToolCards and compute state summary
+      ---
+      duration_ms: 3.504357
+      type: 'test'
+      ...
+    # Subtest: preserves foreign keys when updating existing artifacts and matches Rust underscore tokenization
+    ok 3 - preserves foreign keys when updating existing artifacts and matches Rust underscore tokenization
+      ---
+      duration_ms: 17.951462
+      type: 'test'
+      ...
+    1..3
+ok 10 - SqliteStore & Hybrid Router (F-03, F-12, CWE-89)
+  ---
+  duration_ms: 56.408199
+  type: 'suite'
+  ...
+# Subtest: Security Hardening Regressions (CWE-400, CWE-532, CWE-918)
+    # Subtest: redacts GitHub PATs, Slack tokens, URL credentials, and query params without clobbering query delimiters
+    ok 1 - redacts GitHub PATs, Slack tokens, URL credentials, and query params without clobbering query delimiters
+      ---
+      duration_ms: 0.253319
+      type: 'test'
+      ...
+    # Subtest: bounds RateLimiter key buckets and enforces SSE loopback SSRF checks
+    ok 2 - bounds RateLimiter key buckets and enforces SSE loopback SSRF checks
+      ---
+      duration_ms: 0.82755
+      type: 'test'
+      ...
+    1..2
+ok 11 - Security Hardening Regressions (CWE-400, CWE-532, CWE-918)
+  ---
+  duration_ms: 1.195349
+  type: 'suite'
+  ...
+# Subtest: bounded paginated MCP discovery
+    # Subtest: publishes all pages only after discovery, validates arguments and dispatches both tools
+    ok 1 - publishes all pages only after discovery, validates arguments and dispatches both tools
+      ---
+      duration_ms: 307.942547
+      type: 'test'
+      ...
+    # Subtest: limits the actual child environment despite the SDK default inheritance
+    ok 2 - limits the actual child environment despite the SDK default inheritance
+      ---
+      duration_ms: 407.590566
+      type: 'test'
+      ...
+    # Subtest: does not forward child stderr to Gateway logs
+    ok 3 - does not forward child stderr to Gateway logs
+      ---
+      duration_ms: 494.364697
+      type: 'test'
+      ...
+    # Subtest: closes the stdio connection when a tool emits an oversized response
+    ok 4 - closes the stdio connection when a tool emits an oversized response
+      ---
+      duration_ms: 255.180376
+      type: 'test'
+      ...
+    # Subtest: retains SDK output-schema checks for a single-page registry
+    ok 5 - retains SDK output-schema checks for a single-page registry
+      ---
+      duration_ms: 187.3055
+      type: 'test'
+      ...
+    # Subtest: fails closed for loop without publishing or dispatching
+    ok 6 - fails closed for loop without publishing or dispatching
+      ---
+      duration_ms: 250.272756
+      type: 'test'
+      ...
+    # Subtest: fails closed for duplicate without publishing or dispatching
+    ok 7 - fails closed for duplicate without publishing or dispatching
+      ---
+      duration_ms: 215.776827
+      type: 'test'
+      ...
+    # Subtest: fails closed for large-cursor without publishing or dispatching
+    ok 8 - fails closed for large-cursor without publishing or dispatching
+      ---
+      duration_ms: 180.131238
+      type: 'test'
+      ...
+    # Subtest: fails closed for limit without publishing or dispatching
+    ok 9 - fails closed for limit without publishing or dispatching
+      ---
+      duration_ms: 217.742312
+      type: 'test'
+      ...
+    # Subtest: fails closed for too-many without publishing or dispatching
+    ok 10 - fails closed for too-many without publishing or dispatching
+      ---
+      duration_ms: 143.563429
+      type: 'test'
+      ...
+    # Subtest: fails closed for too-large without publishing or dispatching
+    ok 11 - fails closed for too-large without publishing or dispatching
+      ---
+      duration_ms: 228.137085
+      type: 'test'
+      ...
+    # Subtest: fails closed for drift without publishing or dispatching
+    ok 12 - fails closed for drift without publishing or dispatching
+      ---
+      duration_ms: 154.079986
+      type: 'test'
+      ...
+    # Subtest: fails closed for output-first without publishing or dispatching
+    ok 13 - fails closed for output-first without publishing or dispatching
+      ---
+      duration_ms: 180.107199
+      type: 'test'
+      ...
+    # Subtest: fails closed for output-last without publishing or dispatching
+    ok 14 - fails closed for output-last without publishing or dispatching
+      ---
+      duration_ms: 170.479666
+      type: 'test'
+      ...
+    # Subtest: fails closed for task-first without publishing or dispatching
+    ok 15 - fails closed for task-first without publishing or dispatching
+      ---
+      duration_ms: 208.032125
+      type: 'test'
+      ...
+    # Subtest: fails closed for task-last without publishing or dispatching
+    ok 16 - fails closed for task-last without publishing or dispatching
+      ---
+      duration_ms: 200.190842
+      type: 'test'
+      ...
+    # Subtest: production service refuses an incomplete configured allow-list before listening
+    ok 17 - production service refuses an incomplete configured allow-list before listening
+      ---
+      duration_ms: 554.760992
+      type: 'test'
+      ...
+    1..17
+ok 12 - bounded paginated MCP discovery
+  ---
+  duration_ms: 4358.167469
+  type: 'suite'
+  ...
+# Subtest: bounds partial uploads before dispatch, expires trickles, and recovers for a real MCP call
+ok 13 - bounds partial uploads before dispatch, expires trickles, and recovers for a real MCP call
+  ---
+  duration_ms: 891.067413
+  type: 'test'
+  ...
+# Subtest: releases upload capacity after disconnect and rejects invalid limit overrides
+ok 14 - releases upload capacity after disconnect and rejects invalid limit overrides
+  ---
+  duration_ms: 8.571758
+  type: 'test'
+  ...
+# Subtest: retains admission through execution and releases it after errors and oversized bodies
+ok 15 - retains admission through execution and releases it after errors and oversized bodies
+  ---
+  duration_ms: 21.984497
+  type: 'test'
+  ...
+# Subtest: operator input-schema pins
+    # Subtest: uses stable sorted-object JSON while preserving arrays and meaningful changes
+    ok 1 - uses stable sorted-object JSON while preserving arrays and meaningful changes
+      ---
+      duration_ms: 1.325737
+      type: 'test'
+      ...
+    # Subtest: requires a complete, exact, lowercase SHA-256 pin map if enabled
+    ok 2 - requires a complete, exact, lowercase SHA-256 pin map if enabled
+      ---
+      duration_ms: 1.483751
+      type: 'test'
+      ...
+    # Subtest: generates candidates without executing tools and blocks a changed valid schema until reapproved
+    ok 3 - generates candidates without executing tools and blocks a changed valid schema until reapproved
+      ---
+      duration_ms: 617.568115
+      type: 'test'
+      ...
+    # Subtest: enforces pins in the actual service before accepting requests
+    ok 4 - enforces pins in the actual service before accepting requests
+      ---
+      duration_ms: 1045.820243
+      type: 'test'
+      ...
+    1..4
+ok 16 - operator input-schema pins
+  ---
+  duration_ms: 1667.233486
+  type: 'suite'
+  ...
+# Subtest: pre-dispatch live registry checks
+    # Subtest: withdraws registry before dispatch on input schema
+    ok 1 - withdraws registry before dispatch on input schema
+      ---
+      duration_ms: 327.431972
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on output schema
+    ok 2 - withdraws registry before dispatch on output schema
+      ---
+      duration_ms: 271.73186
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on task support
+    ok 3 - withdraws registry before dispatch on task support
+      ---
+      duration_ms: 227.056511
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on removed tool
+    ok 4 - withdraws registry before dispatch on removed tool
+      ---
+      duration_ms: 200.773519
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on case-changed tool
+    ok 5 - withdraws registry before dispatch on case-changed tool
+      ---
+      duration_ms: 261.578085
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on duplicate tool
+    ok 6 - withdraws registry before dispatch on duplicate tool
+      ---
+      duration_ms: 255.523139
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on list failure
+    ok 7 - withdraws registry before dispatch on list failure
+      ---
+      duration_ms: 302.082544
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on list notification
+    ok 8 - withdraws registry before dispatch on list notification
+      ---
+      duration_ms: 202.600661
+      type: 'test'
+      ...
+    # Subtest: does not replace the SDK output validator during preflight
+    ok 9 - does not replace the SDK output validator during preflight
+      ---
+      duration_ms: 206.754126
+      type: 'test'
+      ...
+    # Subtest: checks every page without mutating the SDK metadata cache
+    ok 10 - checks every page without mutating the SDK metadata cache
+      ---
+      duration_ms: 191.999736
+      type: 'test'
+      ...
+    # Subtest: fails closed on a repeated pagination cursor during a runtime check
+    ok 11 - fails closed on a repeated pagination cursor during a runtime check
+      ---
+      duration_ms: 168.84882
+      type: 'test'
+      ...
+    # Subtest: shares an overlapping preflight and still validates and executes each accepted call
+    ok 12 - shares an overlapping preflight and still validates and executes each accepted call
+      ---
+      duration_ms: 418.156467
+      type: 'test'
+      ...
+    # Subtest: honors a caller timeout during a shared check without cancelling other callers
+    ok 13 - honors a caller timeout during a shared check without cancelling other callers
+      ---
+      duration_ms: 386.796854
+      type: 'test'
+      ...
+    # Subtest: does not dispatch a cancelled caller while a shared check is in flight
+    ok 14 - does not dispatch a cancelled caller while a shared check is in flight
+      ---
+      duration_ms: 489.869791
+      type: 'test'
+      ...
+    1..14
+ok 17 - pre-dispatch live registry checks
+  ---
+  duration_ms: 3913.414635
+  type: 'suite'
+  ...
+# Subtest: SSE event byte limit
+    # Subtest: bounds opening time and recognizes transport closure during opening
+    ok 1 - bounds opening time and recognizes transport closure during opening
+      ---
+      duration_ms: 21.785198
+      type: 'test'
+      ...
+    # Subtest: counts per event across fragmented LF, CRLF, CR and multi-byte payloads
+    ok 2 - counts per event across fragmented LF, CRLF, CR and multi-byte payloads
+      ---
+      duration_ms: 0.999582
+      type: 'test'
+      ...
+    # Subtest: preserves response metadata and passes multiple events through
+    ok 3 - preserves response metadata and passes multiple events through
+      ---
+      duration_ms: 6.137377
+      type: 'test'
+      ...
+    # Subtest: signals read errors but not intentional consumer cancellation
+    ok 4 - signals read errors but not intentional consumer cancellation
+      ---
+      duration_ms: 0.922514
+      type: 'test'
+      ...
+    # Subtest: allows many small events, then closes and invalidates after an oversized tool result
+    ok 5 - allows many small events, then closes and invalidates after an oversized tool result
+      ---
+      duration_ms: 314.293234
+      type: 'test'
+      ...
+    # Subtest: blocks an SSE tool when its schema changes silently before dispatch
+    ok 6 - blocks an SSE tool when its schema changes silently before dispatch
+      ---
+      duration_ms: 46.938155
+      type: 'test'
+      ...
+    # Subtest: cancels non-2xx POST error bodies without copying them
+    ok 7 - cancels non-2xx POST error bodies without copying them
+      ---
+      duration_ms: 43.676787
+      type: 'test'
+      ...
+    # Subtest: withdraws the registry on unexpected SSE EOF rather than reconnecting silently
+    ok 8 - withdraws the registry on unexpected SSE EOF rather than reconnecting silently
+      ---
+      duration_ms: 32.73783
+      type: 'test'
+      ...
+    # Subtest: fails discovery on an oversized tool-list event before publishing
+    ok 9 - fails discovery on an oversized tool-list event before publishing
+      ---
+      duration_ms: 34.564417
+      type: 'test'
+      ...
+    # Subtest: fails the opening handshake when a stream overflows before the endpoint event
+    ok 10 - fails the opening handshake when a stream overflows before the endpoint event
+      ---
+      duration_ms: 29.989589
+      type: 'test'
+      ...
+    1..10
+ok 18 - SSE event byte limit
+  ---
+  duration_ms: 533.60826
+  type: 'suite'
+  ...
+# Subtest: bounds real MCP SSE POSTs that outlive JSON-RPC timeouts and recovers after header deadlines
+ok 19 - bounds real MCP SSE POSTs that outlive JSON-RPC timeouts and recovers after header deadlines
+  ---
+  duration_ms: 1657.783497
+  type: 'test'
+  ...
+# Subtest: bounds header wait, propagates abort, isolates transports, and rejects relaxed limits
+ok 20 - bounds header wait, propagates abort, isolates transports, and rejects relaxed limits
+  ---
+  duration_ms: 109.02361
+  type: 'test'
+  ...
+# Subtest: retains SDK same-origin redirects while rejecting cross-origin POST redirects
+ok 21 - retains SDK same-origin redirects while rejecting cross-origin POST redirects
+  ---
+  duration_ms: 51.978784
+  type: 'test'
+  ...
+# Subtest: bounded MCP argument schema validation
+    # Subtest: enforces nested object constraints, enum, numeric bounds, patterns, local refs, and composition
+    ok 1 - enforces nested object constraints, enum, numeric bounds, patterns, local refs, and composition
+      ---
+      duration_ms: 75.026381
+      type: 'test'
+      ...
+    # Subtest: rejects invalid, unknown, external, recursive, or unsupported schema features at discovery
+    ok 2 - rejects invalid, unknown, external, recursive, or unsupported schema features at discovery
+      ---
+      duration_ms: 30.762141
+      type: 'test'
+      ...
+    # Subtest: accepts draft-07 when declared and fails safely on excessive or non-JSON arguments
+    ok 3 - accepts draft-07 when declared and fails safely on excessive or non-JSON arguments
+      ---
+      duration_ms: 15.914883
+      type: 'test'
+      ...
+    # Subtest: does not satisfy required properties via the object prototype
+    ok 4 - does not satisfy required properties via the object prototype
+      ---
+      duration_ms: 24.982815
+      type: 'test'
+      ...
+    # Subtest: uses bounded-time RE2 for nested-quantifier patterns rather than Node backtracking
+    ok 5 - uses bounded-time RE2 for nested-quantifier patterns rather than Node backtracking
+      ---
+      duration_ms: 30.234473
+      type: 'test'
+      ...
+    1..5
+ok 22 - bounded MCP argument schema validation
+  ---
+  duration_ms: 178.289634
+  type: 'suite'
+  ...
+# Subtest: MCP tool registry drift
+    # Subtest: invalidates live schema and stops later writes until a fresh operator restart
+    ok 1 - invalidates live schema and stops later writes until a fresh operator restart
+      ---
+      duration_ms: 609.898805
+      type: 'test'
+      ...
+    # Subtest: binds discovered tool identity to its connection and returns defensive registry copies
+    ok 2 - binds discovered tool identity to its connection and returns defensive registry copies
+      ---
+      duration_ms: 236.310358
+      type: 'test'
+      ...
+    # Subtest: does not publish a tool list that changed during initial discovery
+    ok 3 - does not publish a tool list that changed during initial discovery
+      ---
+      duration_ms: 199.488995
+      type: 'test'
+      ...
+    # Subtest: keeps an unaffected server callable while global readiness and discovery are degraded
+    ok 4 - keeps an unaffected server callable while global readiness and discovery are degraded
+      ---
+      duration_ms: 517.833017
+      type: 'test'
+      ...
+    # Subtest: withdraws tools and readiness if the stdio transport closes
+    ok 5 - withdraws tools and readiness if the stdio transport closes
+      ---
+      duration_ms: 199.926681
+      type: 'test'
+      ...
+    1..5
+ok 23 - MCP tool registry drift
+  ---
+  duration_ms: 1764.698706
+  type: 'suite'
+  ...
+# (node:1552) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: atomic tool card persistence
+    # Subtest: keeps one consistent FTS row on insert and update without Rust-style triggers
+    ok 1 - keeps one consistent FTS row on insert and update without Rust-style triggers
+      ---
+      duration_ms: 38.08886
+      type: 'test'
+      ...
+    # Subtest: keeps one consistent FTS row on insert and update with Rust-style triggers
+    ok 2 - keeps one consistent FTS row on insert and update with Rust-style triggers
+      ---
+      duration_ms: 24.523643
+      type: 'test'
+      ...
+    # Subtest: opens an existing Rust-triggered DB idempotently without duplicate trigger errors
+    ok 3 - opens an existing Rust-triggered DB idempotently without duplicate trigger errors
+      ---
+      duration_ms: 19.787178
+      type: 'test'
+      ...
+    # Subtest: rolls back the table and FTS deletion when a later FTS insertion fails
+    ok 4 - rolls back the table and FTS deletion when a later FTS insertion fails
+      ---
+      duration_ms: 36.826541
+      type: 'test'
+      ...
+    # Subtest: preserves the original error and remains usable after an automatic SQLite rollback
+    ok 5 - preserves the original error and remains usable after an automatic SQLite rollback
+      ---
+      duration_ms: 31.781794
+      type: 'test'
+      ...
+    # Subtest: does not publish a new direct server if its first batch fails validation
+    ok 6 - does not publish a new direct server if its first batch fails validation
+      ---
+      duration_ms: 102.638294
+      type: 'test'
+      ...
+    # Subtest: does not mutate direct registries if validation or persistence fails mid-batch
+    ok 7 - does not mutate direct registries if validation or persistence fails mid-batch
+      ---
+      duration_ms: 146.685154
+      type: 'test'
+      ...
+    # Subtest: rolls back a paginated live discovery when persistence fails, and permits an explicit retry
+    ok 8 - rolls back a paginated live discovery when persistence fails, and permits an explicit retry
+      ---
+      duration_ms: 512.400013
+      type: 'test'
+      ...
+    1..8
+ok 24 - atomic tool card persistence
+  ---
+  duration_ms: 914.656003
+  type: 'suite'
+  ...
+# Subtest: gateway version and default port
+    # Subtest: keeps the version constant equal to package.json
+    ok 1 - keeps the version constant equal to package.json
+      ---
+      duration_ms: 0.637656
+      type: 'test'
+      ...
+    # Subtest: defaults to port 11437, not the runtime port 11436
+    ok 2 - defaults to port 11437, not the runtime port 11436
+      ---
+      duration_ms: 1.028665
+      type: 'test'
+      ...
+    # Subtest: answers --version with one line, without a token or any MCP server
+    ok 3 - answers --version with one line, without a token or any MCP server
+      ---
+      duration_ms: 457.544447
+      type: 'test'
+      ...
+    # Subtest: reports version and API level on /health and nothing about the setup
+    ok 4 - reports version and API level on /health and nothing about the setup
+      ---
+      duration_ms: 27.619206
+      type: 'test'
+      ...
+    1..4
+ok 25 - gateway version and default port
+  ---
+  duration_ms: 487.72814
+  type: 'suite'
+  ...
+1..25
+# tests 106
+# suites 19
+# pass 106
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9331.324449
+
+> @nexus-engine/nexus-cli@0.1.0 test
+> npx tsx --test tests/nexus-cli.test.ts
+
+TAP version 13
+# === NEXUS Engine Runtime Status ===
+# Database Path: /home/user/nexus-engine/packages/nexus-cli/test_cli_state.db
+# --- Persistent Store Summary (SQLite) ---
+# Database file does not exist yet (not created by read-only status check).
+# --- Proxy Health Check ---
+# Connecting to: http://127.0.0.1:11435/health
+# (node:1675) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Airlock Structural Extraction (F-08, F-16)
+    # Subtest: should extract line slices 1-indexed inclusive
+    ok 1 - should extract line slices 1-indexed inclusive
+      ---
+      duration_ms: 0.56306
+      type: 'test'
+      ...
+    # Subtest: should extract JSONPath fields
+    ok 2 - should extract JSONPath fields
+      ---
+      duration_ms: 0.259711
+      type: 'test'
+      ...
+    # Subtest: should extract markdown sections
+    ok 3 - should extract markdown sections
+      ---
+      duration_ms: 0.316899
+      type: 'test'
+      ...
+    1..3
+ok 1 - Airlock Structural Extraction (F-08, F-16)
+  ---
+  duration_ms: 1.76629
+  type: 'suite'
+  ...
+# Status: OFFLINE (Proxy not running on http://127.0.0.1:11435)
+# Successfully registered 1 tool(s) under server 'fs-server':
+# ┌─────────┬─────────────────────┬───────────┬───────────────────────────────────┬────────────┬────────────────────────┐
+# │ (index) │ ID                  │ Name      │ Signature                         │ Level      │ Purpose                │
+# ├─────────┼─────────────────────┼───────────┼───────────────────────────────────┼────────────┼────────────────────────┤
+# │ 0       │ 'fs-server:fs_read' │ 'fs_read' │ 'fs_read([path]: string): object' │ 'readonly' │ 'Reads file from disk' │
+# └─────────┴─────────────────────┴───────────┴───────────────────────────────────┴────────────┴────────────────────────┘
+# === Hybrid Tool Routing Results for query: "read file" ===
+# Top 1 tool(s) selected:
+# ┌─────────┬──────┬─────────────────────┬──────────┬──────────┬──────────┬───────────────────────────────────┬────────────┬────────────────────────┐
+# │ (index) │ Rank │ ID                  │ Score    │ BM25     │ Vector   │ Signature                         │ Level      │ Purpose                │
+# ├─────────┼──────┼─────────────────────┼──────────┼──────────┼──────────┼───────────────────────────────────┼────────────┼────────────────────────┤
+# │ 0       │ 1    │ 'fs-server:fs_read' │ '0.8655' │ '1.0000' │ '0.6158' │ 'fs_read([path]: string): object' │ 'readonly' │ 'Reads file from disk' │
+# └─────────┴──────┴─────────────────────┴──────────┴──────────┴──────────┴───────────────────────────────────┴────────────┴────────────────────────┘
+# === Task State Graph (Session: ALL) ===
+# Nodes Count: 0 | Edges Count: 0
+# No task nodes found.
+# === Data Airlock Artifact Query ===
+# Artifact ID: art-12345
+# Tool Name:   test_tool
+# Byte Size:   26 bytes
+# Structure:   {"kind":"json"}
+# Query:       $.message
+# --- Matched Slice ---
+# hello airlock
+# Provenance: artifact://art-12345 (tool: test_tool)
+# === NEXUS Engine Runtime Status ===
+# Database Path: /home/user/nexus-engine/packages/nexus-cli/does_not_exist_cli_test.db
+# --- Persistent Store Summary (SQLite) ---
+# Database file does not exist yet (not created by read-only status check).
+# --- Proxy Health Check ---
+# Connecting to: http://127.0.0.1:11435/health
+# Subtest: CLI Commands Integration (F-16)
+    # Subtest: should execute status command against test DB
+    ok 1 - should execute status command against test DB
+      ---
+      duration_ms: 24.592361
+      type: 'test'
+      ...
+    # Subtest: should register tools and route tools via CLI functions
+    ok 2 - should register tools and route tools via CLI functions
+      ---
+      duration_ms: 21.697765
+      type: 'test'
+      ...
+    # Subtest: should inspect task graph and query airlock via CLI functions
+    ok 3 - should inspect task graph and query airlock via CLI functions
+      ---
+      duration_ms: 4.083428
+      type: 'test'
+      ...
+# Status: OFFLINE (Proxy not running on http://127.0.0.1:11435)
+# === Data Airlock Artifact Query ===
+# Artifact ID: art-12345
+# Tool Name:   test_tool
+# Byte Size:   26 bytes
+# Structure:   {"kind":"json"}
+# Query:       regex:(a+)+
+    # Subtest: supports === Header === sections, avoids creating DBs on read-only calls, and enforces ms/0 TTLs + ReDoS guards
+    ok 4 - supports === Header === sections, avoids creating DBs on read-only calls, and enforces ms/0 TTLs + ReDoS guards
+      ---
+      duration_ms: 9.178803
+      type: 'test'
+      ...
+    1..4
+ok 2 - CLI Commands Integration (F-16)
+  ---
+  duration_ms: 60.956878
+  type: 'suite'
+  ...
+# Subtest: CLI HTTP benchmark integration
+    # Subtest: measures local streaming requests, preserves reports, and fails honestly
+    ok 1 - measures local streaming requests, preserves reports, and fails honestly
+      ---
+      duration_ms: 4725.388461
+      type: 'test'
+      ...
+    # Subtest: tools catalog, multi-runtime tools add (npx/uvx/binary), SQLite registration, and registry generate --check work safely
+    ok 2 - tools catalog, multi-runtime tools add (npx/uvx/binary), SQLite registration, and registry generate --check work safely
+      ---
+      duration_ms: 909.656759
+      type: 'test'
+      ...
+    1..2
+ok 3 - CLI HTTP benchmark integration
+  ---
+  duration_ms: 5635.384211
+  type: 'suite'
+  ...
+1..3
+# tests 9
+# suites 3
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6141.347923
+
+> @nexus-engine/baseline-runner@0.1.0 test
+> npx tsx --test tests/baseline-runner.test.ts
+
+TAP version 13
+# (node:2068) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Benchmark MCP Tool Catalogue (F-02)
+    # Subtest: should define exactly 20 realistic MCP tools with complete schemas
+    ok 1 - should define exactly 20 realistic MCP tools with complete schemas
+      ---
+      duration_ms: 0.528252
+      type: 'test'
+      ...
+    # Subtest: should calculate realistic token estimates
+    ok 2 - should calculate realistic token estimates
+      ---
+      duration_ms: 0.106
+      type: 'test'
+      ...
+    1..2
+ok 1 - Benchmark MCP Tool Catalogue (F-02)
+  ---
+  duration_ms: 1.196905
+  type: 'suite'
+  ...
+# Subtest: Comparative Baseline Verification (F-02)
+    # Subtest: rejects live mode instead of returning synthetic performance
+    ok 1 - rejects live mode instead of returning synthetic performance
+      ---
+      duration_ms: 0.668475
+      type: 'test'
+      ...
+    # Subtest: CLI live mode exits nonzero and preserves an existing output file
+    ok 2 - CLI live mode exits nonzero and preserves an existing output file
+      ---
+      duration_ms: 717.988336
+      type: 'test'
+      ...
+    # Subtest: should run multi-step benchmark and pass all verification constraints
+    ok 3 - should run multi-step benchmark and pass all verification constraints
+      ---
+      duration_ms: 19.591121
+      type: 'test'
+      ...
+    # Subtest: CLI mock mode creates nested parent directories and writes output atomically
+    ok 4 - CLI mock mode creates nested parent directories and writes output atomically
+      ---
+      duration_ms: 419.762131
+      type: 'test'
+      ...
+    1..4
+ok 2 - Comparative Baseline Verification (F-02)
+  ---
+  duration_ms: 1158.392902
+  type: 'suite'
+  ...
+1..2
+# tests 6
+# suites 2
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1579.694532
+
+> @nexus-engine/nexus-desktop@0.1.0 test
+> npx tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: Studio benchmark controls
+    # Subtest: sends the opt-in settings and renders reported catalog status as text
+    ok 1 - sends the opt-in settings and renders reported catalog status as text
+      ---
+      duration_ms: 5.767386
+      type: 'test'
+      ...
+    # Subtest: labels a changed catalog and retained metrics as incomplete
+    ok 2 - labels a changed catalog and retained metrics as incomplete
+      ---
+      duration_ms: 1.723755
+      type: 'test'
+      ...
+    # Subtest: renders failed catalog checks and skipped trials without a success claim
+    ok 3 - renders failed catalog checks and skipped trials without a success claim
+      ---
+      duration_ms: 1.61928
+      type: 'test'
+      ...
+    # Subtest: labels a failed response-model check as incomplete
+    ok 4 - labels a failed response-model check as incomplete
+      ---
+      duration_ms: 2.760446
+      type: 'test'
+      ...
+    # Subtest: rejects invalid deadlines before fetching and leaves optional settings out of mock mode
+    ok 5 - rejects invalid deadlines before fetching and leaves optional settings out of mock mode
+      ---
+      duration_ms: 1.548657
+      type: 'test'
+      ...
+    1..5
+ok 1 - Studio benchmark controls
+  ---
+  duration_ms: 14.358849
+  type: 'suite'
+  ...
+# Subtest: Security Validators & CLI Parsing (NIST SC-7, CWE-918, CWE-22, CWE-20)
+    # Subtest: accepts strictly loopback hosts and rejects wildcard or external hosts
+    ok 1 - accepts strictly loopback hosts and rejects wildcard or external hosts
+      ---
+      duration_ms: 0.784778
+      type: 'test'
+      ...
+    # Subtest: rejects non-loopback upstream URLs, bad schemes, and embedded credentials (CWE-918)
+    ok 2 - rejects non-loopback upstream URLs, bad schemes, and embedded credentials (CWE-918)
+      ---
+      duration_ms: 1.366841
+      type: 'test'
+      ...
+    # Subtest: rejects symlink escapes out of static public directory (CWE-22, CWE-59)
+    ok 3 - rejects symlink escapes out of static public directory (CWE-22, CWE-59)
+      ---
+      duration_ms: 2.813448
+      type: 'test'
+      ...
+    # Subtest: parses CLI flags and env vars strictly while rejecting unknown arguments
+    ok 4 - parses CLI flags and env vars strictly while rejecting unknown arguments
+      ---
+      duration_ms: 0.334003
+      type: 'test'
+      ...
+    1..4
+ok 2 - Security Validators & CLI Parsing (NIST SC-7, CWE-918, CWE-22, CWE-20)
+  ---
+  duration_ms: 6.082848
+  type: 'suite'
+  ...
+# Subtest: Hardware Profiler & Tier Recommendation
+    # Subtest: detects real host CPU and RAM telemetry
+    ok 1 - detects real host CPU and RAM telemetry
+      ---
+      duration_ms: 5.872483
+      type: 'test'
+      ...
+    # Subtest: selects accurate NEXUS tier profiles across memory classes
+    ok 2 - selects accurate NEXUS tier profiles across memory classes
+      ---
+      duration_ms: 0.107591
+      type: 'test'
+      ...
+    1..2
+ok 3 - Hardware Profiler & Tier Recommendation
+  ---
+  duration_ms: 6.088742
+  type: 'suite'
+  ...
+# Subtest: Desktop Studio Server HTTP & SSE Integration (F-27)
+    # Subtest: serves Studio UI static assets with strict CSP & OWASP security headers
+    ok 1 - serves Studio UI static assets with strict CSP & OWASP security headers
+      ---
+      duration_ms: 29.685717
+      type: 'test'
+      ...
+    # Subtest: blocks raw and percent-encoded path traversal requests (CWE-22)
+    ok 2 - blocks raw and percent-encoded path traversal requests (CWE-22)
+      ---
+      duration_ms: 5.004851
+      type: 'test'
+      ...
+    # Subtest: reports live backend connectivity on GET /api/desktop/health
+    ok 3 - reports live backend connectivity on GET /api/desktop/health
+      ---
+      duration_ms: 4.001017
+      type: 'test'
+      ...
+    # Subtest: returns real host hardware profile on GET /api/desktop/hardware
+    ok 4 - returns real host hardware profile on GET /api/desktop/hardware
+      ---
+      duration_ms: 5.861023
+      type: 'test'
+      ...
+    # Subtest: aggregates Ollama, nexus-runtime, and local .nexus files on GET /api/desktop/models
+    ok 5 - aggregates Ollama, nexus-runtime, and local .nexus files on GET /api/desktop/models
+      ---
+      duration_ms: 3.903454
+      type: 'test'
+      ...
+    # Subtest: forwards /api/proxy/* JSON and SSE streaming responses with NEXUS telemetry headers
+    ok 6 - forwards /api/proxy/* JSON and SSE streaming responses with NEXUS telemetry headers
+      ---
+      duration_ms: 7.412428
+      type: 'test'
+      ...
+    # Subtest: enforces allow-list validation on POST /api/desktop/convert (CWE-78, CWE-22)
+    ok 7 - enforces allow-list validation on POST /api/desktop/convert (CWE-78, CWE-22)
+      ---
+      duration_ms: 5.7698
+      type: 'test'
+      ...
+    # Subtest: validates mode and executes mock benchmark on POST /api/desktop/benchmark
+    ok 8 - validates mode and executes mock benchmark on POST /api/desktop/benchmark
+      ---
+      duration_ms: 259.283678
+      type: 'test'
+      ...
+    # Subtest: measures live HTTP requests through a fixture and exposes honest failures
+    ok 9 - measures live HTTP requests through a fixture and exposes honest failures
+      ---
+      duration_ms: 411.818143
+      type: 'test'
+      ...
+    # Subtest: passes opt-in catalog and deadline settings through Studio and exposes drift
+    ok 10 - passes opt-in catalog and deadline settings through Studio and exposes drift
+      ---
+      duration_ms: 1193.86835
+      type: 'test'
+      ...
+    # Subtest: surfaces request deadline failures without claiming upstream inference stopped
+    ok 11 - surfaces request deadline failures without claiming upstream inference stopped
+      ---
+      duration_ms: 1118.626078
+      type: 'test'
+      ...
+    # Subtest: limits concurrent live benchmarks and releases the slot after completion
+    ok 12 - limits concurrent live benchmarks and releases the slot after completion
+      ---
+      duration_ms: 255.39313
+      type: 'test'
+      ...
+    # Subtest: terminates the benchmark subprocess on client cancellation and releases its slot
+    ok 13 - terminates the benchmark subprocess on client cancellation and releases its slot
+      ---
+      duration_ms: 402.49787
+      type: 'test'
+      ...
+    # Subtest: forwards /api/runtime/* and /api/ollama/* routes and returns 502 when a local backend is offline
+    ok 14 - forwards /api/runtime/* and /api/ollama/* routes and returns 502 when a local backend is offline
+      ---
+      duration_ms: 7.793226
+      type: 'test'
+      ...
+    # Subtest: serves Dual-Mode Wiki, Interactive Tutorials, Developer API Catalog, and next-gen UI tabs
+    ok 15 - serves Dual-Mode Wiki, Interactive Tutorials, Developer API Catalog, and next-gen UI tabs
+      ---
+      duration_ms: 10.270821
+      type: 'test'
+      ...
+    # Subtest: discovers .nxm v2 models alongside .nexus files and scrubs secrets reliably
+    ok 16 - discovers .nxm v2 models alongside .nexus files and scrubs secrets reliably
+      ---
+      duration_ms: 0.204549
+      type: 'test'
+      ...
+    # Subtest: persists loopback settings, rejects non-loopback SSRF, exposes .nxm models, controls services fail-closed, and exports diagnostics
+    ok 17 - persists loopback settings, rejects non-loopback SSRF, exposes .nxm models, controls services fail-closed, and exports diagnostics
+      ---
+      duration_ms: 21.737942
+      type: 'test'
+      ...
+    # Subtest: builds valid nexus-ollama compile args with ternary-all & verifyDigest, reports externalOnline/restartRequired, and exposes v2.3.0 API catalog + Studio DOM controls
+    ok 18 - builds valid nexus-ollama compile args with ternary-all & verifyDigest, reports externalOnline/restartRequired, and exposes v2.3.0 API catalog + Studio DOM controls
+      ---
+      duration_ms: 9.648432
+      type: 'test'
+      ...
+    # Subtest: enforces CSRF same-origin guards, collapses // SSRF proxy pivots, resets modelsDir cleanly, persists sandbox flags, and clears daemon logs
+    ok 19 - enforces CSRF same-origin guards, collapses // SSRF proxy pivots, resets modelsDir cleanly, persists sandbox flags, and clears daemon logs
+      ---
+      duration_ms: 10.965067
+      type: 'test'
+      ...
+    1..19
+ok 4 - Desktop Studio Server HTTP & SSE Integration (F-27)
+  ---
+  duration_ms: 3774.108656
+  type: 'suite'
+  ...
+# Subtest: NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, Themes & Dev Control Plane
+    # Subtest: detects storage/CPU/GPU capabilities and computes deterministic 4-mode x Low-Ultra profiles
+    ok 1 - detects storage/CPU/GPU capabilities and computes deterministic 4-mode x Low-Ultra profiles
+      ---
+      duration_ms: 7.385604
+      type: 'test'
+      ...
+    # Subtest: serves /api/desktop/auto-configure, /api/desktop/backend-config, 6 themes, 5 accents, and pushes live to proxy & runtime
+    ok 2 - serves /api/desktop/auto-configure, /api/desktop/backend-config, 6 themes, 5 accents, and pushes live to proxy & runtime
+      ---
+      duration_ms: 151.046611
+      type: 'test'
+      ...
+    1..2
+ok 5 - NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, Themes & Dev Control Plane
+  ---
+  duration_ms: 158.616821
+  type: 'suite'
+  ...
+# Subtest: Multi-Runtime MCP Toolkits, Public Registry & Custom Quorums
+    # Subtest: supports public registry browsing, secret-scrubbed generation, shell-injection blocking, stdio JSON-RPC probing, SSRF guard, and custom quorum deliberation
+    ok 1 - supports public registry browsing, secret-scrubbed generation, shell-injection blocking, stdio JSON-RPC probing, SSRF guard, and custom quorum deliberation
+      ---
+      duration_ms: 1122.131024
+      type: 'test'
+      ...
+    1..1
+ok 6 - Multi-Runtime MCP Toolkits, Public Registry & Custom Quorums
+  ---
+  duration_ms: 1122.314888
+  type: 'suite'
+  ...
+# Subtest: Autonomous 1B-Token Governor, P2P Audit Sweep & Unified Model UI
+    # Subtest: supports target CPU/GPU/RAM governor, 1B-token Mamba spatial partitioning, policy pool randomization, P2P SSRF validation, and updated UI DOM
+    ok 1 - supports target CPU/GPU/RAM governor, 1B-token Mamba spatial partitioning, policy pool randomization, P2P SSRF validation, and updated UI DOM
+      ---
+      duration_ms: 29.139846
+      type: 'test'
+      ...
+    1..1
+ok 7 - Autonomous 1B-Token Governor, P2P Audit Sweep & Unified Model UI
+  ---
+  duration_ms: 29.278778
+  type: 'suite'
+  ...
+1..7
+# tests 34
+# suites 7
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5220.795826

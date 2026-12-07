@@ -37,6 +37,8 @@ here. No key holds a secret.
 | `relays` | list of `<node id>@host:port` | `[]` | at most 16; node id = 64 lowercase hex | no | NEXUS relays used only when a direct connection fails (`SWM-12`); the manager stays registered at the first that answers | The node id pins the relay's key (CWE-295). The relay forwards end-to-end encrypted bytes it cannot read, but learns which nodes talk and how much. Empty means direct connections only |
 | `rendezvous` | list of `<node id>@host:port` | `[]` | at most 16; node id = 64 lowercase hex | no | Rendezvous servers the manager registers with and asks for peers (`SWM-9`) | The node id pins the rendezvous's key (CWE-295): an entry without it is refused. Empty means LAN only. A rendezvous learns which swarms you are in |
 | `trusted_peers` | list of node ids | `[]` | 64 lowercase hex, at most 256 | no | Peers trusted for shared compute | Add only ids you got from the person directly |
+| `grants.accept` | bool | `false` | | no | Accept swarm grants (ADR-038 E10 / E9d, [`features/swarm-grants.md`](../features/swarm-grants.md)) relayed by the local P2P-AI node | Off = every grant is refused. On, a grant from a pinned issuer trusts its members for **one** swarm or training topic and one time window, and refuses everyone else there even with scope `all` (NIST AC-3, CWE-269). Read on every grant request |
+| `grants.issuers` | list of keys | `[]` | 64 lowercase hex Ed25519 public keys, at most 4 | no | Issuers whose grants are accepted (normally your P2P-AI gateway's node-command key, the key your node already pins) | A pinned issuer can name members of shared compute on this node within your switches: pin only your own gateway's key (CWE-347). Empty = no grant is accepted |
 | `port` | integer | `0` | 0 to 65535 | no | Swarm UDP port (`0` = pick one) | Used from `SWM-6` |
 | `max_disk_mb` | integer | `51200` | 0 to 104857600 | no | Disk the swarm may fill with downloaded models, counted across every download of a run | Bounds storage use (CWE-400); a model larger than the room left is refused before anything is written |
 | `max_upload_kbps` | integer | `20000` | 1 or more | no | Upload cap | Bounds bandwidth use (CWE-400) |
@@ -73,6 +75,7 @@ saves `enabled: false`. Turning the swarm on again with consent releases it.
   "rendezvous": [],
   "relays": [],
   "trusted_peers": ["0000000000000000000000000000000000000000000000000000000000000000"],
+  "grants": { "accept": false, "issuers": [] },
   "port": 0,
   "max_disk_mb": 51200,
   "max_upload_kbps": 20000

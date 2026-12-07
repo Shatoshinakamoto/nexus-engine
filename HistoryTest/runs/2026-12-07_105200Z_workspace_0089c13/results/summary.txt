@@ -1,0 +1,11 @@
+id: 2026-12-07_105200Z_workspace_0089c13
+verdict: partial
+verdict_reason: not recorded
+passed: 2162
+failed: 2
+skipped: 18
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0089c137521f3e62d66028f257af36ab3dd536b9
+machine: cloud

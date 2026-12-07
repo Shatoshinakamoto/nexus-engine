@@ -42,7 +42,20 @@ PLAN = {"items": [
 def answer(system, user):
     """Scripted model: plan for the coordinator, files for workers (a planted bug fixed after a failed check)."""
     if "coordinator of a small software project" in system:
+        if "Goal:\nFix stuck.py" in user:
+            return json.dumps({"items": [{"title": "Stuck helper", "files": ["stuck.py"], "instructions": "f() returns 2."}]})
+        if "Goal:\nFix target in long.py" in user:
+            return json.dumps({"items": [{"title": "Long file fix", "files": ["long.py"], "instructions": "target() returns 2."}]})
         return "Here is the plan:\n" + json.dumps(PLAN)
+    if "Your item: Stuck helper" in user:
+        # Repeats the same wrong file until told that nothing changed (AR-15 replay + note).
+        if "exactly as they were" in user:
+            return "FILE: stuck.py\n```python\ndef f():\n    return 2\n```\n"
+        return "FILE: stuck.py\n```python\ndef f():\n    return 1\n```\n"
+    if "Your item: Long file fix" in user:
+        if "too long to show whole" in user and "| def target():" in user:
+            return "EDIT: long.py\n```python\n<<<<<<< SEARCH\ndef target():\n    return 1\n=======\ndef target():\n    return 2\n>>>>>>> REPLACE\n```\n"
+        return "FILE: long.py\n```python\ndef target():\n    return 2\n```\n"  # would drop every other function
     if "Your item: Arithmetic helpers" in user:
         return ("FILE: calc.py\n```python\ndef add(a, b):\n    return a + b\n\n\ndef mul(a, b):\n    return a * b\n```\n"
                 "FILE: ../escape.py\n```\nprint('out')\n```\nFILE: check.py\n```\nprint('ok')\n```\n")
@@ -132,6 +145,33 @@ def main():
         roles = [x for x in cv["roles"] if x["projectId"] == pj]
         check("three threads: one coordinator, two workers done", len(roles) == 3 and sum(x["role"] == "coordinator" for x in roles) == 1
               and all(x.get("status") == "done" for x in roles if x["role"] == "worker"), [(x["role"], x.get("status")) for x in roles])
+
+        def scenario(name, files, goal, rounds):
+            d = os.path.join(tmp, name)
+            os.makedirs(d)
+            for fn, text in files.items():
+                with open(os.path.join(d, fn), "w") as f:
+                    f.write(text)
+            p2 = json.loads(run(binary, data, "act", "projectCreate", json.dumps({"name": name})).stdout)["value"]["id"]
+            c2 = json.loads(run(binary, data, "act", "checkAdd", json.dumps({"projectId": p2, "name": "check", "argv": ["python3", "check.py"]})).stdout)["value"]["id"]
+            bd = json.load(open(board_path))
+            for c in bd["checks"]:
+                if c["id"] == c2:
+                    c["approvedDigest"] = digest
+            json.dump(bd, open(board_path, "w"))
+            r2 = run(binary, data, "work", "--project", p2, "--check", c2, "--root", d, "--goal", goal, "--endpoint", endpoint,
+                     "--model", model, "--workers", "1", "--rounds", str(rounds))
+            return d, (json.loads(r2.stdout) if r2.stdout.strip() else {}), r2.stderr
+
+        _, r2, log2 = scenario("stuck", {"check.py": "from stuck import f\nassert f() == 2\n"}, "Fix stuck.py so check.py passes.", 3)
+        check("AR-15: an unchanged tree replays the check receipt, the worker is told, round 3 passes",
+              r2.get("passed") and r2.get("rounds") == 3 and r2.get("checksReplayed") == 1 and "check result replayed" in log2, [r2, log2[-300:]])
+        filler = "".join(f"def filler_{k}(x):\n    return x + {k}\n\n\n" for k in range(600)) + "def target():\n    return 1\n"
+        d3, r3, log3 = scenario("long", {"long.py": filler, "check.py": "from long import target, filler_0, filler_599\nassert target() == 2 and filler_0(1) == 1 and filler_599(1) == 600\n"},
+                                "Fix target in long.py so check.py passes.", 2)
+        after = open(os.path.join(d3, "long.py")).read()
+        check("DEV-10 delta repair: a long file is shown as outline + relevant part and fixed by one EDIT, the rest kept",
+              r3.get("passed") and r3.get("rounds") == 1 and r3.get("editsApplied") == 1 and after == filler.replace("return 1\n", "return 2\n"), [r3, log3[-300:]])
     finally:
         srv.shutdown()
         shutil.rmtree(tmp, ignore_errors=True)

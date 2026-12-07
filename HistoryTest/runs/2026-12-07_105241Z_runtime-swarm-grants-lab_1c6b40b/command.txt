@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test -p nexus-runtime --test p2p_profile --test swarm_stage_lab

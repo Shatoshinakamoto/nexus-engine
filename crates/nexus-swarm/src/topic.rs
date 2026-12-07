@@ -13,6 +13,9 @@
 //   - Deny by default: the topic's own switch (`share.nxu` for updates, `share.nxn` for profiles, both off by
 //     default) checked on every request with the trusted-peer scope, consent and the kill switch (NIST AC-3, SWM-D3,
 //     SWM-SR-7). A peer allowed neither learns nothing about which topics exist (CWE-200).
+//   - Swarm grants (ADR-038 E9d, crate::grant): while a live training grant covers an `.nxu` topic, only its members
+//     may read it here (even with scope `all`); a member is allowed with `share.nxu` on even when it is not on the
+//     trusted list. Other topics are untouched (CWE-269).
 //   - Bounds: fixed-length requests, at most 256 have-list entries, blobs at most 256 MiB, chunks at most 4 MiB,
 //     checked arithmetic on offsets (CWE-20, CWE-190, CWE-400); held blobs capped per topic and in total (CWE-770);
 //     uploads share the slice server's upload cap.
@@ -200,12 +203,35 @@ struct HeldList {
 pub struct TopicServer {
     held: RwLock<HashMap<[u8; 32], HeldList>>,
     slices: Arc<SliceServer>,
+    grants: Option<Arc<crate::grant::GrantStore>>,
 }
 
 impl TopicServer {
     /// A server that uses `slices` for the user's switches, trusted list and upload cap.
     pub fn new(slices: Arc<SliceServer>) -> Self {
-        Self { held: RwLock::new(HashMap::new()), slices }
+        Self { held: RwLock::new(HashMap::new()), slices, grants: None }
+    }
+
+    /// Check training grants on every request (ADR-038 E9d).
+    pub fn with_grants(mut self, grants: Arc<crate::grant::GrantStore>) -> Self {
+        self.grants = Some(grants);
+        self
+    }
+
+    /// Whether `peer` may read a held topic of `kind`: a live training grant on an `.nxu` topic decides alone,
+    /// otherwise the kind's switch and the peer scope.
+    fn allowed(&self, kind: TopicKind, topic: &[u8; 32], peer: &[u8; 32]) -> bool {
+        if kind == TopicKind::Nxu {
+            if let Some(g) = &self.grants {
+                match g.topic_rule(topic, peer, crate::discovery::unix_now() as i64) {
+                    // SECURITY: grant members only, with the user's `share.nxu` switch on (ADR-038 E9d, NIST AC-3).
+                    crate::grant::Rule::Allow => return self.slices.switch_on(&kind.cap()),
+                    crate::grant::Rule::Deny => return false,
+                    crate::grant::Rule::NoGrant => {}
+                }
+            }
+        }
+        self.slices.allows(&kind.cap(), peer)
     }
 
     /// Hold a blob on a topic (oldest blobs of the topic are dropped past [`MAX_HAVE`], oldest of the topic, then
@@ -288,7 +314,7 @@ impl TopicServer {
         };
         // SECURITY: the topic kind's own switch (`share.nxu` or `share.nxn`), scope, consent and kill checked on
         // every request (SWM-SR-7, SWM-17).
-        if !self.slices.allows(&h.kind.cap(), peer) {
+        if !self.allowed(h.kind, &topic, peer) {
             return err(Status::Denied);
         }
         let list = &h.list;
@@ -415,6 +441,46 @@ mod tests {
         assert_eq!(decode_answer(&s.handle(&peer, &get_request(&t, &[0; 32], 0, 1))).unwrap_err(), Status::NotHave);
         assert_eq!(decode_answer(&s.handle(&peer, &have_request(&[3; 32]))).unwrap_err(), Status::UnknownSwarm);
         assert_eq!(decode_answer(&s.handle(&peer, &[VERSION, TYPE_HAVE])).unwrap_err(), Status::BadRequest);
+    }
+
+    #[test]
+    fn training_grant_limits_its_topic_to_members() {
+        use crate::grant::{Grant, GrantKind, GrantStore, Member, Role};
+        let now = crate::discovery::unix_now() as i64;
+        let store = Arc::new(GrantStore::new());
+        let (a, b) = ([1u8; 32], [2u8; 32]);
+        store
+            .accept(
+                Grant {
+                    kind: GrantKind::Training,
+                    grant_id: [1; 16],
+                    gateway_id: "gw".into(),
+                    issuer: [7; 32],
+                    model_sha256: [7; 32],
+                    swarm_id: None,
+                    members: vec![Member { key: a, role: Role::Peer, layers: None }, Member { key: b, role: Role::Peer, layers: None }],
+                    trust: "public".into(),
+                    not_before: now - 10,
+                    expires: now + 600,
+                    nonce: [3; 16],
+                    single_use: false,
+                },
+                now,
+            )
+            .unwrap();
+        let s = server(true).with_grants(Arc::clone(&store));
+        let t = topic_id(&[7; 32]);
+        s.publish(t, vec![1; 10]).unwrap();
+        let other = topic_id(&[8; 32]);
+        s.publish(other, vec![1; 10]).unwrap();
+        assert!(decode_answer(&s.handle(&b, &have_request(&t))).is_ok());
+        assert_eq!(decode_answer(&s.handle(&[9; 32], &have_request(&t))).unwrap_err(), Status::Denied);
+        // Other topics are untouched by the grant.
+        assert!(decode_answer(&s.handle(&[9; 32], &have_request(&other))).is_ok());
+        // `share.nxu` off: a grant does not turn it on.
+        let off = server(false).with_grants(store);
+        off.publish(t, vec![1; 10]).unwrap();
+        assert_eq!(decode_answer(&off.handle(&b, &have_request(&t))).unwrap_err(), Status::Denied);
     }
 
     #[test]

@@ -1,0 +1,11 @@
+id: 2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.9
+commit: 1c6b40b4108dd6c206d65b3cdddba819b4b9ddf4
+machine: cloud
