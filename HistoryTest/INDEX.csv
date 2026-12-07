@@ -1683,3 +1683,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2,2026-12-07T22:11:43Z,fourth-mode-swarm-sweeps,3b7fbf2,,cloud container,pass,133,0,0,Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)
 2026-12-07_221322Z_runtime-prefix-attn_6021057,2026-12-07T22:13:22Z,runtime-prefix-attn,6021057,,cloud container,pass,,,,RTM-10 shared-prefix attention lab: sessions 2/8/16 x prefix 1k/4k/8k
 2026-12-07_221519Z_fourth-mode-caps_e26b244,2026-12-07T22:15:19Z,fourth-mode-caps,e26b244,,cloud container,fail,52,1,0,"FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests)"
+2026-12-07_221711Z_fourth-mode-caps_0ee4382,2026-12-07T22:17:11Z,fourth-mode-caps,0ee4382,,cloud container,pass,1141,0,4,"FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests incl. SQLite-NX)"

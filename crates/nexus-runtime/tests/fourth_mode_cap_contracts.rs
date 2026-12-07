@@ -1678,7 +1678,7 @@ async fn cap527_528_529_state_routes_with_workspace_http() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// CAP-543
+/// CAP-543: binary latent thought bus endpoint.
 /// (Related, NOT verified by this test: CAP-405 calibrated anchor subspace, CAP-406 v1 packet.)
 /// `POST /v1/nexus/latent/exchange` over real HTTP: binary `application/x-nexus-latent-v1` packets
 /// (512-D f16 anchors + epistemic covariance + provenance and task ids, SHA-256 trailer) go from one
@@ -1772,7 +1772,7 @@ async fn cap543_latent_thought_bus_exchange_http() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// CAP-545
+/// CAP-545: per-request sla_contract envelope.
 /// (Related, NOT verified by this test: CAP-407 live proprioception embedding inside the model.)
 /// Per-request `sla_contract` envelope across every JSON POST route: one middleware strips the
 /// contract, enforces max_latency_ms (504), max_ram_mb (503, battery_saver halves the cap),
