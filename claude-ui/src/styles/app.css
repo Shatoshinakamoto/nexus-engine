@@ -3334,3 +3334,30 @@ button.unstyled {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+
+/* Develop task card with diffs (DEV-19). */
+.dev-changes {
+  margin: 8px 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dev-change summary {
+  cursor: pointer;
+}
+.dev-diff {
+  max-height: 320px;
+  overflow: auto;
+  font-size: 12px;
+  white-space: pre;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.dev-add {
+  color: var(--ok, #3fb950);
+}
+.dev-del {
+  color: var(--danger, #f85149);
+}

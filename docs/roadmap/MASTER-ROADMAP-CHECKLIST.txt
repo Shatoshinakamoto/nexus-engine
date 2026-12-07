@@ -357,7 +357,7 @@ docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=8 | needs review=6 | independently verified=0 | not independently verified=14
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=24 | needs review=23 | independently verified=0 | not independently verified=47
-docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=11 | needs review=3 | independently verified=0 | not independently verified=14
+docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=10 | needs review=4 | independently verified=0 | not independently verified=14
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=27 | source-claimed complete=16 | needs review=11 | independently verified=0 | not independently verified=27
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -370,10 +370,10 @@ docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows |
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=8 | needs review=10 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=88 | source-claimed complete=32 | needs review=56 | independently verified=0 | not independently verified=88
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=10 | needs review=9 | independently verified=0 | not independently verified=19
-docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=12 | needs review=8 | independently verified=0 | not independently verified=20
-docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=15 | source-claimed complete=14 | needs review=1 | independently verified=0 | not independently verified=15
+docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=13 | needs review=7 | independently verified=0 | not independently verified=20
+docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=15 | source-claimed complete=13 | needs review=2 | independently verified=0 | not independently verified=15
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
-docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
+docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=4 | needs review=16 | independently verified=0 | not independently verified=20
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=7 | needs review=23 | independently verified=0 | not independently verified=30
 docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=21 | needs review=24 | independently verified=0 | not independently verified=45
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
@@ -988,8 +988,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:97 | source-partial | independently-verified=no | status=partial 2026-12-07: bridge + panel built, bridge test and preview click-through 17/17 ([run](../../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview
 [x] DOC-11 | Roadmap ids to board: import open roadmap rows as Develop board items (kind `roadmap`, id kept) so the plan view and queue show them.
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:98 | source-claims-done | independently-verified=no | status=done 2026-12-07: "Add to plan" in the Docs panel adds a goal/roadmap board item once per id (preview click-through)
-[x] DOC-12 | Model-written summaries (opt-in extra): send the extractive digest to a chosen local model or connection and show the result labelled as model text.
-    source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:99 | source-claims-done | independently-verified=no | status=done 2026-12-07: `docs summary --model-prompt`, `docs.get.modelPrompt`, Docs button "Ask a model for an overview" (chat titled model-written); Gemma 4 E2B on th
+[ ] DOC-12 | Model-written summaries (opt-in extra): send the extractive digest to a chosen local model or connection and show the result labelled as model text.
+    source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:99 | source-unmarked | independently-verified=no | status=open
 [x] DOC-13 | Thread summary from the coordinator store for CWF-12 (read-only helper).
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:100 | source-claims-done | independently-verified=no | status=done 2026-12-07: `docs_kit::thread_summary` + `nexus-develop docs threads`; test folds 10 status changes into one line per thread
 [x] LAT-0 | This plan, the [`latency_lab`](../commands/latency-lab.md) harness ([fast paths feature page](../features/latency-fast-paths.md)), registered in the master roadmap.
@@ -1308,10 +1308,10 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PEER-SWARM-PLAN.md:170 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-01: per-slice verify (one peer per slice) plus whole-file verify; the partial folder is the quarantine; bans per run (lasting reputation in `SWM-9
 [x] SWM-9 | Swarm manager: auto-join eligible models after consent, rarest-first seeding within caps, leave on model delete, dynamic membership.
     source=docs/roadmap/PEER-SWARM-PLAN.md:171 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-01: `nexus_swarm::manager` + `serve` integration (`swarm_node.rs`, `POST /v1/nexus/swarm/fetch`); 3-node LAN lab, rendezvous lab (keys pinned as `
-[ ] SWM-10 | Desktop Swarm view (claude-ui / claude-rust): consent screen, peers, swarms, bytes, public address, kill switch.
-    source=docs/roadmap/PEER-SWARM-PLAN.md:172 | source-partial | independently-verified=no | status=`[~]` 2026-12-02: the Peer swarm card (PR #417) covers consent, switches, kill switch, bytes, public address and fetch; SWM-10 adds the known-peers list (`GET /
+[x] SWM-10 | Desktop Swarm view (claude-ui / claude-rust): consent screen, peers, swarms, bytes, public address, kill switch.
+    source=docs/roadmap/PEER-SWARM-PLAN.md:172 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-02: the Peer swarm card (PR #417) covers consent, switches, kill switch, bytes, public address and fetch; SWM-10 adds the known-peers list (`GET /
 [ ] SWM-11 | Distributed sliced inference across peers (network half of `RCR-10`): pipeline stages on peers holding slices. Switch `swarm.inference.enabled`; peer scope `trusted` (default) or `all` (trust every authenticated peer, `SWM-D7`). Activations travel compressed and encrypted (`SWM-D11`). Mid-answer injection (`MPI`, MID-PROMPT-INJECTION-PLAN section 3): the requesting node keeps the GenSession and Injector; an injected delta is prefilled through the same stages as a prompt chunk at the next step boundary (stage requests carry a batch of positions); the injection id never leaves the requesting node.
-    source=docs/roadmap/PEER-SWARM-PLAN.md:173 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/PEER-SWARM-PLAN.md:173 | source-partial | independently-verified=no | status=`[~]` 2026-12-07: stage protocol `nexus_swarm::stage` (open/run/close, scope checked per request, stage bound to its opener, positions only grow, caps), runtime
 [x] SWM-12 | NEXUS relay (ciphertext-only forwarding, quotas) for peers that cannot punch.
     source=docs/roadmap/PEER-SWARM-PLAN.md:174 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-02: `nexus_swarm::relay` (stream splice at the relay, end-to-end TLS 1.3 inside it with pinned node keys, quotas), `nexus-stuns serve --relay-list
 [ ] SWM-13 | Dual verification: cloud lab and owner's PC on A: with a real model swarm.
@@ -1354,8 +1354,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/QUALITY-HUB-PLAN.md:90 | source-claims-done | independently-verified=no | status=done
 [x] QAH-12 | Develop Work hub: Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels of one tab; the sub-panel follows the section so the rail still filters chats
     source=docs/roadmap/QUALITY-HUB-PLAN.md:91 | source-claims-done | independently-verified=no | status=done
-[x] QAH-13 | Model run of the AI review on a real local model: Gemma 4 E2B on the native runtime (cloud CPU) answered the security prompt with real SARIF findings in the asked format, 5-row table, no invented CVEs; one OWASP mapping slip (CWE-798 as A04) ([run](../../HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md))
-    source=docs/roadmap/QUALITY-HUB-PLAN.md:92 | source-claims-done | independently-verified=no | status=done
+[ ] QAH-13 | Model run of the AI review on a real local model (needs the PC queue or a cloud model connection)
+    source=docs/roadmap/QUALITY-HUB-PLAN.md:92 | source-unmarked | independently-verified=no | status=open
 [ ] QAH-14 | Real desktop window check of Quality + hubs (joins the DEV-11 PC click-through)
     source=docs/roadmap/QUALITY-HUB-PLAN.md:93 | source-unmarked | independently-verified=no | status=open
 [x] RCR-1 | **Depth axis.** Layer-range forward for every native layer kind; `LayerSlice` plan balanced by weight bytes; `CubeTile` carrying residuals between slices; `cube_begin` / `cube_advance` / `cube_finish`.
@@ -1424,8 +1424,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:62 | source-unchecked | independently-verified=no | status=todo
 [ ] RTM-17 | Rewind-and-inject repair and best-of-N forks: checkpoint before an edit, tests after the answer, rollback + inject failure, N forks from one checkpoint batched.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:63 | source-unchecked | independently-verified=no | status=todo
-[ ] RTM-18 | Re-measure the speculation rows (`RCR-8` early exit, prompt lookup) after `RTM-5`, with `RTM-6` choosing `k`.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:64 | source-unchecked | independently-verified=no | status=todo
+[x] RTM-18 | Re-measure the speculation rows (`RCR-8` early exit, prompt lookup) after `RTM-5`, with `RTM-6` choosing `k`.
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:64 | source-claims-done | independently-verified=no | status=done (2026-12-07, cloud): same tokens in all 56 cases. Prompt lookup never slower: SmolLM2 copy/summary 1.13-1.36x (k=4-8), Qwen2.5 0.5B 1.04-1.08x; early exit
 [ ] RTM-19 | Fit cards in swarm and P2P-AI adverts so gateways route heavy jobs to nodes whose fit card says the big model fits and is fast, light jobs to small brute-force models (see `arena-nexus-engine/P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`). Coordinate with the P2P-AI restructure thread.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:65 | source-unchecked | independently-verified=no | status=todo
 [x] BENCH-1 | `scripts/bench_archive.py` and `HistoryTest/benchmarks/`: REPORT.md, metrics.json, raw.zip, manifest, index, verify

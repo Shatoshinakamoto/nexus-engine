@@ -52,6 +52,7 @@ pub mod relay;
 pub mod responder;
 pub mod servers;
 pub mod settings;
+pub mod stage;
 pub mod stun;
 pub mod topic;
 pub mod transport;

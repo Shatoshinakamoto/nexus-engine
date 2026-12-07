@@ -1,0 +1,11 @@
+id: 2026-12-07_065222Z_claude-ui-settings-preview_e787f55
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 8.3
+commit: e787f55505b0b27efca830a039128f29ac2e7054
+machine: cloud

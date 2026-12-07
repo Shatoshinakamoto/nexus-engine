@@ -1,0 +1,41 @@
+{
+  "results": [
+    {
+      "check": "demo folder attached",
+      "ok": true
+    },
+    {
+      "check": "changes card shown for the proposed file",
+      "ok": true
+    },
+    {
+      "check": "README.md listed with a diff",
+      "ok": true
+    },
+    {
+      "check": "diff counts shown",
+      "ok": true
+    },
+    {
+      "check": "kept",
+      "ok": true
+    },
+    {
+      "check": "Undo offered after Keep",
+      "ok": true
+    },
+    {
+      "check": "tells how to make the item done (checks)",
+      "ok": true
+    },
+    {
+      "check": "undone",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "679f903ae2b08c4a7d5fc9c4c84d11dd83fe70107e3c740ee4c2c66c5e72037e",
+   "size": 1706
+  },
+  "command.txt": {
+   "sha256": "649a6ba56544fdc02296211579cf2be2402ff12d213cb3bcdf085ffb1479b26e",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "9f2d52639d479215334731024c2a6679860bafbf43ec6b243b726c7957505207",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "c9d4ff70faaad561d1fdaf89663d3eb5cabc2c57b2652c45db370db3970b1fe8",
+   "size": 1184
+  },
+  "results/summary.txt": {
+   "sha256": "fbfb42201bd1c75fb3a7f286366699aa5c8e286db90df2308ab20e36cc0a936b",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2af236b58580915e5a334c003ab7e22f8105e131330a2e6e7964eb34a1f47fbf",
+  "run_id": "2026-12-07_065105Z_shared-prefix-tiles_c4b598c"
+ },
+ "run": {
+  "area": "shared-prefix-tiles",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e79f082879ef410c334a2e36f7525d7eed6d4610",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:00:05Z",
+  "dirty": false,
+  "duration_s": 213.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070005Z_shared-prefix-tiles_e79f082",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Shared-prefix tiles in the engine: prefill and shared-prompt batch, on vs off",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

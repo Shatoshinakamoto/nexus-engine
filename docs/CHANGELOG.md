@@ -13,6 +13,124 @@
   security review [`2026-12-07_070850Z_quality-ai-review-model_01fb43b`](../HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md).
 - Tests: [`2026-12-07_070215Z_claude-rust-docs-kit_01fb43b`](../HistoryTest/runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md),
   [`2026-12-07_070219Z_claude-ui_01fb43b`](../HistoryTest/runs/2026-12-07_070219Z_claude-ui_01fb43b/RUN.md).
+## 2026-12-07 - Swarm: shared `.nxn` profiles (SWM-17 part 1)
+
+### Added
+- Profile topics in `nexus-swarm`: `topic::TopicKind` (`Nxu` updates, `Nxn` profiles), `profile_topic_id`, `MAX_PROFILE_BYTES` (4 MiB), `TopicServer::publish_kind`, `get_blob_capped`; `SwarmManager::publish_profile` and `subscribe_profiles` (switch `share.nxn`).
+- `nexus_runtime::swarm_profile::{verify_received, accept_profile}`: a received profile is used only after `nxn::parse_and_verify` with the loaded base digest and trusted keys; refusals strike the sender.
+- Tests: `crates/nexus-runtime/tests/swarm_profile_lab.rs` (3 nodes; trusted profile accepted, untrusted signer and wrong base refused and struck; switches), topic unit test.
+
+### Changed
+- `TopicServer::topics()` returns each topic with its kind; adverts list each topic with its own capability.
+- A peer allowed neither `share.nxu` nor `share.nxn` now gets "denied" for unknown topics too (no existence oracle).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
+## 2026-12-07 - NT-12 research complete: verifiable training by replay
+
+### Added
+- `docs/research/nt12-verifiable-training.md`: native LoRA training gives identical adapter bytes across runs, thread counts and resident/swept modes (SmolVLM 256M, Qwen 2.5 0.5B). Roadmap NT-12 `[x]`; proposed NT-16 replay receipts.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_070829Z_nt12-replay-determinism_821f9be`](../HistoryTest/runs/2026-12-07_070829Z_nt12-replay-determinism_821f9be/RUN.md)
+
+## 2026-12-07 - DRV-6: one ordered reader for models larger than RAM (opt-in)
+
+### Added
+- `crates/nexus-runtime/src/ordered_reader.rs`: one background reader per engine that pages in the next layer's
+  non-expert weights and the chosen experts in file order (merged ranges, 4 MiB pieces, `MADV_WILLNEED` on Linux),
+  with a 2-job queue that never blocks compute, stale-job skipping and an optional rate cap. Off by default; turn on
+  with `NEXUS_ORDERED_READER=1` (`NEXUS_ORDERED_READER_MAX_MIBS=N` caps it) or `NexusEngine::enable_ordered_reader`.
+  When on, it replaces the many-thread `NEXUS_EXPERT_PREFETCH`. Counters: `NexusEngine::ordered_reader_stats()`.
+- Evidence: `HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3` (15 passed). Speed on a 671B model is checked in the later full PC pass.
+## 2026-12-07 - Coordinator workflows: desktop wake into running answers (CWF-8)
+
+### Added
+- `coord.rs`: `inbox` returns `rendered` (the trust-labelled text MCP threads get); `view` carries `unread` counts per
+  thread. claude-ui `lib/coordWake.ts` and a Develop "Wake on messages" switch: the open thread's new coordinator
+  messages go into its running answer as a user turn, or start its next turn when the switch is on.
+- `crates/nexus-runtime/tests/coord_wake_real.rs` (`NEXUS_REAL_WAKE_MODELS`): a counting model gets a "your turn"
+  message mid-answer. Qwen2.5 0.5B changed course as a user turn; as an MPX-3 context update it ended empty, so the
+  desktop uses the user turn. Evidence `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140`, `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e 20/20, UI 330 passed).
+## 2026-12-07 - Swarm: staged generation route (SWM-11 part 2)
+
+### Added
+- `POST /v1/nexus/swarm/generate` (management token): greedy generation of a shared GGUF with its layers split between this node and 1 to 4 peer stages; answers the text, ids, the plan and the time. `FetchHandle::open_stage`.
+- Tests: splits across two peers (synthetic, every layer remote, with an injection); real-model three-way split.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56`](../HistoryTest/runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md).
+# Changelog
+
+All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## 2026-12-07 - Shared-prefix attention tiles (arena NX-15)
+
+### Added
+- `nexus_ternary_kernels::gqa_attention_multi_shared` (+ `SharedPrefixQuery`, `SHARED_TILE_TOKENS`): several queries
+  over the same KV pages read them in 64-token tiles; bit-identical to one call per query.
+- The batched all-items attention path groups items that share pages (prompt tokens of one sequence, or requests on
+  one cached system prompt) and uses it. On by default; `NEXUS_ATTN_SHARED_TILES=0` turns it off.
+- `examples/tile_attn_lab.rs`, `examples/shared_prefix_attn_bench.rs`, `scripts/real/shared_tiles_ab.sh`;
+  `scripts/real/ar06_budget_probe.py` reads `AR06_MAX_TOKENS`.
+
+### Measured
+- Prompt processing 2-6% faster (Qwen2.5-0.5B, SmolLM2-135M, ~1.8K tokens); 8-request shared-prompt batch about 7%
+  faster. Kernel lab: 1.4-1.5x at 1.4K, 2.1-2.2x at 4K tokens.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_065105Z_shared-prefix-tiles_c4b598c`, `2026-12-07_070005Z_shared-prefix-tiles_e79f082`.
+
+
+## 2026-12-07 - NT-12 vision/audio adapters measured; train-lora memory and key fixes
+
+### Fixed
+- `train-lora` and the desktop LoRA job pick slice-swept mode when no `--max-resident-mb` is given and the resident estimate is above 3/4 of available memory (Voxtral Mini 3B was OOM-killed on 15 GB).
+- `SigningKey::load_or_create_at`: a bare file name works (current folder); an existing parent folder's permissions are no longer changed to 0700 (only folders it creates are).
+
+### Added
+- `docs/research/nt12-vision-audio-adapters.md`: text-only decoder adapters on SmolVLM 256M and Voxtral Mini 3B work with pictures/audio attached.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](../HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md), [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md)
+
+## 2026-12-07 - Develop board from chat channels (DEV-20)
+
+### Added
+- `nexus-develop channel list|allow NAME [--actions=a,b]|revoke NAME` and `nexus-develop mcp --channel=NAME`: an
+  OpenClaw-style chat bot can add goals and notes to the Develop board through MCP, off by default, as the model
+  actor, limited to the channel's actions (default `itemAdd,noteAdd`), 20 changes a minute, logged without text.
+  Code `claude-rust/core/src/develop_channel.rs`; docs: commands/nexus-develop.md, files/develop-board.md.
+
+### Evidence
+- `cargo test --lib develop_channel` (2) and `tests/develop_channel_cli.rs` (real binary as a bot: refused before
+  allow, adds a goal, itemRemove refused, refused after revoke); core lib 307/307 in [`HistoryTest/runs/2026-12-07_070220Z_claude-rust_821f9be`](../HistoryTest/runs/2026-12-07_070220Z_claude-rust_821f9be/RUN.md).
+
+## 2026-12-07 - Studio speech: fast voice, speed, Stop and barge-in (OGEC-14)
+
+### Added
+- Studio speech: engine choice (**Fast voice (VITS)**, default, with speed 0.5..=2; **Describe a voice (Parler)**), **Stop** (cancels the task and silences queued audio), **Stop when I start talking** (off by default; microphone through the shell's `voice.arm` window, `claude-ui/src/lib/bargeIn.ts` onset detector).
+- `speechStart` passes `engine` and `speed` (`claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`); `speechProblem` / `speechBody` in `lib/desktopTasks.ts`.
+
+### Evidence
+- [`2026-12-07_065300Z_claude-ui_cc629db`](../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md): typecheck, 23 UI tests (incl. `tests/barge-in.test.ts`), 13 Rust parity tests.
+
+## 2026-12-07 - Latency: last backlog items measured (LAT-9 MoE, LAT-14, LAT-17, per-token buffers)
+
+### Changed
+- `docs/roadmap/LATENCY-PLAN.md`: `LAT-9` done. Grouping all routed experts of a DeepSeek MoE layer into one pool
+  dispatch gave the same tokens but no measurable gain on DeepSeek-V2-Lite (3.61 vs 3.55 tok/s), so no code shipped.
+  `LAT-17` closed: the media stream gate keeps `CHECK_EVERY` 160 bytes (`LAT-SR-4`: no safety gate is weakened for
+  latency).
+- `LAT-14` server hop and per-token buffers measured (new `latency_lab` mode `LAT_ONLY=sse`, new example
+  `alloc_lab`): about 3.7 us and 1,100-1,400 small allocations per token, both under 1 % of a decode step, so no
+  runtime change. `LATENCY-PLAN.md` now lists the checks for the later full PC pass.
+- Evidence: `HistoryTest/runs/2026-12-07_065145Z_runtime-latency_6688bd9`,
+  `HistoryTest/runs/2026-12-07_065715Z_runtime-latency_2d744ab`, `HistoryTest/runs/2026-12-07_065945Z_runtime-latency_c2f1690`.
 
 ## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
 
@@ -23,6 +141,16 @@
 - Evidence: `HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d` (18 coord unit tests, e2e 20/20),
   `HistoryTest/runs/2026-12-07_064400Z_claude-ui_4d9966d` (UI suite). Run `2026-12-07_064245Z` marked invalid (harness
   started without the binary path).
+
+## 2026-12-07 - Fuzz target for `.nxn` profile files (NNS-6)
+
+### Added
+- `fuzz/fuzz_targets/fuzz_nxn.rs` and 12 hostile seeds in `fuzz/corpus/fuzz_nxn/` (generated by `fuzz/gen_corpus.py`):
+  raw bytes into both `.nxn` readers, and fuzzer-chosen sections signed with a throwaway key so the checks after
+  the signature are reached. `tests/nns_nxn.rs` replays the corpus plus 20,000 mutations on stable Rust.
+
+### Changed
+- `nxn::build_sections` is public (for tests and fuzzing); readers re-check everything it writes.
 
 ## 2026-12-07 - Reference links open with one click (QAH-11)
 
@@ -36,14 +164,22 @@
   the coordinator's resource queues across machines, with wake-on-turn waits and foreman grants tied to a turn.
   Evidence in P2P-AI `HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323`. Roadmap row counts now 14/10/2/2.
 
-# Changelog
+## 2026-12-07 - Speculative decoding re-measured after the faster kernels (RTM-18)
 
-All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documented in this file.
+### Added
+- `tests/real/runtime/spec_remeasure.py`: plain vs prompt lookup (k = 2, 4, 8) vs early exit on real GGUF models, alternating repetitions, token-equality check.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+### Evidence
+- [`062920Z`](../HistoryTest/runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md), [`063944Z`](../HistoryTest/runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md): same tokens everywhere; prompt lookup 1.04-1.36x and never slower; early exit 0.19-0.22x (stays off). No default changed.
+## 2026-12-07 - Swarm: inference stages across peers (SWM-11)
 
----
+### Added
+- `nexus_swarm::stage`: stage protocol (open / run / close), `StageServer`, `RemoteStage`, `StageHooks`; `discovery::serve_node_session_full`; `SwarmManager::open_stage`; managers advertise `run.cube.stage` for shared models when `swarm.inference.enabled` is on and a backend is given.
+- `nexus_runtime::swarm_stage`: `EngineStageBackend` (runs a layer range of a shared model for a peer) and `StagedGeneration` (local ranges + peer stages, greedy, mid-answer injection as a delta prefill through the same stages). The swarm node serves stages when inference sharing is on.
+- Test `crates/nexus-runtime/tests/swarm_stage_lab.rs`: same tokens as a local run, with an injection, scopes trusted/all, via the manager; real-model case with `NEXUS_SWARM_REAL_GGUF`.
 
+### Evidence
+- [`HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed; Qwen3-0.6B split 14/28 across two nodes gives the local tokens (0.78 s vs 0.64 s for 12 tokens on loopback).
 ## 2026-12-07 - Quality hub round 2: SARIF findings, scheduled re-audits, Develop Work hub (QAH-9, QAH-10, QAH-12)
 
 ### Added
@@ -74,6 +210,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_062810Z_ar12-dispatch_50a51ca`, `2026-12-07_063209Z_shared-prefix-tiles_4d659af`.
+## 2026-12-07 - Gemma 4 chat prompt follows the model's own template
+
+### Fixed
+- Gemma 4 replies opened after an empty thought channel that the canonical Gemma 4 template (2026-07-09, in the E2B GGUF) does not write. E2B then reasoned in plain text and ran out of reply tokens in sweeps (7 of 9 cycles unparsed, [run](../HistoryTest/runs/2026-12-07_055305Z_runtime-sweep-http_80f9480/RUN.md)). The channel is now added only when the file's template writes it. E2B answers "Paris" directly ([real test](../HistoryTest/runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md)); tokenizer unit tests 41 passed ([run](../HistoryTest/runs/2026-12-07_070136Z_runtime-gemma4-template_e158430/RUN.md), its skipped E2B test is noted there).
+
+### Changed
+- Sweep real-docs fixture: question 1 also accepts "1500 ms" (the same value as "1.5 s"; seen in the stopped E2B run).
 
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 
@@ -104,6 +247,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Core suite with the folding test: [`2026-12-07_051849Z_claude-rust-docs-kit_514d698`](../HistoryTest/runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md)
+## 2026-12-07 - Settings › Backup: export section switches show their names
+
+### Fixed
+- The section switches in **Export & share project settings** rendered without names; each now sits in a labelled
+  row. Evidence: preview click-through 13/13 [`2026-12-07_065222Z_claude-ui-settings-preview_e787f55`](../HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md).
+
 ## 2026-12-07 - Settings export, import and share codes
 
 ### Added
@@ -379,6 +528,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
+## 2026-12-07 - Develop task cards with diffs (DEV-19)
+
+### Added
+- Develop answers that propose files (```nexus-file path="…"``` blocks, taught in the system prompt when a folder is
+  attached) show a **Changes** card: diff per file, Keep / Discard / Undo through `workspace.apply`, Run checks for
+  the chat's linked checks. `claude-ui/src/lib/fileChanges.ts`, `components/develop/DevelopChanges.tsx`.
+- Plan §3b: checklist for the later full PC pass (this thread's checks plus those other threads asked to fold in).
+
+Tests: [UI](../HistoryTest/runs/2026-12-07_065515Z_claude-ui_f0504e3/RUN.md), [click-through 9/9](../HistoryTest/runs/2026-12-07_065528Z_claude-ui-develop-preview_f0504e3/RUN.md).
+
 ## 2026-12-07 - Develop compare models (DEV-17)
 
 ### Added
