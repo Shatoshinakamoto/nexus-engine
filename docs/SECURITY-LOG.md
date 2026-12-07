@@ -2,6 +2,71 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — MCP-NX tool layer controls (fourth mode Domain VIII)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-74, CWE-208, CWE-294, CWE-345, CWE-347, CWE-352,
+  CWE-400, CWE-526, CWE-532, CWE-770, CWE-1333; OWASP LLM01 / LLM08
+- **Severity:** new opt-in library, no CVSS
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/*`, `crates/nexus-proxy/Cargo.toml`
+- **What changed:** MCP tool calls can go through a deterministic gate (namespace, allow-list, lazy expansion, schema
+  pin, artifact integrity, `$ref` resolution, depth-16 schema validation, taint); untrusted output is quarantined;
+  destructive calls need HMAC-signed one-shot approvals; child processes get a sanitized env and are killed as a
+  process group; SSE events and pending POSTs are capped; the HTTP admission check needs a constant-time bearer token
+  and refuses foreign Host/Origin; audit copies redact secrets; receipts are Ed25519-signed (ring).
+- **Why it is secure now:** deny by default (NIST AC-3, AC-6), integrity (SI-7, AU-10), audit protection (AU-9), DoS
+  limits (SC-5), boundary protection (SC-7).
+- **Dependencies:** no new crates. ring 0.17.14, rusqlite 0.43.0 (libsqlite3-sys 0.40.0) and libc 0.2.191 checked on
+  OSV.dev 2026-12-07: no advisories.
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps` 35 pass; FM-V evidence run listed in
+  `docs/features/fourth-mode-verification.md`.
+## 2026-12-07 — Category database (catdb) and `.dbrt` conversion jobs
+- **Type:** hardening (new opt-in feature) and accepted risk
+- **CVE / CWE / advisory:** none; controls for CWE-89, CWE-74, CWE-22, CWE-20, CWE-400, CWE-918, CWE-522, CWE-436,
+  CWE-732, CWE-59, CWE-345, CWE-459, CWE-209, CWE-306; OWASP LLM01
+- **Severity:** no CVSS; new code, no known exploited issue
+- **Affected:** `crates/nexus-catdb/` (new), `crates/nexus-runtime/src/{catdb_routes,convert_repack,jobs,server,lib}.rs`,
+  `claude-ui/src/{components/CategoryDatabase.tsx,lib/catdb.ts,shared/endpoints.ts,bridge/types.ts}`,
+  `claude-rust/core/src/{endpoints,methods,describe,models,model_intake}.rs`, `claude-rust/src-tauri/src/dialog.rs`
+- **What changed:** the category database stores taught text in owner-only SQLite files (0600, folder 0700,
+  `secure_delete`, `trusted_schema=OFF`); all SQL is parameterised and FTS5 queries are built from alphanumeric tokens
+  only; names and categories are allow-listed; every size is capped; links are normalised, credential links refused,
+  and nothing is fetched. Routes are management routes (token on GET too) and answer 409 until `catdb.json` enables
+  them; the desktop switch is a confirmed, audited sensitive action. Chat context is labelled as reference data, kept in
+  its own system message and content-gated. Conversion jobs verify a NEXUS container's weights before repacking
+  (refusing a source without a payload digest, stricter than the CLI's warning), stage `.dbrt` output in a private
+  0700 folder and remove the staging file on every path. No dependency added or updated.
+- **Why it is secure now:** injection, traversal, SSRF and exhaustion paths are closed by allow-lists, binding and caps
+  (OWASP ASVS V5, NIST SI-10); deny by default (NIST CM-7, AC-3); integrity before copy (NIST SI-7).
+- **Accepted risk:** `catdbOp` writes (teach, forget, research_remember) are not confirmed per call in the desktop
+  (only switching the feature on is), because they change only the local category database and asking for every
+  passage would make the step unusable; with `auto_bound` on, a database filled from untrusted pages reaches every chat
+  of its bound model (documented; default off). The research cache trusts the caller's copy of a page.
+- **Verification:** `HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd`, `HistoryTest/runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd`,
+  `HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd` (all pass); hostile-input tests listed in
+  `docs/features/catdb-context.md` section 3.
+## 2026-12-07 — First full-history secret scan of this repository
+- **Type:** accepted risk (no real secret found)
+- **CVE / CWE / advisory:** CWE-312, CWE-540, CWE-798 (none assigned)
+- **Severity:** none found; KEV no
+- **Affected:** git history of nexus-engine (public), 1,780 commits
+- **What changed:** nothing in code. gitleaks 8.30.1 `git --log-opts=--all --redact` on a full clone found 66 hits, all test tokens, redaction test strings, fixtures, SHA-256 hashes and the throwaway P2PG test PKI (removed from the tree in `72650827`).
+- **Why it is secure now:** no committed value protects anything, so no rotation or history rewrite is needed (NIST IA-5(7)).
+- **Verification:** P2P-AI `docs/security/history-scan-2026-12-05.md` (HS-08) and P2P-AI `HistoryTest/runs/2026-12-07_231552Z_security-scan_b361c21`.
+
+## 2026-12-07 — Fourth mode Domains III–V: integrity and input controls in new opt-in modules
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-20, CWE-22, CWE-89, CWE-345, CWE-347, CWE-359, CWE-362, CWE-369, CWE-400, CWE-1333
+- **Severity:** n/a (new opt-in code, not reachable from any route yet)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_{backbones,growth,assimilation}.rs`
+- **What changed:** size caps and finiteness checks on all inputs; parameterised SQL for the ledger store;
+  SHA-256 hash chains for ledger rows, benchmarks and growth logs; Ed25519 signed evolution certificates and
+  conversion chains; single-component paths plus temp-and-rename writes; oracle-gated teacher harvesting; PII and
+  secret scrubbing with CSPRNG differential-privacy noise; median/MAD Byzantine-robust aggregation.
+- **Why it is secure now:** tampering, forged history, traversal and unverified data are refused fail-closed
+  (NIST SI-7, SI-10, AU-10, SC-13).
+- **Verification:** 102 tests incl. tamper, forgery, traversal and overflow cases;
+  `HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b`.
+
 ## 2026-12-07 — LoRA trainer: non-finite gradients from sigmoid overflow
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-754 (unchecked exceptional condition), CWE-682 (incorrect calculation)
@@ -42,6 +107,24 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p claude-rust-core --lib` 359 pass (new `save_makes_missing_folders_inside_only`
   covers too many folders, hidden folders and a link to outside), claude-ui 375 pass, real window run
   `HistoryTest/runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2`.
+## 2026-12-07 — Interrupts roll back half-done tool writes (CAP-411)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-460, CWE-662, CWE-89, CWE-400, CWE-362
+- **Severity:** no CVSS; data integrity
+- **Affected:** `crates/nexus-runtime/src/{interrupt,lib}.rs`
+- **What changed:** an interrupt rolls back the open tool savepoint (also on drop); savepoint names come from integers; corrections use the capped injection path.
+- **Why it is secure now:** a stopped tool call cannot leave partial database writes (CWE-460).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap411`; run folder in `docs/features/fourth-mode-verification.md`.
+
+## 2026-12-07 — Slice plans bounded by available RAM (CAP-423)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-770, CWE-400, NIST SC-6, SC-24
+- **Severity:** no CVSS; availability
+- **Affected:** `crates/nexus-runtime/src/{ram_ceiling,server,lib}.rs`
+- **What changed:** slice plans are scaled down or refused when above 70% of available RAM; unknown free RAM falls back to a 1 GiB budget.
+- **Why it is secure now:** no plan larger than measured memory reaches the sweep engine (CWE-770); failure is a refusal, not an OOM kill.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap423`; run folder in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Idle suspension releases only file-backed weight pages (CAP-421)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-119, CWE-1188, CWE-400, CWE-20, NIST SC-6

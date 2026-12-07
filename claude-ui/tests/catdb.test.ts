@@ -1,0 +1,30 @@
+/**
+ * File: claude-ui/tests/catdb.test.ts
+ * Purpose: Checks the Category database helpers (src/lib/catdb.ts): the window applies the runtime's name and
+ *          category allow-lists and builds exact `catdbOp` bodies; hostile input (paths, traversal, credentials in
+ *          links, oversized text) is refused before any request is built.
+ * Security: CWE-20 / CWE-22 allow-lists, CWE-400 caps, CWE-522 credential links.
+ * Dependencies: node:test, node:assert (run with tsx, see package.json "test").
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { bareModelName, dbNameProblem, normalizeCategory, rememberBody, teachBody } from "../src/lib/catdb";
+
+test("database names and categories follow the runtime's allow-lists", () => {
+  assert.equal(dbNameProblem("notes_1-a"), null);
+  for (const bad of ["", "Notes", "../x", "a/b", "x".repeat(49), "a.catdb"]) assert.notEqual(dbNameProblem(bad), null, bad);
+  assert.equal(normalizeCategory(" /Science/Space/ "), "science/space");
+  for (const bad of ["", "a//b", "../etc", "a b", "a/b/c/d/e/f/g", "a/%"]) assert.equal(normalizeCategory(bad), null, bad);
+});
+
+test("teach and research bodies are exact and refuse hostile input", () => {
+  const t = teachBody("notes", "Science/Space", "orbit text", " ");
+  assert.deepEqual(t, { body: { op: "teach", db: "notes", category: "science/space", text: "orbit text", source: "desktop" } });
+  assert.ok("problem" in teachBody("notes", "a", "x".repeat(256 * 1024 + 1), "s"));
+  assert.ok("problem" in teachBody("", "a", "x", "s"));
+  const r = rememberBody("notes", "https://example.org/a", "T", "science", "page text", 30);
+  assert.deepEqual(r, { body: { op: "research_remember", db: "notes", url: "https://example.org/a", title: "T", category: "science", text: "page text", ttl_days: 30 } });
+  for (const bad of ["file:///etc/passwd", "https://u:p@example.org/", "javascript:alert(1)"]) assert.ok("problem" in rememberBody("notes", bad, "", "a", "x", 0), bad);
+  assert.equal((rememberBody("notes", "https://e.org/", "", "a", "x", 99999) as { body: { ttl_days: number } }).body.ttl_days, 0);
+  assert.equal(bareModelName("/m/qwen.dbrt"), "qwen");
+});

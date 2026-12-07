@@ -5,6 +5,69 @@
   17 % worker-wait finding: 8 shards per thread = 1.13-1.21x on three 0.5-1B models, 0.95x on SmolLM2 135M, same
   tokens (`HistoryTest/runs/2026-12-07_232937Z_runtime-shards_c09846c`). The PC pass decides the default.
 
+## 2026-12-07 - Fourth mode Domain XI profile rows
+
+### Added
+- `grid_xi_*` contract tests: six qualities (wire, gate, provenance, SLA, savepoint, canary) on the real state of
+  cognitive fork, revert, merge/diff, the latent packet bus and speculative self-drafting (30 rows of
+  CAP-1554..1617). Page: `docs/features/fourth-mode-domain-xi-profiles.md`.
+## 2026-12-07 - Fourth mode Domain VIII: MCP-NX tool layer
+
+### Added
+- `crates/nexus-proxy/src/mcp_nx/` (opt-in library, not on the default request path): `nexus-binary-v1` frames,
+  `art_<hash12>` `$ref` pipes, DATA_UNTRUSTED quarantine + taint guard, MCP/OpenAI/Ollama/native tool adapters with
+  `server:tool` namespacing, two-phase lazy schema expansion, fail-closed allow-list, atomic paginated discovery,
+  SHA-256 schema pins, token buckets, circuit breaker, stdio supervisor, `x-nexus-unit` checks, output-schema
+  inference, elicitation cards, sagas, copy-on-write overlay with dry-run diff, sanitized child env, process-group
+  kill, streaming output with sentinel abort, SSE byte caps, HTTP admission middleware, output diffs, redaction,
+  SQLite cost ledger, record/replay bundles, HMAC approval cards, deterministic pre-execution gate, Ed25519
+  receipts and savepoints. Page: `docs/features/mcp-nx.md`.
+- `crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs` (35 FM-V contract tests), added to the evidence
+  `TEST_FILES`; PC checks FM-PC-VIII-1..3.
+
+### Changed
+- `nexus-proxy` names `ring`, `rusqlite` and (Unix) `libc` directly; all were already workspace pins in Cargo.lock.
+
+## 2026-12-07 - Fourth mode CAP-411: user interrupt that keeps the model state
+
+### Added
+- `crates/nexus-runtime/src/interrupt.rs`: token-granular interrupt, SQLite tool savepoint rollback, session
+  snapshot, resume with a correction. Page: `docs/features/user-interrupt.md`.
+
+## 2026-12-07 - Desktop `.dbrt` conversion and category database (catdb)
+
+### Added
+- NEXUS Desktop converts to the `.dbrt` database-runtime container: Model Workshop › Convert › Output ".dbrt database
+  runtime" (`format: "dbrt"` on `POST /v1/nexus/jobs/convert`; compiled like `.nexus` with the same policy, fidelity
+  gate and lineage, then packed; `crates/nexus-runtime/src/convert_repack.rs`).
+- Repacking between NEXUS's own containers in the desktop and the conversion job: `.nexus` ↔ `.nxm` ↔ `.dbrt`, every
+  tensor byte unchanged, weights verified first (desktop parity with `nexus-ollama dbrt-pack` / `dbrt-unpack`).
+- `.dbrt` files appear in desktop model scans, drop / Browse intake and the Browse dialog filter.
+- New opt-in crate `crates/nexus-catdb` and CLI `nexus-catdb`: category > sub-category tree learned from taught
+  passages, prompt routing (beam search over count experts), routed FTS5 context, exact teach / forget without
+  retraining, research cache keyed by the normalised link (a link is read once). Native counterpart of the owner's
+  CatDB / dbrt prototypes in arena-nexus-engine.
+- Runtime routes `GET|POST /v1/nexus/catdb/config`, `GET /v1/nexus/catdb/list`, `POST /v1/nexus/catdb/op` (off by
+  default, management token) and the chat field `nexus_catdb` (plus `auto_bound` for databases bound to a model).
+- Desktop: Model Workshop › Category database step; bridge actions `catdbConfig`, `catdbConfigSet` (confirmed),
+  `catdbList`, `catdbOp` in both shells.
+- Docs: [`features/catdb-context.md`](features/catdb-context.md), [`commands/nexus-catdb.md`](commands/nexus-catdb.md),
+  [`configuration/catdb-json.md`](configuration/catdb-json.md); `.dbrt` desktop section in
+  [`features/dbrt-container.md`](features/dbrt-container.md). PC checks DBC-PC-1..4 in `qa/single-pc-pass-2026-12.md`.
+- Tests: `crates/nexus-catdb/tests/catdb_contracts.rs` (9 + 5 unit), `crates/nexus-runtime/tests/convert_dbrt_catdb_http.rs`
+  (2), lib tests in `catdb_routes.rs` / `convert_repack.rs`, `claude-ui/tests/catdb.test.ts`. Evidence:
+  `HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd` (14 pass),
+  `HistoryTest/runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd` (18 pass, incl. the 12 existing `dbrt_load` tests),
+  `HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd` (window 375 pass / 1 skipped, shell core + parity pass).
+## 2026-12-07 - Fourth mode CAP-423: RAM ceiling for slice plans
+
+### Added
+- `crates/nexus-runtime/src/ram_ceiling.rs`: slice-swarm plans fit under 70% of available RAM (halve #B, then
+  lower M, else refuse). Page: `docs/features/ram-ceiling.md`.
+
+### Changed
+- `POST /v1/nexus/slices/configure` returns the granted plan plus `x-nexus-ram-ceiling`; `POST
+  /v1/nexus/sweeps/start` starts the granted plan and returns `ram_ceiling`.
 ## 2026-12-07 - Auto settings with reasons (RTM-16)
 
 ### Added
@@ -12,6 +75,21 @@
   kernel, drafting and residency budget chosen from measured facts and the three knobs, each with its reason.
   Drafting is only chosen on machines measured memory-bound (eta >= 0.65): the first rule set was 0.94-0.97x on the
   cloud VM; the final one is 0.99-1.20x with the same tokens (`HistoryTest/runs/2026-12-07_231548Z_runtime-auto_eb32c5b`).
+
+## 2026-12-07 - Fourth mode Domains III-V: backbones, self-growth, assimilation
+
+### Added
+- Opt-in modules `crates/nexus-runtime/src/fourth_mode_backbones.rs` (Domain III), `fourth_mode_growth.rs`
+  (Domain IV) and `fourth_mode_assimilation.rs` (Domain V); nothing in the default runtime calls them.
+- `crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs` (102 contract and grid tests), added to the FM-V
+  evidence TEST_FILES. Page: `docs/features/fourth-mode-backbones-growth-assimilation.md`.
+- PC checks FM-PC-III-1, FM-PC-IV-1, FM-PC-V-1.
+
+### Changed
+- FM-V: 709 / 16,860 CAP ids verified at contract level (+191: Domain III 61, IV 86, V 66 of 1,117 each).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b`](../HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b/RUN.md)
 
 ## 2026-12-07 - LoRA trainer: NaN gradients on Qwen3 fixed
 

@@ -523,6 +523,10 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "networkTrainingSet",
   "generationsGet",
   "generationsSet",
+  "catdbConfig",
+  "catdbConfigSet",
+  "catdbList",
+  "catdbOp",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
@@ -534,6 +538,11 @@ const POST_FREEZE_BODIES: unknown[] = [
   { model: "tiny", action: "delete", update_id: "ab".repeat(32), path: "/etc/passwd" }, { model: "tiny", action: "add", path: "/tmp/x.nxu" },
   { model: "tiny", action: "chain", update_id: "cd".repeat(32) }, { action: "__proto__" }, { action: ["enable"] }, { action: "ENABLE" },
   { model: "tiny", enabled: true, publish: true, require_dp: false, extra: 1 },
+  // catdb bodies: allowed operations, refused ones (unknown, prototype name, non-string, wrong case), and extra keys
+  // (a path) that must be dropped.
+  { op: "teach", db: "notes", category: "science/space", text: "orbit", source: "x", path: "/etc/passwd" },
+  { op: "context", db: "notes", prompt: "rocket", k: 4, max_chars: 4000, beam: 2 }, { op: "research_lookup", db: "notes", url: "https://e.org/" },
+  { op: "drop_table", db: "notes" }, { op: "__proto__" }, { op: ["teach"] }, { op: "TEACH" }, { enabled: true, auto_bound: true, extra: 1 },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-catdb 2>&1 | grep 'test result' && cargo test -p nexus-runtime --test convert_dbrt_catdb_http 2>&1 | grep 'test result' && cd claude-rust && cargo test -p claude-rust-core 2>&1 | grep 'test result' && ../claude-ui/node_modules/.bin/tsx parity/generate-fixtures.ts --check

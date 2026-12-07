@@ -3757,6 +3757,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-catdb"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "nexus-detect"
 version = "0.1.0"
 dependencies = [
@@ -3881,6 +3893,7 @@ dependencies = [
  "futures-util",
  "getrandom 0.2.17",
  "hex",
+ "libc",
  "nexus-airlock",
  "nexus-p2p-profile",
  "nexus-packer",
@@ -3888,6 +3901,8 @@ dependencies = [
  "nexus-store",
  "regex",
  "reqwest",
+ "ring",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2",
@@ -3931,6 +3946,7 @@ dependencies = [
  "libc",
  "memmap2",
  "miniz_oxide",
+ "nexus-catdb",
  "nexus-detect",
  "nexus-mesh",
  "nexus-ollama",
