@@ -103,6 +103,11 @@ fn usage() -> &'static str {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
+    if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
+        println!("nexus-develop {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     if args.iter().any(|a| a == "-h" || a == "--help") || args.is_empty() {
         print!("{}", usage());
         return if args.is_empty() {

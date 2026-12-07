@@ -2,6 +2,49 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-18: content gate on the swarm split routes
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-636 (fail closed), UNX-D10 locked child-safety rule, NIST SI-10, SC-24
+- **Severity:** n/a (internal finding; management-token routes)
+- **Affected:** `crates/nexus-runtime/src/swarm_node.rs`, `swarm_chat.rs` (routes `/v1/nexus/swarm/generate`, `/v1/nexus/swarm/chat/completions`)
+- **What changed:** the split routes skipped the content gate the local chat routes run. Prompts (each chat message) are now gated before any peer is dialed, whole answers before they are returned, and streamed text is released only after the stream gate's window checks, with `content_filter` on a block.
+- **Why it is secure now:** the locked rule applies on every generation route of the node, a refused prompt is never sent to peers as residuals, and classifier failure refuses (fail closed).
+- **Verification:** `swarm_node::tests::a_gated_prompt_is_refused_before_any_peer_is_asked` (labelled stand-in marker); run linked in the changelog.
+## 2026-12-07 — SWM-19: LoRA training stages across peers
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-190, CWE-400, CWE-664, CWE-754, NIST AC-3
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/stage.rs`, `manager.rs`, `discovery.rs`; `crates/nexus-runtime/src/swarm_stage.rs`, `lora_train.rs`, `swarm_node.rs`
+- **What changed:** new request type 43 for LoRA training on a peer's layer range. Training stages need the training switch and its scope (capability `train.lora.slice`), checked separately from inference; a training stage takes only training requests and an inference stage none; every field is range-checked before the runtime sees it (rank 1..64, alpha, lr, weight decay, known role bits, example index below 64, exact row lengths with checked arithmetic, finite values); non-finite losses and gradients stop a step; each stage's trainer lives on its own worker thread.
+- **Why it is secure now:** a peer without the owner's training opt-in is refused (AC-3); malformed or oversized training messages are refused before any allocation or compute (CWE-20, CWE-190, CWE-400); NaN or infinite values never reach the adapters (CWE-754). Residuals of training data are visible to the training peer: documented, default scope `trusted`.
+- **Verification:** `swarm_stage_lab` split training tests; run linked in the changelog.
+## 2026-12-07 — Latent thought bus and SLA contract envelope hardening (CAP-543, CAP-545)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-130, CWE-306, CWE-345, CWE-400, CWE-532
+- **Severity:** n/a (new features hardened at introduction)
+- **Affected:** `crates/nexus-runtime/src/latent_bus.rs`, `crates/nexus-runtime/src/sla_envelope.rs`, `crates/nexus-runtime/src/server.rs`
+- **What changed:** the latent bus is a management route (`/v1/nexus/latent/` prefix) with a strict bounded parser,
+  allow-listed ids, a SHA-256 trailer checked before use, and capped mailboxes that refuse rather than drop. The SLA
+  middleware is the innermost layer (auth and body caps run first), refuses unknown keys and out-of-range values,
+  buffers at most 64 MiB, fails closed when a clause cannot be measured, and puts only numbers in headers.
+- **Why it is secure now:** deny by default and bounded resources (NIST AC-3, SC-5, SI-10, SI-7; ASVS V5).
+- **Dependencies:** `half` 2.7.1 added directly; OSV query 2026-12-07 returned no advisories.
+- **Verification:** contract tests `cap543_latent_thought_bus_exchange_http`, `cap545_sla_contract_envelope`; evidence run in `docs/features/fourth-mode-verification.md`.
+## 2026-12-07 — Fourth mode sweep lifecycle, carve and migration routes
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-89, CWE-306, CWE-345, CWE-347, CWE-362, CWE-367, CWE-400, CWE-770
+- **Severity:** none (new opt-in routes; hardening of existing sweep routes)
+- **Affected:** `crates/nexus-runtime/src/{fourth_mode_core,fourth_mode_sweep_engine,fourth_mode_grid,fourth_mode_api,server}.rs`
+- **What changed:** new carve / merge-delta / sweep pause-resume-export-import / heatmap SSE routes behind the
+  management guard; `/v1/nexus/sweeps/` added to the POST and GET management lists (certificates now need the
+  token when one is set); sweep migration bundles are Ed25519-signed and import only from this runtime's key or
+  `NEXUS_SWEEP_TRUSTED_KEYS`; merge-delta is bound to the parent root it was carved from; checkpoints are written
+  atomically with a SHA-256 trailer and a 16 MB cap; SQLite access is parameterized; ids are allow-listed.
+- **Why it is secure now:** NIST AC-3, SC-13, SI-7, SI-10, CP-10; OWASP API4; ASVS V5.1 / V13.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps` 65 / 65 incl. 401 without the
+  token, tampered bundle refused, stale merge refused, torn checkpoint refused, hostile SQL text stored verbatim
+  (`HistoryTest/runs/2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2`). No dependency added.
+
 ## 2026-12-07 — Model residency budget (RTM-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-362, CWE-400, CWE-770

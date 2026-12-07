@@ -30,7 +30,7 @@ use std::ops::Range;
 use std::sync::{Arc, Mutex};
 
 use nexus_swarm::exchange::Status;
-use nexus_swarm::stage::{RemoteStage, StageBackend, StageRun};
+use nexus_swarm::stage::{RemoteStage, StageBackend, StageRun, TrainOp};
 
 use crate::engine::{batched_forward_enabled, BatchToken, InferenceState, NexusEngine};
 use crate::error::{Result, RuntimeError};
@@ -93,6 +93,8 @@ pub struct EngineStageBackend {
     lazy: Mutex<Option<([u8; 32], Arc<NexusEngine>)>>,
     /// SWM-17: verified gate profiles a requester may name, per swarm: (profile id = SHA-256 of the `.nxn`, profile).
     profiles: Mutex<HashMap<[u8; 32], Vec<([u8; 32], Arc<crate::neuro_gate::GateProfile>)>>>,
+    /// SWM-19: adapters trained here by training stages (op save), per swarm: (layer range, tensors).
+    trained: Arc<Mutex<HashMap<[u8; 32], (Range<usize>, Vec<crate::nxu::AdapterTensor>)>>>,
 }
 
 /// Most gate profiles kept per swarm (CWE-400); the oldest goes first.
@@ -157,6 +159,12 @@ impl EngineStageBackend {
         let mut hits = g.get(swarm)?.iter().filter(|(i, _)| hex::encode(i).starts_with(r));
         let first = hits.next()?;
         hits.next().is_none().then(|| Arc::clone(&first.1))
+    }
+
+    /// The adapters a training stage of `swarm` last saved here (`SWM-19`): its layer range and tensors, for the node
+    /// owner to sign as a `.nxu` (`crate::nxu::build_update`) and share.
+    pub fn trained_adapters(&self, swarm: &[u8; 32]) -> Option<(Range<usize>, Vec<crate::nxu::AdapterTensor>)> {
+        self.trained.lock().unwrap_or_else(|p| p.into_inner()).get(swarm).cloned()
     }
 
     /// Stop offering `swarm`. Stages already open keep their engine until they close.
@@ -252,6 +260,9 @@ impl StageBackend for EngineStageBackend {
     }
 
     fn open_gated(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32, gate: Option<&str>) -> std::result::Result<Box<dyn StageRun>, Status> {
+        if gate == Some(nexus_swarm::stage::TRAIN_SETTING) {
+            return self.open_train(swarm, layers, dim);
+        }
         // SECURITY: the gate is checked before a model is loaded (CWE-20, CWE-400).
         let gate_setting = gate;
         let gate = gate.map(stage_gate).transpose()?;
@@ -653,6 +664,119 @@ impl<'e> StagedGeneration<'e> {
                 s.close().await;
             }
         }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// SWM-19: LoRA training stages. A peer trains the adapters of its own layer range on the activations the requesting
+// node sends, and sends back the gradient at the range's input (`LoraTrainer::split_*`). The trainer borrows its
+// engine, so each training stage runs on its own thread that owns the engine handle and the trainer; requests reach
+// it over a channel (no shared mutable state, no unsafe lifetime tricks).
+// -----------------------------------------------------------------------------
+
+type TrainReply = std::sync::mpsc::Sender<std::result::Result<Vec<f32>, Status>>;
+
+/// An open training stage: the channel to its worker thread.
+struct TrainStage {
+    tx: std::sync::mpsc::Sender<(TrainOp, TrainReply)>,
+}
+
+impl StageRun for TrainStage {
+    fn run(&mut self, _positions: &[u32], _hidden: &mut [f32]) -> std::result::Result<(), Status> {
+        Err(Status::BadRequest)
+    }
+
+    fn train(&mut self, op: TrainOp) -> std::result::Result<Vec<f32>, Status> {
+        let (rtx, rrx) = std::sync::mpsc::channel();
+        self.tx.send((op, rtx)).map_err(|_| Status::Busy)?;
+        rrx.recv().map_err(|_| Status::Busy)?
+    }
+}
+
+impl EngineStageBackend {
+    fn open_train(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> std::result::Result<Box<dyn StageRun>, Status> {
+        let engine = self.engine(swarm)?;
+        let total = engine.manifest().layers.len();
+        // SECURITY: range and width against the loaded model, and a model the trainer supports, before any thread
+        // starts (CWE-20).
+        if layers.start >= layers.end || layers.end as usize > total || dim as usize != engine.embedding_dim() {
+            return Err(Status::BadRequest);
+        }
+        crate::lora_train::check_trainable(&engine).map_err(|_| Status::BadRequest)?;
+        let (tx, rx) = std::sync::mpsc::channel::<(TrainOp, TrainReply)>();
+        let range = layers.start as usize..layers.end as usize;
+        let trained = Arc::clone(&self.trained);
+        let swarm = *swarm;
+        std::thread::Builder::new()
+            .name("nexus-swarm-train".into())
+            .spawn(move || train_worker(engine, range, swarm, trained, rx))
+            .map_err(|_| Status::Busy)?;
+        Ok(Box::new(TrainStage { tx }))
+    }
+}
+
+/// The worker of one training stage; ends when the stage is closed or dropped (its channel closes).
+fn train_worker(
+    engine: Arc<NexusEngine>,
+    range: Range<usize>,
+    swarm: [u8; 32],
+    trained: Arc<Mutex<HashMap<[u8; 32], (Range<usize>, Vec<crate::nxu::AdapterTensor>)>>>,
+    rx: std::sync::mpsc::Receiver<(TrainOp, TrainReply)>,
+) {
+    use crate::lora_train::{LoraConfig, LoraTrainer, SplitGrads, TrainMode, LORA_ROLES};
+    let mut tr: Option<LoraTrainer<'_>> = None;
+    let mut kept: HashMap<u16, (usize, Vec<f32>)> = HashMap::new();
+    let mut acc = SplitGrads::default();
+    while let Ok((op, reply)) = rx.recv() {
+        let out: std::result::Result<Vec<f32>, Status> = match (op, tr.as_mut()) {
+            (TrainOp::Config(c), None) => {
+                let roles: Vec<String> = LORA_ROLES.iter().enumerate().filter(|(i, _)| c.roles & (1 << i) != 0).map(|(_, r)| r.to_string()).collect();
+                // SECURITY: no bits beyond the known roles (CWE-20).
+                if roles.is_empty() || c.roles >> LORA_ROLES.len() != 0 {
+                    Err(Status::BadRequest)
+                } else {
+                    let cfg = LoraConfig { rank: c.rank as usize, alpha: c.alpha, roles, lr: c.lr, weight_decay: c.weight_decay, seed: c.seed, dtype: candle_core::DType::F32 };
+                    // Resident when the whole model fits the RAM budget, else swept (one layer in memory at a time).
+                    let fits = crate::lora_train::auto_resident_budget_bytes().is_some_and(|b| crate::lora_train::resident_bytes_estimate(&engine) <= b);
+                    let mode = if fits { TrainMode::Resident } else { TrainMode::Swept };
+                    match LoraTrainer::with_mode(&engine, cfg, mode) {
+                        Ok(t) => {
+                            tr = Some(t);
+                            Ok(Vec::new())
+                        }
+                        Err(_) => Err(Status::BadRequest),
+                    }
+                }
+            }
+            // Configured once, before anything else.
+            (TrainOp::Config(_), Some(_)) | (_, None) => Err(Status::BadRequest),
+            (TrainOp::Forward { example, t, rows }, Some(tr)) => {
+                let out = tr.split_forward(range.clone(), t, &rows).map_err(|_| Status::BadRequest);
+                if out.is_ok() {
+                    // SECURITY: bounded by MAX_TRAIN_EXAMPLES (the parser caps the index) (CWE-400).
+                    kept.insert(example, (t, rows));
+                }
+                out
+            }
+            (TrainOp::Backward { example, t, grad }, Some(tr)) => match kept.get(&example) {
+                Some((kt, x)) if *kt == t => tr.split_backward(range.clone(), t, x, &grad, &mut acc).map_err(|_| Status::BadRequest),
+                _ => Err(Status::BadRequest),
+            },
+            (TrainOp::Apply, Some(tr)) => {
+                let r = tr.split_apply(&acc).map(|_| Vec::new()).map_err(|_| Status::BadRequest);
+                acc = SplitGrads::default();
+                kept.clear();
+                r
+            }
+            (TrainOp::Save, Some(tr)) => match tr.adapter_tensors_for(range.clone()) {
+                Ok(t) => {
+                    trained.lock().unwrap_or_else(|p| p.into_inner()).insert(swarm, (range.clone(), t));
+                    Ok(Vec::new())
+                }
+                Err(_) => Err(Status::Busy),
+            },
+        };
+        let _ = reply.send(out);
     }
 }
 

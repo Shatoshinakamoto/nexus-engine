@@ -21,5 +21,7 @@ join tokens and keys used for the P2P checks are throwaway and deleted afterward
 | 10 | C++ stage worker build | build the C++ worker (FetchContent needs github.com, refused in the cloud) | remediation item 7 |
 | 11 | Three-format benchmark | GGUF vs `.nexus` vs `.nxm` on the same model, CPU only | remediation item 9 |
 
-**Owner items, not PC runs:** GitHub Actions has left every run queued since 2026-11-19 (check Actions settings and
-minutes); the `v0.1.0` tag is the owner's decision.
+| 12 | CI workflows locally (optional) | run `.github/workflows/ci.yml`, `claude-desktop.yml` and `release.yml` jobs on the PC with a local runner (`act`, or each job's steps as a script); archive each job as its own HistoryTest run | release checklist CI boxes |
+
+**Owner decisions:** GitHub Actions is ignored for now (owner, 2026-12-07); check 12 is the optional local stand-in.
+The `v0.1.0` tag is the owner's decision.

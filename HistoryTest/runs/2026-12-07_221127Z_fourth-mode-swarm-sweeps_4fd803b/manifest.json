@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "238c739f5e32f784cbcdf13e6605227727eb63c7d086c4c02f9342dbcab3286c",
+   "size": 2014
+  },
+  "command.txt": {
+   "sha256": "404477c0e9d0a9e660f24f231936f5235e1abd782111c80c7a6e7cfd9787ee88",
+   "size": 219
+  },
+  "environment.md": {
+   "sha256": "160e7c8d6b3db464ebabab54ae14dcbcb6ced3e4734ed54d9f15b7fd341478bf",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "be742926fc838576119be34e2a72094a8ae63d81e11538600fa0dc645d003714",
+   "size": 309
+  },
+  "results/summary.txt": {
+   "sha256": "c07725b260b8014c3be753cf833935c47c5d03bf8893fdab6e63a0082eaeae8b",
+   "size": 308
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a4b81fe1c44020be604fa40eb0864dd13a115cc1e8d52da843679ff7356a6ee2",
+  "run_id": "2026-12-07_220622Z_nexus-cli-agent_ce38533-2"
+ },
+ "run": {
+  "area": "fourth-mode-swarm-sweeps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4fd803b604b4fa69d399b530c4722b895e117118",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:11:27Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Build fourth-mode slice swarms and sweeps",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

@@ -129,7 +129,7 @@ The exact request fields are in the handlers in `fourth_mode_routes.rs` and the 
 - Contract level only: tests prove the primitive keeps its promise on synthetic data. No model emits these typed
   events yet; nothing here is a speed, scale or quality claim.
 - The oracle signing key is generated per process and is not persisted; receipts from a previous run cannot be
-  checked against the new key. TODO(security): persist the key with OS key storage (see PC check FM-PC-8).
+  checked against the new key. TODO(security): persist the key with OS key storage (see PC check FM-PC-21).
 - P3 titles name Ed25519; we sign with ECDSA P-256 (owner's approved-crypto decision), as for CAP-378.
 - The custom trap registry is in memory (lost on restart) and process-wide (not per user).
 

@@ -217,6 +217,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Answer confidence (top-1 probability signal)](../features/answer-confidence.md)
 - [CPU topology and measured memory bandwidth in the hardware profile](../features/cpu-topology-and-bandwidth.md)
 - [Fourth mode capability verification (FM-V)](../features/fourth-mode-verification.md)
+- [Fourth mode slice swarms, sweeps and grid rows (Domains I-II, 2026-12-07)](../features/fourth-mode-swarm-sweeps.md)
 - [Fourth mode Domains IX–X: typed output, compute traps, proof receipts and provenance](../features/fourth-mode-typed-output-provenance.md)
 - [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
 - [SQLite-NX fourth-mode embedded database engine (Domain VII)](../features/sqlite-nx.md)
@@ -237,6 +238,9 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Native K-quant and BF16 kernels (`NFL-2`, opt-in)](../features/native-kquant-kernels.md)
 - [Shared P2P-AI desktop core and owner-local P2P control routes](../features/nexus-p2p-core.md)
 - [Cognitive workspace: branchable database and KV anchors (fourth mode)](../features/cognitive-workspace.md)
+- [Latent thought bus (fourth mode CAP-543)](../features/latent-thought-bus.md)
+- [Per-request SLA contract envelope (fourth mode CAP-545)](../features/sla-contract-envelope.md)
+- [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
 
 ## Command reference
 
