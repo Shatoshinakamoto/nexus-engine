@@ -1490,3 +1490,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070850Z_quality-ai-review-model_01fb43b,2026-12-07T07:08:50Z,quality-ai-review-model,01fb43b,,cloud container,pass,,,,"AI security review prompt on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
 2026-12-07_071150Z_drive-safeguards_2c71a1f,2026-12-07T07:11:50Z,drive-safeguards,2c71a1f,,cloud container,pass,1105,0,4,"DRV-5 hot expert RAM cache: unit, engine and regression tests"
 2026-12-07_071305Z_docs-model-overview_01fb43b,2026-12-07T07:13:05Z,docs-model-overview,01fb43b,,cloud container,pass,,,,"DOC-12 model-written project overview on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
+2026-12-07_072332Z_drive-safeguards_ed7bb10,2026-12-07T07:23:32Z,drive-safeguards,ed7bb10,,cloud container,pass,1099,0,4,"DRV-8 drive temperature and health readings: unit, guard, registry and route tests"

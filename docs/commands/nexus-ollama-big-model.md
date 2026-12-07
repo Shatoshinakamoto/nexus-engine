@@ -37,6 +37,7 @@ nexus-ollama slice-run --model <PATH> [--budget auto|MiB] [--auto-fraction F] [-
                        [--min-free-mib N] [--spot-elements N] [--max-slice-mib N] [--limit-slices N] [--pressure-wait-s N]
                        [--read-rate-mib N] [--slowdown-cooldown] [--read-volume-warn-gib N] [--hdd-single-reader]
                        [--auto-throttle] [--throttle-high-pct N] [--throttle-low-pct N]
+                       [--resource-guard] [--min-free-ram-pct N] [--drive-health] [--drive-hot-c N]
                        [--store DIR] [--component ID] [--root ALIAS=DIR ...] [--out FILE]
 ```
 
@@ -65,6 +66,8 @@ than over-allocating.
 | `--hdd-single-reader` | switch | off | Drive safeguard DRV-4: on a spinning disk (Linux sysfs and Windows seek-penalty detection; unknown on macOS) use one reader instead of `--workers` |
 | `--auto-throttle` | switch | off | DRV-13: throttle long constant reads (slice-run) or writes (slice-fuse) to 80 % of the learned top speed, stepping toward 50 % while full-speed bursts show the drive tiring; the report gains a `throttle` object with a timeline. See [features/drive-safeguards.md](../features/drive-safeguards.md) |
 | `--throttle-high-pct`, `--throttle-low-pct` | integer 10..=95, low <= high | 80, 50 | DRV-13 level range, percent of the learned top speed; out-of-range values are refused |
+| `--drive-health` | switch | off | DRV-8: read the model drive's temperature every 30 s (Windows temperature property and NVMe health log, Linux hwmon) and pause 10 s at a time while it is at or above the limit (at most 120 pauses). The report gains `storage.drive_health` (limit, readings, highest, pauses, the first full reading). Never asks for administrator rights; refused readings show `not_permitted` |
+| `--drive-hot-c` | integer 30..=100 | drive's warning level - 5, else 70 | DRV-8 temperature limit in °C; out of range is refused |
 | `--store`, `--component`, `--root` | | | As for `slice-plan` |
 | `--out` | path | none | Write the full report JSON (every slice: digest, timings, RMS, worker, finish order) |
 
@@ -115,6 +118,20 @@ With either DRV-7 flag the report gains a `storage_write` object: bytes written,
 baseline and slowest write speed, slow windows, pauses, free-space checks, the lowest free space seen and events
 (`disk-floor`, `free-unknown`, `write-slowdown`, `write-cooldown`, `write-slowdown-persistent`). See
 [features/drive-safeguards.md](../features/drive-safeguards.md).
+
+## `drive-health`
+
+```text
+nexus-ollama drive-health <PATH>
+```
+
+DRV-8: prints, as JSON, the temperature, the drive's warning temperature and (NVMe) the health log of the drive holding
+`PATH` (any file or folder): `critical_warning`, `temperature_c`, `available_spare_pct`, `percentage_used`,
+`media_errors`, `data_read_bytes`. Each field is either a value or `{"status": "not_available" | "not_permitted",
+"detail": ...}`. Runs as a normal user and never requests elevation (NIST AC-6): on Windows the volume is opened with
+no read or write access (metadata queries only); on Linux only the hwmon sysfs file is read. It reads no file data,
+writes nothing and sends nothing anywhere. No serial numbers or model names are printed. Exit code 0 (a missing reading
+is not an error). Example: `nexus-ollama drive-health A:\nexus-tests` before a long 671B run.
 
 ## `--root ALIAS=DIR` on `composite-create`, `composite-add`, `composite-verify`
 

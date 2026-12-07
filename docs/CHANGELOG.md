@@ -1,3 +1,14 @@
+## 2026-12-07 - DRV-8: drive temperature and health readings (opt-in)
+
+### Added
+- `crates/nexus-ollama/src/drive_health.rs`: drive temperature (Windows storage temperature property, Linux hwmon) and
+  NVMe health log (wear, media errors, critical warning) with normal-user rights; refusals are reported as
+  `not_permitted`. `nexus-ollama drive-health <path>` prints one reading as JSON.
+- Storage guard `drive_health` setting: during sliced reads the temperature is read every 30 s and the run pauses 10 s
+  at a time at or above the limit; the report gains `drive_health` and `drive-hot` events. CLI `slice-run
+  --drive-health [--drive-hot-c N]`; new Safeguards switch `storage_drive_health` (off; registry now 22 entries).
+- Evidence: `HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10` (1,099 passed).
+
 ## 2026-12-07 - DRV-5: RAM copies of hot MoE experts (opt-in)
 
 ### Added

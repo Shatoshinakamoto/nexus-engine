@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — DRV-8: drive temperature and health readings
+- **Type:** hardening (new opt-in sensor, OS buffer parsing)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-73, CWE-125, CWE-359, CWE-400, CWE-772
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/drive_health.rs` (new), `storage_guard.rs` (`drive_health` config, `watch_drive`, heat pause, report), `main.rs` (`drive-health`, `slice-run --drive-health/--drive-hot-c`), `crates/nexus-runtime/src/fourth_mode_safeguards.rs` (`storage_drive_health`, off), `server/desktop_task_routes.rs`
+- **What changed:** the runtime can read drive temperature and the NVMe health log and pause sliced reads while the drive is hot.
+- **Why it is secure now:** least privilege (NIST AC-6): Windows opens only `\\.\<letter>:` with desired access 0 and sends storage property queries, never `PhysicalDrive` read/write; nothing is elevated and refusals are reported as `not_permitted`; device names come from one OS-returned letter and sysfs paths from two integers (CWE-22, CWE-73); every driver offset and length is checked against the bytes actually returned, and implausible temperatures are dropped (CWE-125, CWE-20); handles are closed on every path (CWE-772); pauses (120), samples (720, thinned) and sampling rate (30 s) are bounded (CWE-400); no serial or model strings are collected and readings stay local (CWE-359, DIAG rules); off by default.
+- **Verification:** [`2026-12-07_072332Z_drive-safeguards_ed7bb10`](../HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10/RUN.md): 1,099 passed, 0 failed; Windows `clippy --target x86_64-pc-windows-gnu` of the guard modules clean.
+
 ## 2026-12-07 — DRV-5: RAM copies of hot experts behind the tensor reader
 - **Type:** hardening (new opt-in feature)
 - **CVE / CWE / advisory:** none; controls for CWE-119, CWE-125, CWE-400, CWE-416, CWE-20
