@@ -1,0 +1,11 @@
+id: 2026-12-07_224417Z_runtime-fitfacts_a53e1e7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 112.6
+commit: a53e1e7a18f1038147fe6b2362f07bac942b4bae
+machine: cloud

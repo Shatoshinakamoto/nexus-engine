@@ -1,3 +1,13 @@
+## 2026-12-07 - Fit facts match the engine (RTM-2)
+
+### Fixed
+- `nexus-fit` no longer counts multi-token-prediction ("nextn") layers, which the engine does not load: Qwen3.5
+  0.8B resident and KV bytes were 2.7 % and 16.7 % high, now exact.
+
+### Added
+- `tests/real/runtime/fit_facts_check.py`: compares header-only facts with a real load. 9 of 9 GGUF files exact
+  (`HistoryTest/runs/2026-12-07_224417Z_runtime-fitfacts_a53e1e7`).
+
 ## 2026-12-07 - Predict-then-confirm model recommender (RTM-3, arena AR-19)
 
 ### Added

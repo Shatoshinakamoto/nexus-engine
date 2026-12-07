@@ -29,6 +29,8 @@ flowchart LR
 * **Bytes per token.** All weights except the embedding (one row per token unless the output head is tied to it,
   then the whole matrix too); routed experts (`*_exps`) scaled by used/total experts; plus the KV read at half the
   context on average.
+* **Multi-token-prediction layers** (`<arch>.nextn_predict_layers`, the last blocks) are counted in the file size
+  only: the engine does not load or run them.
 * **KV per token.** Sum over attention layers of the K and V projection widths; fused `attn_qkv` uses the fused
   width minus `head_count x head_dim`. Mamba layers add no KV (their state is constant).
 * **Fit.** `resident x 1.10 + KV(ctx) + 256 MiB <= 0.85 x available RAM`.
@@ -141,4 +143,5 @@ No new third-party crates. `nexus-detect` (workspace, bounded GGUF reader), `ser
 
 * [`2026-12-05_142513Z_runtime-fit_66f341b`](../../HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md): 9 model files, predictions vs native decode, leave-one-out, width curve.
 * [`2026-12-07_223442Z_runtime-recommend_5eb6b2d`](../../HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d/RUN.md): recommender on 7 real models (3 discovery sets), frozen confirmation honest run plus 4 tamper cases (all kept the baseline).
+* [`2026-12-07_224417Z_runtime-fitfacts_a53e1e7`](../../HistoryTest/runs/2026-12-07_224417Z_runtime-fitfacts_a53e1e7/RUN.md): header-only resident and KV bytes equal the engine's after a real load on 9 GGUF files.
 * [`2026-12-05_143156Z_kernels-q8lab_66f341b`](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md): kernel GB/s and error for the shipped kernel and variants A and B.
