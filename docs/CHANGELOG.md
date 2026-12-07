@@ -1,3 +1,12 @@
+## 2026-12-07 - Desktop chat: streamed text redraws at most once per frame (LC-64)
+
+### Changed
+- `claude-ui/src/lib/store.ts` `setStateDeferred` and `claude-ui/src/lib/chat.ts`: streamed reply pieces update the
+  conversation at once but tell the views at most once per 16 ms. On a fast stream (5 ms per piece) in a 50-turn
+  chat, script time per reply fell about 30 % and layout about 40 %; slow streams are unchanged.
+- `claude-ui/tests/chat-render-bench.mjs --delta-ms` (demo bridge piece gap) and `claude-ui/tests/store-deferred.test.ts`.
+- Evidence: `HistoryTest/runs/2026-12-07_073904Z_claude-ui_9e11457` (A/B), `..._9e11457-2` (342 UI tests pass).
+
 ## 2026-12-07 - Proxy: long streamed chats are no longer cut at 30 s (LC-59)
 
 ### Fixed

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# LC-64 A/B: chat render work per streamed reply, deferred view updates (new) vs one render per piece (old).
+set -euo pipefail
+cd "$(dirname "$0")"
+for round in 1 2; do
+  for v in new old; do
+    if [ "$v" = old ]; then git stash push -q -- src/lib/store.ts src/lib/chat.ts; fi
+    npx vite build >/dev/null 2>&1
+    if [ "$v" = old ]; then git stash pop -q; fi
+    for d in 5 45; do
+      echo "== round $round $v delta_ms=$d"
+      node tests/chat-render-bench.mjs --turns 50 --replies 5 --delta-ms "$d" | python3 -c 'import json,sys; r=json.load(sys.stdin); print({k:round(v,1) for k,v in r.items() if k.startswith("median")})'
+    done
+  done
+done
