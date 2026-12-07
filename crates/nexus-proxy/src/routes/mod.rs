@@ -8,6 +8,7 @@
 pub mod airlock;
 pub mod authors;
 pub mod chat;
+pub mod context_pack;
 /// SQLite-NX database routes under /v1/nexus/db (opt-in, NEXUS_SQLITE_NX=1).
 pub mod db;
 pub mod embed;

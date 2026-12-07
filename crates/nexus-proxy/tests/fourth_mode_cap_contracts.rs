@@ -693,3 +693,74 @@ async fn cap556_raw_airlock_ingest_is_lossless_with_concept_map() {
     assert_eq!(post(vec![b'a'; 16 * 1024 * 1024 + 1], "").await.0, 413);
     server.abort();
 }
+
+/// CAP-555: `POST /v1/nexus/context/pack` exposes the deterministic 6-section context packer over
+/// HTTP: six sections in order, `full_prompt` equal to their join, `prefix_hash` equal to an
+/// independent SHA-256 over sections 1-3, the prefix unchanged when only working memory changes,
+/// section 6 kept within the requested word budget, and invalid bodies refused with 400.
+#[tokio::test]
+async fn cap555_context_pack_route_is_deterministic_with_prefix_hash() {
+    use sha2::{Digest, Sha256};
+    let store = Arc::new(NexusStore::open_in_memory().unwrap());
+    let app = build_router(state(Arc::clone(&store)));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let post = |body: Value| {
+        let client = client.clone();
+        let url = format!("{base}/v1/nexus/context/pack");
+        async move {
+            let r = client.post(url).json(&body).send().await.unwrap();
+            let status = r.status().as_u16();
+            (status, r.json::<Value>().await.unwrap_or(Value::Null))
+        }
+    };
+    let turns: Vec<Value> = (0..40)
+        .map(|i| json!({"role": if i % 2 == 0 {"user"} else {"assistant"}, "content": format!("turn {i}: {}", "word ".repeat(30))}))
+        .collect();
+    let body = json!({"session_id": "s-pack", "query": "fix the failing build", "turns": turns, "word_budget": 120});
+    let (s, a) = post(body.clone()).await;
+    assert_eq!(s, 200, "{a}");
+    let sections: Vec<String> = serde_json::from_value(a["sections"].clone()).unwrap();
+    assert_eq!(sections.len(), 6);
+    for (sec, tag) in sections.iter().zip([
+        "[SYSTEM_INSTRUCTIONS]",
+        "[GOAL_AND_CONSTRAINTS]",
+        "[STABLE_TASK_GRAPH_SLICE]",
+        "[EPISODIC_CONCEPTS]",
+        "[AVAILABLE_TOOL_ENGRAMS]",
+        "[DYNAMIC_WORKING_MEMORY]",
+    ]) {
+        assert!(sec.contains(tag), "section missing {tag}");
+    }
+    assert_eq!(a["full_prompt"], sections.join("\n\n"));
+    let independent = hex::encode(Sha256::digest(
+        format!("{}\n{}\n{}", sections[0], sections[1], sections[2]).as_bytes(),
+    ));
+    assert_eq!(a["prefix_hash"], independent);
+    // Budget: section 6 words within the requested budget, oldest turns dropped.
+    let words = a["tokens"]["working_memory_words"].as_u64().unwrap();
+    assert!(words <= 120, "{words} words");
+    assert!(a["kept_turns"].as_u64().unwrap() < 40);
+    assert_eq!(a["tokens"]["working_memory_word_budget"], 120);
+    assert!(a["tokens"]["total"].as_u64().unwrap() > 0);
+    assert!(a["tool_card_ids"].is_array());
+    // Deterministic: same body, same answer.
+    let (_, b) = post(body).await;
+    assert_eq!(a, b);
+    // Prefix stability: a different working memory keeps sections 1-3 and the hash.
+    let (_, c) = post(json!({"session_id": "s-pack", "query": "other", "turns": [{"role": "user", "content": "hello"}]})).await;
+    assert_eq!(c["prefix_hash"], a["prefix_hash"]);
+    assert_ne!(c["sections"][5], a["sections"][5]);
+    // Refusals.
+    for bad in [
+        json!({"session_id": "bad id", "query": ""}),
+        json!({"session_id": "s", "turns": [{"role": "root", "content": "x"}]}),
+        json!({"session_id": "s", "word_budget": 1}),
+        json!({"session_id": "s", "top_k_tools": 0}),
+    ] {
+        assert_eq!(post(bad).await.0, 400);
+    }
+    server.abort();
+}

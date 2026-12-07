@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Context pack route (CAP-555)
+- **Type:** hardening (new route with its own limits)
+- **CVE / CWE / advisory:** CWE-400, CWE-20, CWE-209 (no CVE)
+- **Severity:** none assigned
+- **Affected:** `crates/nexus-proxy/src/routes/context_pack.rs`, `crates/nexus-proxy/src/server.rs`
+- **What changed:** new `POST /v1/nexus/context/pack`: 256 KiB body cap, ≤64 turns of ≤32 KiB, roles and session
+  ids allow-listed, budgets range-checked; a fresh packer per request (no shared mutable state); reads the store only.
+- **Why it is secure now:** bounded input (CWE-400), validated fields (CWE-20, NIST SI-10), fixed error text (CWE-209).
+- **Verification:** `cap555_context_pack_route_is_deterministic_with_prefix_hash` in
+  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`; run folder in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Raw Airlock ingest route (CAP-556)
 - **Type:** hardening (new route with its own limits)
 - **CVE / CWE / advisory:** CWE-400, CWE-20, CWE-532, CWE-89 (no CVE)
