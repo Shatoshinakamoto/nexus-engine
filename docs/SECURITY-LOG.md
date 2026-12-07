@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — `nexus` sessions, live typing and auto pick (CLI-8, CLI-4, CLI-7)
+- **Type:** hardening (new features)
+- **CVE / CWE / advisory:** CWE-22, CWE-150, CWE-312, CWE-400, CWE-502, CWE-639, CWE-732; NIST AC-3
+- **Severity:** none (new code)
+- **Affected:** claude-rust/core/src/agent_cli.rs, agent_stream.rs, agent_auto.rs, bin/nexus.rs
+- **What changed:**
+  - Sessions are kept only in the owner-only data folder. Ids are checked before they become file names, files are
+    read with a size cap, and keys and approvals are never saved, so a resumed run asks again.
+  - Live mode uses one terminal reader for typed lines and questions, and drops early lines before a question.
+    Stream lines are capped at 1 MiB and control characters are stripped. The stream id is checked before it goes
+    into a URL and is never printed.
+  - The auto pick reads a bounded model list and keeps its cache owner-only.
+  - Agent writes keep file modes and never add permissions.
+- **Why it is secure now:** deny by default on resume and on questions (AC-3), least exposure of private session
+  data (SC-28), and bounded untrusted input (SI-10).
+- **Verification:** `cargo test -p claude-rust-core --lib -- agent_` (15 tests); real runs archived (resume
+  across a runtime restart, live context injection, auto pick plus cache).
+
 ## 2026-12-07 — SWM-11: OpenAI-style chat route on peer splits
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-306, CWE-400, CWE-209

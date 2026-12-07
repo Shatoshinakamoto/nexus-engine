@@ -1,3 +1,18 @@
+## 2026-12-07 - `nexus` sessions, live typing and auto model pick (CLI-8, CLI-4, CLI-7)
+
+### Added
+- CLI-8: sessions saved after every step in `<data>/cli/sessions/` (0700/0600); `nexus --resume ID ["more"]` and
+  `nexus sessions list|show|compact|rm`. Automatic compaction at 3/4 of the window (model-written summary, last 3
+  steps kept). Receipts in the report: model calls, characters, endpoint tokens, seconds and compactions.
+  `AgentState`, `run_state` and `SessionStore` are in `agent_cli.rs`.
+- CLI-4: `nexus --live` streams answers, and typed lines go into them as context, interrupt (`!`) or
+  after-answer (`>`) injections (`agent_stream.rs`).
+- CLI-7: `nexus --auto` / `--auto-refresh` picks a model that fits free memory, coder first, measured once and
+  cached (`agent_auto.rs`; Windows memory via `GlobalMemoryStatusEx`, feature `Win32_System_SystemInformation`).
+
+### Fixed
+- Agent file writes keep the file's permissions (new files 0644) instead of the 0600 used for app data.
+
 ## 2026-12-07 - Swarm: OpenAI-style chat on peer splits (SWM-11), training updates through the relay (SWM-14)
 
 ### Added
