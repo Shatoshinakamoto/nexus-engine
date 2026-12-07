@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d617229690185e8f78e217e93bb62124d9b22f7d03308e574fa39a375cc2eded",
+   "size": 2272
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a3d9da7a60a992546a8a680f202e9d097b3fe3608b2bc64a8f806bfb1d179c9c",
+   "size": 124
+  },
+  "logs/lc43_e2e.log": {
+   "sha256": "b73b0fb2c7291089735edf37bf5a8643b9602f5ded5cd0f2d6912c9e58f5103d",
+   "size": 195
+  },
+  "results/summary.txt": {
+   "sha256": "f7bcf4aef804f5ffc06f92f74565e0e86d603d14cdca9fb543702f7fed36b135",
+   "size": 322
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cfce77e3758d4d8e67f495d907cec28e5b28112dc00861b82d99daf096c84315",
+  "run_id": "2026-12-07_083656Z_claude-ui_8115f24"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T08:46:08Z",
+  "commit": "d662fbd25d97effebc0eef6c97bdeb181db090d2",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:46:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_084608Z_proxy_d662fbd",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LC-43)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LC-43 model warm-up: first chat token cold vs after a load-only call (runtime direct and through the proxy)",
+  "verdict": "pass",
+  "verdict_reason": "Kept: on transcoded models the load moves out of the first message's wait."
+ },
+ "schema": 1
+}

@@ -117,7 +117,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 45] = [
+pub const PROXY_ACTIONS: [&str; 46] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -139,6 +139,8 @@ pub const PROXY_ACTIONS: [&str; 45] = [
     "tags",
     "ps",
     "show",
+    // LC-43: load the chat model when Chat opens (`/api/generate` without a prompt).
+    "modelWarm",
     "openaiModels",
     "embed",
     "configGet",

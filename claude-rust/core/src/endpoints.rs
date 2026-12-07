@@ -213,6 +213,12 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "tags" => EndpointCall::get("/api/tags"),
         "ps" => EndpointCall::get("/api/ps"),
         "show" => EndpointCall::post("/api/show", Value::Object(o)),
+        // LC-43: load only. SECURITY: just the model name is forwarded, as a bounded string (CWE-20, CWE-915).
+        "modelWarm" => {
+            let mut m = Map::new();
+            m.insert("model".into(), Value::String(units_lossy(&param(o.get("model"), ""))));
+            EndpointCall::post("/api/generate", Value::Object(m))
+        }
         "openaiModels" => EndpointCall::get("/v1/models"),
         "embed" => EndpointCall::post("/api/embed", Value::Object(o)),
         "configGet" => EndpointCall::get("/nexus/config"),

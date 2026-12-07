@@ -15,6 +15,15 @@ This log records every security control, hardening change, vulnerability check, 
   (NIST SC-13); a shared data file cannot read files outside its folder (OWASP ASVS V12.3).
 - **Verification:** HistoryTest/runs/2026-12-07_080657Z_nt17-receipt-media_20168fe (replay_receipt 2, media_tests 3,
   lora_native 10 passed).
+## 2026-12-07 — Load-only model request through the proxy (LC-43)
+- **Type:** hardening (new input path reviewed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-918, CWE-209
+- **Severity:** n/a (new feature, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-proxy/src/routes/chat.rs` (`load_model_only`), `claude-ui/src/shared/endpoints.ts` and `claude-rust/core/src/endpoints.rs` (`modelWarm`), `claude-ui/src/lib/chat.ts` (`warmModel`)
+- **What changed:** `/api/generate` without a prompt now loads the model instead of answering 400 (Ollama's convention). The desktop calls it through the allow-listed `modelWarm` action when Chat opens.
+- **Why it is secure now:** only the model name is forwarded (both shells build the body from that one key, CWE-915), capped at 256 characters with no control characters (CWE-20); the upstream is one of the two startup-validated ones and passes the offline gate (CWE-918); the wait is capped at 900 s (CWE-400); upstream errors are reduced to a status code (CWE-209). A prompt that is not a string is still refused. It reads nothing and generates nothing.
+- **Verification:** proxy test `generate_without_prompt_only_loads_the_model`; suites: proxy 83 passed ([`2026-12-07_084617Z_proxy_d662fbd`](../HistoryTest/runs/2026-12-07_084617Z_proxy_d662fbd/RUN.md)), claude-rust core incl. parity 343 passed ([`2026-12-07_084636Z_claude-rust_d662fbd`](../HistoryTest/runs/2026-12-07_084636Z_claude-rust_d662fbd/RUN.md)), claude-ui 356 passed ([`2026-12-07_084721Z_claude-ui_d662fbd`](../HistoryTest/runs/2026-12-07_084721Z_claude-ui_d662fbd/RUN.md)).
+
 ## 2026-12-07 — CWF-15: warm work-loop rounds keep only runtime-issued linger ids
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-639)

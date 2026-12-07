@@ -17,6 +17,15 @@
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_080657Z_nt17-receipt-media_20168fe` (unit + CLI tests).
+## 2026-12-07 - Desktop chat loads its model while you type (LC-43)
+
+### Added
+- `nexus-proxy`: `/api/generate` without a prompt only loads the model (Ollama's convention) and answers
+  `done_reason: "load"` with `load_ms`. New proxy action `modelWarm` in both shells' endpoint tables (parity
+  fixtures regenerated). Chat calls it once per model per app run. On a K-quant model (transcoded at load) the first
+  token through the proxy came after 8.5-10.1 s cold and about 3 s after the warm-up.
+- Evidence: `HistoryTest/runs/2026-12-07_084608Z_proxy_d662fbd` (bench), `..._084617Z_proxy_d662fbd`,
+  `..._084636Z_claude-rust_d662fbd`, `..._084721Z_claude-ui_d662fbd` (suites, all passed).
 
 ## 2026-12-07 - Coordinator workflows: warm work-loop rounds (CWF-15)
 

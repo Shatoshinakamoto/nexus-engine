@@ -1550,3 +1550,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_083506Z_cwf15-warm-work-loop_fb09590,2026-12-07T08:35:06Z,cwf15-warm-work-loop,fb09590,,cloud container,invalid,,,,INVALID (The cloud environment restarted during the run and the nexus-runtime server on 127.0.0.1:11500 was gone: every model call failed to connect (seconds 0.0). Not a measurement; re-run as a new r
 2026-12-07_083528Z_cwf15-warm-work-loop_fb09590,2026-12-07T08:35:28Z,cwf15-warm-work-loop,fb09590,,cloud container,pass,,,,"CWF-15: nexus-develop work cold vs --warm (Qwen2.5-Coder 1.5B, slugify task, 3 rounds) - re-run"
 2026-12-07_083656Z_claude-ui_8115f24,2026-12-07T08:36:56Z,claude-ui,8115f24,,cloud container,pass,3,0,,"LC-66 content-visibility on finished chat messages, 200-turn A/B (kept); LC-65 Markdown cost (dropped)"
+2026-12-07_084608Z_proxy_d662fbd,2026-12-07T08:46:08Z,proxy,d662fbd,,cloud container,pass,4,0,,LC-43 model warm-up: first chat token cold vs after a load-only call (runtime direct and through the proxy)
+2026-12-07_084617Z_proxy_d662fbd,2026-12-07T08:46:17Z,proxy,d662fbd,,cloud container,pass,83,0,0,nexus-proxy suite with load-only /api/generate (LC-43)
+2026-12-07_084636Z_claude-rust_d662fbd,2026-12-07T08:46:36Z,claude-rust,d662fbd,,cloud container,pass,343,0,0,claude-rust core tests incl. parity fixtures with the new modelWarm action (LC-43)
+2026-12-07_084721Z_claude-ui_d662fbd,2026-12-07T08:47:21Z,claude-ui,d662fbd,,cloud container,pass,356,0,0,claude-ui typecheck + unit tests with Chat model warm-up (LC-43)

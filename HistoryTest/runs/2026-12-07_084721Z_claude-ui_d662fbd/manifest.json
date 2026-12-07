@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0d62f4be3703b007f6f769f493c0d1a769eaf9bfcf71fda48beca72ad79977b1",
+   "size": 1444
+  },
+  "command.txt": {
+   "sha256": "09c23b3d78c528689bd07905e91d252ee0bfb09d5d963b9951f925716892afa3",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "b80804fefeee1b0c722d515ba78cc45019a9a18521f49c64e5eca9b0e28adf99",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "60e1b7883637600b0b683a5979738be9ab279c89f98410d663c63a856566eba4",
+   "size": 73116
+  },
+  "results/summary.txt": {
+   "sha256": "267a4c677278b971315c3605b6a8c4e75397688f7931c093e739022667a0eca0",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5fccce7373e76f07ad8ac6977f562df8bfbd693bdb8410ed3f0f0b3b85a22dd1",
+  "run_id": "2026-12-07_084636Z_claude-rust_d662fbd"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d662fbd25d97effebc0eef6c97bdeb181db090d2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:47:21Z",
+  "dirty": false,
+  "duration_s": 16.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_084721Z_claude-ui_d662fbd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 356,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LC-43)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui typecheck + unit tests with Chat model warm-up (LC-43)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

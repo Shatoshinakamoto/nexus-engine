@@ -1448,6 +1448,49 @@ pub async fn openai_chat_completions_handler(
     }
 }
 
+/// Longest a load-only request may wait for the upstream (a large K-quant model is transcoded at load).
+const LOAD_ONLY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(900);
+/// Longest model name a load-only request accepts.
+const LOAD_ONLY_MAX_MODEL: usize = 256;
+
+/// LC-43: asks the model's upstream (runtime or Ollama, chosen as for a chat) to load `model` without generating,
+/// using Ollama's own convention (`/api/generate` with no prompt). Nothing is packed, recorded in the ledger or sent
+/// beyond the model name. Answers `{"model", "done": true, "done_reason": "load", "load_ms"}`.
+///
+/// # Security
+/// Only the model name is forwarded, length-capped and free of control characters (CWE-20); the upstream is one of
+/// the two startup-validated ones and passes the offline gate (CWE-918); the wait is bounded (CWE-400); upstream
+/// error text is not echoed (CWE-209).
+async fn load_model_only(state: &AppState, model: &str) -> Result<Response, ProxyError> {
+    // SECURITY: bounded, printable model name only (CWE-20).
+    if model.len() > LOAD_ONLY_MAX_MODEL || model.chars().any(char::is_control) {
+        return Err(ProxyError::BadRequest("Field 'model' is not a valid model name".to_string()));
+    }
+    if state.config.mock_ollama {
+        return Ok(Json(json!({"model": model, "done": true, "done_reason": "load", "load_ms": 0})).into_response());
+    }
+    let upstream = crate::upstream::for_model(state, model).await;
+    let url = format!("{}/api/generate", upstream.base());
+    state.gate_upstream(&url).await?;
+    let started = std::time::Instant::now();
+    let resp = state
+        .http_client
+        .post(&url)
+        .timeout(LOAD_ONLY_TIMEOUT)
+        .json(&json!({"model": model}))
+        .send()
+        .await
+        .map_err(|_| ProxyError::Upstream("Upstream did not answer the model load".to_string()))?;
+    if !resp.status().is_success() {
+        return Err(ProxyError::Upstream(format!(
+            "Upstream model load returned HTTP {}",
+            resp.status().as_u16()
+        )));
+    }
+    let load_ms = started.elapsed().as_millis() as u64;
+    Ok(Json(json!({"model": model, "done": true, "done_reason": "load", "load_ms": load_ms})).into_response())
+}
+
 /// `POST /api/generate` handler providing Ollama single-prompt compatibility wrapped with NEXUS ContextPacker.
 pub async fn api_generate_handler(
     State(state): State<AppState>,
@@ -1466,14 +1509,15 @@ pub async fn api_generate_handler(
             ProxyError::BadRequest("Missing or empty required field 'model'".to_string())
         })?;
 
-    let prompt = obj
-        .get("prompt")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| {
-            ProxyError::BadRequest("Missing or empty required field 'prompt'".to_string())
-        })?;
+    let prompt = obj.get("prompt").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty());
+    // LC-43: Ollama semantics, a request without a prompt only loads the model (the desktop sends it when Chat
+    // opens, so the first message does not wait for the load). A non-string prompt is still refused.
+    let Some(prompt) = prompt else {
+        if obj.get("prompt").is_some_and(|p| !p.is_string()) {
+            return Err(ProxyError::BadRequest("Field 'prompt' must be a string".to_string()));
+        }
+        return load_model_only(&state, model).await;
+    };
 
     let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
     let session_id = obj
@@ -2577,6 +2621,41 @@ mod tests {
         assert_eq!(seen.last().unwrap()["done"], true);
         let text: String = seen.iter().filter_map(|v| v["message"]["content"].as_str()).collect();
         assert!(text.ends_with("50 "), "{text}");
+        rt.abort();
+    }
+
+    /// LC-43: `/api/generate` without a prompt only loads the model: the upstream receives the model name and
+    /// nothing else, and the answer says it was a load. A prompt that is not a string is still refused.
+    #[tokio::test]
+    async fn generate_without_prompt_only_loads_the_model() {
+        let seen: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+        let rec = Arc::clone(&seen);
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/generate",
+                post(move |Json(b): Json<Value>| {
+                    let rec = Arc::clone(&rec);
+                    async move {
+                        rec.lock().unwrap().push(b);
+                        Json(json!({"model": "native-qwen", "done": true, "done_reason": "load"}))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let resp = api_generate_handler(State(st.clone()), Json(json!({"model": "native-qwen", "session_id": "s1"})))
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(resp.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v["done_reason"], "load");
+        assert_eq!(seen.lock().unwrap().clone(), vec![json!({"model": "native-qwen"})], "only the model name goes upstream");
+        let bad = api_generate_handler(State(st.clone()), Json(json!({"model": "native-qwen", "prompt": 5}))).await;
+        assert!(bad.is_err(), "a non-string prompt must be refused");
+        let long = api_generate_handler(State(st), Json(json!({"model": "m".repeat(300)}))).await;
+        assert!(long.is_err(), "an over-long model name must be refused");
         rt.abort();
     }
 
