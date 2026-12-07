@@ -134,6 +134,28 @@ no read or write access (metadata queries only); on Linux only the hwmon sysfs f
 writes nothing and sends nothing anywhere. No serial numbers or model names are printed. Exit code 0 (a missing reading
 is not an error). Example: `nexus-ollama drive-health A:\nexus-tests` before a long 671B run.
 
+## `integrity-check`
+
+```text
+nexus-ollama integrity-check --ledger FILE [--max-age-days N] FILES...
+```
+
+DRV-10: checks model files against a local SHA-256 ledger and prints one JSON line per file
+(`{"file": ..., "outcome": {"verdict": ...}}`). Read-only on the model files; the ledger is created when missing and
+replaced atomically.
+
+| Flag | Type | Default | Meaning |
+|---|---|---|---|
+| `--ledger FILE` | path | required | the ledger (`{"schema": 1, "entries": [...]}`, at most 4,096 files, refused if over 4 MiB or damaged) |
+| `--max-age-days N` | 0..=3650 | 7 | skip files checked within N days (`fresh`); 0 re-hashes every file |
+| `FILES...` | paths | required | files to check; links resolve to their target, folders and devices are refused |
+
+Verdicts: `baseline` (first check), `fresh`, `unchanged`, `modified` (size or time changed: a rewrite, new baseline),
+`changed` (same size and time, different bytes, confirmed by a second read: damaged on the drive; the baseline is kept
+so it stays flagged), `read_mismatch` (one read differed, the second matched: suspect memory or the read path). Exit
+code 1 when any file is `changed` or `read_mismatch`, else 0. Privileges: a normal user. Example before a 671B run:
+`nexus-ollama integrity-check --ledger A:\nexus-tests\integrity-ledger.json A:\models\DeepSeek-V3\*.gguf`.
+
 ## `energy-measure`
 
 ```text

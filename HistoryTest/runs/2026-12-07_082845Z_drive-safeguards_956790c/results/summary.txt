@@ -1,0 +1,11 @@
+id: 2026-12-07_082845Z_drive-safeguards_956790c
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 1120
+failed: 1
+skipped: 4
+count_unit: tests
+exit_code: 101
+duration_s: 135.8
+commit: 956790c2f4f9e326df4570b1a05f970f546063ed
+machine: cloud

@@ -1,3 +1,14 @@
+## 2026-12-07 - DRV-10: integrity watch for model files
+
+### Added
+- `nexus_ollama::integrity_watch`: local SHA-256 ledger of model files with verdicts `baseline`, `fresh`, `unchanged`,
+  `modified`, `changed` (bytes changed without a write, confirmed by a second read) and `read_mismatch`.
+- Safeguard switch `storage_integrity_watch` (Storage health, off by default; 24 entries): desktop slice runs re-check
+  files not checked for 7 days and stop on a damaged file; outcomes (file names only) in `GET /v1/nexus/storage/reports`
+  and on the Drive health card with what to do.
+- `nexus-ollama integrity-check --ledger F [--max-age-days N] FILES...`.
+- Evidence: `HistoryTest/runs/2026-12-07_083114Z_drive-safeguards_956790c` (first attempt `2026-12-07_082845Z_drive-safeguards_956790c` failed on a hard-coded count, fixed).
+
 ## 2026-12-07 - BENCH-4: standard benchmark metrics file
 
 ### Added

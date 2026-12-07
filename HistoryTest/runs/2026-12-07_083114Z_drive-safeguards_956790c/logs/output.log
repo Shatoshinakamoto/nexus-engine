@@ -1,0 +1,10 @@
+test integrity_watch::tests::non_files_and_stops_are_refused ... ok
+test integrity_watch::tests::ledger_round_trip_and_bad_ledgers_refused ... ok
+test integrity_watch::tests::baseline_fresh_unchanged_modified_changed ... ok
+test result: ok. 152 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+test result: ok. 969 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 22.55s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+DRV10-CLI-SMOKE-OK
+# pass 353
+# fail 0
