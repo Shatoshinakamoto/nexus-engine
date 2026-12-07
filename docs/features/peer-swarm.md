@@ -663,6 +663,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 
 ## 8. Test evidence
 
+- `2026-12-07_082451Z_swarm_3c96576`: SWM-16 stage failover (peer failing mid-prompt, after the prompt, mid-answer; greedy + injection and sampled give the uninterrupted tokens), 116 passed.
 - [`2026-12-07_080717Z_swarm_0b9d1c2`](../../HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md): `SWM-17` gated stages: 173 passed, 1 skipped; gated split equals one gated node (synthetic `sffn`/`sdown`/`keep`, real Qwen3-0.6B `sffn=0.75`, `pred=0.5`) and differs from dense; refused gates; NNS gate tests unchanged. Timings in this run overlap (tests ran concurrently).
 - [`2026-12-07_075503Z_swarm_35e957e`](../../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md): `SWM-11` desktop split-generation form in the real Tauri window (3 of 3; an earlier run with the same checks, [`2026-12-07_075420Z_swarm_caed411`](../../HistoryTest/runs/2026-12-07_075420Z_swarm_caed411/RUN.md), passed too but its screenshot showed the top of the card).
 - [`2026-12-07_073902Z_swarm_17cae8d`](../../HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d/RUN.md): `SWM-11` chat and sampling: 15 of 15; sampled split equals a local session for two seeds (synthetic); real Qwen3-0.6B chat messages sampled with a seed give the local tokens; greedy, three-way and long-prompt checks repeated with batching on and off.

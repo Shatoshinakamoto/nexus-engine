@@ -6,6 +6,9 @@
 - `POST /v1/nexus/swarm/generate` turns failover on and answers `failovers`.
 - Test `a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change` (peer failing mid-prompt, after the prompt and mid-answer; greedy with an injection and sampled).
 
+### Evidence
+- [`HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576`](../HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576/RUN.md) (116 passed, real Qwen3-0.6B included).
+
 ## 2026-12-07 - Swarm: activation gate carried to peer stages (SWM-17 part 2)
 
 ### Added
