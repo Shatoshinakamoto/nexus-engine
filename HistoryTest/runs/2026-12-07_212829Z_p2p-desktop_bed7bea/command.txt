@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd claude-ui && npx vitest run tests/share-compute.test.ts 2>&1 | tail -15; cd ../claude-rust && node --test tests/scripts/p2p-sidecars.test.mjs 2>&1 | tail -12

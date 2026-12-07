@@ -1,4 +1,133 @@
 ## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, negative)
+## 2026-12-07 - Fourth mode: CAP-028 segment encryption, CAP-541 artifact slices, cognitive git integrity (74 CAP ids)
+
+### Added
+- `nexus-ollama` `nxm_segment_crypto.rs`: per-segment, per-page AES-256-GCM envelopes for `.nxm` v2 with
+  random-access page decrypt ([`features/nxm-segment-encryption.md`](./features/nxm-segment-encryption.md)).
+- `nexus-airlock` queries `head:N`, `tail:N`, `bbox:L1,C1,L2,C2`, `bytes:S-E` / `<COPY_SPAN S E>`; proxy route
+  `GET /v1/nexus/artifacts/{id}/slice?q=` (also `/nexus/artifacts/{id}/slice`).
+- Runtime `POST /v1/nexus/state/checkout`; merge responses list `conflicting_keys`.
+- Contract tests: CAP-028, CAP-541 (proxy), Domain XIV state and dataset routes over HTTP with the management token.
+
+### Fixed
+- Cognitive git commits are immutable and content addressed (V2 id over every field): revert with a lesson creates
+  a child commit instead of editing the target; merge keeps branch A's value on conflicting keys and reports them
+  instead of letting B overwrite silently; branch names, delta length and binding sizes are validated.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd` (all passed); `scripts/fourth_mode_cap_evidence.py` now reads `#[tokio::test]` tests.
+
+## 2026-12-07 - Sweep roadmap: sources, streaming, opt-in extras, model defaults, document chat
+
+### Added
+- Sweep sources: `source` on `POST /v1/nexus/sweep/run` takes a stored document, the `.nxdataset` ledger (by
+  domain) or an approved folder (`NEXUS_SWEEP_ROOTS`, read-only, no links, capped). CLI `sweep --folder`.
+  (`crates/nexus-runtime/src/sweep_sources.rs`; SWP-14, SWP-15, SWP-C3)
+- `POST /v1/nexus/sweep/stream`: server-sent events per cycle, then `done` or `error` (SWP-16).
+- `POST /v1/nexus/retrieval/model-defaults`: writes a NEW model file whose manifest carries sweep defaults; never
+  overwrites. Composite `.nxm` v2.1 retrieval blocks are read before the manifest (SWP-18, SWP-C6, SWP-C7).
+- Opt-in extras (`extras` key, CLI `--extras`, `sweep_plus.rs`): rule-based auto router, governor policies, HyDE
+  expansion, dense + BM25 rank fusion, two-level summaries, sampled votes, confidence floor, map-merge over shards,
+  and `random`/`hotspot`/`antithetic` orders. None is a default (SWP-17, SWP-C8, SWP-R2..R4, R7, R8).
+- Desktop: "Smarter retrieval" section and model defaults card in Runtime > Retrieval, a Retrieval defaults step in
+  Model Workshop, and "Answer from a document" in Chat. Parity fixtures regenerated.
+- `tests/real/runtime/sweep_bench.py --set paraphrase|twohop` and the extras configs (SWP-B4, SWP-B5).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4`, `HistoryTest/runs/2026-12-07_212129Z_claude-ui_772f8d4`,
+  `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; the cloud benchmark run follows in the next commit.
+## 2026-12-07 - P2P porting phases B/D: packaged P2P sidecars, Share compute card; no-overwrite conversion output
+
+### Added
+- `claude-rust/scripts/p2p-sidecars.mjs` and `package.mjs --p2p <folder>`: stage checked `p2p-node` / `p2p-gateway`
+  builds plus `share/p2p/options.json` (hash must match `crates/nexus-p2p-core/UPSTREAM.json`); manifest key `p2p`.
+- Desktop Swarm page: new **Share compute** card (Off / Join / Host) over the runtime `/v1/nexus/p2p/control*` routes;
+  bridge actions `p2pControlStatus`, `p2pControlOptions`, `p2pControlArgs`, `p2pControlJoin` (104 runtime actions).
+- Plan status columns read by the roadmap census (desktop redesign plan, 2026-11-20 remediation plans, p2p porting plan).
+
+### Changed
+- `crates/nexus-ollama/src/nexus_format.rs`: conversion outputs are published with `publish_no_replace` (hard link,
+  falls back to a checked rename), so an existing output is never overwritten.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_212849Z_p2p-desktop_bed7bea` (3 + 4 passed),
+  `HistoryTest/runs/2026-12-07_212842Z_nexus-ollama_bed7bea` (2 passed).
+
+## 2026-12-07 - Swarm: slow-peer re-placement and several sessions per stage peer (SWM-16 step 2)
+
+### Added
+- `StagedGeneration::set_slow_limit` / `migrations` (`SLOW_STRIKES` 3): a stage on a peer whose decode steps are slow moves to another peer with its inputs replayed; tokens do not change.
+- Staged routes run up to 4 generations at once (`MAX_STAGED_RUNS`, was 1) and answer `migrations`; decode steps over 2 s count as slow (`STAGE_SLOW_STEP`).
+- Lab tests: slow peer replaced (and kept when no other peer exists); three sessions sharing one stage peer.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_212410Z_swarm_de73b27`](../HistoryTest/runs/2026-12-07_212410Z_swarm_de73b27/RUN.md) (23 passed, real Qwen3-0.6B included).
+## 2026-12-07 - Matvec thread cap from detected cores (MDC-2)
+
+### Changed
+- `NEXUS_MATVEC_THREADS` accepts 1..64 (was 1..16; larger values used to fall back to the default silently) and
+  `topology` (physical cores, minus one above 4 cores). Default unchanged: min(CPUs, 8).
+
+### Added
+- `tests/real/runtime/thread_curve.py`: decode/prefill speed and token equality per thread count.
+  Cloud curve: `HistoryTest/runs/2026-12-07_211926Z_runtime-threads_4d154e7`.
+## 2026-12-07 - `nexus` sessions, live typing and auto model pick (CLI-8, CLI-4, CLI-7)
+
+### Added
+- CLI-8: sessions saved after every step in `<data>/cli/sessions/` (0700/0600); `nexus --resume ID ["more"]` and
+  `nexus sessions list|show|compact|rm`. Automatic compaction at 3/4 of the window (model-written summary, last 3
+  steps kept). Receipts in the report: model calls, characters, endpoint tokens, seconds and compactions.
+  `AgentState`, `run_state` and `SessionStore` are in `agent_cli.rs`.
+- CLI-4: `nexus --live` streams answers, and typed lines go into them as context, interrupt (`!`) or
+  after-answer (`>`) injections (`agent_stream.rs`).
+- CLI-7: `nexus --auto` / `--auto-refresh` picks a model that fits free memory, coder first, measured once and
+  cached (`agent_auto.rs`; Windows memory via `GlobalMemoryStatusEx`, feature `Win32_System_SystemInformation`).
+
+### Fixed
+- Agent file writes keep the file's permissions (new files 0644) instead of the 0600 used for app data.
+
+## 2026-12-07 - Swarm: OpenAI-style chat on peer splits (SWM-11), training updates through the relay (SWM-14)
+
+### Added
+- `POST /v1/nexus/swarm/chat/completions` (`swarm_chat.rs`): OpenAI Chat Completions body on a peer-split run; JSON or SSE chunks, stop strings, `nexus_swarm` extras (`stages`, `local_layers`, `gate`, `top_k`); tools, response formats, logprobs and unknown fields refused.
+- `StagedGeneration::generate_with` (per-token callback that can end the run); generate answers carry `prompt_tokens`.
+- `tests/real/runtime/swarm_chat_e2e.sh`: two real `serve` nodes and a lab `nexus-stuns`; the split answer equals the local chat answer.
+- Relay lab test: training updates between relay-only nodes found at the rendezvous.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0/RUN.md) (end to end, 7 of 7 checks), [`HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0/RUN.md) (123 passed).
+## 2026-12-07 - Fourth mode capability verification (FM-V): 72 CAP ids verified, defects fixed
+
+### Added
+- Contract tests `crates/nexus-ollama/tests/fourth_mode_cap_contracts.rs` (13) and
+  `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs` (34); `scripts/fourth_mode_cap_evidence.py`;
+  `docs/track2/fourth-mode-cap-evidence.json` (72 CAP ids); `docs/features/fourth-mode-verification.md`.
+- Runtime receipts carry `contract_verified`/`evidence_run`; the checklist route reports `individually_verified_ids`.
+- SafeTensors-NX page-aligned writer with zero padding tensors; `.nxm` v2 global Merkle root (`seal`, verify on load);
+  full-cell Neural RAID recovery.
+
+### Fixed
+- Matryoshka path now applies Super-Weight corrections; lock-order detector finds cycles of any length; SAT solver is
+  a bounded DPLL; `BigRat64` overflow; bitemporal MAC V2; PTY grid parses ANSI escapes; PE detection; U+061C in the
+  Trojan Source filter; secret scrubber word boundary; mesh cycler no longer mounts a model twice when M > N.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac` (47 passed).
+
+## 2026-12-07 - CPU topology and measured bandwidth in the hardware profile (MDC-1, RTM-1)
+
+### Added
+- `crates/nexus-runtime/src/cpu_topology.rs`: sockets, physical/logical cores, P/E cores, caches and NUMA nodes from
+  Linux sysfs, Windows `GetLogicalProcessorInformationEx` or macOS `sysctl`; `HardwareProfile.cpu_topology`.
+- `crates/nexus-runtime/src/mem_bandwidth.rs`: read-bandwidth sweep with the 90 % knee, cached per process;
+  `HardwareProfile.mem_bandwidth` (opt-in `NEXUS_BANDWIDTH_PROBE=1` or `with_measured_bandwidth()`).
+- `evaluate_device_tune` uses the measured bandwidth when present; plans carry `dram_bandwidth_mb_s` and
+  `dram_bandwidth_source`.
+- `nexus-fit --hardware` prints the profile. Docs: `features/cpu-topology-and-bandwidth.md`.
+
+### Fixed
+- `fast_kernels.rs` tests are gated to x86_64 so `cargo test` builds on aarch64 (reported by the latency thread).
+## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, being measured)
 
 ### Fixed
 - `nexus-ternary-kernels` `matvec_q8_0_active_blocks`: on aarch64 it now uses a NEON body with the same arithmetic as
@@ -60,6 +189,16 @@
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0` (nexus-swarm 76 unit tests and labs, network-training labs, swarm routes: all passed).
+## 2026-12-07 - Native K-quant and BF16 kernels, opt-in (NFL-2)
+
+### Added
+- `nexus-ternary-kernels::kquant`: Q4_K / Q6_K / BF16 matvec (portable + AVX2, same bits) and block decoders equal to
+  the load-time dequantiser. New manifest dtypes `Q4_K`, `Q6_K`, `BF16`; row-shard encoding `RowEncoding::Blocks`.
+- `NEXUS_KQUANT_NATIVE=1` keeps those GGUF tensors in place (default unchanged: transcode to Q8_0);
+  `NEXUS_KQUANT_PORTABLE=1` forces the portable kernel. Feature page `docs/features/native-kquant-kernels.md`.
+- `crates/nexus-runtime/tests/kquant_native.rs`. Evidence `HistoryTest/runs/2026-12-07_212451Z_kernels-kquant_3ea4556`, `2026-12-07_212451Z_runtime-kquant-native_3ea4556`, `2026-12-07_212515Z_runtime-kquant-native_3ea4556` (Qwen 2.5 7B Q4_K_M:
+  load 0.1 s vs 73.8 s, half the RAM, decode 0.92x on the cloud box, same greedy tokens).
+
 ## 2026-12-07 - Coordinator: Export project memory button (CWF-9); CWF rows closed
 
 ### Added
@@ -97,6 +236,28 @@
 - `docs/architecture/network-training-design.md` 17.2: real-adapter compression sizes (bf16 + shuffle best; XOR round
   delta not smaller two steps apart).
 - `docs/roadmap/NATIVE-RUNTIME-PLAN.md`: `NRT-4` part done (what is built), `NRT-11` done, PC check 5 (26B prefill speed).
+## 2026-12-07 - P2P core shared with P2P-AI, dependency advisories, Windows hard-link rule
+
+### Added
+- `crates/nexus-p2p-core`: a recorded copy of P2P-AI's desktop core (options list, setup arguments, join files, keys,
+  node approval, federation, network checks, signed master list; 17 modules, 88 tests) made by the new
+  `scripts/sync-p2p-core.py` (`--check`, `--verify`, SHA-256 per file in `UPSTREAM.json`). P2P porting plan Phase A.
+- `nexus-runtime serve --enable-p2p-control` (or `NEXUS_P2P_CONTROL=1`): owner-local `/v1/nexus/p2p/control`,
+  `/options`, `/args`, `/join`; off by default, never on the volunteer profile, management-guarded.
+- `deploy/volunteer/options.json` (copied from P2P-AI, compiled into the runtime).
+- Census: a registered plan table may carry a `Status` column (`scripts/master-roadmap-inventory.py`).
+
+### Security
+- serde_json 1.0.154 -> 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650) in the workspace, `claude-rust` (exact pin
+  raised) and both deprecated desktop apps; `cookie` 0.18.3 (RUSTSEC-2026-0594) in the deprecated apps;
+  `pin-project-lite` 0.2.19 everywhere (AUD-NEX-02). `cargo audit`: 0 vulnerabilities in all four lockfiles.
+- Supervisor refuses hard-linked programs on Windows too (AUD-NEX-06, code; Windows test in the PC pass).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_210933Z_p2p-core_d794d28` (p2p core 88, control routes, p2p profile, supervisor 6/6),
+  `2026-12-07_211205Z_security-scan_d794d28` (cargo-audit, 0 vulnerabilities in 4 lockfiles),
+  `2026-12-07_211211Z_runtime_d794d28` (1,695 tests: runtime lib, proxy, store, packer, ollama, p2p-profile, p2pg,
+  claude-rust-core). claude-ui 356/357 pass, 0 fail (1 todo) on the same tree.
 
 ## 2026-12-07 - Arena PC pass results
 

@@ -467,7 +467,9 @@ impl ProgressiveModelCycler {
     /// the Cortical Coverage Heatmap (`CAP-041`, `CAP-044`).
     pub fn step_turn(&mut self, prompt_signal: f32, finding: Option<SweepFinding>) -> Vec<usize> {
         let n = self.allocation.total_slices_count;
-        let m = self.allocation.config.concurrency_m;
+        // FM-V 2026-12-07: with more parallel slots than slices (M > N) the old loop mounted
+        // the same slice twice in one turn; mount each slice at most once.
+        let m = self.allocation.config.concurrency_m.min(n);
         let mut mounted = Vec::with_capacity(m);
 
         for offset in 0..m {
@@ -1042,6 +1044,91 @@ impl CognitiveGitRepo {
         }
     }
 
+    /// Largest branch name, binding key/value, binding count and lesson accepted (`CWE-400`).
+    pub const MAX_BRANCH_NAME: usize = 64;
+    pub const MAX_BINDING_KEY: usize = 256;
+    pub const MAX_BINDING_VALUE: usize = 4096;
+    pub const MAX_BINDINGS: usize = 1024;
+    pub const MAX_LESSON: usize = 1024;
+
+    /// Validates a branch name: 1..=64 chars of `[A-Za-z0-9._/-]`, not starting with `.`, `/`
+    /// or `-` and without `..` (git-like names; no path-looking values, `CWE-20`, `CWE-22`;
+    /// FM-V 2026-12-07).
+    fn validate_branch_name(name: &str) -> Result<()> {
+        let ok = !name.is_empty()
+            && name.len() <= Self::MAX_BRANCH_NAME
+            && !name.starts_with(['.', '/', '-'])
+            && !name.contains("..")
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'/' | b'-'));
+        if ok {
+            Ok(())
+        } else {
+            Err(RuntimeError::InvalidInput(
+                "branch_name must be 1..=64 characters of A-Z a-z 0-9 . _ / -, not start with . / - and not contain ..".into(),
+            ))
+        }
+    }
+
+    /// Content address of a commit: SHA-256 over every field with a domain tag and length
+    /// prefixes (`V2`), so two commits share an id only when their whole content is equal and a
+    /// field boundary cannot be shifted to forge another commit's id (`CWE-345`; FM-V 2026-12-07:
+    /// V1 hashed only the parent, branch, a counter and unprefixed bindings, not the state).
+    fn content_id(c: &CognitiveStateCommit) -> String {
+        fn put(h: &mut Sha256, b: &[u8]) {
+            h.update((b.len() as u64).to_le_bytes());
+            h.update(b);
+        }
+        let mut h = Sha256::new();
+        h.update(b"NEXUS_COGGIT_COMMIT_V2:");
+        put(&mut h, c.parent_commit_id.as_deref().unwrap_or("").as_bytes());
+        put(&mut h, c.branch_name.as_bytes());
+        h.update((c.ssm_state_h.len() as u64).to_le_bytes());
+        for v in &c.ssm_state_h {
+            h.update(v.to_bits().to_le_bytes());
+        }
+        h.update((c.latent_scratchpad.len() as u64).to_le_bytes());
+        for row in &c.latent_scratchpad {
+            h.update((row.len() as u64).to_le_bytes());
+            for v in row {
+                h.update(v.to_bits().to_le_bytes());
+            }
+        }
+        h.update((c.entity_bindings.len() as u64).to_le_bytes());
+        for (k, v) in &c.entity_bindings {
+            put(&mut h, k.as_bytes());
+            put(&mut h, v.as_bytes());
+        }
+        h.update((c.failure_memory_lessons.len() as u64).to_le_bytes());
+        for l in &c.failure_memory_lessons {
+            put(&mut h, l.as_bytes());
+        }
+        format!("nxstate_{}", &hex::encode(h.finalize())[..24])
+    }
+
+    /// Stores a commit under its content id. A commit id is never rebound to other content:
+    /// an existing id is only accepted when the stored commit is identical (immutability).
+    fn insert_commit(&mut self, mut commit: CognitiveStateCommit) -> Result<String> {
+        if self.commits.len() >= 4096 {
+            return Err(RuntimeError::InvalidInput(
+                "CognitiveGitRepo reached 4096 commit limit".into(),
+            ));
+        }
+        commit.commit_id = Self::content_id(&commit);
+        let id = commit.commit_id.clone();
+        match self.commits.get(&id) {
+            Some(existing) if *existing != commit => Err(RuntimeError::InvalidInput(
+                "commit id collision with different content".into(),
+            )),
+            Some(_) => Ok(id),
+            None => {
+                self.commits.insert(id.clone(), commit);
+                Ok(id)
+            }
+        }
+    }
+
     /// Forks the current `HEAD` neural state into a new branch in `< 1 ms` (`CAP-401`, `CAP-527`).
     pub fn fork(
         &mut self,
@@ -1049,11 +1136,7 @@ impl CognitiveGitRepo {
         ssm_delta: &[f32],
         new_bindings: BTreeMap<String, String>,
     ) -> Result<String> {
-        if self.commits.len() >= 4096 {
-            return Err(RuntimeError::InvalidInput(
-                "CognitiveGitRepo reached 4096 commit limit".into(),
-            ));
-        }
+        Self::validate_branch_name(branch_name)?;
         let parent = self
             .commits
             .get(&self.head_commit_id)
@@ -1063,6 +1146,23 @@ impl CognitiveGitRepo {
         if ssm_delta.iter().any(|d| !d.is_finite()) {
             return Err(RuntimeError::InvalidInput(
                 "ssm_delta must contain only finite floats".into(),
+            ));
+        }
+        // SECURITY: a delta longer than the state was silently ignored before; refuse it (CWE-20).
+        if ssm_delta.len() > parent.ssm_state_h.len() {
+            return Err(RuntimeError::InvalidInput(format!(
+                "ssm_delta has {} values but the state has {}",
+                ssm_delta.len(),
+                parent.ssm_state_h.len()
+            )));
+        }
+        if new_bindings.len() > Self::MAX_BINDINGS
+            || new_bindings.iter().any(|(k, v)| {
+                k.is_empty() || k.len() > Self::MAX_BINDING_KEY || v.len() > Self::MAX_BINDING_VALUE
+            })
+        {
+            return Err(RuntimeError::InvalidInput(
+                "bindings: at most 1024, keys 1..=256 bytes, values <= 4096 bytes".into(),
             ));
         }
         let mut ssm_state_h = parent.ssm_state_h.clone();
@@ -1075,21 +1175,14 @@ impl CognitiveGitRepo {
         for (k, v) in new_bindings {
             entity_bindings.insert(k, v);
         }
-
-        let mut hasher = Sha256::new();
-        hasher.update(b"NEXUS_COGGIT_COMMIT_V1:");
-        hasher.update(parent.commit_id.as_bytes());
-        hasher.update(branch_name.as_bytes());
-        hasher.update((self.commits.len() as u64).to_le_bytes());
-        for (k, v) in &entity_bindings {
-            hasher.update(k.as_bytes());
-            hasher.update(v.as_bytes());
+        if entity_bindings.len() > Self::MAX_BINDINGS {
+            return Err(RuntimeError::InvalidInput(
+                "a commit may hold at most 1024 bindings".into(),
+            ));
         }
-        let hex_id = hex::encode(hasher.finalize());
-        let commit_id = format!("nxstate_{}", &hex_id[..12]);
 
         let commit = CognitiveStateCommit {
-            commit_id: commit_id.clone(),
+            commit_id: String::new(),
             parent_commit_id: Some(parent.commit_id),
             branch_name: branch_name.to_string(),
             ssm_state_h,
@@ -1097,34 +1190,50 @@ impl CognitiveGitRepo {
             entity_bindings,
             failure_memory_lessons: parent.failure_memory_lessons,
         };
-        self.commits.insert(commit_id.clone(), commit);
+        let commit_id = self.insert_commit(commit)?;
         self.head_commit_id = commit_id.clone();
         Ok(commit_id)
     }
 
     /// Reverts `HEAD` back to `target_commit_id` in `< 1 ms` with zero context pollution,
     /// recording only a compact `failure_lesson` guard (`CAP-402`, `CAP-528`).
+    ///
+    /// Without a lesson this is a checkout: HEAD moves to the target unchanged. With a lesson,
+    /// the target's exact state is restored in a NEW child commit that also carries the lesson,
+    /// and HEAD moves there; the target commit itself is never modified (FM-V 2026-12-07: the
+    /// lesson used to be written into the existing commit, so a commit id's content changed
+    /// after it was handed out; `CWE-345`).
     pub fn revert(
         &mut self,
         target_commit_id: &str,
         failure_lesson: Option<String>,
     ) -> Result<CognitiveStateCommit> {
-        let mut target = self
+        let target = self
             .commits
             .get(target_commit_id)
             .ok_or_else(|| {
                 RuntimeError::InvalidInput(format!("Commit {target_commit_id} not found"))
             })?
             .clone();
-        if let Some(lesson) = failure_lesson {
-            if target.failure_memory_lessons.len() < 128 {
-                target.failure_memory_lessons.push(lesson);
-            }
-            self.commits
-                .insert(target_commit_id.to_string(), target.clone());
+        let Some(lesson) = failure_lesson else {
+            self.head_commit_id = target_commit_id.to_string();
+            return Ok(target);
+        };
+        if lesson.is_empty() || lesson.len() > Self::MAX_LESSON {
+            return Err(RuntimeError::InvalidInput(
+                "failure_lesson must be 1..=1024 bytes".into(),
+            ));
         }
-        self.head_commit_id = target_commit_id.to_string();
-        Ok(target)
+        let mut child = target.clone();
+        child.parent_commit_id = Some(target.commit_id.clone());
+        if child.failure_memory_lessons.len() >= 128 {
+            // Bounded guard list: keep the newest 128 lessons (CWE-400).
+            child.failure_memory_lessons.remove(0);
+        }
+        child.failure_memory_lessons.push(lesson);
+        let id = self.insert_commit(child)?;
+        self.head_commit_id = id.clone();
+        Ok(self.commits[&id].clone())
     }
 
     /// Computes the structural diff between two neural state commits (`CAP-404`, `CAP-529`).
@@ -1171,13 +1280,24 @@ impl CognitiveGitRepo {
     }
 
     /// Merges two cognitive branches using Fisher-weighted SSM state interpolation and
-    /// entity binding union (`CAP-403`, `CAP-529`).
-    pub fn merge(
+    /// entity binding union (`CAP-403`, `CAP-529`). Returns the merged commit id; see
+    /// [`Self::merge_reporting_conflicts`] for the keys that were left out.
+    pub fn merge(&mut self, commit_a: &str, commit_b: &str, fisher_weight_a: f32) -> Result<String> {
+        Ok(self
+            .merge_reporting_conflicts(commit_a, commit_b, fisher_weight_a)?
+            .0)
+    }
+
+    /// Like [`Self::merge`], and also returns the conflicting keys (bound in both branches to
+    /// different values). Only non-conflicting binding deltas are merged: a conflicting key keeps
+    /// branch A's value and is reported, never silently overwritten (FM-V 2026-12-07: B used to
+    /// win every conflict without a word).
+    pub fn merge_reporting_conflicts(
         &mut self,
         commit_a: &str,
         commit_b: &str,
         fisher_weight_a: f32,
-    ) -> Result<String> {
+    ) -> Result<(String, Vec<String>)> {
         let a = self
             .commits
             .get(commit_a)
@@ -1203,18 +1323,37 @@ impl CognitiveGitRepo {
             .map(|(xa, xb)| wa * xa + wb * xb)
             .collect();
 
+        if a.ssm_state_h.len() != b.ssm_state_h.len() {
+            return Err(RuntimeError::InvalidInput(
+                "cannot merge states of different sizes".into(),
+            ));
+        }
         let mut merged_bindings = a.entity_bindings.clone();
+        let mut conflicts = Vec::new();
         for (k, vb) in b.entity_bindings {
-            merged_bindings.insert(k, vb);
+            match merged_bindings.get(&k) {
+                Some(va) if *va != vb => conflicts.push(k),
+                Some(_) => {}
+                None => {
+                    merged_bindings.insert(k, vb);
+                }
+            }
         }
 
-        self.head_commit_id = commit_a.to_string();
+        let prev_head = std::mem::replace(&mut self.head_commit_id, commit_a.to_string());
         let delta: Vec<f32> = merged_ssm
             .iter()
             .zip(a.ssm_state_h.iter())
             .map(|(m, orig)| m - orig)
             .collect();
-        self.fork("merged", &delta, merged_bindings)
+        match self.fork("merged", &delta, merged_bindings) {
+            Ok(id) => Ok((id, conflicts)),
+            Err(e) => {
+                // A failed merge leaves HEAD where it was.
+                self.head_commit_id = prev_head;
+                Err(e)
+            }
+        }
     }
 }
 
@@ -1378,6 +1517,18 @@ pub fn scrub_secrets_for_mesh(input: &str) -> String {
         let mut cursor = 0usize;
         while let Some(rel) = out[cursor..].find(marker) {
             let pos = cursor + rel;
+            // FM-V 2026-12-07: a marker only starts a secret at a word boundary. Before this,
+            // "sk-" inside "task-list" or "risk-free" redacted ordinary words and corrupted
+            // dataset rows. Real keys follow a separator (`=`, quote, space, start of text),
+            // so this does not let a key through (CWE-532 still covered).
+            let at_boundary = out[..pos]
+                .chars()
+                .next_back()
+                .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
+            if !at_boundary {
+                cursor = pos + marker.len();
+                continue;
+            }
             let after_marker = pos + marker.len();
             let end = out[after_marker..]
                 .find(|c: char| {

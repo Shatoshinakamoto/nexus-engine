@@ -1,0 +1,32 @@
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 3m 52s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-4c796e50f994de99)
+
+running 22 tests
+test connector_training::run34_tests::every_backend_is_permissive_and_carries_a_hardware_row ... ok
+test cpu_topology::tests::probe_never_panics_and_is_consistent ... ok
+test hardware::ram_probe_tests::macos_memsize_and_vm_stat_parse ... ok
+test hardware::ram_probe_tests::probe_reports_a_real_machine_not_the_fallback_on_this_platform ... ok
+test cpu_topology::tests::hostile_inputs_are_bounded ... ok
+test hardware::tests::test_auto_configure_low_ultra_all_modes_scales_with_storage_gpu_cpu_ram ... ok
+test cpu_topology::tests::parses_hybrid_fixture ... ok
+test hardware::tests::test_hardware_probe_returns_valid_host_telemetry ... ok
+test hardware::tests::tune_for_device_finds_feasible_candidate_for_1b_model ... ok
+test hardware::tests::tune_for_device_rejects_impossible_600b_at_100_tps_honestly ... ok
+test hardware::tests::test_tier_planner_computes_sparse_moe_active_ratio ... ok
+test image_video_production_backend::run29_tests::the_four_media_backends_are_offered_with_a_hardware_row ... ok
+test mem_bandwidth::tests::knee_rule_picks_fewest_threads_at_90_percent ... ok
+test hardware::tests::test_tier_planner_demotes_layers_under_constrained_ram_budget ... ok
+test mem_bandwidth::tests::sweep_counts_are_bounded_and_end_at_max ... ok
+test merge_backend::run31_tests::the_merge_backend_carries_a_hardware_row_and_the_policy ... ok
+test quant_convert_backend::run32_tests::the_quant_convert_backend_carries_a_hardware_row_and_the_policy ... ok
+test speech_production_backend::run30_tests::the_piper_backend_carries_a_hardware_row_and_the_policy ... ok
+test text_production_backend::run28_tests::every_backend_is_permissive_and_carries_a_hardware_row ... ok
+test hardware::tests::tune_uses_measured_bandwidth_when_present ... ok
+test cpu_topology::tests::parses_two_socket_numa_fixture ... ok
+test mem_bandwidth::tests::measure_is_bounded_and_positive ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 973 filtered out; finished in 0.03s
+

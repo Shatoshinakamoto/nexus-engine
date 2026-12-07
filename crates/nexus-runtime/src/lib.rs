@@ -82,6 +82,12 @@ pub mod licence_gate;
 pub mod growth_limits;
 pub mod handoff;
 pub mod hardware;
+// MDC-1 / RTM-1 CPU topology probe (sockets, cores, caches, NUMA). Opt-out: delete this line,
+// the file, and the `cpu_topology` field in hardware.rs.
+pub mod cpu_topology;
+// RTM-1 measured memory bandwidth (opt-in NEXUS_BANDWIDTH_PROBE=1). Remove with the file and the
+// `mem_bandwidth` field in hardware.rs.
+pub mod mem_bandwidth;
 pub mod helper_lifetime;
 pub mod hub_lookup;
 pub mod image_backend;
@@ -163,6 +169,7 @@ pub mod ogec_tts;
 pub mod ogec_vae;
 pub mod ogec_vits;
 // ADR-038 E4: P2P-AI split-model stage worker and head over mutual TLS (docs/features/p2pg-stage-worker.md).
+pub mod p2p_control;
 pub mod p2pg_stage;
 pub mod p2pg_tls;
 pub mod paged_attention;
@@ -210,6 +217,10 @@ pub mod structured_ffn;
 pub mod supervised_service;
 pub mod supervisor;
 pub mod sweep_exec;
+/// SWP-14..18, SWP-R2..R8, SWP-C3/C8 (opt-in sweep extras: sources, orderers, voting, map-merge).
+pub mod sweep_plus;
+/// SWP-15/16: sweep slices from the document index, the `.nxdataset` ledger and a confined codebase folder.
+pub mod sweep_sources;
 pub mod tags;
 pub mod task_contract;
 pub mod tensor_shards;
@@ -225,6 +236,7 @@ pub mod video_audio_backend;
 pub mod swarm_api;
 pub mod swarm_grants;
 pub mod swarm_node;
+pub mod swarm_chat;
 pub mod swarm_profile;
 pub mod swarm_stage;
 pub mod swarm_manifest;
@@ -312,8 +324,9 @@ pub use tensor_shards::{
 };
 pub use tokenizer::{ChatMessageInput, RuntimeTokenizer};
 
-/// Hard cap on row-shard threads per matvec (`CWE-400`).
-pub const MATVEC_MAX_THREADS: usize = 16;
+/// Hard cap on row-shard threads per matvec (`CWE-400`). MDC-2 (2026-12-07) raised it from 16 to 64 so big CPUs
+/// can opt in to more threads; the default stays min(CPUs, 8) until the PC thread curve says otherwise.
+pub const MATVEC_MAX_THREADS: usize = 64;
 /// Most tokens one batched forward pass may carry (`CWE-400`).
 pub const MAX_BATCH_ITEMS: usize = 128;
 /// Matrices smaller than this many elements stay serial: thread start-up would cost more than it saves.
@@ -376,7 +389,8 @@ pub fn matvec_parallel_min_elems() -> usize {
     })
 }
 
-/// Row-shard thread count for one matvec: `NEXUS_MATVEC_THREADS` (1..=16), else the CPU count capped at 8.
+/// Row-shard thread count for one matvec: `NEXUS_MATVEC_THREADS` (1..=64, or `topology` = physical cores minus one on
+/// machines with more than 4, from [`cpu_topology`], MDC-2), else the CPU count capped at 8.
 /// `1` disables sharding. Read once per process; an invalid value falls back to the default (fail safe).
 ///
 /// Security: bounded by [`MATVEC_MAX_THREADS`] (`CWE-400`); the value only chooses how many threads share one
@@ -390,11 +404,19 @@ pub fn matvec_threads() -> usize {
         let default = std::thread::available_parallelism()
             .map_or(1, |n| n.get())
             .min(8);
-        std::env::var("NEXUS_MATVEC_THREADS")
-            .ok()
-            .and_then(|v| v.trim().parse::<usize>().ok())
-            .filter(|n| (1..=MATVEC_MAX_THREADS).contains(n))
-            .unwrap_or(default)
+        let raw = std::env::var("NEXUS_MATVEC_THREADS").ok();
+        // SECURITY: allow-list parse (a number in range or the word `topology`), else the default (CWE-20).
+        match raw.as_deref().map(str::trim) {
+            Some("topology") | Some("auto") => cpu_topology::CpuTopology::probe()
+                .default_compute_threads()
+                .clamp(1, MATVEC_MAX_THREADS),
+            Some(v) => v
+                .parse::<usize>()
+                .ok()
+                .filter(|n| (1..=MATVEC_MAX_THREADS).contains(n))
+                .unwrap_or(default),
+            None => default,
+        }
     })
 }
 

@@ -3,7 +3,9 @@
  * Purpose: Streaming chat through nexus-proxy with a per-turn context receipt (tokens before/after packing,
  *          execution mode, prefix hash) and a turn inspector (headers + packed prompt preview), conversation list,
  *          model picker, stop/retry, rename, delete and Markdown export (plan §5.4 Chat, ideas 1, 16, 44), and the
- *          Workspace drawer (components/WorkspacePanel.tsx, P22/P51) that adds files from an attached folder.
+ *          Workspace drawer (components/WorkspacePanel.tsx, P22/P51) that adds files from an attached folder, and the
+ *          "Answer from a document" drawer (components/DocumentAnswer.tsx, SWP-C7) that sweeps a document with a
+ *          native runtime model instead of one-shot chat.
  * Inputs: the person's text (untrusted, capped in lib/chat.ts), model output (untrusted).
  * Security: model output is rendered by lib/markdown.tsx as React nodes only (CWE-79); links open through the
  *          shell allow-list; deleting a conversation asks first; nothing is sent anywhere except the local proxy.
@@ -13,7 +15,8 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { activeStream, canUndo, conversationMarkdown, deleteConversation, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
+import { DocumentAnswer } from "../components/DocumentAnswer";
+import { activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
@@ -230,6 +233,7 @@ export function ChatView() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [documentOpen, setDocumentOpen] = useState(false);
   const [paramsOpen, setParamsOpen] = useState(false);
   const [systemPrompt, setSystemPrompt] = useState("");
   const [topP, setTopP] = useState("0.92");
@@ -433,6 +437,7 @@ export function ChatView() {
           <span style={{ flex: 1 }} />
           <Button size="sm" variant="ghost" icon="settings" label="Generation parameters" onClick={() => setParamsOpen(true)} />
           <Button size="sm" variant="ghost" icon="folder" label="Workspace: files from a folder" onClick={() => setWorkspaceOpen(true)} />
+          <Button size="sm" variant="ghost" icon="search" label="Answer from a document" onClick={() => setDocumentOpen(true)} />
           {conv ? (
             <>
               <Button size="sm" variant="ghost" icon="download" label="Export JSON" onClick={exportJson} />
@@ -490,6 +495,20 @@ export function ChatView() {
               textRef.current?.focus();
             }}
           />
+        </Drawer>
+
+        <Drawer open={documentOpen} title="Answer from a document" onClose={() => setDocumentOpen(false)}>
+          {documentOpen ? (
+            <DocumentAnswer
+              initialQuestion={draft.trim()}
+              onAnswer={(question, text, model) => {
+                const id = conv?.id ?? newConversation(modelOptions[0]?.value || defaultModel);
+                appendDocumentAnswer(bridge, id, question, text, model);
+                setDraft("");
+                setDocumentOpen(false);
+              }}
+            />
+          ) : null}
         </Drawer>
 
         <div className="chat-scroll" ref={scrollRef}>

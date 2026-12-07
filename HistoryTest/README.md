@@ -166,8 +166,35 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 21:33:24 | runtime-nns-tpred-real | `5f10da1` | fail | [NNS-5 trained neuron predictor (tpred) on Qwen2.5 0.5B Q8_0: negative](runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1/RUN.md) |
+| 2026-12-07 21:30:51 | fourth-mode-caps | `7c235bd` | pass | [Fourth mode contract tests: CAP-028, CAP-541, state API (evidence run)](runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd/RUN.md) |
+| 2026-12-07 21:28:55 | fourth-mode-caps | `422028f` | pass | [Fourth mode contract tests: CAP-028, CAP-541, state API](runs/2026-12-07_212855Z_fourth-mode-caps_422028f/RUN.md) |
+| 2026-12-07 21:28:49 | p2p-desktop | `bed7bea` | pass | [Batch 2 re-run: Share compute card, bridge actions, --p2p sidecar staging](runs/2026-12-07_212849Z_p2p-desktop_bed7bea/RUN.md) |
+| 2026-12-07 21:28:42 | nexus-ollama | `bed7bea` | pass | [No-overwrite publish for .nexus/.nxm conversion outputs (CWE-367)](runs/2026-12-07_212842Z_nexus-ollama_bed7bea/RUN.md) |
+| 2026-12-07 21:28:29 | p2p-desktop | `bed7bea` | invalid | [INVALID (Wrong runner: share-compute uses node:test via tsx, not vitest, so that half found no suite; the pipe through tail hid the failure. Re-run in the next run folder.): Batch 2: Share compute car](runs/2026-12-07_212829Z_p2p-desktop_bed7bea/RUN.md) |
+| 2026-12-07 21:25:15 | runtime-kquant-native | `3ea4556` | pass | [runtime-kquant-native](runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md) |
+| 2026-12-07 21:24:51 | runtime-kquant-native | `3ea4556` | pass | [runtime-kquant-native](runs/2026-12-07_212451Z_runtime-kquant-native_3ea4556/RUN.md) |
+| 2026-12-07 21:24:51 | kernels-kquant | `3ea4556` | pass | [kernels-kquant](runs/2026-12-07_212451Z_kernels-kquant_3ea4556/RUN.md) |
+| 2026-12-07 21:24:10 | swarm | `de73b27` | pass | [SWM-16 slow-peer re-placement and several sessions per stage peer](runs/2026-12-07_212410Z_swarm_de73b27/RUN.md) |
+| 2026-12-07 21:21:51 | claude-rust | `772f8d4` | pass | [claude-rust core tests after retrievalModelDefaultsSet and sweepRun key changes](runs/2026-12-07_212151Z_claude-rust_772f8d4/RUN.md) |
+| 2026-12-07 21:21:29 | claude-ui | `772f8d4` | pass | [Desktop UI tests after sweep extras, model defaults card and Answer from a document](runs/2026-12-07_212129Z_claude-ui_772f8d4/RUN.md) |
+| 2026-12-07 21:21:14 | runtime-sweep | `772f8d4` | pass | [Sweep roadmap 2026-12-07: sweep_exec/sweep_plus/sweep_sources unit tests + sweep route test](runs/2026-12-07_212114Z_runtime-sweep_772f8d4/RUN.md) |
+| 2026-12-07 21:20:06 | release | `bda41c2` | invalid | [README Option A quick start, verbatim, fresh clone (cloud Docker)](runs/2026-12-07_212006Z_release_bda41c2/RUN.md) |
+| 2026-12-07 21:19:26 | runtime-threads | `4d154e7` | pass | [MDC-2 matvec thread curve (1,2,4,8,topology) on Qwen 0.5B and SmolLM2 Q8_0](runs/2026-12-07_211926Z_runtime-threads_4d154e7/RUN.md) |
+| 2026-12-07 21:17:59 | claude-ui | `bed7bea` | pass | [claude-ui unit tests for the desktop plan review](runs/2026-12-07_211759Z_claude-ui_bed7bea/RUN.md) |
+| 2026-12-07 21:17:23 | nexus-cli-agent | `8be56f9` | pass | [agent_ + work_loop unit tests after CLI-4/7/8](runs/2026-12-07_211723Z_nexus-cli-agent_8be56f9/RUN.md) |
+| 2026-12-07 21:12:11 | runtime | `d794d28` | pass | [Runtime lib, small crates and claude-rust-core after serde_json 1.0.157](runs/2026-12-07_211211Z_runtime_d794d28/RUN.md) |
+| 2026-12-07 21:12:05 | security-scan | `d794d28` | pass | [cargo-audit on all four lockfiles after the 2026-12-07 updates](runs/2026-12-07_211205Z_security-scan_d794d28/RUN.md) |
+| 2026-12-07 21:12:04 | swarm | `d4791e0` | pass | [SWM-14 training updates through the relay; SWM-11 chat parser and text stream](runs/2026-12-07_211204Z_swarm_d4791e0/RUN.md) |
+| 2026-12-07 21:12:02 | fourth-mode-caps | `593c4ac` | pass | [Fourth mode contract tests (evidence run)](runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac/RUN.md) |
+| 2026-12-07 21:10:38 | swarm | `d4791e0` | pass | [SWM-11 OpenAI-style chat route on a peer split, two real serve nodes through the relay](runs/2026-12-07_211038Z_swarm_d4791e0/RUN.md) |
+| 2026-12-07 21:10:00 | nexus-cli-agent | `8be56f9` | pass | [CLI-4 live typing and CLI-7 auto pick (Qwen2.5-Coder 7B)](runs/2026-12-07_211000Z_nexus-cli-agent_8be56f9/RUN.md) |
+| 2026-12-07 21:09:33 | p2p-core | `d794d28` | pass | [nexus-p2p-core copy + P2P control routes + supervisor + runtime lib](runs/2026-12-07_210933Z_p2p-core_d794d28/RUN.md) |
 | 2026-12-07 21:09:13 | ternary-kernels | `bd51ab3` | pass | [ARM NEON twin for block-sparse Q8_0: all-blocks-active bit-identical under qemu-aarch64](runs/2026-12-07_210913Z_ternary-kernels_bd51ab3/RUN.md) |
+| 2026-12-07 21:06:52 | runtime-topology | `8a315ea` | pass | [MDC-1/RTM-1 CPU topology + measured bandwidth unit tests and cloud values](runs/2026-12-07_210652Z_runtime-topology_8a315ea/RUN.md) |
+| 2026-12-07 21:05:31 | fourth-mode-caps | `babe4c3` | pass | [Fourth mode FM-V contract tests, evidence run](runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3/RUN.md) |
+| 2026-12-07 21:03:09 | fourth-mode-caps | `5882677` | pass | [Fourth mode FM-V contract tests (SafeTensors-NX, Cell-Major, .nxm v2, domains, safeguards)](runs/2026-12-07_210309Z_fourth-mode-caps_5882677/RUN.md) |
 | 2026-12-07 21:01:56 | ternary-kernels | `d4791e0` | partial | [LAT-15 NEON twin of the exact attention fast path: bit-identical under qemu-aarch64 (opt-in)](runs/2026-12-07_210156Z_ternary-kernels_d4791e0/RUN.md) |
+| 2026-12-07 21:01:00 | nexus-cli-agent | `8be56f9` | pass | [CLI-8 resume after restart (Qwen2.5-Coder 7B)](runs/2026-12-07_210100Z_nexus-cli-agent_8be56f9/RUN.md) |
 | 2026-12-07 21:00:50 | drive-safeguards | `d4791e0` | pass | [DRV-4b macOS drive type, DRV-15 LoRA outputs guarded, DIAG-1 slice facts in export, BENCH-5 review](runs/2026-12-07_210050Z_drive-safeguards_d4791e0/RUN.md) |
 | 2026-12-07 20:59:35 | runtime-adapter-export | `d763703` | pass | [runtime-adapter-export](runs/2026-12-07_205935Z_runtime-adapter-export_d763703/RUN.md) |
 | 2026-12-07 20:59:31 | nt08-nt10-relay-pow | `d4791e0` | pass | [NT-08 relay exchange + NT-10 proof-of-work on adverts](runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0/RUN.md) |

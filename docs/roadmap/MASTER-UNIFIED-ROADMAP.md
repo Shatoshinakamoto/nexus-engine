@@ -214,6 +214,25 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Cogentic proof-discovery harness (`CG-01`)](../features/nexus-cogentic.md)
 - [NEXUS Desktop: model intake (drag and drop, Browse files, Browse folder) and real chat pictures (2026-11-30)](../features/desktop-model-intake.md)
 - [NEXUS Desktop on the native NEXUS runtime: chat, training, adapters, growth and `.nxu` tools (2026-11-30)](../features/desktop-native-runtime.md)
+- [Answer confidence (top-1 probability signal)](../features/answer-confidence.md)
+- [CPU topology and measured memory bandwidth in the hardware profile](../features/cpu-topology-and-bandwidth.md)
+- [Fourth mode capability verification (FM-V)](../features/fourth-mode-verification.md)
+- [Compressed KV pages: FP16 and int8 with centered keys (opt-in, `RTM-8` / `AR-21`)](../features/kv-store.md)
+- [Local diagnostics log (DIAG-1, DIAG-4, DIAG-5)](../features/local-diagnostics.md)
+- [Model-load singleflight (`AR-01`)](../features/model-load-singleflight.md)
+- [Native Gemma 4 E2B/E4B and 26B-A4B (NRT-3)](../features/native-gemma4.md)
+- [Native LFM2: gated short convolutions (NRT-3)](../features/native-lfm2.md)
+- [Feature: `nexus` terminal coding agent (CLI-2)](../features/nexus-agent-cli.md)
+- [.nxm v2 per-segment encryption (fourth mode CAP-028)](../features/nxm-segment-encryption.md)
+- [NEXUS stage worker for P2P-AI split sessions (ADR-038 phase E4)](../features/p2pg-stage-worker.md)
+- [Project memory snapshot (`docs/project-memory/`)](../features/project-memory-snapshot.md)
+- [Public diagnostics summaries (DIAG-6)](../features/public-diagnostics.md)
+- [9router routing in NEXUS (`nexus-router9`, Experimental)](../features/router9.md)
+- [Settings export, import and share codes](../features/settings-export-and-share.md)
+- [Swarm grants (P2P-AI ADR-038 E10 / E9d)](../features/swarm-grants.md)
+- [NXWP exact weight packing (`nexus-weightpack`, opt-in)](../features/weightpack.md)
+- [Native K-quant and BF16 kernels (`NFL-2`, opt-in)](../features/native-kquant-kernels.md)
+- [Shared P2P-AI desktop core and owner-local P2P control routes](../features/nexus-p2p-core.md)
 
 ## Command reference
 
@@ -285,6 +304,16 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`nexus-stuns` - STUN transport helper command (`SWM`)](../commands/nexus-stuns.md)
 - [`ogec-sd-decode-check` - OGEC Stable Diffusion decode verifier](../commands/ogec-sd-decode-check.md)
 - [`site/tools/` - public website build, check, serve, vendor and capture tools](../commands/site-tools.md)
+- [`nexus-runtime diag-collect`](../commands/diag-collect.md)
+- [`scripts/gen-provider-catalog.py` — regenerate the Connections provider presets](../commands/gen-provider-catalog.md)
+- [`nexus-ollama compile`](../commands/nexus-ollama-compile.md)
+- [`nexus-router9` (Experimental)](../commands/nexus-router9.md)
+- [`nexus-settings`](../commands/nexus-settings.md)
+- [`nexus-weightpack` — exact (lossless) model-weight packer, opt-in](../commands/nexus-weightpack.md)
+- [Command reference: `nexus` (terminal coding agent)](../commands/nexus.md)
+- [`nexus-runtime stage` (worker, head, print-public-key)](../commands/stage.md)
+- [`scripts/sync_project_memory.py`](../commands/sync-project-memory.md)
+- [`scripts/sync-p2p-core.py`](../commands/sync-p2p-core.md)
 
 ## Configuration reference
 
@@ -301,6 +330,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 - [`tauri.conf.json`: claude-rust window and security settings](../configuration/claude-rust-tauri-conf.md)
 - [Configuration Reference: Environment Variables](../configuration/environment-variables.md)
 - [Configuration Reference: MCP Servers Allow-Lists & Rate Limits](../configuration/mcp-servers.md)
+- [`router9.json` — 9router routing configuration](../configuration/router9-json.md)
 
 ## Files & formats reference
 
@@ -325,6 +355,12 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [`tests/fixtures/unx-headers/` - real-file header fixtures (`UNX-DET-03`)](../files/unx-header-fixtures.md)
 - [`registry/unx-*.json` — pinned Hugging Face tasks, public digest corpus, and golden container expectations (`UNX-P0`)](../files/unx-registries-and-corpora.md)
 - [`registry/unx-*.json` & `registry/schemas/*.schema.json` — UNX Taxonomy, Format, Licence, and Schema Registries (`UNX-DOC-03`, `UNX-DOC-09`, `UNX-TAX-03`)](../files/unx-taxonomy-and-format-registries.md)
+- [File reference: the coordinator store (`develop/coord.json`)](../files/coord-store.md)
+- [Documenter settings store (`develop/docs.json`)](../files/docs-settings-store.md)
+- [Replay receipt (`.nxr`) format](../files/replay-receipt.md)
+- [`registry/router9-providers.json` — 9router provider catalogue](../files/router9-providers.md)
+- [Settings bundle, code, envelope and share-store formats](../files/settings-bundle-format.md)
+- [Settings dictionaries v1 and v2 (`claude-rust/core/src/settings_dict/`)](../files/settings-dictionary.md)
 
 ## Release & signing
 
@@ -401,6 +437,12 @@ The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10
 - [Study: comparison with an outside low-bit engine (`UNX-RSH-05`)](../research/lowbit-outside-engine-comparison.md)
 - [Study: QAT and distillation into the Nexus ternary layout (`UNX-RSH-09`)](../research/qat-ternary-study.md)
 - [Go or no-go report per component kind (`UNX-RSH-07`)](../research/go-no-go-by-component-kind.md)
+- [Arena ideas catalogue: every idea in arena-nexus-engine, sorted by how concrete it is (with lab tests)](../research/arena-ideas-catalog.md)
+- [Arena research suggestions: what NEXUS already has, what was missing, what was built (AR ids)](../research/arena-suggestions-audit.md)
+- [NT-12 research: how often should peers share adapters? DiLoCo-style rare sharing (measured, 2026-12-07)](../research/nt12-diloco.md)
+- [NT-12 research: secure aggregation for network training (measured, 2026-12-06)](../research/nt12-secure-aggregation.md)
+- [NT-12 research: verifiable training by replay (measured, 2026-12-07)](../research/nt12-verifiable-training.md)
+- [NT-12 research: network-training adapters for vision and audio models (measured, 2026-12-07)](../research/nt12-vision-audio-adapters.md)
 
 ## Universal NXM roadmap (this roadmap's backbone)
 
@@ -495,6 +537,66 @@ Per-area READMEs for the deprecated desktop shells, the format registry, the Win
 - [NEXUS Engine Windows 11 validation bundles](../../scripts/windows/README.md)
 - [NEXUS Engine — landing site](../../site/README.md)
 - [NEXUS Engine E2E Test Suite](../../tests/e2e/README.md)
+
+## Project memory copy (`docs/project-memory/`)
+
+Copies of the project's working memory and settings (refreshed by `sync-project-memory`); working notes, not specifications.
+
+- [Project instructions (Claude project settings)](../project-memory/PROJECT-INSTRUCTIONS.md)
+- [Project memory and settings (snapshot)](../project-memory/README.md)
+- [Standing rules and workflow procedures](../project-memory/STANDING-RULES.md)
+- [MEMORY](../project-memory/memory/MEMORY.md)
+- [arena-suggestions: Audit of arena-nexus-engine suggestions vs nexus-engine (AR ids), what was built 2026-12-06, NXWP codec facts](../project-memory/memory/arena-suggestions.md)
+- [auto-tuning: Per-model automatic training settings (auto_tune.rs) asked by owner 2026-11-30; PR #374 merged; runtime thread wires train-lora](../project-memory/memory/auto-tuning.md)
+- [benchmarks-and-drive-safeguards: benchmark archive, drive safeguards DRV-1..16 (incl. auto-throttle), PC soak results, opt-in diagnostics plan; status and next steps](../project-memory/memory/benchmarks-and-drive-safeguards.md)
+- [code-signing: Owner's code-signing decisions (2026-11-24): local self-signed cert now, FIDO-locked key next, free public option SignPath](../project-memory/memory/code-signing.md)
+- [credits: where nexus-engine credits/licence notices/citations live (PR #357, 2026-11-30) and the owner's required credits](../project-memory/memory/credits.md)
+- [desktop-features: 2026-11-30 thread "Bring all new features into the desktop app": PR #351 (drag/drop + browse intake, merge/fuse split, chat pictures) and the remaining desktop gaps](../project-memory/memory/desktop-features.md)
+- [desktop-parity-2: Desktop parity part 2 (PR #417, 2026-12-01): CLI-only tools moved into NEXUS Desktop via runtime desktop tasks; what is covered, what is still CLI-only, how the click-through is run](../project-memory/memory/desktop-parity-2.md)
+- [desktop-redesign: Owner's 2026-11-23 request to build new claude-electron/ and claude-rust/ desktop apps in nexus-engine; decisions, constraints and status](../project-memory/memory/desktop-redesign.md)
+- [develop-tab: Develop tab + nexus-develop board/MCP + NEXUS CLI plan (DEV/CLI ids), built 2026-12-05; status and gotchas](../project-memory/memory/develop-tab.md)
+- [gpu-safety: Owner rule 2026-12-01 after the desktop GPU check stalled the Windows display - all GPU work must protect the display GPU; where the rules and helpers live](../project-memory/memory/gpu-safety.md)
+- [growth-limits: Growth size caps (PR #332 merged 2026-11-30): param cap, storage cap, free-disk floor; where enforced, how set, what's missing](../project-memory/memory/growth-limits.md)
+- [latency-audit: Latency audit (LAT ids): spin pool, thresholds, PC results, two idea lists, open backlog, gotchas](../project-memory/memory/latency-audit.md)
+- [licence-routing: Licence detection, accepted-licence selector and licence-pool routing (LIC ids) across nexus-engine + P2P-AI](../project-memory/memory/licence-routing.md)
+- [long-runs: Where long runs (full test suites, builds, end-to-end tests over ~10 min) go in this project: owner's PC <redacted-name> AND the cloud; how PC runs are done and archived](../project-memory/memory/long-runs.md)
+- [mid-prompt-injection: "Add mid-prompt injection to every runtime" thread (2026-12-01): MPI plan, ids, split with RCR/NNS/OGEC/NRT/NFL threads, merge OK, status](../project-memory/memory/mid-prompt-injection.md)
+- [mock-audit: 2026-11-29 codebase mock audit (docs/qa/mock-audit-2026-11-29.md, MA-01..MA-20): what was fixed, what is open, pitfalls](../project-memory/memory/mock-audit.md)
+- [model-growth: "Grow .nxm models" feature (PR #325 merged 2026-11-29): nexus-runtime grow/grow-scan, depth/widen/moe, .nxm in-place growth, measured quality, PC run status](../project-memory/memory/model-growth.md)
+- [multi-device-compute: Multi-GPU / GPU farm / NUMA CPU plan (MDC ids) and the deferred alternative-language-runtimes plan (ALR); owner wants Rust options first](../project-memory/memory/multi-device-compute.md)
+- [native-backends: Real in-process merge, LoRA merge, quantise and CPU train backends in nexus-runtime (PR #274, merged 2026-11-28): where, route, limits](../project-memory/memory/native-backends.md)
+- [native-format-loading: Direct (no-conversion) loading of GGUF/safetensors/Ollama/LM Studio in nexus-runtime; NFL plan, PR #364 merged 2026-11-30, next stages](../project-memory/memory/native-format-loading.md)
+- [native-runtime: Native NEXUS runtime thread (NRT ids): what is native now, test model paths in the cloud box, open gaps, PC runs](../project-memory/memory/native-runtime.md)
+- [network-training: Passive + opt-in public network training (NT roadmap): what is merged (NT-00..09 partly, 13, 15), split with the peering thread, next tasks](../project-memory/memory/network-training.md)
+- [neuro-synaptic: Neuro-Synaptic runtime (NNSR) and .nxn container plan, NNS ids, split with Rubik's Cube thread, results per task; NNS-1d partial (PR #389)](../project-memory/memory/neuro-synaptic.md)
+- [omnimodal-generative-cortex: OGEC (omnimodal generative efferent cortex) thread: plan file, OGEC ids, split with RCR/NNS/NRT/MPI threads, results so far, licences OK'd, next tasks](../project-memory/memory/omnimodal-generative-cortex.md)
+- [open-prs: Which open PRs were left unmerged on purpose and why; how merge sweeps are done](../project-memory/memory/open-prs.md)
+- [p2p-nexus-restructure: P2P-AI restructure for NEXUS nodes (NR ids): plan file, what's built, rules, split with licence thread](../project-memory/memory/p2p-nexus-restructure.md)
+- [pc-run-queue: Order of queued PC runs on the owner's Windows PC (one at a time); who to notify when the PC frees up](../project-memory/memory/pc-run-queue.md)
+- [peer-swarm-history: Which PR built each SWM task of the peer swarm (SWM-1..SWM-12), with test and PC-run pitfalls](../project-memory/memory/peer-swarm-history.md)
+- [peer-swarm: Automatic peering + model slice swarms thread (2026-12-01): plan PEER-SWARM-PLAN.md, SWM ids, NEXUS-owned STUN separate from P2P-AI, status](../project-memory/memory/peer-swarm.md)
+- [public-site: public NEXUS website rebuild (site/ on Vercel): builder layout, Vercel project facts, rules, status (thread "Rebuild the public NEXUS website", 2026-12-01)](../project-memory/memory/public-site.md)
+- [public-website: public NEXUS website in site/ (Vercel project nexus-engine-docs): builder, rules, real-stack examples, PR #437 status](../project-memory/memory/public-website.md)
+- [real-media-production: Real production backends and content safeguards in nexus-runtime (PRs #266, #269, #282); what exists, how models are installed, what is still open](../project-memory/memory/real-media-production.md)
+- [real-run-test-plan: Plan for real-model/runtime/desktop testing (PR #247): where it lives, the 8 workstreams W1-W8, rules for parallel threads](../project-memory/memory/real-run-test-plan.md)
+- [router9: 9router port into nexus-engine (new 9router tab + nexus-router9 crate); root causes found, decisions, status](../project-memory/memory/router9.md)
+- [rubiks-cube-runtime: Rubik's Cube runtime thread: plan file, RCR ids, thread split, merged PRs through #443, next tasks](../project-memory/memory/rubiks-cube-runtime.md)
+- [runtime-methods: Runtime methods plan (RTM ids), nexus-fit predictor, Q8 kernel lab, measured CPU efficiency facts](../project-memory/memory/runtime-methods.md)
+- [security-scans: How the secret, dependency and hidden-character scans in nexus-engine are run and archived, and three pitfalls that produced false results on 2026-11-23](../project-memory/memory/security-scans.md)
+- [serving-wiring: What of paged KV, batching, batched forward, speculative, prefix sharing, sharding and supervisor is on the served path (PRs #267 #268 #275 #280 #288 #290 #292), env flags, what is still not wired](../project-memory/memory/serving-wiring.md)
+- [sweep-modes: native sweep modes (till answered, N cycles, incremental, full) + three-level retrieval config; PR #338 merged 2026-11-30; files, benchmark status, gh api PR recipe](../project-memory/memory/sweep-modes.md)
+- [universal-nxm-plan: Unified multi-modal .nxm plan (docs only, 2026-11-23) - where it lives, UNX id naming and why, the owner decisions (all 18 decided 2026-11-24), traceability and merge pitfalls](../project-memory/memory/universal-nxm-plan.md)
+- [universal-roadmaps: Universal roadmaps with totals in P2P-AI, P2P-AI-IDE, P2P-AI-Private (2026-12-05); owner goal map G-01..G-30](../project-memory/memory/universal-roadmaps.md)
+- [unx-implementation: Code built for the universal .nxm plan and its master roadmap review: where it lives, how rows are verified, what is still open, merge habits](../project-memory/memory/unx-implementation.md)
+- [w8-roadmap-verification: W8 (roadmap row verification) state: PR #250, F-32..F-38 registration trick, triage script, rows reviewed but not marked](../project-memory/memory/w8-roadmap-verification.md)
+- [workflow-usage-limit: Multi-agent workflow runs can exhaust the account's 5-hour usage limit and stall the thread; how to order work around that](../project-memory/memory/workflow-usage-limit.md)
+
+## Other linked documents (2026-12-07)
+
+- [P2PG stage worker test PKI (TEST ONLY)](../../crates/nexus-runtime/tests/fixtures/p2pg/README.md)
+- [Decentralized public diagnostics: design, threat model and user notice (DIAG-6)](../roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md)
+- [PC pass list: desktop, P2P porting, remediation and release rows](../qa/pc-pass-desktop-p2p-release.md)
+- [Single full PC pass: index of every thread's PC checks (December 2026)](../qa/single-pc-pass-2026-12.md)
 
 ## How this index is kept true
 

@@ -778,6 +778,13 @@ export function createMockBridge(): Bridge {
       // tasks, and refuses the rest with a clear reason instead of inventing results.
       case "swarmStatus":
         return ok({ ok: true, state: "off", kill_engaged: false, lan_listen: true, node_id: null, networking: "not running", peers: 0, swarms: [], public_address: null });
+      // P2P control needs the real runtime (and its --enable-p2p-control switch); the preview says so instead of
+      // inventing a result (mock audit rule).
+      case "p2pControlStatus":
+      case "p2pControlOptions":
+      case "p2pControlArgs":
+      case "p2pControlJoin":
+        return { ok: false, error: "P2P control runs in the NEXUS runtime; start it with --enable-p2p-control.", status: 404, code: "E_UPSTREAM" };
       case "swarmPeers":
         return ok({ ok: true, running: false, peers: [] });
       case "swarmSettingsGet":
@@ -825,6 +832,7 @@ export function createMockBridge(): Bridge {
       case "taskCancel":
         return { ok: false, error: "This runs in the NEXUS runtime on your computer; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "retrievalResolve":
+      case "retrievalModelDefaultsSet":
       case "sweepRun":
         // Honest preview: a sweep runs a real model, which the browser preview does not have (mock audit rule).
         return { ok: false, error: "Sweeps run a real model; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };

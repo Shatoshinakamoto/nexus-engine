@@ -25,6 +25,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
+/// Name prefix of the zero-filled `U8` padding tensors that keep every real tensor of a
+/// SafeTensors-NX file on a 4096-byte page (`CAP-001`). Reserved: user tensors may not use it.
+pub const SAFETENSORS_NX_PAD_PREFIX: &str = "__nx_pad_";
+
 /// Default 1.58-bit ternary group size (`64` weights per scale).
 pub const CELL_MAJOR_GROUP_SIZE: usize = 64;
 
@@ -134,9 +138,22 @@ pub struct SafetensorsNxEntry {
 }
 
 /// Serializes a polyglot `SafeTensors-NX` binary container where:
-/// 1. `8 + header_json_len` is padded with trailing spaces (`0x20`) to an exact multiple of `4096` bytes (`CAP-001`),
-/// 2. Every tensor's start offset in the payload section is aligned to `64` bytes (or `4096` bytes when `page_align_tensors` is set),
-/// 3. The resulting file remains 100% valid and loadable by standard HuggingFace `.safetensors` parsers (`CAP-029`).
+/// 1. `8 + header_json_len` is padded with trailing spaces (`0x20`) to an exact multiple of
+///    `4096` bytes (`CAP-001`);
+/// 2. every real tensor's data starts on a `4096`-byte page (which also satisfies the 64-byte
+///    AVX-512 cache-line rule). The safetensors format forbids holes between tensors, so the
+///    gaps are filled with zero `U8` tensors named `__nx_pad_<n>__` (FM-V fix 2026-12-07: the
+///    earlier writer only padded the header, so the second and later tensors were unaligned);
+/// 3. the file stays loadable by standard `.safetensors` parsers (`CAP-029`): offsets are
+///    contiguous and cover the whole data section.
+///
+/// # Errors
+/// `Error::Format` for 0 or more than 16,384 tensors, a tensor name that uses the reserved
+/// padding prefix, or an offset overflow.
+///
+/// # Security
+/// Entry-count cap (CWE-400), checked arithmetic on every offset (CWE-190), reserved-name
+/// refusal so a crafted tensor cannot pose as padding (CWE-694).
 pub fn write_safetensors_nx_page_aligned(
     entries: &[SafetensorsNxEntry],
     extra_metadata: &BTreeMap<String, String>,
@@ -148,9 +165,47 @@ pub fn write_safetensors_nx_page_aligned(
         ));
     }
 
-    let mut current_offset: usize = 0;
-    let mut header_map = serde_json::Map::new();
+    // Plan the data section: (name, dtype, shape, source entry or padding length).
+    enum Payload {
+        Entry(usize),
+        Pad(usize),
+    }
+    let mut plan: Vec<(String, String, Vec<usize>, Payload)> = Vec::with_capacity(entries.len() * 2);
+    let mut cursor: usize = 0;
+    for (idx, entry) in entries.iter().enumerate() {
+        // SECURITY: the padding prefix is reserved so readers can skip padding safely (CWE-694).
+        if entry.name.starts_with(SAFETENSORS_NX_PAD_PREFIX) {
+            return Err(Error::Format(format!(
+                "tensor name uses the reserved {SAFETENSORS_NX_PAD_PREFIX} prefix"
+            )));
+        }
+        let rem = cursor % SAFETENSORS_NX_PAGE_ALIGNMENT;
+        if rem != 0 {
+            let pad = SAFETENSORS_NX_PAGE_ALIGNMENT - rem;
+            plan.push((
+                format!("{SAFETENSORS_NX_PAD_PREFIX}{idx}__"),
+                "U8".to_string(),
+                vec![pad],
+                Payload::Pad(pad),
+            ));
+            // SECURITY: checked add (CWE-190).
+            cursor = cursor
+                .checked_add(pad)
+                .ok_or_else(|| Error::Format("SafeTensors-NX data offset overflow".into()))?;
+        }
+        plan.push((
+            entry.name.clone(),
+            entry.dtype.clone(),
+            entry.shape.clone(),
+            Payload::Entry(idx),
+        ));
+        cursor = cursor
+            .checked_add(entry.data.len())
+            .ok_or_else(|| Error::Format("SafeTensors-NX data offset overflow".into()))?;
+    }
+    let data_len = cursor;
 
+    let mut header_map = serde_json::Map::new();
     let mut meta_obj = serde_json::Map::new();
     meta_obj.insert(
         "format_profile".to_string(),
@@ -168,63 +223,51 @@ pub fn write_safetensors_nx_page_aligned(
         serde_json::Value::Object(meta_obj),
     );
 
-    for entry in entries {
-        let end_offset = current_offset
-            .checked_add(entry.data.len())
-            .ok_or_else(|| Error::Format("SafeTensors-NX data offset overflow".into()))?;
-        let mut t_obj = serde_json::Map::new();
-        t_obj.insert(
-            "dtype".to_string(),
-            serde_json::Value::String(entry.dtype.clone()),
+    let mut offset: usize = 0;
+    for (name, dtype, shape, payload) in &plan {
+        let len = match payload {
+            Payload::Entry(i) => entries[*i].data.len(),
+            Payload::Pad(n) => *n,
+        };
+        let end = offset + len; // cannot overflow: bounded by data_len computed with checked adds
+        header_map.insert(
+            name.clone(),
+            serde_json::json!({
+                "dtype": dtype,
+                "shape": shape,
+                "data_offsets": [offset, end],
+            }),
         );
-        t_obj.insert(
-            "shape".to_string(),
-            serde_json::Value::Array(
-                entry
-                    .shape
-                    .iter()
-                    .map(|&d| serde_json::Value::Number(serde_json::Number::from(d)))
-                    .collect(),
-            ),
-        );
-        t_obj.insert(
-            "data_offsets".to_string(),
-            serde_json::Value::Array(vec![
-                serde_json::Value::Number(serde_json::Number::from(current_offset)),
-                serde_json::Value::Number(serde_json::Number::from(end_offset)),
-            ]),
-        );
-        header_map.insert(entry.name.clone(), serde_json::Value::Object(t_obj));
-        current_offset = end_offset;
+        offset = end;
     }
 
     let mut header_bytes = serde_json::to_vec(&serde_json::Value::Object(header_map))
         .map_err(|e| Error::Format(format!("Failed to serialize SafeTensors-NX JSON: {e}")))?;
-
-    // Pad (8 + header_bytes.len()) with trailing ASCII spaces (0x20) to an exact multiple of 4096 bytes!
+    // Pad the JSON header with spaces so the data section starts on a page (CAP-001).
     let total_prefix = 8usize
         .checked_add(header_bytes.len())
         .ok_or_else(|| Error::Format("Header length overflow".into()))?;
     let rem = total_prefix % SAFETENSORS_NX_PAGE_ALIGNMENT;
     if rem != 0 {
-        let pad = SAFETENSORS_NX_PAGE_ALIGNMENT - rem;
-        header_bytes.resize(header_bytes.len() + pad, b' ');
+        header_bytes.resize(header_bytes.len() + SAFETENSORS_NX_PAGE_ALIGNMENT - rem, b' ');
     }
-
-    let header_len_u64 = header_bytes.len() as u64;
     let total_bytes = 8usize
         .checked_add(header_bytes.len())
-        .and_then(|n| n.checked_add(current_offset))
+        .and_then(|n| n.checked_add(data_len))
         .ok_or_else(|| Error::Format("Total SafeTensors-NX file size overflow".into()))?;
 
     let mut out = Vec::with_capacity(total_bytes);
-    out.extend_from_slice(&header_len_u64.to_le_bytes());
+    out.extend_from_slice(&(header_bytes.len() as u64).to_le_bytes());
     out.extend_from_slice(&header_bytes);
-    for entry in entries {
-        out.extend_from_slice(&entry.data);
+    for (_, _, _, payload) in &plan {
+        match payload {
+            Payload::Entry(i) => out.extend_from_slice(&entries[*i].data),
+            // Padding tensors are zero bytes.
+            Payload::Pad(n) => out.resize(out.len() + n, 0u8),
+        }
     }
-
     debug_assert_eq!((8 + header_bytes.len()) % SAFETENSORS_NX_PAGE_ALIGNMENT, 0);
+    debug_assert_eq!(out.len(), total_bytes);
     Ok(out)
 }
 
@@ -991,6 +1034,80 @@ pub struct NxmV2Container {
 }
 
 impl NxmV2Container {
+    /// Computes the container's global Merkle root: a binary SHA-256 tree over the eight
+    /// segment digests (`CAP-007`, `CAP-028`). Each leaf is
+    /// `SHA-256("NXM_V2_SEG_LEAF:" || index || segment bytes)`; the encryption mask is mixed
+    /// into the root so flipping a segment's "encrypted" bit also changes it.
+    ///
+    /// FM-V 2026-12-07: before this, `global_merkle_root` was stored and read back but never
+    /// computed or checked, so a damaged or swapped segment went unnoticed.
+    pub fn compute_global_merkle_root(&self) -> [u8; 32] {
+        let segments: [&[u8]; 8] = [
+            self.seg0_superblock_json.as_bytes(),
+            self.seg1_execution_dag_json.as_bytes(),
+            &self.seg2_tiled_weights,
+            &self.seg3_ssm_state_templates,
+            &self.seg4_spatial_engram_index,
+            &self.seg5_verifier_grammar_contracts,
+            &self.seg6_multimodal_codecs,
+            &self.seg7_cow_episodic_adapter_ring,
+        ];
+        let mut level: Vec<[u8; 32]> = segments
+            .iter()
+            .enumerate()
+            .map(|(i, seg)| {
+                let mut h = Sha256::new();
+                h.update(b"NXM_V2_SEG_LEAF:");
+                h.update([i as u8]);
+                h.update(seg);
+                h.finalize().into()
+            })
+            .collect();
+        while level.len() > 1 {
+            level = level
+                .chunks(2)
+                .map(|pair| {
+                    let mut h = Sha256::new();
+                    h.update(b"NXM_V2_SEG_NODE:");
+                    h.update(pair[0]);
+                    h.update(pair[pair.len() - 1]);
+                    h.finalize().into()
+                })
+                .collect();
+        }
+        let mut h = Sha256::new();
+        h.update(b"NXM_V2_ROOT:");
+        h.update([self.encrypted_segments_mask]);
+        h.update(level[0]);
+        h.finalize().into()
+    }
+
+    /// Sets `global_merkle_root` from the current segments; call before `to_page_aligned_bytes`.
+    pub fn seal(mut self) -> Self {
+        self.global_merkle_root = self.compute_global_merkle_root();
+        self
+    }
+
+    /// True when the stored root matches the segments (`CAP-028`).
+    pub fn verify_global_merkle_root(&self) -> bool {
+        self.global_merkle_root == self.compute_global_merkle_root()
+    }
+
+    /// Parses like `from_page_aligned_bytes`, then refuses the container unless its stored
+    /// global Merkle root matches the segments.
+    ///
+    /// # Security
+    /// Fail-closed integrity check on untrusted container bytes (NIST SI-7, CWE-345, CWE-354).
+    pub fn from_page_aligned_bytes_verified(bytes: &[u8]) -> Result<Self> {
+        let c = Self::from_page_aligned_bytes(bytes)?;
+        if !c.verify_global_merkle_root() {
+            return Err(Error::Format(
+                ".nxm v2 global Merkle root does not match its segments".into(),
+            ));
+        }
+        Ok(c)
+    }
+
     /// Serializes all 8 segments into a 4096-byte page-aligned `.nxm` v2 binary image (`CAP-007`).
     pub fn to_page_aligned_bytes(&self) -> Result<Vec<u8>> {
         let segments: [&[u8]; 8] = [
@@ -1173,10 +1290,25 @@ pub fn execute_matryoshka_fractional_cell(
         &mut up_act,
     )?;
 
+    // Super-Weight COO corrections for gate (0) and up (1) on the active prefix (CAP-181).
+    // FM-V fix 2026-12-07: the fractional path skipped them, so a cell with outliers gave a
+    // different answer at fraction 1.0 than `execute_cell_major_swiglu`.
+    for sw in &cell.super_weights {
+        let (r, c) = (sw.local_row as usize, sw.col as usize);
+        if r < active_neurons && c < d_model {
+            match sw.matrix_id {
+                0 => gate_act[r] += sw.residual_fp32 * input[c],
+                1 => up_act[r] += sw.residual_fp32 * input[c],
+                _ => {}
+            }
+        }
+    }
+    let mut hidden = vec![0.0f32; active_neurons];
     let mut output = vec![0.0f32; d_model];
     for r in 0..active_neurons {
         let g = gate_act[r];
         let h_val = (g / (1.0 + (-g).exp())) * up_act[r];
+        hidden[r] = h_val;
         if h_val.abs() <= 1e-9 {
             continue;
         }
@@ -1189,6 +1321,12 @@ pub fn execute_matryoshka_fractional_cell(
             if w != 0.0 {
                 output[col] += h_val * (w * row_scales[col / CELL_MAJOR_GROUP_SIZE]);
             }
+        }
+    }
+    for sw in &cell.super_weights {
+        let (r, c) = (sw.local_row as usize, sw.col as usize);
+        if sw.matrix_id == 2 && r < active_neurons && c < d_model {
+            output[c] += hidden[r] * sw.residual_fp32;
         }
     }
     Ok(output)
@@ -1336,6 +1474,113 @@ pub fn recover_corrupted_cell_from_raid_parity(
         }
     }
     recovered
+}
+
+/// Serializes every weight-bearing buffer of a cell (gate/up/down packed bytes and their f32
+/// scales, in that order) into one byte stripe member for full-cell Neural RAID (`CAP-027`).
+pub fn cell_raid_payload(cell: &CellMajorMicroCell) -> Vec<u8> {
+    let mut out = Vec::with_capacity(
+        cell.gate_packed.len() * 3 + (cell.gate_scales.len() + cell.up_scales.len() + cell.down_scales.len()) * 4,
+    );
+    out.extend_from_slice(&cell.gate_packed);
+    for s in &cell.gate_scales {
+        out.extend_from_slice(&s.to_le_bytes());
+    }
+    out.extend_from_slice(&cell.up_packed);
+    for s in &cell.up_scales {
+        out.extend_from_slice(&s.to_le_bytes());
+    }
+    out.extend_from_slice(&cell.down_transposed_packed);
+    for s in &cell.down_scales {
+        out.extend_from_slice(&s.to_le_bytes());
+    }
+    out
+}
+
+/// XOR parity over the full weight payload of every cell in a stripe (`CAP-027`).
+///
+/// FM-V 2026-12-07: `compute_neural_raid_xor_parity` covers only `gate_packed`, so damage to
+/// the up/down projections or any scale could not be repaired. This version covers all six
+/// buffers; `recover_cell_from_full_raid_parity` rebuilds the whole cell and proves the result
+/// against the cell's SHA-256 leaf digest.
+pub fn compute_full_neural_raid_parity(cells: &[CellMajorMicroCell]) -> Vec<u8> {
+    let payloads: Vec<Vec<u8>> = cells.iter().map(cell_raid_payload).collect();
+    let max_len = payloads.iter().map(Vec::len).max().unwrap_or(0);
+    let mut parity = vec![0u8; max_len];
+    for p in &payloads {
+        for (i, &b) in p.iter().enumerate() {
+            parity[i] ^= b;
+        }
+    }
+    parity
+}
+
+/// Rebuilds the cell at `damaged_idx` from the other cells and the full parity, keeping the
+/// damaged cell's shape metadata (which is small and also covered by the leaf digest).
+///
+/// # Errors
+/// `Error::Format` when the index is out of range, the parity is shorter than the cell's
+/// payload, or the rebuilt cell does not match its SHA-256 leaf digest (more than one member
+/// of the stripe is damaged, or the metadata itself is damaged).
+///
+/// # Security
+/// The rebuilt bytes are accepted only after the leaf digest matches (NIST SI-7, CWE-345).
+pub fn recover_cell_from_full_raid_parity(
+    cells: &[CellMajorMicroCell],
+    damaged_idx: usize,
+    parity: &[u8],
+) -> Result<CellMajorMicroCell> {
+    let damaged = cells
+        .get(damaged_idx)
+        .ok_or_else(|| Error::Format("RAID damaged index out of range".into()))?;
+    let mut acc = parity.to_vec();
+    for (idx, cell) in cells.iter().enumerate() {
+        if idx == damaged_idx {
+            continue;
+        }
+        for (i, b) in cell_raid_payload(cell).into_iter().enumerate() {
+            if i < acc.len() {
+                acc[i] ^= b;
+            }
+        }
+    }
+    let lens = [
+        damaged.gate_packed.len(),
+        damaged.gate_scales.len() * 4,
+        damaged.up_packed.len(),
+        damaged.up_scales.len() * 4,
+        damaged.down_transposed_packed.len(),
+        damaged.down_scales.len() * 4,
+    ];
+    let need: usize = lens.iter().sum();
+    if acc.len() < need {
+        return Err(Error::Format("RAID parity shorter than the cell payload".into()));
+    }
+    let mut pos = 0usize;
+    let mut take = |n: usize| {
+        let s = acc[pos..pos + n].to_vec();
+        pos += n;
+        s
+    };
+    let floats = |b: Vec<u8>| -> Vec<f32> {
+        b.chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect()
+    };
+    let mut rebuilt = damaged.clone();
+    rebuilt.gate_packed = take(lens[0]);
+    rebuilt.gate_scales = floats(take(lens[1]));
+    rebuilt.up_packed = take(lens[2]);
+    rebuilt.up_scales = floats(take(lens[3]));
+    rebuilt.down_transposed_packed = take(lens[4]);
+    rebuilt.down_scales = floats(take(lens[5]));
+    // SECURITY: accept the rebuild only when it proves out against the leaf digest (SI-7).
+    if !rebuilt.verify_integrity() {
+        return Err(Error::Format(
+            "RAID rebuild does not match the cell's SHA-256 leaf digest".into(),
+        ));
+    }
+    Ok(rebuilt)
 }
 
 // =============================================================================

@@ -8,7 +8,9 @@
 //          SQLite (`artifacts` table via `nexus-store`), replaces in-context
 //          tool results with a ~30-token structural Concept Map, and executes
 //          bounded structural queries (`lines:A-B`, `jsonpath:$.x`, `section:H`,
-//          and `regex:P`) with provenance citations.
+//          `regex:P`, and since 2026-12-07 for fourth mode CAP-541 `head:N`, `tail:N`,
+//          `bbox:L1,C1,L2,C2` and byte spans `bytes:S-E` / `<COPY_SPAN S E>`) with
+//          provenance citations.
 // Inputs:
 //   - Raw MCP tool outputs (`&[u8]`), tool names (`&str`), normalized JSON
 //     arguments (`&str`), optional TTL values (`Option<i64>`), and untrusted
@@ -527,9 +529,17 @@ impl Airlock {
             execute_section_query(&artifact, trimmed_query, sec_spec.trim())
         } else if let Some(regex_spec) = trimmed_query.strip_prefix("regex:") {
             execute_regex_query(&artifact, trimmed_query, regex_spec)
+        } else if let Some(n) = trimmed_query.strip_prefix("head:") {
+            execute_head_tail_query(&artifact, trimmed_query, n.trim(), false)
+        } else if let Some(n) = trimmed_query.strip_prefix("tail:") {
+            execute_head_tail_query(&artifact, trimmed_query, n.trim(), true)
+        } else if let Some(spec) = trimmed_query.strip_prefix("bbox:") {
+            execute_bbox_query(&artifact, trimmed_query, spec.trim())
+        } else if let Some(spec) = parse_copy_span_spec(trimmed_query) {
+            execute_byte_span_query(&artifact, trimmed_query, &spec)
         } else {
             Err(AirlockError::InvalidQuery(format!(
-                "unsupported query syntax '{trimmed_query}'; expected 'lines:<start>-<end>', 'jsonpath:<$.path>', '$.path', 'section:<header>', or 'regex:<pattern>'"
+                "unsupported query syntax '{trimmed_query}'; expected 'lines:<start>-<end>', 'jsonpath:<$.path>', '$.path', 'section:<header>', 'regex:<pattern>', 'head:<n>', 'tail:<n>', 'bbox:<line1>,<col1>,<line2>,<col2>', 'bytes:<start>-<end>' or '<COPY_SPAN <start> <end>>'"
             )))
         }
     }
@@ -837,6 +847,144 @@ fn execute_lines_query(
         query: original_query.to_string(),
         matched_content,
         provenance: format!("artifact:{}#L{}-L{}", artifact.id, start, clamped_end),
+    })
+}
+
+/// Largest number of lines `head:`/`tail:` may return (`CWE-400`).
+pub const MAX_HEAD_TAIL_LINES: usize = 100_000;
+/// Largest byte span `bytes:`/`<COPY_SPAN>` may return (1 MiB, `CWE-400`).
+pub const MAX_BYTE_SPAN: usize = 1 << 20;
+
+/// Mode 5/6: `head:<n>` (first `n` lines) and `tail:<n>` (last `n` lines) (fourth mode `CAP-541`).
+///
+/// # Security
+/// `n` is parsed as an unsigned integer and capped at [`MAX_HEAD_TAIL_LINES`] (`CWE-20`, `CWE-400`).
+fn execute_head_tail_query(
+    artifact: &Artifact,
+    original_query: &str,
+    n_str: &str,
+    tail: bool,
+) -> Result<ArtifactQueryResult, AirlockError> {
+    let n: usize = n_str.parse().map_err(|_| {
+        AirlockError::InvalidQuery(format!(
+            "invalid line count '{n_str}' in '{original_query}'"
+        ))
+    })?;
+    if n == 0 || n > MAX_HEAD_TAIL_LINES {
+        return Err(AirlockError::InvalidQuery(format!(
+            "line count must be 1..={MAX_HEAD_TAIL_LINES}"
+        )));
+    }
+    let text = String::from_utf8_lossy(&artifact.raw_payload);
+    let all: Vec<&str> = text.lines().collect();
+    let (start, end) = if tail {
+        (all.len().saturating_sub(n), all.len())
+    } else {
+        (0, n.min(all.len()))
+    };
+    Ok(ArtifactQueryResult {
+        artifact_id: artifact.id.clone(),
+        query: original_query.to_string(),
+        matched_content: all[start..end].join("\n"),
+        provenance: if end == 0 {
+            format!("artifact:{}#L0-L0", artifact.id)
+        } else {
+            format!("artifact:{}#L{}-L{}", artifact.id, start + 1, end)
+        },
+    })
+}
+
+/// Mode 7: `bbox:<line1>,<col1>,<line2>,<col2>`: a rectangle of text, lines `line1..=line2` and
+/// character columns `col1..=col2` (all 1-indexed inclusive), for tables, logs with fixed columns
+/// and terminal screens (fourth mode `CAP-541`). Lines shorter than `col1` give an empty row.
+///
+/// # Security
+/// All four numbers are validated (>= 1, start <= end) and the rectangle is capped at
+/// [`MAX_HEAD_TAIL_LINES`] lines; columns count `char`s so a slice never splits UTF-8 (`CWE-20`,
+/// `CWE-125`, `CWE-400`).
+fn execute_bbox_query(
+    artifact: &Artifact,
+    original_query: &str,
+    spec: &str,
+) -> Result<ArtifactQueryResult, AirlockError> {
+    let nums: Vec<usize> = spec
+        .split(',')
+        .map(|p| p.trim().parse::<usize>())
+        .collect::<Result<_, _>>()
+        .map_err(|_| AirlockError::InvalidQuery(format!("invalid bbox in '{original_query}'")))?;
+    let [l1, c1, l2, c2] = nums[..] else {
+        return Err(AirlockError::InvalidQuery(
+            "bbox needs exactly four numbers: line1,col1,line2,col2".to_string(),
+        ));
+    };
+    if l1 == 0 || c1 == 0 || l1 > l2 || c1 > c2 || l2 - l1 >= MAX_HEAD_TAIL_LINES {
+        return Err(AirlockError::InvalidQuery(
+            "bbox numbers are 1-indexed with line1 <= line2 and col1 <= col2".to_string(),
+        ));
+    }
+    let text = String::from_utf8_lossy(&artifact.raw_payload);
+    let rows: Vec<String> = text
+        .lines()
+        .skip(l1 - 1)
+        .take(l2 - l1 + 1)
+        .map(|line| line.chars().skip(c1 - 1).take(c2 - c1 + 1).collect())
+        .collect();
+    Ok(ArtifactQueryResult {
+        artifact_id: artifact.id.clone(),
+        query: original_query.to_string(),
+        matched_content: rows.join("\n"),
+        provenance: format!("artifact:{}#L{l1}-L{l2}:C{c1}-C{c2}", artifact.id),
+    })
+}
+
+/// Parses `bytes:<start>-<end>`, `copy_span:<start>-<end>` or `<COPY_SPAN <start> <end>>` into the
+/// raw `start`/`end` strings (half-open byte range). Returns `None` for any other query.
+fn parse_copy_span_spec(q: &str) -> Option<(String, String)> {
+    if let Some(r) = q
+        .strip_prefix("bytes:")
+        .or_else(|| q.strip_prefix("copy_span:"))
+    {
+        let (a, b) = r.split_once('-')?;
+        return Some((a.trim().to_string(), b.trim().to_string()));
+    }
+    let inner = q.strip_prefix("<COPY_SPAN")?.strip_suffix('>')?;
+    let mut it = inner.split_whitespace();
+    let (a, b) = (it.next()?, it.next()?);
+    if it.next().is_some() {
+        return None;
+    }
+    Some((a.to_string(), b.to_string()))
+}
+
+/// Mode 8: byte-pointer resolution (`bytes:` / `<COPY_SPAN>`): returns bytes `[start, end)` of the
+/// raw payload exactly (lossy UTF-8 only for display) with a `#B<start>-B<end>` pointer (fourth
+/// mode `CAP-541`).
+///
+/// # Security
+/// The range is checked against the payload length before slicing and capped at
+/// [`MAX_BYTE_SPAN`] (`CWE-125`, `CWE-400`).
+fn execute_byte_span_query(
+    artifact: &Artifact,
+    original_query: &str,
+    spec: &(String, String),
+) -> Result<ArtifactQueryResult, AirlockError> {
+    let start: usize = spec.0.parse().map_err(|_| {
+        AirlockError::InvalidQuery(format!("invalid start byte in '{original_query}'"))
+    })?;
+    let end: usize = spec.1.parse().map_err(|_| {
+        AirlockError::InvalidQuery(format!("invalid end byte in '{original_query}'"))
+    })?;
+    let len = artifact.raw_payload.len();
+    if start >= end || end > len || end - start > MAX_BYTE_SPAN {
+        return Err(AirlockError::InvalidQuery(format!(
+            "byte span must satisfy start < end <= {len} and be at most {MAX_BYTE_SPAN} bytes"
+        )));
+    }
+    Ok(ArtifactQueryResult {
+        artifact_id: artifact.id.clone(),
+        query: original_query.to_string(),
+        matched_content: String::from_utf8_lossy(&artifact.raw_payload[start..end]).into_owned(),
+        provenance: format!("artifact:{}#B{start}-B{end}", artifact.id),
     })
 }
 

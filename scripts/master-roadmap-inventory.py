@@ -232,6 +232,7 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
         heading = ''
         in_section = False
         status_col = None
+        plan_status_col = None
         cfg = PLAN_SECTIONS.get(p.as_posix())
         for number, line in visible_lines(text):
             if line.startswith('#'):
@@ -298,9 +299,15 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
                 if b:
                     items.append(Item('Unmarked plan actions and milestones', p.as_posix(), number,
                                       f'{p.as_posix()}:{number}', b.group(2), 'source-unmarked', note=f'section={heading}'))
+            if mode in {'tables', 'desktop'} and not line.startswith('|'):
+                plan_status_col = None           # a table ended; forget its header
             if mode in {'tables', 'desktop'} and line.startswith('|'):
                 cells = [x.strip() for x in line.strip().strip('|').split('|')]
                 if len(cells) < 2 or re.match(r'^:?-{2,}', cells[0]):
+                    continue
+                low = [c.lower() for c in cells]
+                if 'status' in low and plan_status_col is None:
+                    plan_status_col = low.index('status')   # header row names the column
                     continue
                 # Tables in these registered sections describe milestones; desktop
                 # contains unrelated justification tables, so only named steps.
@@ -308,8 +315,15 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
                     continue
                 if mode == 'tables' and not re.match(r'^\d+\.', cells[0]):
                     continue
+                # 2026-12-07 (thread "Finish desktop redesign and release checklists"): a
+                # registered table may carry a "Status" column; its cell is read with the same
+                # conservative rules as the feature plans (feature_state). Without one, a row
+                # stays unmarked as before.
+                state = 'source-unmarked'
+                if plan_status_col is not None and plan_status_col < len(cells):
+                    state = feature_state(cells[plan_status_col])
                 items.append(Item('Unmarked plan actions and milestones', p.as_posix(), number,
-                                  f'{p.as_posix()}:{number}', ' | '.join(cells[:3]), 'source-unmarked', note=f'section={heading}'))
+                                  f'{p.as_posix()}:{number}', ' | '.join(cells[:3]), state, note=f'section={heading}'))
     return items
 
 

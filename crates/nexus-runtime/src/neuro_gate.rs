@@ -729,7 +729,11 @@ pub fn matvec_tensor_active_blocks(
         NexusTensorDtype::Q4_0 => cols / GATE_BLOCK * 18,
         NexusTensorDtype::F16 => cols * 2,
         NexusTensorDtype::F32 => cols * 4,
-        NexusTensorDtype::Ternary2BitGrouped => return Ok(false),
+        // NFL-2 K-quant / BF16 tensors have no block-masked kernel: the caller runs the plain matvec.
+        NexusTensorDtype::Ternary2BitGrouped
+        | NexusTensorDtype::Q4_K
+        | NexusTensorDtype::Q6_K
+        | NexusTensorDtype::BF16 => return Ok(false),
     };
     let data = nf.tensor_bytes(entry)?;
     let need = rows
@@ -755,7 +759,10 @@ pub fn matvec_tensor_active_blocks(
                 })?;
                 matvec_f32_active_blocks(n, cols, w, x, active, chunk)
             }
-            NexusTensorDtype::Ternary2BitGrouped => unreachable!("handled above"),
+            NexusTensorDtype::Ternary2BitGrouped
+            | NexusTensorDtype::Q4_K
+            | NexusTensorDtype::Q6_K
+            | NexusTensorDtype::BF16 => unreachable!("handled above"),
         };
         res.map_err(|e| RuntimeError::Format(format!("gated matvec '{tensor_name}': {e}")))
     };

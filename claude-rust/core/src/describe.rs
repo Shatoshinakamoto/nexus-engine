@@ -600,6 +600,17 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Save settings",
         ),
+        "retrievalModelDefaultsSet" => req(
+            act,
+            body,
+            "model retrieval defaults".into(),
+            "Write a new model file with its own sweep defaults?".into(),
+            vec![
+                "Copies the model unchanged into a new file whose manifest carries these defaults; the original stays as it is.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Write model",
+        ),
         "growthLimitsSet" => req(
             act,
             body,

@@ -36,34 +36,41 @@ Before porting full Go/C++ binaries into installers, NEXUS v2.9 establishes the 
 ## 3. Phased Porting, Bundling & Orchestration Roadmap
 
 ### Phase A: Shared Rust Core Port (`crates/nexus-p2p-core`)
-1. Port `P2P-AI-Desktop/core/src/{options,args,issue,join,admin,keys,control,federation,network,master_list,security}.rs` cleanly into a new workspace crate `crates/nexus-p2p-core`.
-2. Reuse NEXUS's locked dependency versions (`serde`, `serde_json`, `sha2`, `base64`, `regex`, `reqwest`/`ureq` with `rustls`) — keep `nexus-p2p-core` 100% GUI-free so `cargo test --workspace` verifies join-file cryptographic pinning, Ed25519 master-list verification, and `options.json` allow-listing across Linux, macOS, and Windows.
-3. Expose typed Tauri commands in **NEXUS Desktop** (`claude-rust/`) + Axum `/v1/nexus/p2p/*` owner-local endpoints (enabled behind `--enable-p2p-control` or localhost UI actions, never exposed on the `p2p-ai` volunteer profile) so NEXUS Desktop shares the exact same join-file, API-key, and node-approval implementation.
+- [x] 1. Port `P2P-AI-Desktop/core/src/{options,args,issue,join,admin,keys,control,federation,network,master_list,security}.rs` cleanly into a new workspace crate `crates/nexus-p2p-core`. *(Done 2026-12-07: `crates/nexus-p2p-core`, a recorded copy made by `scripts/sync-p2p-core.py` with SHA-256 provenance in `UPSTREAM.json`; the eleven modules plus their closure (`account`, `current`, `hardware`, `observe`, `operator`, `orch`). See [features/nexus-p2p-core.md](../features/nexus-p2p-core.md).)*
+- [x] 2. Reuse NEXUS's locked dependency versions (`serde`, `serde_json`, `sha2`, `base64`, `regex`, `reqwest`/`ureq` with `rustls`) — keep `nexus-p2p-core` 100% GUI-free so `cargo test --workspace` verifies join-file cryptographic pinning, Ed25519 master-list verification, and `options.json` allow-listing across Linux, macOS, and Windows. *(Done 2026-12-07: no new third-party crate; 88 tests (join-file pins, master-list Ed25519 vectors, options allow-list) run in `cargo test --workspace` on Linux (`HistoryTest/runs/2026-12-07_210933Z_p2p-core_d794d28`); the Windows run is on the PC pass list, macOS needs a Mac.)*
+- [ ] 3. Expose typed Tauri commands in **NEXUS Desktop** (`claude-rust/`) + Axum `/v1/nexus/p2p/*` owner-local endpoints (enabled behind `--enable-p2p-control` or localhost UI actions, never exposed on the `p2p-ai` volunteer profile) so NEXUS Desktop shares the exact same join-file, API-key, and node-approval implementation. *(Partial 2026-12-07: `nexus-runtime serve --enable-p2p-control` serves `/v1/nexus/p2p/control{,/options,/args,/join}` (off by default, refused on the volunteer profile, management-guarded) and NEXUS Desktop reaches them through the bridge actions `p2pControlStatus/Options/Args/Join`; API-key issuance and node approval are not exposed yet.)*
 
 ### Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-1. **Installer Layout** (single **NEXUS Desktop** Tauri package across Linux `.AppImage`/`.deb`, macOS `.dmg`, Windows MSI/NSIS):
-   - `bin/nexus-proxy` & `bin/nexus-runtime` (always bundled core Rust binaries)
-   - `bin/p2p-node` (Go `P2P-AI-Nodes/Go` static binary — sole shipped node implementation per **ADR-034**)
-   - `bin/p2p-gateway` (Go `P2P-AI-Gateways/Go` static binary — sole shipped coordinator gateway per **ADR-031**)
-   - `bin/p2p-stage-worker` (optional C++20 `P2P-AI-Distributed/CPP` binary when CUDA/Vulkan multi-node layer/slice tensor pipelines are enabled)
-   - `share/p2p/options.json` (immutable schema verified by SHA-256 at load)
-2. **Process Supervision & Fail-Closed Defaults**:
-   - Spawn `p2p-node` / `p2p-gateway` from `claude-rust` strictly via argument arrays (`Command::new` without a shell, `CWE-78`), fixed flags from `nexus-p2p-core::build_args`, owner-only `secrets/` (`0600` POSIX / protected DACL Windows), and loopback-only local status binding.
-   - **Host-First Reuse**: Point `p2p-node` at `nexus-proxy` (`--profile p2p-ai`) or through a loopback `ollama-guard` filter onto the user's running host Ollama (`:11434`) or `nexus-runtime` (`:11436`), ensuring zero duplicate model storage and full access to AMD, Apple Metal, and NVIDIA GPUs.
+- [x] 1. **Installer Layout** (single **NEXUS Desktop** Tauri package across Linux `.AppImage`/`.deb`, macOS `.dmg`, Windows MSI/NSIS): *(Done 2026-12-07 for the parts below marked done: `package.mjs --p2p <folder>` (`claude-rust/scripts/p2p-sidecars.mjs`).)*
+   - [x] `bin/nexus-proxy` & `bin/nexus-runtime` (always bundled core Rust binaries) *(`--services`, since PR 5.)*
+   - [x] `bin/p2p-node` (Go `P2P-AI-Nodes/Go` static binary — sole shipped node implementation per **ADR-034**) *(Done 2026-12-07: identity checked with `--version`, SHA-256 in the manifest; tested with a real Go build.)*
+   - [x] `bin/p2p-gateway` (Go `P2P-AI-Gateways/Go` static binary — sole shipped coordinator gateway per **ADR-031**) *(Done 2026-12-07: identity checked by its fail-closed start without settings; SHA-256 in the manifest.)*
+   - [ ] `bin/p2p-stage-worker` (optional C++20 `P2P-AI-Distributed/CPP` binary when CUDA/Vulkan multi-node layer/slice tensor pipelines are enabled) *(Open: the C++ build fetches dependencies from github.com archives, which the cloud proxy refuses; build and bundle on the PC. NEXUS's own Rust stage worker (`p2pg_stage`) covers the same protocol.)*
+   - [x] `share/p2p/options.json` (immutable schema verified by SHA-256 at load) *(Done 2026-12-07: packaging refuses a list whose SHA-256 differs from `UPSTREAM.json`; the runtime computes the hash of its compiled-in copy at load and a test pins it.)*
+- [ ] 2. **Process Supervision & Fail-Closed Defaults**:
+   - [ ] Spawn `p2p-node` / `p2p-gateway` from `claude-rust` strictly via argument arrays (`Command::new` without a shell, `CWE-78`), fixed flags from `nexus-p2p-core::build_args`, owner-only `secrets/` (`0600` POSIX / protected DACL Windows), and loopback-only local status binding. *(Open: next step; the runtime's supervisor (`/v1/nexus/supervisor/*`, argument arrays, hard-link refusal) can already run a bundled program from its trusted folder, but no node configuration is written for it yet.)*
+   - [ ] **Host-First Reuse**: Point `p2p-node` at `nexus-proxy` (`--profile p2p-ai`) or through a loopback `ollama-guard` filter onto the user's running host Ollama (`:11434`) or `nexus-runtime` (`:11436`), ensuring zero duplicate model storage and full access to AMD, Apple Metal, and NVIDIA GPUs. *(Open, depends on the step above.)*
 
 ### Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
-1. Unify `P2P-AI-Distributed/CPP` `ExecutionPlan` (`P2PGPU-PLAN-V1`) with `nexus-runtime` `DistributedCycleSchedule` so signed Go gateway plans can dispatch either:
-   - Layer-contiguous GGUF stages (`[layer_begin, layer_end)`) OR
-   - `.nxm` v2 Micro-Cell slices + `LatentThoughtPacket` (`512`-D float32 universal anchor subspace) over mutually authenticated **TLS 1.3 + ChaCha20-Poly1305 AEAD** (`P2PG` frame protocol v0.2).
-2. Enforce NEXUS's `NxDatasetLedger` & Airlock secret scrubbing (`scrub_secrets_for_mesh`) before any prompt, `1B`-token project chunk, or audit finding crosses the P2P wire, preventing accidental API key / PEM exfiltration (`CWE-798`).
+- [ ] 1. Unify `P2P-AI-Distributed/CPP` `ExecutionPlan` (`P2PGPU-PLAN-V1`) with `nexus-runtime` `DistributedCycleSchedule` so signed Go gateway plans can dispatch either: *(Partial: see the two lines below.)*
+   - [x] Layer-contiguous GGUF stages (`[layer_begin, layer_end)`) OR *(Done earlier: `crates/nexus-p2pg` (byte-compatible `P2PGPU-PLAN-V1` plans, frames, sealed messages) and `nexus-runtime` `p2pg_stage` / `p2pg_tls` (mutual TLS 1.3), ADR-038 E4.)*
+   - [ ] `.nxm` v2 Micro-Cell slices + `LatentThoughtPacket` (`512`-D float32 universal anchor subspace) over mutually authenticated **TLS 1.3 + ChaCha20-Poly1305 AEAD** (`P2PG` frame protocol v0.2). *(Open: `LatentThoughtPacket` exists only inside `fourth_mode.rs`; no P2PG v0.2 frame carries it yet.)*
+- [ ] 2. Enforce NEXUS's `NxDatasetLedger` & Airlock secret scrubbing (`scrub_secrets_for_mesh`) before any prompt, `1B`-token project chunk, or audit finding crosses the P2P wire, preventing accidental API key / PEM exfiltration (`CWE-798`). *(Partial: Knowledge Mesh rows and dataset-ledger exports are scrubbed (`scrub_secrets_for_mesh`); stage traffic carries activations, not text; a single wire-side check for every outbound text path is still to do.)*
 
 ### Phase D: Dual Simple / Advanced Desktop Experience
-- **Simple Mode (`AI Councils & Swarm`)**:
-  - One **"Share Compute / Team Sweep"** toggle: *Off (Private Local)*, *Join a Team Sweep (Import `.p2pjoin` file)*, or *Host Team Coordinator (Generate 24h Join File)*. Clear plain-language explanations of what models are shared and live RAM/CPU/GPU bounds.
-- **Advanced Mode (`05 · Sliced Execution & P2P Swarm`)**:
-  - Full Go Gateway TLS CA manager + 30-day expiry banner, API key issuance (stored in OS Keychain / masked on read), attached Go Node trust promotion (`private`/`trusted`/`public`) & quarantine/drain controls, read-only `P2P-AI.md` flow & copy viewer (`NX-P9`), Docker/Container isolation probe readout, and collaborative **Multi-User P2P Full Audit Sweep** speedup monitor.
+- [ ] **Simple Mode (`AI Councils & Swarm`)**:
+  - [ ] One **"Share Compute / Team Sweep"** toggle: *Off (Private Local)*, *Join a Team Sweep (Import `.p2pjoin` file)*, or *Host Team Coordinator (Generate 24h Join File)*. Clear plain-language explanations of what models are shared and live RAM/CPU/GPU bounds. *(Partial 2026-12-07: Swarm › Share compute card (`claude-ui/src/components/ShareCompute.tsx`) with Off / Join (join file checked by P2P-AI's rules in the runtime) / Host (shows the exact gateway setup command); joining and hosting for real wait on the supervision step above, and the live RAM/CPU/GPU bounds are not shown on this card.)*
+- [ ] **Advanced Mode (`05 · Sliced Execution & P2P Swarm`)**:
+  - [ ] Full Go Gateway TLS CA manager + 30-day expiry banner, API key issuance (stored in OS Keychain / masked on read), attached Go Node trust promotion (`private`/`trusted`/`public`) & quarantine/drain controls, read-only `P2P-AI.md` flow & copy viewer (`NX-P9`), Docker/Container isolation probe readout, and collaborative **Multi-User P2P Full Audit Sweep** speedup monitor. *(Open.)*
 
 ---
+
+### 3a. Desktop join-file parsers (found 2026-12-07)
+
+The Connections view's offline join helper (`claude-ui/src/shared/p2p-join.ts`, `claude-rust/core/src/p2p_join.rs`)
+follows the older `version: 1` join document of `nexus-p2p-profile`, while P2P-AI now issues `format: "p2p-join/1"`
+files (`P2P-AI-Desktop/core/src/issue.rs`). The new Share compute card checks join files with P2P-AI's own parser in
+the runtime, so it accepts what P2P-AI issues. Retiring the older helper (or teaching it both formats) is a follow-up.
 
 ## 4. Security Boundaries Preserved During Porting
 - **Zero Injected Secrets or Shell Concatenation (`CWE-78`, `CWE-532`)**: All CLI flags pass through argument vectors; tokens never appear in logs, URL query strings, or frontend DOM storage.
