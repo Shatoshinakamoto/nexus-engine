@@ -51,9 +51,6 @@ nexus-ternary-kernels.workspace = true
 # inspect, list, taxonomy and explain routes. Workspace crate; no new third-party code.
 nexus-detect.workspace = true
 memmap2.workspace = true
-# Fourth-mode sweep cursor + audit ledger (CAP-041, CAP-051): SQLite with parameterized binds only (CWE-89).
-# Workspace pin 0.43.0 (bundled SQLite 3.54.1), already in Cargo.lock through nexus-store; no new code pulled in.
-rusqlite.workspace = true
 # Compressed `.nxu` transport (roadmap NT-13); see the workspace pin.
 miniz_oxide.workspace = true
 # NRT-1 JPEG pictures for vision models; see the workspace pin.
@@ -69,7 +66,8 @@ clap.workspace = true
 sha2.workspace = true
 # SECURITY: rusqlite 0.43 (bundled SQLite, already pinned in the workspace for nexus-store; RUSTSEC-2026-0459 fixed)
 # with its `serialize` feature for the fourth mode cognitive workspace database snapshots (cognitive_workspace.rs,
-# CAP-401/527); parameterized statements only (CWE-89). No new crate is downloaded.
+# CAP-401/527) and the fourth-mode sweep cursor + audit ledger (fourth_mode_sweep_engine.rs, CAP-041/051);
+# parameterized statements only (CWE-89). No new crate is downloaded.
 rusqlite = { workspace = true, features = ["serialize"] }
 hex.workspace = true
 futures-util = "0.3"
