@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-07: **709 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-07: **710 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -86,6 +86,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-07_232152Z_fourth-mode-caps_ba08e39`](../../HistoryTest/runs/2026-12-07_232152Z_fourth-mode-caps_ba08e39) (338 tests over every TEST_FILES file incl. Domain III-V, all 710 ids in one run; adds CAP-411 user interrupt)
 - [`HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b`](../../HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b) (336 tests, 708 ids in one run, recorded just before CAP-423 landed; adds 191 Domain III-V ids: backbones, self-growth, assimilation and their grid rows, see [`fourth-mode-backbones-growth-assimilation.md`](./fourth-mode-backbones-growth-assimilation.md))
 - [`HistoryTest/runs/2026-12-07_231521Z_fourth-mode-caps_ed27f62`](../../HistoryTest/runs/2026-12-07_231521Z_fourth-mode-caps_ed27f62) (235 tests, all 518 ids in one run; adds CAP-423 RAM ceiling)
 - [`HistoryTest/runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566`](../../HistoryTest/runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566) (234 tests, all 517 ids in one run; adds CAP-421 idle suspension, CAP-424 QoS lanes)

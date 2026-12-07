@@ -54,5 +54,4 @@ None new (`rusqlite` is already a dependency of `nexus-runtime`).
 
 ## 8. Test evidence
 `cap411_user_interrupt_keeps_state_and_accepts_correction` in
-`crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs`; run folder listed in
-[fourth-mode-verification.md](fourth-mode-verification.md).
+`crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs`; run [`2026-12-07_232152Z_fourth-mode-caps_ba08e39`](../../HistoryTest/runs/2026-12-07_232152Z_fourth-mode-caps_ba08e39/RUN.md).

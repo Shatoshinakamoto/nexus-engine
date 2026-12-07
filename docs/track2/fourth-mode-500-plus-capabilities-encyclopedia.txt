@@ -1334,7 +1334,7 @@ Domain XI (CAP-401–CAP-440): Cognitive Operating System Primitives (Cognitive 
 410. [ ] CAP-410 — Sleep-Cycle Counterfactual Dreaming (Idle-Time Replay, Perturbation & Sandbox Verification):
      - *Gap Today*: Models sit 100% idle overnight while unresolved edge cases and slow multi-step traces sit in logs.
      - *NEXUS Mechanism*: During authorized idle windows, replays hard .nxdataset episodes, generates counterfactual bug variations, tests fixes in the isolated Verifier sandbox, and consolidates winners into 1.58-bit .nxdelta micro-cells.
-411. [ ] CAP-411 — Preemptive Interrupt & Priority Task Preemption (Ctrl+C / User Interrupt Preserves Exact Neural State):
+411. [x] CAP-411 — Preemptive Interrupt & Priority Task Preemption (Ctrl+C / User Interrupt Preserves Exact Neural State):
      - *Gap Today*: Canceling a streaming LLM response discards the in-flight generation state or leaves tool calls half-executed.
      - *NEXUS Mechanism*: Handles <USER_INTERRUPT> at token granularity: cleanly rolls back any uncommitted tool savepoint, snapshots the partial SSM state, and lets the user inject a mid-thought correction without starting over!
 412. [ ] CAP-412 — Background Sentinel Slice (1 × 0.5B Always-On ~156 MB Watcher with Escalation Triggers):
