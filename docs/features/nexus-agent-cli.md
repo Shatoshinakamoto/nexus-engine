@@ -97,6 +97,8 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
   that arrives after the answer ended gets no reply.
 - **`--tools` sees only what the proxy registered.** The proxy reads the gateway's tool list when it starts; restart
   it after changing the gateway's servers. Tool results come from MCP servers you configured; treat them as untrusted.
+- **Media commands need the runtime's models.** `nexus music` needs MusicGen small (non-commercial licence), `image` an
+  SD-Turbo or SD 2.1 folder; without them the runtime's refusal is shown. There is no video backend yet.
 - **Not yet in place:** a signed installer (CLI-9).
 
 ## Troubleshooting

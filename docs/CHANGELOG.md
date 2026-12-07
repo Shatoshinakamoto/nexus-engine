@@ -1,3 +1,10 @@
+## 2026-12-07 - `nexus image|music|voice|video` on the native runtime (CLI-5)
+
+### Added
+- CLI-5: `nexus image|music|voice|video "PROMPT"` (`agent_media.rs`): one file from a prompt through the runtime's
+  production routes (SD-Turbo / SD 2.1, MusicGen, Piper / VITS / Parler; video shows the runtime's refusal). The
+  runtime's AI-generated mark and signature on the received bytes are verified (`verify-file`) and
+  `FILE.provenance.json` is written beside the file. Files are PNG/WAV only, created new, never overwritten.
 ## 2026-12-07 - Fourth mode Domain VII: SQLite-NX embedded database engine
 
 ### Added
