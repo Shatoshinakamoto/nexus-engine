@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-16: bounded stage failover
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-400, CWE-664
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`, `swarm_node.rs`, `crates/nexus-swarm/src/manager.rs`, `stage.rs`
+- **What changed:** a failed peer stage can be re-opened on another peer. Kept inputs are capped at 256 MiB per generation (past it, failover is off for that run); at most 2 replacement peers per failure and 4 failovers per generation; a replacement must run exactly the failed layer range; peers that failed are excluded before dialing. Accepted risk: the replacement peer sees all residuals of the sequence so far (same exposure as the first peer, owner decision SWM-D7; scope and gate checks unchanged).
+- **Why it is secure now:** memory and retries are bounded (CWE-400); each layer still runs once, in order (CWE-664); the replacement is picked under the same scope rules as any stage (NIST AC-3).
+- **Verification:** `cargo test -p nexus-runtime --test swarm_stage_lab`; see the HistoryTest run linked in the changelog.
+
 ## 2026-12-07 — DRV-10: integrity watch for model files
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-354 (improper validation of integrity check value), CWE-367, CWE-59, CWE-400, CWE-200

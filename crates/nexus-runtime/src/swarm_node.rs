@@ -622,7 +622,23 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
     if let Some(gs) = &req.gate {
         g.set_gate(Some(crate::swarm_stage::stage_gate(gs).map_err(|_| "bad gate".to_string())?));
     }
+    // SWM-16: a peer that leaves mid-answer is replaced by another peer offering the same layers (same gate),
+    // never one that already failed; the replacement replays the inputs so the tokens do not change.
+    {
+        let h = handle.clone();
+        let gate = req.gate.clone();
+        g.set_reopen(Box::new(move |layers, exclude| {
+            let h = h.clone();
+            let gate = gate.clone();
+            Box::pin(async move {
+                h.open_stage_excluding(swarm, layers, dim, Duration::from_secs(10), gate.as_deref(), &exclude)
+                    .await
+                    .map_err(|_| nexus_swarm::exchange::Status::Busy)
+            })
+        }));
+    }
     let toks = g.generate(&ids, &params, None).await;
+    let failovers = g.failovers();
     g.close().await;
     let toks = toks.map_err(|_| "a stage peer failed".to_string())?;
     let finish = if toks.len() >= req.max_tokens { "length" } else { "stop" };
@@ -632,6 +648,7 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
         "finish_reason": finish,
         "token_ids": toks,
         "plan": shown,
+        "failovers": failovers,
         "seconds": t.elapsed().as_secs_f64(),
     }))
 }

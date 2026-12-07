@@ -1,3 +1,24 @@
+## 2026-12-07 - Desktop chat: long chats skip off-screen messages (LC-66)
+
+### Changed
+- `claude-ui/src/styles/app.css`: finished chat messages use `content-visibility: auto`, so off-screen ones are not
+  laid out or painted until scrolled to. In a 200-turn chat, main-thread time per streamed reply fell about 37 %.
+  Same DOM, so find-in-page, copy and screen readers are unchanged.
+- Measured and not changed: Markdown re-parsing (`LC-65`, about 1.2 ms for 20 KB), huge pages (`LC-21`, no gain);
+  load prefetch (`LC-22`) moved to the PC pass. Several list items were already in place (`LC-14`, `LC-41`, `LC-44`,
+  `LC-50`, `LC-58`, `LC-62`, `LC-69`).
+- Evidence: `HistoryTest/runs/2026-12-07_083656Z_claude-ui_8115f24`, `HistoryTest/runs/2026-12-07_083302Z_runtime-latency_8115f24`.
+
+## 2026-12-07 - Swarm: stage failover when a peer leaves (SWM-16 first step)
+
+### Added
+- `StagedGeneration::set_reopen` / `failovers` (`swarm_stage::Reopen`, `MAX_REPLAY_BYTES` 256 MiB, `MAX_REOPEN_ATTEMPTS` 2, `MAX_FAILOVERS` 4): a failed peer stage is opened again on another peer, the kept inputs are replayed to rebuild its KV cache, and the failed call runs there; tokens equal an uninterrupted run.
+- `RemoteStage::peer_key`; `SwarmManager::open_stage_excluding` / `FetchHandle::open_stage_excluding` (peers in the list are never dialed).
+- `POST /v1/nexus/swarm/generate` turns failover on and answers `failovers`.
+- Test `a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change` (peer failing mid-prompt, after the prompt and mid-answer; greedy with an injection and sampled).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576`](../HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576/RUN.md) (116 passed, real Qwen3-0.6B included).
 ## 2026-12-07 - DRV-10: integrity watch for model files
 
 ### Added

@@ -1,0 +1,5 @@
+LC-65 micro-bench (node, tsx; src/lib/markdown.tsx parseBlocks + renderInline of every block, 200 reps, warm JIT):
+chars 19945
+2000 chars: 0.568 ms per parse+inline
+8000 chars: 0.590 ms per parse+inline
+19945 chars: 1.184 ms per parse+inline

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# LC-66 A/B: chat render work per reply in a 200-turn chat, with and without `content-visibility: auto` on finished
+# messages (new = the CSS rule, old = the rule removed). 2 interleaved rounds, fast stream (5 ms pieces).
+set -euo pipefail
+cd /home/user/nexus-engine/claude-ui
+for round in 1 2; do
+  for v in new old; do
+    if [ "$v" = old ]; then git stash push -q -- src/styles/app.css; fi
+    npx vite build >/dev/null 2>&1
+    if [ "$v" = old ]; then git stash pop -q; fi
+    echo "== round $round $v"
+    node tests/chat-render-bench.mjs --turns 200 --replies 5 --delta-ms 5 | python3 -c 'import json,sys; r=json.load(sys.stdin); print({k:round(v,1) for k,v in r.items() if k.startswith("median")})'
+  done
+done

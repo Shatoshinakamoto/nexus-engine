@@ -414,6 +414,12 @@ impl RemoteStage {
         Ok(())
     }
 
+    /// The public key of the peer running this stage (`SWM-16`: a failed peer is left out when the stage is
+    /// opened again elsewhere).
+    pub fn peer_key(&self) -> [u8; 32] {
+        self.session.peer_key()
+    }
+
     /// Close the stage on the peer (best effort; idle stages expire anyway).
     pub async fn close(self) {
         let mut req = vec![VERSION, TYPE_STAGE_CLOSE];
