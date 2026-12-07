@@ -301,6 +301,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
+## 2026-12-07 - Develop compare models (DEV-17)
+
+### Added
+- **Compare** on the last Develop answer: a second local model answers the same prompt with the same history; both
+  answers side by side with receipts; **Use this one** / **Keep this one**. `claude-ui/src/lib/compare.ts`,
+  `components/develop/DevelopCompare.tsx`.
+
+Tests: [UI](../HistoryTest/runs/2026-12-07_062652Z_claude-ui_6688bd9/RUN.md), [click-through 8/8](../HistoryTest/runs/2026-12-07_062709Z_claude-ui-develop-preview_6688bd9/RUN.md).
+
 ## 2026-12-07 - Local connectors: Windows low-integrity start (DEV-36c)
 
 ### Added
