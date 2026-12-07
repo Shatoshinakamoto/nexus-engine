@@ -1427,6 +1427,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6,2026-12-07T05:13:56Z,claude-ui-develop-preview,9f8d6d6,,cloud container,pass,,,,Develop › Docs & summaries click-through in the browser preview (DOC-10/11)
 2026-12-07_051407Z_claude-ui_9f8d6d6,2026-12-07T05:14:07Z,claude-ui,9f8d6d6,,cloud container,pass,320,0,0,claude-ui suite + typecheck with the Docs panel
 2026-12-07_051420Z_claude-rust_9f8d6d6,2026-12-07T05:14:20Z,claude-rust,9f8d6d6,,cloud container,pass,277,0,0,claude-rust-core suite + parity with docs bridge (DOC-10)
+2026-12-07_051622Z_claude-rust_4385149,2026-12-07T05:16:22Z,claude-rust,4385149,,cloud container,pass,278,0,0,claude-rust-core suite after merging main (docs panel + CWF-13)
+2026-12-07_051849Z_claude-rust-docs-kit_514d698,2026-12-07T05:18:49Z,claude-rust-docs-kit,514d698,,cloud container,pass,279,0,0,claude-rust-core suite with thread summary (DOC-13)
+2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc,2026-12-07T05:20:32Z,claude-rust-coord-e2e,bc123cc,,cloud container,pass,,,,two-thread MCP end-to-end incl. coordinator digest
 2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5,2026-12-07T05:24:01Z,claude-rust-settings-bench,6b7d4a5,,cloud container,pass,,,,nexus-settings bench: codec sizes on four settings samples
 2026-12-07_052414Z_claude-rust_6b7d4a5,2026-12-07T05:24:14Z,claude-rust,6b7d4a5,,cloud container,pass,304,0,0,claude-rust-core suite with settings export/share
 2026-12-07_052511Z_claude-ui_6b7d4a5,2026-12-07T05:25:11Z,claude-ui,6b7d4a5,,cloud container,pass,319,0,1,claude-ui suite with Settings export & share card

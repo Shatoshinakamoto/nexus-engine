@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Coordinator digest (CWF-12, part)
+
+### Added
+- The coordinator thread's `coord_read` context now ends with one digest of the last two hours (each thread once with its latest status, hand-offs, turns, expired leases, open decisions), from the documenter's read-only `docs_kit::thread_summary`, labelled as data. Evidence: [`2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc`](../HistoryTest/runs/2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc/RUN.md), 19/19 checks.
+
+## 2026-12-07 - Folded thread summary for the coordinator digest (DOC-13)
+
+### Added
+- `nexus-develop docs threads --project=ID [--hours=N] [--json]` and `docs_kit::thread_summary`: one summary of a
+  project's coordinated threads (latest status per thread, hand-offs, open decisions, resource queues), the
+  read-only helper for CWF-12 ([`features/documenter.md`](features/documenter.md)).
+
+### Evidence
+- Core suite with the folding test: [`2026-12-07_051849Z_claude-rust-docs-kit_514d698`](../HistoryTest/runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md)
 ## 2026-12-07 - Settings export, import and share codes
 
 ### Added

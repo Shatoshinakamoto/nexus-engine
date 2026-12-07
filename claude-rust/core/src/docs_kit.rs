@@ -2294,6 +2294,142 @@ impl DocsStore {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// DOC-13: thread summary from the coordinator store (read-only helper for the CWF-12 digest).
+// ---------------------------------------------------------------------------------------------------------------
+
+/// One summary of a project's coordinated threads since `since_ms`: each thread once with its latest status (status
+/// changes are folded, so ten changes give one line per thread), hand-offs / turns / expired leases since then, open
+/// decisions with the recommended option, and resource holders and queues.
+/// Security: message texts are model-written and untrusted; they are cleaned, truncated and labelled with their
+/// trust level so a model line cannot pass as the person's words (OWASP LLM01, CWE-117). Read-only.
+pub fn thread_summary(c: &crate::coord::Coord, project: &str, since_ms: f64) -> Value {
+    let title = |id: &str| {
+        c.roles
+            .iter()
+            .find(|r| r.thread_id == id)
+            .map(|r| {
+                if r.title.is_empty() {
+                    id.to_string()
+                } else {
+                    clean_max(&r.title, 80)
+                }
+            })
+            .unwrap_or_else(|| {
+                if id == "person" {
+                    "You".into()
+                } else {
+                    clean_max(id, 40)
+                }
+            })
+    };
+    let mut threads = Vec::new();
+    let mut by_status: BTreeMap<String, usize> = BTreeMap::new();
+    for r in c.roles.iter().filter(|r| r.project_id == project) {
+        *by_status.entry(r.status.clone()).or_insert(0) += 1;
+        threads.push(json!({
+            "threadId": r.thread_id, "title": title(&r.thread_id), "role": r.role, "status": r.status,
+            "waitingOn": clean_max(&r.waiting_on, 120),
+            "progressDone": r.progress.iter().filter(|x| x.state == "done").count(), "progressTotal": r.progress.len(),
+            "changed": r.updated_at > since_ms,
+        }));
+    }
+    let events: Vec<Value> = c
+        .messages
+        .iter()
+        .filter(|m| m.project_id == project && m.at > since_ms && matches!(m.kind.as_str(), "handoff" | "turn" | "lease-expired" | "decision"))
+        .rev()
+        .take(10)
+        .map(|m| json!({ "kind": m.kind, "from": title(&m.from), "to": title(&m.to), "trust": m.trust, "text": clean(&m.text) }))
+        .collect();
+    let decisions: Vec<Value> = c
+        .decisions
+        .iter()
+        .filter(|d| d.project_id == project && d.status == "open")
+        .map(|d| json!({
+            "question": clean(&d.question), "from": title(&d.thread_id), "reversible": d.reversible,
+            "recommended": d.options.get(d.recommended).map(|o| clean_max(&o.label, 60)).unwrap_or_default(),
+        }))
+        .collect();
+    let resources: Vec<Value> = c
+        .resources
+        .iter()
+        .filter(|r| r.project_id == project)
+        .map(|r| {
+            json!({
+                "name": clean_max(&r.name, 60),
+                "holders": r.holders.iter().map(|h| title(&h.thread_id)).collect::<Vec<_>>(),
+                "queue": r.queue.iter().map(|w| title(&w.thread_id)).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    let changed = threads.iter().filter(|t| t["changed"] == true).count();
+    let counts: Vec<String> = by_status.iter().map(|(k, n)| format!("{n} {k}")).collect();
+    let mut md = format!(
+        "{} threads ({}); {changed} changed, {} hand-offs or turns, {} decisions waiting for you.\n",
+        threads.len(), counts.join(", "), events.len(), decisions.len()
+    );
+    for t in threads.iter().filter(|t| t["changed"] == true) {
+        let w = t["waitingOn"].as_str().unwrap_or("");
+        md.push_str(&format!(
+            "- {} ({}): {}{}{}\n",
+            t["title"].as_str().unwrap_or(""),
+            t["role"].as_str().unwrap_or(""),
+            t["status"].as_str().unwrap_or(""),
+            if t["progressTotal"].as_u64().unwrap_or(0) > 0 {
+                format!(", {}/{} steps", t["progressDone"], t["progressTotal"])
+            } else {
+                String::new()
+            },
+            if w.is_empty() {
+                String::new()
+            } else {
+                format!(", waiting on {w}")
+            }
+        ));
+    }
+    for e in &events {
+        md.push_str(&format!(
+            "- [{} from {}, {} trust] {}\n",
+            e["kind"].as_str().unwrap_or(""),
+            e["from"].as_str().unwrap_or(""),
+            e["trust"].as_str().unwrap_or(""),
+            e["text"].as_str().unwrap_or("")
+        ));
+    }
+    for d in &decisions {
+        md.push_str(&format!(
+            "- Decision from {}: {} (recommended: {}{})\n",
+            d["from"].as_str().unwrap_or(""),
+            d["question"].as_str().unwrap_or(""),
+            d["recommended"].as_str().unwrap_or(""),
+            if d["reversible"] == false {
+                "; cannot be undone"
+            } else {
+                ""
+            }
+        ));
+    }
+    for r in &resources {
+        md.push_str(&format!(
+            "- {}: held by {}; queue {}\n",
+            r["name"].as_str().unwrap_or(""),
+            r["holders"]
+                .as_array()
+                .map(|a| a
+                    .iter()
+                    .filter_map(|x| x.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", "))
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "nobody".into()),
+            r["queue"].as_array().map(|a| a.len()).unwrap_or(0)
+        ));
+    }
+    json!({ "project": project, "since": since_ms, "threads": threads, "byStatus": by_status, "changed": changed,
+        "events": events, "decisions": decisions, "resources": resources, "markdown": md })
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Tests.
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -2599,5 +2735,55 @@ mod tests {
         assert!(md.contains("1 open"), "{md}");
         assert!(md.contains("Documentation layout created"));
         let _ = fs::remove_dir_all(&p.root);
+    }
+    #[test]
+    fn thread_summary_folds_ten_status_changes() {
+        use crate::coord::{apply, Coord, Who};
+        let pj = "pj_00000000000000aa";
+        let mut c = Coord::default();
+        apply(&mut c, &Who::Person, "roleSet", &json!({"projectId": pj, "threadId": "th_000000000000000c", "role": "coordinator", "title": "main"}), 1.0).unwrap();
+        let ws = [
+            "th_0000000000000001",
+            "th_0000000000000002",
+            "th_0000000000000003",
+        ];
+        for w in ws {
+            apply(
+                &mut c,
+                &Who::Model { thread: w.into() },
+                "roleSet",
+                &json!({"projectId": pj, "title": format!("worker {w}")}),
+                1.0,
+            )
+            .unwrap();
+        }
+        let statuses = [
+            "working", "waiting", "working", "review", "blocked", "working", "done", "waiting",
+            "working", "review",
+        ];
+        for (i, st) in statuses.iter().enumerate() {
+            let w = ws[i % 3];
+            apply(
+                &mut c,
+                &Who::Model { thread: w.into() },
+                "statusSet",
+                &json!({"status": st, "waitingOn": if *st == "waiting" { "PC" } else { "" }}),
+                10.0 + i as f64,
+            )
+            .unwrap();
+        }
+        let s = thread_summary(&c, pj, 5.0);
+        assert_eq!(s["threads"].as_array().unwrap().len(), 4);
+        assert_eq!(s["changed"], 3, "{s}");
+        let md = s["markdown"].as_str().unwrap();
+        // One line per changed thread with its latest status (worker 1 ended on "review": changes 0,3,6,9).
+        assert_eq!(
+            md.lines().filter(|l| l.starts_with("- worker")).count(),
+            3,
+            "{md}"
+        );
+        assert!(md.contains("th_0000000000000001 (worker): review"), "{md}");
+        assert!(!md.contains('\u{202E}'));
+        assert_eq!(thread_summary(&c, pj, 100.0)["changed"], 0);
     }
 }

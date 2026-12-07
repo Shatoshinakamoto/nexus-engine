@@ -21,6 +21,7 @@ nexus-develop [--nexus-data-dir=PATH] coord import --project ID --from DIR
 nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--docs=NAME] [--history=NAME] [--json] [--write]
 nexus-develop docs changes --base=REV [--write] [--json]
 nexus-develop docs memory-verify DIR
+nexus-develop [--nexus-data-dir=PATH] docs threads --project=ID [--hours=N] [--json]
 nexus-develop [--nexus-data-dir=PATH] docs settings show|set --project=ID ['JSON']
 nexus-develop -h | --help
 ```
@@ -74,6 +75,7 @@ top of the changelog / security log, or the region between `nexus-docs:index` ma
 | `docs runs` | `--since=YYYY-MM-DD` | all | Run digest from `HistoryTest/INDEX.csv` as JSON (verdicts, top areas, latest failed or partial runs). | Read-only; CSV parsed with quotes (RFC 4180). |
 | `docs roadmap` | `--json`, `--totals` | text | Roadmap census with the same rules as P2P-AI `scripts/universal_roadmap_inventory.py` (Sources table of `docs/roadmap/UNIVERSAL-ROADMAP.md`, else every page in `docs/roadmap/`), task ids and goal rows (`G-nn`). | Source links that leave the project or pass a link are refused (CWE-22/59). |
 | `docs memory-verify DIR` | a `docs/project-memory/` folder | – | Checks a project-memory copy (`nexus-project-memory/v1`): allow-listed names, SHA-256 of every listed file, unlisted files, links, caps; lists the topic notes as data. Exit `1` on any problem. | Integrity check (NIST SI-7); notes are untrusted text from another project. |
+| `docs threads` | `--project=ID`, `--hours=N`, `--json` | 24 h | One folded summary of the project's coordinated threads (DOC-13): each thread once with its latest status and progress, hand-offs/turns/expired leases and open decisions since then, resource holders and queues. Reads the coordinator store in the data folder. | Read-only. Model-written message texts are cleaned, truncated and shown with their trust level (OWASP LLM01). |
 | `docs settings show` | `--project=ID` | – | Prints the project's documenter settings (`nexus-docs-settings/1`). | Read-only. |
 | `docs settings set` | `--project=ID 'JSON'` | – | Saves settings **as the person** ([docs settings store](../files/docs-settings-store.md)). | Person-only; not reachable from `mcp` (NIST AC-6). |
 | `--root=DIR` | folder | current folder | The project folder. Canonicalised once; must be a folder. | Links below it are never followed. |

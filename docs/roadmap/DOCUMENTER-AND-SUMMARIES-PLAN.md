@@ -97,7 +97,7 @@ person-only in the bridge and need `--write` on the CLI (NIST AC-3, AC-6).
 | `DOC-10` | Desktop: bridge `docs.get` (read-only) / `docs.act` (person-only writes) and a Develop › Docs panel (summary, findings, roadmap totals and ids, latest runs, buttons for scaffold/index/drafts). | Preview click-through; PC window in the DEV-11 slot. | partial 2026-12-07: bridge + panel built, bridge test and preview click-through 17/17 ([run](../../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md)); real desktop window check waits for a PC slot |
 | `DOC-11` | Roadmap ids to board: import open roadmap rows as Develop board items (kind `roadmap`, id kept) so the plan view and queue show them. | Import of a plan file adds its open rows once (idempotent). | done 2026-12-07: "Add to plan" in the Docs panel adds a goal/roadmap board item once per id (preview click-through) |
 | `DOC-12` | Model-written summaries (opt-in extra): send the extractive digest to a chosen local model or connection and show the result labelled as model text. | Real local model run archived. | open |
-| `DOC-13` | Thread summary from the coordinator store for CWF-12 (read-only helper). | Unit test with 10 status changes. | open |
+| `DOC-13` | Thread summary from the coordinator store for CWF-12 (read-only helper). | Unit test with 10 status changes. | done 2026-12-07: `docs_kit::thread_summary` + `nexus-develop docs threads`; test folds 10 status changes into one line per thread |
 
 Ownership: CWF-12 digest and the coord side of CWF-13 import stay with the "Build coordinator workflows into NEXUS"
 thread; the nexus-settings/1 bundle stays with "Add project settings export and share codes" (it adds
