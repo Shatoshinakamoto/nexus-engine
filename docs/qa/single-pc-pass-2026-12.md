@@ -69,6 +69,9 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-XI-6: CAP-421 on Windows: run the runtime with a large model, leave it idle for 60 s, and compare
       the process working set in Task Manager before and after (the log shows "CAP-421 idle suspension");
       then send a chat and note the first-token time.
+- [ ] FM-PC-XI-7: CAP-423 on the PC: with a large model, post a 64 x 8B plan to `/v1/nexus/slices/configure` and
+      check the `x-nexus-ram-ceiling` header against Task Manager's available memory; then start a real sweep
+      while another program holds most of the RAM and confirm no out-of-memory crash.
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 

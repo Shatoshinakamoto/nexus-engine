@@ -1370,7 +1370,7 @@ Domain XI (CAP-401–CAP-440): Cognitive Operating System Primitives (Cognitive 
 422. [ ] CAP-422 — Predictive User-Intent Prefetching While the User Is Typing in the UI:
      - *Gap Today*: The runtime waits until the user presses Enter before warming up relevant model slices or file artifacts.
      - *NEXUS Mechanism*: As the user types in the Desktop App or IDE (e.g., typing @crates/nexus-proxy or pasting a stack trace), the 0.5B Sentinel pre-scores 64-D Concept Centroids and prefetches the matching 4KB Micro-Cells and Airlock AST twins into L1 RAM *before* the user hits Enter!
-423. [ ] CAP-423 — Hardware-Enforced Memory Ceiling Sandbox (Guaranteed Zero OOM-Killer Events):
+423. [x] CAP-423 — Hardware-Enforced Memory Ceiling Sandbox (Guaranteed Zero OOM-Killer Events):
      - *Gap Today*: Loading a model that slightly exceeds available RAM triggers the OS OOM-killer, crashing the user's desktop session.
      - *NEXUS Mechanism*: Queries exact available physical RAM before allocation and strictly bounds the Ring Arena size ($M \times \#\text{B} \le 0.70 \times \text{Free\_RAM}$), scaling down #B slice width gracefully instead of ever triggering an OOM.
 424. [x] CAP-424 — Priority QoS Lanes (Interactive User Chat Preempts Background 600B Sweeps in < 2 ms):

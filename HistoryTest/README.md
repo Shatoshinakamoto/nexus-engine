@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 23:15:48 | runtime-auto | `eb32c5b` | pass | [RTM-16 nexus-fit --auto: unit tests + A/B vs defaults on 3 models](runs/2026-12-07_231548Z_runtime-auto_eb32c5b/RUN.md) |
+| 2026-12-07 23:15:21 | fourth-mode-caps | `ed27f62` | pass | [Fourth mode CAP contracts incl. CAP-423 RAM ceiling](runs/2026-12-07_231521Z_fourth-mode-caps_ed27f62/RUN.md) |
 | 2026-12-07 23:14:16 | runtime-dbrt-catdb | `896112f` | pass | [After merging main: catdb crate, runtime .dbrt/catdb HTTP tests, desktop shell core + parity](runs/2026-12-07_231416Z_runtime-dbrt-catdb_896112f/RUN.md) |
 | 2026-12-07 23:11:42 | docs | `edebc8b` | partial | [Docs tests after the catdb / .dbrt desktop docs](runs/2026-12-07_231142Z_docs_edebc8b/RUN.md) |
 | 2026-12-07 23:07:59 | runtime-dbrt-catdb | `b98b2dd` | pass | [Runtime: .dbrt conversion jobs, repack between NEXUS containers, catdb routes and chat hook; existing dbrt and convert-j](runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd/RUN.md) |

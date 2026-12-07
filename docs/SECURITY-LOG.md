@@ -76,6 +76,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p claude-rust-core --lib` 359 pass (new `save_makes_missing_folders_inside_only`
   covers too many folders, hidden folders and a link to outside), claude-ui 375 pass, real window run
   `HistoryTest/runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2`.
+## 2026-12-07 — Slice plans bounded by available RAM (CAP-423)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-770, CWE-400, NIST SC-6, SC-24
+- **Severity:** no CVSS; availability
+- **Affected:** `crates/nexus-runtime/src/{ram_ceiling,server,lib}.rs`
+- **What changed:** slice plans are scaled down or refused when above 70% of available RAM; unknown free RAM falls back to a 1 GiB budget.
+- **Why it is secure now:** no plan larger than measured memory reaches the sweep engine (CWE-770); failure is a refusal, not an OOM kill.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap423`; run folder in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Idle suspension releases only file-backed weight pages (CAP-421)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-119, CWE-1188, CWE-400, CWE-20, NIST SC-6

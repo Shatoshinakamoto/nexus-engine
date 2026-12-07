@@ -2439,3 +2439,94 @@ fn cap421_idle_suspension_releases_weight_pages() {
     assert!(idle_for() < Duration::from_millis(100));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// CAP-423: memory ceiling: a slice-swarm plan must fit in 70% of the RAM available now; #B is scaled down (then M) instead of risking an OOM kill, and a plan that cannot fit is refused.
+/// (Related, NOT verified by this test: a real 600B run under memory pressure on the PC, which is PC check FM-PC-XI-7.)
+/// The fitter is checked against the allocation formula at fixed free-RAM figures (fits unchanged,
+/// halves #B, reduces M, refuses, unknown free RAM fails closed to a 1 GiB budget), then with the RAM
+/// the OS reports now, and through the real router: `/v1/nexus/slices/configure` returns the scaled plan
+/// with an `x-nexus-ram-ceiling` header and `/v1/nexus/sweeps/start` starts the granted plan.
+#[test]
+fn cap423_ram_ceiling_scales_slice_plans() {
+    use nexus_runtime::fourth_mode::{QuorumMode, SliceSwarmConfig};
+    use nexus_runtime::ram_ceiling::*;
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use serde_json::{json, Value};
+    use std::sync::Arc;
+
+    let cfg = |total: f64, slice: f64, core: f64, m: usize| SliceSwarmConfig {
+        total_model_b: total,
+        core_trunk_b: core,
+        slice_size_b: slice,
+        concurrency_m: m,
+        quorum_mode: QuorumMode::ParallelSweep,
+    };
+    let need = |c: &SliceSwarmConfig| c.compute_allocation().unwrap().total_active_ram_mb;
+
+    // Fits: unchanged.
+    let small = cfg(600.0, 1.0, 0.5, 4);
+    let f = fit(&small, Some(16_000.0)).unwrap();
+    assert!(!f.scaled_down && f.granted == small);
+    assert!((f.ceiling_mb - 11_200.0).abs() < 1e-6);
+
+    // Too big for 1,000 MiB free: #B halved until it fits, M kept.
+    let f = fit(&small, Some(1_000.0)).unwrap();
+    assert!(f.scaled_down);
+    assert!(f.granted.slice_size_b < 1.0 && f.granted.concurrency_m == 4);
+    assert!(f.allocation.total_active_ram_mb <= 700.0, "{f:?}");
+    assert!(f.requested_ram_mb > 700.0);
+    assert!(f.granted.core_trunk_b <= f.granted.slice_size_b);
+
+    // #B at the floor still too big for M = 8: M is reduced.
+    let one_min = need(&cfg(600.0, MIN_SLICE_B, MIN_SLICE_B, 1));
+    let eight_min = need(&cfg(600.0, MIN_SLICE_B, MIN_SLICE_B, 8));
+    let avail = (one_min + (eight_min - one_min) / 2.0) / CEILING_FRACTION;
+    let f = fit(&cfg(600.0, 2.0, 0.5, 8), Some(avail)).unwrap();
+    assert!((f.granted.slice_size_b - MIN_SLICE_B).abs() < 1e-9 && f.granted.concurrency_m < 8 && f.granted.concurrency_m >= 1, "{f:?}");
+    assert!(f.allocation.total_active_ram_mb <= f.ceiling_mb);
+
+    // Not even one smallest slice fits: refused (no OOM).
+    let e = fit(&small, Some(one_min / CEILING_FRACTION * 0.5)).unwrap_err().to_string();
+    assert!(e.contains("refused") && e.contains("RAM ceiling"), "{e}");
+
+    // Unknown free RAM: fail closed to 70% of 1 GiB.
+    let f = fit(&cfg(600.0, 4.0, 0.5, 8), None).unwrap();
+    assert!((f.ceiling_mb - 1024.0 * 0.7).abs() < 1e-6 && f.allocation.total_active_ram_mb <= f.ceiling_mb);
+
+    // The RAM the OS reports now.
+    let avail_now = available_ram_mb().expect("this OS reports available RAM");
+    let huge = cfg(600.0, 8.0, 0.5, 64);
+    let f = fit_now(&huge).unwrap();
+    eprintln!("cap423 available {avail_now:.0} MiB, granted {:?} needing {:.0} MiB", f.granted, f.allocation.total_active_ram_mb);
+    assert!(f.scaled_down && f.allocation.total_active_ram_mb <= f.ceiling_mb);
+    assert!(f.ceiling_mb <= avail_now * CEILING_FRACTION * 1.10);
+
+    // Real router.
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    rt.block_on(async {
+        let dir = std::env::temp_dir().join(format!("nexus_fmv_ramceil_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let app = build_router(Arc::new(RuntimeAppState::new(&dir, Some(512))));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let c = reqwest::Client::new();
+        let plan = json!({"total_model_b": 600.0, "core_trunk_b": 0.5, "slice_size_b": 8.0, "concurrency_m": 64, "quorum_mode": "parallel_sweep"});
+        let r = c.post(format!("{base}/v1/nexus/slices/configure")).json(&plan).send().await.unwrap();
+        assert_eq!(r.status().as_u16(), 200);
+        let h: Value = serde_json::from_str(r.headers().get("x-nexus-ram-ceiling").unwrap().to_str().unwrap()).unwrap();
+        assert_eq!(h["scaled_down"], json!(true));
+        let a: Value = r.json().await.unwrap();
+        assert!(a["total_active_ram_mb"].as_f64().unwrap() <= h["ceiling_mb"].as_f64().unwrap() + 1.0);
+        assert!(a["config"]["slice_size_b"].as_f64().unwrap() < 8.0);
+        let start = json!({"sweep_id": "ramceil", "workspace_id": "ws", "config": plan, "policy": "incremental_turns"});
+        let r = c.post(format!("{base}/v1/nexus/sweeps/start")).json(&start).send().await.unwrap();
+        assert_eq!(r.status().as_u16(), 200);
+        let v: Value = r.json().await.unwrap();
+        assert_eq!(v["ram_ceiling"]["scaled_down"], json!(true));
+        assert!(v["ram_ceiling"]["granted"]["slice_size_b"].as_f64().unwrap() < 8.0);
+        server.abort();
+        let _ = std::fs::remove_dir_all(&dir);
+    });
+}

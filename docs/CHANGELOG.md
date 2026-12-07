@@ -23,6 +23,15 @@
   `HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd` (14 pass),
   `HistoryTest/runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd` (18 pass, incl. the 12 existing `dbrt_load` tests),
   `HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd` (window 375 pass / 1 skipped, shell core + parity pass).
+## 2026-12-07 - Fourth mode CAP-423: RAM ceiling for slice plans
+
+### Added
+- `crates/nexus-runtime/src/ram_ceiling.rs`: slice-swarm plans fit under 70% of available RAM (halve #B, then
+  lower M, else refuse). Page: `docs/features/ram-ceiling.md`.
+
+### Changed
+- `POST /v1/nexus/slices/configure` returns the granted plan plus `x-nexus-ram-ceiling`; `POST
+  /v1/nexus/sweeps/start` starts the granted plan and returns `ram_ceiling`.
 ## 2026-12-07 - Auto settings with reasons (RTM-16)
 
 ### Added
