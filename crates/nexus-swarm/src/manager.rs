@@ -91,6 +91,9 @@ pub struct ManagerConfig {
     /// The runtime's stage runner for distributed inference (`SWM-11`). `None` = this node runs no stages for
     /// peers; with `Some`, stages are still served only while `swarm.inference.enabled` and the peer scope allow it.
     pub stages: Option<crate::stage::StageHooks>,
+    /// Swarm grants this node holds (ADR-038 E10 / E9d). The runtime keeps its own handle to add and revoke grants;
+    /// the stage and topic servers check them on every request.
+    pub grants: Arc<crate::grant::GrantStore>,
 }
 
 impl ManagerConfig {
@@ -109,6 +112,7 @@ impl ManagerConfig {
             relay_only: false,
             private_servers: false,
             stages: None,
+            grants: Arc::new(crate::grant::GrantStore::new()),
         }
     }
 }
@@ -125,6 +129,8 @@ fn first_of_family(addrs: &[SocketAddr], v4: bool) -> Option<SocketAddr> {
 #[derive(Debug, Clone)]
 struct Joined {
     files: Vec<PathBuf>,
+    /// The model's base digest (manifest `base_sha256`), for grant checks.
+    base: [u8; 32],
 }
 
 /// What the manager is doing, for the status route and the desktop.
@@ -291,9 +297,9 @@ impl SwarmManager {
         let lan_addr = if cfg.lab { Some(local) } else { lan_ip().map(|ip| SocketAddr::new(ip, local.port())) };
         let table = Arc::new(PeerTable::new(cfg.identity.public_key(), 10_000));
         let slices = Arc::new(SliceServer::new(switches.clone(), cfg.settings.trusted_set(), cfg.settings.max_upload_kbps));
-        let topics = Arc::new(topic::TopicServer::new(Arc::clone(&slices)));
+        let topics = Arc::new(topic::TopicServer::new(Arc::clone(&slices)).with_grants(Arc::clone(&cfg.grants)));
         let stages = cfg.stages.clone().map(|h| {
-            Arc::new(crate::stage::StageServer::new(h.backend, switches.clone(), cfg.settings.trusted_set(), h.audit))
+            Arc::new(crate::stage::StageServer::new(h.backend, switches.clone(), cfg.settings.trusted_set(), h.audit).with_grants(Arc::clone(&cfg.grants)))
         });
         std::fs::create_dir_all(&cfg.state_dir).map_err(|_| ManagerError::Socket)?;
         let seq = SeqCounter::open(&cfg.state_dir.join("advert-seq"));
@@ -473,6 +479,30 @@ impl SwarmManager {
     /// stage is not asked again for the same generation).
     pub async fn open_stage_excluding(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>, exclude: &[[u8; 32]]) -> Result<crate::stage::RemoteStage, ManagerError> {
         self.inner.open_stage(swarm, layers, dim, deadline, gate, exclude).await
+    }
+
+    /// The swarm grants this node holds (ADR-038 E10 / E9d).
+    pub fn grants(&self) -> Arc<crate::grant::GrantStore> {
+        Arc::clone(&self.inner.cfg.grants)
+    }
+
+    /// This node's swarm public key.
+    pub fn node_key(&self) -> [u8; 32] {
+        self.inner.cfg.identity.public_key()
+    }
+
+    /// The swarms this node is in: swarm id, the model's base digest and the first file's name, sorted by swarm id.
+    pub fn joined_models(&self) -> Vec<([u8; 32], [u8; 32], String)> {
+        let mut v: Vec<([u8; 32], [u8; 32], String)> = self
+            .inner
+            .joined
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .iter()
+            .map(|(k, j)| (*k, j.base, j.files.first().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()))
+            .collect();
+        v.sort_unstable();
+        v
     }
 
     /// A handle that can run [`FetchHandle::fetch`] without holding the manager (it does not stop the swarm when
@@ -667,12 +697,18 @@ impl Inner {
 
     /// As `dial_offering`, never dialing the peers in `exclude` (left out before the dial, not after).
     async fn dial_offering_except(&self, swarm: &[u8; 32], cap: &Capability, deadline: Duration, exclude: &[[u8; 32]]) -> Vec<Session> {
+        self.dial_offering_only(swarm, cap, deadline, exclude, None).await
+    }
+
+    /// As `dial_offering_except`, and when `only` is given, dialing only those peers (grant members).
+    async fn dial_offering_only(&self, swarm: &[u8; 32], cap: &Capability, deadline: Duration, exclude: &[[u8; 32]], only: Option<&std::collections::HashSet<[u8; 32]>>) -> Vec<Session> {
         let now = discovery::unix_now();
         let peers: Vec<PeerEntry> = self
             .table
             .offering(swarm, cap, now)
             .into_iter()
             .filter(|p| !self.is_banned(&p.advert.node) && !exclude.contains(&p.advert.node))
+            .filter(|p| only.is_none_or(|o| o.contains(&p.advert.node)))
             .take(FETCH_PEERS)
             .collect();
         let mut sessions: Vec<Session> = Vec::new();
@@ -765,8 +801,9 @@ impl Inner {
     }
 
     fn share(&self, manifest: Manifest, files: Vec<PathBuf>) -> Result<[u8; 32], ManagerError> {
+        let base = manifest.base_sha256;
         let id = self.slices.add_complete(manifest, files.clone())?;
-        self.joined.lock().unwrap_or_else(|p| p.into_inner()).insert(id, Joined { files });
+        self.joined.lock().unwrap_or_else(|p| p.into_inner()).insert(id, Joined { files, base });
         Ok(id)
     }
 
@@ -777,7 +814,11 @@ impl Inner {
         if !self.cfg.settings.rendezvous.is_empty() {
             self.rendezvous(None, &[swarm]).await;
         }
-        for s in self.dial_offering_except(&swarm, &Capability::RunCubeStage, deadline, exclude).await {
+        // A live grant that names this node as head fixes who runs the stages (ADR-038 E10): only its stage members,
+        // preferring the one assigned exactly these layers. Without a grant the normal peer choice applies.
+        let own = self.cfg.identity.public_key();
+        let only = self.cfg.grants.head_peers(&swarm, &own, (layers.start, layers.end), discovery::unix_now() as i64);
+        for s in self.dial_offering_only(&swarm, &Capability::RunCubeStage, deadline, exclude, only.as_ref()).await {
             if let Ok(st) = crate::stage::RemoteStage::open_gated(s, &swarm, layers.clone(), dim, gate).await {
                 return Ok(st);
             }

@@ -64,6 +64,16 @@ pub struct ComputeSharing {
     pub peers: Scope,
 }
 
+/// Swarm grants from an outside issuer (ADR-038 E10 / E9d; [`crate::grant`]). Off and empty by default.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields, default)]
+pub struct GrantSettings {
+    /// Accept grants at all (the p2p profile route refuses every grant while this is off).
+    pub accept: bool,
+    /// Pinned issuer keys (64 lowercase hex Ed25519 public keys, at most [`crate::grant::MAX_ISSUERS`]).
+    pub issuers: Vec<String>,
+}
+
 /// The settings file. `Default` is the safe state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -95,6 +105,8 @@ pub struct SwarmSettings {
     pub relays: Vec<String>,
     /// Trusted peer node ids (64 lowercase hex).
     pub trusted_peers: Vec<String>,
+    /// Swarm grants (off by default): who may name trusted members for one swarm or training topic.
+    pub grants: GrantSettings,
     /// UDP port for the swarm socket; 0 = any free port.
     pub port: u16,
     /// Disk the swarm may use for slices of models the user did not load (MiB).
@@ -119,6 +131,7 @@ impl Default for SwarmSettings {
             rendezvous: Vec::new(),
             relays: Vec::new(),
             trusted_peers: Vec::new(),
+            grants: GrantSettings::default(),
             port: 0,
             max_disk_mb: 50 * 1024,
             max_upload_kbps: 20_000,
@@ -206,6 +219,13 @@ impl SwarmSettings {
                 "swarm settings: a trusted peer is not a 64-character lowercase hex node id".into(),
             );
         }
+        // SECURITY: few, well-formed pinned issuers (CWE-20, CWE-347); a grant from any other key is refused.
+        if self.grants.issuers.len() > crate::grant::MAX_ISSUERS {
+            return Err(format!("swarm settings: at most {} grant issuers", crate::grant::MAX_ISSUERS));
+        }
+        if !self.grants.issuers.iter().all(|p| valid_node_id(p)) {
+            return Err("swarm settings: a grant issuer is not a 64-character lowercase hex key".into());
+        }
         if self.max_disk_mb > 100 * 1024 * 1024 {
             return Err("swarm settings: max_disk_mb is above 100 TiB".into());
         }
@@ -236,6 +256,14 @@ impl SwarmSettings {
             training: if on { scope(&self.training) } else { None },
             ogec_gate_ready,
         }
+    }
+
+    /// Pinned grant issuers as keys; empty while `grants.accept` is off (deny by default).
+    pub fn grant_issuers(&self) -> Vec<[u8; 32]> {
+        if !self.grants.accept {
+            return Vec::new();
+        }
+        self.grants.issuers.iter().filter_map(|h| hex::decode(h).ok()?.try_into().ok()).collect()
     }
 
     /// Trusted peers as keys.

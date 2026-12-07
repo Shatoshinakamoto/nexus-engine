@@ -1,3 +1,17 @@
+## 2026-12-07 - Swarm grants for P2P-AI swarms (ADR-038 E10 / E9d, NEXUS side)
+
+### Added
+- `nexus-swarm::grant`: verify signed, short-lived grants from an issuer the user pinned (P2P-AI gateway key;
+  Ed25519 over `P2P-AI-NEXUS-GRANT-V1`, canonical JSON, replay list, single use) and `GrantStore` rules: a live grant
+  on a swarm lets only its head open stages there; a live training grant limits its `.nxu` topic to its members;
+  the head dials only the grant's stage members ([features/swarm-grants.md](features/swarm-grants.md)).
+- `swarm.json` `grants.accept` / `grants.issuers` (off and empty by default); `nexus-runtime swarm grants on|off|add|remove`.
+- p2p-ai profile routes `GET /nexus/p2p/swarm`, `POST /nexus/p2p/swarm/grant`, `/revoke`, `/generate` (grant-covered
+  staged generation).
+
+### Changed
+- `run.cube.stage` and `.nxu` topic checks consult the grant store first; without a live grant nothing changes.
+
 ## 2026-12-07 - Latency candidates: x86-64-v3 build measured and dropped (LC-71)
 
 ### Changed
