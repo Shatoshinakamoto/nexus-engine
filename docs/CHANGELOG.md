@@ -1,3 +1,9 @@
+## 2026-12-07 - Fourth mode CAP-411: user interrupt that keeps the model state
+
+### Added
+- `crates/nexus-runtime/src/interrupt.rs`: token-granular interrupt, SQLite tool savepoint rollback, session
+  snapshot, resume with a correction. Page: `docs/features/user-interrupt.md`.
+
 ## 2026-12-07 - Desktop `.dbrt` conversion and category database (catdb)
 
 ### Added

@@ -90,6 +90,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p claude-rust-core --lib` 359 pass (new `save_makes_missing_folders_inside_only`
   covers too many folders, hidden folders and a link to outside), claude-ui 375 pass, real window run
   `HistoryTest/runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2`.
+## 2026-12-07 — Interrupts roll back half-done tool writes (CAP-411)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-460, CWE-662, CWE-89, CWE-400, CWE-362
+- **Severity:** no CVSS; data integrity
+- **Affected:** `crates/nexus-runtime/src/{interrupt,lib}.rs`
+- **What changed:** an interrupt rolls back the open tool savepoint (also on drop); savepoint names come from integers; corrections use the capped injection path.
+- **Why it is secure now:** a stopped tool call cannot leave partial database writes (CWE-460).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap411`; run folder in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Slice plans bounded by available RAM (CAP-423)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-770, CWE-400, NIST SC-6, SC-24

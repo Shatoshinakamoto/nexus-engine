@@ -72,6 +72,8 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-XI-7: CAP-423 on the PC: with a large model, post a 64 x 8B plan to `/v1/nexus/slices/configure` and
       check the `x-nexus-ram-ceiling` header against Task Manager's available memory; then start a real sweep
       while another program holds most of the RAM and confirm no out-of-memory crash.
+- [ ] FM-PC-XI-8: CAP-411 wiring: once the desktop Stop button / CLI Ctrl+C call `interrupt::run_until_interrupt`,
+      stop an answer mid-way, add a correction and check the answer continues without re-reading the prompt.
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 
