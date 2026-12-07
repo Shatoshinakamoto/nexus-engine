@@ -1,3 +1,15 @@
+## 2026-12-07 - `nexus` terminal coding agent (CLI-2)
+
+### Added
+- `nexus` binary (`claude-rust/core/src/bin/nexus.rs`) and `claude-rust/core/src/agent_cli.rs`: a coding agent in
+  the terminal on local models. It reads, lists, searches, and changes files with FILE or SEARCH/REPLACE EDIT
+  blocks. It runs commands only after the person's yes (argv, no shell). Modes are `ask`, `auto-edit` and `plan`.
+  `--check` is the person's own test, run on DONE. Other features: `@path` mentions, plan items on the Develop board
+  (`--project`), and `--warm` KV reuse. Docs: [commands/nexus.md](commands/nexus.md),
+  [features/nexus-agent-cli.md](features/nexus-agent-cli.md).
+- `work_loop::Model::chat_turns`: real multi-turn chat (HttpModel sends the turns; the default folds them).
+  `work_loop::run_check` is now public.
+- `scripts/real/fetch_models.py`: pinned `qwen2.5-coder-7b-instruct-gguf` (Apache-2.0, large) for the real run.
 ## 2026-12-07 - Swarm grants: opt-in head-only runs (P2P-AI ADR-039 M6 option B)
 
 ### Added

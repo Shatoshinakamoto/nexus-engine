@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02
+- **Severity:** none (new code)
+- **Affected:** claude-rust/core/src/agent_cli.rs, src/bin/nexus.rs, work_loop.rs (run_check public, chat_turns)
+- **What changed:** model-named paths must stay inside the folder with no link on the way. Secret-looking files are
+  never read or written. Commands are argv only; shells, privilege raisers and inline code are refused, and every
+  other command needs a yes on a real terminal (no terminal = no), bound to SHA-256(argv + folder) for this run.
+  Commands run with a cleared environment, time limit and output cap. The `--check` files cannot be changed. The
+  endpoint is https or loopback http only, and the key comes from the environment only.
+- **Why it is secure now:** deny by default (NIST AC-3), least privilege (AC-6), input validation (SI-10), integrity
+  of the person's check (SI-7).
+- **Verification:** `cargo test -p claude-rust-core --lib -- agent_cli` (8 tests, including escapes, shells,
+  secrets and links); real runs in HistoryTest/runs/*_nexus-cli-agent_*.
+- **Accepted risk:** approved commands are not sandboxed yet (CLI-3). They run with the person's rights.
 ## 2026-12-07 — Head-only swarm runs need the owner's opt-in on top of grants (P2P-AI ADR-039 M6 option B)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-636, CWE-863

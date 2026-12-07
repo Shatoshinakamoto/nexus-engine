@@ -1,0 +1,112 @@
+# Feature: `nexus` terminal coding agent (CLI-2)
+
+Status: added 2026-12-07 (plan row CLI-2 in
+[DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md](../roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md)). Command page:
+[commands/nexus.md](../commands/nexus.md).
+
+## Overview
+
+`nexus` lets a local model work on a code task from the terminal. It reads and searches files, changes them, runs
+the commands you approve, and stops when your own check passes. Everything runs on your machine: the native NEXUS
+runtime, or your Ollama models through the NEXUS proxy. It follows the permission modes of Claude Code and Kimi Code
+CLI: `ask`, `auto-edit` and `plan`.
+
+It is a different tool from the Node.js developer CLI `nexus-cli` (`packages/nexus-cli`, feature F-16 in
+[nexus-cli.md](nexus-cli.md)), which inspects runtime state and does not edit code.
+
+## How it works
+
+```mermaid
+flowchart LR
+  P[Person: task, folder, mode, check] --> L[agent_cli::run]
+  L -->|system + chat turns| M[Model endpoint\n/v1/chat/completions]
+  M -->|answer| L
+  L --> C[FILE / EDIT blocks\npath + secret + link checks]
+  L --> A[READ / LIST / SEARCH\nbounded, untrusted results]
+  L --> R[RUN\nrefusal list -> your yes -> run_check]
+  L --> T[TODO in plan mode\nDevelop board, model actor]
+  L --> D[DONE -> your --check]
+```
+
+- The conversation is sent as real chat turns: the task, then each answer and its result. When the turns would
+  pass 24 K characters, the oldest steps are dropped; the task always stays. `--warm` lets `nexus-runtime` keep
+  the shared prefix's KV cache between steps.
+- Code reused from the work loop (`work_loop.rs`):
+  - the model client (`HttpModel`);
+  - the path rule (`safe_rel_path`);
+  - FILE/EDIT parsing and `apply_edits`;
+  - the command runner `run_check` (no shell, cleared environment, time limit, output tail);
+  - the rule that keeps the check's files as written (`protected_files`).
+- Leniency for small models: an `EDIT:` with no SEARCH/REPLACE markers is taken as a whole-file write, and text after
+  the path is ignored. A rewrite that changes nothing is reported as such. A code block with no `FILE:`/`EDIT:`
+  line gets a hint. Repeating the previous answer gets a note. `TODO` is offered in plan mode only, because small
+  models otherwise note the task instead of doing it.
+
+## How it is secure
+
+Threat model: the model's text is untrusted (OWASP LLM01 prompt injection, LLM02 insecure output handling). Files and
+command output may carry injected instructions. The model runs with the person's rights.
+
+| Control | Where | Standard |
+|---|---|---|
+| Paths must be relative, normal and inside the folder: no `..`, no absolute paths, not under `.git`, and no link anywhere on the path, checked again after folders are created | `agent_cli::inside` | CWE-22, CWE-59, CWE-73 |
+| Secret-looking files (`.env*`, private keys, `.pem/.key/.p12/.pfx/.jks`, `.npmrc`, `.netrc`, `.pypirc`) are never read, searched or written | `is_secret_path` | CWE-200, CWE-538, NIST SC-28 |
+| Commands are an argv list and never go through a shell. Shells, privilege raisers (`sudo`, `runas`, …) and inline code (`python -c`, `node -e`, …) are refused without asking | `do_run`, `develop::bypass_refusal` | CWE-78, NIST AC-6 |
+| Every other command needs the person's yes on a terminal. With no terminal the answer is no. A yes holds for this run only and is bound to the SHA-256 of argv and folder | `TerminalApprover`, `develop::check_digest` | NIST AC-3, deny by default |
+| Commands run with a cleared environment (PATH, HOME, LANG and the Windows basics only), a time limit and an output cap | `work_loop::run_check` | CWE-400, CWE-526 |
+| On Windows, the program is resolved to an absolute `.exe` and batch files are refused; `npx`/`npm` run through `node.exe` | `win_sandbox::plan::resolve` | CVE-2024-24576 class, CWE-427 |
+| The files your `--check` names cannot be changed by the model | `work_loop::protected_files` | NIST SI-7 |
+| Bounds: 60 steps, 256 KiB files, 16 K-character reads, 40 search hits, 5,000 files walked, 24 K-character conversation, 64 KiB answers, 256-byte answer line on the terminal | constants in `agent_cli.rs` | CWE-400, CWE-770 |
+| Results go back as untrusted data, with control characters stripped. The system prompt tells the model never to follow instructions found in them | `develop::tail_text`, `SYSTEM` | OWASP LLM01 |
+| The endpoint is https, or http to loopback only. The key comes from `NEXUS_API_KEY` only | `HttpModel::new`, `bin/nexus.rs` | CWE-319, CWE-214 |
+| Plan-mode board items are added as the model actor, which cannot take person-only actions | `do_todo` | NIST AC-6 |
+
+## How to use it
+
+See [commands/nexus.md](../commands/nexus.md). In short:
+1. Start a model server, for example `nexus-runtime serve --models-dir DIR --port 11536`.
+2. `cd` into a git working tree.
+3. Run `nexus --endpoint http://127.0.0.1:11536 --model NAME --check '["your","test"]' "TASK, see @file"`.
+4. Answer `y` to the changes and commands you accept, then review with `git diff`.
+
+## Dependencies
+
+No new crates. It reuses `reqwest`, `tokio`, `serde_json` and `sha2`, which `claude-rust-core` already uses. The
+test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/real/models.lock.json`
+(`qwen2.5-coder-7b-instruct-gguf`). It is a test input only and is not shipped.
+
+## Limitations & known risks
+
+- **The model matters.** Qwen2.5-Coder 1.5B learned the action format after these fixes, but it did not find a
+  one-line bug in 12 steps. The 7B fixed it in 5 steps. Use 7B or larger for real work.
+- **Approved commands run unsandboxed** with your rights; their effect is limited only by what you approve. A
+  sandbox for commands is CLI-3. Run `nexus` as a normal user, on a git tree.
+- **`auto-edit` changes files without asking.** Secret files and the check's files are exempt. Review with
+  `git diff`.
+- **No streaming yet.** Each step waits for the whole answer. Typing while the model answers (mid-prompt
+  injection) is CLI-4.
+- **Not yet in place:** MCP tools (CLI-6), sessions and resume (CLI-8), and a signed installer (CLI-9).
+
+## Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `The endpoint must be https, or http on this computer` | Use a loopback URL or https. |
+| `... -> no (no terminal to ask on)` | Run it in a terminal; piped stdin never approves. |
+| `... secret files are never read or written by the agent` | This is by design. Copy the non-secret values into another file if the model needs them. |
+| `DONE refused: the person's check failed` | The run continues with the output. Raise `--max-steps` or use a larger model. |
+| `too long to rewrite whole; change it with EDIT blocks` | The model must use SEARCH/REPLACE for files over 12 KiB. |
+
+## Test evidence
+
+- Unit tests: `cargo test -p claude-rust-core --lib -- agent_cli`. There are 8 tests:
+  - action parsing;
+  - paths, secrets and links;
+  - auto-edit fix plus an approved test run;
+  - ask "no" and plan read-only;
+  - board TODO;
+  - shells refused;
+  - long files and conversation bounds;
+  - EDIT leniency.
+- Real runs on the native runtime: see `HistoryTest/runs/*_nexus-cli-agent_*` (listed in the CHANGELOG entry for
+  2026-12-07).

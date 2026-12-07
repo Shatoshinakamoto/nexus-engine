@@ -73,6 +73,15 @@ pub trait Model {
     fn chat_slot(&mut self, _slot: &str, system: &str, user: &str) -> Result<String, String> {
         self.chat(system, user)
     }
+    /// A multi-turn conversation (CLI-2 agent): `turns` alternate ("user" | "assistant", text), starting and ending
+    /// with "user". The default folds the turns into one user message; [`HttpModel`] sends them as real chat turns.
+    fn chat_turns(&mut self, slot: &str, system: &str, turns: &[(String, String)]) -> Result<String, String> {
+        let mut user = String::new();
+        for (role, text) in turns {
+            user.push_str(&format!("[{role}]\n{text}\n\n"));
+        }
+        self.chat_slot(slot, system, &user)
+    }
 }
 
 /// The approved check the loop runs.
@@ -858,7 +867,7 @@ pub fn project_map(root: &Path, query: &str, skip: &[String], budget: usize) -> 
 /// Runs the approved check without a shell, in its work folder, with a cleared environment and a time limit.
 /// Returns (passed, exit code, output tail).
 /// Security: CWE-78 (argv only, no shell), CWE-400 (time limit, output cap), CWE-214/CWE-526 (environment cleared).
-fn run_check(root: &Path, c: &CheckSpec) -> Result<(bool, Option<i32>, String), String> {
+pub fn run_check(root: &Path, c: &CheckSpec) -> Result<(bool, Option<i32>, String), String> {
     let dir = if c.workdir.is_empty() {
         root.to_path_buf()
     } else {
@@ -1359,8 +1368,18 @@ impl Model for HttpModel {
     }
 
     fn chat_slot(&mut self, slot: &str, system: &str, user: &str) -> Result<String, String> {
+        self.chat_turns(slot, system, &[("user".to_string(), user.to_string())])
+    }
+
+    fn chat_turns(&mut self, slot: &str, system: &str, turns: &[(String, String)]) -> Result<String, String> {
+        let mut messages = vec![json!({"role": "system", "content": system})];
+        for (role, text) in turns {
+            // SECURITY: only the two conversation roles are sent; a caller cannot inject a second system turn.
+            let role = if role == "assistant" { "assistant" } else { "user" };
+            messages.push(json!({"role": role, "content": text}));
+        }
         let mut body = json!({"model": self.model, "temperature": 0.2, "max_tokens": self.max_tokens,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]});
+            "messages": messages});
         let warm = self.warm && !slot.is_empty();
         if warm {
             body["nexus_linger_secs"] = json!(300);
