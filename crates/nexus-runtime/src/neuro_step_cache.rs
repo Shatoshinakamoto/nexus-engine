@@ -195,7 +195,7 @@ pub fn generate_cached(pipeline: &SdPipeline, req: &SdRequest<'_>, mode: StepCac
 /// U-Net; the others are shallow passes of `depth` blocks.
 pub fn deep_plan(i: usize, steps: usize, every: u32, depth: u32) -> crate::image_diffusion_sd::StepPlan {
     use crate::image_diffusion_sd::StepPlan;
-    if i < WARMUP_STEPS || i + 1 >= steps || (i - WARMUP_STEPS) % every.max(1) as usize == 0 {
+    if i < WARMUP_STEPS || i + 1 >= steps || (i - WARMUP_STEPS).is_multiple_of(every.max(1) as usize) {
         StepPlan::Full
     } else {
         StepPlan::Shallow(depth as usize)

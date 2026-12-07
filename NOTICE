@@ -42,6 +42,15 @@ Copyright (c) 2024-2026 decolua and contributors
   derived from its provider list. The full MIT licence text is in
   third_party/licenses/9router-MIT.txt.
 
+candle-transformers 0.11.1 (https://github.com/huggingface/candle),
+MIT License OR Apache License 2.0, by the candle authors
+
+  crates/nexus-runtime/src/unet_deepcache.rs reproduces the Stable Diffusion
+  U-Net model code of candle-transformers (models/stable_diffusion/unet_2d.rs)
+  so its blocks can be reached for DeepCache-style feature reuse (NNS-7); it
+  uses candle's own public block types. Used here under the Apache License
+  2.0 (same text as LICENSE-APACHE in this repository).
+
 -------------------------------------------------------------------------------
 Designs and research followed (no code copied)
 -------------------------------------------------------------------------------

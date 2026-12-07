@@ -235,7 +235,7 @@ impl DeepCacheUNet {
         timestep: f64,
         text: &Tensor,
         pass: UNetPass,
-        mut feats: Option<&mut DeepFeatures>,
+        feats: Option<&mut DeepFeatures>,
     ) -> Result<Tensor> {
         let (bsize, _channels, height, width) = xs.dims4()?;
         let device = xs.device();
@@ -311,7 +311,7 @@ impl DeepCacheUNet {
             }
         }
         if store {
-            if let Some(f) = feats.as_deref_mut() {
+            if let Some(f) = feats {
                 f.ups = ups;
             }
         }

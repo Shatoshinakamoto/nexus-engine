@@ -1650,3 +1650,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_212855Z_fourth-mode-caps_422028f,2026-12-07T21:28:55Z,fourth-mode-caps,422028f,,cloud container,pass,71,0,0,"Fourth mode contract tests: CAP-028, CAP-541, state API"
 2026-12-07_213051Z_fourth-mode-caps_7c235bd,2026-12-07T21:30:51Z,fourth-mode-caps,7c235bd,,cloud container,pass,71,0,0,"Fourth mode contract tests: CAP-028, CAP-541, state API (evidence run)"
 2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1,2026-12-07T21:33:24Z,runtime-nns-tpred-real,5f10da1,,cloud container,fail,1,0,,NNS-5 trained neuron predictor (tpred) on Qwen2.5 0.5B Q8_0: negative
+2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359,2026-12-07T22:53:46Z,runtime-nns-deepcache-real,50c8359,,cloud container,fail,1,0,,NNS-7 DeepCache inner U-Net feature cache on SD 2.1-base: negative

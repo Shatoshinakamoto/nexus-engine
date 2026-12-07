@@ -215,7 +215,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | done (2026-12-01, section 7.4) |
 | `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | **done (negative)** 2026-12-07: training-free predictors (section 7.11) and trained predictor `tpred` (section 7.22) built and measured; none beats dense decode; PC re-check listed in 7.20 item 6 |
 | `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target `fuzz_nxn` added 2026-12-07) |
-| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | done 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching open |
+| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | **done** 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching (DeepCache, `deep=<n>[:<depth>]`) built and measured 2026-12-07, negative versus the whole-step cache (section 7.23) |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | partial: mux and duplex test done (section 7.16); route wiring waits for the realtime socket |
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | partial: 4-bit and 2-bit (`Q2A`) copies, the `.q2a` sidecar, the faster 2-bit kernel and opt-in cold start built and measured (sections 7.17 to 7.19); the 671B timing on its new `.nexus` file waits for the full PC pass (7.20) |
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); fused hot-layer kernels open |
@@ -838,6 +838,29 @@ faster than every sparse FFN path (`pred`, `sffn`, `tpred`), because the row-gat
 get the same work. The plan's bar (better speed than `NNS-1` at equal perplexity) is not met; `tpred` stays as an
 off-by-default research mode. Re-checking `pred` / `sffn` against the new dense kernels on the PC is in section 7.20.
 Run: [`2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1`](../../HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1/RUN.md).
+
+### 7.23 `NNS-7` part 2: DeepCache inside the U-Net (2026-12-07, SD 2.1-base, 512 x 512, 20 DDIM steps, guidance 7.5, 4 vCPU cloud, negative)
+
+`deep=<n>[:<depth>]` (`unet_deepcache.rs`): a full step runs the whole U-Net and keeps every up-block output; the
+other steps run only the outer `depth` down and up blocks with this step's latent, timestep and text, and take the
+deeper features from the last full step. The U-Net is candle's SD 2 U-Net reproduced with access to its blocks; a
+unit test shows its plain `forward` is bit-identical to candle's type, and the real run checked off == `generate`.
+Same three prompts as 7.12; means, PSNR and mean absolute difference (0-255) against off (328 s per picture; it was
+435 s on 2026-12-01).
+
+| Setting | Steps not run in full | Speed-up | PSNR (min) | Mean abs. diff. |
+|---|---|---|---|---|
+| `adaptive=0.1` (part 1) | 10.7 / 20 | 1.94x | 25.7 dB (19.2) | 10.8 |
+| `deep=3` | 11 | 1.36x | 22.0 dB (17.1) | 15.0 |
+| `deep=3:2` | 11 | 1.16x | 23.6 dB (18.7) | 11.9 |
+| `deep=5` | 13 | 1.45x | 19.4 dB (15.1) | 20.9 |
+
+On CPU a depth-1 shallow pass still costs about 60 % of a full pass: the outer blocks work at 64 x 64 with attention
+over 4096 positions, which is most of the U-Net's work (DeepCache's GPU gains come from the deep blocks being a larger
+share there). The deep modes were also further from the off picture than reusing the whole prediction, and changed
+background texture (the wood planks behind the apple turned vertical). Negative: `adaptive=0.1` stays the
+recommended setting; `deep` stays an opt-in research mode. Run:
+[`2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359`](../../HistoryTest/runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359/RUN.md).
 
 ### 7.20 Checks for the later full PC test pass (listed 2026-12-07)
 

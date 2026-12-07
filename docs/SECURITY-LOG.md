@@ -2,6 +2,22 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — NNS-7 DeepCache U-Net (opt-in)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-400, CWE-200
+- **Severity:** n/a (new opt-in research mode; no CVE)
+- **Affected:** `crates/nexus-runtime/src/unet_deepcache.rs` (new), `image_diffusion_sd.rs` (`StepPlan`,
+  `generate_with_plan`), `neuro_step_cache.rs` (`deep=` grammar)
+- **What changed:** the SD 2 U-Net type is reproduced from candle-transformers 0.11.1 (MIT OR Apache-2.0) so a shallow
+  pass can reuse deeper features. A shallow pass is refused unless a full pass of the same run stored features of the
+  same batch and size; depth is allow-listed (1..2) and the setting grammar is allow-listed (`deep=2..5[:1|2]`).
+  Features live only for one picture and hold numbers, never prompts or pixels.
+- **Why it is secure now:** NNS-SR-1 off by default; NIST SI-10 / CWE-20 input checks; CWE-400 one feature set per
+  run; the plain forward is unchanged (bit-identical to candle's, unit-tested), so pictures with the cache off do not
+  change.
+- **Verification:** `cargo test --release -p nexus-runtime --lib -- unet_deepcache neuro_step_cache` (5 passed);
+  `HistoryTest/runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359` (off == generate check passed).
+
 ## 2026-12-07 — NNS-5 FFN input capture and trained predictors; ARM block-sparse kernel twin
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-200, CWE-400, CWE-190, CWE-754, CWE-125

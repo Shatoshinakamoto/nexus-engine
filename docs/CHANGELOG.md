@@ -1,3 +1,14 @@
+## 2026-12-07 - NNS-7 part 2: DeepCache inside the SD 2 U-Net (opt-in, negative)
+
+### Added
+- `unet_deepcache.rs`: candle's SD 2 U-Net reproduced with access to its blocks (same weights, bit-identical plain
+  forward) plus shallow passes that reuse the deeper up-block features of the last full step. `NEXUS_NNS_STEP_CACHE`
+  accepts `deep=<2..5>[:<1|2>]`; `SdPipeline::generate_with_plan` takes a three-way step plan (full, shallow, reuse).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359`: on SD 2.1-base, `deep=3` 1.36x at 22.0 dB versus `adaptive=0.1` 1.94x at 25.7 dB; negative,
+  `adaptive=0.1` stays the recommendation (plan section 7.23).
+
 ## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, negative)
 ## 2026-12-07 - Fourth mode: CAP-028 segment encryption, CAP-541 artifact slices, cognitive git integrity (74 CAP ids)
 
