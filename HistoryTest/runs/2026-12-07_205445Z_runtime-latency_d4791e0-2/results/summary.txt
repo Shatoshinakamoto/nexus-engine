@@ -1,0 +1,11 @@
+id: 2026-12-07_205445Z_runtime-latency_d4791e0-2
+verdict: pass
+verdict_reason: Below the bar for a lossy opt-in switch (owner rule: ship measured winners; lossy stays opt-in). Not built.
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d4791e0d
+machine: cloud

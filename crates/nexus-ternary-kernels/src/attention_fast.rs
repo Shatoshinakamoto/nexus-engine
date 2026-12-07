@@ -19,6 +19,11 @@
 //! Security controls: bounds checked before unsafe loads (CWE-125/787); no allocation beyond the caller's buffers
 //! (CWE-400); runtime CPU feature check before any AVX2 instruction (CWE-758 undefined behaviour avoided).
 //! `NEXUS_CPU_KERNELS=classic` keeps the old scalar path for A/B runs (the switch the kernel modes already use).
+//! LAT-15: on aarch64 the same two loops run with NEON (`scores_neon`, `weighted_values_neon`), each matching the
+//! operation order of `dot_f32_neon` / the scalar value loop, so aarch64 results are bit-identical too. NEON is
+//! mandatory on aarch64, so no runtime feature check is needed there. Opt-in with `NEXUS_NEON_ATTENTION=1` until it is
+//! timed on real ARM hardware. Verified under emulation (qemu-aarch64) in the
+//! cloud; speed needs a real ARM machine.
 //! Dependencies: `core::arch` only.
 
 #[cfg(target_arch = "x86_64")]
@@ -88,10 +93,29 @@ pub(crate) fn enabled() -> bool {
         crate::simd::has_avx2()
             && crate::fast_kernels::cpu_kernel_mode() != crate::fast_kernels::CpuKernelMode::Classic
     }
-    #[cfg(not(target_arch = "x86_64"))]
+    #[cfg(target_arch = "aarch64")]
+    {
+        // NEON is part of the aarch64 baseline (no feature check needed); `classic` still selects the scalar path.
+        // Opt-in until timed on real ARM hardware (owner rule: only measured winners ship on by default):
+        // `NEXUS_NEON_ATTENTION=1`. Results are bit-identical either way.
+        // `cpu_kernel_mode()` reports `classic` on every non-x86 CPU (its kernels are x86-only), so read the switch
+        // itself here: only an explicit `NEXUS_CPU_KERNELS=classic` keeps the scalar path.
+        neon_opt_in() && std::env::var("NEXUS_CPU_KERNELS").map_or(true, |v| v.trim() != "classic")
+    }
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     {
         false
     }
+}
+
+/// `NEXUS_NEON_ATTENTION=1` (read once): turns on the NEON attention bodies on aarch64 (LAT-15).
+///
+/// # Security
+/// Only the exact value `1` enables it; anything else keeps the scalar path (fail closed to the known path).
+#[cfg(target_arch = "aarch64")]
+fn neon_opt_in() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("NEXUS_NEON_ATTENTION").as_deref() == Ok("1"))
 }
 
 /// Scores `q` against the keys of tokens `first..first + scores.len()` for KV head `kvh`, writing
@@ -123,12 +147,17 @@ pub(crate) fn scores(
     unsafe {
         scores_avx2(q, rows, scale, softcap, scores)
     }
-    #[cfg(not(target_arch = "x86_64"))]
+    #[cfg(target_arch = "aarch64")]
+    // SAFETY: NEON is mandatory on aarch64; every row is a checked slice of `q.len()` floats.
+    unsafe {
+        scores_neon(q, rows, scale, softcap, scores)
+    }
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     scores_portable(q, rows, scale, softcap, scores)
 }
 
-/// Portable body of [`scores`] (non-x86 builds; `enabled()` is false there, so this is only a safety net).
-#[cfg(not(target_arch = "x86_64"))]
+/// Portable body of [`scores`] (other targets; `enabled()` is false there, so this is only a safety net).
+#[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
 fn scores_portable(
     q: &[f32],
     mut rows: HeadRows<'_>,
@@ -240,7 +269,12 @@ pub(crate) fn weighted_values(
     unsafe {
         weighted_values_avx2(weights, rows, out)
     }
-    #[cfg(not(target_arch = "x86_64"))]
+    #[cfg(target_arch = "aarch64")]
+    // SAFETY: NEON is mandatory on aarch64; rows are checked slices of `out.len()` floats.
+    unsafe {
+        weighted_values_neon(weights, rows, out)
+    }
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     {
         let mut rows = rows;
         for &w in weights {
@@ -273,7 +307,12 @@ pub(crate) fn weighted_values_accumulate(
     unsafe {
         weighted_values_avx2(weights, rows, out)
     }
-    #[cfg(not(target_arch = "x86_64"))]
+    #[cfg(target_arch = "aarch64")]
+    // SAFETY: NEON is mandatory on aarch64; rows are checked slices of `out.len()` floats.
+    unsafe {
+        weighted_values_neon(weights, rows, out)
+    }
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     {
         let mut rows = rows;
         for &w in weights {
@@ -318,6 +357,108 @@ unsafe fn weighted_values_avx2(weights: &[f32], rows: HeadRows<'_>, out: &mut [f
             _mm256_storeu_ps(out.as_mut_ptr().add(d0 + 8 * r), *a);
         }
         d0 += regs * 8;
+    }
+    if full < head_dim {
+        let mut walk = HeadRows { ..rows };
+        for &w in weights {
+            let v = walk.next_row();
+            for d in full..head_dim {
+                out[d] += w * v[d];
+            }
+        }
+    }
+}
+
+/// NEON body of [`scores`] (LAT-15): four tokens per step, each with exactly `dot_f32_neon`'s operation order
+/// (4-wide `vmlaq_f32`, which is a separate multiply and add on AArch64, then `vaddvq_f32`, then the scalar tail).
+///
+/// # Safety
+/// aarch64 only (NEON is baseline); every row has `q.len()` elements (checked slicing in `HeadRows`).
+#[cfg(target_arch = "aarch64")]
+unsafe fn scores_neon(q: &[f32], mut rows: HeadRows<'_>, scale: f32, softcap: Option<f32>, scores: &mut [f32]) {
+    let finish = |raw: f32| match softcap {
+        Some(cap) => cap * (raw / cap).tanh(),
+        None => raw,
+    };
+    let n = scores.len();
+    let mut i = 0;
+    while i + 4 <= n {
+        let ks = [rows.next_row(), rows.next_row(), rows.next_row(), rows.next_row()];
+        let d = dot4_neon(q, ks);
+        for j in 0..4 {
+            scores[i + j] = finish(d[j] * scale);
+        }
+        i += 4;
+    }
+    while i < n {
+        let d = dot4_neon(q, [rows.next_row(); 4]);
+        scores[i] = finish(d[0] * scale);
+        i += 1;
+    }
+}
+
+/// Four dot products, each in `dot_f32_neon`'s exact order.
+///
+/// # Safety
+/// aarch64 only; every slice in `ks` must have `q.len()` elements.
+#[cfg(target_arch = "aarch64")]
+#[inline]
+unsafe fn dot4_neon(q: &[f32], ks: [&[f32]; 4]) -> [f32; 4] {
+    use std::arch::aarch64::*;
+    let n = q.len();
+    let mut acc = [vdupq_n_f32(0.0); 4];
+    let mut i = 0usize;
+    while i + 4 <= n {
+        let vq = vld1q_f32(q.as_ptr().add(i));
+        for j in 0..4 {
+            // Same intrinsic as dot_f32_neon, so rounding is identical.
+            acc[j] = vmlaq_f32(acc[j], vq, vld1q_f32(ks[j].as_ptr().add(i)));
+        }
+        i += 4;
+    }
+    let mut out = [0.0f32; 4];
+    for j in 0..4 {
+        let mut sum = vaddvq_f32(acc[j]);
+        let mut r = i;
+        while r < n {
+            sum += *q.get_unchecked(r) * *ks[j].get_unchecked(r);
+            r += 1;
+        }
+        out[j] = sum;
+    }
+    out
+}
+
+/// NEON body of [`weighted_values`] (LAT-15): columns in blocks of up to 32 floats (8 registers) kept across all
+/// tokens, then a scalar pass for the last `head_dim % 4` columns. Each column keeps its token order with a separate
+/// multiply then add (`vmulq_f32` + `vaddq_f32`, no fused multiply-add), so it equals the scalar loop bit for bit.
+///
+/// # Safety
+/// aarch64 only; rows are checked slices of `out.len()` floats.
+#[cfg(target_arch = "aarch64")]
+unsafe fn weighted_values_neon(weights: &[f32], rows: HeadRows<'_>, out: &mut [f32]) {
+    use std::arch::aarch64::*;
+    let head_dim = out.len();
+    let full = head_dim / 4 * 4;
+    let mut d0 = 0;
+    while d0 < full {
+        let regs = ((full - d0) / 4).min(8);
+        let mut acc = [vdupq_n_f32(0.0); 8];
+        for (r, a) in acc.iter_mut().enumerate().take(regs) {
+            *a = vld1q_f32(out.as_ptr().add(d0 + 4 * r));
+        }
+        let mut walk = HeadRows { ..rows };
+        for &w in weights {
+            let v = walk.next_cols(d0, regs * 4);
+            let vw = vdupq_n_f32(w);
+            for (r, a) in acc.iter_mut().enumerate().take(regs) {
+                *a = vaddq_f32(*a, vmulq_f32(vw, vld1q_f32(v.as_ptr().add(4 * r))));
+            }
+        }
+        for (r, a) in acc.iter().enumerate().take(regs) {
+            vst1q_f32(out.as_mut_ptr().add(d0 + 4 * r), *a);
+        }
+        d0 += regs * 4;
     }
     if full < head_dim {
         let mut walk = HeadRows { ..rows };

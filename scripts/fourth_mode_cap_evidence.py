@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+# =============================================================================
+# File: scripts/fourth_mode_cap_evidence.py
+# @security NIST SP 800-53 SI-7 / AU-10 / SA-11, NIST SSDF PW.8 / RV.1, CWE-20 / CWE-22 / CWE-345
+# Purpose: Turns an archived Fourth Mode contract-test run into tick evidence for the
+#          16,860-capability encyclopedia (FM-V, 2026-12-07). It is the only supported
+#          way to tick a CAP id: `scripts/verify-fourth-mode-checklist.py` fails on any
+#          tick without an entry in docs/track2/fourth-mode-cap-evidence.json.
+#
+#          How a CAP id earns a tick:
+#            1. A test in one of TEST_FILES has a doc comment whose FIRST line starts with
+#               the ids it verifies, e.g. `/// CAP-089: gated delta rule ...`. Ids on the
+#               "(Related, NOT verified by this test: ...)" line are ignored on purpose.
+#            2. The named HistoryTest run's logs show `test <name> ... ok` for that test,
+#               and none of the tests naming that id failed in the run.
+#            3. The run's RUN.md verdict is `pass`.
+#          Then the id is added to the evidence map (existing entries are kept) and ticked
+#          in both encyclopedia editions (.md and .txt).
+#
+# Usage:   python3 -I scripts/fourth_mode_cap_evidence.py --run <run folder name> [--check]
+#            --check   only report what would change; exit 1 if the files are out of date.
+# Inputs:  repository files only (test sources, the run folder, the two encyclopedias,
+#          the evidence JSON). No network.
+# Outputs: rewrites docs/track2/fourth-mode-cap-evidence.json and the two encyclopedia
+#          editions in place; prints a summary.
+# Dependencies: Python 3 standard library only.
+# =============================================================================
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TEST_FILES = [
+    ROOT / "crates/nexus-ollama/tests/fourth_mode_cap_contracts.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs",
+]
+MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
+TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"
+EVIDENCE_PATH = ROOT / "docs/track2/fourth-mode-cap-evidence.json"
+# SECURITY: run names are matched against the recorder's exact pattern before any path join
+# (no separators, no `..`), so --run cannot point outside HistoryTest/runs (CWE-22).
+RUN_NAME = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}Z_[A-Za-z0-9._-]{1,80}$")
+# SECURITY: anchored patterns with bounded repetition only (no ReDoS, CWE-1333).
+TEST_FN = re.compile(r"^fn ([a-z0-9_]{1,120})\(\)")
+FIRST_DOC = re.compile(r"^/// ((?:CAP-\d{3,5} ){0,40}CAP-\d{3,5}):")
+LOG_LINE = re.compile(r"^test ([a-z0-9_]{1,120}) \.\.\. (ok|FAILED|ignored)$", re.M)
+MD_ENTRY = re.compile(r"^(\d+\.\s+)\[( |x)\](\s+\*\*`CAP-(\d+)`\s+—)", re.M)
+TXT_ENTRY = re.compile(r"^(\d+\.\s+)\[( |x)\](\s+CAP-(\d+)\s+—)", re.M)
+SCOPE = (
+    "contract: unit-scale behaviour checked against an independent reference or adversarial "
+    "input; the encyclopedia's scale, speed and integration claims are not covered"
+)
+
+
+def test_caps() -> dict[str, list[int]]:
+    """Maps test function name -> CAP ids its first doc line claims to verify."""
+    out: dict[str, list[int]] = {}
+    for path in TEST_FILES:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            m = TEST_FN.match(line)
+            if not m or i < 1 or lines[i - 1].strip() != "#[test]":
+                continue
+            # Walk up to the first line of the contiguous doc comment block.
+            j = i - 2
+            while j >= 0 and lines[j].startswith("///"):
+                j -= 1
+            first = lines[j + 1] if j + 1 < i - 1 else ""
+            d = FIRST_DOC.match(first)
+            ids = [int(x) for x in re.findall(r"CAP-(\d+)", d.group(1))] if d else []
+            if m.group(1) in out:
+                raise SystemExit(f"duplicate test name {m.group(1)} across test files")
+            out[m.group(1)] = ids
+    return out
+
+
+def run_results(run: str) -> dict[str, str]:
+    """Maps test name -> ok/FAILED/ignored from the run's logs; requires a pass verdict."""
+    if not RUN_NAME.fullmatch(run):
+        raise SystemExit(f"not a run folder name: {run!r}")
+    folder = ROOT / "HistoryTest" / "runs" / run
+    run_md = folder / "RUN.md"
+    if not run_md.is_file():
+        raise SystemExit(f"run folder missing: {folder}")
+    if "## Verdict: pass" not in run_md.read_text(encoding="utf-8"):
+        raise SystemExit("run verdict is not `pass`; no evidence taken from it")
+    results: dict[str, str] = {}
+    for log in sorted((folder / "logs").glob("*")):
+        if log.is_file():
+            for name, status in LOG_LINE.findall(log.read_text(encoding="utf-8", errors="replace")):
+                # A name seen twice keeps the worst status (FAILED beats ok).
+                if results.get(name) != "FAILED":
+                    results[name] = status
+    if not results:
+        raise SystemExit("no `test ... ok` lines in the run's logs")
+    return results
+
+
+def tick(text: str, pattern: re.Pattern, ids: set[int]) -> tuple[str, int]:
+    """Sets [x] on every entry whose CAP id is in ids; returns (text, number changed)."""
+    changed = 0
+
+    def sub(m: re.Match) -> str:
+        nonlocal changed
+        if int(m.group(4)) in ids and m.group(2) != "x":
+            changed += 1
+            return f"{m.group(1)}[x]{m.group(3)}"
+        return m.group(0)
+
+    return pattern.sub(sub, text), changed
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0] if __doc__ else None)
+    ap.add_argument("--run", required=True, help="HistoryTest run folder name")
+    ap.add_argument("--check", action="store_true", help="report only; exit 1 if stale")
+    args = ap.parse_args()
+
+    caps = test_caps()
+    results = run_results(args.run)
+    passed: set[int] = set()
+    failed: set[int] = set()
+    by_cap: dict[int, list[str]] = {}
+    for name, ids in caps.items():
+        status = results.get(name)
+        for cap in ids:
+            by_cap.setdefault(cap, []).append(name)
+            if status == "ok":
+                passed.add(cap)
+            else:
+                failed.add(cap)  # missing from the log counts as not verified
+    verified = passed - failed
+
+    data = {"evidence": {}, "scope": {}, "tests": {}}
+    if EVIDENCE_PATH.is_file():
+        data.update(json.loads(EVIDENCE_PATH.read_text(encoding="utf-8")))
+    ev, scope, tests = data["evidence"], data["scope"], data["tests"]
+    for cap in sorted(verified):
+        key = f"CAP-{cap:03d}"
+        ev[key] = args.run
+        scope[key] = SCOPE
+        tests[key] = sorted(by_cap[cap])
+    data["_doc"] = (
+        "Written by scripts/fourth_mode_cap_evidence.py (FM-V). evidence: CAP id -> HistoryTest "
+        "run that passed the tests named under tests; scope: what that evidence covers. "
+        "See docs/features/fourth-mode-verification.md."
+    )
+    new_json = json.dumps(data, indent=2, sort_keys=True) + "\n"
+    ticked = {int(k[4:]) for k in ev}
+
+    md, n_md = tick(MD_PATH.read_text(encoding="utf-8"), MD_ENTRY, ticked)
+    txt, n_txt = tick(TXT_PATH.read_text(encoding="utf-8"), TXT_ENTRY, ticked)
+    stale = (
+        n_md
+        or n_txt
+        or not EVIDENCE_PATH.is_file()
+        or EVIDENCE_PATH.read_text(encoding="utf-8") != new_json
+    )
+    print(
+        f"tests={len(caps)} verified_ids_from_run={len(verified)} not_verified_ids={len(failed)} "
+        f"evidence_total={len(ev)} new_ticks_md={n_md} new_ticks_txt={n_txt}"
+    )
+    if args.check:
+        return 1 if stale else 0
+    EVIDENCE_PATH.write_text(new_json, encoding="utf-8")
+    MD_PATH.write_text(md, encoding="utf-8")
+    TXT_PATH.write_text(txt, encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -292,8 +292,18 @@ pub async fn run_loop(state: Arc<crate::server::RuntimeAppState>) {
             continue;
         }
         let limits = state.growth_limits.read().await.clone();
+        // DRV-15: passive training writes signed generation files (.nxu); they get the drive write safeguards
+        // switched on in the Safeguards page (never from a policy or request file: CWE-20). A config the guard
+        // refuses skips the tick (fail closed), like the other jobs.
+        let write_cfg = state.safeguards.read().await.drive_write_config();
         let rt2 = Arc::clone(&rt);
         let res = tokio::task::spawn_blocking(move || {
+            let Ok(guard) = nexus_ollama::write_guard::WriteGuard::new(write_cfg) else {
+                return Some(serde_json::json!({
+                    "at": crate::nxu::unix_now(), "outcome": "skipped", "reason": "drive_safeguard_settings_refused"
+                }));
+            };
+            let _scope = nexus_ollama::write_guard::enter_scope(Arc::new(guard));
             tick(&rt2, &limits, crate::nxu::unix_now(), pt::on_ac_power())
         })
         .await;

@@ -1,0 +1,810 @@
+== .
+    Fetching advisory database from `https://github.com/RustSec/advisory-db.git`
+      Loaded 1627 security advisories (from /root/.cargo/advisory-db)
+    Updating crates.io index
+    Scanning Cargo.lock for vulnerabilities (686 crate dependencies)
+Crate:     chrono
+Version:   0.4.45
+Warning:   unmaintained
+Title:     chrono is unmaintained
+Date:      2026-09-14
+ID:        RUSTSEC-2026-0543
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0543
+Dependency tree:
+chrono 0.4.45
+├── turso_ext 0.8.4
+│   ├── turso_sdk_kit 0.8.4
+│   │   ├── turso_sync_sdk_kit 0.8.4
+│   │   │   └── turso 0.8.4
+│   │   │       └── cubecl-environment 0.11.4
+│   │   │           ├── cubecl-wgpu 0.11.4
+│   │   │           │   └── cubecl 0.11.4
+│   │   │           │       └── nexus-gpu-backends 0.1.0
+│   │   │           ├── cubecl-std 0.11.4
+│   │   │           │   ├── cubecl-cpu 0.11.4
+│   │   │           │   │   └── cubecl 0.11.4
+│   │   │           │   └── cubecl 0.11.4
+│   │   │           ├── cubecl-spirv 0.11.4
+│   │   │           │   └── cubecl-wgpu 0.11.4
+│   │   │           ├── cubecl-server 0.11.4
+│   │   │           │   ├── cubecl-wgpu 0.11.4
+│   │   │           │   ├── cubecl-metal 0.11.4
+│   │   │           │   │   └── cubecl 0.11.4
+│   │   │           │   ├── cubecl-hip 0.11.4
+│   │   │           │   │   └── cubecl 0.11.4
+│   │   │           │   ├── cubecl-cuda 0.11.4
+│   │   │           │   │   └── cubecl 0.11.4
+│   │   │           │   └── cubecl-cpu 0.11.4
+│   │   │           ├── cubecl-runtime 0.11.4
+│   │   │           │   ├── cubecl-std 0.11.4
+│   │   │           │   ├── cubecl-spirv 0.11.4
+│   │   │           │   ├── cubecl-server 0.11.4
+│   │   │           │   ├── cubecl-llvm 0.11.4
+│   │   │           │   │   ├── cubecl-hip 0.11.4
+│   │   │           │   │   ├── cubecl-cuda 0.11.4
+│   │   │           │   │   └── cubecl-cpu 0.11.4
+│   │   │           │   ├── cubecl-cpp 0.11.4
+│   │   │           │   │   ├── cubecl-wgpu 0.11.4
+│   │   │           │   │   ├── cubecl-metal 0.11.4
+│   │   │           │   │   ├── cubecl-hip 0.11.4
+│   │   │           │   │   └── cubecl-cuda 0.11.4
+│   │   │           │   ├── cubecl-core 0.11.4
+│   │   │           │   │   ├── cubecl-wgpu 0.11.4
+│   │   │           │   │   ├── cubecl-std 0.11.4
+│   │   │           │   │   ├── cubecl-spirv 0.11.4
+│   │   │           │   │   ├── cubecl-opt 0.11.4
+│   │   │           │   │   │   ├── cubecl-wgpu 0.11.4
+│   │   │           │   │   │   ├── cubecl-spirv 0.11.4
+│   │   │           │   │   │   ├── cubecl-llvm 0.11.4
+│   │   │           │   │   │   └── cubecl-cpp 0.11.4
+│   │   │           │   │   ├── cubecl-metal 0.11.4
+│   │   │           │   │   ├── cubecl-llvm 0.11.4
+│   │   │           │   │   ├── cubecl-hip 0.11.4
+│   │   │           │   │   ├── cubecl-cuda 0.11.4
+│   │   │           │   │   ├── cubecl-cpu 0.11.4
+│   │   │           │   │   ├── cubecl-cpp 0.11.4
+│   │   │           │   │   └── cubecl 0.11.4
+│   │   │           │   └── cubecl 0.11.4
+│   │   │           ├── cubecl-opt 0.11.4
+│   │   │           ├── cubecl-metal 0.11.4
+│   │   │           ├── cubecl-llvm 0.11.4
+│   │   │           ├── cubecl-ir 0.11.4
+│   │   │           │   ├── cubecl-wgpu 0.11.4
+│   │   │           │   ├── cubecl-spirv 0.11.4
+│   │   │           │   ├── cubecl-server 0.11.4
+│   │   │           │   ├── cubecl-runtime 0.11.4
+│   │   │           │   ├── cubecl-opt 0.11.4
+│   │   │           │   ├── cubecl-monitoring 0.11.4
+│   │   │           │   │   ├── cubecl-wgpu 0.11.4
+│   │   │           │   │   ├── cubecl-runtime 0.11.4
+│   │   │           │   │   ├── cubecl-metal 0.11.4
+│   │   │           │   │   ├── cubecl-hip 0.11.4
+│   │   │           │   │   └── cubecl-cuda 0.11.4
+│   │   │           │   ├── cubecl-metal 0.11.4
+│   │   │           │   ├── cubecl-core 0.11.4
+│   │   │           │   └── cubecl 0.11.4
+│   │   │           ├── cubecl-hip 0.11.4
+│   │   │           ├── cubecl-cuda 0.11.4
+│   │   │           ├── cubecl-cpu 0.11.4
+│   │   │           ├── cubecl-cpp 0.11.4
+│   │   │           ├── cubecl-core 0.11.4
+│   │   │           ├── cubecl-common 0.11.4
+│   │   │           │   ├── cubecl-wgpu 0.11.4
+│   │   │           │   ├── cubecl-std 0.11.4
+│   │   │           │   ├── cubecl-spirv 0.11.4
+│   │   │           │   ├── cubecl-server 0.11.4
+│   │   │           │   ├── cubecl-runtime 0.11.4
+│   │   │           │   ├── cubecl-opt 0.11.4
+│   │   │           │   ├── cubecl-metal 0.11.4
+│   │   │           │   ├── cubecl-ir 0.11.4
+│   │   │           │   ├── cubecl-hip 0.11.4
+│   │   │           │   ├── cubecl-cuda 0.11.4
+│   │   │           │   ├── cubecl-cpu 0.11.4
+│   │   │           │   ├── cubecl-cpp 0.11.4
+│   │   │           │   └── cubecl-core 0.11.4
+│   │   │           └── cubecl 0.11.4
+│   │   └── turso 0.8.4
+│   └── turso_core 0.8.4
+│       ├── turso_sync_sdk_kit 0.8.4
+│       ├── turso_sync_engine 0.8.4
+│       │   └── turso_sync_sdk_kit 0.8.4
+│       ├── turso_sdk_kit 0.8.4
+│       └── turso 0.8.4
+└── turso_core 0.8.4
+
+Crate:     paste
+Version:   1.0.15
+Warning:   unmaintained
+Title:     paste - no longer maintained
+Date:      2024-10-07
+ID:        RUSTSEC-2024-0436
+URL:       https://rustsec.org/advisories/RUSTSEC-2024-0436
+Dependency tree:
+paste 1.0.15
+├── tokenizers 0.23.2
+│   ├── nexus-runtime 0.1.0
+│   └── candle-core 0.11.1
+│       ├── nexus-runtime 0.1.0
+│       ├── candle-transformers 0.11.1
+│       │   └── nexus-runtime 0.1.0
+│       └── candle-nn 0.11.1
+│           ├── nexus-runtime 0.1.0
+│           └── candle-transformers 0.11.1
+├── pulp 0.22.3
+│   └── gemm-common 0.19.0
+│       ├── gemm-f64 0.19.0
+│       │   └── gemm 0.19.0
+│       │       ├── nexus-runtime 0.1.0
+│       │       └── candle-core 0.11.1
+│       ├── gemm-f32 0.19.0
+│       │   ├── gemm-f16 0.19.0
+│       │   │   └── gemm 0.19.0
+│       │   └── gemm 0.19.0
+│       ├── gemm-f16 0.19.0
+│       ├── gemm-c64 0.19.0
+│       │   └── gemm 0.19.0
+│       ├── gemm-c32 0.19.0
+│       │   └── gemm 0.19.0
+│       └── gemm 0.19.0
+├── metal 0.28.0
+│   └── wgpu-hal 0.21.1
+│       ├── wgpu-core 0.21.1
+│       │   └── wgpu 0.20.1
+│       │       ├── nexus-ternary-kernels 0.1.0
+│       │       │   ├── nexus-runtime 0.1.0
+│       │       │   ├── nexus-ollama 0.1.0
+│       │       │   │   ├── nexus-runtime 0.1.0
+│       │       │   │   └── nexus-detect 0.1.0
+│       │       │   │       ├── nexus-runtime 0.1.0
+│       │       │   │       └── nexus-ollama 0.1.0
+│       │       │   └── nexus-gpu-backends 0.1.0
+│       │       └── nexus-runtime 0.1.0
+│       └── wgpu 0.20.1
+├── gemm-f64 0.19.0
+├── gemm-f32 0.19.0
+├── gemm-f16 0.19.0
+├── gemm-common 0.19.0
+├── gemm-c64 0.19.0
+├── gemm-c32 0.19.0
+├── gemm 0.19.0
+├── cubecl-std 0.11.4
+│   ├── cubecl-cpu 0.11.4
+│   │   └── cubecl 0.11.4
+│   │       └── nexus-gpu-backends 0.1.0
+│   └── cubecl 0.11.4
+├── cubecl-spirv 0.11.4
+│   └── cubecl-wgpu 0.11.4
+│       └── cubecl 0.11.4
+├── cubecl-hip 0.11.4
+│   └── cubecl 0.11.4
+├── cubecl-cpp 0.11.4
+│   ├── cubecl-wgpu 0.11.4
+│   ├── cubecl-metal 0.11.4
+│   │   └── cubecl 0.11.4
+│   ├── cubecl-hip 0.11.4
+│   └── cubecl-cuda 0.11.4
+│       └── cubecl 0.11.4
+└── cubecl-core 0.11.4
+    ├── cubecl-wgpu 0.11.4
+    ├── cubecl-std 0.11.4
+    ├── cubecl-spirv 0.11.4
+    ├── cubecl-opt 0.11.4
+    │   ├── cubecl-wgpu 0.11.4
+    │   ├── cubecl-spirv 0.11.4
+    │   ├── cubecl-llvm 0.11.4
+    │   │   ├── cubecl-hip 0.11.4
+    │   │   ├── cubecl-cuda 0.11.4
+    │   │   └── cubecl-cpu 0.11.4
+    │   └── cubecl-cpp 0.11.4
+    ├── cubecl-metal 0.11.4
+    ├── cubecl-llvm 0.11.4
+    ├── cubecl-hip 0.11.4
+    ├── cubecl-cuda 0.11.4
+    ├── cubecl-cpu 0.11.4
+    ├── cubecl-cpp 0.11.4
+    └── cubecl 0.11.4
+
+warning: 2 allowed warnings found
+== claude-rust
+    Fetching advisory database from `https://github.com/RustSec/advisory-db.git`
+      Loaded 1627 security advisories (from /root/.cargo/advisory-db)
+    Updating crates.io index
+    Scanning Cargo.lock for vulnerabilities (575 crate dependencies)
+Crate:     chrono
+Version:   0.4.45
+Warning:   unmaintained
+Title:     chrono is unmaintained
+Date:      2026-09-14
+ID:        RUSTSEC-2026-0543
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0543
+Dependency tree:
+chrono 0.4.45
+└── serde_with 3.25.0
+    └── tauri-utils 2.10.4
+        ├── tauri-runtime-wry 2.12.5
+        │   └── tauri 2.12.7
+        │       ├── tauri-plugin-updater 2.14.1
+        │       │   └── claude-rust 0.1.0
+        │       ├── tauri-plugin-single-instance 2.5.5
+        │       │   └── claude-rust 0.1.0
+        │       ├── tauri-plugin-global-shortcut 2.4.1
+        │       │   └── claude-rust 0.1.0
+        │       └── claude-rust 0.1.0
+        ├── tauri-runtime 2.12.4
+        │   ├── tauri-runtime-wry 2.12.5
+        │   └── tauri 2.12.7
+        ├── tauri-plugin 2.7.4
+        │   ├── tauri-plugin-updater 2.14.1
+        │   └── tauri-plugin-global-shortcut 2.4.1
+        ├── tauri-macros 2.7.6
+        │   └── tauri 2.12.7
+        ├── tauri-codegen 2.7.6
+        │   └── tauri-macros 2.7.6
+        ├── tauri-build 2.7.6
+        │   ├── tauri 2.12.7
+        │   └── claude-rust 0.1.0
+        └── tauri 2.12.7
+
+Crate:     proc-macro-error
+Version:   1.0.4
+Warning:   unmaintained
+Title:     proc-macro-error is unmaintained
+Date:      2024-09-01
+ID:        RUSTSEC-2024-0370
+URL:       https://rustsec.org/advisories/RUSTSEC-2024-0370
+Dependency tree:
+proc-macro-error 1.0.4
+├── gtk3-macros 0.18.2
+│   └── gtk 0.18.2
+│       ├── wry 0.57.3
+│       │   └── tauri-runtime-wry 2.12.5
+│       │       └── tauri 2.12.7
+│       │           ├── tauri-plugin-updater 2.14.1
+│       │           │   └── claude-rust 0.1.0
+│       │           ├── tauri-plugin-single-instance 2.5.5
+│       │           │   └── claude-rust 0.1.0
+│       │           ├── tauri-plugin-global-shortcut 2.4.1
+│       │           │   └── claude-rust 0.1.0
+│       │           └── claude-rust 0.1.0
+│       ├── webkit2gtk 2.0.2
+│       │   ├── wry 0.57.3
+│       │   ├── tauri-runtime-wry 2.12.5
+│       │   ├── tauri-runtime 2.12.4
+│       │   │   ├── tauri-runtime-wry 2.12.5
+│       │   │   └── tauri 2.12.7
+│       │   └── tauri 2.12.7
+│       ├── tauri-runtime-wry 2.12.5
+│       ├── tauri-runtime 2.12.4
+│       ├── tauri 2.12.7
+│       ├── tao 0.37.3
+│       │   └── tauri-runtime-wry 2.12.5
+│       ├── muda 0.20.0
+│       │   ├── tray-icon 0.25.1
+│       │   │   └── tauri 2.12.7
+│       │   └── tauri 2.12.7
+│       ├── libappindicator 0.9.0
+│       │   └── tray-icon 0.25.1
+│       └── claude-rust 0.1.0
+└── glib-macros 0.18.5
+    └── glib 0.18.5
+        ├── webkit2gtk 2.0.2
+        ├── soup3 0.5.0
+        │   ├── wry 0.57.3
+        │   └── webkit2gtk 2.0.2
+        ├── pango 0.18.3
+        │   ├── gtk 0.18.2
+        │   └── gdk 0.18.2
+        │       ├── webkit2gtk 2.0.2
+        │       ├── gtk 0.18.2
+        │       └── gdkx11 0.18.2
+        │           └── wry 0.57.3
+        ├── libappindicator 0.9.0
+        ├── javascriptcore-rs 1.1.2
+        │   ├── wry 0.57.3
+        │   └── webkit2gtk 2.0.2
+        ├── gtk 0.18.2
+        ├── gio 0.18.4
+        │   ├── webkit2gtk 2.0.2
+        │   ├── soup3 0.5.0
+        │   ├── pango 0.18.3
+        │   ├── gtk 0.18.2
+        │   ├── gdkx11 0.18.2
+        │   ├── gdk-pixbuf 0.18.5
+        │   │   ├── gtk 0.18.2
+        │   │   └── gdk 0.18.2
+        │   └── gdk 0.18.2
+        ├── gdkx11 0.18.2
+        ├── gdk-pixbuf 0.18.5
+        ├── gdk 0.18.2
+        ├── cairo-rs 0.18.5
+        │   ├── webkit2gtk 2.0.2
+        │   ├── gtk 0.18.2
+        │   └── gdk 0.18.2
+        └── atk 0.18.2
+            └── gtk 0.18.2
+
+Crate:     zbus_names
+Version:   4.3.5
+Warning:   unmaintained
+Title:     `zbus_names` is unmaintained
+Date:      2026-10-16
+ID:        RUSTSEC-2026-0371
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0371
+Dependency tree:
+zbus_names 4.3.5
+├── zbus_macros 5.19.0
+│   └── zbus 5.19.0
+│       ├── zbus-secret-service-keyring-store 1.0.1
+│       │   └── keyring 4.2.0
+│       │       └── claude-rust-core 0.1.0
+│       │           └── claude-rust 0.1.0
+│       ├── tauri-plugin-single-instance 2.5.5
+│       │   └── claude-rust 0.1.0
+│       └── secret-service 5.2.0
+│           └── zbus-secret-service-keyring-store 1.0.1
+└── zbus 5.19.0
+
+Crate:     zvariant
+Version:   5.15.1
+Warning:   unmaintained
+Title:     `zvariant` is unmaintained
+Date:      2026-10-16
+ID:        RUSTSEC-2026-0370
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0370
+Dependency tree:
+zvariant 5.15.1
+├── zbus_names 4.3.5
+│   ├── zbus_macros 5.19.0
+│   │   └── zbus 5.19.0
+│   │       ├── zbus-secret-service-keyring-store 1.0.1
+│   │       │   └── keyring 4.2.0
+│   │       │       └── claude-rust-core 0.1.0
+│   │       │           └── claude-rust 0.1.0
+│   │       ├── tauri-plugin-single-instance 2.5.5
+│   │       │   └── claude-rust 0.1.0
+│   │       └── secret-service 5.2.0
+│   │           └── zbus-secret-service-keyring-store 1.0.1
+│   └── zbus 5.19.0
+├── zbus_macros 5.19.0
+└── zbus 5.19.0
+
+Crate:     zvariant_derive
+Version:   5.15.1
+Warning:   unmaintained
+Title:     `zvariant_derive` is unmaintained
+Date:      2026-10-16
+ID:        RUSTSEC-2026-0372
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0372
+Dependency tree:
+zvariant_derive 5.15.1
+└── zvariant 5.15.1
+    ├── zbus_names 4.3.5
+    │   ├── zbus_macros 5.19.0
+    │   │   └── zbus 5.19.0
+    │   │       ├── zbus-secret-service-keyring-store 1.0.1
+    │   │       │   └── keyring 4.2.0
+    │   │       │       └── claude-rust-core 0.1.0
+    │   │       │           └── claude-rust 0.1.0
+    │   │       ├── tauri-plugin-single-instance 2.5.5
+    │   │       │   └── claude-rust 0.1.0
+    │   │       └── secret-service 5.2.0
+    │   │           └── zbus-secret-service-keyring-store 1.0.1
+    │   └── zbus 5.19.0
+    ├── zbus_macros 5.19.0
+    └── zbus 5.19.0
+
+Crate:     glib
+Version:   0.18.5
+Warning:   unsound
+Title:     Unsoundness in `Iterator` and `DoubleEndedIterator` impls for `glib::VariantStrIter`
+Date:      2024-03-30
+ID:        RUSTSEC-2024-0429
+URL:       https://rustsec.org/advisories/RUSTSEC-2024-0429
+Dependency tree:
+glib 0.18.5
+├── webkit2gtk 2.0.2
+│   ├── wry 0.57.3
+│   │   └── tauri-runtime-wry 2.12.5
+│   │       └── tauri 2.12.7
+│   │           ├── tauri-plugin-updater 2.14.1
+│   │           │   └── claude-rust 0.1.0
+│   │           ├── tauri-plugin-single-instance 2.5.5
+│   │           │   └── claude-rust 0.1.0
+│   │           ├── tauri-plugin-global-shortcut 2.4.1
+│   │           │   └── claude-rust 0.1.0
+│   │           └── claude-rust 0.1.0
+│   ├── tauri-runtime-wry 2.12.5
+│   ├── tauri-runtime 2.12.4
+│   │   ├── tauri-runtime-wry 2.12.5
+│   │   └── tauri 2.12.7
+│   └── tauri 2.12.7
+├── soup3 0.5.0
+│   ├── wry 0.57.3
+│   └── webkit2gtk 2.0.2
+├── pango 0.18.3
+│   ├── gtk 0.18.2
+│   │   ├── wry 0.57.3
+│   │   ├── webkit2gtk 2.0.2
+│   │   ├── tauri-runtime-wry 2.12.5
+│   │   ├── tauri-runtime 2.12.4
+│   │   ├── tauri 2.12.7
+│   │   ├── tao 0.37.3
+│   │   │   └── tauri-runtime-wry 2.12.5
+│   │   ├── muda 0.20.0
+│   │   │   ├── tray-icon 0.25.1
+│   │   │   │   └── tauri 2.12.7
+│   │   │   └── tauri 2.12.7
+│   │   ├── libappindicator 0.9.0
+│   │   │   └── tray-icon 0.25.1
+│   │   └── claude-rust 0.1.0
+│   └── gdk 0.18.2
+│       ├── webkit2gtk 2.0.2
+│       ├── gtk 0.18.2
+│       └── gdkx11 0.18.2
+│           └── wry 0.57.3
+├── libappindicator 0.9.0
+├── javascriptcore-rs 1.1.2
+│   ├── wry 0.57.3
+│   └── webkit2gtk 2.0.2
+├── gtk 0.18.2
+├── gio 0.18.4
+│   ├── webkit2gtk 2.0.2
+│   ├── soup3 0.5.0
+│   ├── pango 0.18.3
+│   ├── gtk 0.18.2
+│   ├── gdkx11 0.18.2
+│   ├── gdk-pixbuf 0.18.5
+│   │   ├── gtk 0.18.2
+│   │   └── gdk 0.18.2
+│   └── gdk 0.18.2
+├── gdkx11 0.18.2
+├── gdk-pixbuf 0.18.5
+├── gdk 0.18.2
+├── cairo-rs 0.18.5
+│   ├── webkit2gtk 2.0.2
+│   ├── gtk 0.18.2
+│   └── gdk 0.18.2
+└── atk 0.18.2
+    └── gtk 0.18.2
+
+warning: 6 allowed warnings found
+== deprecated/desktop-rust
+    Fetching advisory database from `https://github.com/RustSec/advisory-db.git`
+      Loaded 1627 security advisories (from /root/.cargo/advisory-db)
+    Updating crates.io index
+    Scanning Cargo.lock for vulnerabilities (433 crate dependencies)
+Crate:     chrono
+Version:   0.4.45
+Warning:   unmaintained
+Title:     chrono is unmaintained
+Date:      2026-09-14
+ID:        RUSTSEC-2026-0543
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0543
+Dependency tree:
+chrono 0.4.45
+└── serde_with 3.25.0
+    └── tauri-utils 2.10.4
+        ├── tauri-runtime-wry 2.12.5
+        │   └── tauri 2.12.7
+        │       └── nexus-desktop 0.1.0
+        ├── tauri-runtime 2.12.4
+        │   ├── tauri-runtime-wry 2.12.5
+        │   └── tauri 2.12.7
+        ├── tauri-macros 2.7.6
+        │   └── tauri 2.12.7
+        ├── tauri-codegen 2.7.6
+        │   └── tauri-macros 2.7.6
+        ├── tauri-build 2.7.6
+        │   ├── tauri 2.12.7
+        │   └── nexus-desktop 0.1.0
+        └── tauri 2.12.7
+
+Crate:     proc-macro-error
+Version:   1.0.4
+Warning:   unmaintained
+Title:     proc-macro-error is unmaintained
+Date:      2024-09-01
+ID:        RUSTSEC-2024-0370
+URL:       https://rustsec.org/advisories/RUSTSEC-2024-0370
+Dependency tree:
+proc-macro-error 1.0.4
+├── gtk3-macros 0.18.2
+│   └── gtk 0.18.2
+│       ├── wry 0.57.3
+│       │   └── tauri-runtime-wry 2.12.5
+│       │       └── tauri 2.12.7
+│       │           └── nexus-desktop 0.1.0
+│       ├── webkit2gtk 2.0.2
+│       │   ├── wry 0.57.3
+│       │   ├── tauri-runtime-wry 2.12.5
+│       │   ├── tauri-runtime 2.12.4
+│       │   │   ├── tauri-runtime-wry 2.12.5
+│       │   │   └── tauri 2.12.7
+│       │   └── tauri 2.12.7
+│       ├── tauri-runtime-wry 2.12.5
+│       ├── tauri-runtime 2.12.4
+│       ├── tauri 2.12.7
+│       ├── tao 0.37.3
+│       │   └── tauri-runtime-wry 2.12.5
+│       ├── muda 0.20.0
+│       │   ├── tray-icon 0.25.1
+│       │   │   └── tauri 2.12.7
+│       │   └── tauri 2.12.7
+│       └── libappindicator 0.9.0
+│           └── tray-icon 0.25.1
+└── glib-macros 0.18.5
+    └── glib 0.18.5
+        ├── webkit2gtk 2.0.2
+        ├── soup3 0.5.0
+        │   ├── wry 0.57.3
+        │   └── webkit2gtk 2.0.2
+        ├── pango 0.18.3
+        │   ├── gtk 0.18.2
+        │   └── gdk 0.18.2
+        │       ├── webkit2gtk 2.0.2
+        │       ├── gtk 0.18.2
+        │       └── gdkx11 0.18.2
+        │           └── wry 0.57.3
+        ├── libappindicator 0.9.0
+        ├── javascriptcore-rs 1.1.2
+        │   ├── wry 0.57.3
+        │   └── webkit2gtk 2.0.2
+        ├── gtk 0.18.2
+        ├── gio 0.18.4
+        │   ├── webkit2gtk 2.0.2
+        │   ├── soup3 0.5.0
+        │   ├── pango 0.18.3
+        │   ├── gtk 0.18.2
+        │   ├── gdkx11 0.18.2
+        │   ├── gdk-pixbuf 0.18.5
+        │   │   ├── gtk 0.18.2
+        │   │   └── gdk 0.18.2
+        │   └── gdk 0.18.2
+        ├── gdkx11 0.18.2
+        ├── gdk-pixbuf 0.18.5
+        ├── gdk 0.18.2
+        ├── cairo-rs 0.18.5
+        │   ├── webkit2gtk 2.0.2
+        │   ├── gtk 0.18.2
+        │   └── gdk 0.18.2
+        └── atk 0.18.2
+            └── gtk 0.18.2
+
+Crate:     glib
+Version:   0.18.5
+Warning:   unsound
+Title:     Unsoundness in `Iterator` and `DoubleEndedIterator` impls for `glib::VariantStrIter`
+Date:      2024-03-30
+ID:        RUSTSEC-2024-0429
+URL:       https://rustsec.org/advisories/RUSTSEC-2024-0429
+Dependency tree:
+glib 0.18.5
+├── webkit2gtk 2.0.2
+│   ├── wry 0.57.3
+│   │   └── tauri-runtime-wry 2.12.5
+│   │       └── tauri 2.12.7
+│   │           └── nexus-desktop 0.1.0
+│   ├── tauri-runtime-wry 2.12.5
+│   ├── tauri-runtime 2.12.4
+│   │   ├── tauri-runtime-wry 2.12.5
+│   │   └── tauri 2.12.7
+│   └── tauri 2.12.7
+├── soup3 0.5.0
+│   ├── wry 0.57.3
+│   └── webkit2gtk 2.0.2
+├── pango 0.18.3
+│   ├── gtk 0.18.2
+│   │   ├── wry 0.57.3
+│   │   ├── webkit2gtk 2.0.2
+│   │   ├── tauri-runtime-wry 2.12.5
+│   │   ├── tauri-runtime 2.12.4
+│   │   ├── tauri 2.12.7
+│   │   ├── tao 0.37.3
+│   │   │   └── tauri-runtime-wry 2.12.5
+│   │   ├── muda 0.20.0
+│   │   │   ├── tray-icon 0.25.1
+│   │   │   │   └── tauri 2.12.7
+│   │   │   └── tauri 2.12.7
+│   │   └── libappindicator 0.9.0
+│   │       └── tray-icon 0.25.1
+│   └── gdk 0.18.2
+│       ├── webkit2gtk 2.0.2
+│       ├── gtk 0.18.2
+│       └── gdkx11 0.18.2
+│           └── wry 0.57.3
+├── libappindicator 0.9.0
+├── javascriptcore-rs 1.1.2
+│   ├── wry 0.57.3
+│   └── webkit2gtk 2.0.2
+├── gtk 0.18.2
+├── gio 0.18.4
+│   ├── webkit2gtk 2.0.2
+│   ├── soup3 0.5.0
+│   ├── pango 0.18.3
+│   ├── gtk 0.18.2
+│   ├── gdkx11 0.18.2
+│   ├── gdk-pixbuf 0.18.5
+│   │   ├── gtk 0.18.2
+│   │   └── gdk 0.18.2
+│   └── gdk 0.18.2
+├── gdkx11 0.18.2
+├── gdk-pixbuf 0.18.5
+├── gdk 0.18.2
+├── cairo-rs 0.18.5
+│   ├── webkit2gtk 2.0.2
+│   ├── gtk 0.18.2
+│   └── gdk 0.18.2
+└── atk 0.18.2
+    └── gtk 0.18.2
+
+warning: 3 allowed warnings found
+== deprecated/nexus-desktop/src-tauri
+    Fetching advisory database from `https://github.com/RustSec/advisory-db.git`
+      Loaded 1627 security advisories (from /root/.cargo/advisory-db)
+    Updating crates.io index
+    Scanning Cargo.lock for vulnerabilities (433 crate dependencies)
+Crate:     chrono
+Version:   0.4.45
+Warning:   unmaintained
+Title:     chrono is unmaintained
+Date:      2026-09-14
+ID:        RUSTSEC-2026-0543
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0543
+Dependency tree:
+chrono 0.4.45
+└── serde_with 3.25.0
+    └── tauri-utils 2.10.4
+        ├── tauri-runtime-wry 2.12.5
+        │   └── tauri 2.12.7
+        │       └── nexus-desktop-tauri 0.1.0
+        ├── tauri-runtime 2.12.4
+        │   ├── tauri-runtime-wry 2.12.5
+        │   └── tauri 2.12.7
+        ├── tauri-macros 2.7.6
+        │   └── tauri 2.12.7
+        ├── tauri-codegen 2.7.6
+        │   └── tauri-macros 2.7.6
+        ├── tauri-build 2.7.6
+        │   ├── tauri 2.12.7
+        │   └── nexus-desktop-tauri 0.1.0
+        └── tauri 2.12.7
+
+Crate:     proc-macro-error
+Version:   1.0.4
+Warning:   unmaintained
+Title:     proc-macro-error is unmaintained
+Date:      2024-09-01
+ID:        RUSTSEC-2024-0370
+URL:       https://rustsec.org/advisories/RUSTSEC-2024-0370
+Dependency tree:
+proc-macro-error 1.0.4
+├── gtk3-macros 0.18.2
+│   └── gtk 0.18.2
+│       ├── wry 0.57.3
+│       │   └── tauri-runtime-wry 2.12.5
+│       │       └── tauri 2.12.7
+│       │           └── nexus-desktop-tauri 0.1.0
+│       ├── webkit2gtk 2.0.2
+│       │   ├── wry 0.57.3
+│       │   ├── tauri-runtime-wry 2.12.5
+│       │   ├── tauri-runtime 2.12.4
+│       │   │   ├── tauri-runtime-wry 2.12.5
+│       │   │   └── tauri 2.12.7
+│       │   └── tauri 2.12.7
+│       ├── tauri-runtime-wry 2.12.5
+│       ├── tauri-runtime 2.12.4
+│       ├── tauri 2.12.7
+│       ├── tao 0.37.3
+│       │   └── tauri-runtime-wry 2.12.5
+│       ├── muda 0.20.0
+│       │   ├── tray-icon 0.25.1
+│       │   │   └── tauri 2.12.7
+│       │   └── tauri 2.12.7
+│       └── libappindicator 0.9.0
+│           └── tray-icon 0.25.1
+└── glib-macros 0.18.5
+    └── glib 0.18.5
+        ├── webkit2gtk 2.0.2
+        ├── soup3 0.5.0
+        │   ├── wry 0.57.3
+        │   └── webkit2gtk 2.0.2
+        ├── pango 0.18.3
+        │   ├── gtk 0.18.2
+        │   └── gdk 0.18.2
+        │       ├── webkit2gtk 2.0.2
+        │       ├── gtk 0.18.2
+        │       └── gdkx11 0.18.2
+        │           └── wry 0.57.3
+        ├── libappindicator 0.9.0
+        ├── javascriptcore-rs 1.1.2
+        │   ├── wry 0.57.3
+        │   └── webkit2gtk 2.0.2
+        ├── gtk 0.18.2
+        ├── gio 0.18.4
+        │   ├── webkit2gtk 2.0.2
+        │   ├── soup3 0.5.0
+        │   ├── pango 0.18.3
+        │   ├── gtk 0.18.2
+        │   ├── gdkx11 0.18.2
+        │   ├── gdk-pixbuf 0.18.5
+        │   │   ├── gtk 0.18.2
+        │   │   └── gdk 0.18.2
+        │   └── gdk 0.18.2
+        ├── gdkx11 0.18.2
+        ├── gdk-pixbuf 0.18.5
+        ├── gdk 0.18.2
+        ├── cairo-rs 0.18.5
+        │   ├── webkit2gtk 2.0.2
+        │   ├── gtk 0.18.2
+        │   └── gdk 0.18.2
+        └── atk 0.18.2
+            └── gtk 0.18.2
+
+Crate:     glib
+Version:   0.18.5
+Warning:   unsound
+Title:     Unsoundness in `Iterator` and `DoubleEndedIterator` impls for `glib::VariantStrIter`
+Date:      2024-03-30
+ID:        RUSTSEC-2024-0429
+URL:       https://rustsec.org/advisories/RUSTSEC-2024-0429
+Dependency tree:
+glib 0.18.5
+├── webkit2gtk 2.0.2
+│   ├── wry 0.57.3
+│   │   └── tauri-runtime-wry 2.12.5
+│   │       └── tauri 2.12.7
+│   │           └── nexus-desktop-tauri 0.1.0
+│   ├── tauri-runtime-wry 2.12.5
+│   ├── tauri-runtime 2.12.4
+│   │   ├── tauri-runtime-wry 2.12.5
+│   │   └── tauri 2.12.7
+│   └── tauri 2.12.7
+├── soup3 0.5.0
+│   ├── wry 0.57.3
+│   └── webkit2gtk 2.0.2
+├── pango 0.18.3
+│   ├── gtk 0.18.2
+│   │   ├── wry 0.57.3
+│   │   ├── webkit2gtk 2.0.2
+│   │   ├── tauri-runtime-wry 2.12.5
+│   │   ├── tauri-runtime 2.12.4
+│   │   ├── tauri 2.12.7
+│   │   ├── tao 0.37.3
+│   │   │   └── tauri-runtime-wry 2.12.5
+│   │   ├── muda 0.20.0
+│   │   │   ├── tray-icon 0.25.1
+│   │   │   │   └── tauri 2.12.7
+│   │   │   └── tauri 2.12.7
+│   │   └── libappindicator 0.9.0
+│   │       └── tray-icon 0.25.1
+│   └── gdk 0.18.2
+│       ├── webkit2gtk 2.0.2
+│       ├── gtk 0.18.2
+│       └── gdkx11 0.18.2
+│           └── wry 0.57.3
+├── libappindicator 0.9.0
+├── javascriptcore-rs 1.1.2
+│   ├── wry 0.57.3
+│   └── webkit2gtk 2.0.2
+├── gtk 0.18.2
+├── gio 0.18.4
+│   ├── webkit2gtk 2.0.2
+│   ├── soup3 0.5.0
+│   ├── pango 0.18.3
+│   ├── gtk 0.18.2
+│   ├── gdkx11 0.18.2
+│   ├── gdk-pixbuf 0.18.5
+│   │   ├── gtk 0.18.2
+│   │   └── gdk 0.18.2
+│   └── gdk 0.18.2
+├── gdkx11 0.18.2
+├── gdk-pixbuf 0.18.5
+├── gdk 0.18.2
+├── cairo-rs 0.18.5
+│   ├── webkit2gtk 2.0.2
+│   ├── gtk 0.18.2
+│   └── gdk 0.18.2
+└── atk 0.18.2
+    └── gtk 0.18.2
+
+warning: 3 allowed warnings found

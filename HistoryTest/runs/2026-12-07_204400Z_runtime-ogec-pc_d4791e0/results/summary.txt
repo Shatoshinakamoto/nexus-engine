@@ -1,0 +1,11 @@
+id: 2026-12-07_204400Z_runtime-ogec-pc_d4791e0
+verdict: partial
+verdict_reason: not recorded
+passed: 17
+failed: 0
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d4791e0d1bed6334f26d3c1ca7ab930f8ab71322
+machine: pc

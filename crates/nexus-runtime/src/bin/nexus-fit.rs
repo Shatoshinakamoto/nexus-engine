@@ -319,6 +319,9 @@ fn usage() -> ! {
          usage: nexus-fit [--layout nexus|as-stored] [--ctx N] [--probe-mib N] [--threads N]\n\
                           [--bw-gbs X] [--eta X] [--floor-tps X] [--json] MODEL.gguf...\n\
                 nexus-fit --kernel-pick [--threads N] [--json]\n\
+                nexus-fit --hardware\n\
+         --hardware prints the HardwareProfile JSON with CPU topology and measured bandwidth\n\
+           (MDC-1 / RTM-1); about a second, 64 MiB.\n\
          --kernel-pick times the exact decode kernel variants on this machine and prints the\n\
            NEXUS_EXACT_TRANSPOSED_HSUM value to use (0, 1 or rows); about a second, 64 MiB.\n\
          --bw-gbs skips the probe and uses the given read bandwidth (GB/s).\n\
@@ -333,6 +336,20 @@ fn main() {
         usage();
     }
     let json = args.iter().any(|a| a == "--json");
+    // MDC-1 / RTM-1: host profile with CPU topology and measured bandwidth (no model needed).
+    if args.iter().any(|a| a == "--hardware") {
+        let p = nexus_runtime::hardware::HardwareProfile::probe().with_measured_bandwidth();
+        // SECURITY: the profile holds no secrets; the storage mount point is the only path
+        // and is already part of the existing hardware API output.
+        match serde_json::to_string_pretty(&p) {
+            Ok(s) => println!("{s}"),
+            Err(e) => {
+                eprintln!("error: {e}");
+                std::process::exit(1)
+            }
+        }
+        return;
+    }
     // RTM-2: per-machine pick of the exact decode kernel variant (no model needed).
     if args.iter().any(|a| a == "--kernel-pick") {
         // SECURITY: thread count range-checked (CWE-20); calibration itself clamps to 1..=64.

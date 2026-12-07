@@ -82,6 +82,12 @@ pub mod licence_gate;
 pub mod growth_limits;
 pub mod handoff;
 pub mod hardware;
+// MDC-1 / RTM-1 CPU topology probe (sockets, cores, caches, NUMA). Opt-out: delete this line,
+// the file, and the `cpu_topology` field in hardware.rs.
+pub mod cpu_topology;
+// RTM-1 measured memory bandwidth (opt-in NEXUS_BANDWIDTH_PROBE=1). Remove with the file and the
+// `mem_bandwidth` field in hardware.rs.
+pub mod mem_bandwidth;
 pub mod helper_lifetime;
 pub mod hub_lookup;
 pub mod image_backend;
@@ -144,6 +150,7 @@ pub mod ordered_reader;
 pub mod neuro_q2a_sidecar;
 pub mod neuro_frame_reuse;
 pub mod neuro_token_reuse;
+pub mod neuro_trained_predictor;
 pub mod neuro_thalamus;
 pub mod nxn;
 pub mod nxu;
@@ -162,6 +169,7 @@ pub mod ogec_tts;
 pub mod ogec_vae;
 pub mod ogec_vits;
 // ADR-038 E4: P2P-AI split-model stage worker and head over mutual TLS (docs/features/p2pg-stage-worker.md).
+pub mod p2p_control;
 pub mod p2pg_stage;
 pub mod p2pg_tls;
 pub mod paged_attention;

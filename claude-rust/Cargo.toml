@@ -37,7 +37,8 @@ serde = { version = "=1.0.229", features = ["derive"] }
 # `float_roundtrip` parses every number to the nearest double, as JSON.parse does; without it serde_json may be
 # one bit off, which changed approval digests and forwarded values (found by the parity test, 2026-11-23).
 # Cargo unifies features, so Tauri's own IPC parsing gets the same behaviour.
-serde_json = { version = "=1.0.154", features = ["preserve_order", "float_roundtrip"] }
+# 1.0.157 (2026-12-07): fixes RUSTSEC-2026-0649 and RUSTSEC-2026-0650 (stack overflow / RawValue validation).
+serde_json = { version = "=1.0.157", features = ["preserve_order", "float_roundtrip"] }
 # Allow-list patterns ported from the TypeScript validators. The regex crate runs in linear time, so no pattern
 # can cause catastrophic backtracking (CWE-1333).
 regex = "=1.13.2"

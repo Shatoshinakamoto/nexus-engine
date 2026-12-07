@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5f9341a2b8b23a744d625b94114a6788abf7281d777ffb469e5535172d101c08",
+   "size": 1767
+  },
+  "artifacts/nrt11-sizes.json": {
+   "sha256": "03fadc299c83da641df98cf88e597d413b75edd7b2fe50b9741aa0902a7b02ff",
+   "size": 924
+  },
+  "command.txt": {
+   "sha256": "d029113c80d8d89c3657f11e8b97876e5c920af5bace6a80174f887e702354a8",
+   "size": 144
+  },
+  "environment.md": {
+   "sha256": "f3ed5673cb97f135331b222a0052cf8ccb7c9c2558c532a81bd91a6e79f2ed1b",
+   "size": 243
+  },
+  "logs/output.log": {
+   "sha256": "50a03beb42dbf10344478990b05d40c223e44dfcca873f5aae81792059cb4f00",
+   "size": 814
+  },
+  "results/summary.txt": {
+   "sha256": "03a1c81169da064d9619e96a49c3e8f650fa325b2c68ae796e9e6d6d1ebce459",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9658a26b9de727aa534d9c557c8db1eb0bf63140617a5d136757f3ef7d8bbe67",
+  "run_id": "2026-12-07_205929Z_runtime-gemma4-batched_d763703"
+ },
+ "run": {
+  "area": "runtime-adapter-export",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d763703ace2f936d832acb8bdb353ded81a6beec",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T20:59:35Z",
+  "dirty": true,
+  "duration_s": 32.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_205935Z_runtime-adapter-export_d763703",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime-adapter-export",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

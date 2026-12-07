@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "852539970a0799bc9845733314f5fdb013320581e2a917cd1f24d425170f143d",
+   "size": 1727
+  },
+  "command.txt": {
+   "sha256": "dd2ec7dae4eb082ad1b18f1256d5e75e9c753ac6739d0bbe59e9a0c5411a5c7a",
+   "size": 467
+  },
+  "environment.md": {
+   "sha256": "6f64e1e70fe8e066c134fa759cf2933deed90e4feb5ab43b1c09205063186d8b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ad072be04d0ca0bd40919d813bf7a0aef712f28ee9bc73e624d043a7158882a9",
+   "size": 6863
+  },
+  "results/summary.txt": {
+   "sha256": "4cbc74ea594d6aa3e3155b8a9b9bbcce55fe3b9943eae3d00332dc89bdd31137",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2e7e13398d2b22eea1cc1c69481d1bce298bf63439b19cbf2cfed4e450341234",
+  "run_id": "2026-12-07_211205Z_security-scan_d794d28"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d794d282ff4c12cc9a7787f0dd9c6df22c89c447",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:12:11Z",
+  "dirty": false,
+  "duration_s": 79.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_211211Z_runtime_d794d28",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1695,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish desktop redesign and release checklists",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime lib, small crates and claude-rust-core after serde_json 1.0.157",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

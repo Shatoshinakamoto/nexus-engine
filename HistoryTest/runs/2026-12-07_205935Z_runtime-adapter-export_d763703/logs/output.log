@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 0.31s
+     Running tests/nrt11_adapter_export.rs (target/release/deps/nrt11_adapter_export-733c2b1c0b4b74c1)
+
+running 1 test
+synthetic f32: params 16384 | .nxu 69416 B | .nxz shuffle 59166 B (85.2 %) | .nxz round delta 60926 B (87.8 %)
+synthetic bf16: params 16384 | .nxu 36672 B | .nxz shuffle 25416 B (69.3 %) | .nxz round delta 27756 B (75.7 %)
+qwen2.5-0.5b.nexus f32: params 4399104 | .nxu 17637648 B | .nxz shuffle 14836789 B (84.1 %) | .nxz round delta 15144952 B (85.9 %)
+qwen2.5-0.5b.nexus bf16: params 4399104 | .nxu 8839448 B | .nxz shuffle 6033558 B (68.3 %) | .nxz round delta 6338141 B (71.7 %)
+test adapter_exports_and_loads_back_bit_exact ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.94s
+

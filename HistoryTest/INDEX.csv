@@ -1610,5 +1610,24 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_194248Z_drive-safeguards_975f1bb,2026-12-07T19:42:48Z,drive-safeguards,975f1bb,,cloud container,pass,158,0,0,"Fix two labelling defects found by the PC pass (integrity baseline, slice recheck)"
 2026-12-07_202800Z_arena-pc-pass_59b3b11,2026-12-07T20:28:00Z,arena-pc-pass,59b3b11,,user PC (Windows),partial,3,1,1,"Arena PC pass: prefix flights, shortest-first admission, compressed KV, shared tiles, AR-C4 disk gate (5900X)"
 2026-12-07_203000Z_runtime-latency_badffeb,2026-12-07T20:30:00Z,runtime-latency,badffeb,,user PC (Windows),partial,1043,0,,"PC latency check pass pc6 (LATENCY-PLAN section 6): LC-29, LAT-11, LC-39, LAT-8, LC-10, regression"
+2026-12-07_204400Z_runtime-ogec-pc_d4791e0,2026-12-07T20:44:00Z,runtime-ogec-pc,d4791e0,,user PC (Windows),partial,17,0,2,OGEC PC pass: VITS voice + idle release pass; video loop skipped (no ffmpeg)
+2026-12-07_205241Z_nexus-cli-agent_6c67b3b,2026-12-07T20:52:41Z,nexus-cli-agent,6c67b3b,,cloud container,pass,24,0,,CLI-3 sandbox unit tests (real bubblewrap)
+2026-12-07_205418Z_claude-rust_4614edb,2026-12-07T20:54:18Z,claude-rust,4614edb,,cloud container,pass,354,0,0,CWF-9 export button: coord.export bridge method
+2026-12-07_205445Z_runtime-latency_d4791e0,2026-12-07T20:54:45Z,runtime-latency,d4791e0,,cloud container,pass,6,0,,"LAT-12 two concurrent chat requests on nexus-runtime serve: same greedy answers, no stall"
+2026-12-07_205445Z_runtime-latency_d4791e0-2,2026-12-07T20:54:45Z,runtime-latency,d4791e0,,cloud container,pass,2,0,,LAT-13 cost of scalar exp in attention softmax (not built: gain too small for a lossy switch)
+2026-12-07_205522Z_claude-ui_4614edb,2026-12-07T20:55:22Z,claude-ui,4614edb,,cloud container,pass,357,0,0,claude-ui suite after CWF-9 export button
+2026-12-07_205929Z_runtime-gemma4-batched_d763703,2026-12-07T20:59:29Z,runtime-gemma4-batched,d763703,,cloud container,pass,1,0,0,runtime-gemma4-batched
+2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0,2026-12-07T20:59:31Z,nt08-nt10-relay-pow,d4791e0,,cloud container,pass,121,0,0,NT-08 relay exchange + NT-10 proof-of-work on adverts
+2026-12-07_205935Z_runtime-adapter-export_d763703,2026-12-07T20:59:35Z,runtime-adapter-export,d763703,,cloud container,pass,1,0,0,runtime-adapter-export
+2026-12-07_210050Z_drive-safeguards_d4791e0,2026-12-07T21:00:50Z,drive-safeguards,d4791e0,,cloud container,pass,42,0,0,"DRV-4b macOS drive type, DRV-15 LoRA outputs guarded, DIAG-1 slice facts in export, BENCH-5 review"
+2026-12-07_210156Z_ternary-kernels_d4791e0,2026-12-07T21:01:56Z,ternary-kernels,d4791e0,,cloud container,partial,109,1,,LAT-15 NEON twin of the exact attention fast path: bit-identical under qemu-aarch64 (opt-in)
+2026-12-07_210309Z_fourth-mode-caps_5882677,2026-12-07T21:03:09Z,fourth-mode-caps,5882677,,cloud container,pass,47,0,0,"Fourth mode FM-V contract tests (SafeTensors-NX, Cell-Major, .nxm v2, domains, safeguards)"
+2026-12-07_210531Z_fourth-mode-caps_babe4c3,2026-12-07T21:05:31Z,fourth-mode-caps,babe4c3,,cloud container,pass,47,0,0,"Fourth mode FM-V contract tests, evidence run"
+2026-12-07_210652Z_runtime-topology_8a315ea,2026-12-07T21:06:52Z,runtime-topology,8a315ea,,cloud container,pass,22,0,0,MDC-1/RTM-1 CPU topology + measured bandwidth unit tests and cloud values
+2026-12-07_210913Z_ternary-kernels_bd51ab3,2026-12-07T21:09:13Z,ternary-kernels,bd51ab3,,cloud container,pass,108,0,,ARM NEON twin for block-sparse Q8_0: all-blocks-active bit-identical under qemu-aarch64
+2026-12-07_210933Z_p2p-core_d794d28,2026-12-07T21:09:33Z,p2p-core,d794d28,,cloud container,pass,99,0,0,nexus-p2p-core copy + P2P control routes + supervisor + runtime lib
 2026-12-07_211038Z_swarm_d4791e0,2026-12-07T21:10:38Z,swarm,d4791e0,,cloud container,pass,,,,"SWM-11 OpenAI-style chat route on a peer split, two real serve nodes through the relay"
+2026-12-07_211202Z_fourth-mode-caps_593c4ac,2026-12-07T21:12:02Z,fourth-mode-caps,593c4ac,,cloud container,pass,66,0,0,Fourth mode contract tests (evidence run)
 2026-12-07_211204Z_swarm_d4791e0,2026-12-07T21:12:04Z,swarm,d4791e0,,cloud container,pass,123,0,0,SWM-14 training updates through the relay; SWM-11 chat parser and text stream
+2026-12-07_211205Z_security-scan_d794d28,2026-12-07T21:12:05Z,security-scan,d794d28,,cloud container,pass,,,,cargo-audit on all four lockfiles after the 2026-12-07 updates
+2026-12-07_211211Z_runtime_d794d28,2026-12-07T21:12:11Z,runtime,d794d28,,cloud container,pass,1695,0,4,"Runtime lib, small crates and claude-rust-core after serde_json 1.0.157"

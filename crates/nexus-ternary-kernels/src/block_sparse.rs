@@ -108,6 +108,8 @@ fn validate_bytes(
 ///
 /// # Security
 /// All checks happen before the AVX2 path, which is entered only when the CPU reports AVX2 (CWE-125).
+// On aarch64 the NEON path always returns, so the scalar loop is only reached on other targets.
+#[cfg_attr(target_arch = "aarch64", allow(unreachable_code))]
 pub fn matvec_q8_0_active_blocks(
     rows: usize,
     cols: usize,
@@ -126,6 +128,15 @@ pub fn matvec_q8_0_active_blocks(
             unsafe { q8_0_active_avx2(rows, row_bytes, data, x, active, out) };
             return Ok(());
         }
+    }
+    // NEON is baseline on aarch64, and the dense `matvec_q8_0` uses its NEON kernel there; the twin below keeps
+    // the same per-block arithmetic so every-block-active stays bit-identical on ARM too (the scalar loop rounds
+    // differently from the NEON lanes).
+    #[cfg(target_arch = "aarch64")]
+    {
+        // SECURITY: preconditions validated above (data, x, out lengths; active list in range) (CWE-125).
+        unsafe { q8_0_active_neon(rows, row_bytes, data, x, active, out) };
+        return Ok(());
     }
 
     for r in 0..rows {
@@ -297,6 +308,48 @@ unsafe fn q8_0_active_avx2(
                 vacc = _mm256_add_ps(vacc, _mm256_mul_ps(qf, xf));
             }
             row_acc += hsum(vacc) * d;
+        }
+        *out.get_unchecked_mut(r) = row_acc;
+    }
+}
+
+/// NEON body of [`matvec_q8_0_active_blocks`]; same intrinsics, in the same order, as `simd::matvec_q8_0_neon`
+/// (four 8-weight chunks, two 4-lane multiply-adds each, one across-lane add per block), so the result is
+/// bit-identical to the dense kernel when every block is active.
+///
+/// # Safety
+/// Caller checked that `data.len() >= rows * row_bytes`, `x.len() == cols`, `out.len() == rows`, and every
+/// `active` entry is `< row_bytes / 34` (CWE-125). NEON is baseline on aarch64.
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "neon")]
+unsafe fn q8_0_active_neon(
+    rows: usize,
+    row_bytes: usize,
+    data: &[u8],
+    x: &[f32],
+    active: &[u32],
+    out: &mut [f32],
+) {
+    use std::arch::aarch64::*;
+    for r in 0..rows {
+        let row_ptr = data.as_ptr().add(r * row_bytes);
+        let mut row_acc = 0.0f32;
+        for &b in active {
+            let b = b as usize;
+            let blk_ptr = row_ptr.add(b * 34);
+            let d = f16_to_f32(u16::from_le_bytes([*blk_ptr, *blk_ptr.add(1)]));
+            let q_ptr = blk_ptr.add(2) as *const i8;
+            let x_ptr = x.as_ptr().add(b * 32);
+            let mut vacc = vdupq_n_f32(0.0);
+            for chunk in 0..4 {
+                let off = chunk * 8;
+                let q16 = vmovl_s8(vld1_s8(q_ptr.add(off)));
+                let qf_lo = vcvtq_f32_s32(vmovl_s16(vget_low_s16(q16)));
+                let qf_hi = vcvtq_f32_s32(vmovl_s16(vget_high_s16(q16)));
+                vacc = vmlaq_f32(vacc, qf_lo, vld1q_f32(x_ptr.add(off)));
+                vacc = vmlaq_f32(vacc, qf_hi, vld1q_f32(x_ptr.add(off + 4)));
+            }
+            row_acc += vaddvq_f32(vacc) * d;
         }
         *out.get_unchecked_mut(r) = row_acc;
     }

@@ -61,6 +61,7 @@ pub mod stage;
 pub mod stun;
 pub mod topic;
 pub mod transport;
+pub mod work;
 
 /// The protocol name NEXUS puts in the STUN SOFTWARE attribute and in every later swarm message domain.
 ///

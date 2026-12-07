@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2f495ecb00b8f71df0850c6864ccca7fcbd274144e0d30fa1b4b0831d346263c",
+   "size": 1519
+  },
+  "command.txt": {
+   "sha256": "67c1fb46cf6ac8659928c4872bd0759bc9d8e75524a6f4f6093986aa99dc7a7a",
+   "size": 269
+  },
+  "environment.md": {
+   "sha256": "91a4a05f6e12a7eb3c027a2b4b4dbd3883263849ddd854c02641ab5bf959b190",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "a232c943eb6631b360912a2f0b56b3aa61390e37e7fcc443c786c5c411ab2145",
+   "size": 192
+  },
+  "results/summary.txt": {
+   "sha256": "12ce6277dedd753cc4d2f7368b130671e1590da4e98baee8efb71e7dec898102",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06188a3334126900de006c39773041b38b038efe4762c2a29093d24de6f860b0",
+  "run_id": "2026-12-07_203000Z_runtime-latency_badffeb"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4614edbf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T20:54:18Z",
+  "dirty": false,
+  "duration_s": 55.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_205418Z_claude-rust_4614edb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 354,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CWF-9 export button: coord.export bridge method",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

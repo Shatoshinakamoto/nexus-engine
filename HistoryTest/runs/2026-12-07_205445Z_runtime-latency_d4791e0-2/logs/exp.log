@@ -1,0 +1,2 @@
+run1: ns/exp 3.79 per-token-4k-24layers-ms 5.22
+run2: ns/exp 1.87 per-token-4k-24layers-ms 2.58

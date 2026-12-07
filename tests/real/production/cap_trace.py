@@ -216,8 +216,13 @@ if BIN:
         H.check("RR-W5-603a", all(j.get("status") == "DOMAIN_SELF_TEST_PASSED" and "not specific" in j.get("scope", "") for j in receipts.values()),
                 {"receipts label themselves a domain self-test": sorted({j.get("status") for j in receipts.values()})})
         s, j = S.call("GET", "/v1/nexus/capabilities/checklist")
-        H.check("RR-W5-603", "completion_percentage" not in j and j.get("individually_verified") is None and "NOT_INDIVIDUALLY_VERIFIED" in j.get("status", ""),
-                {"checklist no longer claims 100 percent": j.get("status")})
+        # FM-V 2026-12-07: the count is now the ids with archived contract evidence (embedded evidence file),
+        # never the whole catalog.
+        ids = j.get("individually_verified_ids") or []
+        H.check("RR-W5-603", "completion_percentage" not in j and isinstance(j.get("individually_verified"), int)
+                and j.get("individually_verified") == len(ids) < j.get("total_capabilities", 0)
+                and j.get("status") == "CATALOGED_SOME_CONTRACT_VERIFIED",
+                {"checklist reports only evidenced ids": j.get("status"), "verified": j.get("individually_verified")})
         s, j = S.call("POST", "/v1/nexus/capabilities/execute", {"cap_id": 0})
         H.check("RR-W5-604", s in (400, 422), {"id 0 refused": s})
         s, j = S.call("POST", "/v1/nexus/capabilities/execute", {"cap_id": 16861})
