@@ -104,6 +104,12 @@ const mpiOnly = process.argv.includes("--mpi-only");
 // training, merge or Studio models). SECURITY: the prefixes only select checks by name; nothing from them reaches a
 // shell, a path or the app (CWE-78).
 const onlyPrefixes = option("--only", "").split(",").map((p) => p.trim()).filter(Boolean);
+// DEV-11 (2026-12-07): --develop runs the start check, the Develop-tab checks of develop-checks.mjs and the views
+// check, and nothing that converts, trains or needs the audio models. --low-integrity also passes
+// NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1 to the app (Windows local-connector test mode, DEV-36c).
+const developMode = process.argv.includes("--develop");
+const lowIntegrity = process.argv.includes("--low-integrity");
+const DEVELOP_PREFIXES = ["Develop", "Settings › Backup:", "Connections on:", "Local connectors:"];
 const ALWAYS_RUN = ["the app starts its real proxy", "every main view opens"];
 if (!modelFile || !isAbsolute(modelFile) || !existsSync(modelFile)) {
   console.error("--model must be the absolute path of an existing .gguf model");
@@ -159,6 +165,7 @@ const MPI_SKIPS = ["Convert:", "Chat lists the converted", "Train LoRA:", "Merge
 async function check(name, fn) {
   if (mpiOnly && MPI_SKIPS.some((p) => name.startsWith(p))) return;
   if (onlyPrefixes.length && ![...onlyPrefixes, ...ALWAYS_RUN].some((p) => name.startsWith(p))) return;
+  if (developMode && ![...DEVELOP_PREFIXES, ...ALWAYS_RUN].some((p) => name.startsWith(p))) return;
   n += 1;
   const t0 = Date.now();
   try {
@@ -261,6 +268,28 @@ Object.assign(env, WIN ? {
   NEXUS_UPSTREAM_TIMEOUT_SECS: "900",
 });
 if (WIN) for (const d of [env.APPDATA, env.LOCALAPPDATA, env.TEMP]) mkdirSync(d, { recursive: true });
+if (developMode) {
+  // The Develop checks run `git --version` as an approved check and start an npx local connector, so the folders
+  // holding git, node and npx are added to the app's PATH (found on the caller's PATH; nothing else is passed).
+  // SECURITY: only directories of those named programs are added, never the caller's whole PATH (CWE-427).
+  const sep = WIN ? ";" : ":";
+  const dirs = [];
+  for (const prog of WIN ? ["git.exe", "node.exe", "npx.cmd"] : ["git", "node", "npx", "bwrap"]) {
+    for (const d of (process.env.PATH ?? "").split(sep)) {
+      if (d && isAbsolute(d) && existsSync(join(d, prog))) {
+        if (!dirs.includes(d)) dirs.push(d);
+        break;
+      }
+    }
+  }
+  env.PATH = [env.PATH, ...dirs].join(sep);
+  // A proxied network (the cloud box) needs its proxy settings for npx and the upstream fetch; a PC usually has none.
+  for (const k of ["HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE"]) {
+    if (process.env[k]) env[k] = process.env[k];
+  }
+  if (WIN) env.ProgramFiles = process.env.ProgramFiles ?? "C:\\Program Files";
+  if (lowIntegrity) env.NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY = "1";
+}
 
 /* ------------------------------------------------------------------ WebDriver */
 
@@ -474,21 +503,28 @@ async function keys(win, list) {
 /** Clicks `xpath`, waits for the native confirmation and approves it (Tab to Confirm, Return; on Windows the
  *  dialog's one non-Cancel button is pressed through UI Automation). */
 async function clickAndApprove(xpath) {
+  return approveAfter(() => wd.click(xpath), 30_000, xpath);
+}
+/** Runs `trigger` (which makes the app open a native confirmation) and approves that confirmation within `ms`.
+ *  Used for clicks and for bridge calls that ask (develop-checks.mjs). */
+async function approveAfter(trigger, ms = 30_000, xpath = "", alreadyOpen = false) {
   if (WIN) {
-    await wd.click(xpath);
+    await trigger();
     const seen = await waitFor(() => {
       const d = winDialogs("", 2);
       return d.count ? d : null;
-    }, 30_000, "no confirmation dialog appeared");
+    }, ms, "no confirmation dialog appeared");
     const buttons = (seen.dialogs?.[0]?.buttons ?? []).map((b) => b.name).filter((x) => x && x !== "Cancel");
     expect(buttons.length === 1, `unexpected dialog buttons: ${JSON.stringify(seen.dialogs)}`);
     expect(winDialogs(buttons[0], 2).pressed, `could not press ${buttons[0]}`);
     await waitFor(() => winDialogs("", 0).count === 0, 15_000, "the confirmation stayed open");
     return;
   }
-  const before = new Set(visibleWindows());
-  await wd.click(xpath);
-  const dialog = await waitForDialog(before).catch(async (e) => {
+  // alreadyOpen: a confirmation that may be on screen already (one that follows another) counts too.
+  const before = alreadyOpen ? new Set() : new Set(visibleWindows());
+  await trigger();
+  const dialog = await waitForDialog(before, ms).catch(async (e) => {
+    if (!xpath) throw e;
     // Say what was clicked, so a missing dialog can be told apart from a disabled or wrong button.
     const html = await wd.exec(`const r = document.evaluate(arguments[0], document, null, 9, null).singleNodeValue; return r ? r.outerHTML.slice(0, 300) : "(gone)";`, [xpath]).catch(() => "?");
     throw new Error(`${e.message}; clicked ${html}`);
@@ -1098,6 +1134,11 @@ await check("Runtime › Retrieval: Try a sweep runs an incremental sweep on the
   const status = (body.match(/Answered|More to sweep|Every slice read, no grounded answer|Cycle limit reached/) ?? [])[0];
   return { status, slices: total, answered: /copper-otter-nine/i.test(body), cycles: steps.map((r) => r.join(" / ").slice(0, 160)) };
 });
+
+if (developMode) {
+  const { developChecks } = await import(pathToFileURL(join(here, "develop-checks.mjs")).href);
+  await developChecks({ check, expect, wd, call, setField, bodyText, nav, sleep, waitFor, approveAfter, clickAndApprove, winDialogs: WIN ? winDialogs : null, WIN, work, out, repo, modelId: directName });
+}
 
 await check("every main view opens without page errors", async () => {
   await wd.exec(`window.__errs = []; window.addEventListener("error", (e) => window.__errs.push(String(e.message))); window.addEventListener("unhandledrejection", (e) => window.__errs.push(String(e.reason))); return true;`);
