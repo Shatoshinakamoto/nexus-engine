@@ -173,6 +173,7 @@ runs.
 | 2026-12-07 04:43:50 | claude-ui | `2ec35a1` | pass | [re-run of the one failed UI test after adding coord calls to it](runs/2026-12-07_044350Z_claude-ui_2ec35a1/RUN.md) |
 | 2026-12-07 04:42:51 | claude-rust | `2ec35a1` | pass | [claude-rust core lib + parity tests with coord bridge methods](runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md) |
 | 2026-12-07 04:42:37 | claude-ui | `2ec35a1` | fail | [claude-ui unit tests with the Coordinator panel](runs/2026-12-07_044237Z_claude-ui_2ec35a1/RUN.md) |
+| 2026-12-07 04:37:51 | project-memory | `cc2357f` | pass | [Project memory snapshot: sync tool security tests, check, gitleaks](runs/2026-12-07_043751Z_project-memory_cc2357f/RUN.md) |
 | 2026-12-07 04:35:21 | claude-rust | `7ea9af9` | pass | [coord + develop unit tests incl. coord::portable](runs/2026-12-07_043521Z_claude-rust_7ea9af9/RUN.md) |
 | 2026-12-07 04:32:56 | claude-rust-coord-e2e | `f682042` | pass | [two-thread MCP end-to-end of coordinator workflows](runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md) |
 | 2026-12-07 04:32:53 | claude-rust | `f682042` | pass | [coord + develop unit tests after CWF-1..7](runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md) |
