@@ -1,3 +1,31 @@
+## 2026-12-07 - Universal roadmap: page-09 evidence, NXLLM section 6 checkboxes, page-07 derived status
+
+### Added
+- `scripts/unx-parity-status.py` and the generated `docs/roadmap/universal-nxm/07-parity-status.md`: a derived
+  state for all 181 `PAR`/`BR`/`DR` rows of page 07 (BR from its page-09 tasks; DR from its handover task plus
+  desktop code and tests that cite it; PAR from the BR/DR rows that cite it). The census now reads it
+  (`master-roadmap-inventory.py`), so page 07 shows 58 claims-done, 117 partial, 6 unmarked instead of 181 unmarked.
+  `script-sweep.py` runs its `--check`.
+- `scripts/real/llamacpp_vs_nexus_decode.py`: decode tok/s of NEXUS and llama.cpp `llama-bench` on the same GGUF.
+- `scripts/real/nxllm_fidelity_report.py` and `tests/fixtures/nxllm/eval-ljspeech-lj001.txt` (public-domain
+  evaluation text) for the NXLLM N1 fidelity report.
+- `docs/commands/real-measurement-scripts.md`.
+
+### Changed
+- Page 09 rows `UNX-QA-01`, `UNX-DET-09`, `UNX-API-13`, `UNX-RUN-08`, `UNX-API-08` now claim done with dated
+  evidence; `UNX-RUN-09` and `UNX-QA-05` stay Partial with updated text (QA-05 measured, tolerance not met).
+- NXLLM-ROADMAP section 6: every action is a checkbox with a dated evidence note (open items 56 -> 12). Text that
+  describes design or research directions rather than tasks (N9 inputs and search steps, N10 avenues, the UNX
+  phase list) became prose, so the census no longer counts it as open work; their work stays tracked by the N9
+  exit gate checkbox, the recurring N10 gate and the page-09 rows. The N3 exit gate's factor is stated as 0.8x of
+  llama.cpp decode; measured 0.38x to 0.57x, so it stays open.
+- `docs/commands/verify-qa01-corpus.md`: per-file digests are filled.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_214456Z_qa01-corpus_b15044d` (154/154), `2026-12-07_210600Z_runtime-image-jobs_f41765d`
+  (10/10), `2026-12-07_213253Z_runtime-jobs-unit_f41765d` (3/3), `2026-12-07_214230Z_qa05-sd-reference_b15044d`
+  (partial: SSIM 0.9891, PSNR 37.8 dB), `2026-12-07_214318Z_nxllm-n3-decode_b15044d` (0.38x / 0.57x of llama.cpp).
+
 ## 2026-12-07 - Swarm: profile gates on peer stages (SWM-17 part 3)
 
 ### Added

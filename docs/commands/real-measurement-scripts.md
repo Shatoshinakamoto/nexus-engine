@@ -1,0 +1,99 @@
+# Real measurement scripts (2026-12-07)
+
+Four scripts that turn roadmap measurements into archived numbers. All are development tools under
+`scripts/`: nothing in the product reads them, and none of them writes model weights into the repository.
+Every run is recorded with `scripts/history_test.py` (see [`history-test.md`](history-test.md)).
+
+| Script | Roadmap item | What it measures |
+|---|---|---|
+| `scripts/real/llamacpp_vs_nexus_decode.py` | NXLLM N3 (llama.cpp baseline) | Decode tok/s of `nexus-runtime run` and `llama-bench` on the same GGUF file with the same threads. |
+| `scripts/real/nxllm_fidelity_report.py` | NXLLM N1 (fidelity report, exit gate) | Converts one GGUF with several policies; weight cosine/MSE, perplexity delta vs the source and decode tok/s. |
+| `scripts/real/sd_reference_compare.py` | `UNX-QA-05` | Renders the diffusers DDIM reference from the identical NEXUS noise and compares pixels (max/mean difference, PSNR, SSIM). |
+| `scripts/unx-parity-status.py` | page 07 status | Derives a state for every `PAR`/`BR`/`DR` row from the page-09 tasks; writes `docs/roadmap/universal-nxm/07-parity-status.md`. |
+| `scripts/fill-qa01-digests.py` | `UNX-QA-01` | Fills the corpus's per-file SHA-256 from the pinned Hugging Face revisions (see [`verify-qa01-corpus.md`](verify-qa01-corpus.md)). |
+
+Required privileges: an ordinary user. None of them needs root, a GPU or a network listener. Only
+`fill-qa01-digests.py` and the first fetch of models use the network.
+
+## `llamacpp_vs_nexus_decode.py`
+
+Synopsis: `python3 -I scripts/real/llamacpp_vs_nexus_decode.py MODEL.gguf [MODEL.gguf ...] --nexus-bin PATH --llama-bench PATH [options]`
+
+| Option | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `MODEL.gguf` | path, repeatable | required | GGUF files | Each file is run by both engines. |
+| `--nexus-bin` | path | required | `nexus-runtime` binary | NEXUS side; threads set through `NEXUS_MATVEC_THREADS`. |
+| `--llama-bench` | path | required | llama.cpp `llama-bench` | Baseline; run with `-p 0 -n TOKENS -t THREADS -r REPS -o json`. |
+| `--tokens` | integer | 128 | 1..4096 | New tokens per run (greedy). |
+| `--threads` | integer | 4 | 1..256 | Same for both engines. |
+| `--reps` | integer | 3 | 1..20 | NEXUS median of this many runs; llama-bench average of the same count. |
+| `--out` | path | none | new file | JSON copy of the rows. |
+
+NEXUS decode tok/s = (generated - 1) / ((total_ms - ttft_ms) / 1000), so load and prefill are left out.
+The llama.cpp build used on 2026-12-07 is tag `b13055` (commit `f45516e`), built from source with its
+defaults (`cmake -B build && cmake --build build --target llama-bench llama-cli llama-perplexity`).
+
+## `nxllm_fidelity_report.py`
+
+Synopsis: `python3 -I scripts/real/nxllm_fidelity_report.py SOURCE.gguf --runtime PATH --compiler PATH --text FILE --out-json NEW --out-md NEW [options]`
+
+| Option | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `SOURCE.gguf` | path | required | GGUF file | The source model, also the perplexity baseline. |
+| `--runtime` | path | required | `nexus-runtime` | Runs `nxn perplexity` and `run --json`. |
+| `--compiler` | path | required | `nexus-ollama` | Runs `compile --policy P` into a temporary folder. |
+| `--text` | path | required | UTF-8, at most 64 KiB | Evaluation text; the committed one is `tests/fixtures/nxllm/eval-ljspeech-lj001.txt` (LJSpeech-1.1 chapter LJ001 transcripts, public domain). |
+| `--policies` | comma list | `q8_0,q4_0,ternary-hybrid,ternary-all` | those plus `f16` | Conversions to measure. |
+| `--ppl-tokens` | integer | 512 | 2..4096 | Tokens scored for perplexity. |
+| `--decode-tokens` | integer | 128 | 2..1024 | New tokens per decode run. |
+| `--reps` | integer | 3 | 1..10 | Decode runs per variant (median reported). |
+| `--out-json`, `--out-md` | path | required | must not exist | Reports; never overwritten. |
+
+Converted files live only in the temporary folder and are deleted after they are measured.
+
+## `sd_reference_compare.py`
+
+Synopsis: `python -I scripts/real/sd_reference_compare.py --model-dir DIR --nexus-png PNG --prompt TEXT [--negative TEXT] --size 512 --steps 25 --guidance 7.5 --seed 42 --out-json NEW --out-png NEW`
+
+Needs a separate virtual environment with `torch` (CPU), `diffusers`, `transformers` and `scikit-image`
+(2026-12-07: torch 2.9.1, diffusers 0.35.2, transformers 4.57.3). It rebuilds the NEXUS starting noise
+(SplitMix64 + Box-Muller from the seed) so both engines start from the same latents, loads the pipeline
+with no safety checker or feature extractor (the NEXUS picture already passed the NEXUS gates; the reference
+picture is only compared, never shown or shared), and reports both truncating and rounding conversions
+against the stated tolerance (max difference at most 2/255, SSIM at least 0.99).
+
+## `unx-parity-status.py`
+
+Synopsis: `python3 -I scripts/unx-parity-status.py [--check]`. Without options it writes the generated page;
+`--check` exits 1 when the page is out of date (part of `scripts/script-sweep.py`). The rules are in the
+script header and on the generated page. Exit codes: 0 written or current, 1 stale.
+
+## Security
+
+- Child processes are started from argument lists, never a shell (CWE-78), and each has a timeout (CWE-400).
+- Every numeric option is range-checked (CWE-20); report files are created new, never overwritten (CWE-73).
+- Reports name model files, never full paths, users or hosts (CWE-200).
+- The reference comparison turns off the diffusers safety checker only to compare pixels of a prompt that
+  already passed the NEXUS prompt and output gates; it is a lab tool, not a way to produce pictures for use.
+
+## Examples
+
+```bash
+# Basic: decode speed of one GGUF on 4 threads.
+python3 -I scripts/real/llamacpp_vs_nexus_decode.py qwen.gguf --nexus-bin target/release/nexus-runtime \
+  --llama-bench ../llama.cpp/build/bin/llama-bench
+# Common: the N1 fidelity report, archived.
+python3 scripts/history_test.py run --area nxllm-n1-fidelity --kind bench -- \
+  python3 -I scripts/real/nxllm_fidelity_report.py qwen-q8_0.gguf --runtime target/release/nexus-runtime \
+  --compiler target/release/nexus-ollama --text tests/fixtures/nxllm/eval-ljspeech-lj001.txt \
+  --out-json fid.json --out-md fid.md
+# Advanced: refresh the page-07 status after page-09 rows change, then the census.
+python3 -I scripts/unx-parity-status.py && python3 -I scripts/master-roadmap-inventory.py
+```
+
+## Troubleshooting
+
+- `llama-bench` not found: build llama.cpp first; the script does not download anything.
+- `nxn perplexity` says "text file must be a regular file of at most 64 KiB": shorten the text or drop the symlink.
+- The SD reference fails with "Can't load image processor": update the script (it passes `feature_extractor=None`).
+- Numbers differ between runs on the cloud box: compare only within one run; container restarts change timing.

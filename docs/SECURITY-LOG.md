@@ -2,6 +2,22 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Measurement scripts and the reference-image comparison
+- **Type:** hardening (new development tools) and accepted risk
+- **CVE / CWE / advisory:** none; CWE-78, CWE-20, CWE-400, CWE-73, CWE-200, CWE-22, CWE-59
+- **Severity:** n/a
+- **Affected:** `scripts/real/llamacpp_vs_nexus_decode.py`, `scripts/real/nxllm_fidelity_report.py`,
+  `scripts/real/sd_reference_compare.py`, `scripts/unx-parity-status.py`
+- **What changed:** child processes from argument lists with timeouts; range-checked options; reports never
+  overwrite files and carry file names only; the parity script reads only regular files in the repository.
+  Accepted risk: `sd_reference_compare.py` loads diffusers without its safety checker, only to compare pixels of a
+  prompt that already passed the NEXUS prompt and output gates; it is a lab tool, never shipped.
+- **Why it is secure now:** no shell injection path (CWE-78), bounded runs (CWE-400), no path or host leaks in
+  archived reports (CWE-200), no symlink escape (CWE-59).
+- **Verification:** runs `2026-12-07_214318Z_nxllm-n3-decode_b15044d`, `2026-12-07_214230Z_qa05-sd-reference_b15044d`;
+  dependency check: llama.cpp b13055 is a local build used only as a baseline; torch 2.9.1, diffusers 0.35.2,
+  transformers 4.57.3 live in a scratch virtual environment outside the repository (not shipped).
+
 ## 2026-12-07 — SWM-17: profile gates on peer stages
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-367, CWE-400

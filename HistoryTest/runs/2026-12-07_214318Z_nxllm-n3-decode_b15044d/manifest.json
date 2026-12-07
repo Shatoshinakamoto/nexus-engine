@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b0fe88861e341bd4e43591e71f782602dc954decb35e52b5cae0fa12b7580109",
+   "size": 1511
+  },
+  "command.txt": {
+   "sha256": "1296c6bc8b010f132d02ad330001990ce752f892e23c564b0337ce2b9cc49281",
+   "size": 438
+  },
+  "environment.md": {
+   "sha256": "e35f4c096a7aa91d043fe993bc018e4b008075f8a3690772b0b3791b11159f68",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "e6a52ef520ca9737963c153e9e88a9bbace4427e904f6d26212f1ebce95343b4",
+   "size": 533
+  },
+  "results/decode.json": {
+   "sha256": "ff1fa20187593ffae83a64c4c4e9be239ee5f066d5b3eec2001ffc62e5076c21",
+   "size": 611
+  },
+  "results/summary.txt": {
+   "sha256": "c7430b1136fb7678ab29cf7b41755504aa4dd2579b722e29deeff4ac6794bce7",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ffeea663120ffbe7be1eae118022e3c378bb05aa7112f76c2d764b6204540bb5",
+  "run_id": "2026-12-07_214230Z_qa05-sd-reference_b15044d"
+ },
+ "run": {
+  "area": "nxllm-n3-decode",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b15044d98b9527add108c3c2a4bbb88d2c149574",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:43:18Z",
+  "dirty": false,
+  "duration_s": 52.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_214318Z_nxllm-n3-decode_b15044d",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXLLM N3: NEXUS vs llama.cpp b13055 decode tok/s on the same GGUF",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

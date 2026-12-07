@@ -157,28 +157,56 @@ benefits must not be confused with model-generation speedups.
 
 ### N1 — Finish the measurement backbone (blocking everything else)
 
-- Execute the 234-test E2E suite with real binaries (needs a Rust toolchain + Docker).
-- Add a **fidelity report**: for a converted model, per-layer cosine, MSE, and an
+- [x] Execute the 234-test E2E suite with real binaries (needs a Rust toolchain + Docker).
+  *(2026-12-07 review: `run_e2e` passed 234/234 with real binaries on the owner's Windows PC,
+  run `2026-12-03_091557Z_e2e_05d9bff`.)*
+- [ ] Add a **fidelity report**: for a converted model, per-layer cosine, MSE, and an
   end-to-end perplexity delta plus tokens/second at fixed context.
-- Publish those numbers in `docs/benchmarks/` and on the site. No claim without a
+  *(2026-12-07: the compiler reports mean weight cosine and MSE per conversion; the perplexity delta
+  and tok/s measurement (`nexus-runtime nxn perplexity`, `scripts/real/nxllm_fidelity_report.py`) is being
+  run.)*
+- [ ] Publish those numbers in `docs/benchmarks/` and on the site. No claim without a
   reproducible artefact.
-- **Exit gate:** one GGUF → ternary conversion with a committed report.
+  *(There is no `docs/benchmarks/`; archived benchmarks live in `HistoryTest/benchmarks/` and the
+  site's benchmark pages.)*
+- [ ] **Exit gate:** one GGUF → ternary conversion with a committed report.
 
 ### N2 — GGUF/Ollama ingestion (the highest-value single feature)
 
-- Implement dequant for `Q4_0/Q4_K/Q5_K/Q8_0/F16/BF16` inside the IR crate.
-- Read the Ollama manifest + blob layout, resolve tags, map to a model record.
-- "Convert this Ollama model" end-to-end in the desktop Models page.
-- **Exit gate:** converting a stock `llama3.2:3b` Ollama blob produces a `.nexus`
+- [x] Implement dequant for `Q4_0/Q4_K/Q5_K/Q8_0/F16/BF16` inside the IR crate.
+  *(2026-12-07 review: done, but in `crates/nexus-ollama/src/quant.rs` rather than the IR
+  crate - F32/F16/BF16, Q4_0 to Q8_1, Q2_K to Q8_K, IQ4_NL/IQ4_XS; every native GGUF run
+  uses it.)*
+- [x] Read the Ollama manifest + blob layout, resolve tags, map to a model record.
+  *(2026-12-07 review: `crates/nexus-ollama/src/ollama.rs`; `nexus-runtime run ollama:<name:tag>`
+  runs a manifest's blob directly; cloud-only manifests with no local weights are detected.)*
+- [x] "Convert this Ollama model" end-to-end in the desktop Models page.
+  *(2026-12-07 review: the desktop Workshop's Convert (`claude-ui/src/views/ModelWorkshop.tsx`)
+  takes models from the detected list, which includes Ollama and LM Studio files, and writes
+  `.nexus` or `.nxm`.)*
+- [ ] **Exit gate:** converting a stock `llama3.2:3b` Ollama blob produces a `.nexus`
   file that serves `/v1/chat/completions` with a measured quality delta.
+  *(2026-12-07: `llama3.2:1b` was compiled from the owner's Ollama store to a Q8_0 `.nexus` and
+  served on the PC (runs `2026-12-01_153100Z_runtime-cube_a179ac3`,
+  `2026-12-03_222636Z_claude-ui-mpx-click_9020dba`); the 3B blob with a measured quality delta
+  is on the list for the single PC pass, where the Ollama store is.)*
 
 ### N3 — Runtime: real MoE and real speed
 
-- Expert dispatch over packed tensors; top-k routing compatible with the graph
-  editor's router node.
-- Paged KV cache, continuous batching, speculative decoding.
-- SIMD path measured against a llama.cpp baseline at identical quantisation.
-- **Exit gate:** tokens/second within a stated factor of llama.cpp on CPU.
+- [x] Expert dispatch over packed tensors; top-k routing compatible with the graph
+  editor's router node. *(2026-12-07 review: native MoE runs on real checkpoints - Qwen3.5
+  35B-A3B and Gemma 4 26B-A4B on the PC, DeepSeek-Coder-V2-Lite MLA + MoE; see
+  [`native-qwen35.md`](../features/native-qwen35.md) and [`native-gemma4.md`](../features/native-gemma4.md).)*
+- [x] Paged KV cache, continuous batching, speculative decoding. *(See the 2026-11-28
+  progress note below; all three run in the served path with real-model tests.)*
+- [x] SIMD path measured against a llama.cpp baseline at identical quantisation.
+  *(2026-12-07: same GGUF, 4 threads, 128 greedy tokens on the 4 vCPU cloud box -
+  Qwen2.5-0.5B-Instruct Q8_0: NEXUS 32.5 tok/s, llama.cpp b13055 85.9 tok/s (0.38x); Q4_K_M:
+  NEXUS 33.4, llama.cpp 58.2 (0.57x). Script `scripts/real/llamacpp_vs_nexus_decode.py`, run
+  `2026-12-07_214318Z_nxllm-n3-decode_b15044d`.)*
+- [ ] **Exit gate:** tokens/second within a stated factor of llama.cpp on CPU.
+  *(Open. The stated factor is now **0.8x of llama.cpp decode on the same GGUF and threads**;
+  measured 0.38x to 0.57x on 2026-12-07. The PC pass repeats the measurement on 12 cores.)*
 
   *Progress note (2026-11-26):* the lossless speculative **verifier** (`N3`, exact
   Leviathan/Chen rejection sampling, greedy and stochastic) and the adaptive `k`
@@ -209,42 +237,66 @@ benefits must not be confused with model-generation speedups.
   path, with real-model tests (details and limits in
   [`docs/features/serving-runtime.md`](../features/serving-runtime.md)). Status words follow
   the real-run check-off rule; nothing here is marked independently verified (only W8 does that).
-  - Row-sharded parallel matvec (`sharding::plan_row_shards`): **implemented, acceptance run** -
+  - [x] Row-sharded parallel matvec (`sharding::plan_row_shards`): **implemented, acceptance run** -
     bit-identical to serial for all five dtypes; Qwen2.5-0.5B Q8_0 on 4 cores 4.4 to 11.7 tok/s.
-  - Paged KV cache (storage and attention gather): **implemented, acceptance run** - HF greedy
+  - [x] Paged KV cache (storage and attention gather): **implemented, acceptance run** - HF greedy
     parity on SmolLM2-135M and Qwen2.5-0.5B. Prefix sharing (`NEXUS_PREFIX_CACHE`, shared copy-on-write pages): **implemented, acceptance run** - identical replies, repeated system prompt about 5x faster on SmolLM2-135M; off by default (timing side channel).
-  - Continuous batching (`NEXUS_BATCHING=1`): **implemented, acceptance run** for per-request
+  - [x] Continuous batching (`NEXUS_BATCHING=1`): **implemented, acceptance run** for per-request
     output equal to serial under a tight KV budget with preemption (real SmolLM2 over HTTP). It is
     iteration-level scheduling; since the batched multi-sequence weight pass (**implemented, acceptance run**: output
     identical, prefill x3.3, 8 concurrent requests x1.4 to 1.9 on SmolLM2-135M and Qwen2.5-0.5B, 4 vCPU) every
     decoding request of a tick shares one weight read.
-  - Speculative decoding (`NEXUS_SPECULATIVE=prompt-lookup`): **implemented, acceptance run** for
+  - [x] Speculative decoding (`NEXUS_SPECULATIVE=prompt-lookup`): **implemented, acceptance run** for
     identical greedy output on two real models and exact KV rollback; verification is one batched pass, measured
     x2.9 to 3.0 faster on a repetitive prompt; model-based drafting and stochastic speculation are **not wired**.
-  - The `decode_loop` rehearsal stays a rehearsal; the served path uses `GenSession` instead.
-  - The tokens/second exit gate against llama.cpp is still open.
+  The `decode_loop` rehearsal stays a rehearsal; the served path uses `GenSession` instead.
+  The tokens/second exit gate against llama.cpp is tracked by the exit-gate checkbox above.
 
 ### N4 — Swarm / cluster execution
 
-- Cluster node → tensor/pipeline/data partition planner with VRAM budget checks.
-- Multi-node transport (loopback RPC first), health + shard registry.
-- The graph editor's cluster/router nodes drive it directly.
-- **Exit gate:** a 2-node pipeline split serves one model over the proxy.
+- [x] Cluster node → tensor/pipeline/data partition planner with VRAM budget checks.
+  *(2026-12-07 review: `nexus-runtime shard-plan` and the swarm stage planner split layers
+  across peers within each peer's memory budget; see [`peer-swarm.md`](../features/peer-swarm.md).)*
+- [x] Multi-node transport (loopback RPC first), health + shard registry.
+  *(Swarm transport: LAN/rendezvous discovery, relay with end-to-end TLS 1.3, signed adverts,
+  content-addressed slice manifests.)*
+- [ ] The graph editor's cluster/router nodes drive it directly.
+  *(Open: the swarm is driven by its own routes and the desktop Swarm panel, not by graph nodes.)*
+- [~] **Exit gate:** a 2-node pipeline split serves one model over the proxy.
+  *(2026-12-07 review: two real `serve` nodes split Qwen3-0.6B's layers and answer
+  `POST /v1/nexus/swarm/chat/completions` through the relay with the same tokens as one node at
+  temperature 0 (`tests/real/runtime/swarm_chat_e2e.sh`, run `2026-12-07_211038Z_swarm_d4791e0`).
+  The route is the runtime's OpenAI route; going through `nexus-proxy` in front of it is not
+  tested yet, so the gate stays partial.)*
 
 ### N5 — Learning-based structural changes (research)
 
-- MoE conversion by expert clustering of dense FFN rows (distillation required).
-- Mamba/SSM distillation from attention layers (training, not file rewriting).
-- Explicitly gated behind fidelity budgets; nothing ships without a report.
-- **Exit gate:** a published method + report, or an honest "does not meet budget".
+- [ ] MoE conversion by expert clustering of dense FFN rows (distillation required).
+- [ ] Mamba/SSM distillation from attention layers (training, not file rewriting).
+- [x] Explicitly gated behind fidelity budgets; nothing ships without a report.
+  *(The rule holds: no dense-to-MoE or attention-to-SSM converter ships; the status board row
+  above says so.)*
+- [ ] **Exit gate:** a published method + report, or an honest "does not meet budget".
+  *(Open as of 2026-12-07: both items need training runs on hardware larger than the cloud box;
+  research, not on the single PC pass.)*
 
 ### N6 — Product completeness
 
-- Vision: image encoder ingest (SigLIP/CLIP), image tokens through the packer,
-  vision-aware airlock; then a multimodal chat panel.
-- Model registry with signing (SHA-256 + detached signature) for distributed `.nexus`.
-- Installers, auto-update, crash reporting off by default.
-- **Exit gate:** install → pick a model → chat with tools/images, offline.
+- [x] Vision: image encoder ingest (SigLIP/CLIP), image tokens through the packer,
+  vision-aware airlock; then a multimodal chat panel. *(2026-12-07 review: native SmolVLM
+  (SigLIP), Qwen2-VL and Gemma 3 vision; real-model runs `2026-12-02_005540Z_runtime-vision_cc71047`
+  and `2026-12-02_012431Z_runtime-vision_213cbdb`; pictures attach in the desktop chat.)*
+- [x] Model registry with signing (SHA-256 + detached signature) for distributed `.nexus`.
+  *(2026-12-07 review: signed composite `.nxm` files with verification and an unsigned-file
+  policy (`UNX-SEC-04`, `UNX-SEC-05`), signed `.nxu` updates and `.nxn` profiles, and
+  SHA-256 content-addressed swarm manifests bound to the model identity.)*
+- [x] Installers, auto-update, crash reporting off by default.
+  *(2026-12-07 review: the Windows MSI was built and installed on the PC (W7, runs
+  `2026-11-29_035157Z_w7-msi_*`); the desktop update check is `claude-rust/core/src/updates.rs`;
+  there is no crash reporting that sends anything - diagnostics are a local bundle the user
+  starts (`nexus-runtime diag-collect`).)*
+- [x] **Exit gate:** install → pick a model → chat with tools/images, offline.
+  *(See the last item of the list below: verified 2026-12-02.)*
 
 Incremental tool-path work (not the N6 exit gate):
 - [x] Gateway validates a bounded input-schema profile before live MCP dispatch;
@@ -320,39 +372,38 @@ memory bandwidth, architecture, quantization and available accelerators can make
 100 tokens/second physically out of reach; a MoE model's active parameters and
 expert placement change the estimate, but do not erase the underlying limits.
 
-**Inputs and constraints**
+**Inputs and constraints** (design description; the work is tracked by the delivery
+slices and the exit gate below). The tuner reads an opt-in local hardware profile (CPU
+model/cores and supported SIMD, RAM, GPU(s), VRAM/unified memory, backend capabilities, and
+measured memory bandwidth where practical, with reported, detected and microbenchmarked
+values labelled separately); the selected model's identity/hash, architecture, total and
+(for MoE) active parameters, weight format/quantization, layer/KV topology, context target
+and available runtime backends, where unknown metadata stays unknown, never guessed; and
+the user objective: target output tokens/sec, acceptable quality delta, context length,
+maximum memory use, TTFT/latency preference, run-time/energy budget, and whether conversion
+or only runtime settings are allowed.
 
-- Opt-in local hardware profile: CPU model/cores and supported SIMD, RAM, GPU(s),
-  VRAM/unified memory, backend capabilities, and measured memory bandwidth where
-  practical. Label reported, detected and microbenchmarked values separately.
-- Selected model identity/hash, architecture, total and (for MoE) active
-  parameters, weight format/quantization, layer/KV topology, context target and
-  available runtime backends. Unknown metadata stays unknown, never guessed.
-- User objective: target output tokens/sec, acceptable quality delta, context
-  length, maximum memory use, TTFT/latency preference, run-time/energy budget,
-  and whether conversion or only runtime settings are allowed.
+**Search strategy** (design description, same tracking as above)
 
-**Search strategy**
-
-1. Run a low-cost resource preflight and analytic memory/roofline checks. Estimate
+Step 1. Run a low-cost resource preflight and analytic memory/roofline checks. Estimate
    weight residency, KV-cache growth at the requested context, host/device
    transfers and a clearly labelled optimistic throughput bound. Reject or mark
    impossible configurations before loading a model when they exceed hard limits.
-2. Generate only backend-supported candidates: quantization/precision (where a
+Step 2. Generate only backend-supported candidates: quantization/precision (where a
    compatible model exists), KV-cache format, context/batch size, CPU threads,
    GPU offload or layer split, MoE top-k/expert placement, and speculative
    decoding only when a compatible draft model exists. Preserve the original
    model; conversion candidates have an explicit quality budget and rollback.
-3. Use a staged, adaptive sweep: short warm-up and smoke test; coarse trials over
+Step 3. Use a staged, adaptive sweep: short warm-up and smoke test; coarse trials over
    promising settings; repeat the finalists to estimate variance; then a longer
    quality/evaluation run for the best feasible candidates. Use fixed prompts,
    context, output length, seed where supported, runtime/model hashes, and
    temperature/power-aware notes so runs can be compared fairly.
-4. Rank configurations on the user's actual objective—not raw peak speed alone:
+Step 4. Rank configurations on the user's actual objective—not raw peak speed alone:
    meet target throughput if possible, stay within measured quality degradation,
    memory and latency limits, then prefer stable results with headroom. Use
    repeated medians and spread (p50/p95 or equivalent), not a lucky single run.
-5. If no candidate meets the request, report the best measured configuration,
+Step 5. If no candidate meets the request, report the best measured configuration,
    the limiting resource(s), confidence/variance and nearest feasible target.
    Offer explicit next options (smaller/quantized model, lower context, different
    backend, additional accelerator/cluster); never silently relax quality limits
@@ -464,9 +515,11 @@ multi-GPU inference.
 
 **Delivery slices**
 
-- First extend the existing baseline runner to capture trustworthy live
+- [x] First extend the existing baseline runner to capture trustworthy live
   generation metrics and versioned JSON reports (mock mode is not a performance
   benchmark). This depends on N1's real-binary validation and an inference path.
+  *(2026-12-07 review: `scripts/benchmark-native.py` and `scripts/benchmark-http.py` record
+  live runs with warmups, repetitions and versioned reports; mock mode is labelled synthetic.)*
 - [x] Add host/model inventory and the analytic roofline estimator (`evaluate_device_tune`)
   with unit-tested bounds and explicit estimated vs. measured separation.
 - [x] Connect the Low–Ultra 4×4 auto-configurator matrix and "Tune for my device"
@@ -480,10 +533,10 @@ multi-GPU inference.
   `RCR-14`, `NNS-9`, and `W8` archived runs; `600B @ 100 tok/s` remains honestly
   classified `NOT_FEASIBLE_ON_THIS_PROFILE`.)*
 
-**Exit gate:** repeated end-to-end trials choose a configuration that meets an
-explicit throughput target and quality/resource budgets on a supported test
-machine, and a deliberately infeasible target is rejected with an evidence-based
-explanation. Real-checkpoint repeated hardware trials remain open on target machines.
+- [ ] **Exit gate:** repeated end-to-end trials choose a configuration that meets an
+  explicit throughput target and quality/resource budgets on a supported test
+  machine, and a deliberately infeasible target is rejected with an evidence-based
+  explanation. Real-checkpoint repeated hardware trials remain open on target machines.
 
 ### N10 / M10 — Persistent feasibility research loop (north-star goal)
 
@@ -508,27 +561,30 @@ published result materially changes an assumption. Each review should update
 small set of falsifiable experiments. Keep dated notes so old conclusions are
 not mistaken for current ones.
 
-Candidate avenues to keep testing—not claims that any one will meet a particular
-rate or quality bar:
+Candidate avenues to keep testing (research directions, not tasks or claims that any one will meet a particular
+rate or quality bar):
 
-- **Reduce work per generated token:** learned MoE / conditional computation,
-  token-adaptive depth, early exits, structured sparsity, recurrent or
-  state-space/hybrid architectures, and distillation into smaller task-capable
-  models. Structural changes require training or distillation; they are not
-  generally recoverable by rewriting a dense checkpoint.
-- **Avoid recomputing or rereading everything:** draft-model/speculative and
-  multi-token decoding, prefix/KV reuse, adaptive context, retrieval or external
-  memory where task quality allows, and batching when aggregate throughput—not
-  single-user latency—is the objective.
-- **Use the hardware hierarchy better:** low-bit and mixed-precision formats,
-  cache-aware kernels, memory mapping and tiered RAM/VRAM/SSD placement,
-  prefetching, GPU/NPU/FPGA/ASIC acceleration, and eventually pooled memory or
-  expert-parallel/disaggregated serving over fast interconnects. Transfers,
-  synchronization and power/thermal limits must be measured, not hidden.
-- **Make the goal precise:** distinguish per-request decode speed from aggregate
-  batch tokens/sec, and record TTFT, inter-token latency, quality, context,
-  concurrency, power and cost. A claimed 100 tok/s is meaningful only with a
-  declared workload and quality budget.
+**Reduce work per generated token:** learned MoE / conditional computation,
+token-adaptive depth, early exits, structured sparsity, recurrent or
+state-space/hybrid architectures, and distillation into smaller task-capable
+models. Structural changes require training or distillation; they are not
+generally recoverable by rewriting a dense checkpoint.
+
+**Avoid recomputing or rereading everything:** draft-model/speculative and
+multi-token decoding, prefix/KV reuse, adaptive context, retrieval or external
+memory where task quality allows, and batching when aggregate throughput—not
+single-user latency—is the objective.
+
+**Use the hardware hierarchy better:** low-bit and mixed-precision formats,
+cache-aware kernels, memory mapping and tiered RAM/VRAM/SSD placement,
+prefetching, GPU/NPU/FPGA/ASIC acceleration, and eventually pooled memory or
+expert-parallel/disaggregated serving over fast interconnects. Transfers,
+synchronization and power/thermal limits must be measured, not hidden.
+
+**Make the goal precise:** distinguish per-request decode speed from aggregate
+batch tokens/sec, and record TTFT, inter-token latency, quality, context,
+concurrency, power and cost. A claimed 100 tok/s is meaningful only with a
+declared workload and quality budget.
 
 For each hypothesis, estimate the resource lower bound first, then design the
 smallest experiment that could falsify or support it. Compare against a strong
@@ -537,6 +593,10 @@ negative results and uncertainty; a better algorithm or future hardware may
 change the answer. The exit gate is not “solve the physics”: it is that every
 release-planning cycle records a real review, refreshes the experiment backlog,
 and updates the best-known evidence without erasing the north-star objective.
+
+- [~] **Exit gate (recurring):** each release-planning cycle records a dated review in the
+  [feasibility notebook](../research/n10-feasibility-notebook.md). *(Cycle 1 is dated
+  2026-11-25; this gate never closes for good, it is checked each cycle.)*
 
 ### UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 
@@ -547,45 +607,46 @@ the container. Its phases carry their own prefix so that they cannot be mistaken
 for the N phases above or for the research hypothesis numbers used in
 `docs/track2/`.
 
-- `UNX-P0`: owner decisions and specifications.
-- `UNX-P1`: inspect and tag every model file, read-only, without executing
-  anything from it.
-- `UNX-P2`: composite `.nxm`, with many components in one file, linked or
-  packed, with verified digests and signatures.
-- `UNX-P3`: isolated helper backends; embeddings, reranking and image input.
-- `UNX-P4`: speech. `UNX-P5`: image generation. `UNX-P6`: video, music and
-  realtime voice.
-- `UNX-P7`: research. Do the native low-bit encodings hold quality on non-text
-  components? Each study ends in "adopt", "adopt with limits" or "does not meet
-  the budget".
-- `UNX-P8`: workflows, signed distribution and a full parity pass against the
-  reference apps.
-- `UNX-P9`: model production (fine-tuning, adapters, merging, quantising and
-  converting) through isolated, user-installed tools, added on 2026-11-24.
+The phases: `UNX-P0` owner decisions and specifications; `UNX-P1` inspect and tag every
+model file, read-only, without executing anything from it; `UNX-P2` composite `.nxm`, with
+many components in one file, linked or packed, with verified digests and signatures; `UNX-P3`
+isolated helper backends, embeddings, reranking and image input; `UNX-P4` speech; `UNX-P5`
+image generation; `UNX-P6` video, music and realtime voice; `UNX-P7` research (do the native
+low-bit encodings hold quality on non-text components? each study ends in "adopt", "adopt
+with limits" or "does not meet the budget"); `UNX-P8` workflows, signed distribution and a
+full parity pass against the reference apps; `UNX-P9` model production (fine-tuning,
+adapters, merging, quantising and converting) through isolated, user-installed tools, added
+on 2026-11-24. Every phase's tasks and exit gates are rows on
+[`universal-nxm/09-roadmap-goals-and-tasks.md`](universal-nxm/09-roadmap-goals-and-tasks.md),
+which the census counts there, not here.
 
 All eighteen owner decisions were answered on 2026-11-24. The handoff page
 [`universal-nxm/10-handoff-and-next-steps.md`](universal-nxm/10-handoff-and-next-steps.md)
 lists the state, the rules and the ordered to-do.
 
-How it connects to the phases above:
+How it connects to the phases above (description; the work is tracked on page 09):
 
-- It builds on N2 (ingestion) and N6 (vision ingest, signing). It replaces
-  neither.
-- It assumes Stage 2 of
-  [`../track2/unified-nxm-format-consolidation-plan.md`](../track2/unified-nxm-format-consolidation-plan.md):
-  one loader for both containers, and compiling a real text model into `.nxm`.
-- The honesty rules in section 8 apply unchanged. No phase claims a speed or
-  quality result without a reproducible report.
-- **Status:** code for `UNX-P0`–`UNX-P9` is merged and all eighteen owner
-  decisions (`UNX-D1`–`UNX-D18`) were answered on 2026-11-24; real-run
-  acceptance verification remains pending *(reconciled 2026-12-02: the original
-  2026-11-23 note "plan only. No code, test or endpoint exists for any `UNX`
-  phase. Ten owner decisions (`UNX-D1`–`UNX-D10`) are open" contradicted the
-  section 3 status board and line 548 above; see [`../qa/real-run/README.md`](../qa/real-run/README.md)
-  and [`universal-nxm/10-handoff-and-next-steps.md`](universal-nxm/10-handoff-and-next-steps.md))*.
-- **Exit gates:** one per phase, listed in
-  [`universal-nxm/09-roadmap-goals-and-tasks.md`](universal-nxm/09-roadmap-goals-and-tasks.md).
-  Start reading at [`universal-nxm/README.md`](universal-nxm/README.md).
+It builds on N2 (ingestion) and N6 (vision ingest, signing). It replaces
+neither.
+
+It assumes Stage 2 of
+[`../track2/unified-nxm-format-consolidation-plan.md`](../track2/unified-nxm-format-consolidation-plan.md):
+one loader for both containers, and compiling a real text model into `.nxm`.
+
+The honesty rules in section 8 apply unchanged. No phase claims a speed or
+quality result without a reproducible report.
+
+**Status:** code for `UNX-P0`–`UNX-P9` is merged and all eighteen owner
+decisions (`UNX-D1`–`UNX-D18`) were answered on 2026-11-24; real-run
+acceptance verification remains pending *(reconciled 2026-12-02: the original
+2026-11-23 note "plan only. No code, test or endpoint exists for any `UNX`
+phase. Ten owner decisions (`UNX-D1`–`UNX-D10`) are open" contradicted the
+section 3 status board and line 548 above; see [`../qa/real-run/README.md`](../qa/real-run/README.md)
+and [`universal-nxm/10-handoff-and-next-steps.md`](universal-nxm/10-handoff-and-next-steps.md))*.
+
+**Exit gates:** one per phase, listed in
+[`universal-nxm/09-roadmap-goals-and-tasks.md`](universal-nxm/09-roadmap-goals-and-tasks.md).
+Start reading at [`universal-nxm/README.md`](universal-nxm/README.md).
 
 ---
 

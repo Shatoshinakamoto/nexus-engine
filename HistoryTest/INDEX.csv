@@ -1656,3 +1656,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_213412Z_swarm_84b9f77,2026-12-07T21:34:12Z,swarm,84b9f77,,cloud container,pass,72,0,1,SWM-17 profile gates on peer stages
 2026-12-07_213603Z_runtime-fitcards_f90dde7,2026-12-07T21:36:03Z,runtime-fitcards,f90dde7,,cloud container,pass,6,0,0,RTM-4 fit cards: unit tests (sign/verify/tamper/hostile/fixtures)
 2026-12-07_213751Z_fourth-mode-caps_1e4cf3b,2026-12-07T21:37:51Z,fourth-mode-caps,1e4cf3b,,cloud container,pass,73,0,0,"Fourth mode contract tests: + CAP-441, CAP-323 (evidence run)"
+2026-12-07_214230Z_qa05-sd-reference_b15044d,2026-12-07T21:42:30Z,qa05-sd-reference,b15044d,,cloud container,partial,0,1,,UNX-QA-05 NEXUS SD 2.1 DDIM vs diffusers reference from identical noise
+2026-12-07_214318Z_nxllm-n3-decode_b15044d,2026-12-07T21:43:18Z,nxllm-n3-decode,b15044d,,cloud container,pass,,,,NXLLM N3: NEXUS vs llama.cpp b13055 decode tok/s on the same GGUF
+2026-12-07_214456Z_qa01-corpus_b15044d,2026-12-07T21:44:56Z,qa01-corpus,b15044d,,cloud container,pass,,,,UNX-QA-01 corpus check with per-file digests filled
