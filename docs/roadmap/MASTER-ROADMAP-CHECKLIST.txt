@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-446 reachable local Markdown documents traced recursively from
+447 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18157. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18158. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -268,6 +268,7 @@ docs/features/public-diagnostics.md | checkbox-only | total=0 | source-claimed c
 docs/features/public-website.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/qos-lanes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/quality-hub.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/ram-ceiling.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/real-media-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/robust-aggregation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/router9.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -376,7 +377,7 @@ docs/qa/real-run/w6-desktop.md | checkbox-only | total=0 | source-claimed comple
 docs/qa/real-run/w7-windows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w8-600b.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=20 | source-claimed complete=0 | needs review=20 | independently verified=0 | not independently verified=20
+docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=21 | source-claimed complete=0 | needs review=21 | independently verified=0 | not independently verified=21
 docs/qa/unx-det03-table-confirmations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-sec03-escape-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-tagger-accuracy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -2254,7 +2255,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-partial | independently-verified=no
 
-===== Other linked document checkboxes | total=292 | source-claimed complete=242 | needs review=50 | independently verified=0 | not independently verified=292 =====
+===== Other linked document checkboxes | total=293 | source-claimed complete=242 | needs review=51 | independently verified=0 | not independently verified=293 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2387,28 +2388,30 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:66 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:69 | FM-PC-XI-6: CAP-421 on Windows: run the runtime with a large model, leave it idle for 60 s, and compare
     source=docs/qa/single-pc-pass-2026-12.md:69 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:75 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:75 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:78 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
+[ ] docs/qa/single-pc-pass-2026-12.md:72 | FM-PC-XI-7: CAP-423 on the PC: with a large model, post a 64 x 8B plan to `/v1/nexus/slices/configure` and
+    source=docs/qa/single-pc-pass-2026-12.md:72 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:78 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
     source=docs/qa/single-pc-pass-2026-12.md:78 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:81 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
+[ ] docs/qa/single-pc-pass-2026-12.md:81 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
     source=docs/qa/single-pc-pass-2026-12.md:81 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:86 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:86 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:89 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
+[ ] docs/qa/single-pc-pass-2026-12.md:84 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
+    source=docs/qa/single-pc-pass-2026-12.md:84 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:89 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
     source=docs/qa/single-pc-pass-2026-12.md:89 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:92 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
+[ ] docs/qa/single-pc-pass-2026-12.md:92 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
     source=docs/qa/single-pc-pass-2026-12.md:92 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:97 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:97 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:103 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
-    source=docs/qa/single-pc-pass-2026-12.md:103 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:105 | FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
-    source=docs/qa/single-pc-pass-2026-12.md:105 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:112 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
-    source=docs/qa/single-pc-pass-2026-12.md:112 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:116 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
-    source=docs/qa/single-pc-pass-2026-12.md:116 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:95 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
+    source=docs/qa/single-pc-pass-2026-12.md:95 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:100 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
+    source=docs/qa/single-pc-pass-2026-12.md:100 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:106 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
+    source=docs/qa/single-pc-pass-2026-12.md:106 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:108 | FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
+    source=docs/qa/single-pc-pass-2026-12.md:108 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:115 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
+    source=docs/qa/single-pc-pass-2026-12.md:115 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:119 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
+    source=docs/qa/single-pc-pass-2026-12.md:119 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*

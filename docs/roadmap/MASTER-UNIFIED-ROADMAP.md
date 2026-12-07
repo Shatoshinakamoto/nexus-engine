@@ -245,6 +245,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Kernel mount probe (fourth mode CAP-436)](../features/kernel-mount-probe.md)
 - [Priority QoS lanes (fourth mode CAP-424)](../features/qos-lanes.md)
 - [Idle suspension of model weights (fourth mode CAP-421)](../features/idle-suspension.md)
+- [RAM ceiling for slice plans (fourth mode CAP-423)](../features/ram-ceiling.md)
 - [Native tool calls (NRT-6 per-family tool-call parsing)](../features/native-tool-calls.md)
 - [Mesh egress check (one secret check for every outbound peer text path)](../features/mesh-egress.md)
 - [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)

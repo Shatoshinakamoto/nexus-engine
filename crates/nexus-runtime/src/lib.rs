@@ -74,6 +74,7 @@ pub mod latent_bus;
 /// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
 pub mod idle_suspend;
 pub mod qos;
+pub mod ram_ceiling;
 pub mod repro_capsule;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;

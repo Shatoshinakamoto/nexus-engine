@@ -8434,8 +8434,19 @@ struct SlicesConfigureInput {
 async fn handle_v1_nexus_slices_configure(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<SlicesConfigureInput>,
-) -> std::result::Result<Json<crate::fourth_mode::SliceSwarmAllocation>, ApiError> {
-    let mut alloc = req.config.compute_allocation()?;
+) -> std::result::Result<(axum::http::HeaderMap, Json<crate::fourth_mode::SliceSwarmAllocation>), ApiError> {
+    // CAP-423: the plan must fit under 70% of the RAM available now; #B (then M) is scaled down, or
+    // the request is refused, instead of risking an OOM kill (CWE-770, NIST SC-6).
+    let fit = crate::ram_ceiling::fit_now(&req.config)?;
+    let mut headers = axum::http::HeaderMap::new();
+    if let Ok(v) = HeaderValue::from_str(&serde_json::json!({
+        "scaled_down": fit.scaled_down,
+        "ceiling_mb": fit.ceiling_mb.round(),
+        "requested_ram_mb": fit.requested_ram_mb.round(),
+    }).to_string()) {
+        headers.insert("x-nexus-ram-ceiling", v);
+    }
+    let mut alloc = fit.allocation;
     if let Some(qid) = req
         .custom_quorum_id
         .as_deref()
@@ -8450,7 +8461,7 @@ async fn handle_v1_nexus_slices_configure(
             })?;
         alloc.slice_roles = labels;
     }
-    Ok(Json(alloc))
+    Ok((headers, Json(alloc)))
 }
 
 #[derive(Debug, Deserialize)]
@@ -8466,10 +8477,12 @@ async fn handle_v1_nexus_sweeps_start(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StartSweepRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    // CAP-423: fit the slice plan under the RAM ceiling before the sweep starts.
+    let ram_fit = crate::ram_ceiling::fit_now(&req.config)?;
     let mut cycler = crate::fourth_mode::ProgressiveModelCycler::new(
         req.sweep_id.clone(),
         req.workspace_id.clone(),
-        req.config,
+        ram_fit.granted.clone(),
         req.policy,
     )?;
 
@@ -8509,6 +8522,7 @@ async fn handle_v1_nexus_sweeps_start(
         "proof_of_coverage_certificate": cert,
         "certificate_details": cert_details,
         "checkpoint": ckpt,
+        "ram_ceiling": ram_fit,
     })))
 }
 
@@ -11396,7 +11410,7 @@ mod tests {
             concurrency_m: 4,
             quorum_mode: crate::fourth_mode::QuorumMode::RedBlueVerifierJudge,
         };
-        let Json(alloc) = handle_v1_nexus_slices_configure(
+        let (_, Json(alloc)) = handle_v1_nexus_slices_configure(
             State(Arc::clone(&state)),
             Json(SlicesConfigureInput {
                 config: cfg.clone(),
