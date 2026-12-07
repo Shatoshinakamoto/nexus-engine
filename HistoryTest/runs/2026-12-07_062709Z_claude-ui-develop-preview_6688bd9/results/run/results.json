@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "check": "Compare button on the last answer",
+      "ok": true
+    },
+    {
+      "check": "compare pane opens with a model picker",
+      "ok": true
+    },
+    {
+      "check": "picker offers a different local model",
+      "ok": true
+    },
+    {
+      "check": "two answers side by side",
+      "ok": true
+    },
+    {
+      "check": "receipts shown for both",
+      "ok": true
+    },
+    {
+      "check": "pane closed after choosing",
+      "ok": true
+    },
+    {
+      "check": "chat now uses the second model",
+      "ok": true
+    },
+    {
+      "check": "no page errors",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "firstModel": "llama3.2:latest",
+  "picked": "qwen2.5-coder:7b"
+}

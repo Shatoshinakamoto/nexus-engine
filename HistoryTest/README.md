@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 06:28:10 | ar12-dispatch | `50a51ca` | pass | [AR-12: matvec_pool dispatch cost vs its per-call allocations](runs/2026-12-07_062810Z_ar12-dispatch_50a51ca/RUN.md) |
+| 2026-12-07 06:27:09 | claude-ui-develop-preview | `6688bd9` | pass | [Develop compare click-through (DEV-17)](runs/2026-12-07_062709Z_claude-ui-develop-preview_6688bd9/RUN.md) |
+| 2026-12-07 06:26:52 | claude-ui | `6688bd9` | pass | [UI tests with Develop compare (DEV-17)](runs/2026-12-07_062652Z_claude-ui_6688bd9/RUN.md) |
 | 2026-12-07 05:46:38 | audit-kit-links | `9aae12d` | partial | [Reachability of the 81 auditor reference and tool-guide URLs (QAH-3)](runs/2026-12-07_054638Z_audit-kit-links_9aae12d/RUN.md) |
 | 2026-12-07 05:46:27 | audit-kit-six-repos | `9aae12d` | pass | [nexus-develop audit plan on the six attached repositories (QAH-2)](runs/2026-12-07_054627Z_audit-kit-six-repos_9aae12d/RUN.md) |
 | 2026-12-07 05:46:00 | claude-ui-develop-preview | `9aae12d` | pass | [Develop > Quality and app-wide hubs click-through in the browser preview (QAH-5..8)](runs/2026-12-07_054600Z_claude-ui-develop-preview_9aae12d/RUN.md) |

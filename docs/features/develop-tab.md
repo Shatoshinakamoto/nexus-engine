@@ -191,6 +191,7 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
 | Models on other services | Yes (DEV-27): models on saved P2P-AI gateways and OpenAI-compatible providers appear in the model picker |
 | Share | Yes as a file (DEV-28): a standalone page with no scripts; no cloud link by design |
 | Voice dictation | **Dictate** button in the Develop composer (DEV-29): speech is turned into text by the local runtime and added to the message box for you to check and send. **Read aloud** on each answer (DEV-29b) speaks it through the local runtime's text-to-speech; code blocks are skipped. |
+| Compare models | **Compare** on the last answer (DEV-17, like Google AI Studio's compare mode and Arena): pick another local model; it answers the same prompt with the same earlier messages; both answers show side by side with their receipts (tokens in and out, time, tokens saved); **Use this one** puts that answer in the chat and switches the chat to that model, **Keep this one** closes the pane. Local models only. |
 | Memory across chats | The project board is the memory; no separate personal memory |
 
 ## 2. How it works
@@ -310,6 +311,7 @@ Whisper model folder installed; without one it answers "no speech backend" and t
 | Saved panel layout or feedback tampered with | Parsed with allow-lists; unknown values dropped | CWE-20 |
 | A page script turns on the microphone | The window grants the microphone only while `voice.arm` holds a 130 s window, only to the app page; the first arm in each app run asks in a native dialog; Permissions-Policy `microphone=(self)` blocks frames | CWE-250, CWE-359, NIST AC-6 |
 | A crafted recording attacks the speech decoder | `voice.transcribe` accepts only RIFF/WAVE PCM16, 1-2 channels, 8-48 kHz, 0.2-120 s, at most 4 MiB, before anything is sent | CWE-20, CWE-400 |
+| A comparison leaks a chat or piles up | Compare offers only the proxy's local models and refuses Connection ids, so the second answer never leaves the computer; the comparison conversation is deleted when you choose, close or leave the chat, and a running one is cancelled | CWE-200, CWE-400 |
 | Speech leaks into logs | The activity log records only the length in seconds (dictation) or characters (read aloud); no audio and no text are kept | CWE-532 |
 | A bad runtime reply plays as noise or exhausts memory | Read-aloud text is cleaned and capped at 1000 characters per call; the reply is capped at 5 MiB and must be a 16-bit PCM WAV of at most 300 s before the page gets it | CWE-20, CWE-400 |
 | Accountability | Check approvals (approvals log) and runs are written to the hash-chained activity log | NIST AU-2, AU-10 |
@@ -448,6 +450,8 @@ Connectors (DEV-25..28): [Rust 212/212](../../HistoryTest/runs/2026-12-06_053943
 Dictation (DEV-29): [Rust 240/240](../../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md),
 [UI 312/312](../../HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md),
 [preview click-through 7/7](../../HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md).
+Compare (DEV-17): [UI 325/325](../../HistoryTest/runs/2026-12-07_062652Z_claude-ui_6688bd9/RUN.md),
+[preview click-through 8/8](../../HistoryTest/runs/2026-12-07_062709Z_claude-ui-develop-preview_6688bd9/RUN.md).
 Read aloud (DEV-29b): [Rust 243/243](../../HistoryTest/runs/2026-12-07_033056Z_claude-rust_1524579/RUN.md),
 [UI 315/315](../../HistoryTest/runs/2026-12-07_033122Z_claude-ui_1524579/RUN.md),
 [preview click-through 5/5](../../HistoryTest/runs/2026-12-07_033134Z_claude-ui-develop-preview_1524579/RUN.md).

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7a482ecfa2f25362875cc58c3c0d28ac265721811b12569a512115a8768afe01",
+   "size": 1439
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "d71c256ef9ddde348eaff721732ffc3c010784027c4ab86220a1a6e89f102262",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "e70ca4d9f19a8e96b041cba8fac13f0f5cdb64bf9e02a01dbb7979424bc50557",
+   "size": 67671
+  },
+  "results/summary.txt": {
+   "sha256": "e53a20b93711aab7d271632f97c1777dd71f159f569a43f87a14c8cb568f55e4",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "17d6f4fe9884df012c05ac15bf8915413b61112e8ad977b19c659a4e799babea",
+  "run_id": "2026-12-07_054638Z_audit-kit-links_9aae12d"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6688bd941d8a81625f0454b251c15d0245bcc1ed",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:26:52Z",
+  "dirty": true,
+  "duration_s": 12.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_062652Z_claude-ui_6688bd9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 325,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UI tests with Develop compare (DEV-17)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

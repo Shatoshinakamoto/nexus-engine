@@ -82,7 +82,7 @@ projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
 | **FocusQueue** (haelyra) | No licence stated on the repository page | "Today's focus" (first five tasks) and one ordered queue for Plan · Todos | <https://github.com/haelyra/FocusQueue> |
 | **Hermes Agent Kanban** (Nous Research) | Hermes Agent is MIT | Model-driven board: item states (triage, todo, ready, running, blocked, review, done) and board tools a model calls, mirrored by `develop_read` / `develop_act` | <https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban> |
 | **ChatGPT** (OpenAI) | Proprietary | Edit and resend a sent message | <https://chatgpt.com/> |
-| **Google AI Studio** (Google) | Proprietary | Run settings in the composer; compare mode planned for `DEV-17` | <https://aistudio.google.com/>, <https://developers.googleblog.com/en/compare-mode-in-google-ai-studio/> |
+| **Google AI Studio** (Google) | Proprietary | Run settings in the composer; compare mode (`DEV-17`, `claude-ui/src/lib/compare.ts`: same prompt to two models side by side, keep one) | <https://aistudio.google.com/>, <https://developers.googleblog.com/en/compare-mode-in-google-ai-studio/> |
 | **Grok** (xAI) | Proprietary | Think and DeepSearch toggles, planned as Think / Research for `DEV-18` | <https://grok.com/> |
 | **OpenClaw** (OpenClaw Foundation) | MIT | Reaching an assistant from chat channels, planned for `DEV-20` | <https://openclaw.ai/>, <https://github.com/openclaw/openclaw> |
 | **Kimi Code CLI** (Moonshot AI) | MIT | Terminal coding agent planned for `CLI-2`..`CLI-8` (read, edit, search, run with feedback) | <https://github.com/MoonshotAI/kimi-code> |
