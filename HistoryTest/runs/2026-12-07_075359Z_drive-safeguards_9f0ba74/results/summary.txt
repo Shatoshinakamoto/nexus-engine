@@ -1,0 +1,11 @@
+id: 2026-12-07_075359Z_drive-safeguards_9f0ba74
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1122
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 0
+duration_s: 147.9
+commit: 9f0ba7423af4cadd7d5eb39ccc6520e6b1339d57
+machine: cloud
