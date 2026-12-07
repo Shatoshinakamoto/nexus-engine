@@ -39,6 +39,7 @@ here. No key holds a secret.
 | `trusted_peers` | list of node ids | `[]` | 64 lowercase hex, at most 256 | no | Peers trusted for shared compute | Add only ids you got from the person directly |
 | `grants.accept` | bool | `false` | | no | Accept swarm grants (ADR-038 E10 / E9d, [`features/swarm-grants.md`](../features/swarm-grants.md)) relayed by the local P2P-AI node | Off = every grant is refused. On, a grant from a pinned issuer trusts its members for **one** swarm or training topic and one time window, and refuses everyone else there even with scope `all` (NIST AC-3, CWE-269). Read on every grant request |
 | `grants.issuers` | list of keys | `[]` | 64 lowercase hex Ed25519 public keys, at most 4 | no | Issuers whose grants are accepted (normally your P2P-AI gateway's node-command key, the key your node already pins) | A pinned issuer can name members of shared compute on this node within your switches: pin only your own gateway's key (CWE-347). Empty = no grant is accepted |
+| `grants.own_peering` | bool | `false` | | no | Allow grantless "head only" staged runs through the p2p profile (P2P-AI ADR-039 M6 option B): this node is head and NEXUS's own peering finds the stages | Counts only while `grants.accept` is on and an issuer is pinned, and the p2p profile token still applies (fail closed, CWE-636). On, the prompt's activations reach peers the gateway did not name (their own scopes decide): keep off unless you accept that (NIST AC-4) |
 | `port` | integer | `0` | 0 to 65535 | no | Swarm UDP port (`0` = pick one) | Used from `SWM-6` |
 | `max_disk_mb` | integer | `51200` | 0 to 104857600 | no | Disk the swarm may fill with downloaded models, counted across every download of a run | Bounds storage use (CWE-400); a model larger than the room left is refused before anything is written |
 | `max_upload_kbps` | integer | `20000` | 1 or more | no | Upload cap | Bounds bandwidth use (CWE-400) |
@@ -75,7 +76,7 @@ saves `enabled: false`. Turning the swarm on again with consent releases it.
   "rendezvous": [],
   "relays": [],
   "trusted_peers": ["0000000000000000000000000000000000000000000000000000000000000000"],
-  "grants": { "accept": false, "issuers": [] },
+  "grants": { "accept": false, "issuers": [], "own_peering": false },
   "port": 0,
   "max_disk_mb": 51200,
   "max_upload_kbps": 20000

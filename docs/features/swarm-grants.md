@@ -45,6 +45,11 @@ sequenceDiagram
   * `head_peers`: on the head, the swarm dials only the grant's stage members, preferring the one with the exact
     layer range.
   * A single-use grant ends when the head closes its stage; `revoke` ends any grant early.
+* **Head-only runs** (P2P-AI ADR-039 M6 option B, off by default): with `grants.own_peering` on (and grants accepted
+  with an issuer pinned), `POST /nexus/p2p/swarm/generate` also runs without a grant. This node is the head and the
+  stages are found by NEXUS's own peering, exactly as on the management route `POST /v1/nexus/swarm/generate`; the
+  stage peers' own scopes decide whether they serve. Each such run is the security event `swarm-own-peering-run`.
+  `GET /nexus/p2p/swarm` reports `own_peering` so the gateway knows it may ask.
 
 ## 3. How it is secure
 
@@ -58,6 +63,7 @@ sequenceDiagram
 | Prompt residuals reaching outsiders | While a grant covers a swarm, non-members are refused even with scope `all`; the head dials only stage members; first serve of a peer outside `trusted_peers` is a security event | `SWM-D7`, NIST AC-4, AU-2 |
 | Grant about a model this node does not hold | Inference: the swarm id and base digest must be a joined model; training: a joined model with that base | CWE-863 |
 | Resource exhaustion | 16 KiB envelope, 8 KiB grant, ≤ 16 members, ≤ 64 live grants, ≤ 4096 remembered ids | CWE-400, CWE-770 |
+| A gateway sends prompts to peers it did not name (head-only runs) | Off by default; needs `grants.own_peering` **and** grants accepted with a pinned issuer, so the switch alone opens nothing; the p2p profile token gate still applies; each run is a security event; stage peers serve only within their own scopes | NIST AC-3, AC-4, AU-2, CWE-636 |
 | Information leaks | Status lists grant id, kind, member count and expiry only; errors are fixed codes | CWE-200, CWE-209 |
 
 The routes exist only in the p2p-ai profile (loopback, bearer token, body and concurrency caps of the profile gate).
@@ -88,6 +94,8 @@ No new crates. `ring` (Ed25519 verify, workspace pin), `serde` / `serde_json`, `
   then sees nothing it sends but gets stage compute from this node. Pin only your own gateway.
 * `head_peers` prefers the stage member with the exact range; the head computes its plan with the same equal split
   the gateway uses (`stage_plan`), so ranges match when both use the same layer count.
+* With `grants.own_peering` on, the prompt's activations reach stage peers found by NEXUS's own peering, not only
+  members a gateway named; turn it on only if you accept that for the prompts your gateway sends.
 * Grants live in memory: a runtime restart drops them (the gateway issues new ones).
 * Members must still find each other through LAN discovery or a rendezvous.
 
@@ -100,7 +108,7 @@ No new crates. `ring` (Ed25519 verify, workspace pin), `serde` / `serde_json`, `
 | 404 `grant-model-not-here` | the swarm id / base digest is not a model this runtime joined (check `GET /nexus/p2p/swarm`) |
 | 409 `grant-replayed` | the same grant id was sent before |
 | 422 `grant-not-valid-now` | clocks more than 60 s apart, or the grant expired |
-| 502 on `/nexus/p2p/swarm/generate` | no live grant names this node as head for that model |
+| 502 on `/nexus/p2p/swarm/generate` | no live grant names this node as head for that model, and `own_peering` is off (or grants are off / no issuer pinned) |
 
 ## 8. Test evidence
 

@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Head-only swarm runs need the owner's opt-in on top of grants (P2P-AI ADR-039 M6 option B)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-636, CWE-863
+- **Severity:** n/a (new opt-in path, defensive design)
+- **Affected:** `crates/nexus-swarm/src/settings.rs`, `crates/nexus-runtime/src/swarm_node.rs`, `swarm_grants.rs`, `main.rs`
+- **What changed:** the p2p route `POST /nexus/p2p/swarm/generate` may run without a grant only when
+  `grants.own_peering` is on **and** grants are accepted with a pinned issuer (`SwarmSettings::own_peering_head`).
+  The p2p profile token gate is unchanged. Each such run is recorded (`swarm-own-peering-run`).
+- **Why it is secure now:** deny by default (NIST AC-3); the switch alone opens nothing (fail closed, CWE-636); the
+  stage peers still serve only within their own scopes (NIST AC-4); every run is audited (NIST AU-2).
+- **Verification:** `cargo test -p nexus-swarm --lib settings` (`own_peering_needs_grants_on_and_an_issuer`); EVIDENCEPLACEHOLDER
+
 ## 2026-12-07 — Windows connectors: no batch files on the default start path
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-78 class (CVE-2024-24576 "BatBadBut": batch-file argument escaping on Windows); CWE-209

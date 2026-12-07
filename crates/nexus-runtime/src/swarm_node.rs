@@ -614,7 +614,14 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
         let own = with_manager(|m| m.node_key()).ok_or("swarm is not running")?;
         let now = nexus_swarm::discovery::unix_now() as i64;
         if crate::swarm_grants::store().head_peers(&swarm, &own, (0, 0), now).is_none() {
-            return Err("no live swarm grant names this node as head for this model".into());
+            // SECURITY: a grantless "head only" run (P2P-AI ADR-039 M6 option B) only when the owner turned on
+            // grants.own_peering with grants accepted and an issuer pinned; the stage peers are then found by NEXUS's
+            // own peering and their own scopes decide, as on the management route. Recorded as a security event
+            // (NIST AU-2). Otherwise refused (deny by default, NIST AC-3).
+            if !crate::swarm_grants::settings().own_peering_head() {
+                return Err("no live swarm grant names this node as head for this model".into());
+            }
+            record("swarm-own-peering-run");
         }
     }
     let p3 = path.clone();
