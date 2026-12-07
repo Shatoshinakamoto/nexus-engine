@@ -97,6 +97,8 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
   that arrives after the answer ended gets no reply.
 - **`--tools` sees only what the proxy registered.** The proxy reads the gateway's tool list when it starts; restart
   it after changing the gateway's servers. Tool results come from MCP servers you configured; treat them as untrusted.
+- **Media commands need the runtime's models.** `nexus music` needs MusicGen small (non-commercial licence), `image` an
+  SD-Turbo or SD 2.1 folder; without them the runtime's refusal is shown. There is no video backend yet.
 - **Not yet in place:** a signed installer (CLI-9).
 
 ## Troubleshooting
@@ -126,3 +128,4 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
 - Real runs on the native runtime: see `HistoryTest/runs/*_nexus-cli-agent_*` (listed in the CHANGELOG entry for
   2026-12-07).
 - CLI-6 and DEV-18 (2026-12-07): unit tests [HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1](../../HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1/RUN.md) (65 pass); real `--tools` run through nexus-proxy and the MCP gateway [HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2](../../HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2/RUN.md) (final run pass; two earlier runs failed and led to fixes).
+- CLI-5 (2026-12-07): unit tests [HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533](../../HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533/RUN.md) (22 pass); real image (SD 2.1) and voice (VITS) with valid signatures [HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533-2](../../HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533-2/RUN.md).

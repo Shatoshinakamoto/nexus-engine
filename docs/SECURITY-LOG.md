@@ -2,6 +2,30 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Model residency budget (RTM-9)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-362, CWE-400, CWE-770
+- **Severity:** none (new opt-in control)
+- **Affected:** crates/nexus-runtime/src/residency.rs, server.rs (`get_or_load_engine`, `load_engine_uncached`)
+- **What changed:** an optional total memory budget for loaded models; idle models are unloaded LRU first, models
+  held by a request or pinned never are, and a load that cannot fit is refused (fail closed). Env values range-checked
+  and allow-listed.
+- **Why it is secure now:** bounded memory across models (NIST SC-5) without unloading a model mid-answer.
+- **Verification:** 6 unit + 3 integration tests, `HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee`.
+## 2026-12-07 — `nexus` media commands verify provenance (CLI-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-73, CWE-319, CWE-400, CWE-434
+- **Severity:** n/a (new feature)
+- **Affected:** claude-rust/core/src/agent_media.rs, bin/nexus.rs
+- **What changed:** media files from the runtime are accepted only as PNG or WAV by their first bytes, size-capped,
+  written to a new file (an existing path is refused before generation), and their embedded AI-generated mark and
+  signature are verified by the runtime before the file is saved; the verdict is printed and kept in a sidecar. The
+  runtime's content gate (locked child-safety rule, fail closed without an image classifier) runs first; the client
+  cannot skip it. The management token comes from the environment only.
+- **Why it is secure now:** unrestricted upload/type confusion closed (CWE-434), no overwrite (CWE-73), provenance
+  verified (NIST SI-7, AU-10; EU AI Act Art. 50(2)).
+- **Verification:** unit tests `agent_media` (3); real cloud run: image (SD 2.1) and voice (VITS) signature `valid`,
+  image refused without the image classifier, overwrite refused; HistoryTest run listed on docs/features/nexus-agent-cli.md.
 ## 2026-12-07 — SQLite-NX database engine controls (fourth mode Domain VII)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new feature); CWE-89, CWE-22, CWE-73, CWE-209, CWE-306, CWE-345, CWE-352, CWE-400, CWE-835

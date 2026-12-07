@@ -1,3 +1,23 @@
+## 2026-12-07 - Shared-prefix attention lab (RTM-10)
+
+### Added
+- `crates/nexus-runtime/examples/shared_prefix_attn_lab.rs`: per-session attention vs stacked queries over one
+  shared prefix merged by log-sum-exp. Cloud: 1.0-1.5x, below the 1.5x bar at 8 sessions, so no engine change yet
+  (`HistoryTest/runs/2026-12-07_221322Z_runtime-prefix-attn_6021057`).
+
+## 2026-12-07 - One memory budget across loaded models (RTM-9)
+
+### Added
+- `crates/nexus-runtime/src/residency.rs` and server wiring: `NEXUS_RESIDENCY_BUDGET_MB` (off by default) unloads the
+  least recently used idle, unpinned models (`NEXUS_RESIDENCY_PIN`) to fit a new one, or refuses it. Docs:
+  `features/model-residency-budget.md`. Evidence: `HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee`.
+## 2026-12-07 - `nexus image|music|voice|video` on the native runtime (CLI-5)
+
+### Added
+- CLI-5: `nexus image|music|voice|video "PROMPT"` (`agent_media.rs`): one file from a prompt through the runtime's
+  production routes (SD-Turbo / SD 2.1, MusicGen, Piper / VITS / Parler; video shows the runtime's refusal). The
+  runtime's AI-generated mark and signature on the received bytes are verified (`verify-file`) and
+  `FILE.provenance.json` is written beside the file. Files are PNG/WAV only, created new, never overwritten.
 ## 2026-12-07 - Fourth mode Domain VII: SQLite-NX embedded database engine
 
 ### Added

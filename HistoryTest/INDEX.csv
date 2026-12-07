@@ -1676,3 +1676,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_220100Z_runtime-eco_4b9792b,2026-12-07T22:01:00Z,runtime-eco,4b9792b,,cloud container,pass,3,0,0,RTM-14 energy counters + Eco thread choice: unit tests and cloud smoke
 2026-12-07_220325Z_runtime-sweep-bench_772f8d4,2026-12-07T22:03:25Z,runtime-sweep-bench,772f8d4,,cloud container,partial,1,0,,"SWP-B4: paraphrased and two-hop questions, sweep extras (Qwen2.5 1.5B q4_0, cloud CPU)"
 2026-12-07_220501Z_fourth-mode-caps_dcf920d,2026-12-07T22:05:01Z,fourth-mode-caps,dcf920d,,cloud container,pass,90,0,0,"Fourth mode contract tests: + Domain VII SQLite-NX (CAP-242..268, 539, 540) (evidence run)"
+2026-12-07_220622Z_nexus-cli-agent_ce38533,2026-12-07T22:06:22Z,nexus-cli-agent,ce38533,,cloud container,pass,22,0,,CLI-5 agent_* unit tests
+2026-12-07_220622Z_nexus-cli-agent_ce38533-2,2026-12-07T22:06:22Z,nexus-cli-agent,ce38533,,cloud container,pass,4,0,2,CLI-5 real: nexus image/voice/music/video on the native runtime with provenance verification
+2026-12-07_220732Z_runtime-residency_e24cdee,2026-12-07T22:07:32Z,runtime-residency,e24cdee,,cloud container,pass,11,0,0,RTM-9 residency budget: planner unit tests + server cache integration tests
+2026-12-07_221322Z_runtime-prefix-attn_6021057,2026-12-07T22:13:22Z,runtime-prefix-attn,6021057,,cloud container,pass,,,,RTM-10 shared-prefix attention lab: sessions 2/8/16 x prefix 1k/4k/8k
