@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-11: OpenAI-style chat route on peer splits
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-306, CWE-400, CWE-209
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_chat.rs`, `swarm_node.rs`, `swarm_stage.rs`, `server.rs`
+- **What changed:** new route under the management prefix `/v1/nexus/swarm/` (token required). Field allow-list; features that would not run (tools, response formats, logprobs, `n` > 1) are refused, never silently ignored; at most 4 stop strings of 1..=64 bytes; all other bounds from `parse_stage_generate`; one staged run at a time; a streaming client that disconnects ends the run; fixed error texts. The e2e script's `--lab` / `NEXUS_SWARM_PRIVATE_SERVERS=1` are marked INSECURE — DEV ONLY.
+- **Why it is secure now:** NIST AC-3 (management token), CWE-20 allow-lists, CWE-400 bounds.
+- **Verification:** unit tests `swarm_chat::tests`, end-to-end `tests/real/runtime/swarm_chat_e2e.sh` (no token 401, tools 422); runs linked in the changelog.
+
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02

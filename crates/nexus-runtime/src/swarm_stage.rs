@@ -456,6 +456,15 @@ impl<'e> StagedGeneration<'e> {
     /// Parameters are validated before any compute (CWE-20); output length is bounded by `max_tokens`, which
     /// `validate` caps (CWE-400).
     pub async fn generate(&mut self, prompt: &[u32], params: &crate::GenParams, inject: Option<(usize, Vec<u32>)>) -> Result<Vec<u32>> {
+        self.generate_with(prompt, params, inject, &mut |_| true).await
+    }
+
+    /// As [`Self::generate`], calling `on_token` with the tokens emitted so far after each new token; generation
+    /// ends early when it returns `false` (the chat route's stop sequences and streaming, `SWM-11`).
+    ///
+    /// # Errors
+    /// As [`Self::generate`].
+    pub async fn generate_with(&mut self, prompt: &[u32], params: &crate::GenParams, inject: Option<(usize, Vec<u32>)>, on_token: &mut (dyn FnMut(&[u32]) -> bool + Send)) -> Result<Vec<u32>> {
         params.validate()?;
         let eos = self.engine.tokenizer().eos_token_id();
         let mut sampler = crate::sampler::Sampler::new(params.seed);
@@ -475,6 +484,9 @@ impl<'e> StagedGeneration<'e> {
             }
             out.push(tok);
             history.push(tok);
+            if !on_token(&out) {
+                break;
+            }
             self.feed(&[tok]).await?;
         }
         Ok(out)

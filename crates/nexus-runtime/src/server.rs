@@ -2244,6 +2244,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // SWM-9: download a model from peers into the models folder (management token).
         .route("/v1/nexus/swarm/fetch", post(crate::swarm_node::handle_fetch))
         .route("/v1/nexus/swarm/generate", post(crate::swarm_node::handle_stage_generate))
+        // SWM-11: the same split run behind an OpenAI Chat Completions body (JSON or SSE; management token).
+        .route("/v1/nexus/swarm/chat/completions", post(crate::swarm_chat::handle_chat))
         // SWM-10: the peers this node knows about (no addresses; management token).
         .route("/v1/nexus/swarm/peers", get(crate::swarm_node::handle_peers))
         // Growth limits (owner 2026-11-30): GET reads, POST (management) sets.
@@ -10820,6 +10822,7 @@ mod tests {
             "/v1/nexus/swarm/kill",
             "/v1/nexus/swarm/fetch",
             "/v1/nexus/swarm/generate",
+            "/v1/nexus/swarm/chat/completions",
         ] {
             assert!(is_management_request(&post, path), "{path} is management");
         }

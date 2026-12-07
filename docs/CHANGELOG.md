@@ -1,3 +1,14 @@
+## 2026-12-07 - Swarm: OpenAI-style chat on peer splits (SWM-11), training updates through the relay (SWM-14)
+
+### Added
+- `POST /v1/nexus/swarm/chat/completions` (`swarm_chat.rs`): OpenAI Chat Completions body on a peer-split run; JSON or SSE chunks, stop strings, `nexus_swarm` extras (`stages`, `local_layers`, `gate`, `top_k`); tools, response formats, logprobs and unknown fields refused.
+- `StagedGeneration::generate_with` (per-token callback that can end the run); generate answers carry `prompt_tokens`.
+- `tests/real/runtime/swarm_chat_e2e.sh`: two real `serve` nodes and a lab `nexus-stuns`; the split answer equals the local chat answer.
+- Relay lab test: training updates between relay-only nodes found at the rendezvous.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0/RUN.md) (end to end, 7 of 7 checks), [`HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0/RUN.md) (123 passed).
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed
