@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3af815ab08c3fc44d0a53e487e45723bb187e23202133d4d9565f0563f39aca9",
+   "size": 1697
+  },
+  "command.txt": {
+   "sha256": "54d765049015d1f3c946d2f31e3aed56f49ee9406fa49d2583e22ce426f6d4c3",
+   "size": 1118
+  },
+  "environment.md": {
+   "sha256": "78586b34bbcc5d6ae5a657ada496b077b433c3d6198ec67e2b3c05e736305c9c",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "05c39485e18d1a4a77bf282d1f5c7e1556c0dae53a1117bd49a8e93cf48390b3",
+   "size": 18690
+  },
+  "results/summary.txt": {
+   "sha256": "bd71c3af14c7013633f47117601d0e2c500a307c4835f5c32c1f510de50f0ac1",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f063c460420cb52e75a3798dedbc7dbab7d5e96e49b7faaf1393dbf707badc2",
+  "run_id": "2026-12-07_232152Z_fourth-mode-caps_ba08e39"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "392836c08e3ac1edf379dabd9077a430cb58ed30",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T23:25:58Z",
+  "dirty": false,
+  "duration_s": 203.6,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_232558Z_fourth-mode-caps_392836c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 276,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-V evidence: every TEST_FILES contract test incl. Domains XII-XIII base + extended rows",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

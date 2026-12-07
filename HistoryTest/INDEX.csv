@@ -1741,3 +1741,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_231521Z_fourth-mode-caps_ed27f62,2026-12-07T23:15:21Z,fourth-mode-caps,ed27f62,,cloud container,pass,267,0,0,Fourth mode CAP contracts incl. CAP-423 RAM ceiling
 2026-12-07_231548Z_runtime-auto_eb32c5b,2026-12-07T23:15:48Z,runtime-auto,eb32c5b,,cloud container,pass,6,0,,RTM-16 nexus-fit --auto: unit tests + A/B vs defaults on 3 models
 2026-12-07_232152Z_fourth-mode-caps_ba08e39,2026-12-07T23:21:52Z,fourth-mode-caps,ba08e39,,cloud container,pass,370,0,0,Fourth mode CAP contracts incl. CAP-411 user interrupt
+2026-12-07_232558Z_fourth-mode-caps_392836c,2026-12-07T23:25:58Z,fourth-mode-caps,392836c,,cloud container,fail,276,1,0,FM-V evidence: every TEST_FILES contract test incl. Domains XII-XIII base + extended rows

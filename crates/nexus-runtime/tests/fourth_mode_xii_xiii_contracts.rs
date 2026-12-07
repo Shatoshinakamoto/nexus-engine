@@ -1146,10 +1146,24 @@ fn cap499_resource_leak_audit() {
     })
     .unwrap();
     assert!(!clean.leaking && clean.fd_growth <= 16, "{clean:?}");
-    let mut hog: Vec<Vec<u8>> = Vec::new();
-    let mem = audit_resource_leaks(20, 2, 512.0, || hog.push(vec![1u8; 1 << 20])).unwrap();
+    // The memory leak is made with fresh anonymous mappings, not the heap: in one test
+    // process the allocator reuses memory earlier tests freed, so a heap leak need not raise
+    // RSS. Each run maps 1 MiB, touches every page and keeps it (a real leak).
+    const MIB: usize = 1 << 20;
+    let mut maps: Vec<usize> = Vec::new();
+    let mem = audit_resource_leaks(20, 2, 512.0, || {
+        // SAFETY / SECURITY: private anonymous mapping of a fixed size, checked for
+        // MAP_FAILED, written only inside its bounds, unmapped below (CWE-119, CWE-401).
+        let p = unsafe { libc::mmap(std::ptr::null_mut(), MIB, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANONYMOUS, -1, 0) };
+        assert_ne!(p, libc::MAP_FAILED);
+        unsafe { std::ptr::write_bytes(p as *mut u8, 1, MIB) };
+        maps.push(p as usize);
+    })
+    .unwrap();
     assert!(mem.leaking && mem.rss_slope_kib >= 900.0, "{mem:?}");
-    drop(hog);
+    for p in maps {
+        unsafe { libc::munmap(p as *mut libc::c_void, MIB) };
+    }
     let child = std::process::Command::new("true").spawn().unwrap();
     let mut zombie_seen = false;
     for _ in 0..200 {
