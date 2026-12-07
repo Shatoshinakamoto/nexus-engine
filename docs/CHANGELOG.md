@@ -12,6 +12,59 @@
 ### Evidence
 - `HistoryTest/runs/2026-12-07_222806Z_mesh-egress_47c3648`.
 
+## 2026-12-07 - Fourth mode: private knowledge mesh (Domain VI, CAP-537/538)
+
+### Added
+- New opt-in crate `crates/nexus-mesh` ([features/knowledge-mesh.md](features/knowledge-mesh.md)): strict
+  `nexus-mesh.toml` (off by default), Ed25519 node identities with CA-pinned certificates, a mutual signed handshake
+  and guest delegations; per-namespace AES-256-GCM keys (HKDF) and peer allow-lists; the mandatory fail-closed
+  pre-egress scrubber (secrets, entropy, PII, paths, trojan Unicode) and raw-conversation refusal; signed `.nxskill`
+  capsules (50 MiB cap); SQLite mesh store with content-addressed sealed items, 256 Merkle buckets, grow-only merge,
+  `contradicts` links, quarantine, reputation, CA / local tombstones, purge lineage, honey tokens, task claims and a
+  hash-chained `mesh_audit_log`; signed `.nxbundle` deltas (air gap, relays); 4 KiB page dedup and a static-folder
+  registry; `.nxbrain` encrypted backup; `nexus-mesh` CLI ([commands/nexus-mesh.md](commands/nexus-mesh.md)).
+- Runtime routes `GET/POST /v1/nexus/mesh/{config,peers,sync,audit}` and `POST /v1/nexus/skills/{export,import,inspect}`
+  (`mesh_routes.rs`), management token on all of them (GET included).
+- Contract tests: `crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs` (26) and the runtime API test; the evidence
+  script reads the new test file. Evidence run
+  [2026-12-07_221603Z_fourth-mode-caps_5464f7d](../HistoryTest/runs/2026-12-07_221603Z_fourth-mode-caps_5464f7d/RUN.md)
+  (pass): 32 CAP ids ticked, total verified 413 / 16,860 after merging main.
+- PC checks FM-PC-11..13 in `docs/qa/single-pc-pass-2026-12.md`.
+
+## 2026-12-07 - Swarm: LoRA training split across peers (SWM-19) and content gate on split routes (SWM-18 first step)
+
+### Added
+- Training stages: a stage opened with gate setting `train` (request type 43, capability `train.lora.slice`, governed by the training switch) trains the LoRA adapters of its layer range on the residuals the requesting node sends (`nexus_swarm::stage::TrainOp` config / forward / backward / apply / save, `RemoteStage::open_train` / `train`, `SwarmManager::open_stage` with the `train` gate).
+- Runtime: `LoraTrainer::split_embed`, `split_forward`, `split_head`, `split_backward`, `split_apply`, `adapter_tensors_for`; `EngineStageBackend` training stages on a worker thread and `trained_adapters(swarm)` for the saved slice.
+- Nodes serve stages when inference or training sharing is on.
+- Tests: `swarm_stage_lab::split_lora_training_matches_one_node` (split loss and peer adapters equal one node exactly; training switch off refuses; an inference stage refuses training) and an opt-in real-model variant.
+
+- SWM-18 first step: the split routes run the content gate on the requesting node, on the prompt before any peer is dialed and on the answer before it is shown (streaming: window checks, `content_filter` on a block). Test `a_gated_prompt_is_refused_before_any_peer_is_asked`.
+
+### Fixed
+- The swarm split routes did not run the content gate that the local chat routes run (prompt and answer).
+- Session routing sent only stage types 40-42 to the stage server; type 43 now reaches it.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_222348Z_swarm_049a478`](../HistoryTest/runs/2026-12-07_222348Z_swarm_049a478/RUN.md) (real Qwen2.5-0.5B split training equals one node; attached suite log 151 passed).
+## 2026-12-07 - Fourth mode: latent thought bus (CAP-543) and per-request SLA contract (CAP-545)
+
+### Added
+- `crates/nexus-runtime/src/latent_bus.rs` (opt-in) and `POST /v1/nexus/latent/exchange`: binary
+  `application/x-nexus-latent-v1` packets (`NXLP\0\x02`: f16 anchors, epistemic estimate, provenance and task ids,
+  SHA-256 trailer) delivered between agent mailboxes; management route. Median exchange 1.1 ms over 200 loopback
+  round trips in the cloud.
+- `crates/nexus-runtime/src/sla_envelope.rs`: a top-level `"sla_contract"` on any JSON POST is stripped and enforced
+  (`max_latency_ms` 504, `max_ram_mb` 503 with `battery_saver` halving, `min_epistemic_confidence` 422 abstain,
+  `target_tok_per_sec` measured, `require_proof_receipt` `nxsla_` SHA-256 receipt); `x-nexus-sla-verdict` and
+  `x-nexus-sla-report` headers.
+- `half` 2.7.1 is now a direct dependency of nexus-runtime (already in the lock).
+- Feature pages `docs/features/latent-thought-bus.md`, `docs/features/sla-contract-envelope.md`; FM-PC-10 in the
+  single PC pass list.
+
+### Fixed
+- `mpx_follow_up` boundary test built its model twice in one folder; the converter now refuses to overwrite, so the
+  test failed. It builds once and loads twice.
 ## 2026-12-07 - Fourth mode slice swarms, sweeps and grid rows (Domains I-II)
 
 ### Added
@@ -40,6 +93,7 @@
 - `crates/nexus-runtime/src/residency.rs` and server wiring: `NEXUS_RESIDENCY_BUDGET_MB` (off by default) unloads the
   least recently used idle, unpinned models (`NEXUS_RESIDENCY_PIN`) to fit a new one, or refuses it. Docs:
   `features/model-residency-budget.md`. Evidence: `HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee`.
+
 ## 2026-12-07 - `nexus image|music|voice|video` on the native runtime (CLI-5)
 
 ### Added
@@ -47,6 +101,16 @@
   production routes (SD-Turbo / SD 2.1, MusicGen, Piper / VITS / Parler; video shows the runtime's refusal). The
   runtime's AI-generated mark and signature on the received bytes are verified (`verify-file`) and
   `FILE.provenance.json` is written beside the file. Files are PNG/WAV only, created new, never overwritten.
+- CLI-9: `package.mjs --cli <folder>` bundles `nexus` and `nexus-develop` into the installers' `bin/` (checked with
+  their new `--version`, hashed in the manifest); deb/rpm install them as `/usr/bin/nexus*` (`scripts/cli-programs.mjs`).
+- Real-window checks DEV-2 (board goal from a reply's block), DEV-16 (line added while a reply streams) and DEV-14
+  (Compact) in `claude-rust/tests/e2e/develop-checks.mjs`.
+
+### Fixed
+- Desktop chats (Chat and Develop) on the native runtime were cut at 32 tokens, the runtime's server default, because
+  the app sent no reply length. The app now sends `options.num_predict` 2,048 (`lib/chat.ts` `DEFAULT_REPLY_TOKENS`);
+  the shell accepts `num_predict` 1..65,536. Found by the DEV-2 real-window run.
+
 ## 2026-12-07 - Fourth mode Domain VII: SQLite-NX embedded database engine
 
 ### Added

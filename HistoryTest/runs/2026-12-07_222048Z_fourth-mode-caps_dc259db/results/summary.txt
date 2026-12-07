@@ -1,0 +1,11 @@
+id: 2026-12-07_222048Z_fourth-mode-caps_dc259db
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 92
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 57.9
+commit: dc259db50247d4d78af05ffde0b8cf92ebe4e070
+machine: cloud

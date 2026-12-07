@@ -515,7 +515,9 @@ fn boundary_detector_recognizes_sentence_line_and_cap() {
 fn boundary_injection_waits_caps_at_32_tokens_and_equals_concatenated_prompt() {
     use nexus_runtime::MAX_BOUNDARY_WAIT_TOKENS;
     let scratch = Scratch::new("boundary");
-    let engine = Arc::new(NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap());
+    // The converter refuses to overwrite an existing output, so build the model once and load it twice.
+    let model = dense(scratch.path());
+    let engine = Arc::new(NexusEngine::load(&model, Some(512)).unwrap());
     let delta = vec![6u32, 2, 8];
     let budget = 44;
     // Find a synthetic text prompt whose encoded token sequence runs for at least 38 tokens so a
@@ -534,7 +536,7 @@ fn boundary_injection_waits_caps_at_32_tokens_and_equals_concatenated_prompt() {
     let (prompt_text, prompt_encoded) = chosen.expect("synthetic text prompt lasting >= 38 tokens");
 
     // Serial path (`mid_prompt::drive` via `generate_injectable`):
-    let serial_engine = NexusEngine::load(&dense(scratch.path()), Some(512)).unwrap();
+    let serial_engine = NexusEngine::load(&model, Some(512)).unwrap();
     let inj = serial_engine.new_injector();
     let mut seen_serial = 0usize;
     let mut serial_ids = Vec::new();

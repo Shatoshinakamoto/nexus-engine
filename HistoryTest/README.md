@@ -166,6 +166,14 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 22:28:06 | mesh-egress | `47c3648` | pass | [P2P C2: one wire-side secret check for outbound peer text (mesh delta, ledger export, public diagnostics)](runs/2026-12-07_222806Z_mesh-egress_47c3648/RUN.md) |
+| 2026-12-07 22:23:48 | swarm | `049a478` | pass | [SWM-19 split LoRA training on real Qwen2.5-0.5B + synthetic (two lab nodes)](runs/2026-12-07_222348Z_swarm_049a478/RUN.md) |
+| 2026-12-07 22:22:24 | claude-ui | `816982b` | pass | [claude-ui suite + CLI-9 cli-programs tests after num_predict/Think/CLI-9 change](runs/2026-12-07_222224Z_claude-ui_816982b/RUN.md) |
+| 2026-12-07 22:21:51 | develop-native-clickthrough | `816982b` | partial | [DEV-2/14/16 real-window checks after num_predict fix](runs/2026-12-07_222151Z_develop-native-clickthrough_816982b-2/RUN.md) |
+| 2026-12-07 22:21:51 | develop-native-clickthrough | `816982b` | fail | [DEV-2/14/16 real-window checks, first run (found 32-token reply cap)](runs/2026-12-07_222151Z_develop-native-clickthrough_816982b/RUN.md) |
+| 2026-12-07 22:20:48 | fourth-mode-caps | `dc259db` | pass | [FM-V contract tests in five crates (CAP-543, CAP-545 added)](runs/2026-12-07_222048Z_fourth-mode-caps_dc259db/RUN.md) |
+| 2026-12-07 22:17:11 | fourth-mode-caps | `0ee4382` | pass | [FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests incl. SQLite-NX)](runs/2026-12-07_221711Z_fourth-mode-caps_0ee4382/RUN.md) |
+| 2026-12-07 22:16:03 | fourth-mode-caps | `5464f7d` | pass | [Fourth mode Domain VI knowledge mesh + mesh/skills API contract tests](runs/2026-12-07_221603Z_fourth-mode-caps_5464f7d/RUN.md) |
+| 2026-12-07 22:15:19 | fourth-mode-caps | `e26b244` | fail | [FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests)](runs/2026-12-07_221519Z_fourth-mode-caps_e26b244/RUN.md) |
 | 2026-12-07 22:13:22 | runtime-prefix-attn | `6021057` | pass | [RTM-10 shared-prefix attention lab: sessions 2/8/16 x prefix 1k/4k/8k](runs/2026-12-07_221322Z_runtime-prefix-attn_6021057/RUN.md) |
 | 2026-12-07 22:11:43 | fourth-mode-swarm-sweeps | `3b7fbf2` | pass | [Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)](runs/2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2/RUN.md) |
 | 2026-12-07 22:11:27 | fourth-mode-swarm-sweeps | `4fd803b` | fail | [Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)](runs/2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b/RUN.md) |

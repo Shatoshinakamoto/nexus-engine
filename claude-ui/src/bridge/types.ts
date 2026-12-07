@@ -357,7 +357,7 @@ export interface ChatRequest {
   model: string;
   messages: ChatMessage[];
   /** Optional sampling options passed through to the proxy (`options` in the Ollama API). */
-  options?: { temperature?: number; num_ctx?: number; top_p?: number };
+  options?: { temperature?: number; num_ctx?: number; top_p?: number; num_predict?: number };
   /**
    * Keep the reply open for mid-prompt injection (MPI-12): the proxy then accepts added user turns while it streams,
    * natively on the NEXUS runtime or by cancel-and-resume on other upstreams. The shell keeps the proxy's session id.

@@ -68,6 +68,10 @@ pub mod fidelity_gate;
 pub mod fourth_mode;
 /// Fourth mode cognitive git with a branchable SQLite database and KV anchors (opt-in, CAP-401..404, 527..529).
 pub mod cognitive_workspace;
+/// Binary latent thought bus (CAP-543, opt-in).
+pub mod latent_bus;
+/// Per-request `sla_contract` envelope middleware (CAP-545).
+pub mod sla_envelope;
 pub mod fourth_mode_domains;
 // Fourth-mode Domains I-II opt-in builds (2026-12-07): core tiles, sweep engine, combinatorial grid, API.
 pub mod fourth_mode_core;
@@ -249,6 +253,8 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 pub mod swarm_api;
+// Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
+pub mod mesh_routes;
 pub mod swarm_grants;
 pub mod swarm_node;
 pub mod swarm_chat;

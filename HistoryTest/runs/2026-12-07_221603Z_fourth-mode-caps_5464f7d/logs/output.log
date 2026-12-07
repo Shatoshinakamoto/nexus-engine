@@ -1,0 +1,79 @@
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.58s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-182e19d8133dface)
+
+running 26 tests
+test cap1172_1176_binary_frame ... ok
+test cap201_declarative_mesh_config ... ok
+test cap1185_1187_1188_1192_provenance_binding ... ok
+test cap203_namespace_isolation ... ok
+test cap202_ca_pinned_identity_and_mutual_handshake ... ok
+test cap1203_1208_transactional_rollback ... ok
+test cap207_pre_egress_scrubber ... ok
+test cap208_raw_conversation_prohibited ... ok
+test cap205_merkle_crdt_claim_sync ... ok
+test cap211_airgapped_bundle_sync ... ok
+test cap220_schedule_bandwidth_resumable ... ok
+test cap221_peer_reputation ... ok
+test cap222_semantic_conflict_links ... ok
+test cap224_selective_subscription ... ok
+test cap228_guest_delegation ... ok
+test cap210_peer_lineage_revocation ... ok
+test cap232_hash_chained_audit_log ... ok
+test cap233_honey_token_intrusion_detection ... ok
+test cap1197_scrubber_bounded_latency ... ok
+test cap237_purge_propagation ... ok
+test cap238_store_and_forward_relay ... ok
+test cap239_task_claim_gossip ... ok
+test registry_static_folder_roundtrip ... ok
+test cap230_content_addressed_page_dedup ... ok
+test cap240_nxbrain_backup_restore ... ok
+test cap206_signed_nxskill_capsule ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.93s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-363a21659eb4b5a1)
+
+running 38 tests
+test cap011_012_049_slice_planner_arithmetic ... ok
+test cap012_212_406_521_distributed_schedule_partitions_slices ... ok
+test cap041_043_044_071_cycler_coverage_and_certificate ... ok
+test cap042_050_053_055_065_sweep_helpers ... ok
+test cap081_082_blt_patches_partition_input ... ok
+test cap083_359_coconut_latent_beam ... ok
+test cap084_085_086_087_titans_miras_memory ... ok
+test cap088_ttt_fast_weights_learn ... ok
+test cap089_gated_delta_rule_associative_memory ... ok
+test cap093_094_diff_attention_and_ternary_lut_dot ... ok
+test cap121_122_147_determined_size_and_live_growth ... ok
+test cap125_365_368_nxdataset_ledger ... ok
+test cap131_tokenizer_nx_id_classes ... ok
+test cap138_139_lion_and_fisher_merge ... ok
+test cap170_172_185_assimilation_kernels ... ok
+test cap201_206_209_212_mesh_quarantine_and_outer_step ... ok
+test cap204_381_387_scrub_trojan_and_slopsquat ... ok
+test cap243_245_246_258_261_514_bitemporal_and_graph ... ok
+test cap281_283_290_302_374_mcp_nx_broker ... ok
+test cap321_322_323_334_361_365_typed_ports_and_compute_trap ... ok
+test cap324_325_exact_rationals_and_units ... ok
+test cap326_sat_solver_matches_brute_force ... ok
+test cap346_repr_c_layout_matches_rustc ... ok
+test cap362_388_safeguard_registry_lock_and_audit_chain ... ok
+test cap401_402_403_404_429_cognitive_git ... ok
+test cap405_406_latent_packet_wire_format ... ok
+test cap407_545_sla_governor_fits_budget ... ok
+test cap408_409_speculative_self_draft_acceptance ... ok
+test cap443_observation_gap_decay ... ok
+test cap456_ansi_pty_grid_renders_like_a_terminal ... ok
+test cap457_binary_header_dissector ... ok
+test cap484_lock_order_cycles ... ok
+test cap488_delta_debug_one_minimal ... ok
+test cap495_security_comment_audit ... ok
+test cap527_528_529_cognitive_workspace_db_and_kv_anchor ... ok
+test cap527_528_529_state_routes_with_workspace_http ... ok
+test cap537_538_mesh_and_skills_api_over_http ... ok
+test domain_xiv_state_and_dataset_routes_over_http ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+

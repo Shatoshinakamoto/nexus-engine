@@ -1,0 +1,73 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6bce566380650476c24a89567cdedcf69795d8a0019d2cd2fa4c91260dc0d67",
+   "size": 1998
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7f5396a201916ac98a179e2380163696636fcbda64d5a28c5bd93d17aa009415",
+   "size": 146
+  },
+  "logs/driver.log": {
+   "sha256": "56db7bd927fc502a707f194a79fab2f237ea5d6afba551d2f189d62f015c9321",
+   "size": 459
+  },
+  "logs/tap.log": {
+   "sha256": "107db3ddfc1c22da7b6844b4e2eed67df00dffc31b5a86520a402d646e0d1aa5",
+   "size": 6174
+  },
+  "results/results.json": {
+   "sha256": "bfd7c72e0354d52452aad2796c1c6390171cc0bf42dd57fbfa5c6db59edb48f5",
+   "size": 3006
+  },
+  "results/summary.txt": {
+   "sha256": "4a7b8d8321523b08dfe017544adeb2b74676bfe010125fb1a4f273ebdc1b37ec",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a4b81fe1c44020be604fa40eb0864dd13a115cc1e8d52da843679ff7356a6ee2",
+  "run_id": "2026-12-07_220622Z_nexus-cli-agent_ce38533-2"
+ },
+ "run": {
+  "area": "develop-native-clickthrough",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:21:51Z",
+  "commit": "816982b46cdaeeb4d090209ee70281b510cf59ae",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:21:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_222151Z_develop-native-clickthrough_816982b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/tap.log": {
+    "hostname": 4
+   },
+   "results/results.json": {
+    "hostname": 2
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DEV-2/14/16 real-window checks, first run (found 32-token reply cap)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
