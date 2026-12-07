@@ -2149,3 +2149,293 @@ fn cap426_nxrepro_capsule_replays_exactly() {
     assert!(CapsuleBlob::new("../x", b"").is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// CAP-436: self-benchmarking known-answer micro-probe on every model mount, with scalar fallback.
+/// (Related, NOT verified by this test: the GPU Q8 probe on a real adapter, which is PC check FM-PC-XI-4.)
+/// Mounting a real compiled `.nexus` model runs the probe through the kernels the process really uses
+/// (AVX2/NEON dispatch and the RTM-5 fast kernels) and records its time. A kernel that returns one wrong
+/// bit (fault injection) switches the whole process to the verified scalar kernels, which then still
+/// give exact answers and still mount models; if the fallback is also wrong the mount is refused. The
+/// GPU check judges a kernel closure the same way (no GPU device is created in this test).
+#[test]
+fn cap436_mount_probe_known_answers_and_scalar_fallback() {
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::NexusEngine;
+    use nexus_ternary_kernels::fast_kernels::{q8_with_mode, CpuKernelMode};
+    use nexus_ternary_kernels::mount_probe::*;
+    use nexus_ternary_kernels::TernaryError;
+
+    reset_trust_for_tests();
+    // 1. Healthy kernels pass, on the real SIMD path, and the probe is cheap.
+    let healthy = probe_on_mount();
+    assert_eq!(healthy.verdict, ProbeVerdict::Passed, "{healthy:?}");
+    assert_eq!(healthy.path_before, nexus_ternary_kernels::active_simd_name());
+    assert_eq!(healthy.path_after, healthy.path_before);
+    assert!(healthy.elapsed_us < 50_000, "probe took {} us", healthy.elapsed_us);
+    // Median of 25 probes, for the self-benchmark figure in the docs (debug build in CI).
+    let mut times: Vec<u64> = (0..25).map(|_| probe_on_mount().elapsed_us).collect();
+    times.sort_unstable();
+    eprintln!("cap436 probe median {} us on path {}", times[12], healthy.path_before);
+
+    // 2. Every opt-in CPU kernel mode also returns the exact known answers (reassociation-proof vectors).
+    for mode in [CpuKernelMode::Exact, CpuKernelMode::Fast, CpuKernelMode::Int8, CpuKernelMode::Classic] {
+        let r = check_q8_known_answer(|rows, cols, data, x| {
+            let mut out = vec![0.0f32; rows];
+            match q8_with_mode(mode, rows, cols, data, x, &mut out) {
+                Some(r) => r.map_err(|e| e.to_string())?,
+                None => nexus_ternary_kernels::matvec_q8_0(rows, cols, data, x, &mut out).map_err(|e| e.to_string())?,
+            }
+            Ok(out)
+        });
+        assert!(r.is_ok(), "{mode:?}: {r:?}");
+    }
+
+    // 3. A mount runs the probe and keeps the report.
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_probe_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    assert_eq!(engine.mount_probe().verdict, ProbeVerdict::Passed);
+    let greedy = nexus_runtime::GenParams { max_tokens: 6, temperature: 0.0, ..nexus_runtime::GenParams::default() };
+    let simd_tokens = engine.generate("hello", &greedy, |_, _| true).unwrap().token_ids;
+
+    // 4. Fault injection: a Q8 kernel with one wrong output -> process falls back to scalar.
+    fn bad_q8(rows: usize, cols: usize, d: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), TernaryError> {
+        nexus_ternary_kernels::matvec_q8_0(rows, cols, d, x, out)?;
+        out[3] += 1.0;
+        Ok(())
+    }
+    let mut faulty = KernelSet::active();
+    faulty.q8 = bad_q8;
+    let fell = probe_with(&faulty);
+    assert_eq!(fell.verdict, ProbeVerdict::FellBackToScalar, "{fell:?}");
+    assert_eq!(fell.mismatches, vec!["q8_0".to_string()]);
+    assert!(fell.mount_allowed());
+    assert!(!simd_trusted() && !avx2_trusted());
+    assert_eq!(active_path(), "scalar");
+    assert_eq!(fell.path_after, "scalar");
+    // The fast kernels are bypassed now too.
+    let (rows, cols, data, x) = q8_known_answer_inputs();
+    let mut out = vec![0.0f32; rows];
+    assert!(nexus_ternary_kernels::fast_kernels::try_matvec_q8_0(rows, cols, &data, &x, &mut out).is_none());
+    // After the fallback, the next mount probes the scalar path and passes; the model still runs.
+    let engine2 = NexusEngine::load(&model, Some(512)).unwrap();
+    assert_eq!(engine2.mount_probe().verdict, ProbeVerdict::Passed);
+    assert_eq!(engine2.mount_probe().path_before, "scalar");
+    let scalar_tokens = engine2.generate("hello", &greedy, |_, _| true).unwrap().token_ids;
+    assert!(!scalar_tokens.is_empty());
+    eprintln!("cap436 simd tokens {simd_tokens:?} scalar tokens {scalar_tokens:?}");
+
+    // 5. Fallback also wrong -> Failed, mount not allowed (fail closed).
+    let mut bad_fallback = KernelSet::scalar();
+    bad_fallback.q8 = bad_q8;
+    let failed = probe_with_fallback(&faulty, &bad_fallback);
+    assert_eq!(failed.verdict, ProbeVerdict::Failed);
+    assert!(!failed.mount_allowed());
+    assert!(failed.mismatches.contains(&"scalar:q8_0".to_string()));
+
+    // 6. GPU judge: correct closure passes, one wrong bit or an error is refused.
+    let exact = |rows: usize, cols: usize, d: &[u8], x: &[f32]| {
+        let mut o = vec![0.0f32; rows];
+        nexus_ternary_kernels::simd::matvec_q8_0_scalar(rows, cols, d, x, &mut o).map_err(|e| e.to_string())?;
+        Ok(o)
+    };
+    assert!(check_q8_known_answer(exact).is_ok());
+    assert!(check_q8_known_answer(|r, c, d, x| {
+        let mut o = exact(r, c, d, x)?;
+        o[0] = f32::from_bits(o[0].to_bits() ^ 1);
+        Ok(o)
+    })
+    .is_err());
+    assert!(check_q8_known_answer(|_, _, _, _| Err("device lost".into())).is_err());
+
+    reset_trust_for_tests();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-424: priority QoS lanes: an interactive chat request preempts a background sweep at the next layer boundary (< 2 ms).
+/// (Related, NOT verified by this test: a 600B sweep on the PC, which is PC check FM-PC-XI-5.)
+/// A real compiled `.nexus` model generates in the background `Sweep` lane on its own thread. When an
+/// interactive request starts, the background thread parks at its next layer boundary: the measured
+/// yield latency is under 2 ms, no background token is produced while the interactive generation runs,
+/// and after the interactive work ends the background run resumes and produces exactly the tokens of an
+/// unpreempted run. The HTTP middleware holds the interactive lane for the whole streamed body.
+#[test]
+fn cap424_interactive_chat_preempts_background_sweep() {
+    use axum::routing::post;
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::qos::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_qos_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = Arc::new(NexusEngine::load(&model, Some(512)).unwrap());
+    let bg_params = GenParams { max_tokens: 200, temperature: 0.0, ..GenParams::default() };
+    let baseline = engine.generate("background sweep slice", &bg_params, |_, _| true).unwrap().token_ids;
+    assert!(baseline.len() >= 20, "background run too short: {}", baseline.len());
+
+    // Background sweep thread, slowed down a little per token so the interactive request lands mid-run.
+    let produced = Arc::new(AtomicUsize::new(0));
+    let (e2, p2, bp) = (Arc::clone(&engine), Arc::clone(&produced), bg_params.clone());
+    let bg = std::thread::spawn(move || {
+        let _lane = enter_lane(Lane::Sweep);
+        e2.generate("background sweep slice", &bp, |_, _| {
+            p2.fetch_add(1, Ordering::SeqCst);
+            // Short pause between tokens (not a layer boundary; it adds at most 0.3 ms to the measured latency).
+            std::thread::sleep(Duration::from_micros(300));
+            true
+        })
+        .unwrap()
+        .token_ids
+    });
+    let t = Instant::now();
+    while produced.load(Ordering::SeqCst) < 3 {
+        assert!(t.elapsed() < Duration::from_secs(60), "background never started");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+
+    // Interactive request arrives.
+    let yields_before = stats().yields;
+    let guard = interactive_begin();
+    let t = Instant::now();
+    while stats().yields == yields_before {
+        assert!(t.elapsed() < Duration::from_secs(5), "background never yielded");
+        std::thread::yield_now();
+    }
+    let s = stats();
+    eprintln!("cap424 yield latency {} us (max {} us)", s.last_yield_us, s.max_yield_us);
+    assert!(s.last_yield_us < 2000.0, "yield took {} us", s.last_yield_us);
+    // A token in flight when the request arrived may finish its callback; then nothing moves.
+    std::thread::sleep(Duration::from_millis(20));
+    let frozen = produced.load(Ordering::SeqCst);
+    let inter = engine
+        .generate("interactive chat", &GenParams { max_tokens: 12, temperature: 0.0, ..GenParams::default() }, |_, _| true)
+        .unwrap();
+    assert!(!inter.token_ids.is_empty());
+    std::thread::sleep(Duration::from_millis(20));
+    assert_eq!(produced.load(Ordering::SeqCst), frozen, "background produced tokens while interactive work ran");
+    drop(guard);
+    let resumed = bg.join().unwrap();
+    assert_eq!(resumed, baseline, "a preempted run must equal the unpreempted run");
+    assert_eq!(interactive_in_flight(), 0);
+
+    // HTTP: the middleware holds the interactive lane for the whole streamed body.
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async {
+        let app = axum::Router::new()
+            .route(
+                "/v1/chat/completions",
+                post(|| async {
+                    assert_eq!(interactive_in_flight(), 1);
+                    let chunks = futures_util::stream::iter((0..3).map(|i| {
+                        assert_eq!(interactive_in_flight(), 1, "lane released before the body ended");
+                        Ok::<_, std::convert::Infallible>(format!("chunk{i}\n"))
+                    }));
+                    axum::body::Body::from_stream(chunks)
+                }),
+            )
+            .route("/v1/nexus/sweep/run", post(|| async { interactive_in_flight().to_string() }))
+            .layer(axum::middleware::from_fn(interactive_lane_middleware));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let c = reqwest::Client::new();
+        let body = c.post(format!("{base}/v1/chat/completions")).send().await.unwrap().text().await.unwrap();
+        assert_eq!(body, "chunk0\nchunk1\nchunk2\n");
+        assert_eq!(c.post(format!("{base}/v1/nexus/sweep/run")).send().await.unwrap().text().await.unwrap(), "0");
+        // Give the server a moment to drop the finished body.
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(interactive_in_flight(), 0);
+        server.abort();
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-421: zero-overhead idle suspension: after the idle time, every file-backed weight page is handed back to the OS, and the next request wakes the model.
+/// (Related, NOT verified by this test: the 60 s default on a running server and Windows residency, which is PC check FM-PC-XI-6.)
+/// A real compiled `.nexus` model is used, then the idle clock passes a (shortened) idle time: the
+/// weight pages measured mapped in the process (Linux pagemap) drop to only the partial edge pages of tensors, the
+/// suspension happens once per idle period, nothing happens before the idle time, and the next
+/// generation produces the same tokens as before with its wake time recorded. The HTTP middleware
+/// resets the idle clock on every request.
+#[test]
+fn cap421_idle_suspension_releases_weight_pages() {
+    use axum::routing::get;
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::idle_suspend::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+    use std::time::{Duration, Instant};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_idle_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    let p = GenParams { max_tokens: 8, temperature: 0.0, ..GenParams::default() };
+    let before = engine.generate("idle test", &p, |_, _| true).unwrap().token_ids;
+
+    // Not idle yet: nothing happens.
+    note_activity();
+    assert!(maybe_suspend([&engine], Duration::from_secs(3600)).is_empty());
+    std::thread::sleep(Duration::from_millis(60));
+    let reports = maybe_suspend([&engine], Duration::from_millis(50));
+    assert_eq!(reports.len(), 1);
+    let r = reports[0];
+    eprintln!("cap421 report {r:?}");
+    let page = 4096u64;
+    let (rb, ra) = (r.resident_before.unwrap(), r.resident_after.unwrap());
+    assert!(rb > 0 && r.released_bytes > 0, "{r:?}");
+    // Only partial pages at tensor edges may stay (at most two per tensor).
+    assert!(ra <= 2 * page * r.tensors as u64, "{r:?}");
+    assert!(ra < rb, "{r:?}");
+    // Once per idle period.
+    assert!(maybe_suspend([&engine], Duration::from_millis(50)).is_empty());
+
+    // Wake: the next request faults the pages back and answers the same.
+    let t = Instant::now();
+    let mut first_ms = None;
+    let after = engine
+        .generate("idle test", &p, |_, _| {
+            first_ms.get_or_insert(t.elapsed().as_secs_f64() * 1000.0);
+            true
+        })
+        .unwrap()
+        .token_ids;
+    assert_eq!(after, before);
+    let wake = first_ms.unwrap();
+    eprintln!("cap421 wake to first token {wake:.2} ms; resident again {:?}", resident_weight_bytes(&engine));
+    assert!(wake < 25.0, "wake took {wake} ms (target < 25 ms)");
+    assert!(resident_weight_bytes(&engine).unwrap() > ra);
+
+    // HTTP: requests reset the idle clock.
+    std::thread::sleep(Duration::from_millis(120));
+    assert!(idle_for() >= Duration::from_millis(100));
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    rt.block_on(async {
+        let app = axum::Router::new()
+            .route("/health", get(|| async { "ok" }))
+            .layer(axum::middleware::from_fn(activity_middleware));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        assert_eq!(reqwest::get(format!("{base}/health")).await.unwrap().text().await.unwrap(), "ok");
+        server.abort();
+    });
+    assert!(idle_for() < Duration::from_millis(100));
+    let _ = std::fs::remove_dir_all(&dir);
+}

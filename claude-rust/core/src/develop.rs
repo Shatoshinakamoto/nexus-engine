@@ -2196,7 +2196,11 @@ pub fn summary_for_model(b: &Board, project: &str, max_chars: usize) -> String {
 
 /// Lines that mark borrowed work, and links to code hosts and paper sites.
 static ATTRIBUTION: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(attribution:|ported from|adapted from|derived from|based on|inspired by|copied from|spdx-license-identifier:|copyright \(c\)|copyright ©)").expect("static pattern")
+    // DEV-7 real-repository run 2026-12-07: "port of the MIT-licensed reference" (the ggml K-quant decoders in
+    // nexus-ternary-kernels) matched nothing, so "port of", "ported", "translated from", "taken from",
+    // "borrowed from", "reference implementation" and "<licence>-licensed" were added. All fixed alternations,
+    // linear time (CWE-1333).
+    Regex::new(r"(?i)\b(attribution:|ported\b|port of\b|adapted from|derived from|based on|inspired by|copied from|taken from|borrowed from|translated from|reference implementation|(?:mit|apache|bsd|gpl|mpl)[- ]licen[cs]ed|spdx-license-identifier:|copyright \(c\)|copyright ©)").expect("static pattern")
 });
 static HOST_URL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"https?://(?:www\.)?(?:github\.com|gitlab\.com|codeberg\.org|bitbucket\.org|git\.sr\.ht|sr\.ht|gitee\.com|huggingface\.co|arxiv\.org|sourceforge\.net)/[A-Za-z0-9._~:/?#@!$&'*+,;=%-]{1,300}").expect("static pattern")
@@ -2206,23 +2210,53 @@ static HOST_URL: LazyLock<Regex> = LazyLock::new(|| {
 pub const MAX_SCAN_BYTES: usize = 48 * 1024 * 1024;
 /// Most findings returned by one credit scan.
 pub const MAX_FINDINGS: usize = 400;
+/// Most file names one credit scan looks at (the walk itself stops here).
+pub const MAX_SCAN_FILES: usize = 100_000;
+/// Most findings kept from one file, so one link-heavy page cannot fill the list.
+pub const MAX_FINDINGS_PER_FILE: usize = 12;
+
+/// File endings scanned first: source code is where borrowed work matters most (DEV-7).
+const CODE_EXTS: [&str; 24] = [
+    "rs", "c", "h", "cc", "cpp", "hpp", "cu", "metal", "wgsl", "py", "ts", "tsx", "js", "mjs", "cjs", "go",
+    "java", "kt", "swift", "cs", "sh", "ps1", "zig", "toml",
+];
 
 /// Scans a workspace folder's text files for attribution lines and code-host links.
+/// Code files are read first, then everything else, so in a large repository (DEV-7 real run: 16,800 files,
+/// most of them test records and docs) the lines in source code are not crowded out by documentation links.
+/// A link line without an attribution phrase is kept only the first time its URL is seen.
 /// @returns `{ findings: [{path, line, text, url}], truncated, filesRead }`.
 /// Security: walks with crate::workspace rules (no links followed, secret files skipped, text only, size caps);
-/// patterns are linear-time regexes fixed here, never supplied by the caller (CWE-1333).
+/// patterns are linear-time regexes fixed here, never supplied by the caller (CWE-1333); file names, bytes read,
+/// findings per file and findings in total are all capped (CWE-400).
 pub fn scan_credits(root: &Path) -> Value {
-    let listing = crate::workspace::files(root);
+    let mut code = Vec::new();
+    let mut other = Vec::new();
+    let mut truncated = false;
+    let mut seen = 0usize;
+    crate::workspace::walk_files(root, &mut |rel, bytes| {
+        seen += 1;
+        if seen > MAX_SCAN_FILES {
+            truncated = true;
+            return false;
+        }
+        let bytes = bytes as usize;
+        if bytes > crate::workspace::MAX_READ_BYTES || is_lock_or_generated(rel) {
+            return true;
+        }
+        let ext = rel.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+        if CODE_EXTS.contains(&ext.as_str()) {
+            code.push((rel.to_string(), bytes));
+        } else {
+            other.push((rel.to_string(), bytes));
+        }
+        true
+    });
     let mut findings = Vec::new();
+    let mut urls_seen = std::collections::HashSet::new();
     let mut read_total = 0usize;
     let mut files_read = 0usize;
-    let mut truncated = listing["truncated"].as_bool().unwrap_or(false);
-    for f in listing["files"].as_array().cloned().unwrap_or_default() {
-        let rel = f["path"].as_str().unwrap_or("").to_string();
-        let bytes = f["bytes"].as_u64().unwrap_or(0) as usize;
-        if bytes > crate::workspace::MAX_READ_BYTES || is_lock_or_generated(&rel) {
-            continue;
-        }
+    for (rel, bytes) in code.into_iter().chain(other) {
         if read_total + bytes > MAX_SCAN_BYTES {
             truncated = true;
             break;
@@ -2233,6 +2267,7 @@ pub fn scan_credits(root: &Path) -> Value {
         };
         files_read += 1;
         let text_ = doc["text"].as_str().unwrap_or("");
+        let mut in_file = 0usize;
         for (i, line) in text_.lines().enumerate() {
             let attr = ATTRIBUTION.is_match(line);
             let url_ = HOST_URL.find(line).map(|m| {
@@ -2240,15 +2275,21 @@ pub fn scan_credits(root: &Path) -> Value {
                     .trim_end_matches(['.', ',', ')', '>', '"', '\'', '`'])
                     .to_string()
             });
-            if attr || url_.is_some() {
+            // A bare link already reported elsewhere adds nothing for a reviewer; an attribution line always counts.
+            let new_url = url_.as_ref().is_some_and(|u| urls_seen.insert(u.clone()));
+            if attr || new_url {
                 findings.push(json!({
                     "path": rel,
                     "line": i + 1,
                     "text": line.trim().chars().take(240).collect::<String>(),
                     "url": url_,
                 }));
+                in_file += 1;
                 if findings.len() >= MAX_FINDINGS {
                     return json!({ "findings": findings, "truncated": true, "filesRead": files_read });
+                }
+                if in_file >= MAX_FINDINGS_PER_FILE {
+                    break;
                 }
             }
         }
@@ -2811,6 +2852,57 @@ mod tests {
         assert_eq!(f.len(), 1);
         assert_eq!(f[0]["url"], "https://github.com/ggml-org/ggml");
         let _ = fs::remove_dir_all(dir);
+    }
+
+    /// DEV-7: "port of" phrasing is found, code files come before docs, a repeated bare link is reported once and
+    /// one file cannot add more than MAX_FINDINGS_PER_FILE lines.
+    #[test]
+    fn credit_scan_puts_code_first_and_bounds_noise() {
+        let dir = std::env::temp_dir().join(format!("nexus-credit-{}", random_hex(6).unwrap()));
+        fs::create_dir_all(dir.join("aaa-docs")).unwrap();
+        fs::create_dir_all(dir.join("src")).unwrap();
+        let links: String = (0..40).map(|i| format!("see https://github.com/o/r{i}\n")).collect();
+        fs::write(dir.join("aaa-docs/links.md"), links).unwrap();
+        fs::write(dir.join("aaa-docs/again.md"), "https://github.com/o/r1\n").unwrap();
+        fs::write(dir.join("src/kquant.rs"), "// follows ggml's decoder (port of the MIT-licensed reference)\n").unwrap();
+        let root = dir.canonicalize().unwrap();
+        let r = scan_credits(&root);
+        let f = r["findings"].as_array().unwrap();
+        assert_eq!(f[0]["path"], "src/kquant.rs", "code first: {f:?}");
+        assert!(f.iter().filter(|x| x["path"] == "aaa-docs/links.md").count() <= MAX_FINDINGS_PER_FILE);
+        assert_eq!(f.iter().filter(|x| x["url"] == "https://github.com/o/r1").count(), 1, "repeated bare link reported twice");
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// DEV-7 real run: `NEXUS_REAL_REPO=<nexus-engine checkout>` scans the whole repository and expects the ggml
+    /// port in nexus-ternary-kernels among the findings. Skipped without the variable.
+    #[test]
+    fn real_repository_credit_scan_lists_the_ggml_port() {
+        let Ok(repo) = std::env::var("NEXUS_REAL_REPO") else {
+            return;
+        };
+        let root = Path::new(&repo).canonicalize().unwrap();
+        let t = std::time::Instant::now();
+        let r = scan_credits(&root);
+        let f = r["findings"].as_array().unwrap();
+        let ggml: Vec<_> = f
+            .iter()
+            .filter(|x| {
+                x["path"].as_str().unwrap_or("").starts_with("crates/nexus-ternary-kernels/")
+                    && x["text"].as_str().unwrap_or("").to_lowercase().contains("ggml")
+                    || x["path"].as_str().unwrap_or("").starts_with("crates/nexus-ternary-kernels/")
+                        && x["text"].as_str().unwrap_or("").to_lowercase().contains("port of")
+            })
+            .collect();
+        println!(
+            "DEV7-REAL findings={} filesRead={} truncated={} ms={} kernels_ggml={}",
+            f.len(),
+            r["filesRead"],
+            r["truncated"],
+            t.elapsed().as_millis(),
+            serde_json::to_string(&ggml).unwrap()
+        );
+        assert!(!ggml.is_empty(), "the ggml port in nexus-ternary-kernels was not listed");
     }
 
     /// Claude-projects fields: instructions, knowledge and archiving are the person's; stars and artifacts are

@@ -24,6 +24,105 @@
   `HistoryTest/runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd` (18 pass, incl. the 12 existing `dbrt_load` tests),
   `HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd` (window 375 pass / 1 skipped, shell core + parity pass).
 
+## 2026-12-07 - LoRA trainer: NaN gradients on Qwen3 fixed
+
+### Fixed
+- The native LoRA trainer's SiLU (and the MoE sigmoid router) used `1 / (1 + exp(-x))`, which overflows for inputs below about -88 in f32: the forward value stayed right but the backward pass gave NaN, so every adapter gradient was NaN from the first step and the loss was non-finite after it. Qwen3-0.6B hits this in its last layer. Now a stable sigmoid (`exp` only of `-|x|`); Qwen3-0.6B trains (loss 0.58 to 0.0001 in 5 steps on one example), and results on models that already worked are unchanged (Qwen2.5-0.5B split training gives the same losses as before).
+- Test `activation_tests::sigmoid_and_silu_have_finite_gradients_for_large_inputs`; the split training lab now also passes on real Qwen3-0.6B (split 14/28 equals one node).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_230739Z_runtime_c35dfb5`](../HistoryTest/runs/2026-12-07_230739Z_runtime_c35dfb5/RUN.md) (all trainer tests pass; Qwen3-0.6B and Qwen2.5-0.5B split training equal one node).
+## 2026-12-07 - Fourth mode CAP-421: idle suspension of weight pages
+
+### Added
+- `crates/nexus-runtime/src/idle_suspend.rs`: after `NEXUS_IDLE_SUSPEND_SECS` (default 60, 0 = off) without
+  requests, file-backed weight pages of loaded models go back to the OS; pagemap-measured residency.
+  Page: `docs/features/idle-suspension.md`.
+
+## 2026-12-07 - Fourth mode CAP-424: priority QoS lanes
+
+### Added
+- `crates/nexus-runtime/src/qos.rs`: per-thread lanes (interactive, sweep, dream); background lanes park at
+  the next layer boundary while chat runs; yield-latency stats. Page: `docs/features/qos-lanes.md`.
+
+### Changed
+- Chat / completion routes hold the interactive lane (middleware); `/v1/nexus/sweep/run` and `/stream` and
+  their parallel shards run in the sweep lane.
+## 2026-12-07 - NNS-10 closed by a decode profile
+
+### Changed
+- `docs/roadmap/NEURO-SYNAPTIC-PLAN.md` section 7.24: decode on Qwen2.5 0.5B spends 70 % in the Q8_0 matvec kernel and
+  17 % in pool workers waiting at barriers; everything fusable is under about 3 %, so fused hot-layer kernels are not
+  built (NNS-10 done). Evidence: `HistoryTest/runs/2026-12-07_230606Z_runtime-nns-profile_970bb21`.
+- Plan task table: NNS-1b and NNS-1d closed as negative (sparse FFN paths now slower than dense decode, section
+  7.22) and NNS-11 closed (frame and audio window reuse kept; patch-level reuse negative, section 7.21).
+
+## 2026-12-07 - NNS-7 part 2: DeepCache inside the SD 2 U-Net (opt-in, negative)
+
+### Added
+- `unet_deepcache.rs`: candle's SD 2 U-Net reproduced with access to its blocks (same weights, bit-identical plain
+  forward) plus shallow passes that reuse the deeper up-block features of the last full step. `NEXUS_NNS_STEP_CACHE`
+  accepts `deep=<2..5>[:<1|2>]`; `SdPipeline::generate_with_plan` takes a three-way step plan (full, shallow, reuse).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359`: on SD 2.1-base, `deep=3` 1.36x at 22.0 dB versus `adaptive=0.1` 1.94x at 25.7 dB; negative,
+  `adaptive=0.1` stays the recommendation (plan section 7.23).
+## 2026-12-07 - Develop: note save into new folders (DEV-3), credits on a real repository (DEV-7)
+
+### Fixed
+- Brainstorm & Research **Save to folder** failed on the first note of a project ("The folder for that file does not
+  exist."): `workspace.apply` now makes up to 4 missing inner folders after the native confirmation, which names
+  them (`workspace::Proposal.new_dirs`, `MAX_NEW_DIRS`).
+- Credits **AI review**: the findings note never reached the model. A thread's own notes now go into its system prompt
+  as data (`threadNotesText`, 8,000 characters), and Credits threads are shown the `creditAdd` form.
+- A thread made by a button (Credits review) started on the app default model (`llama3.2`) instead of the model in use
+  in the project; it now inherits the project's most recently used thread's model.
+- Credit scan: "port of", "ported", "translated from", "taken from", "borrowed from", "reference implementation" and
+  "<licence>-licensed" now count as attribution; code files are read first, at most 12 lines a file, a bare link is
+  reported once, and the walk is no longer cut at the 5,000-file listing cap (100,000 names, 48 MiB read).
+
+### Added
+- `real_repository_credit_scan_lists_the_ggml_port` (runs with `NEXUS_REAL_REPO=<checkout>`), DEV-3 and DEV-7 checks in
+  `claude-rust/tests/e2e/develop-checks.mjs`; the harness now waits for a streaming reply to end.
+
+## 2026-12-07 - Fourth mode CAP-436: kernel known-answer probe on every model mount
+
+### Added
+- `crates/nexus-ternary-kernels/src/mount_probe.rs`: known-answer vectors (exact integer answers, pinned
+  SHA-256) for dot, grouped ternary, Q8_0 and F16 kernels; process-wide SIMD trust flag; GPU Q8 judge.
+- `NexusEngine::mount_probe()` and `gpu_q8_probe_failure()`; every mount runs the probe, `with_gpu_q8`
+  probes the GPU adapter before offloading. Page: `docs/features/kernel-mount-probe.md`.
+
+### Changed
+- All SIMD dispatch sites in `nexus-ternary-kernels` read the trust flag (scalar after a failed probe).
+## 2026-12-07 - 1-bit delta gate lab (RTM-11)
+
+### Added
+- `scripts/real/bitdelta_lab.py` (test tooling): base + sign(delta) x scale vs the real fine-tune. On SmolLM2-135M,
+  activation-fitted per-row scales reach KL 0.055 at 1.02 bits per delta weight (base alone 0.15, rank-128 delta
+  0.046 at ~7 bits); the plain mean-abs scale barely helps. No engine change yet (`HistoryTest/runs/2026-12-07_225336Z_runtime-bitdelta_e30051a`).
+
+## 2026-12-07 - Fit facts in swarm adverts (RTM-19)
+
+### Added
+- `crates/nexus-swarm/src/fit_route.rs` + `advert::build_full`: optional signed `fit` key in swarm adverts (machine
+  fit card hash, bandwidth, RAM, measured decode per swarm) and `fit_route::rank` (heavy jobs to the fastest node,
+  light jobs to the cheapest, unmeasured nodes last). Not sent by default (older readers refuse unknown keys).
+  Evidence: `HistoryTest/runs/2026-12-07_224927Z_swarm-fitroute_c37cad1`.
+
+## 2026-12-07 - P2P porting B2: NEXUS runs the P2P-AI Go node under its supervisor
+
+### Added
+- `crates/nexus-runtime/src/p2p_node_setup.rs`: `GET /v1/nexus/p2p/control/node`, `POST .../node/{prepare,start,stop}`
+  (behind `--enable-p2p-control`): a checked join file and the owner's choices become an owner-only node folder
+  (node.json, enroll_token), and the bundled `p2p-node` runs from the supervisor folder with `--config <path>`.
+- Desktop: bridge actions `p2pNodeStatus`, `p2pNodePrepare`, `p2pNodeStart`, `p2pNodeStop` (the last three need native
+  confirmation); Share compute card **Join with this computer**, **Stop node**, node status.
+- PC pass list check 13 (Windows node run, folder ACL, real gateway join).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_224615Z_p2p-node_732daff` (real Go node from P2P-AI 0016d9bb loads the config and runs/stops under the supervisor;
+  claude-ui 375/376 with 0 failures, claude-rust-core 356 + parity 13).
 ## 2026-12-07 - Fit facts match the engine (RTM-2)
 
 ### Fixed

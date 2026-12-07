@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-07: **514 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-07: **517 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -86,6 +86,8 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566`](../../HistoryTest/runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566) (234 tests, all 517 ids in one run; adds CAP-421 idle suspension, CAP-424 QoS lanes)
+- [`HistoryTest/runs/2026-12-07_224927Z_fourth-mode-caps_d732770`](../../HistoryTest/runs/2026-12-07_224927Z_fourth-mode-caps_d732770) (232 tests, all 515 ids in one run; adds CAP-436 kernel mount probe, probe median 96 us debug build on AVX2)
 - [`HistoryTest/runs/2026-12-07_223636Z_fourth-mode-caps_fc372bf`](../../HistoryTest/runs/2026-12-07_223636Z_fourth-mode-caps_fc372bf) (Domain XI evidence: 231 tests across the TEST_FILES then on main, adds CAP-413, 414, 417)
 - [`HistoryTest/runs/2026-12-07_223103Z_fourth-mode-caps_efada2b`](../../HistoryTest/runs/2026-12-07_223103Z_fourth-mode-caps_efada2b) (current evidence run: all 167 contract tests in every TEST_FILES file, 417 CAP ids; adds CAP-418..420 agent coordination and CAP-426 .nxrepro)
 - [`HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b`](../../HistoryTest/runs/2026-12-07_215434Z_fourth-mode-caps_23d808b) (54 contract tests in four crates, 79 CAP ids; adds CAP-527..529 cognitive workspace)

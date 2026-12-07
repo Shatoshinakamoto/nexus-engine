@@ -1122,7 +1122,8 @@ impl<'e> LoraTrainer<'e> {
         // Differentiable weights of the chosen experts.
         let probs = match self.geo.routing.gating.as_str() {
             "softmax" => candle_nn::ops::softmax(&logits, D::Minus1).map_err(ce)?,
-            _ => logits.neg().and_then(|z| z.exp()).and_then(|z| z + 1.0).and_then(|z| z.recip()).map_err(ce)?,
+            // Stable sigmoid: finite gradients for any finite router logit (see `sigmoid`).
+            _ => sigmoid(&logits)?,
         };
         let flat: Vec<u32> = picks.iter().map(|&(tok, e)| (tok * n_exp + e) as u32).collect();
         let tok_of: Vec<u32> = picks.iter().map(|&(tok, _)| tok as u32).collect();
@@ -2085,8 +2086,25 @@ fn apply_top_mask(x: &Tensor, keep: f32) -> Result<Tensor> {
 }
 
 /// `silu(x) = x / (1 + e^-x)`, written with differentiable primitives.
+/// Numerically stable `sigmoid(x)`: `1 / (1 + e)` for `x >= 0` and `e / (1 + e)` for `x < 0`, with `e = exp(-|x|)`.
+///
+/// The textbook `1 / (1 + exp(-x))` overflows `exp(-x)` to infinity for `x` below about -88 in f32; its forward value
+/// is still right (0), but the backward pass multiplies that infinity by a zero and gives NaN, which then poisons
+/// every adapter gradient (measured on Qwen3-0.6B, whose last layer has gate pre-activations past -88). Here `exp`
+/// only ever sees values `<= 0`, so every value and gradient stays finite and keeps full relative precision in both
+/// tails (a `tanh` form would lose it for negative inputs) (CWE-754, CWE-682).
+fn sigmoid(x: &Tensor) -> Result<Tensor> {
+    let f = || -> candle_core::Result<Tensor> {
+        let e = x.abs()?.neg()?.exp()?;
+        let num = x.ge(&x.zeros_like()?)?.where_cond(&e.ones_like()?, &e)?;
+        num / (e + 1.0)?
+    };
+    f().map_err(ce)
+}
+
+/// `silu(x) = x * sigmoid(x)` with the stable [`sigmoid`].
 fn silu(x: &Tensor) -> Result<Tensor> {
-    x.neg().and_then(|z| z.exp()).and_then(|z| z + 1.0).and_then(|z| x / &z).map_err(ce)
+    sigmoid(x).and_then(|s| x.mul(&s).map_err(ce))
 }
 
 // -----------------------------------------------------------------------------
@@ -2500,6 +2518,31 @@ pub fn load_jsonl_examples(engine: &NexusEngine, path: &std::path::Path) -> Resu
         return Err(RuntimeError::InvalidInput("training data holds no rows".into()));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod activation_tests {
+    use super::*;
+
+    /// Regression (Qwen3-0.6B NaN after step 1, 2026-12-07): sigmoid and SiLU keep finite values and gradients far
+    /// past the f32 `exp` overflow, and match the textbook formula where that one is finite.
+    #[test]
+    fn sigmoid_and_silu_have_finite_gradients_for_large_inputs() {
+        let xs = [-1000.0f32, -200.0, -89.0, -10.0, -1.0, 0.0, 1.0, 10.0, 89.0, 200.0];
+        let v = Var::from_tensor(&Tensor::new(&xs[..], &Device::Cpu).unwrap()).unwrap();
+        let y = silu(v.as_tensor()).unwrap();
+        let g = y.sum_all().unwrap().backward().unwrap();
+        let gv = g.get(v.as_tensor()).unwrap().to_vec1::<f32>().unwrap();
+        let yv = y.to_vec1::<f32>().unwrap();
+        for (i, &x) in xs.iter().enumerate() {
+            assert!(yv[i].is_finite() && gv[i].is_finite(), "x={x}: silu {} grad {}", yv[i], gv[i]);
+            let s = 1.0 / (1.0 + (-(x as f64)).exp());
+            let want_y = x as f64 * s;
+            let want_g = s * (1.0 + x as f64 * (1.0 - s));
+            assert!((yv[i] as f64 - want_y).abs() <= 1e-4 * want_y.abs().max(1.0), "x={x}: {} vs {want_y}", yv[i]);
+            assert!((gv[i] as f64 - want_g).abs() <= 1e-4 * want_g.abs().max(1.0), "x={x}: grad {} vs {want_g}", gv[i]);
+        }
+    }
 }
 
 #[cfg(test)]

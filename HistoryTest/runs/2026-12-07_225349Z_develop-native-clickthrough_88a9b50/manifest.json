@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a51753df3787cbd864cbf17aaa253e619a00c3238279b3ba6b4156a078376ad5",
+   "size": 2203
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c4269eb26c8573f2ed9609001b5a58bd7c810e851dcfcfd48576fcf851cef537",
+   "size": 146
+  },
+  "logs/driver.log": {
+   "sha256": "74550ccee585f23c8f1d0f87323250e854e6ac4b1807ab9476f1e1831304be9e",
+   "size": 458
+  },
+  "logs/tap.log": {
+   "sha256": "a9724b0352667f88bdb3a6fe9f27f07e60acfa6e78e6bfb2374c751de39dd6ab",
+   "size": 5817
+  },
+  "results/results.json": {
+   "sha256": "da5bed33e629c6500ba94736a6326f0281478229cab7eb4bfa50099ebb13359b",
+   "size": 2841
+  },
+  "results/summary.txt": {
+   "sha256": "0d6adb18dcd630e5cd91ee404b2dc3be5221018cdfe741acee85ab3df7077e57",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c723a2493dcaba33e5c0f29fd17693d1eb976f2ddbf5c5cfdaa6eca6a10c0843",
+  "run_id": "2026-12-07_225348Z_develop-native-clickthrough_88a9b50-3"
+ },
+ "run": {
+  "area": "develop-native-clickthrough",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:53:49Z",
+  "commit": "88a9b507542fd6a02e839f7947f24429ff32600e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:53:49Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_225349Z_develop-native-clickthrough_88a9b50",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {
+   "logs/tap.log": {
+    "hostname": 2
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "run 4: model read the findings but wrote itemAdd instead of creditAdd",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -6,22 +6,25 @@
  *          core inside the NEXUS runtime (`/v1/nexus/p2p/control/*`, crates/nexus-p2p-core), so NEXUS Desktop cannot
  *          accept a join file or a choice that P2P-AI would refuse.
  * Inputs: `p2pControlStatus` (is the runtime's switch on), the person's choice, pasted join-file text, the role.
- * Outputs: `p2pControlJoin` and `p2pControlArgs` calls; nothing is written, started or sent anywhere else.
+ * Outputs: `p2pControlJoin` and `p2pControlArgs` calls; after a checked join file, `p2pNodePrepare` + `p2pNodeStart`
+ *          run the bundled P2P-AI Go node under the runtime supervisor, and `p2pNodeStop` stops it (plan Phase B 2).
  * Security:
  *  - Off by default; the runtime routes answer only with --enable-p2p-control and never on the volunteer profile
- *    (NIST AC-3, CM-7). This card only reads and checks, so it needs no native confirmation.
+ *    (NIST AC-3, CM-7). Checking needs no confirmation; writing the node setup, starting and stopping the node are
+ *    SENSITIVE_RUNTIME_ACTIONS (native confirmation + audit).
+ *  - Node name and model names are checked here for a quick answer and again by the runtime (CWE-20); the node never
+ *    downloads models and serves the public network only when the person ticks it (off by default).
  *  - The join file's token is never shown: the runtime returns public fields only (CWE-532), and the pasted text is
  *    kept in this card's memory and cleared when the person leaves the Join choice.
  *  - Runtime text renders as React text only (CWE-79); the argument list is shown, never run (CWE-78).
- *  - Joining or hosting for real (writing the join file, starting p2p-node / p2p-gateway) stays with the P2P-AI
- *    setup until the desktop supervises those programs (plan Phase B step 2); the card says so plainly.
+ *  - Hosting (p2p-gateway) still uses the P2P-AI setup; the card says so plainly.
  * Dependencies: React, the shared component kit, the bridge.
  */
 
 import { useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import { useAsync } from "../lib/store";
-import { Badge, Button, Callout, Card, Field, KeyValues, Select, TextArea } from "./ui";
+import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, TextArea } from "./ui";
 
 /** The three simple-mode choices. */
 export type ShareChoice = "off" | "join" | "host";
@@ -77,6 +80,26 @@ export function argsLine(args: unknown): string {
 }
 
 /** The Share compute card on the Swarm page. */
+/** Splits the model field (commas or new lines) into Ollama names the runtime will accept, or null when one is
+ *  not allowed (same rule as the runtime: 1-128 of A-Z a-z 0-9 . _ : / -, no leading . / -, no ".."; 1-32 names). */
+export function parseModels(text: string): string[] | null {
+  const names = text.split(/[\n,]/).map((m) => m.trim()).filter((m) => m !== "");
+  if (names.length === 0 || names.length > 32) return null;
+  const ok = (m: string) => /^[A-Za-z0-9._:/-]{1,128}$/.test(m) && !/^[./-]/.test(m) && !m.includes("..");
+  return names.every(ok) ? names : null;
+}
+
+/** The node name rule shared with the runtime: 1-64 of A-Z a-z 0-9 . _ -. */
+export function validNodeName(name: string): boolean {
+  return /^[A-Za-z0-9._-]{1,64}$/.test(name);
+}
+
+interface NodeStatus {
+  prepared?: boolean;
+  supervisor_enabled?: boolean;
+  running?: { state?: string; restarts?: number } | null;
+}
+
 export function ShareCompute() {
   const bridge = useBridge();
   const status = useAsync(() => asLoad(bridge.runtime.call<ControlStatus>("p2pControlStatus")), []);
@@ -85,6 +108,41 @@ export function ShareCompute() {
   const [join, setJoin] = useState<JoinSummary | null>(null);
   const [problem, setProblem] = useState("");
   const [hostArgs, setHostArgs] = useState("");
+  const [nodeName, setNodeName] = useState("nexus-desktop");
+  const [models, setModels] = useState("");
+  const [servePublic, setServePublic] = useState(false);
+  const [node, setNode] = useState<NodeStatus | null>(null);
+
+  const refreshNode = async () => {
+    const r = await bridge.runtime.call<NodeStatus>("p2pNodeStatus");
+    if (r.ok) setNode(r.data ?? null);
+  };
+
+  const startNode = async () => {
+    setProblem("");
+    const list = parseModels(models);
+    if (!validNodeName(nodeName)) return setProblem("The node name may use letters, digits, dot, dash and underscore (up to 64).");
+    if (!list) return setProblem("List 1 to 32 installed Ollama model names, separated by commas.");
+    const p = await bridge.runtime.call<unknown>("p2pNodePrepare", {
+      join_text: joinText,
+      node_name: nodeName,
+      models: list,
+      serve_public_network: servePublic,
+    });
+    if (!p.ok) return setProblem(p.error);
+    // SECURITY: the token now lives in the runtime's owner-only node folder; drop the pasted copy here.
+    setJoinText("");
+    const r = await bridge.runtime.call<unknown>("p2pNodeStart");
+    if (!r.ok) setProblem(r.error);
+    await refreshNode();
+  };
+
+  const stopNode = async () => {
+    setProblem("");
+    const r = await bridge.runtime.call<unknown>("p2pNodeStop");
+    if (!r.ok) setProblem(r.error);
+    await refreshNode();
+  };
 
   const choose = (c: ShareChoice) => {
     setChoice(c);
@@ -161,9 +219,40 @@ export function ShareCompute() {
                   ]}
                 />
               ) : null}
+              {join ? (
+                <div className="stack">
+                  <Field label="Node name" htmlFor="share-node-name">
+                    <Input id="share-node-name" value={nodeName} onChange={(e) => setNodeName(e.target.value)} />
+                  </Field>
+                  <Field label="Models to offer" htmlFor="share-models" hint="Installed Ollama models, separated by commas. Nothing is downloaded.">
+                    <Input id="share-models" value={models} onChange={(e) => setModels(e.target.value)} placeholder="qwen2.5:0.5b" />
+                  </Field>
+                  <label className="small">
+                    <input type="checkbox" checked={servePublic} onChange={(e) => setServePublic(e.target.checked)} /> Also run work from the
+                    public network (off: only this team's coordinator)
+                  </label>
+                  <div className="row">
+                    <Button variant="primary" onClick={startNode}>
+                      Join with this computer
+                    </Button>
+                    <Button onClick={stopNode}>Stop node</Button>
+                    <Button onClick={refreshNode}>Refresh</Button>
+                  </div>
+                </div>
+              ) : null}
+              {node ? (
+                <KeyValues
+                  items={[
+                    ["Node set up", node.prepared ? "yes" : "no"],
+                    ["Node", node.running?.state ?? "not running"],
+                    ["Restarts", String(node.running?.restarts ?? 0)],
+                    ["Program folder", node.supervisor_enabled ? "configured" : "not configured (NEXUS_SUPERVISOR_DIR)"],
+                  ]}
+                />
+              ) : null}
               <div className="muted small">
-                Checked with P2P-AI's own rules. Joining for real still uses the P2P-AI setup (the desktop does not start
-                the node yet).
+                Checked with P2P-AI's own rules. Joining runs the bundled P2P-AI node from the program folder, using this
+                computer's Ollama.
               </div>
             </div>
           ) : null}

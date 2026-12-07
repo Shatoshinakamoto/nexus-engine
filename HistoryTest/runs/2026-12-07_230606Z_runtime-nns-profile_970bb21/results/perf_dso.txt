@@ -1,0 +1,8 @@
+25.96% nexus-cli nexus-runtime
+23.89% nexus-spin-2 nexus-runtime
+23.88% nexus-spin-3 nexus-runtime
+23.80% nexus-spin-1 nexus-runtime
+0.80% nexus-cli libc.so.6
+0.68% nexus-cli libm.so.6
+0.21% nexus-cli [kernel.kallsyms]
+0.20% nexus-spin-2 [vdso]

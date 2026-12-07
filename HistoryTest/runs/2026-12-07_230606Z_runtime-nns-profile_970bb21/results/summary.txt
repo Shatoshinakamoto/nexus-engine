@@ -1,0 +1,11 @@
+id: 2026-12-07_230606Z_runtime-nns-profile_970bb21
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 970bb213f789e1613d6ebdfae04ab570070636f8
+machine: cloud

@@ -72,6 +72,8 @@ pub mod cognitive_workspace;
 /// Binary latent thought bus (CAP-543, opt-in).
 pub mod latent_bus;
 /// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
+pub mod idle_suspend;
+pub mod qos;
 pub mod repro_capsule;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;
@@ -180,6 +182,7 @@ pub mod neuro_q2a_sidecar;
 pub mod neuro_frame_reuse;
 pub mod neuro_token_reuse;
 pub mod neuro_trained_predictor;
+pub mod unet_deepcache;
 pub mod neuro_thalamus;
 pub mod nxn;
 pub mod mesh_egress;
@@ -200,6 +203,7 @@ pub mod ogec_vae;
 pub mod ogec_vits;
 // ADR-038 E4: P2P-AI split-model stage worker and head over mutual TLS (docs/features/p2pg-stage-worker.md).
 pub mod p2p_control;
+pub mod p2p_node_setup;
 pub mod p2pg_stage;
 pub mod p2pg_tls;
 pub mod paged_attention;

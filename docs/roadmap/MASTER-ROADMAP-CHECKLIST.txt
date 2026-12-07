@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-446 reachable local Markdown documents traced recursively from
+449 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18158. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18161. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 1345.
+      field: only 3 item(s) are marked independently verified, not 1356.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -77,7 +77,7 @@ docs/SECURITY-LOG.md | checkbox-only | total=0 | source-claimed complete=0 | nee
 docs/architecture/chat-template-and-tool-call-rendering.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/claude-desktop-redesign-plan.md | checkboxes + registered plan section | total=35 | source-claimed complete=23 | needs review=12 | independently verified=0 | not independently verified=35
 docs/architecture/network-training-design.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/architecture/p2p-ai-porting-and-orchestration-plan.md | checkboxes + registered plan section | total=20 | source-claimed complete=9 | needs review=11 | independently verified=0 | not independently verified=20
+docs/architecture/p2p-ai-porting-and-orchestration-plan.md | checkboxes + registered plan section | total=20 | source-claimed complete=12 | needs review=8 | independently verified=0 | not independently verified=20
 docs/architecture/p2p-ai-universal-sandbox-and-flows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/rubiks-cube-runtime/01_RUBIKS_CUBE_EXECUTION_ARCHITECTURE.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/rubiks-cube-runtime/02_NEXUS_ENGINE_INTEGRATION_BLUEPRINT.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -210,6 +210,8 @@ docs/features/fourth-mode-verification.md | checkbox-only | total=0 | source-cla
 docs/features/gpu-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/gpu-safety.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/growth-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/idle-suspension.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/kernel-mount-probe.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/knowledge-mesh.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/kv-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/latency-fast-paths.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -267,6 +269,7 @@ docs/features/peer-swarm.md | checkbox-only | total=0 | source-claimed complete=
 docs/features/project-memory-snapshot.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/public-diagnostics.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/public-website.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/qos-lanes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/quality-hub.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/real-media-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/robust-aggregation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -376,7 +379,7 @@ docs/qa/real-run/w6-desktop.md | checkbox-only | total=0 | source-claimed comple
 docs/qa/real-run/w7-windows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w8-600b.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=21 | source-claimed complete=0 | needs review=21 | independently verified=0 | not independently verified=21
+docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=24 | source-claimed complete=0 | needs review=24 | independently verified=0 | not independently verified=24
 docs/qa/unx-det03-table-confirmations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-sec03-escape-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-tagger-accuracy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -412,7 +415,7 @@ docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-cla
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
-docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=40 | needs review=7 | independently verified=0 | not independently verified=47
+docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=42 | needs review=5 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=15 | needs review=1 | independently verified=0 | not independently verified=16
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -424,7 +427,7 @@ docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=3 | needs review=7 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=1 | needs review=10 | independently verified=0 | not independently verified=11
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=17 | needs review=1 | independently verified=0 | not independently verified=18
-docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=10 | needs review=8 | independently verified=0 | not independently verified=18
+docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=13 | needs review=5 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=53 | needs review=10 | independently verified=0 | not independently verified=63
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=11 | needs review=8 | independently verified=0 | not independently verified=19
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=14 | needs review=6 | independently verified=0 | not independently verified=20
@@ -466,7 +469,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=514 | needs review=16346 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=517 | needs review=16343 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -874,7 +877,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=389 | source-claimed complete=248 | needs review=141 | independently verified=0 | not independently verified=389 =====
+===== Feature-plan task rows | total=389 | source-claimed complete=253 | needs review=136 | independently verified=0 | not independently verified=389 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -943,16 +946,16 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:58 | source-claims-done | independently-verified=no | status=done 2026-12-07 (cloud window): a real Qwen2.5-Coder 1.5B reply's nexus-develop block, applied with Plan › Apply all, added the goal to the board in the Tauri a
 [x] DEV-2b | Agents & swarm sub-tab: orchestrators with their subagent / swarm workers, status, context use, and the board's activity feed as the swarm overview.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:59 | source-claims-done | independently-verified=no | status=done in the browser preview
-[ ] DEV-3 | Brainstorm & Research split view: notes with sources, "Discuss in a thread", "Make a todo", "Save to folder" (Markdown into the project's docs folder through the Workspace diff + native confirmation).
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:60 | source-partial | independently-verified=no | status=partial: built; save path needs a real-app run
+[x] DEV-3 | Brainstorm & Research split view: notes with sources, "Discuss in a thread", "Make a todo", "Save to folder" (Markdown into the project's docs folder through the Workspace diff + native confirmation).
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:60 | source-claims-done | independently-verified=no | status=done 2026-12-07 (cloud window): Save to folder wrote `docs/develop/brainstorm/window-save-check.md` after the native confirmation; the first real run found the
 [x] DEV-4 | Plan · Todos · Goals · Roadmap: "Today's focus" (in progress, then top queued, five at most), rest of queue, review, blocked & triage, plus the four-column split; checklists, dependencies, linked threads and checks; "Start a thread on it".
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:61 | source-claims-done | independently-verified=no | status=done in the browser preview; shell gates covered by tests
 [x] DEV-5 | Checks: add by hand, propose from a model, **Import GitHub Actions** (`run:` steps of `.github/workflows/*.yml`, multi-line blocks through `bash -eo pipefail -c` / `pwsh -Command`), approve in a native dialog bound to the argv SHA-256, run confined to the attached folder with a reduced environment, time limit and 64 KiB output tail, one at a time.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:62 | source-claims-done | independently-verified=no | status=done: bridge test passes ([run](../../HistoryTest/runs/2026-12-05_143352Z_claude-rust_721c61d/RUN.md))
 [x] DEV-6 | `nexus-develop` command and MCP server (`show`, `act`, `mcp`, `actions`): two MCP tools (`develop_read`, `develop_act`) so any MCP client drives the board as the model actor.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:63 | source-claims-done | independently-verified=no | status=done: transcript archived ([run](../../HistoryTest/runs/2026-12-05_143439Z_nexus-develop-mcp_721c61d/RUN.md))
-[ ] DEV-7 | Credits: local scan (attribution lines and code-host links), code-search links for GitHub (opens), GitLab, Codeberg, Sourcegraph, Bitbucket, Software Heritage (copy), AI review on a local model through a Credits thread, confirm/reject, CREDITS.md export.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:64 | source-partial | independently-verified=no | status=partial: scan tested on a fixture folder; real repository scan and AI review open
+[x] DEV-7 | Credits: local scan (attribution lines and code-host links), code-search links for GitHub (opens), GitLab, Codeberg, Sourcegraph, Bitbucket, Software Heritage (copy), AI review on a local model through a Credits thread, confirm/reject, CREDITS.md export.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:64 | source-claims-done | independently-verified=no | status=done 2026-12-07: a scan of this repository (16.8K files) lists `crates/nexus-ternary-kernels/src/kquant.rs:8` "port of the" ggml reference (the real run found t
 [ ] DEV-8 | Routing sub-tab (P2P-AI gateway or dev-orchestrator): modes auto, single, tier ladder, repeating ladder, till solved, fan-out, prompt tiers to the Tier 4 apex cluster; backends Ollama, NEXUS, NEXUS sliced, NEXUS proxy; tier ladder editor with escalation thresholds; light-work share; licence filter (SPDX). Stored on the board, exported as JSON.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:65 | source-partial | independently-verified=no | status=partial: desktop side built; gateway side belongs to the P2P-AI roadmap
 [x] DEV-9 | IDE / ADE placeholder tab ("Soon") for the P2P-AI-IDE, which will reuse the Develop board, chat, workspaces and runtime.
@@ -1285,12 +1288,12 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:207 | source-claims-done | independently-verified=no | status=**done** 2026-11-30 (section 7.1)
 [x] NNS-1 | Block top-K / threshold gate on the dense FFN `down_proj` with block-masked Q8_0 / Q4_0 / F16 / F32 kernels; off by default; `NEXUS_NNS_GATE`.
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:208 | source-claims-done | independently-verified=no | status=**done, negative result** 2026-11-30: block gating costs too much quality (section 7.1); kept as an opt-in tool
-[ ] NNS-1b | Element-level gate with real speed: input-major Q8_0 copies of the FFN projections (block-major layout, built on first use) and a kernel that reads only the weights of non-zero inputs. Modes `sdown=<f>` (down projection) and `sffn=<f>` (gate, up and down).
-    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:209 | source-partial | independently-verified=no | status=**partial** 2026-11-30: projections 1.6x to 1.9x faster at 50 %, whole token 8 to 15 % faster on Phi-4-mini, but perplexity +7 to +15 % (section 7.2); the 1 % t
+[x] NNS-1b | Element-level gate with real speed: input-major Q8_0 copies of the FFN projections (block-major layout, built on first use) and a kernel that reads only the weights of non-zero inputs. Modes `sdown=<f>` (down projection) and `sffn=<f>` (gate, up and down).
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:209 | source-claims-done | independently-verified=no | status=**done (negative)** 2026-12-07: projections 1.6x to 1.9x faster at 50 % and whole token 8 to 15 % faster on Phi-4-mini on 2026-11-30, but perplexity +7 to +15 %
 [x] NNS-1c | Per-layer calibrated keep fractions: a calibration pass picks, per layer, the smallest keep whose dropped part changes the projection output by at most `eps` (90th percentile over tokens); a validated JSON profile (`GateProfile`) and `profile` gate mode apply them. Attention projections not yet.
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:210 | source-claims-done | independently-verified=no | status=**done, negative result** 2026-12-01: no better than one level for all layers at equal sparsity on Qwen2.5 0.5B or Phi-4-mini (section 7.3)
-[ ] NNS-1d | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`.
-    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:211 | source-partial | independently-verified=no | status=partial (2026-12-01): trainer support done; recovers 19 to 43 % of the gap on Qwen2.5 0.5B, target not met (section 7.6)
+[x] NNS-1d | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:211 | source-claims-done | independently-verified=no | status=**done (negative)** 2026-12-07: trainer support done; recovers 19 to 43 % of the gap on Qwen2.5 0.5B, target not met (sections 7.6, 7.7); the speed half of the
 [x] NNS-1e | Recovery at scale: distil the dense model over a real corpus (one pass, batched teacher) and track held-out perplexity against training tokens.
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:212 | source-claims-done | independently-verified=no | status=done (2026-12-01, negative: recovery plateaus at a third to a half of the gap, section 7.7)
 [x] NNS-2 | Same gate inside MoE experts and the shared expert.
@@ -1303,8 +1306,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:216 | source-claims-done | independently-verified=no | status=**done (negative)** 2026-12-07: training-free predictors (section 7.11) and trained predictor `tpred` (section 7.22) built and measured; none beats dense decode
 [x] NNS-6 | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds.
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:217 | source-claims-done | independently-verified=no | status=done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target `fuzz_nxn` added 2026-12-07)
-[ ] NNS-7 | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing).
-    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:218 | source-partial | independently-verified=no | status=done 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching open
+[x] NNS-7 | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing).
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:218 | source-claims-done | independently-verified=no | status=**done** 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching (DeepCache, `deep=<n>[:<depth>]`) built and measured 2026-12-07, negative v
 [ ] NNS-8 | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling.
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:219 | source-partial | independently-verified=no | status=partial: mux and duplex test done (section 7.16); route wiring waits for the realtime socket
 [ ] NNS-9 | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure.
@@ -1484,7 +1487,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] RTM-10 | Shared-prefix attention (Hydragen-style): sessions forked from one prefix compute prefix attention once per step (stacked queries) and merge with their suffix by log-sum-exp.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:56 | source-unchecked | independently-verified=no | status=research (2026-12-07, cloud lab): `examples/shared_prefix_attn_lab.rs`; outputs match within 1.1e-7; 8 sessions x 4,096 prefix 1.13-1.29x, 16 sessions 1.17-1.49
 [ ] RTM-11 | 1-bit delta models over a shared base (BitDelta-style sign + per-matrix scale), loaded as a session overlay like adapters; converter in `nexus-runtime`.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:57 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:57 | source-partial | independently-verified=no | status=partial: gate lab done 2026-12-07 (`scripts/real/bitdelta_lab.py`, `2026-12-07_225336Z_runtime-bitdelta_e30051a`): on SmolLM2-135M base -> Instruct, per-row sca
 [ ] RTM-12 | Tensor dedup across loaded models by SHA-256 of tensor bytes; identical tensors mapped once. Measure the dedup ratio over the owner's model folders first.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:58 | source-partial | independently-verified=no | status=partial (2026-12-07, cloud): `examples/tensor_dedup.rs`; cloud catalog (9 GGUF, 10 GiB) 3.0 % identical, only between quantisations of one model ([run](../../Hi
 [ ] RTM-13 | Superposed drafts for "give me k alternatives" and short completions, gated by `RTM-6` width cost.
@@ -1500,7 +1503,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] RTM-18 | Re-measure the speculation rows (`RCR-8` early exit, prompt lookup) after `RTM-5`, with `RTM-6` choosing `k`.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:64 | source-claims-done | independently-verified=no | status=done (2026-12-07, cloud): same tokens in all 56 cases. Prompt lookup never slower: SmolLM2 copy/summary 1.13-1.36x (k=4-8), Qwen2.5 0.5B 1.04-1.08x; early exit
 [ ] RTM-19 | Fit cards in swarm and P2P-AI adverts so gateways route heavy jobs to nodes whose fit card says the big model fits and is fast, light jobs to small brute-force models (see `arena-nexus-engine/P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`). Coordinate with the P2P-AI restructure thread.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:65 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:65 | source-partial | independently-verified=no | status=partial: NEXUS swarm side built 2026-12-07 (`nexus-swarm/src/fit_route.rs`, optional signed `fit` key in adverts, `rank` heavy/light; tests pass, `2026-12-07_22
 [x] BENCH-1 | `scripts/bench_archive.py` and `HistoryTest/benchmarks/`: REPORT.md, metrics.json, raw.zip, manifest, index, verify
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:31 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-02
 [x] BENCH-2 | Backfill every past benchmark
@@ -2254,7 +2257,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-partial | independently-verified=no
 
-===== Other linked document checkboxes | total=293 | source-claimed complete=239 | needs review=54 | independently verified=0 | not independently verified=293 =====
+===== Other linked document checkboxes | total=296 | source-claimed complete=242 | needs review=54 | independently verified=0 | not independently verified=296 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2303,12 +2306,12 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:48 | source-unchecked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
 [x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:49 | `share/p2p/options.json` (immutable schema verified by SHA-256 at load) *(Done 2026-12-07: packaging refuses a list whose SHA-256 differs from `UPSTREAM.json`; the runtime computes the hash of its compiled-in copy at load and a test pins it.)*
     source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:49 | source-checked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:50 | 2. **Process Supervision & Fail-Closed Defaults**:
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:50 | source-unchecked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:51 | Spawn `p2p-node` / `p2p-gateway` from `claude-rust` strictly via argument arrays (`Command::new` without a shell, `CWE-78`), fixed flags from `nexus-p2p-core::build_args`, owner-only `secrets/` (`0600` POSIX / protected DACL Windows), and loopback-only local status binding. *(Open: next step; the runtime's supervisor (`/v1/nexus/supervisor/*`, argument arrays, hard-link refusal) can already run a bundled program from its trusted folder, but no node configuration is written for it yet.)*
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:51 | source-unchecked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:52 | **Host-First Reuse**: Point `p2p-node` at `nexus-proxy` (`--profile p2p-ai`) or through a loopback `ollama-guard` filter onto the user's running host Ollama (`:11434`) or `nexus-runtime` (`:11436`), ensuring zero duplicate model storage and full access to AMD, Apple Metal, and NVIDIA GPUs. *(Open, depends on the step above.)*
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:52 | source-unchecked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:50 | 2. **Process Supervision & Fail-Closed Defaults**: *(Done 2026-12-07 for p2p-node: `crates/nexus-runtime/src/p2p_node_setup.rs`, see `docs/features/nexus-p2p-core.md` section 5b. p2p-gateway hosting stays with the P2P-AI setup.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:50 | source-checked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:51 | Spawn `p2p-node` / `p2p-gateway` from `claude-rust` strictly via argument arrays (`Command::new` without a shell, `CWE-78`), fixed flags from `nexus-p2p-core::build_args`, owner-only `secrets/` (`0600` POSIX / protected DACL Windows), and loopback-only local status binding. *(Done 2026-12-07: `POST /v1/nexus/p2p/control/node/{prepare,start,stop}`: argument array `--config <path>` through the supervisor (program only from `NEXUS_SUPERVISOR_DIR`), folder 0700 and files 0600 (Unix; Windows relies on the profile folder's ACL, PC check), status server on 127.0.0.1. The real Go node loads the written config and runs and stops under the supervisor in the cloud.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:51 | source-checked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:52 | **Host-First Reuse**: Point `p2p-node` at `nexus-proxy` (`--profile p2p-ai`) or through a loopback `ollama-guard` filter onto the user's running host Ollama (`:11434`) or `nexus-runtime` (`:11436`), ensuring zero duplicate model storage and full access to AMD, Apple Metal, and NVIDIA GPUs. *(Done 2026-12-07 for host Ollama: the node is pointed at loopback `http://127.0.0.1:11434` (no second model store, the host's own GPU support); a NEXUS volunteer runtime as backend (`model_engine: nexus` + profile token) is still to do.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:52 | source-checked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
 [ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:55 | 1. Unify `P2P-AI-Distributed/CPP` `ExecutionPlan` (`P2PGPU-PLAN-V1`) with `nexus-runtime` `DistributedCycleSchedule` so signed Go gateway plans can dispatch either: *(Partial: see the two lines below.)*
     source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:55 | source-unchecked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
 [x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:56 | Layer-contiguous GGUF stages (`[layer_begin, layer_end)`) OR *(Done earlier: `crates/nexus-p2pg` (byte-compatible `P2PGPU-PLAN-V1` plans, frames, sealed messages) and `nexus-runtime` `p2pg_stage` / `p2pg_tls` (mutual TLS 1.3), ADR-038 E4.)*
@@ -2369,48 +2372,54 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:145 | source-checked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
 [ ] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:146 | **Phase E — Predictive Video Delta Synthesis:** Add optical-flow latent warping and surprise-masked cortical slice refinement for real-time streaming video generation. *(Open — tracked under `OGEC-9` in `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`.)*
     source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:146 | source-unchecked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
-[ ] docs/qa/single-pc-pass-2026-12.md:43 | FM-PC-1: `cargo test -p nexus-ollama --test fourth_mode_cap_contracts`, `-p nexus-runtime --test
-    source=docs/qa/single-pc-pass-2026-12.md:43 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:46 | FM-PC-2: CAP-028 segment encryption on Windows: the same test exercises ring's AES-GCM on x86-64 Windows
-    source=docs/qa/single-pc-pass-2026-12.md:46 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:49 | FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
-    source=docs/qa/single-pc-pass-2026-12.md:49 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:51 | FM-PC-XI-1: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
-    source=docs/qa/single-pc-pass-2026-12.md:51 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:54 | FM-PC-XI-2: CAP-426 cross-machine replay: record a `.nxrepro` capsule in the cloud on the synthetic test model
-    source=docs/qa/single-pc-pass-2026-12.md:54 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:58 | FM-PC-XI-3: CAP-418..420 on NTFS: `cargo test -p nexus-store --test fourth_mode_coordination_caps` on the PC
-    source=docs/qa/single-pc-pass-2026-12.md:58 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:64 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:64 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:67 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
-    source=docs/qa/single-pc-pass-2026-12.md:67 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:70 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
-    source=docs/qa/single-pc-pass-2026-12.md:70 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:75 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:75 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:78 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
-    source=docs/qa/single-pc-pass-2026-12.md:78 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:81 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
-    source=docs/qa/single-pc-pass-2026-12.md:81 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:86 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:86 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:92 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
-    source=docs/qa/single-pc-pass-2026-12.md:92 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:94 | FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
-    source=docs/qa/single-pc-pass-2026-12.md:94 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:101 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
-    source=docs/qa/single-pc-pass-2026-12.md:101 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:105 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
-    source=docs/qa/single-pc-pass-2026-12.md:105 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:114 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
-    source=docs/qa/single-pc-pass-2026-12.md:114 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:117 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
-    source=docs/qa/single-pc-pass-2026-12.md:117 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:120 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
-    source=docs/qa/single-pc-pass-2026-12.md:120 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:123 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
-    source=docs/qa/single-pc-pass-2026-12.md:123 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:44 | FM-PC-1: `cargo test -p nexus-ollama --test fourth_mode_cap_contracts`, `-p nexus-runtime --test
+    source=docs/qa/single-pc-pass-2026-12.md:44 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:47 | FM-PC-2: CAP-028 segment encryption on Windows: the same test exercises ring's AES-GCM on x86-64 Windows
+    source=docs/qa/single-pc-pass-2026-12.md:47 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:50 | FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
+    source=docs/qa/single-pc-pass-2026-12.md:50 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:52 | FM-PC-XI-1: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
+    source=docs/qa/single-pc-pass-2026-12.md:52 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:55 | FM-PC-XI-2: CAP-426 cross-machine replay: record a `.nxrepro` capsule in the cloud on the synthetic test model
+    source=docs/qa/single-pc-pass-2026-12.md:55 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:59 | FM-PC-XI-3: CAP-418..420 on NTFS: `cargo test -p nexus-store --test fourth_mode_coordination_caps` on the PC
+    source=docs/qa/single-pc-pass-2026-12.md:59 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:62 | FM-PC-XI-4: CAP-436 GPU probe on a real adapter: with the owner's yes for GPU work, enable GPU Q8
+    source=docs/qa/single-pc-pass-2026-12.md:62 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:66 | FM-PC-XI-5: CAP-424 on a large model: start `/v1/nexus/sweep/stream` on a big `.nexus` model, send a
+    source=docs/qa/single-pc-pass-2026-12.md:66 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:69 | FM-PC-XI-6: CAP-421 on Windows: run the runtime with a large model, leave it idle for 60 s, and compare
+    source=docs/qa/single-pc-pass-2026-12.md:69 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:75 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
+    source=docs/qa/single-pc-pass-2026-12.md:75 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:78 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
+    source=docs/qa/single-pc-pass-2026-12.md:78 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:81 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
+    source=docs/qa/single-pc-pass-2026-12.md:81 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:86 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:86 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:89 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
+    source=docs/qa/single-pc-pass-2026-12.md:89 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:92 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
+    source=docs/qa/single-pc-pass-2026-12.md:92 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:97 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
+    source=docs/qa/single-pc-pass-2026-12.md:97 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:103 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
+    source=docs/qa/single-pc-pass-2026-12.md:103 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:105 | FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
+    source=docs/qa/single-pc-pass-2026-12.md:105 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:112 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
+    source=docs/qa/single-pc-pass-2026-12.md:112 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:116 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
+    source=docs/qa/single-pc-pass-2026-12.md:116 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:125 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
+    source=docs/qa/single-pc-pass-2026-12.md:125 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:128 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
+    source=docs/qa/single-pc-pass-2026-12.md:128 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:131 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
+    source=docs/qa/single-pc-pass-2026-12.md:131 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:134 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
+    source=docs/qa/single-pc-pass-2026-12.md:134 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*
@@ -3102,7 +3111,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=514 | needs review=16346 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=517 | needs review=16343 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -3943,14 +3952,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1335 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [x] CAP-420 | **`CAP-420` — Autonomous Hypothesis-Experiment-Falsification Loop (`Scientific Method Engine`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1338 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
-[ ] CAP-421 | **`CAP-421` — Zero-Overhead Idle Suspension (`Swap 100% of Model Pages to Clean Mmap When Idle > 60s`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1341 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
+[x] CAP-421 | **`CAP-421` — Zero-Overhead Idle Suspension (`Swap 100% of Model Pages to Clean Mmap When Idle > 60s`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1341 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-422 | **`CAP-422` — Predictive User-Intent Prefetching While the User Is Typing in the UI**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1344 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-423 | **`CAP-423` — Hardware-Enforced Memory Ceiling Sandbox (`Guaranteed Zero OOM-Killer Events`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1347 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
-[ ] CAP-424 | **`CAP-424` — Priority QoS Lanes (`Interactive User Chat Preempts Background 600B Sweeps in < 2 ms`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1350 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
+[x] CAP-424 | **`CAP-424` — Priority QoS Lanes (`Interactive User Chat Preempts Background 600B Sweeps in < 2 ms`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1350 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-425 | **`CAP-425` — Self-Tuning Context-Packing Compression Ratio Based on Task Complexity**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1353 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [x] CAP-426 | **`CAP-426` — Deterministic Seed & Trajectory Replay Capsule for Bug Reporting**:
@@ -3973,8 +3982,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1380 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-435 | **`CAP-435` — Memory-Mapped Ring-Buffer IPC Between `nexus-proxy`, `nexus-runtime`, and `mcp-gateway`**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1383 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
-[ ] CAP-436 | **`CAP-436` — Self-Benchmarking Micro-Probe on Every Model Mount (`Verify Hardware & Numerical Integrity at Load`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1386 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
+[x] CAP-436 | **`CAP-436` — Self-Benchmarking Micro-Probe on Every Model Mount (`Verify Hardware & Numerical Integrity at Load`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1386 | source-checked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-437 | **`CAP-437` — Adaptive Context Window Elasticity (`Scale Effective Context from 512 Tokens to 2M+ Tokens seamlessly via SSM + NSA + Airlock`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1389 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-438 | **`CAP-438` — Policy-Driven Autonomous Overnight Goal Runner (`Built-In /goal & /teamwork Execution Engine with Hard Budget Caps`)**:

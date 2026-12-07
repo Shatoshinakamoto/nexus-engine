@@ -1,0 +1,11 @@
+id: 2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359
+verdict: fail
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 50c835914a2a5fe28ba7783a5fe30c6908da09f5
+machine: cloud

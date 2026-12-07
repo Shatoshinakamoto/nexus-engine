@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8db5ee446c54323ef04878f62772a3505dab2e16c2a050e2f159aadf4fae08ad",
+   "size": 2274
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0c41eb4d801b3dcf18628cb92ade7dacc9318a3b8e21d27ab857611b78988082",
+   "size": 146
+  },
+  "logs/driver.log": {
+   "sha256": "7340825990a1ca3d4b9516a334c2362de249776827d1ae5ba8b3dd2c46296ecd",
+   "size": 457
+  },
+  "logs/tap.log": {
+   "sha256": "308e6898b0b142e5b40a366837841a4b1ae38e4e4c225bb7a7cae8ed1edbb76d",
+   "size": 5599
+  },
+  "results/results.json": {
+   "sha256": "e009d987a1b592d2b6a035dea73732da7a60344410ff617ace1629b578bbc9c1",
+   "size": 2506
+  },
+  "results/summary.txt": {
+   "sha256": "b59ecc9e8051a98bbca54bb0e2da7dfc720de072952a51d4f8a7067ed7907aed",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50f99f8b50232b16a78c8cdf4a2a68a8b1fff6cc3e458d1c8686a670777c24f1",
+  "run_id": "2026-12-07_223020Z_claude-rust-package_6a3c510"
+ },
+ "run": {
+  "area": "develop-native-clickthrough",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:53:48Z",
+  "commit": "88a9b507542fd6a02e839f7947f24429ff32600e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:53:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_225348Z_develop-native-clickthrough_88a9b50",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/tap.log": {
+    "hostname": 3
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "run 1: harness found no Save to folder, Credits thread used llama3.2",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

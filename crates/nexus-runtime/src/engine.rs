@@ -1220,6 +1220,10 @@ pub struct NexusEngine {
     /// LFM2 short-conv kernels per layer position: `(weights [hidden * L], L)` (NRT-3).
     shortconv_weights: HashMap<usize, (Vec<f32>, usize)>,
     gpu_q8: Option<GpuQ8Offload>,
+    /// CAP-436: the known-answer kernel probe that ran when this model was mounted.
+    mount_probe: nexus_ternary_kernels::mount_probe::MountProbeReport,
+    /// CAP-436: why the GPU Q8 tensor was kept on the CPU (its known-answer probe failed), if it was.
+    gpu_q8_probe_failure: Option<String>,
     /// Continuous-batching front end, when enabled (`serving.rs`).
     pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
     prefix_cache: std::sync::Mutex<PrefixCache>,
@@ -1496,6 +1500,16 @@ impl NexusEngine {
     }
 
     fn from_nexus_file(file: NexusFile, ram_budget_mb: Option<u64>) -> Result<Self> {
+        // CAP-436: known-answer micro-probe of the kernels this process will use, on every mount.
+        // SECURITY (NIST SI-6, SC-24): a SIMD mismatch switches the process to the verified scalar
+        // kernels; a scalar mismatch refuses the mount instead of serving wrong numbers.
+        let mount_probe = nexus_ternary_kernels::mount_probe::probe_on_mount();
+        if !mount_probe.mount_allowed() {
+            return Err(RuntimeError::InvalidInput(format!(
+                "kernel self-test failed on this machine (CAP-436 known-answer probe: {:?}); refusing to mount the model",
+                mount_probe.mismatches
+            )));
+        }
         nexus_ollama::nexus_format::validate_stop_sequences(
             &file.manifest().tokenizer.stop_sequences,
         )
@@ -1854,6 +1868,8 @@ impl NexusEngine {
             gdn_weights,
             shortconv_weights,
             gpu_q8: None,
+            mount_probe,
+            gpu_q8_probe_failure: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
             kv_store: std::sync::atomic::AtomicU8::new(crate::kv_store::KvStore::from_env().as_u8()),
@@ -1911,8 +1927,36 @@ impl NexusEngine {
     /// tensor is uploaded lazily on its first use and reused thereafter; all
     /// other matvecs remain CPU. GPU errors are returned without CPU fallback.
     pub fn with_gpu_q8(mut self, options: GpuQ8Options) -> Result<Self> {
-        self.gpu_q8 = Some(GpuQ8Offload::new(&self.file, options)?);
+        let offload = GpuQ8Offload::new(&self.file, options)?;
+        // CAP-436: known-answer probe of the GPU Q8 kernel on this adapter before any model tensor
+        // uses it. The operator already enabled GPU offload for this adapter (GPU rule); the probe is
+        // one tiny bounded job (8 x 64). SECURITY (NIST SI-6): on a wrong answer the tensor stays on
+        // the verified CPU kernels and the reason is kept for status and logged once (AU-3).
+        match offload.known_answer_probe() {
+            Ok(()) => {
+                self.gpu_q8 = Some(offload);
+                self.gpu_q8_probe_failure = None;
+            }
+            Err(reason) => {
+                eprintln!(
+                    "[nexus-runtime] CAP-436: GPU Q8 known-answer probe failed ({reason}); tensor '{}' stays on the verified CPU kernels",
+                    offload.device().tensor
+                );
+                self.gpu_q8 = None;
+                self.gpu_q8_probe_failure = Some(reason);
+            }
+        }
         Ok(self)
+    }
+
+    /// CAP-436: the known-answer kernel probe report from this model's mount.
+    pub fn mount_probe(&self) -> &nexus_ternary_kernels::mount_probe::MountProbeReport {
+        &self.mount_probe
+    }
+
+    /// CAP-436: why GPU Q8 offload was refused at enable time (wrong known answers), if it was.
+    pub fn gpu_q8_probe_failure(&self) -> Option<&str> {
+        self.gpu_q8_probe_failure.as_deref()
     }
 
     /// Release this engine's prepared GPU tensor, if present. A later use
@@ -2857,6 +2901,9 @@ impl NexusEngine {
             .skip(layers.start)
             .take(layers.end - layers.start)
         {
+            // CAP-424: background lanes (sweeps, dreaming) park here while interactive chat runs; a relaxed
+            // atomic load when nothing interactive is in flight.
+            crate::qos::layer_boundary();
             // NRT-4: page this layer's attention / router / shared weights in with a deep read queue first (only for
             // models larger than RAM, see `prefetch_on`).
             self.prefetch_layer_dense(layer);

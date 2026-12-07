@@ -128,6 +128,24 @@ impl GpuQ8Offload {
         })
     }
 
+    /// CAP-436: runs the known-answer Q8_0 vectors through this adapter's GPU kernel.
+    ///
+    /// # Security
+    /// One small bounded job through `PreparedQ8Matvec` (GPU safety GS-2/GS-3 lock and caps);
+    /// driver panics are caught. `Err` means the GPU kernel must not be used (NIST SI-6).
+    pub(crate) fn known_answer_probe(&self) -> std::result::Result<(), String> {
+        let attempted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            nexus_ternary_kernels::mount_probe::check_q8_known_answer(|rows, cols, data, x| {
+                let mut prepared = PreparedQ8Matvec::new(&self.adapter, rows, cols, data)?;
+                prepared.matvec(x)
+            })
+        }));
+        match attempted {
+            Ok(r) => r,
+            Err(_) => Err("GPU executor or driver panicked during the known-answer probe".into()),
+        }
+    }
+
     pub(crate) fn matches(&self, name: &str) -> bool {
         self.tensor == name
     }

@@ -1,0 +1,55 @@
+dbus-daemon[5912]: [session uid=0 pid=5912] org.freedesktop.DBus.Error.AccessDenied: Failed to set fd limit to 65536: Operation not permitted
+dbus-daemon[5912]: [session uid=0 pid=5912] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.1' (uid=0 pid=5922 comm="/home/[REDACTED:hostname]/nexus-engine/claude-rust/target/debug/c")
+dbus-daemon[5912]: [session uid=0 pid=5912] Activating service name='org.freedesktop.portal.Documents' requested by ':1.2' (uid=0 pid=5933 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[5912]: [session uid=0 pid=5912] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.3' (uid=0 pid=5939 comm="/usr/libexec/xdg-document-portal")
+dbus-daemon[5912]: [session uid=0 pid=5912] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[5912]: [session uid=0 pid=5912] Successfully activated service 'org.freedesktop.portal.Documents'
+Ignoring invalid max threads value 4294967295 > max (100000).
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.082: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.082: The preferred method to match portal implementations to desktop environments is to use the portals.conf(5) configuration file
+dbus-daemon[5912]: [session uid=0 pid=5912] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.2' (uid=0 pid=5933 comm="/usr/libexec/xdg-desktop-portal")
+
+(xdg-desktop-portal-gtk:5957): dbind-WARNING **: 22:48:40.097: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+
+(xdg-desktop-portal-gtk:5957): xdg-desktop-portal-gtk-WARNING **: 22:48:40.100: error: Could not connect: No such file or directory
+
+dbus-daemon[5912]: [session uid=0 pid=5912] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.115: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.115: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.115: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.116: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.116: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.117: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.118: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.118: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+[W][07182.965999] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client.conf: No such file or directory
+[E][07182.966007] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.121: Failed connect to PipeWire: Couldn't create PipeWire context
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.121: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.122: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:5933): xdg-desktop-portal-WARNING **: 22:48:40.123: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[5912]: [session uid=0 pid=5912] Successfully activated service 'org.freedesktop.portal.Desktop'
+ok 1 - the app starts its real proxy and native runtime (no mock upstream, no Ollama)
+dbus-daemon[5912]: [session uid=0 pid=5912] Activating service name='org.freedesktop.secrets' requested by ':1.11' (uid=0 pid=5922 comm="/home/[REDACTED:hostname]/nexus-engine/claude-rust/target/debug/c")
+GNOME_KEYRING_CONTROL=/root/.cache/keyring-YFZA03
+dbus-daemon[5912]: [session uid=0 pid=5912] Successfully activated service 'org.freedesktop.secrets'
+ok 2 - Develop: a new chat in a project answers with the local model (native runtime, direct GGUF)
+ok 3 - Develop › Quality: attach the folder, import a GitHub Actions step, approve and run it green; Credits scan; Docs & summaries; AI review
+ok 4 - Develop › Brainstorm & Research: Save to folder writes the note into the attached folder after the native confirmation (DEV-3)
+ok 5 - Develop › Credits: AI review sends the scan findings to a Credits thread and the real model proposes the ggml credit (DEV-7)
+ok 6 - every main view opens without page errors
+# 6 passed, 0 failed
