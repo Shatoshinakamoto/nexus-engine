@@ -124,6 +124,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
+## 2026-12-07 - Local connectors: Windows low-integrity start (DEV-36c)
+
+### Added
+- Opt-in `NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1`: local connectors on Windows start suspended with a restricted,
+  low-integrity token, join their Job Object, then run; only the connector's own folder (labelled low) is writable.
+  Batch files are refused; `npx.cmd` runs as `node.exe` + `npx-cli.js`. New isolation label `windows-low-integrity`.
+- `claude-rust/core/src/win_sandbox.rs` (Job Object moved here from `mcp_stdio.rs`; quoting, environment block and
+  program lookup unit-tested on every platform).
+
+### Changed
+- `mcp_stdio::Session` holds boxed pipes and a process enum so a program started outside tokio can be used.
+- windows-sys features add `Win32_Security_Authorization` and `Win32_System_SystemServices` (same pinned version).
+
+Tests: [Rust](../HistoryTest/runs/2026-12-07_033826Z_claude-rust_74be271/RUN.md), [real servers](../HistoryTest/runs/2026-12-07_033907Z_claude-rust-local-mcp-real_74be271/RUN.md),
+[Windows type check](../HistoryTest/runs/2026-12-07_033839Z_claude-rust-winsandbox-check_74be271/RUN.md), [UI](../HistoryTest/runs/2026-12-07_033843Z_claude-ui_74be271/RUN.md).
+
 ## 2026-12-07 - Develop read aloud (DEV-29b)
 
 ### Added

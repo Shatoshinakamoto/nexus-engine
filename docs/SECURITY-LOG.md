@@ -64,6 +64,26 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new `unsafe` AVX2 code reads 8 rows or 8 items per step. It runs only behind the existing exact length checks of the entry points (weights, inputs, outputs, block alignment); rows beyond the last full group of 8 go to the old per-row kernel, so no read passes `rows * row_bytes`. The new switch `NEXUS_EXACT_TRANSPOSED_HSUM` is only compared with `0`.
 - **Why it is secure now:** a malformed model still cannot make the kernels read or write outside their slices (ASVS V5.1, NIST SI-10); the output is bit-identical, so answers cannot change silently (NIST SSDF PW.8).
 - **Verification:** `transposed_hsum_is_bit_identical` (row tails, 1-8 items, wide-range inputs) and the suite [`2026-12-06_204815Z_runtime_c2d67a3`](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md); real models [`2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3`](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md).
+## 2026-12-07 — Windows local connectors: opt-in low-integrity start (DEV-36c)
+- **Type:** hardening (opt-in) + accepted risk (narrowed when on)
+- **CVE / CWE / advisory:** CVE-2024-24576 class avoided (batch files never started); CWE-732, CWE-88, CWE-403,
+  CWE-404, CWE-427 controls
+- **Severity:** n/a
+- **Affected:** claude-rust/core/src/win_sandbox.rs (new), mcp_stdio.rs, local_mcp_bridge.rs; claude-rust/Cargo.toml
+  (windows-sys features); claude-ui LocalConnectors.tsx
+- **What changed:** with `NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1` a connector starts via CreateProcessAsUserW with a
+  CreateRestrictedToken(DISABLE_MAX_PRIVILEGE) token set to low integrity, CREATE_SUSPENDED, only its three pipe
+  handles inherited (PROC_THREAD_ATTRIBUTE_HANDLE_LIST), assigned to its Job Object before ResumeThread. Its own
+  folder gets a low mandatory label (inherited); nothing else is relabelled. Arguments are quoted by the MSVC rules;
+  PATH lookup uses absolute entries only; .cmd/.bat are refused except npm's npx/npm, which run as node.exe + the
+  npm script. The default job mode's start-up gap (job assigned after start) does not exist in this mode.
+- **Accepted risk:** opt-in only until checked on the Windows PC (DEV-11). Low integrity blocks writes, not reads or
+  network use; in the default mode the program still runs with the person's rights (DEV-36b entry).
+- **Why it is secure now:** least privilege through mandatory integrity control (NIST AC-6, AC-3), argument
+  integrity (CWE-88), bounded handle inheritance (CWE-403).
+- **Verification:** HistoryTest/runs/2026-12-07_033826Z_claude-rust_74be271 (246 pass), HistoryTest/runs/2026-12-07_033907Z_claude-rust-local-mcp-real_74be271 (real servers pass),
+  HistoryTest/runs/2026-12-07_033839Z_claude-rust-winsandbox-check_74be271 (Windows type check, exit 0), HistoryTest/runs/2026-12-07_033843Z_claude-ui_74be271 (315 pass). Not run on Windows yet.
+
 ## 2026-12-07 — Read aloud output checks (DEV-29b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-532 controls

@@ -1386,3 +1386,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_033134Z_claude-ui-develop-preview_1524579,2026-12-07T03:31:34Z,claude-ui-develop-preview,1524579,,cloud container,pass,,,,Develop read-aloud click-through (DEV-29b)
 2026-12-07_033147Z_swarm_6f7ea5e,2026-12-07T03:31:47Z,swarm,6f7ea5e,,cloud container,pass,96,0,0,nexus-swarm suite after the STUN address-family fix
 2026-12-07_033253Z_drive-safeguards_1524579,2026-12-07T03:32:53Z,drive-safeguards,1524579,,cloud container,pass,,,,DRV-14: Windows type-check of resource_monitor.rs with the drive guards
+2026-12-07_033826Z_claude-rust_74be271,2026-12-07T03:38:26Z,claude-rust,74be271,,cloud container,pass,246,0,0,Core tests with Windows low-integrity planning (DEV-36c)
+2026-12-07_033839Z_claude-rust-local-mcp-real_74be271,2026-12-07T03:38:39Z,claude-rust-local-mcp-real,74be271,,cloud container,invalid,1,0,0,"INVALID (NEXUS_REAL_LOCAL_MCP was given with --env, which the recorder does not pass to the test; the test printed its skip line and finished in 0.00 s. Rerun with the variable exported.): Real refere"
+2026-12-07_033839Z_claude-rust-winsandbox-check_74be271,2026-12-07T03:38:39Z,claude-rust-winsandbox-check,74be271,,cloud container,pass,,,,Windows type-check of win_sandbox.rs and a replica of the Session low-integrity branch (x86_64-pc-windows-msvc)
+2026-12-07_033843Z_claude-ui_74be271,2026-12-07T03:38:43Z,claude-ui,74be271,,cloud container,pass,315,0,0,UI tests with the low-integrity isolation label (DEV-36c)
+2026-12-07_033907Z_claude-rust-local-mcp-real_74be271,2026-12-07T03:39:07Z,claude-rust-local-mcp-real,74be271,,cloud container,pass,1,0,0,"Real reference MCP servers after the Session refactor (DEV-36c), variable exported"

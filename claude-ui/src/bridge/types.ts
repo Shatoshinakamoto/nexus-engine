@@ -856,7 +856,7 @@ export interface Bridge {
    * asks in a native dialog that shows the exact command line; `mcp.tools` / `mcp.call` take their `stdio-` ids.
    */
   localMcp: {
-    list(): Promise<{ ok: true; enabled: boolean; isolation: "bubblewrap" | "seatbelt" | "windows-job" | "none"; items: LocalConnectorInfo[] } | WorkspaceFail>;
+    list(): Promise<{ ok: true; enabled: boolean; isolation: "bubblewrap" | "seatbelt" | "windows-job" | "windows-low-integrity" | "none"; items: LocalConnectorInfo[] } | WorkspaceFail>;
     save(connector: LocalConnectorDraft): Promise<{ ok: true; connector: LocalConnectorInfo } | WorkspaceFail>;
     remove(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
     stop(id: string): Promise<{ ok: true; stopped: boolean } | WorkspaceFail>;
