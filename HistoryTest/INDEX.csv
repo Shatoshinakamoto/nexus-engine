@@ -1568,3 +1568,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_093520Z_work-loop_8884b84,2026-12-07T09:35:20Z,work-loop,8884b84,,cloud container,pass,4,0,0,"DEV-10 work loop: unit tests (project map, plan merge) + scripted e2e"
 2026-12-07_093906Z_runtime-latency_ce583c6,2026-12-07T09:39:06Z,runtime-latency,ce583c6,,cloud container,pass,24,0,,"LC-39 NEXUS_PREFILL_SUBCHUNK sweep 16/32/64/128 (no change, default 64 kept)"
 2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e,2026-12-07T10:09:05Z,nt17-voxtral-tones-real,7fb7f1e,,cloud container,pass,2,0,,"NT-17 c: Voxtral Mini 3B LoRA on audio rows, 30 steps with a speech row mixed in"
+2026-12-07_104316Z_runtime-merge-check_0089c13,2026-12-07T10:43:16Z,runtime-merge-check,0089c13,,cloud container,pass,91,0,3,Post-merge check of main: arena/runtime suites
