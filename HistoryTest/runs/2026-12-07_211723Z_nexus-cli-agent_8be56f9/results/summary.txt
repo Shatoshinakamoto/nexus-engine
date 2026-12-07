@@ -1,0 +1,11 @@
+id: 2026-12-07_211723Z_nexus-cli-agent_8be56f9
+verdict: pass
+verdict_reason: not recorded
+passed: 21
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8be56f9afaa39cbf41e79868d852e7c9118c21d3
+machine: cloud

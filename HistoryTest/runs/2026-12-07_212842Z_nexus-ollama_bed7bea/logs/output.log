@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized] target(s) in 0.18s
+     Running unittests src/lib.rs (target/debug/deps/nexus_ollama-c906f009771d33fc)
+
+running 2 tests
+test nexus_format::header_tests::payload_alignment_and_manifest_boundaries_are_validated ... ok
+test nexus_format::header_tests::publish_no_replace_keeps_an_existing_output_and_its_bytes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.00s
+

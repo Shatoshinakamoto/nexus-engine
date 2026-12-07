@@ -1,0 +1,12 @@
+{"banned_peers":0,"downloaded_bytes":0,"error":null,"kill_engaged":false,"lan_listen":false,"last_event":null,"networking":"running","node_id":"55da82e40f7b8a4b8be6ab08f375aab86471caaf5e10b43776fc69c58c5fbcf0","ok":true,"peers":1,"private_servers":true,"public_address":null,"relay_connected":true,"state":"on","swarms":["1e2dc5990e0279304bfddafe3a7ac9319daf9e529190f395c1c5635a912de747"]}
+split: '<think>\nOkay, the user is asking for three primary colors. Hmm, I remember from school that primary colors are red'
+local: '<think>\nOkay, the user is asking for three primary colors. Hmm, I remember from school that primary colors are red'
+stop : '<think>\nOkay'
+usage: {'completion_tokens': 24, 'prompt_tokens': 13, 'total_tokens': 37} seconds: 1.0987077809999999 plan: [{'layers': [0, 14], 'where': 'here'}, {'layers': [14, 28], 'where': 'peer'}]
+PASS split answer equals local answer
+PASS streamed answer equals split answer
+PASS stream ends with [DONE]
+PASS plan has a peer stage
+PASS stop cuts before the comma
+PASS tools refused with 422
+PASS no token refused with 401

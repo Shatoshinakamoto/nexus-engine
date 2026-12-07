@@ -1,0 +1,11 @@
+id: 2026-12-07_205522Z_claude-ui_4614edb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 357
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 15.1
+commit: 4614edbf
+machine: cloud

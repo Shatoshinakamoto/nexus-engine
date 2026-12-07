@@ -1,0 +1,72 @@
+test result: ok. 985 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 21.77s
+     Running unittests src/lib.rs (target/debug/deps/nexus_ollama-e17359fa8f82bf6a)
+test result: ok. 157 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+     Running unittests src/main.rs (target/debug/deps/nexus_ollama-bd530a497c334a14)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/compiler_integration.rs (target/debug/deps/compiler_integration-e1c911694c26ef18)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/convert_write_guard.rs (target/debug/deps/convert_write_guard-030e6cbd2b8a7811)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/ggml_ternary_bridge_integration.rs (target/debug/deps/ggml_ternary_bridge_integration-21d3618993147173)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/golden_container_corpus.rs (target/debug/deps/golden_container_corpus-7d973300dad20b74)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests/nxm_cmp_batch_integration.rs (target/debug/deps/nxm_cmp_batch_integration-dceb9ea710a6e0c3)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.21s
+     Running tests/nxm_compile_integration.rs (target/debug/deps/nxm_compile_integration-da0ab8df80984050)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/nxm_composite_v21_integration.rs (target/debug/deps/nxm_composite_v21_integration-174e14ca2f63fd34)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+     Running tests/nxm_con02_con03_integration.rs (target/debug/deps/nxm_con02_con03_integration-8c7d3bea8adf689c)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+     Running tests/real_tq_bridge.rs (target/debug/deps/real_tq_bridge-e171678d7f693696)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/universal_container_integration.rs (target/debug/deps/universal_container_integration-2f12e94192964393)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+     Running unittests src/lib.rs (target/debug/deps/nexus_p2p_profile-9ca53add8d0a4361)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/advert_fields_vectors.rs (target/debug/deps/advert_fields_vectors-e8fd31a863e449f4)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/node_core_vectors.rs (target/debug/deps/node_core_vectors-3895f66bc2891040)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+     Running unittests src/lib.rs (target/debug/deps/nexus_p2pg-b2f288ea7d753ddb)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/vectors.rs (target/debug/deps/vectors-63a0777164dcaad0)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/nexus_packer-ec248c242d215541)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/nexus_proxy-5e987d47c71ee0bb)
+test result: ok. 76 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.90s
+     Running unittests src/main.rs (target/debug/deps/nexus_proxy-a7b990694595d48f)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/events_tokens_tuning.rs (target/debug/deps/events_tokens_tuning-2e7acd09324e42a7)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+     Running tests/graceful_shutdown.rs (target/debug/deps/graceful_shutdown-0459dae50ae0c250)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running tests/p2p_profile.rs (target/debug/deps/p2p_profile-3bd58a9ffbf240d0)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+     Running tests/p2p_sandbox_stage_and_tools.rs (target/debug/deps/p2p_sandbox_stage_and_tools-a90f4068eea1d89c)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/windows_version_resource.rs (target/debug/deps/windows_version_resource-f9ef222c06383636)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/nexus_store-d4b514c3edf2bafb)
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/claude_rust_core-0736e62c38faa0b3)
+test result: ok. 340 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.87s
+     Running unittests src/bin/nexus.rs (target/debug/deps/nexus-01f65b08dc4086ee)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/nexus-develop.rs (target/debug/deps/nexus_develop-b6cbdc39fed5880f)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/nexus-settings.rs (target/debug/deps/nexus_settings-97449eafcaab773e)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/develop_channel_cli.rs (target/debug/deps/develop_channel_cli-6931f2fb6b970a04)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/parity.rs (target/debug/deps/parity-069fb5e8a7a27b2d)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

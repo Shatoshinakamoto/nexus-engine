@@ -69,6 +69,11 @@ pub enum GateMode {
     /// (`neuro_predictor.rs`) ranks the neurons, so `gate_proj` also runs only on the selected rows. Measured much
     /// worse than `Predict` (plan section 7.11); kept for comparison.
     LowRankPredict(f32),
+    /// NNS-5 trained predictor (Deja Vu style, `neuro_trained_predictor.rs`): a small network trained in this process
+    /// on the model's own FFN inputs ranks the neurons; only the selected rows of `gate_proj` / `up_proj` and columns
+    /// of `down_proj` run. Layers without a trained predictor run dense, so this is a no-op until
+    /// `NexusEngine::train_ffn_predictors` has run.
+    TrainedPredict(f32),
 }
 
 impl GateMode {
@@ -86,6 +91,7 @@ impl GateMode {
             GateMode::Calibrate(v) => format!("calibrate={v}"),
             GateMode::Predict(v) => format!("pred={v}"),
             GateMode::LowRankPredict(v) => format!("lpred={v}"),
+            GateMode::TrainedPredict(v) => format!("tpred={v}"),
         }
     }
 }
@@ -153,8 +159,9 @@ impl ActivationGate {
             "sffn" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::SparseFfn(v)),
             "pred" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::Predict(v)),
             "lpred" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::LowRankPredict(v)),
-            "sdown" | "sffn" | "pred" | "lpred" => Err(RuntimeError::InvalidInput(format!(
-                "activation gate sdown / sffn / pred / lpred must be between {MIN_KEEP} and 1"
+            "tpred" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::TrainedPredict(v)),
+            "sdown" | "sffn" | "pred" | "lpred" | "tpred" => Err(RuntimeError::InvalidInput(format!(
+                "activation gate sdown / sffn / pred / lpred / tpred must be between {MIN_KEEP} and 1"
             ))),
             "ekeep" => Err(RuntimeError::InvalidInput(format!(
                 "activation gate ekeep must be between {MIN_KEEP} and 1"
@@ -208,6 +215,7 @@ impl ActivationGate {
                 | GateMode::Calibrate(_)
                 | GateMode::Predict(_)
                 | GateMode::LowRankPredict(_)
+                | GateMode::TrainedPredict(_)
         ) {
             return false; // element modes never use the block kernel
         }
@@ -224,7 +232,8 @@ impl ActivationGate {
             | GateMode::Profile
             | GateMode::Calibrate(_)
             | GateMode::Predict(_)
-            | GateMode::LowRankPredict(_) => {
+            | GateMode::LowRankPredict(_)
+                | GateMode::TrainedPredict(_) => {
                 return false
             }
             GateMode::Keep(f) => {
@@ -720,7 +729,11 @@ pub fn matvec_tensor_active_blocks(
         NexusTensorDtype::Q4_0 => cols / GATE_BLOCK * 18,
         NexusTensorDtype::F16 => cols * 2,
         NexusTensorDtype::F32 => cols * 4,
-        NexusTensorDtype::Ternary2BitGrouped => return Ok(false),
+        // NFL-2 K-quant / BF16 tensors have no block-masked kernel: the caller runs the plain matvec.
+        NexusTensorDtype::Ternary2BitGrouped
+        | NexusTensorDtype::Q4_K
+        | NexusTensorDtype::Q6_K
+        | NexusTensorDtype::BF16 => return Ok(false),
     };
     let data = nf.tensor_bytes(entry)?;
     let need = rows
@@ -746,7 +759,10 @@ pub fn matvec_tensor_active_blocks(
                 })?;
                 matvec_f32_active_blocks(n, cols, w, x, active, chunk)
             }
-            NexusTensorDtype::Ternary2BitGrouped => unreachable!("handled above"),
+            NexusTensorDtype::Ternary2BitGrouped
+            | NexusTensorDtype::Q4_K
+            | NexusTensorDtype::Q6_K
+            | NexusTensorDtype::BF16 => unreachable!("handled above"),
         };
         res.map_err(|e| RuntimeError::Format(format!("gated matvec '{tensor_name}': {e}")))
     };

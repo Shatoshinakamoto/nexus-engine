@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0804b7d714291c0e964d179d4168c62643f7ef85532d8e088e34ef589345861b",
+   "size": 1908
+  },
+  "artifacts/two.py": {
+   "sha256": "7201bc05873b5a0e298af6a93f18dfe8f4115ebd9cefd8322f923326eeb47a49",
+   "size": 1382
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "361b9a87c638b2e84fee3332d8df7379c8a6202a1e3315b295d30a31f0e3676a",
+   "size": 134
+  },
+  "logs/server.log": {
+   "sha256": "d21c01e8a099f2d6fd6ebd0599f9fcf5683b7d6ad280103682f4be1265556026",
+   "size": 222
+  },
+  "logs/two.log": {
+   "sha256": "7becb7dc9c3fcba51b7c8833fdae57b8df60617926cee755278e119175df94de",
+   "size": 334
+  },
+  "results/summary.txt": {
+   "sha256": "475d9da5ba6eb5a03aa0e5e5869f57050b2910a36a83c747b1a31b2665b2d3b5",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06188a3334126900de006c39773041b38b038efe4762c2a29093d24de6f860b0",
+  "run_id": "2026-12-07_203000Z_runtime-latency_badffeb"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T20:54:45Z",
+  "commit": "d4791e0d",
+  "count_unit": "",
+  "date_utc": "2026-12-07T20:54:45Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_205445Z_runtime-latency_d4791e0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "latency audit LAT-12",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-12 two concurrent chat requests on nexus-runtime serve: same greedy answers, no stall",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

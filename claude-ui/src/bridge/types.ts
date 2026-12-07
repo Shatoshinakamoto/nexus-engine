@@ -172,6 +172,7 @@ export const RUNTIME_ACTIONS = [
   "retrievalSettingsGet",
   "retrievalSettingsSet",
   "retrievalResolve",
+  "retrievalModelDefaultsSet",
   "directLoadGet",
   "directLoadSet",
   "directLoadModels",
@@ -207,6 +208,11 @@ export const RUNTIME_ACTIONS = [
   "swarmFetch",
   "swarmPeers",
   "swarmGenerate",
+  // P2P porting plan Phase A/D: owner-local P2P-AI control (options list, setup arguments, join-file check).
+  "p2pControlStatus",
+  "p2pControlOptions",
+  "p2pControlArgs",
+  "p2pControlJoin",
   "slicesPlan",
   "sliceRunStart",
   "sliceFuseStart",
@@ -274,6 +280,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "stateFork",
   "growthLimitsSet",
   "retrievalSettingsSet",
+  // SWP-C6: writes a new model file into the models folder.
+  "retrievalModelDefaultsSet",
   // Direct model loading decides which local model files the runtime opens.
   "directLoadSet",
   // Training uses the machine for a long time and installing an adapter changes every answer of a model.
@@ -944,6 +952,8 @@ export interface Bridge {
   coord: {
     get(projectId?: string): Promise<{ ok: true; coord: CoordView } | CoordFail>;
     act(action: CoordAction, payload: Record<string, unknown>): Promise<CoordActResult>;
+    /** CWF-9 export button: writes docs/project-memory/ in the project's first folder after a native dialog. */
+    exportMemory(projectId: string, privacy: "private" | "public"): Promise<{ ok: true; folder: string; files: string[] } | CoordFail>;
   };
   /**
    * Documenter and project summaries (plan DOC-10, 2026-12-07) for an attached folder (`id` = workspace id).

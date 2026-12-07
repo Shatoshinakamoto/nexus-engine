@@ -7,7 +7,7 @@
  *          configuration that turns bundling on and lists those files as resources. The installers, a SHA256SUMS file
  *          and package-manifest.json (commit, tool versions and the SHA-256 of every bundled resource) are copied to
  *          the output folder.
- * Usage: node scripts/package.mjs --out <new or empty folder> [--bundles <list>] [--services <folder>] [--sign]
+ * Usage: node scripts/package.mjs --out <new or empty folder> [--bundles <list>] [--services <folder>] [--p2p <folder>] [--sign]
  *          [--update-pubkey <file> --update-endpoint <https url>...] [--allow-dirty]
  *        (run from anywhere; `npm run package -- …` in claude-rust does the same). See docs/commands/claude-rust-package.md.
  *   --out <folder>       Required. Absolute or relative folder for the results; must not exist yet or be empty.
@@ -16,6 +16,8 @@
  *   --services <folder>  Folder holding nexus-proxy, nexus-runtime and nexus-s2-converter (with .exe on Windows), for example the
  *                        repository's target/release after `cargo build --release -p nexus-proxy -p nexus-runtime`.
  *                        Without it the installer has no service programs and the first-run wizard looks for them.
+ *   --p2p <folder>       Optional P2P-AI sidecars (p2p porting plan, Phase B): p2p-node and p2p-gateway (Go builds,
+ *                        .exe on Windows) go to bin/, deploy/volunteer/options.json to share/p2p/ (p2p-sidecars.mjs).
  *   --sign               Sign the programs and installers (Windows: signtool with a certificate in the Windows store
  *                        or Azure Trusted Signing; macOS: Developer ID and notarisation). The settings come from the
  *                        environment (see signing.mjs) and every signature is checked afterwards. Refused with
@@ -63,6 +65,7 @@ import { fileURLToPath } from "node:url";
 import { buildGatewaySea } from "./build-gateway-sea.mjs";
 import { signingPlan, signStaged, verifySignatures } from "./signing.mjs";
 import { updatePlan } from "./update-signing.mjs";
+import { stageP2pSidecars } from "./p2p-sidecars.mjs";
 
 const here = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(here, "..");
@@ -131,7 +134,7 @@ function step(message) {
 function parseArgs(argv) {
   const platform = BUNDLES[process.platform];
   if (!platform) fail(`packaging is not supported on ${process.platform}`);
-  const opts = { out: null, bundles: platform.default, services: null, sign: false, allowDirty: false, updatePubkey: null, updateEndpoints: [] };
+  const opts = { out: null, bundles: platform.default, services: null, p2p: null, sign: false, allowDirty: false, updatePubkey: null, updateEndpoints: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const value = () => {
@@ -142,6 +145,7 @@ function parseArgs(argv) {
     };
     if (arg === "--out") opts.out = resolve(value());
     else if (arg === "--services") opts.services = resolve(value());
+    else if (arg === "--p2p") opts.p2p = resolve(value());
     else if (arg === "--bundles") {
       const list = value().split(",").map((s) => s.trim()).filter(Boolean);
       for (const b of list) if (!platform.allowed.includes(b)) fail(`unknown installer type "${b}" here; use ${platform.allowed.join(", ")}`);
@@ -318,13 +322,26 @@ function main() {
     step("no --services folder: the installer has no service programs, and the first-run wizard looks for them");
   }
 
+  // Optional P2P-AI sidecars (p2p porting plan, Phase B step 1); every check is in p2p-sidecars.mjs.
+  let p2p = null;
+  if (opts.p2p) {
+    step(`adding the P2P-AI sidecars from ${opts.p2p}`);
+    try {
+      p2p = stageP2pSidecars({ folder: opts.p2p, staging, repo, windows });
+    } catch (e) {
+      fail(e.message);
+    }
+    for (const prog of p2p.programs) step(`${prog.file} ${prog.sha256}`);
+  }
+
   // The programs Tauri packs as resources are signed here, because Tauri signs only the app's own program.
   const stagedSigned = signing ? signStaged(signing, staging) : [];
 
   // The generated configuration is merged over src-tauri/tauri.conf.json by the CLI. It only turns bundling on and
   // adds the resources and installer metadata; the CSP, capabilities and security settings stay as committed.
   const resources = { "../target/package/gateway/": "gateway/" };
-  if (services.length > 0) resources["../target/package/bin/"] = "bin/";
+  if (services.length > 0 || p2p) resources["../target/package/bin/"] = "bin/";
+  if (p2p) resources["../target/package/share/"] = "share/";
   const overlay = {
     bundle: {
       active: true,
@@ -419,7 +436,7 @@ function main() {
 
   const resourceFiles = listFiles(staging)
     .map((f) => f.split("\\").join("/"))
-    .filter((f) => f.startsWith("gateway/") || f.startsWith("bin/"))
+    .filter((f) => f.startsWith("gateway/") || f.startsWith("bin/") || f.startsWith("share/"))
     .map((f) => ({ path: f, sha256: sha256(join(staging, f)) }));
   const manifest = {
     app: "NEXUS Desktop",
@@ -444,6 +461,8 @@ function main() {
     installers,
     resources: resourceFiles,
     services,
+    // P2P-AI sidecars (null when --p2p was not given).
+    p2p,
     gatewayProgram: gatewaySea,
     sbom,
   };

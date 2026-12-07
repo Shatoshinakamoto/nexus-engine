@@ -1,0 +1,10 @@
+    Finished `release` profile [optimized] target(s) in 0.30s
+     Running unittests src/lib.rs (target/release/deps/nexus_ternary_kernels-4af22b9c1b20e397)
+
+running 3 tests
+test kquant::tests::q4_k_matches_dequantised_reference ... ok
+test kquant::tests::q6_k_matches_dequantised_reference ... ok
+test kquant::tests::bf16_matches_reference ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 60 filtered out; finished in 0.00s
+
