@@ -172,7 +172,8 @@ fn dense_swiglu(
     out
 }
 
-/// CAP-002 CAP-003 CAP-009: Dual-transposed Cell-Major SwiGLU equals the dense FFN over the
+/// CAP-003: Dual-transposed Cell-Major SwiGLU equals the dense FFN over the
+/// (Related, NOT verified by this test: CAP-002, CAP-009.)
 /// active cells (exactly representable weights), and the active set selects neurons.
 #[test]
 fn cap002_003_009_cell_major_equals_dense_ffn() {
@@ -323,7 +324,8 @@ fn cap016_matryoshka_prefix_equals_dense_prefix() {
     }
 }
 
-/// CAP-005: per-cell SHA-256 leaf digests detect a single flipped bit in any weight buffer,
+/// No CAP id is fully verified here (see the related line): per-cell SHA-256 leaf digests detect a single flipped bit in any weight buffer,
+/// (Related, NOT verified by this test: CAP-005.)
 /// the executor refuses a tampered cell, and the Merkle root matches an independently built
 /// binary tree (odd node duplicated, domain-separated node hash).
 #[test]
@@ -378,7 +380,8 @@ fn cap027_full_cell_neural_raid_recovery() {
     assert!(recover_cell_from_full_raid_parity(&damaged, 2, &parity).is_err());
 }
 
-/// CAP-007 CAP-028: .nxm v2 eight-segment container: every segment starts on a 4096-byte
+/// CAP-007: .nxm v2 eight-segment container: every segment starts on a 4096-byte
+/// (Related, NOT verified by this test: CAP-028.)
 /// page, round-trips byte-exact, the sealed global Merkle root verifies, and any changed
 /// segment byte or encryption-mask bit is refused by the verified reader.
 #[test]
@@ -450,7 +453,8 @@ fn cap102_zbs_sparse_ternary_roundtrip_and_size() {
     }
 }
 
-/// CAP-100 CAP-101: normalized FWHT equals the explicit Sylvester-Hadamard matrix product
+/// CAP-100: normalized FWHT equals the explicit Sylvester-Hadamard matrix product
+/// (Related, NOT verified by this test: CAP-101.)
 /// H x / sqrt(n), preserves the L2 norm, is its own inverse, and refuses non-powers of two.
 #[test]
 fn cap100_101_fwht_matches_hadamard_matrix() {

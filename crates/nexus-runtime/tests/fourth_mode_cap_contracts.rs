@@ -33,7 +33,8 @@ fn prng(seed: u64, n: usize) -> Vec<f32> {
 
 // ---------------------------------------------------------------------------- Domain II
 
-/// CAP-011 CAP-012 CAP-049: slice planner. N = ceil(P / #B) slices, ceil(N / M) steps per
+/// CAP-011 CAP-012: slice planner. N = ceil(P / #B) slices, ceil(N / M) steps per
+/// (Related, NOT verified by this test: CAP-049.)
 /// full cycle, shared trunk counted once (zero duplication: RAM grows linearly in M by
 /// exactly one specialist arena + one SSM state per slot), invalid configs refused.
 #[test]
@@ -75,7 +76,8 @@ fn cap011_012_049_slice_planner_arithmetic() {
     assert!(huge.compute_allocation().is_err());
 }
 
-/// CAP-041 CAP-043 CAP-044 CAP-071: progressive cycler. Turns mount M distinct slices in a
+/// CAP-043 CAP-044 CAP-071: progressive cycler. Turns mount M distinct slices in a
+/// (Related, NOT verified by this test: CAP-041.)
 /// ring, an exhaustive sweep visits every slice (coverage 1.0) from any start position, the
 /// certificate changes with the visited set and the codebase root, and M > N mounts each
 /// slice once (FM-V fix).
@@ -107,7 +109,8 @@ fn cap041_043_044_071_cycler_coverage_and_certificate() {
     assert_eq!(mounted.len(), 2);
 }
 
-/// CAP-121 CAP-122 CAP-147: determined model size is base + growth, formatted in B or T, and
+/// CAP-121 CAP-122: determined model size is base + growth, formatted in B or T, and
+/// (Related, NOT verified by this test: CAP-147.)
 /// live growth re-plans the slice count while the per-slot RAM stays constant.
 #[test]
 fn cap121_122_147_determined_size_and_live_growth() {
@@ -158,7 +161,8 @@ fn cap042_050_053_055_065_sweep_helpers() {
     assert_eq!(co[&3], vec![1]);
 }
 
-/// CAP-012 CAP-212 CAP-406 CAP-521: distributed swarm schedule. Every unit slice is assigned
+/// CAP-012 CAP-406: distributed swarm schedule. Every unit slice is assigned
+/// (Related, NOT verified by this test: CAP-212, CAP-521.)
 /// to exactly one batch on exactly one node, batches never exceed a node's per-run capacity,
 /// and waves = the most runs any node needs. 1,250 devices x 4 x 1B cover 5T in one wave.
 #[test]
@@ -210,7 +214,8 @@ fn cap012_212_406_521_distributed_schedule_partitions_slices() {
 
 // ---------------------------------------------------------------------------- Domain III
 
-/// CAP-081 CAP-082: byte-latent patches partition the input exactly (concatenation equals
+/// CAP-081: byte-latent patches partition the input exactly (concatenation equals
+/// (Related, NOT verified by this test: CAP-082.)
 /// the input), respect the max patch length (clamped to 64), and number patches in order.
 #[test]
 fn cap081_082_blt_patches_partition_input() {
@@ -228,7 +233,8 @@ fn cap081_082_blt_patches_partition_input() {
     }
 }
 
-/// CAP-083 CAP-359: latent BFS expands every frontier node by every branch, keeps the
+/// CAP-083: latent BFS expands every frontier node by every branch, keeps the
+/// (Related, NOT verified by this test: CAP-359.)
 /// `beam_width` best by score (sorted), and keeps latent values bounded by tanh.
 #[test]
 fn cap083_359_coconut_latent_beam() {
@@ -252,7 +258,8 @@ fn cap083_359_coconut_latent_beam() {
     assert_eq!(step_coconut_latent_bfs(&frontier, &[1.0], 100).len(), 2);
 }
 
-/// CAP-084 CAP-085 CAP-086 CAP-087: Titans/MIRAS memory. Memory stays on the probability
+/// CAP-084 CAP-085 CAP-087: Titans/MIRAS memory. Memory stays on the probability
+/// (Related, NOT verified by this test: CAP-086.)
 /// simplex (non-negative, sums to 1) after every update; surprise is the Huber-clipped error
 /// norm, so a huge outlier cannot exceed sqrt(dim) * delta; repeating one observation makes
 /// surprise fall.
@@ -367,7 +374,8 @@ fn cap131_tokenizer_nx_id_classes() {
     );
 }
 
-/// CAP-138 CAP-139: Lion step matches the published update rule
+/// CAP-139: Lion step matches the published update rule
+/// (Related, NOT verified by this test: CAP-138.)
 /// (w -= lr*(sign(b1*m + (1-b1)*g) + wd*w); m = b2*m + (1-b2)*g); Fisher merge is the
 /// Fisher-weighted mean and returns w_a when b has (near) zero Fisher information.
 #[test]
@@ -389,7 +397,8 @@ fn cap138_139_lion_and_fisher_merge() {
     assert!((merged[1] - 2.0).abs() < 1e-3);
 }
 
-/// CAP-170 CAP-172 CAP-185: Sinkhorn alignment yields a doubly stochastic matrix on a square
+/// CAP-170 CAP-185: Sinkhorn alignment yields a doubly stochastic matrix on a square
+/// (Related, NOT verified by this test: CAP-172.)
 /// cost; block influence is 0 for an identity block and 2 for a negating one; FatSiLU zeroes
 /// exactly the activations whose SiLU magnitude is under the threshold.
 #[test]
@@ -415,7 +424,8 @@ fn cap170_172_185_assimilation_kernels() {
 
 // ---------------------------------------------------------------------------- Domain VI
 
-/// CAP-204 CAP-381 CAP-387: mesh secret scrubbing redacts keys, PEM blocks and auth headers
+/// CAP-387: mesh secret scrubbing redacts keys, PEM blocks and auth headers
+/// (Related, NOT verified by this test: CAP-381.)
 /// but leaves ordinary words that merely contain a marker ("task-list", "risk-free", "self_hf_x"
 /// inside a word) untouched (FM-V fix); Trojan Source bidi controls (CVE-2021-42574) including
 /// U+061C are stripped and counted; dependency checks are exact lockfile membership.
@@ -440,7 +450,8 @@ fn cap204_381_387_scrub_trojan_and_slopsquat() {
     assert!(!verify_dependency_not_slopsquatted("Serde", &lock));
 }
 
-/// CAP-201 CAP-206 CAP-209 CAP-212: the quarantine gate admits a capsule only with a signed
+/// CAP-209: the quarantine gate admits a capsule only with a signed
+/// (Related, NOT verified by this test: CAP-201, CAP-206, CAP-212.)
 /// Merkle root, a non-negative held-out delta and perplexity regression within bound; the
 /// OpenDiLoCo outer step equals the closed-form Nesterov update.
 #[test]
@@ -485,7 +496,8 @@ fn cap201_206_209_212_mesh_quarantine_and_outer_step() {
 
 // ---------------------------------------------------------------------------- Domain VII/VIII
 
-/// CAP-243 CAP-245 CAP-246 CAP-258 CAP-261 CAP-514: bitemporal row MAC changes with every
+/// CAP-245 CAP-261: bitemporal row MAC changes with every
+/// (Related, NOT verified by this test: CAP-243, CAP-246, CAP-258, CAP-514.)
 /// field (including valid-from) and is unambiguous across field boundaries; k-hop reachability
 /// equals brute-force BFS on random graphs and handles cycles.
 #[test]
@@ -533,7 +545,8 @@ fn cap243_245_246_258_261_514_bitemporal_and_graph() {
     assert_eq!(g.add_node("n3"), 3);
 }
 
-/// CAP-281 CAP-283 CAP-290 CAP-302 CAP-374: zero-copy artifact handles are content-addressed
+/// CAP-281 CAP-290 CAP-374: zero-copy artifact handles are content-addressed
+/// (Related, NOT verified by this test: CAP-283, CAP-302.)
 /// (same bytes, same handle); a privileged tool call fed any tainted handle is refused; saga
 /// rollback runs the inverse operations in reverse order and empties the stack.
 #[test]
@@ -556,7 +569,8 @@ fn cap281_283_290_302_374_mcp_nx_broker() {
 
 // ---------------------------------------------------------------------------- Domain IX
 
-/// CAP-321 CAP-322 CAP-323 CAP-334 CAP-361 CAP-365: typed output ports. The compute trap
+/// CAP-321 CAP-322 CAP-365: typed output ports. The compute trap
+/// (Related, NOT verified by this test: CAP-323, CAP-334, CAP-361.)
 /// parses with standard precedence and refuses division by zero, junk and over-long input;
 /// high epistemic spread abstains; the receipt is deterministic and changes with the text;
 /// copy-span pointers resolve exactly and refuse out-of-range spans.
@@ -746,7 +760,7 @@ fn cap346_repr_c_layout_matches_rustc() {
 
 // ---------------------------------------------------------------------------- Domain X/XI
 
-/// CAP-125 CAP-365 CAP-368: the .nxdataset ledger refuses unverified rows and model
+/// CAP-125 CAP-365 CAP-368 CAP-204: the .nxdataset ledger refuses unverified rows and model
 /// hypotheses, scrubs secrets from stored solutions, content-addresses rows, sends a peer
 /// only the rows it lacks, and unlearning by lineage or peer removes exactly those rows.
 #[test]
@@ -812,7 +826,8 @@ fn cap125_365_368_nxdataset_ledger() {
     let _ = c;
 }
 
-/// CAP-401 CAP-402 CAP-403 CAP-404 CAP-429: cognitive git. Fork applies the delta and the
+/// CAP-401 CAP-402 CAP-403 CAP-404: cognitive git. Fork applies the delta and the
+/// (Related, NOT verified by this test: CAP-429.)
 /// bindings on top of HEAD; revert moves HEAD back and records the lesson; diff reports added
 /// and conflicting bindings and the SSM distance; merge interpolates states by the weight.
 #[test]
@@ -853,7 +868,8 @@ fn cap401_402_403_404_429_cognitive_git() {
     assert!(g.diff(&a, "nxstate_missing").is_err());
 }
 
-/// CAP-405 CAP-406: NXLP latent packets round-trip bit-exact through the wire format and the
+/// CAP-406: NXLP latent packets round-trip bit-exact through the wire format and the
+/// (Related, NOT verified by this test: CAP-405.)
 /// reader refuses bad magic, truncation, zero/oversized dimensions and non-finite values.
 #[test]
 fn cap405_406_latent_packet_wire_format() {
@@ -884,7 +900,8 @@ fn cap405_406_latent_packet_wire_format() {
     assert!(LatentThoughtPacket::from_wire_bytes(&huge).is_err());
 }
 
-/// CAP-407 CAP-545: the SLA governor's recommended config fits the RAM budget whenever any
+/// No CAP id is fully verified here (see the related line): the SLA governor's recommended config fits the RAM budget whenever any
+/// (Related, NOT verified by this test: CAP-407, CAP-545.)
 /// candidate does, and halves the budget above 78 C.
 #[test]
 fn cap407_545_sla_governor_fits_budget() {
@@ -906,7 +923,8 @@ fn cap407_545_sla_governor_fits_budget() {
     }
 }
 
-/// CAP-408 CAP-409: speculative verification accepts the longest matching prefix and then
+/// CAP-408: speculative verification accepts the longest matching prefix and then
+/// (Related, NOT verified by this test: CAP-409.)
 /// the verifier's token (so output always equals what the verifier alone would emit).
 #[test]
 fn cap408_409_speculative_self_draft_acceptance() {
@@ -1045,7 +1063,8 @@ fn cap495_security_comment_audit() {
 
 // ---------------------------------------------------------------------------- Safeguards
 
-/// CAP-361 CAP-362 CAP-388: configurable safeguards. The locked core cannot be switched off;
+/// CAP-362: configurable safeguards. The locked core cannot be switched off;
+/// (Related, NOT verified by this test: CAP-361, CAP-388.)
 /// an off-switch on a configurable safeguard is recorded; every decision is appended to a
 /// hash-chained audit log that verifies, and editing any past record breaks verification.
 #[test]
