@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — CWF-15: warm work-loop rounds keep only runtime-issued linger ids
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-639)
+- **Severity:** n/a (opt-in flag `work --warm`)
+- **Affected:** `claude-rust/core/src/work_loop.rs` (`HttpModel`), `nexus-develop work`
+- **What changed:** with `--warm` the client asks `nexus-runtime` to keep each worker's KV for 300 s and sends the
+  returned linger id back once on that worker's next call. Only a 32 lower-case hex id is stored, per worker slot,
+  in memory only; the runtime issues ids from the OS CSPRNG to this client and reuses only identical token
+  prefixes, so answers do not change and no other client can reach the conversation (MPX-10 controls).
+- **Why it is secure now:** input validation of server-provided ids (CWE-20); no cross-client reuse (CWE-639).
+- **Verification:** `cargo test work_loop` and `scripts/work_loop_e2e.py` 9/9: HistoryTest/runs/2026-12-07_082842Z_work-loop_fb09590.
+
 ## 2026-12-07 — Settings shares on the home network (opt-in listener)
 - **Type:** hardening (new opt-in network listener) + accepted risk
 - **CVE / CWE / advisory:** none; CWE-306, CWE-400, CWE-406, CWE-770, CWE-311

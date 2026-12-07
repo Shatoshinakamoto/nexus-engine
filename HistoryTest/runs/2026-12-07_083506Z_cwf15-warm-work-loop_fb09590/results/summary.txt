@@ -1,0 +1,11 @@
+id: 2026-12-07_083506Z_cwf15-warm-work-loop_fb09590
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.9
+commit: fb0959082e9fe432df404180a759ed5e14ffd7a0
+machine: cloud

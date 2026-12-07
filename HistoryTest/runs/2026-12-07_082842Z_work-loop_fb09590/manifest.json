@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ab8a36f25d082400391bf2b27a9c6eb0defbe950586cd91ecba5f1f7c16d0896",
+   "size": 1473
+  },
+  "command.txt": {
+   "sha256": "68b35225d653b315fc92687ec133ccdc63a030b152cd678c146aad636ce0309e",
+   "size": 223
+  },
+  "environment.md": {
+   "sha256": "1d9dfc10bba06bd8914318d085a59648be7d685ba0d501dc63fede2082812926",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "45c3e7d92c9f2bc3c048ab0dc00e935cc3c5dec9f3d3a74531b84a3f6edb76e4",
+   "size": 3369
+  },
+  "results/summary.txt": {
+   "sha256": "ae354d7722d65c0de6270aab5f6ce1845aa3502fc20d30ec950c1a20bfa01cc5",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b9aab00bbeb574ee2d5f62347d4063dce9d7d97ceffca9f33f4ae866427be30a",
+  "run_id": "2026-12-07_075539Z_settings-share-e2e_c03aaf6"
+ },
+ "run": {
+  "area": "work-loop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fb0959082e9fe432df404180a759ed5e14ffd7a0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:28:42Z",
+  "dirty": false,
+  "duration_s": 5.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082842Z_work-loop_fb09590",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CWF-15 work loop: unit tests + scripted e2e after --warm and plan merge",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
