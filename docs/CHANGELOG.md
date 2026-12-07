@@ -1,4 +1,4 @@
-## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, being measured)
+## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, negative)
 
 ### Fixed
 - `nexus-ternary-kernels` `matvec_q8_0_active_blocks`: on aarch64 it now uses a NEON body with the same arithmetic as
@@ -11,6 +11,11 @@
 - `neuro_trained_predictor.rs` and gate setting `tpred=<keep>` (NNS-5, off by default): a small two-layer network per
   dense FFN layer, trained in-process on recorded FFN inputs (`NexusEngine::set_ffn_capture`, `take_ffn_capture`,
   `train_ffn_predictors`), picks which FFN neurons run. Layers without a trained predictor run dense.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1`: `tpred` on Qwen2.5 0.5B is negative (recall 0.62-0.65 of the top half, ppl 21.2 at
+  keep 0.75 versus 19.2 dense) and every sparse FFN mode (`pred`, `sffn`, `tpred`) is now slower than dense decode
+  (23 ms/token). Plan section 7.22.
 ## 2026-12-07 - ARM attention twin (LAT-15), two-request server check (LAT-12), LAT-13 closed
 
 ### Added

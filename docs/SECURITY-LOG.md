@@ -2,6 +2,22 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — NNS-5 FFN input capture and trained predictors; ARM block-sparse kernel twin
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-200, CWE-400, CWE-190, CWE-754, CWE-125
+- **Severity:** n/a (new opt-in research feature; no CVE)
+- **Affected:** `crates/nexus-runtime/src/neuro_trained_predictor.rs` (new), `engine.rs` (`set_ffn_capture`,
+  `take_ffn_capture`, `train_ffn_predictors`, `tpred` path), `neuro_gate.rs` (`tpred=<keep>`),
+  `crates/nexus-ternary-kernels/src/block_sparse.rs` (`q8_0_active_neon`)
+- **What changed:** an FFN input capture (off by default, RAM only, capped at 2 GiB) feeds in-process predictor
+  training (rows, rank and epochs capped; total predictors under 1 GiB; a non-finite loss drops that layer, which
+  runs dense). The `tpred` gate only selects which FFN rows run; a predictor of another shape is never used. On
+  aarch64 the block-sparse Q8_0 kernel gets a NEON body behind the same validation as the AVX2 one.
+- **Why it is secure now:** NNS-SR-1 off by default; NIST SI-10 / CWE-20 range checks on every training setting;
+  CWE-400 size caps; CWE-200: captured activations never leave RAM and capture is only for operator-chosen text.
+- **Verification:** `cargo test --release -p nexus-runtime --test nns_tpred` (2 passed), lib tests
+  `neuro_trained_predictor` (2 passed); `HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1`; ARM: `HistoryTest/runs/2026-12-07_210913Z_ternary-kernels_bd51ab3`.
+
 ## 2026-12-07 — NEON attention bodies (LAT-15): new unsafe SIMD code, opt-in
 - **Type:** hardening (review of new unsafe code)
 - **CVE / CWE / advisory:** none; CWE-125, CWE-787 considered

@@ -1622,3 +1622,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_210050Z_drive-safeguards_d4791e0,2026-12-07T21:00:50Z,drive-safeguards,d4791e0,,cloud container,pass,42,0,0,"DRV-4b macOS drive type, DRV-15 LoRA outputs guarded, DIAG-1 slice facts in export, BENCH-5 review"
 2026-12-07_210156Z_ternary-kernels_d4791e0,2026-12-07T21:01:56Z,ternary-kernels,d4791e0,,cloud container,partial,109,1,,LAT-15 NEON twin of the exact attention fast path: bit-identical under qemu-aarch64 (opt-in)
 2026-12-07_210913Z_ternary-kernels_bd51ab3,2026-12-07T21:09:13Z,ternary-kernels,bd51ab3,,cloud container,pass,108,0,,ARM NEON twin for block-sparse Q8_0: all-blocks-active bit-identical under qemu-aarch64
+2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1,2026-12-07T21:33:24Z,runtime-nns-tpred-real,5f10da1,,cloud container,fail,1,0,,NNS-5 trained neuron predictor (tpred) on Qwen2.5 0.5B Q8_0: negative
