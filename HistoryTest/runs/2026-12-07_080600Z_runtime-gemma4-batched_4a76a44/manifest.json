@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b05d499de7ac5118f1d4db9f180cf04d5a78aae5cb5cdb00d3c47f6c7e88af98",
+   "size": 1657
+  },
+  "artifacts/prefill_ab.sh": {
+   "sha256": "98ef50910cbe8b85d57fe0858c41a25e2f57cdc63accafb2ce9bee6d9a614d83",
+   "size": 1788
+  },
+  "command.txt": {
+   "sha256": "bbea1ab74684f6151326f63d262b1fccc5e53886c38a7f7c710fefd353c8fad1",
+   "size": 367
+  },
+  "environment.md": {
+   "sha256": "83fda1c56df08e2df160d71dfcc356434def6e4f31b00e79b264af2b473a6edb",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "688b56de0e98e0dfdcba949146b431e7e7ca4bd30d145a527215cd8408159794",
+   "size": 616
+  },
+  "results/summary.txt": {
+   "sha256": "708215e3223d13e0562a4800a18ab6cb9ded785662dd109d4ecd077135d3d7f3",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5490beba94c47014728ebc3aea26626da159fe5b61c4eb199c5f8172531aa471",
+  "run_id": "2026-12-07_080505Z_runtime-gemma4-batched_4a76a44"
+ },
+ "run": {
+  "area": "runtime-gemma4-batched",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4a76a44702dd21517d7c5b9e633b4f0f75e18ce0",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:06:00Z",
+  "dirty": false,
+  "duration_s": 1159.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_080600Z_runtime-gemma4-batched_4a76a44",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gemma 4 E2B prefill A/B through the sweep route: token by token vs batched",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

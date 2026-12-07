@@ -1,0 +1,4 @@
+{"mode": "token", "rep": 0, "wall_s": 549.34, "cycle_ms": 525599, "prompt_tokens": 1999, "generated_tokens": 16, "outcome": "ungrounded", "answer": "8"}
+{"mode": "token", "rep": 1, "wall_s": 360.98, "cycle_ms": 360960, "prompt_tokens": 1999, "generated_tokens": 16, "outcome": "ungrounded", "answer": "8"}
+{"mode": "batched", "rep": 0, "wall_s": 152.71, "cycle_ms": 151969, "prompt_tokens": 1999, "generated_tokens": 16, "outcome": "ungrounded", "answer": "8"}
+{"mode": "batched", "rep": 1, "wall_s": 143.97, "cycle_ms": 143948, "prompt_tokens": 1999, "generated_tokens": 16, "outcome": "ungrounded", "answer": "8"}

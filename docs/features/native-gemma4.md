@@ -94,7 +94,13 @@ No new dependency. Test models: `ggml-org/gemma-4-E2B-it-GGUF` Q4_0 at revision 
 - **Default transcoding rounds the E2B PLE projection.** The BF16 `per_layer_model_proj` is transcoded to Q8_0 by
   default, which moves the logits by about 1.8e-3 of their range (same argmax everywhere); `QuantPolicy::F16` keeps it
   at F16 (6.5e-7).
-- **Token path only.** These models do not use the batched prefill or sliced (cube) passes yet; cube refuses PLE models.
+- **Batched prefill for E2B / E4B since 2026-12-07; no cube passes.** The prompt runs through the batched pass: the
+  per-layer inputs are built for the whole batch, and KV-shared layers attend with the cache length each token saw in
+  its source layer, so no token sees a later one. Logits are bit-identical to the token path at every position
+  ([`2026-12-07_080505Z_runtime-gemma4-batched_4a76a44`](../../HistoryTest/runs/2026-12-07_080505Z_runtime-gemma4-batched_4a76a44/RUN.md)). With the `Q4_0` multi-input kernel, a 146-token prompt runs in
+  10.3 s instead of 19.3 s, and a 1,999-token sweep cycle in 144 s instead of 361 s ([`2026-12-07_085654Z_runtime-gemma4-batched_cfd17d0`](../../HistoryTest/runs/2026-12-07_085654Z_runtime-gemma4-batched_cfd17d0/RUN.md)) ([`2026-12-07_083516Z_runtime-q4-multi_1e5f2d5`](../../HistoryTest/runs/2026-12-07_083516Z_runtime-q4-multi_1e5f2d5/RUN.md)). A compressed KV store (`NEXUS_KV_STORE`
+  other than f32) keeps these models on the token path. The 26B-A4B layer (dense + experts) is still token by token,
+  and cube refuses PLE models.
 - **The real 26B-A4B has run on CPU only so far** (owner's PC, 2026-12-06): about 2 s per token after a 3-minute load,
   36 GiB peak working set (K-quant tensors are widened to Q8_0 in RAM). There is no float64 reference for it, because
   the reference does not read K-quants. It is compared with llama.cpp on the same file instead, and the tokens matched.
