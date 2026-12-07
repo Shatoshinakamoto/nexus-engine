@@ -1911,7 +1911,10 @@ fn train_lora_command(
     let resident = resident_bytes_estimate(&engine);
     let swept = swept_bytes_estimate(&engine);
     let budget = max_resident_mb.map(|mb| mb.saturating_mul(1024 * 1024));
-    let mode = if sweep || budget.is_some_and(|b| resident > b) { TrainMode::Swept } else { TrainMode::Resident };
+    // Without a budget, pick slice-swept mode when the resident estimate exceeds 3/4 of the memory available now.
+    let auto_swept = budget.is_none()
+        && nexus_runtime::lora_train::auto_resident_budget_bytes().is_some_and(|b| resident > b);
+    let mode = if sweep || auto_swept || budget.is_some_and(|b| resident > b) { TrainMode::Swept } else { TrainMode::Resident };
     if mode == TrainMode::Swept && budget.is_some_and(|b| swept > b) {
         return Err(RuntimeError::Security(format!(
             "one layer plus the LM head needs about {} MiB, above --max-resident-mb",

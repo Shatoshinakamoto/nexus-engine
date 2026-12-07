@@ -91,6 +91,19 @@ Owner follow-ups queued after this plan: desktop app end to end on the native ru
 incremental sweep and the other new execution modes; hardening plus full desktop test runs in the cloud and on the
 owner's PC.
 
+### Later full PC pass (owner 2026-12-07: PC runs paused, one full local pass of everything later)
+
+Checks this thread needs in that pass, all CPU only, on the A: drive:
+
+1. Desktop click-through on Windows with the 2026-12-07 checks:
+   `--only "Chat (direct load):,Runtime › Retrieval:"` with a newly native GGUF (Gemma 4 E2B or Qwen 3.5 0.8B).
+2. `tests/real/runtime/sweep_bench_http.py`, all seven configurations, with Gemma 4 26B-A4B
+   (`A:\nexus-tests\g4\models`) through `nexus-runtime serve`: the accuracy hypotheses EXP-SWP-01/02/06 on real
+   documents (the cloud box is too slow for a model that size).
+3. Gemma 4 26B-A4B chat prompt: check whether its GGUF template opens an empty thought channel, and that it still
+   answers Paris / 42 / Jupiter with the template-following prompt (e158430).
+4. Full desktop click-through (all checks) on the native runtime, the hardening pass's PC half.
+
 ## 3. Security
 
 - All model files and all request bodies (images included) are untrusted input. Every new decoder and encoder

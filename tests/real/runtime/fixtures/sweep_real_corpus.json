@@ -12,8 +12,11 @@
   {
    "q": "How long does NEXUS wait for a GPU result before it gives up and drops the device?",
    "expected": [
-    "1.5 s",
     "1.5s",
+    "1.5 s",
+    "1500ms",
+    "1500 ms",
+    "1,500 ms",
     "1.5 seconds"
    ],
    "kind": "direct"

@@ -1,3 +1,12 @@
+## 2026-12-07 - Coordinator workflows: desktop wake into running answers (CWF-8)
+
+### Added
+- `coord.rs`: `inbox` returns `rendered` (the trust-labelled text MCP threads get); `view` carries `unread` counts per
+  thread. claude-ui `lib/coordWake.ts` and a Develop "Wake on messages" switch: the open thread's new coordinator
+  messages go into its running answer as a user turn, or start its next turn when the switch is on.
+- `crates/nexus-runtime/tests/coord_wake_real.rs` (`NEXUS_REAL_WAKE_MODELS`): a counting model gets a "your turn"
+  message mid-answer. Qwen2.5 0.5B changed course as a user turn; as an MPX-3 context update it ended empty, so the
+  desktop uses the user turn. Evidence `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140`, `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e 20/20, UI 330 passed).
 ## 2026-12-07 - Swarm: staged generation route (SWM-11 part 2)
 
 ### Added
@@ -13,6 +22,30 @@ All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+
+## 2026-12-07 - NT-12 vision/audio adapters measured; train-lora memory and key fixes
+
+### Fixed
+- `train-lora` and the desktop LoRA job pick slice-swept mode when no `--max-resident-mb` is given and the resident estimate is above 3/4 of available memory (Voxtral Mini 3B was OOM-killed on 15 GB).
+- `SigningKey::load_or_create_at`: a bare file name works (current folder); an existing parent folder's permissions are no longer changed to 0700 (only folders it creates are).
+
+### Added
+- `docs/research/nt12-vision-audio-adapters.md`: text-only decoder adapters on SmolVLM 256M and Voxtral Mini 3B work with pictures/audio attached.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](../HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md), [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md)
+
+## 2026-12-07 - Develop board from chat channels (DEV-20)
+
+### Added
+- `nexus-develop channel list|allow NAME [--actions=a,b]|revoke NAME` and `nexus-develop mcp --channel=NAME`: an
+  OpenClaw-style chat bot can add goals and notes to the Develop board through MCP, off by default, as the model
+  actor, limited to the channel's actions (default `itemAdd,noteAdd`), 20 changes a minute, logged without text.
+  Code `claude-rust/core/src/develop_channel.rs`; docs: commands/nexus-develop.md, files/develop-board.md.
+
+### Evidence
+- `cargo test --lib develop_channel` (2) and `tests/develop_channel_cli.rs` (real binary as a bot: refused before
+  allow, adds a goal, itemRemove refused, refused after revoke); core lib 307/307 in [`HistoryTest/runs/2026-12-07_070220Z_claude-rust_821f9be`](../HistoryTest/runs/2026-12-07_070220Z_claude-rust_821f9be/RUN.md).
 
 ## 2026-12-07 - Studio speech: fast voice, speed, Stop and barge-in (OGEC-14)
 
@@ -104,6 +137,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_062810Z_ar12-dispatch_50a51ca`, `2026-12-07_063209Z_shared-prefix-tiles_4d659af`.
+## 2026-12-07 - Gemma 4 chat prompt follows the model's own template
+
+### Fixed
+- Gemma 4 replies opened after an empty thought channel that the canonical Gemma 4 template (2026-07-09, in the E2B GGUF) does not write. E2B then reasoned in plain text and ran out of reply tokens in sweeps (7 of 9 cycles unparsed, [run](../HistoryTest/runs/2026-12-07_055305Z_runtime-sweep-http_80f9480/RUN.md)). The channel is now added only when the file's template writes it. E2B answers "Paris" directly ([real test](../HistoryTest/runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md)); tokenizer unit tests 41 passed ([run](../HistoryTest/runs/2026-12-07_070136Z_runtime-gemma4-template_e158430/RUN.md), its skipped E2B test is noted there).
+
+### Changed
+- Sweep real-docs fixture: question 1 also accepts "1500 ms" (the same value as "1.5 s"; seen in the stopped E2B run).
 
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 
