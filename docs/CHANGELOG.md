@@ -1,3 +1,10 @@
+## 2026-12-07 - One memory budget across loaded models (RTM-9)
+
+### Added
+- `crates/nexus-runtime/src/residency.rs` and server wiring: `NEXUS_RESIDENCY_BUDGET_MB` (off by default) unloads the
+  least recently used idle, unpinned models (`NEXUS_RESIDENCY_PIN`) to fit a new one, or refuses it. Docs:
+  `features/model-residency-budget.md`. Evidence: `HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee`.
+
 ## 2026-12-07 - Eco threads and energy per token (RTM-14)
 
 ### Added

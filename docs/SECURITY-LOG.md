@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Model residency budget (RTM-9)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-362, CWE-400, CWE-770
+- **Severity:** none (new opt-in control)
+- **Affected:** crates/nexus-runtime/src/residency.rs, server.rs (`get_or_load_engine`, `load_engine_uncached`)
+- **What changed:** an optional total memory budget for loaded models; idle models are unloaded LRU first, models
+  held by a request or pinned never are, and a load that cannot fit is refused (fail closed). Env values range-checked
+  and allow-listed.
+- **Why it is secure now:** bounded memory across models (NIST SC-5) without unloading a model mid-answer.
+- **Verification:** 6 unit + 3 integration tests, `HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee`.
+
 ## 2026-12-07 — Read-only energy counters (RTM-14)
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-20, CWE-400; context: CVE-2020-8694 (RAPL energy side channel; kernels made

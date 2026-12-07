@@ -1,0 +1,11 @@
+id: 2026-12-07_220732Z_runtime-residency_e24cdee
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 11
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 171.6
+commit: e24cdeece4bf53de5b14958af86a18ffc0e03025
+machine: cloud

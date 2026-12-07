@@ -1674,3 +1674,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_215232Z_runtime-fetch-models_9242d55,2026-12-07T21:52:32Z,runtime-fetch-models,9242d55,,cloud container,pass,9,0,0,runtime-fetch-models
 2026-12-07_215434Z_fourth-mode-caps_23d808b,2026-12-07T21:54:34Z,fourth-mode-caps,23d808b,,cloud container,pass,1097,0,4,Fourth mode contract tests: + cognitive workspace (evidence run)
 2026-12-07_220100Z_runtime-eco_4b9792b,2026-12-07T22:01:00Z,runtime-eco,4b9792b,,cloud container,pass,3,0,0,RTM-14 energy counters + Eco thread choice: unit tests and cloud smoke
+2026-12-07_220732Z_runtime-residency_e24cdee,2026-12-07T22:07:32Z,runtime-residency,e24cdee,,cloud container,pass,11,0,0,RTM-9 residency budget: planner unit tests + server cache integration tests
