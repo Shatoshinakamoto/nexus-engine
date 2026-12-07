@@ -169,7 +169,7 @@ pub const PROXY_ACTIONS: [&str; 46] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 100] = [
+pub const RUNTIME_ACTIONS: [&str; 101] = [
     "health",
     "models",
     "safeguardsGet",
@@ -276,6 +276,7 @@ pub const RUNTIME_ACTIONS: [&str; 100] = [
     "nxuUnpack",
     "musicStart",
     "speechStart",
+    "imageStart",
     "tasksList",
     "taskGet",
     "taskCancel",

@@ -218,6 +218,7 @@ export const RUNTIME_ACTIONS = [
   "nxuUnpack",
   "musicStart",
   "speechStart",
+  "imageStart",
   "tasksList",
   "taskGet",
   "taskCancel",

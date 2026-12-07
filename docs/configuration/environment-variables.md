@@ -151,7 +151,7 @@ variables in this version.
 
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
-| `NEXUS_SD_DECODE` | nexus-runtime, when SD-Turbo loads | `banded` | `full` (candle's VAE decode), anything else = banded | Both give identical pixels; banded needs 55-59% less memory (CWE-400). Unknown values fall back to banded, never fail open. ([feature page](../features/omnimodal-generative-cortex.md)) |
+| `NEXUS_SD_DECODE` | nexus-runtime, when SD-Turbo loads | `banded` | `full` (candle's VAE decode), `tiny` (TAESD for every picture), anything else = banded | Both give identical pixels; banded needs 55-59% less memory (CWE-400). Unknown values fall back to banded, never fail open. `tiny` is lower quality (about 27 dB vs banded); one request can ask for it instead with `decode: "preview"`. ([feature page](../features/omnimodal-generative-cortex.md)) |
 | `NEXUS_GEN_IDLE_SECS` | nexus-runtime server (`serve`), OGEC-7 release loop | `600` | whole seconds `0..=86400`; `0` = never release on idle alone | Frees idle image / music / speech engines (CWE-400). Invalid values keep 600 with one warning (value not echoed, CWE-117). |
 | `NEXUS_GEN_FREE_FLOOR_MB` | same | `1024` | whole MB `0..=1048576`; `0` = no memory-pressure release | When available memory is below the floor, engines idle at least 30 s are released. Never releases an engine in use. |
 

@@ -1215,6 +1215,35 @@
         }
       ],
       "large": true
+    },
+    "mimi": {
+      "repo": "kyutai/mimi",
+      "revision": "89091b3e466eb6a9d11e537bf26b144f194978f7",
+      "licence": "cc-by-4.0",
+      "licence_note": "",
+      "role": "streaming speech codec (Kyutai Mimi, CC-BY-4.0) for the native full-duplex speech research (OGEC-11)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 1117,
+          "git_blob": "907c57dc64c983785bfc68572e4e8ab8eddd64b8"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 384649828,
+          "sha256": "bac7e85083dcded655d24eaadde7e6eea34c0da1b35fa2d284e641bd2b942a5e"
+        },
+        {
+          "path": "preprocessor_config.json",
+          "size": 234,
+          "git_blob": "ba40914f4f49ab98a8ca545d4892ef7291a39592"
+        },
+        {
+          "path": "README.md",
+          "size": 4357,
+          "git_blob": "d1e30734ef1f02f47b5d4ade90707fbe5412151c"
+        }
+      ]
     }
   }
 }

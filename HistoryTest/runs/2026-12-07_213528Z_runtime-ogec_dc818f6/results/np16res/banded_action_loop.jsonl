@@ -1,0 +1,17 @@
+{"frame":0,"key":true,"refined_share":1.0000,"changed_share":1.0000,"predictable":0.0000,"restored_share":0.0000,"settled_share":0.0000,"ms":93633}
+{"frame":1,"key":false,"refined_share":0.2500,"changed_share":0.1367,"predictable":0.8633,"restored_share":0.0000,"settled_share":0.0000,"ms":23727}
+{"frame":2,"key":false,"refined_share":0.2500,"changed_share":0.1211,"predictable":0.8789,"restored_share":0.0000,"settled_share":0.0000,"ms":21882}
+{"frame":3,"key":false,"refined_share":0.2500,"changed_share":0.1406,"predictable":0.8594,"restored_share":0.0000,"settled_share":0.0000,"ms":23132}
+{"frame":4,"key":false,"refined_share":0.2500,"changed_share":0.1367,"predictable":0.8633,"restored_share":0.0000,"settled_share":0.0000,"ms":22607}
+{"frame":5,"key":false,"refined_share":0.2500,"changed_share":0.1055,"predictable":0.8945,"restored_share":0.0000,"settled_share":0.0000,"ms":22607}
+{"frame":6,"key":false,"refined_share":0.2500,"changed_share":0.1328,"predictable":0.8672,"restored_share":0.0000,"settled_share":0.0000,"ms":23476}
+{"frame":7,"key":false,"refined_share":0.2500,"changed_share":0.1172,"predictable":0.8828,"restored_share":0.0000,"settled_share":0.0000,"ms":24076}
+{"frame":8,"key":false,"refined_share":0.2500,"changed_share":0.1016,"predictable":0.8984,"restored_share":0.0000,"settled_share":0.0000,"ms":19570}
+{"frame":9,"key":false,"refined_share":0.2500,"changed_share":0.1289,"predictable":0.8711,"restored_share":0.0000,"settled_share":0.0000,"ms":21461}
+{"frame":10,"key":false,"refined_share":0.2500,"changed_share":0.1172,"predictable":0.8828,"restored_share":0.0000,"settled_share":0.0000,"ms":22399}
+{"frame":11,"key":false,"refined_share":0.2500,"changed_share":0.1367,"predictable":0.8633,"restored_share":0.0000,"settled_share":0.0000,"ms":23346}
+{"frame":12,"key":false,"refined_share":0.2500,"changed_share":0.1367,"predictable":0.8633,"restored_share":0.0000,"settled_share":0.0000,"ms":21493}
+{"frame":13,"key":false,"refined_share":0.2500,"changed_share":0.1172,"predictable":0.8828,"restored_share":0.0000,"settled_share":0.0000,"ms":23495}
+{"frame":14,"key":false,"refined_share":0.2500,"changed_share":0.1250,"predictable":0.8750,"restored_share":0.0000,"settled_share":0.1562,"ms":44520}
+{"frame":15,"key":false,"refined_share":0.2500,"changed_share":0.1289,"predictable":0.8711,"restored_share":0.0000,"settled_share":0.0000,"ms":23792}
+{"summary":"loop","trail_share":0.04883,"frames":16,"load_s":9.1,"total_s":455.2,"fps":0.0351,"mean_refined_share":0.2969,"keyframes":1,"temporal_psnr_db":23.23,"psnr_vs_source_db":18.32}

@@ -8,11 +8,15 @@ image-to-image on every whole frame, the baseline) and `loop` (refine only the c
 the output clips as MP4 and a first/last-frame strip per clip for visual review.
 Inputs: --bench (example binary), --sd (SD-Turbo folder), --bg / --pan / --obj (photos), --out (new folder),
 --frames (2..=64), --clips (comma list of static, pan, action), --modes (comma list of predict, proxy, perframe, loop), --outlier (0..=1, OGEC-9b outlier share), --memory (0/1, OGEC-9b background memory), --painted (0/1, OGEC-9b painted context), --settle (0..=8, OGEC-9b settle radius), --side (256/384/512), --min-box (64..512, smallest refined box), --box-strength (0.05..=1, strength for boxes smaller than the frame; default min(--strength, 0.2)), --steps (1..=4), --strength (0.05..=1).
-Outputs: <out>/<clip>_<mode>.jsonl, <out>/<clip>_<mode>.mp4, <out>/<clip>_strip.png, <out>/summary.json.
+--backend (auto | ffmpeg | numpy, 2026-12-07): how the clips are built; `auto` uses ffmpeg when it is on PATH, else
+numpy (`_ogec_clips.py`; PNG photos, or any photo when Pillow is installed). Numbers are compared only between runs
+with the same backend.
+Outputs: <out>/<clip>_<mode>.jsonl, <out>/<clip>_<mode>.mp4 (ffmpeg) or <out>/<clip>_<mode>.rgb (raw RGB24 frames,
+numpy backend), <out>/<clip>_strip.png, <out>/summary.json (with the backend used).
 Security: argument lists only (no shell, CWE-78); output folder must not exist (no overwrite, CWE-73); the prompt is a
-fixed benign style prompt. Dependencies: Python standard library, ffmpeg on PATH.
+fixed benign style prompt. Dependencies: Python standard library; ffmpeg on PATH or numpy (+ optional Pillow).
 """
-import argparse, json, os, subprocess, sys
+import argparse, json, os, shutil, subprocess, sys
 
 ap = argparse.ArgumentParser()
 for a in ("--bench", "--sd", "--bg", "--pan", "--obj", "--out"):
@@ -29,6 +33,7 @@ ap.add_argument("--memory", type=int, default=0, choices=[0, 1])  # OGEC-9b back
 ap.add_argument("--outlier", type=float, default=0.01)  # OGEC-9b outlier share; 1.0 = OGEC-9 behaviour
 ap.add_argument("--steps", type=int, default=2)
 ap.add_argument("--strength", type=float, default=0.5)
+ap.add_argument("--backend", default="auto", choices=["auto", "ffmpeg", "numpy"])
 a = ap.parse_args()
 if not (2 <= a.frames <= 64 and 1 <= a.steps <= 4 and 0.05 <= a.strength <= 1 and 0 <= a.outlier <= 1):
     sys.exit("frames 2..=64, steps 1..=4, strength 0.05..=1, outlier 0..=1")
@@ -45,6 +50,12 @@ if a.box_strength is not None:
 os.environ["OGEC_VIDEO_SETTLE"] = str(a.settle)
 N = a.frames
 PROMPT = "an oil painting, thick brush strokes, vivid colours"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _ogec_clips as C  # noqa: E402  (test helper next to this script)
+BACKEND = a.backend if a.backend != "auto" else ("ffmpeg" if C.have_ffmpeg() else "numpy")
+if BACKEND == "ffmpeg" and not C.have_ffmpeg():
+    sys.exit("--backend ffmpeg needs ffmpeg on PATH")
+print(json.dumps({"clip_backend": BACKEND}), flush=True)
 FF = ["ffmpeg", "-loglevel", "error", "-y"]
 
 
@@ -55,7 +66,21 @@ def clip(name, args):
     return path
 
 
-clips = {
+def numpy_clips():
+    """The same three clips built with numpy (no ffmpeg), written as raw RGB24 like the ffmpeg path."""
+    wanted_ = [c for c in ("static", "pan", "action") if c in a.clips.split(",")]
+    built = C.build_clips(a.bg, a.pan, a.obj, W, H, N, wanted_)
+    paths = {}
+    for name in ("static", "pan", "action"):
+        path = os.path.join(a.out, name + ".rgb")
+        with open(path, "xb") as f:
+            if name in built:
+                f.write(built[name].tobytes())
+        paths[name] = path
+    return paths
+
+
+clips = numpy_clips() if BACKEND == "numpy" else {
     "static": clip("static", ["-loop", "1", "-i", a.bg, "-vf",
                               f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},noise=alls=4:allf=t"]),
     "pan": clip("pan", ["-loop", "1", "-i", a.pan, "-vf",
@@ -82,19 +107,32 @@ for name, path in clips.items():
         if r.returncode != 0:
             sys.exit(f"{name} {mode} failed")
         summary[f"{name}_{mode}"] = json.loads(r.stdout.strip().splitlines()[-1])
-        if mode in ("perframe", "loop"):
+        if mode in ("perframe", "loop") and BACKEND == "numpy":
+            # No ffmpeg: keep the raw output frames for ogec_video_trail.py (--video NAME=<clip>_<mode>.rgb).
+            shutil.copyfile(out_rgb, os.path.join(a.out, f"{name}_{mode}.rgb"))
+        elif mode in ("perframe", "loop"):
             subprocess.run(FF + ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "8", "-i", out_rgb,
                                  "-pix_fmt", "yuv420p", os.path.join(a.out, f"{name}_{mode}.mp4")], check=True)
     # Strip: source and each model output; first and last frame of each.
+    if BACKEND == "numpy":
+        import numpy as np
+        srcs = [path] + [os.path.join(a.out, f"{name}_{m}.out.rgb") for m in ("perframe", "loop") if m in modes]
+        rows = []
+        for src in srcs:
+            v = np.fromfile(src, np.uint8).reshape(N, H, W, 3)
+            rows.append(np.concatenate([v[0], v[N - 1]], 1))
+        C.write_png(os.path.join(a.out, f"{name}_strip.png"), np.concatenate(rows, 0))
     ins, parts = [], []
     srcs = [path] + [os.path.join(a.out, f"{name}_{m}.out.rgb") for m in ("perframe", "loop") if m in modes]
     for k, src in enumerate(srcs):
         ins += ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-i", src]
         parts.append(f"[{k}]select='eq(n\\,0)+eq(n\\,{N-1})',tile=2x1[t{k}]")
-    subprocess.run(FF + ins + ["-filter_complex", ";".join(parts) + ";" + "".join(f"[t{k}]" for k in range(len(srcs))) + f"vstack={len(srcs)}", "-frames:v", "1",
+    if BACKEND == "ffmpeg":
+        subprocess.run(FF + ins + ["-filter_complex", ";".join(parts) + ";" + "".join(f"[t{k}]" for k in range(len(srcs))) + f"vstack={len(srcs)}", "-frames:v", "1",
                                os.path.join(a.out, f"{name}_strip.png")], check=True)
     for m in [m for m in ("perframe", "loop", "proxy") if m in modes]:
         os.remove(os.path.join(a.out, f"{name}_{m}.out.rgb"))
     os.remove(path)
+summary["clip_backend"] = BACKEND
 with open(os.path.join(a.out, "summary.json"), "x") as f:
     json.dump(summary, f, indent=1)

@@ -1,3 +1,31 @@
+## 2026-12-07 - OGEC-14 quick-preview images in Studio; OGEC PC pass; video tests without ffmpeg
+
+### Added
+- `decode` on `POST /v1/nexus/image/generate`: `"preview"` decodes with the TAESD tiny decoder (loaded on first use,
+  `tiny-decoder-missing` when not installed, no silent fallback), `"full"` or absent keeps the engine's decoder; any
+  other value is a 400 `decode-invalid`. SD-Turbo only (`preview-needs-sd-turbo` from the multi-step backend). The
+  output record names `candle-sd-turbo-tiny-decode`. `SdTurbo::generate_preview` (same latents as `generate`).
+- `POST /v1/nexus/tasks/image`: one SD-Turbo picture as a desktop task (same path, gates and mark as the public route),
+  and the `imageStart` action in both desktop shells.
+- Studio › Image card: prompt, size 256/384/512, Quick preview / Full quality, "Full quality, same seed", Stop.
+- `tests/real/runtime/_ogec_clips.py`: the video-loop test clips built with numpy (own PNG reader, Pillow optional);
+  `ogec_video_measure.py` / `ogec_video_trail.py --backend auto|ffmpeg|numpy` (auto = numpy when ffmpeg is missing,
+  raw `.rgb` outputs). `tests/real/production/live_ogec_image_preview.py` (7 checks).
+- OGEC-11 step 1: `examples/ogec_mimi_codec.rs` runs Kyutai's Mimi speech codec (CC-BY-4.0, `fetch_models.py fetch
+  mimi`, pinned in `models.lock.json`) natively on CPU, whole and in 80 ms frames.
+- Plan sections 9.19-9.22: preview results, numpy-backend video reference, research decisions for OGEC-10/11/12
+  (blocked on a diffusion trainer / GPU path / an allow-listed joint model).
+
+### Evidence
+- Preview over HTTP 7/7, 512 px picture 15.2 s vs 49.0 s (3.2x), 26.5 dB vs full:
+  `HistoryTest/runs/2026-12-07_211643Z_runtime-ogec_dc818f6`. UI `2026-12-07_212141Z_claude-ui_dc818f6`, desktop core
+  `2026-12-07_212144Z_claude-rust_dc818f6`.
+- PC pass (Ryzen 9 5900X): VITS voice 16/16, RTF 0.30, idle release pass; video loop not run (no ffmpeg):
+  `HistoryTest/runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0`.
+- Video loop with numpy clips: trail 17.3 dB banded / 17.1 dB tiny, tiny 1.79x faster:
+  `HistoryTest/runs/2026-12-07_213528Z_runtime-ogec_dc818f6`. Mimi codec: frame-by-frame RTF 0.92-1.06 on 4 vCPU,
+  WER not worse than the input: `HistoryTest/runs/2026-12-07_213603Z_runtime-ogec_dc818f6`.
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed

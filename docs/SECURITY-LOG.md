@@ -2,6 +2,26 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — OGEC-14 image preview decode: allow-listed choice, no silent fallback
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-73, CWE-79, CWE-94, CWE-400, CWE-502
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/image_diffusion_candle.rs, image_produce.rs, server.rs, server/desktop_task_routes.rs;
+  claude-ui (endpoints, Studio, desktopTasks), claude-rust/core (endpoints, methods); tests/real/runtime/_ogec_clips.py
+- **What changed:** `decode` accepts only `preview` / `full` (400 otherwise, before any model work); a preview the
+  backend cannot make is refused (`preview-needs-sd-turbo`, `tiny-decoder-missing`), never turned into another decode.
+  The TAESD path comes from the models folder layout, never from a request; size-capped safetensors only. Previews
+  pass the same prompt gate, output gate, AI-generated mark and stored output as full pictures (OGEC-SR-1, OGEC-SR-5);
+  the record names the decoder. The desktop task body is `deny_unknown_fields` (422 on extra keys). Studio shows a
+  picture only from strict base64 starting with the PNG signature, as a `data:` image (CSP `img-src 'self' data:`
+  unchanged), never as markup. The numpy clip builder caps photo size (64 Mpixel, 256 MiB PNG), checks chunk CRCs and
+  writes with `xb` (no overwrite).
+- **Why it is secure now:** input allow-lists and fail-closed refusals (NIST SI-10, ASVS V5.1); same content gates
+  for every output path (NIST SC-24 fail closed).
+- **Verification:** `HistoryTest/runs/2026-12-07_211643Z_runtime-ogec_dc818f6` (7/7, incl. bad decode 400, unknown
+  field 422, missing TAESD refused), `2026-12-07_212141Z_claude-ui_dc818f6` (hostile base64 / SVG not shown),
+  `2026-12-07_212144Z_claude-rust_dc818f6`.
+
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02

@@ -382,6 +382,12 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     // OGEC-14: `engine` (auto | vits | parler) and `speed` (VITS, 0.5..=2); the runtime checks both again.
     body: pick(obj(b), ["input", "description", "seed", "temperature", "max_seconds", "engine", "speed"]),
   }),
+  // OGEC-14: one SD-Turbo picture as a task; `decode` is "preview" (quick TAESD decode) or "full", checked again by the runtime.
+  imageStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/tasks/image",
+    body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode"]),
+  }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {
     const id = taskId(b);
