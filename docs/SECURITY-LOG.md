@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Model fetch licence and pickle gates tested directly
+- **Type:** hardening (test and policy record)
+- **CVE / CWE / advisory:** CWE-502 (pickle), CWE-494 (unverified downloads); licence policy principle 6
+- **Severity:** none
+- **Affected:** scripts/real/fetch_models.py, scripts/real/models.lock.json, tests/real/runtime/test_fetch_models.py
+- **What changed:** the DeepSeek-V2-Lite pin had an unnamed licence ("other", no terms); it is now a named opt-in
+  licence with its terms recorded, fetched only with `--accept-licence` (no licence was accepted by this change). Tests
+  now call `fetch_one` to prove each opt-in model is skipped without acceptance and each pickle entry without
+  `--allow-pickle-for-sandbox`.
+- **Why it is secure now:** fail-closed download gates verified per entry (NIST SA-12 / SR-3, SSDF PW.4).
+- **Verification:** `HistoryTest/runs/2026-12-07_215232Z_runtime-fetch-models_9242d55` (9/9).
+
 ## 2026-12-07 — `nexus --tools` (CLI-6) and the Think budget field (DEV-18)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-319, CWE-400, CWE-532; OWASP LLM01, LLM07

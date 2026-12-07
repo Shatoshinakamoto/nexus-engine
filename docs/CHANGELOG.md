@@ -1,3 +1,14 @@
+## 2026-12-07 - Model fetch lock: licence notes and gate tests fixed
+
+### Fixed
+- `scripts/real/models.lock.json`: `deepseek-v2-lite-chat-gguf` now records licence `deepseek` with its note (the
+  override never applied because the card says `other`); `lfm2-350m-gguf` carries its licence note.
+- `scripts/real/fetch_models.py`: `deepseek` added to `OPT_IN_LICENCES` (terms recorded, not accepted: the gate still
+  skips it without `--accept-licence`); an override now applies when the card says only `other`.
+- `tests/real/runtime/test_fetch_models.py`: checks that every opt-in model and every pickle entry is skipped by its
+  gate, instead of forbidding the documented `arch-families` + `--accept-licence` use and the MA-10 sandbox pickles.
+  9/9 (`HistoryTest/runs/2026-12-07_215232Z_runtime-fetch-models_9242d55`; failures were reported in `2026-12-07_213727Z_runtime-ogec_dc818f6`).
+
 ## 2026-12-07 - `nexus` MCP tools through the gateway (CLI-6) and Think's runtime thinking budget (DEV-18)
 
 ### Added

@@ -1668,3 +1668,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_214541Z_runtime-dedup_a9de22c,2026-12-07T21:45:41Z,runtime-dedup,a9de22c,,cloud container,pass,,,,RTM-12 identical tensor bytes across the cloud model files (9 GGUF)
 2026-12-07_214941Z_nexus-cli-agent_8b0f7b1,2026-12-07T21:49:41Z,nexus-cli-agent,8b0f7b1,,cloud container,pass,65,0,,CLI-6 tool client + DEV-18 think budget unit tests
 2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2,2026-12-07T21:49:41Z,nexus-cli-agent,8b0f7b1,,cloud container,pass,1,2,,"CLI-6 real: nexus --tools with Qwen2.5-Coder 7B, nexus-proxy and MCP gateway (filesystem server)"
+2026-12-07_215232Z_runtime-fetch-models_9242d55,2026-12-07T21:52:32Z,runtime-fetch-models,9242d55,,cloud container,pass,9,0,0,runtime-fetch-models
