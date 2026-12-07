@@ -61,6 +61,8 @@ pub mod dbrt;
 pub mod quant;
 pub mod safetensors;
 pub mod safetensors_nx;
+/// Fourth mode CAP-028: per-segment, per-page AES-256-GCM envelopes for `.nxm` v2 (opt-in).
+pub mod nxm_segment_crypto;
 pub mod spm;
 pub mod synth;
 pub mod universal;

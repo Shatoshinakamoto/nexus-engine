@@ -1,0 +1,85 @@
+hashed granite-4.0-h-1b-Q8_0.gguf: 506 tensors, 1483.3 MiB
+hashed granite-4.0-h-tiny-Q4_K_M.gguf: 666 tensors, 4031.6 MiB
+hashed Phi-4-mini-instruct-Q4_K_M.gguf: 196 tensors, 2368.6 MiB
+hashed qwen2.5-0.5b-instruct-q4_k_m.gguf: 291 tensors, 463.0 MiB
+hashed qwen2.5-0.5b-instruct-q8_0.gguf: 291 tensors, 638.7 MiB
+hashed Qwen3.5-0.8B-Q8_0.gguf: 299 tensors, 784.5 MiB
+hashed SmolLM2-135M-Instruct-Q4_K_M.gguf: 272 tensors, 98.9 MiB
+hashed SmolLM2-135M-Instruct-Q8_0.gguf: 272 tensors, 136.4 MiB
+hashed SmolLM2-135M-Instruct-f16.gguf: 272 tensors, 256.6 MiB
+{
+  "cross_file_saved_bytes": 178398720,
+  "dedup_saved_bytes": 323041792,
+  "dedup_saved_pct": 3.0,
+  "files": [
+    {
+      "file": "granite-4.0-h-1b-Q8_0.gguf",
+      "tensor_bytes": 1555349760
+    },
+    {
+      "file": "granite-4.0-h-tiny-Q4_K_M.gguf",
+      "tensor_bytes": 4227387648
+    },
+    {
+      "file": "Phi-4-mini-instruct-Q4_K_M.gguf",
+      "tensor_bytes": 2483623296
+    },
+    {
+      "file": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "tensor_bytes": 485452288
+    },
+    {
+      "file": "qwen2.5-0.5b-instruct-q8_0.gguf",
+      "tensor_bytes": 669763072
+    },
+    {
+      "file": "Qwen3.5-0.8B-Q8_0.gguf",
+      "tensor_bytes": 822629632
+    },
+    {
+      "file": "SmolLM2-135M-Instruct-Q4_K_M.gguf",
+      "tensor_bytes": 103668480
+    },
+    {
+      "file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+      "tensor_bytes": 143025408
+    },
+    {
+      "file": "SmolLM2-135M-Instruct-f16.gguf",
+      "tensor_bytes": 269100288
+    }
+  ],
+  "pairs": [
+    {
+      "a": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "b": "qwen2.5-0.5b-instruct-q8_0.gguf",
+      "share_of_smaller": 0.3015570337573525,
+      "shared_bytes": 146391552,
+      "shared_tensors": 134
+    },
+    {
+      "a": "SmolLM2-135M-Instruct-Q4_K_M.gguf",
+      "b": "SmolLM2-135M-Instruct-Q8_0.gguf",
+      "share_of_smaller": 0.3073897099677742,
+      "shared_bytes": 31866624,
+      "shared_tensors": 76
+    },
+    {
+      "a": "SmolLM2-135M-Instruct-Q4_K_M.gguf",
+      "b": "SmolLM2-135M-Instruct-f16.gguf",
+      "share_of_smaller": 0.0013557061895766195,
+      "shared_bytes": 140544,
+      "shared_tensors": 61
+    },
+    {
+      "a": "SmolLM2-135M-Instruct-Q8_0.gguf",
+      "b": "SmolLM2-135M-Instruct-f16.gguf",
+      "share_of_smaller": 0.0009826505791194807,
+      "shared_bytes": 140544,
+      "shared_tensors": 61
+    }
+  ],
+  "total_bytes": 10759999872,
+  "unique_bytes": 10436958080,
+  "within_file_saved_bytes": 144643072
+}

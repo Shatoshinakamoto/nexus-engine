@@ -1,0 +1,11 @@
+id: 2026-12-07_213603Z_runtime-fitcards_f90dde7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.4
+commit: f90dde799c436b6b541c4525a90f8c7652319a63
+machine: cloud

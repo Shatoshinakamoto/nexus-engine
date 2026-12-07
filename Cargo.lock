@@ -3726,6 +3726,7 @@ dependencies = [
  "memmap2",
  "nexus-detect",
  "nexus-ternary-kernels",
+ "ring",
  "serde",
  "serde_json",
  "sha2",

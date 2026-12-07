@@ -170,7 +170,7 @@ pub const PROXY_ACTIONS: [&str; 46] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 104] = [
+pub const RUNTIME_ACTIONS: [&str; 107] = [
     "health",
     "models",
     "safeguardsGet",
@@ -195,6 +195,7 @@ pub const RUNTIME_ACTIONS: [&str; 104] = [
     "modelStores",
     "modelLabelSet",
     "taxonomyGet",
+    "generationSchemaGet",
     "offlineGet",
     "offlineSet",
     "backendsGet",
@@ -227,6 +228,7 @@ pub const RUNTIME_ACTIONS: [&str; 104] = [
     "retrievalSettingsGet",
     "retrievalSettingsSet",
     "retrievalResolve",
+    "retrievalModelDefaultsSet",
     "directLoadGet",
     "directLoadSet",
     "directLoadModels",
@@ -282,6 +284,7 @@ pub const RUNTIME_ACTIONS: [&str; 104] = [
     "nxuUnpack",
     "musicStart",
     "speechStart",
+    "imageStart",
     "tasksList",
     "taskGet",
     "taskCancel",
@@ -310,7 +313,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 36] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 37] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -329,6 +332,7 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 36] = [
     "stateFork",
     "growthLimitsSet",
     "retrievalSettingsSet",
+    "retrievalModelDefaultsSet",
     "directLoadSet",
     "loraTrain",
     "adapterSet",

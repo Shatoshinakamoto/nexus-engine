@@ -24,6 +24,9 @@ sha2.workspace = true
 hex.workspace = true
 thiserror.workspace = true
 clap = { workspace = true }
+# SECURITY: ring 0.17.14 (already pinned in the workspace, used for Ed25519) provides AES-256-GCM, HKDF-SHA256 and
+# the system CSPRNG for fourth mode per-segment encryption (CAP-028, nxm_segment_crypto.rs); no new crate (CWE-327).
+ring.workspace = true
 
 # Windows drive-type detection for the drive safeguards (DRV-4b, storage_guard.rs): one storage property
 # query. windows-sys 0.61.2 is already in Cargo.lock (tokio / mio / nexus-runtime), so no new crate is added.

@@ -517,6 +517,58 @@ export function joinPcm(audio: AudioChunk[]): Int16Array {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Image (OGEC-14)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** How the picture's latents become pixels: the quick TAESD preview decoder or the engine's full decoder. */
+export type ImageDecode = "preview" | "full";
+
+/** Picture sides Studio offers (SD-Turbo makes multiples of 64 up to 768; 512 is its native size). */
+export const IMAGE_SIDES = [256, 384, 512] as const;
+
+/** A plain-words problem with the image form, or `null` when it can be sent (the runtime checks again). */
+export function imageProblem(prompt: string, steps: string): string | null {
+  if (!prompt.trim() || prompt.length > 2000) return "Describe the picture in 1 to 2000 characters.";
+  if (steps.trim() && !/^[1-4]$/.test(steps.trim())) return "Steps is a whole number from 1 to 4.";
+  return null;
+}
+
+/** The request body for `imageStart`. Only documented fields; numbers already checked by `imageProblem`. */
+export function imageBody(prompt: string, side: number, decode: ImageDecode, steps: string, seed?: number): Record<string, unknown> {
+  const body: Record<string, unknown> = { prompt, width: side, height: side, decode };
+  if (steps.trim()) body.steps = Number(steps.trim());
+  if (seed !== undefined) body.seed = seed;
+  return body;
+}
+
+/** The finished picture in an `imageStart` task's chunks. */
+export interface ImagePart {
+  /** A `data:image/png;base64,...` URL, built only from validated base64 (CWE-79 / CWE-94: data, never markup). */
+  src: string;
+  decode: ImageDecode;
+  seed: number | null;
+  output: Record<string, unknown>;
+}
+
+/** Reads the picture chunk; `null` until it arrives or when it is not a well-formed PNG in base64. */
+export function imagePart(chunks: unknown[]): ImagePart | null {
+  for (const c of chunks) {
+    if (!c || typeof c !== "object") continue;
+    const o = c as Record<string, unknown>;
+    const b64 = o.image_base64;
+    // SECURITY: strict base64 alphabet and the PNG signature ("iVBORw0KGgo") before it becomes an image URL.
+    if (typeof b64 !== "string" || b64.length > 8 * 1024 * 1024 || !/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(b64)) continue;
+    return {
+      src: `data:image/png;base64,${b64}`,
+      decode: o.decode === "preview" ? "preview" : "full",
+      seed: typeof o.seed === "number" ? o.seed : null,
+      output: o.output && typeof o.output === "object" ? (o.output as Record<string, unknown>) : {},
+    };
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Tasks
 // ---------------------------------------------------------------------------------------------------------------------
 

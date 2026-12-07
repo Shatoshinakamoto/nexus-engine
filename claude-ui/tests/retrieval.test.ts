@@ -45,3 +45,66 @@ test("endpoints forward only documented keys", () => {
   assert.ok((SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes("retrievalSettingsSet"));
   assert.ok(!(SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes("sweepRun"));
 });
+
+// ---- 2026-12-07: sweep extras, model defaults and "Answer from a document" (SWP-C6/C7/C8, R2/R4/R7/R8, 17/18) ----
+import { emptyExtras, extrasFromForm, modelDefaultsBody } from "../src/lib/retrieval";
+import { documentAnswerText, documentSweepBody } from "../src/lib/documentAnswer";
+
+test("extras form maps to the runtime's extras block and refuses bad ranges", () => {
+  assert.deepEqual(extrasFromForm(emptyExtras()), { extras: {} });
+  assert.deepEqual(extrasFromForm({ ...emptyExtras(), router: "auto", ranking: "hyde", votes: "3", minConfidence: "0.6", shards: "2" }), {
+    extras: { auto: true, expand: "hyde", votes: { k: 3, temperature: 0.7 }, min_confidence: 0.6, parallel: { shards: 2 } },
+  });
+  assert.deepEqual(extrasFromForm({ ...emptyExtras(), router: "random_paired_antithetic", ranking: "two_level", group: "4" }), {
+    extras: { policy: "random_paired_antithetic", two_level: { group: 4 } },
+  });
+  for (const bad of [{ votes: "1" }, { votes: "8" }, { minConfidence: "1.5" }, { shards: "9" }, { ranking: "two_level", group: "1" }]) {
+    assert.ok("error" in extrasFromForm({ ...emptyExtras(), ...bad } as ReturnType<typeof emptyExtras>), JSON.stringify(bad));
+  }
+  assert.ok("error" in extrasFromForm({ ...emptyExtras(), router: "warp" as never }));
+});
+
+test("sweep body carries extras and refuses a parallel resume", () => {
+  const b = sweepBody("m", "q?", "text", 1500, {}, undefined, { auto: true });
+  assert.deepEqual(b, { model: "m", question: "q?", text: "text", slice_chars: 1500, options: {}, extras: { auto: true } });
+  assert.ok("error" in sweepBody("m", "q?", "text", 1500, {}, { version: 1 }, { parallel: { shards: 2 } }));
+  // Empty extras are not sent.
+  assert.ok(!("extras" in (sweepBody("m", "q?", "text", 1500, {}, undefined, {}) as Record<string, unknown>)));
+});
+
+test("model defaults body names a new .nexus file and refuses unsafe or same names", () => {
+  assert.deepEqual(modelDefaultsBody("tiny.nexus", "tiny-sweep", { mode: "cycles", cycles: 2 }), {
+    model: "tiny",
+    out: "tiny-sweep",
+    retrieval: { mode: "cycles", cycles: 2 },
+  });
+  assert.deepEqual(modelDefaultsBody("tiny", "copy.nexus", null), { model: "tiny", out: "copy", retrieval: null });
+  assert.ok("error" in modelDefaultsBody("tiny", "tiny", null));
+  assert.ok("error" in modelDefaultsBody("x.nxm", "y", null));
+  assert.ok("error" in modelDefaultsBody("tiny", "../evil", null));
+  assert.ok("error" in modelDefaultsBody("tiny", "y", { mode: "cycles" }));
+});
+
+test("new endpoint keys are allow-listed and writing defaults is sensitive", () => {
+  const run = resolveEndpoint(RUNTIME_ENDPOINTS, "sweepRun", { model: "m", question: "q", source: { document: "doc:1" }, extras: { auto: true }, evil: 1 });
+  assert.deepEqual(run, { method: "POST", path: "/v1/nexus/sweep/run", body: { model: "m", question: "q", source: { document: "doc:1" }, extras: { auto: true } } });
+  const md = resolveEndpoint(RUNTIME_ENDPOINTS, "retrievalModelDefaultsSet", { model: "m", out: "n", retrieval: null, path: "/etc" });
+  assert.deepEqual(md, { method: "POST", path: "/v1/nexus/retrieval/model-defaults", body: { model: "m", out: "n", retrieval: null } });
+  assert.ok((SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes("retrievalModelDefaultsSet"));
+});
+
+test("document answers are labelled grounded or not verified", () => {
+  const base = { status: "answered", cycles: [], slices_total: 10, slices_visited: 3, coverage: 0.3, prompt_tokens_total: 1, generated_tokens_total: 1, total_ms: 1, state: null } as const;
+  const grounded = documentAnswerText(
+    { ...base, unverified_candidate: null, answer: { text: "Violet", evidence: "The door is painted violet.", slice_id: "notes.txt#2", cycle: 1, confirmed: true, votes: 1 } },
+    "notes.txt",
+  );
+  assert.match(grounded, /^Violet/);
+  assert.match(grounded, /Found word for word in notes\.txt#2 \(3 of 10 parts of notes\.txt read, confirmed\)/);
+  const unverified = documentAnswerText({ ...base, status: "exhausted", answer: null, unverified_candidate: "green" }, "");
+  assert.match(unverified, /^No grounded answer/);
+  assert.match(unverified, /not verified/);
+  assert.match(documentAnswerText({ ...base, status: "exhausted", answer: null, unverified_candidate: null }, "a.md"), /does not seem to answer/);
+  assert.deepEqual(documentSweepBody("m", "q?", "doc"), { model: "m", question: "q?", text: "doc", slice_chars: 1500, options: {}, extras: { auto: true } });
+  assert.ok("error" in documentSweepBody("m", "q?", "x".repeat(8 * 1024 * 1024 + 1)));
+});

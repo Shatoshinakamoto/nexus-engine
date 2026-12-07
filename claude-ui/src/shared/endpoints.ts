@@ -203,6 +203,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   modelStores: () => ({ method: "GET", path: "/nexus/models/stores" }),
   modelLabelSet: (b) => ({ method: "POST", path: "/nexus/models/label", body: obj(b) }),
   taxonomyGet: () => ({ method: "GET", path: "/v1/nexus/taxonomy" }),
+  // UNX-API-13 (desktop half): the neutral generation-parameter schema the settings form is built from. Read only.
+  generationSchemaGet: () => ({ method: "GET", path: "/nexus/generation/schema" }),
   offlineGet: () => ({ method: "GET", path: "/v1/nexus/offline" }),
   offlineSet: (b) => ({
     method: "POST",
@@ -256,7 +258,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   sweepRun: (b) => ({
     method: "POST",
     path: "/v1/nexus/sweep/run",
-    body: pick(obj(b), ["model", "question", "slices", "text", "slice_chars", "options", "state"]),
+    // SWP-15/16: `source` (ingested document, dataset, approved folder); opt-in `extras` (sweep_plus.rs).
+    body: pick(obj(b), ["model", "question", "slices", "text", "source", "slice_chars", "options", "extras", "state"]),
   }),
   retrievalSettingsGet: () => ({ method: "GET", path: "/v1/nexus/retrieval/settings" }),
   // SECURITY: machine-wide policy change: a SENSITIVE_RUNTIME_ACTION (native confirmation + audit).
@@ -266,6 +269,13 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     body: pick(obj(b), ["profile", "allow_model_defaults"]),
   }),
   retrievalResolve: (b) => ({ method: "POST", path: "/v1/nexus/retrieval/resolve", body: pick(obj(b), ["model", "options"]) }),
+  // SWP-C6: writes a NEW model file carrying retrieval defaults. SECURITY: SENSITIVE_RUNTIME_ACTION (native
+  // confirmation + audit), documented keys only (CWE-20, CWE-915); the runtime never overwrites a file.
+  retrievalModelDefaultsSet: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/retrieval/model-defaults",
+    body: pick(obj(b), ["model", "retrieval", "out"]),
+  }),
   // Direct model loading (NFL-1, owner 2026-11-30): run GGUF / safetensors / Ollama / LM Studio models without
   // converting. SECURITY: changing it is a SENSITIVE_RUNTIME_ACTION (native confirmation + audit); only the documented
   // keys are forwarded (CWE-20, CWE-915) and the runtime refuses unknown keys.
@@ -388,6 +398,12 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/tasks/speech",
     // OGEC-14: `engine` (auto | vits | parler) and `speed` (VITS, 0.5..=2); the runtime checks both again.
     body: pick(obj(b), ["input", "description", "seed", "temperature", "max_seconds", "engine", "speed"]),
+  }),
+  // OGEC-14: one SD-Turbo picture as a task; `decode` is "preview" (quick TAESD decode) or "full", checked again by the runtime.
+  imageStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/tasks/image",
+    body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode"]),
   }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {

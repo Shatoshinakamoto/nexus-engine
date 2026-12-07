@@ -170,13 +170,48 @@ Each experiment states a hypothesis that can fail, and is archived under `Histor
 | `EXP-SWP-04` | HyDE expansion lowers cycles-to-answer when the question and answer share no words | mean cycles, paraphrased set | fewer cycles than plain BM25 |
 | `EXP-SWP-05` | A Mamba hybrid's carried SSM state can replace re-reading earlier slices | accuracy and cost of state carry vs notes | equal accuracy, lower cost |
 | `EXP-SWP-06` | Doubling schedule (1, 2, 4, ... slices per cycle) costs at most about twice the best fixed schedule when the answer position is unknown | prefill tokens vs oracle | at most 2.2x the oracle |
+| `EXP-SWP-07` | (2026-12-07) Sampled 3-way votes and a 0.6 confidence floor lower wrong stops without losing correct answers | wrong stops and correct answers vs `until_ranked_k3` | fewer wrong stops, correct answers within 1 of the baseline |
+| `EXP-SWP-08` | (2026-12-07, SWP-R6) Quest-style page selection keeps answers when only the top 25% of KV pages by per-page key bound are attended at decode | answer agreement with full attention, decode ms | agreement ≥ 95% on the planted set, decode faster |
+| `EXP-SWP-09` | (2026-12-07, SWP-W1) A per-layer exit test (top-1 of the intermediate logits equals the last layer's for ≥ 0.9 of tokens at layer L) exists for real models | share of tokens whose top-1 is final by layer L/2, 2L/3 | any layer below 3/4 of depth reaches 0.9 on real prompts |
+
+### 5.1 Designs for the research rows (2026-12-07)
+
+These stay research: each needs a model, an engine hook or a PC run that the cloud pass does not have. They are
+written down so the PC pass (roadmap §F) or the native runtime thread can pick them up without re-deriving them.
+
+- **SWP-R5 / EXP-SWP-05 (Mamba state carry).** The engine already keeps `ssm_states` per session
+  (`engine.rs`, `SsmLayerState`: conv and SSM state per layer, O(1) in sequence length). Design: after each cycle,
+  snapshot the session's SSM states (bytes = `ssm_state_bytes()`), store them in the sweep state by SHA-256 (never in
+  the client-visible state: a state blob is model-internal and large), and start the next cycle from that snapshot
+  with only the new window as input, instead of re-sending notes. Compare against notes on the two-hop set
+  (`sweep_bench.py --set twohop`). Blocker: no hybrid Mamba checkpoint is converted in the cloud; attention layers of a
+  hybrid still need their KV, so the carry is partial. Security: snapshots bound to model digest + question + corpus
+  digest (CWE-345), size capped (CWE-400).
+- **SWP-R6 / EXP-SWP-08 (Quest).** Paged KV (`paged_kv.rs`) stores pages of 16 tokens; Quest keeps per page the
+  element-wise min and max of the keys, scores a page for the current query by `sum(max(q*min, q*max))`, and
+  attends only the top pages. Needs the per-page bounds written at append time and a top-k page mask in the
+  attention kernel; measured on long prompts only (it changes outputs, so it is a quality-gated opt-in).
+- **SWP-W1 / EXP-SWP-09 (CALM-style exit).** First measure, do not build: run real prompts with the final norm and
+  LM head applied to every layer's hidden state (a diagnostic pass), record where the top-1 token stops changing.
+  Only if a layer well below full depth agrees ≥ 0.9 is an exit rule worth building, and it must report when an
+  answer came from a reduced pass.
+- **SWP-W2 / W3.** Need checkpoints trained for LayerSkip or Mixture-of-Depths; none is converted. No inference
+  trick replaces the training, so these stay research until such a model exists in the catalog.
+- **SWP-W4.** Covered in part by DRV-5 (hot expert RAM copies) and NNS-9 (elastic precision). True LRU eviction needs
+  the engine to stop handing out borrowed slices of cached experts (ref-counted handles), because evicting a copy
+  in use would be a use-after-free in safe-Rust terms (the borrow checker forbids it today).
+- **SWP-W5.** Same-layer expert prefetch (NRT-4) measured a net loss on the 671B PC run (472 s vs 346 s to first
+  token). A next-layer guess (reuse this layer's router logits on the next gate) adds more speculative reads; it is
+  built only if a cloud trace shows a hit rate high enough to beat the page-fault queue, then A/B'd on the PC (P-SWP-7).
 
 ## 6. Order of work
 
 1. Shipped with this plan: BM25 ranking, grounded stop, notes, doubling schedule, confirm pass (data slices).
-2. Per-token log-probs in the native session (`SWP-R8`), then a confidence floor for the stop rule.
-3. HyDE expansion (`SWP-R2`) — no new model needed.
-4. Native embeddings, then a dense slice index fused with BM25 (`SWP-R3`).
+2. Per-token log-probs in the native session (`SWP-R8`), then a confidence floor for the stop rule. *Built 2026-12-07
+   (opt-in), using the engine's confidence report.*
+3. HyDE expansion (`SWP-R2`) — no new model needed. *Built 2026-12-07 (opt-in).*
+4. Native embeddings, then a dense slice index fused with BM25 (`SWP-R3`). *Built 2026-12-07 (opt-in); RAPTOR-style
+   two-level (`SWP-R4`), votes (`SWP-R7`) and the rule router (`SWP-C8`) too.*
 5. SSM state export/import for incremental sweeps on Mamba hybrids (`SWP-R5`).
 6. Quest-style KV page selection (`SWP-R6`), with the native runtime thread.
 7. Weight-slice modes (`SWP-W1`..`W5`), each behind a measured quality gate.

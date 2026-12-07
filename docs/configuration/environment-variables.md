@@ -156,7 +156,7 @@ variables in this version.
 
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
-| `NEXUS_SD_DECODE` | nexus-runtime, when SD-Turbo loads | `banded` | `full` (candle's VAE decode), anything else = banded | Both give identical pixels; banded needs 55-59% less memory (CWE-400). Unknown values fall back to banded, never fail open. ([feature page](../features/omnimodal-generative-cortex.md)) |
+| `NEXUS_SD_DECODE` | nexus-runtime, when SD-Turbo loads | `banded` | `full` (candle's VAE decode), `tiny` (TAESD for every picture), anything else = banded | Both give identical pixels; banded needs 55-59% less memory (CWE-400). Unknown values fall back to banded, never fail open. `tiny` is lower quality (about 27 dB vs banded); one request can ask for it instead with `decode: "preview"`. ([feature page](../features/omnimodal-generative-cortex.md)) |
 | `NEXUS_GEN_IDLE_SECS` | nexus-runtime server (`serve`), OGEC-7 release loop | `600` | whole seconds `0..=86400`; `0` = never release on idle alone | Frees idle image / music / speech engines (CWE-400). Invalid values keep 600 with one warning (value not echoed, CWE-117). |
 | `NEXUS_GEN_FREE_FLOOR_MB` | same | `1024` | whole MB `0..=1048576`; `0` = no memory-pressure release | When available memory is below the floor, engines idle at least 30 s are released. Never releases an engine in use. |
 
@@ -177,3 +177,9 @@ variables in this version.
 | `NEXUS_BATCH_ADMIT` | nexus-runtime batching scheduler (read when a scheduler is created) | `shortest` | `fifo` = arrival order; anything else shortest-first | R9: the next free running slot goes to the waiting request with the shortest prompt; preempted requests and requests passed over 8 times go first (no starvation). Short requests behind long prompts measured 6.5x sooner, long ones unchanged. [feature page](../features/serving-runtime.md) |
 | `NEXUS_KV_SWA_RECLAIM` | nexus-runtime, when an engine loads (new sessions; `NexusEngine::set_swa_reclaim` changes it at run time) | off | `1`, `on`, `true` = on; anything else off | AR-07: sliding-window layers free KV pages older than window + 64 tokens (bit-identical output, measured 41% less KV on Gemma 4 E2B at 1.4K tokens). Rewinds deeper than 64 tokens then fail closed and freed sessions are not shared via the prefix cache. Secure default: off. [feature page](../features/kv-store.md) |
 | `NEXUS_SPEC_AUTO_OFF` | nexus-runtime, per session when speculation is on | on | `0`, `off`, `false` turn it off; anything else keeps it on | When on, a session whose drafts are accepted less than 15% of the time (after 24 proposed) stops drafting; output tokens are unchanged. No security effect. ([serving-runtime](../features/serving-runtime.md)) |
+
+## Added 2026-12-07 (sweep folder source, `SWP-C3`)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_SWEEP_ROOTS` | nexus-runtime `POST /v1/nexus/sweep/run` and `/v1/nexus/sweep/stream` (`source.folder`), and CLI `sweep --folder` | unset (folder sweeps refused) | Path list in the OS separator (`:` on Linux, `;` on Windows) of absolute folders; a request names `<folder name>/<relative path>` | Only these folders can be read by a folder sweep (NIST AC-3/AC-6, CWE-22). Requests with `..`, absolute paths or symlinks are refused; files over 512 KiB, more than 2000 files, 50,000 entries or depth 24 stop the walk (CWE-400). Do not list home or system folders: everything under a root can be shown to the model. [feature page](../features/sweep-modes.md) |

@@ -13,14 +13,16 @@
  */
 
 import { useMemo, useState } from "react";
-import { Badge, Button, Callout, Card, EmptyState, Field, Input, Meter, Page, Segmented, Skeleton, Switch, Tabs, fmtBytes, fmtCompact, fmtNumber, fmtRelative, TableWrap } from "../components/ui";
+import { Badge, Button, Callout, Card, EmptyState, Field, Input, Meter, Page, Segmented, Select, Skeleton, Switch, Tabs, fmtBytes, fmtCompact, fmtNumber, fmtRelative, TableWrap } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useApp, useAsync } from "../lib/store";
 import { ModelWorkshop } from "./ModelWorkshop";
+import { fieldsFor, genRequestBody, parseGenSchema, validateGenValues } from "../lib/generationForm";
 import { OLLAMA_PULL_REF } from "../shared/catalog";
 import { t } from "../strings/en";
 import {
   adaptExplained,
+  type TagWhy,
   adaptFit,
   fitBadgeTone,
   formatCapabilityChip,
@@ -43,8 +45,8 @@ interface ExplainedModelPayload {
   record?: {
     primary_kind?: string;
     format?: { primary?: string; trust?: string; safety_class?: string };
-    capabilities?: { id: string; status?: string; confidence?: string }[];
-    features?: { id: string; status?: string; confidence?: string }[];
+    capabilities?: { id: string; status?: string; confidence?: string; why?: TagWhy[] }[];
+    features?: { id: string; status?: string; confidence?: string; why?: TagWhy[] }[];
     safety?: { class?: string; flags?: string[] };
     /** Things the TagRecord could not derive (`record.unknowns`, e.g. "tasks"). */
     unknowns?: string[];
@@ -317,6 +319,34 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
               </Badge>
             ))}
           </div>
+        ) : null}
+
+        {/* UNX-DET-09 (desktop half): "Why this tag" shows the rule, the header key or tensor and what was seen, from
+            the Tag Record's own evidence. SECURITY: rendered as React text only, never HTML (CWE-79); the adapter
+            already cut each line to 256 characters and 16 lines per tag (CWE-400). */}
+        {[...caps, ...(rec.features ?? [])].some((c) => (c.why ?? []).length > 0) ? (
+          <details className="card flat" style={{ padding: 12 }} data-testid="why-this-tag">
+            <summary><strong>{t("models.why.title")}</strong></summary>
+            <ul className="small" style={{ margin: "6px 0 0 16px" }}>
+              {[...caps, ...(rec.features ?? [])]
+                .filter((c) => (c.why ?? []).length > 0)
+                .map((c) => (
+                  <li key={c.id}>
+                    <strong>{c.id}</strong>
+                    {c.confidence ? <span className="muted">{` · ${t("models.why.confidence")} ${c.confidence}`}</span> : null}
+                    <ul style={{ margin: "2px 0 0 16px" }}>
+                      {(c.why ?? []).map((w, i) => (
+                        <li key={`${c.id}-${i}`}>
+                          {w.rule ? <code>{w.rule}</code> : null}
+                          {w.key ? <span className="muted">{` ${w.key}`}</span> : null}
+                          <span>{` ${t("models.why.saw")} ${w.saw}`}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+            </ul>
+          </details>
         ) : null}
 
         <div className="row" style={{ gap: 8 }}>
@@ -684,6 +714,7 @@ function BackendsAndStores() {
           )}
         </Card>
       </div>
+      <GenerationSettingsForm runtimeUp={runtimeUp} />
     </div>
   );
 }
@@ -733,5 +764,82 @@ export function ModelsView() {
       />
       {tab === "installed" ? <Installed /> : tab === "disk" ? <OnDisk /> : tab === "get" ? <GetModels /> : tab === "verify" ? <Verify /> : tab === "backends" ? <BackendsAndStores /> : <ModelWorkshop />}
     </Page>
+  );
+}
+
+/**
+ * Generation settings built from the runtime's neutral parameter schema (UNX-API-13 desktop half, handed over by
+ * UNX-DSK-03). The fields, their ranges, the scheduler names and which backend maps each setting all come from
+ * `GET /nexus/generation/schema`, so the form never drifts from what the runtime accepts.
+ * Security: the schema is parsed and bounded by `parseGenSchema`; typed values are checked against it before the
+ * request preview is built (`validateGenValues`, CWE-20); nothing here sends a generation request - the preview is
+ * the JSON the person can copy into a request, and the runtime re-validates every field server-side.
+ */
+function GenerationSettingsForm({ runtimeUp }: { runtimeUp: boolean }) {
+  const bridge = useBridge();
+  const schemaLoad = useAsync(
+    () => (runtimeUp ? asLoad(bridge.runtime.call<unknown>("generationSchemaGet")) : Promise.resolve({ ok: true as const, data: null })),
+    [runtimeUp],
+  );
+  const schema = useMemo(() => parseGenSchema(schemaLoad.data), [schemaLoad.data]);
+  const [task, setTask] = useState("text-generation");
+  const [backend, setBackend] = useState("");
+  const [values, setValues] = useState<Record<string, string>>({});
+  if (!runtimeUp) return null;
+  if (schemaLoad.loading && !schemaLoad.data) return <Skeleton lines={2} />;
+  if (!schema) return <Callout tone="warn" title={t("models.genForm.title")}>{t("models.genForm.unavailable")}</Callout>;
+  const tasks = Object.keys(schema.tasks);
+  const activeTask = tasks.includes(task) ? task : tasks[0] ?? "";
+  const fields = fieldsFor(schema, activeTask, backend || undefined);
+  const errors = validateGenValues(fields, values);
+  const body = Object.keys(errors).length ? null : genRequestBody(fields, values);
+  const chosen = schema.backends.find((b) => b.id === backend);
+  return (
+    <Card title={t("models.genForm.title")} subtitle={t("models.genForm.subtitle")}>
+      <div className="stack small" data-testid="generation-settings-form">
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <Field label={t("models.genForm.task")} htmlFor="gen-task">
+            <Select id="gen-task" value={activeTask} onChange={(e) => { setTask(e.target.value); setValues({}); }} options={tasks.map((x) => ({ value: x, label: x }))} />
+          </Field>
+          <Field label={t("models.genForm.backend")} htmlFor="gen-backend">
+            <Select
+              id="gen-backend"
+              value={backend}
+              onChange={(e) => setBackend(e.target.value)}
+              options={[{ value: "", label: t("models.genForm.anyBackend") }, ...schema.backends.map((b) => ({ value: b.id, label: b.id }))]}
+            />
+          </Field>
+        </div>
+        {chosen?.notes ? <div className="muted">{chosen.notes}</div> : null}
+        {fields.map((f) => (
+          <Field key={f.id} label={f.id} htmlFor={`gen-${f.id}`} hint={[f.meaning, f.min !== undefined || f.max !== undefined ? `${f.min ?? ""} to ${f.max ?? ""}` : ""].filter(Boolean).join(" · ")}>
+            {f.type === "name" ? (
+              <Select
+                id={`gen-${f.id}`}
+                value={values[f.id] ?? ""}
+                disabled={!f.supported}
+                onChange={(e) => setValues({ ...values, [f.id]: e.target.value })}
+                options={[{ value: "", label: t("models.genForm.default") }, ...(f.options ?? []).map((o) => ({ value: o, label: o }))]}
+              />
+            ) : (
+              <Input
+                id={`gen-${f.id}`}
+                value={values[f.id] ?? ""}
+                disabled={!f.supported}
+                placeholder={f.supported ? t("models.genForm.default") : t("models.genForm.notMapped")}
+                onChange={(e) => setValues({ ...values, [f.id]: e.target.value })}
+              />
+            )}
+            {errors[f.id] ? <div className="small" style={{ color: "var(--danger)" }}>{errors[f.id]}</div> : null}
+          </Field>
+        ))}
+        {body ? (
+          <div>
+            <div className="muted">{t("models.genForm.preview")}</div>
+            <pre className="code-inline" style={{ whiteSpace: "pre-wrap" }}>{JSON.stringify(body, null, 2)}</pre>
+          </div>
+        ) : null}
+      </div>
+    </Card>
   );
 }

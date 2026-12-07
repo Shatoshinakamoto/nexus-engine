@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { adaptExplained, adaptFit, fitBadgeTone } from "../src/lib/unxModels";
+import { adaptEvidence, adaptExplained, adaptFit, fitBadgeTone } from "../src/lib/unxModels";
 
 const real = JSON.parse(readFileSync(new URL("./fixtures/explain-smollm2-q8.json", import.meta.url), "utf8"));
 
@@ -52,4 +52,23 @@ test("demo shape passes through; junk does not throw", () => {
   assert.deepEqual(junk.record?.capabilities, []);
   assert.equal(junk.fit, undefined);
   assert.equal(adaptFit({ verdict: "too_large", badge_label: "Too large", reason: "r", total_estimated_bytes: 5 })?.level, "too_large");
+});
+
+// UNX-DET-09 (desktop half, 2026-12-07): "Why this tag" lines come from the real record's evidence.
+test("real explain answer carries the why-this-tag evidence", () => {
+  const c = adaptExplained(real)!;
+  const why = c.record?.capabilities?.[0]?.why ?? [];
+  assert.equal(why.length, 1);
+  assert.equal(why[0].rule, "fp.text.decoder.gguf");
+  assert.match(why[0].saw, /token_embd\.weight/);
+});
+
+test("evidence is bounded and type-checked (CWE-20, CWE-400)", () => {
+  const long = "x".repeat(1000);
+  const ev = adaptEvidence([{ saw: long, rule: 5, key: "k" }, { rule: "no-saw" }, null, ...Array(40).fill({ saw: "s" })]);
+  assert.equal(ev.length, 16);
+  assert.equal(ev[0].saw.length, 256);
+  assert.equal(ev[0].rule, undefined);
+  assert.equal(ev[0].key, "k");
+  assert.deepEqual(adaptEvidence("nope"), []);
 });

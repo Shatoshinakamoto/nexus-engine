@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac52fe82562d75b6da2e6f751a645170cca4e48a4efc650952db3996f9afd174",
+   "size": 1802
+  },
+  "command.txt": {
+   "sha256": "0f154d0a6db036ebca4c6c2a7fdf206af61967cb194cdcf9b8c247f40b62aa0b",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "98a8597f581628470e9eba00c613e4f138a45192c8010333e9f5c85a93f0ebe1",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "2072b219c529799971bd256c36f7dd0eef6f8be56d6f378b8a4e03a9753ed466",
+   "size": 74767
+  },
+  "results/summary.txt": {
+   "sha256": "414b2b0587af13b48e48ba2558b3b999eca4b4405cd44911190d8617aec444a1",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0b50569f67951cbbeff645fc536c59b8b704159673378acab1f5f9144ee55e91",
+  "run_id": "2026-12-07_205241Z_nexus-cli-agent_6c67b3b"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3967d2cf1511e7d0dcfcbba5dc2977b6e0028004",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T20:56:14Z",
+  "dirty": false,
+  "duration_s": 17.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_205614Z_claude-ui_3967d2c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 362,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Finish universal .nxm and NXLLM plan",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-DET-09 / UNX-API-13 desktop halves and UNX-QA-01 digests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

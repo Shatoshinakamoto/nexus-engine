@@ -457,6 +457,15 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/airlock/ingest", post(airlock_ingest_handler))
         .route("/nexus/airlock/query", post(airlock_query_handler))
         .route("/nexus/artifacts", get(artifacts_list_handler))
+        // Fourth mode CAP-541: GET slice / byte-pointer resolution on an archived artifact.
+        .route(
+            "/nexus/artifacts/:id/slice",
+            get(crate::routes::airlock::artifact_slice_handler),
+        )
+        .route(
+            "/v1/nexus/artifacts/:id/slice",
+            get(crate::routes::airlock::artifact_slice_handler),
+        )
         .route("/nexus/tools", get(tools_list_handler))
         .route("/nexus/tools/route", get(tools_route_handler))
         .route("/nexus/tools/execute", post(tools_execute_handler))

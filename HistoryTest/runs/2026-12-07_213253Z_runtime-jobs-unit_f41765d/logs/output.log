@@ -1,0 +1,10 @@
+    Finished `release` profile [optimized] target(s) in 1.32s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-4c796e50f994de99)
+
+running 3 tests
+test jobs::run08_tests::the_device_queue_schedules_fifo_and_promotes_on_release ... ok
+test jobs::run08_tests::an_array_parent_completes_from_its_children ... ok
+test jobs::run08_tests::a_completed_render_names_its_output_and_old_records_still_load ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 985 filtered out; finished in 0.00s
+
