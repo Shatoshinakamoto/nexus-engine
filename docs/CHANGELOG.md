@@ -1,3 +1,30 @@
+## 2026-12-07 - Fourth mode Domains IX-X: compute traps, proof receipts, provenance (94 CAP ids)
+
+### Added
+- Opt-in modules in `crates/nexus-runtime/src/`: `fourth_mode_typed_output.rs` (COPY_SPAN gate, AST copy + rename,
+  anchored edits / unified diffs, ECDSA P-256 proof receipts, output channel mux, budget governor, citation spans,
+  streaming secret airlock, prefix committer, reasoning debugger, uncertainty split), `fourth_mode_traps.rs` (hash /
+  encoding, calendar / cron, regex + glob, SQL explain-plan, JSON Patch, constant-time linter, completion mask,
+  derivatives + shapes, counterfactuals, diagrams, Mirostat v2, DRY, latent MCTS, trap pipeline),
+  `fourth_mode_provenance.rs` (contradiction ledger, near-duplicate damper + MMR, supersession, ablation gate,
+  root cause, requirement ledger, calibration, generation bisection, approval broker, policy kernel and more),
+  `fourth_mode_profiles.rs` (64-byte binary frames, pre-execution gate, signed lineage, canary revert, 60 FPS
+  telemetry), `fourth_mode_routes.rs`.
+- Routes `GET|POST /v1/nexus/contracts/trap`, `POST /v1/nexus/contracts/trap/invoke` (CAP-542),
+  `POST /v1/nexus/verify/proof`, `GET /v1/nexus/verify/key` (CAP-548); POSTs need the management token.
+- `nexus-airlock`: `strip_invisible_controls` on pass-through tool text (CAP-381).
+- Tests: `crates/nexus-runtime/tests/fourth_mode_ix_x_contracts.rs` (59), CAP-381 (airlock), CAP-363 (proxy).
+- Docs: [`docs/features/fourth-mode-typed-output-provenance.md`](features/fourth-mode-typed-output-provenance.md); PC
+  checks FM-PC-20/21 in `docs/qa/single-pc-pass-2026-12.md`.
+
+### Not ticked
+- CAP-358, 388, 395 (library parts built, UI / real-log sealing / response headers not wired), the telemetry rows
+  CAP-1440..1446 and 1517..1524 (not wired into desktop / CLI), and 330, 335, 336, 340, 343, 352, 370, 376, 382, 383,
+  396, 399 (not built).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_223344Z_fourth-mode-caps_debe048`](../HistoryTest/runs/2026-12-07_223344Z_fourth-mode-caps_debe048/RUN.md) (65 passed).
+
 ## 2026-12-07 - Fix: static secret scan hit in a mesh_egress test
 
 ### Fixed

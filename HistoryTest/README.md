@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 22:34:42 | runtime-recommend | `5eb6b2d` | pass | [RTM-3 + AR-19 predict-then-confirm recommender: unit tests + 7 real models + tamper cases](runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d/RUN.md) |
+| 2026-12-07 22:33:44 | fourth-mode-caps | `debe048` | pass | [Fourth mode Domains IX-X contract tests (typed output, traps, provenance, CAP-542/548, extended profiles)](runs/2026-12-07_223344Z_fourth-mode-caps_debe048/RUN.md) |
 | 2026-12-07 22:31:03 | fourth-mode-caps | `efada2b` | pass | [FM-V contract tests, all TEST_FILES (adds CAP-418..420, CAP-426)](runs/2026-12-07_223103Z_fourth-mode-caps_efada2b/RUN.md) |
 | 2026-12-07 22:30:20 | claude-rust-package | `6a3c510` | pass | [CLI-9 real deb: nexus and nexus-desktop installer puts nexus + nexus-develop on PATH](runs/2026-12-07_223020Z_claude-rust-package_6a3c510/RUN.md) |
 | 2026-12-07 22:28:06 | mesh-egress | `47c3648` | pass | [P2P C2: one wire-side secret check for outbound peer text (mesh delta, ledger export, public diagnostics)](runs/2026-12-07_222806Z_mesh-egress_47c3648/RUN.md) |
