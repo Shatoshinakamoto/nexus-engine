@@ -169,7 +169,10 @@ runs.
 | 2026-12-07 06:47:39 | claude-rust-links | `a80489d` | pass | [claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)](runs/2026-12-07_064739Z_claude-rust-links_a80489d/RUN.md) |
 | 2026-12-07 06:44:00 | claude-ui | `4d9966d` | pass | [claude-ui full unit suite after CWF-12 reply-budget switch](runs/2026-12-07_064400Z_claude-ui_4d9966d/RUN.md) |
 | 2026-12-07 06:43:39 | claude-rust-coord-e2e | `4d9966d` | pass | [CWF-12 reply budget: coord unit tests + 3-process MCP e2e](runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d/RUN.md) |
+| 2026-12-07 06:42:49 | runtime-ogec | `2604da3` | pass | [image_diffusion_candle + ogec_video unit tests (tiny-preview decode)](runs/2026-12-07_064249Z_runtime-ogec_2604da3/RUN.md) |
 | 2026-12-07 06:42:45 | claude-rust-coord-e2e | `4d9966d` | invalid | [INVALID (Harness mistake: coord_e2e.py was started without the binary path argument, so the e2e never ran. Re-run follows.): CWF-12 reply budget: coord unit tests + 3-process MCP e2e](runs/2026-12-07_064245Z_claude-rust-coord-e2e_4d9966d/RUN.md) |
+| 2026-12-07 06:36:54 | runtime-ogec | `2604da3` | pass | [Video loop with the tiny-preview decoder, moving object, 16 frames](runs/2026-12-07_063654Z_runtime-ogec_2604da3/RUN.md) |
+| 2026-12-07 06:34:04 | runtime-ogec | `2604da3` | pass | [Tiny-preview decode: one 512 px SD-Turbo image-to-image frame, banded vs tiny](runs/2026-12-07_063404Z_runtime-ogec_2604da3/RUN.md) |
 | 2026-12-07 06:32:09 | shared-prefix-tiles | `4d659af` | pass | [Shared-prefix attention tiles: upper bound from page reuse](runs/2026-12-07_063209Z_shared-prefix-tiles_4d659af/RUN.md) |
 | 2026-12-07 06:31:52 | audit-kit-real-sarif | `5cc6059` | pass | [Real scanners SARIF read-back, rerun after the gitleaks CWE-798 mapping (QAH-9)](runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md) |
 | 2026-12-07 06:31:22 | audit-kit-real-sarif | `ae0614f` | pass | [Real scanners write SARIF that audit findings reads back with CWE ids (QAH-9)](runs/2026-12-07_063122Z_audit-kit-real-sarif_ae0614f/RUN.md) |

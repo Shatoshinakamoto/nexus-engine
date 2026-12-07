@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --lib image_diffusion_candle 2>&1 | tail -4 && cargo test --release -p nexus-runtime --lib ogec_video 2>&1 | tail -3

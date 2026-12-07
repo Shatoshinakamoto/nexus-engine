@@ -1451,7 +1451,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_063122Z_audit-kit-real-sarif_ae0614f,2026-12-07T06:31:22Z,audit-kit-real-sarif,ae0614f,,cloud container,pass,,,,Real scanners write SARIF that audit findings reads back with CWE ids (QAH-9)
 2026-12-07_063152Z_audit-kit-real-sarif_5cc6059,2026-12-07T06:31:52Z,audit-kit-real-sarif,5cc6059,,cloud container,pass,,,,"Real scanners SARIF read-back, rerun after the gitleaks CWE-798 mapping (QAH-9)"
 2026-12-07_063209Z_shared-prefix-tiles_4d659af,2026-12-07T06:32:09Z,shared-prefix-tiles,4d659af,,cloud container,pass,,,,Shared-prefix attention tiles: upper bound from page reuse
+2026-12-07_063404Z_runtime-ogec_2604da3,2026-12-07T06:34:04Z,runtime-ogec,2604da3,,cloud container,pass,,,,"Tiny-preview decode: one 512 px SD-Turbo image-to-image frame, banded vs tiny"
+2026-12-07_063654Z_runtime-ogec_2604da3,2026-12-07T06:36:54Z,runtime-ogec,2604da3,,cloud container,pass,,,,"Video loop with the tiny-preview decoder, moving object, 16 frames"
 2026-12-07_064245Z_claude-rust-coord-e2e_4d9966d,2026-12-07T06:42:45Z,claude-rust-coord-e2e,4d9966d,,cloud container,invalid,18,0,0,"INVALID (Harness mistake: coord_e2e.py was started without the binary path argument, so the e2e never ran. Re-run follows.): CWF-12 reply budget: coord unit tests + 3-process MCP e2e"
+2026-12-07_064249Z_runtime-ogec_2604da3,2026-12-07T06:42:49Z,runtime-ogec,2604da3,,cloud container,pass,12,0,1,image_diffusion_candle + ogec_video unit tests (tiny-preview decode)
 2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d,2026-12-07T06:43:39Z,claude-rust-coord-e2e,4d9966d,,cloud container,pass,18,0,0,CWF-12 reply budget: coord unit tests + 3-process MCP e2e
 2026-12-07_064400Z_claude-ui_4d9966d,2026-12-07T06:44:00Z,claude-ui,4d9966d,,cloud container,pass,326,0,0,claude-ui full unit suite after CWF-12 reply-budget switch
 2026-12-07_064739Z_claude-rust-links_a80489d,2026-12-07T06:47:39Z,claude-rust-links,a80489d,,cloud container,pass,318,0,0,claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)
