@@ -571,33 +571,43 @@ pub async fn handle_stage_generate(State(state): State<Arc<RuntimeAppState>>, Js
 /// Shared body of the management route and the p2p profile route (`require_grant`: the run must be covered by a
 /// live swarm grant that names this node as head, ADR-038 E10).
 pub(crate) async fn run_stage_generate(state: &RuntimeAppState, req: StageGenerateRequest, require_grant: bool) -> Response {
-    let bad = |code: StatusCode, e: &str| (code, Json(json!({"ok": false, "error": e}))).into_response();
-    if let Err(e) = parse_stage_generate(&req) {
-        return bad(StatusCode::UNPROCESSABLE_ENTITY, &e);
+    match stage_generate_checked(state, req, require_grant, None).await {
+        Ok(v) => Json(v).into_response(),
+        Err((code, e)) => (code, Json(json!({"ok": false, "error": e}))).into_response(),
     }
+}
+
+/// Called with the tokenizer and the tokens emitted so far after each token of a staged run; `false` ends the run
+/// (the OpenAI-style route's stop sequences and streaming, `SWM-11`).
+pub(crate) type TokenSink = Box<dyn FnMut(&crate::tokenizer::RuntimeTokenizer, &[u32]) -> bool + Send>;
+
+/// Check, take the one-run slot, run, and record a staged generation. Errors carry the HTTP status and a fixed
+/// text (CWE-209).
+pub(crate) async fn stage_generate_checked(state: &RuntimeAppState, req: StageGenerateRequest, require_grant: bool, sink: Option<TokenSink>) -> Result<Value, (StatusCode, String)> {
+    parse_stage_generate(&req).map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e))?;
     let Some(handle) = slot().as_ref().map(|n| n.manager.fetch_handle()) else {
-        return bad(StatusCode::CONFLICT, "swarm is not running");
+        return Err((StatusCode::CONFLICT, "swarm is not running".into()));
     };
     // SECURITY: one staged generation at a time (CWE-770).
     static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
-        return bad(StatusCode::TOO_MANY_REQUESTS, "a staged generation is already running");
+        return Err((StatusCode::TOO_MANY_REQUESTS, "a staged generation is already running".into()));
     }
-    let out = stage_generate(&state.models_dir, req, handle, require_grant).await;
+    let out = stage_generate(&state.models_dir, req, handle, require_grant, sink).await;
     BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
     match out {
         Ok(v) => {
             record("swarm-stage-generate");
-            Json(v).into_response()
+            Ok(v)
         }
         Err(e) => {
             record("swarm-stage-generate-failed");
-            bad(StatusCode::BAD_GATEWAY, &e)
+            Err((StatusCode::BAD_GATEWAY, e))
         }
     }
 }
 
-async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: nexus_swarm::manager::FetchHandle, require_grant: bool) -> Result<Value, String> {
+async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: nexus_swarm::manager::FetchHandle, require_grant: bool, mut sink: Option<TokenSink>) -> Result<Value, String> {
     let path = models_dir.join(&req.model);
     if !path.is_file() {
         return Err("model not found in the models folder".into());
@@ -675,11 +685,23 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
             })
         }));
     }
-    let toks = g.generate(&ids, &params, None).await;
+    let mut stopped = false;
+    let toks = {
+        let tk = engine.tokenizer();
+        let mut on_token = |out: &[u32]| match sink.as_mut() {
+            Some(f) => {
+                let go = f(tk, out);
+                stopped |= !go;
+                go
+            }
+            None => true,
+        };
+        g.generate_with(&ids, &params, None, &mut on_token).await
+    };
     let failovers = g.failovers();
     g.close().await;
     let toks = toks.map_err(|_| "a stage peer failed".to_string())?;
-    let finish = if toks.len() >= req.max_tokens { "length" } else { "stop" };
+    let finish = if !stopped && toks.len() >= req.max_tokens { "length" } else { "stop" };
     Ok(json!({
         "ok": true,
         "text": engine.tokenizer().decode(&toks, true),
@@ -687,6 +709,7 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
         "token_ids": toks,
         "plan": shown,
         "failovers": failovers,
+        "prompt_tokens": ids.len(),
         "seconds": t.elapsed().as_secs_f64(),
     }))
 }

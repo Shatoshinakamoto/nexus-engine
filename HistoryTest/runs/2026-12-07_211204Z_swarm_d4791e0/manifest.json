@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2cc893dd5f74b5a97535ec3f8b62d8bf87cb7a59c8fd298b5bfdcdb8d4bc3dfe",
+   "size": 1521
+  },
+  "command.txt": {
+   "sha256": "9de4f9160ece75b05cbcee294ef2169a25b24d71a69ffc8c2eabb73c2fc49f05",
+   "size": 152
+  },
+  "environment.md": {
+   "sha256": "8d3f5726afb6cd53a21ddece06e09d7f5f1e5763c1f84d7191639276500dfbb0",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "fddbe6a39491953f8d65a5260540ac1002f457c64444a94b7cb69ebe8ffbb36a",
+   "size": 10937
+  },
+  "results/summary.txt": {
+   "sha256": "ccde0b9f6f9e13f8429e2dfe2572acb00d2cf9b79eb9e8d93c8984ce2e0c341f",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb96f4c93360deeadc8815e21f29e34c591c3ff8215f4ee84bf9295e7ca1f844",
+  "run_id": "2026-12-07_211038Z_swarm_d4791e0"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d4791e0d1bed6334f26d3c1ca7ab930f8ab71322",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:12:04Z",
+  "dirty": true,
+  "duration_s": 214.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_211204Z_swarm_d4791e0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 123,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-14 training updates through the relay; SWM-11 chat parser and text stream",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

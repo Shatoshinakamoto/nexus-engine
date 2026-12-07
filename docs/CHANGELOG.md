@@ -7,6 +7,48 @@
 ### Added
 - `tests/real/runtime/thread_curve.py`: decode/prefill speed and token equality per thread count.
   Cloud curve: `HistoryTest/runs/2026-12-07_211926Z_runtime-threads_4d154e7`.
+## 2026-12-07 - `nexus` sessions, live typing and auto model pick (CLI-8, CLI-4, CLI-7)
+
+### Added
+- CLI-8: sessions saved after every step in `<data>/cli/sessions/` (0700/0600); `nexus --resume ID ["more"]` and
+  `nexus sessions list|show|compact|rm`. Automatic compaction at 3/4 of the window (model-written summary, last 3
+  steps kept). Receipts in the report: model calls, characters, endpoint tokens, seconds and compactions.
+  `AgentState`, `run_state` and `SessionStore` are in `agent_cli.rs`.
+- CLI-4: `nexus --live` streams answers, and typed lines go into them as context, interrupt (`!`) or
+  after-answer (`>`) injections (`agent_stream.rs`).
+- CLI-7: `nexus --auto` / `--auto-refresh` picks a model that fits free memory, coder first, measured once and
+  cached (`agent_auto.rs`; Windows memory via `GlobalMemoryStatusEx`, feature `Win32_System_SystemInformation`).
+
+### Fixed
+- Agent file writes keep the file's permissions (new files 0644) instead of the 0600 used for app data.
+
+## 2026-12-07 - Swarm: OpenAI-style chat on peer splits (SWM-11), training updates through the relay (SWM-14)
+
+### Added
+- `POST /v1/nexus/swarm/chat/completions` (`swarm_chat.rs`): OpenAI Chat Completions body on a peer-split run; JSON or SSE chunks, stop strings, `nexus_swarm` extras (`stages`, `local_layers`, `gate`, `top_k`); tools, response formats, logprobs and unknown fields refused.
+- `StagedGeneration::generate_with` (per-token callback that can end the run); generate answers carry `prompt_tokens`.
+- `tests/real/runtime/swarm_chat_e2e.sh`: two real `serve` nodes and a lab `nexus-stuns`; the split answer equals the local chat answer.
+- Relay lab test: training updates between relay-only nodes found at the rendezvous.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0/RUN.md) (end to end, 7 of 7 checks), [`HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0/RUN.md) (123 passed).
+## 2026-12-07 - Fourth mode capability verification (FM-V): 72 CAP ids verified, defects fixed
+
+### Added
+- Contract tests `crates/nexus-ollama/tests/fourth_mode_cap_contracts.rs` (13) and
+  `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs` (34); `scripts/fourth_mode_cap_evidence.py`;
+  `docs/track2/fourth-mode-cap-evidence.json` (72 CAP ids); `docs/features/fourth-mode-verification.md`.
+- Runtime receipts carry `contract_verified`/`evidence_run`; the checklist route reports `individually_verified_ids`.
+- SafeTensors-NX page-aligned writer with zero padding tensors; `.nxm` v2 global Merkle root (`seal`, verify on load);
+  full-cell Neural RAID recovery.
+
+### Fixed
+- Matryoshka path now applies Super-Weight corrections; lock-order detector finds cycles of any length; SAT solver is
+  a bounded DPLL; `BigRat64` overflow; bitemporal MAC V2; PTY grid parses ANSI escapes; PE detection; U+061C in the
+  Trojan Source filter; secret scrubber word boundary; mesh cycler no longer mounts a model twice when M > N.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac` (47 passed).
 
 ## 2026-12-07 - CPU topology and measured bandwidth in the hardware profile (MDC-1, RTM-1)
 
@@ -115,6 +157,28 @@
 - `docs/architecture/network-training-design.md` 17.2: real-adapter compression sizes (bf16 + shuffle best; XOR round
   delta not smaller two steps apart).
 - `docs/roadmap/NATIVE-RUNTIME-PLAN.md`: `NRT-4` part done (what is built), `NRT-11` done, PC check 5 (26B prefill speed).
+## 2026-12-07 - P2P core shared with P2P-AI, dependency advisories, Windows hard-link rule
+
+### Added
+- `crates/nexus-p2p-core`: a recorded copy of P2P-AI's desktop core (options list, setup arguments, join files, keys,
+  node approval, federation, network checks, signed master list; 17 modules, 88 tests) made by the new
+  `scripts/sync-p2p-core.py` (`--check`, `--verify`, SHA-256 per file in `UPSTREAM.json`). P2P porting plan Phase A.
+- `nexus-runtime serve --enable-p2p-control` (or `NEXUS_P2P_CONTROL=1`): owner-local `/v1/nexus/p2p/control`,
+  `/options`, `/args`, `/join`; off by default, never on the volunteer profile, management-guarded.
+- `deploy/volunteer/options.json` (copied from P2P-AI, compiled into the runtime).
+- Census: a registered plan table may carry a `Status` column (`scripts/master-roadmap-inventory.py`).
+
+### Security
+- serde_json 1.0.154 -> 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650) in the workspace, `claude-rust` (exact pin
+  raised) and both deprecated desktop apps; `cookie` 0.18.3 (RUSTSEC-2026-0594) in the deprecated apps;
+  `pin-project-lite` 0.2.19 everywhere (AUD-NEX-02). `cargo audit`: 0 vulnerabilities in all four lockfiles.
+- Supervisor refuses hard-linked programs on Windows too (AUD-NEX-06, code; Windows test in the PC pass).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_210933Z_p2p-core_d794d28` (p2p core 88, control routes, p2p profile, supervisor 6/6),
+  `2026-12-07_211205Z_security-scan_d794d28` (cargo-audit, 0 vulnerabilities in 4 lockfiles),
+  `2026-12-07_211211Z_runtime_d794d28` (1,695 tests: runtime lib, proxy, store, packer, ollama, p2p-profile, p2pg,
+  claude-rust-core). claude-ui 356/357 pass, 0 fail (1 todo) on the same tree.
 
 ## 2026-12-07 - Arena PC pass results
 

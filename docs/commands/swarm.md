@@ -113,6 +113,7 @@ The runtime server offers the same controls. POST routes need the management tok
 | `POST /v1/nexus/swarm/kill` | yes | none | `{"ok": true, "state": "killed"}`; the manager stops at once |
 | `GET /v1/nexus/swarm/peers` | yes (a read, but it shows which nodes are in which swarms) | none | `running`, `peers`: up to 200 of `{node_id, lan, models: [{swarm, caps}], expires_in_s}`, newest advert first. No addresses (CWE-200). Empty while the swarm is off (`SWM-10`) |
 | `POST /v1/nexus/swarm/generate` | yes | `model` (plain `.gguf` name in the models folder, shared by this node), `prompt` (1 to 16 KiB) or `messages` (1 to 64 of role `system`/`user`/`assistant` + `content`, at most 16 KiB of text, rendered with the model's chat template), `temperature` (0 to 2, default 0 = greedy), `top_p` ((0, 1], default 0.9), `top_k` (0 to 1000, default 40), `seed` (default 42), `gate` (optional activation gate for every layer, here and on the peers: `off`, `keep=`, `tau=`, `sdown=`, `sffn=` or `pred=`; `SWM-17`), `max_tokens` (1 to 256, default 32), `stages` (1 to 4 peer stages, default 1), `local_layers` (optional; default an equal share, 0 = all layers on peers) | 200 with `text`, `finish_reason` (`stop` or `length`), `token_ids`, `plan` (layer ranges, `here` or `peer`, no peer addresses), `failovers` (stages moved to another peer after one failed, `SWM-16`) and `seconds`; 409 when the swarm is not running; 422 for a bad body; 429 while another runs; 502 when no stage peer was found or one failed. Peers see the prompt's residuals (`SWM-11`, `SWM-D7`) |
+| `POST /v1/nexus/swarm/chat/completions` | yes | OpenAI Chat Completions body: `model` (plain `.gguf` name), `messages` (required), `max_tokens` / `max_completion_tokens`, `temperature`, `top_p`, `seed`, `stop` (string or up to 4 strings of 1 to 64 bytes), `stream`, `n` (must be 1); NEXUS extras in `nexus_swarm`: `stages`, `local_layers`, `gate`, `top_k`. `user`, `stream_options`, `presence_penalty`, `frequency_penalty`, `store`, `metadata` are accepted and ignored; `tools`, `tool_choice`, `functions`, `response_format`, `logprobs`, `logit_bias`, `audio`, `modalities`, `prediction` and unknown fields are refused (422) | 200 `chat.completion` (`choices[0].message.content`, `finish_reason`, `usage`, plus `nexus_swarm` with `plan`, `failovers`, `seconds`), or with `stream: true` `chat.completion.chunk` server-sent events ending in `data: [DONE]` (a failed run sends one `error` event before `[DONE]`); other codes as `generate`. Same split run as `generate` (`SWM-11`) |
 | `POST /v1/nexus/swarm/fetch` | yes | `swarm` (64 lowercase hex), `names` (1 to 16 plain file names, one per file of the model) | 202 and the download runs in the background into the models folder; 409 when the swarm is not running; 422 for a bad id or name; 429 while another fetch runs. The result shows in `last_event` (`swarm-fetch-complete`, `swarm-fetch-failed: swarm-no-peers`, `...exchange-too-large`) |
 
 ## `grants`
@@ -187,3 +188,18 @@ curl -s -X POST http://127.0.0.1:8080/v1/nexus/swarm/settings \
 |---|---|
 | 0 | done |
 | 1 | refused or failed (no consent, bad value, unreadable or invalid file); the file is unchanged |
+
+### OpenAI-style chat on a peer split (`SWM-11`)
+
+```bash
+# Half the layers here, half on one stage peer; streamed like any OpenAI chat answer.
+curl -N -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H "Content-Type: application/json" \
+  -d '{"model":"Qwen3-0.6B-Q8_0.gguf","messages":[{"role":"user","content":"Name three primary colors."}],
+       "max_tokens":64,"temperature":0,"stop":["\n\n"],"stream":true,"nexus_swarm":{"stages":1}}' \
+  http://127.0.0.1:8080/v1/nexus/swarm/chat/completions
+```
+
+Stop strings are cut from the answer, and streamed text that could still become a stop string is held back until it
+is decided. At temperature 0 the answer equals the local `/v1/chat/completions` answer (checked end to end in
+`tests/real/runtime/swarm_chat_e2e.sh`).
+
