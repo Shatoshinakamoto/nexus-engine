@@ -48,7 +48,8 @@ fn gemma4_moe_matches_layout_and_reference() {
             }
         }
     }
-    assert!(!engine.batched_forward_supported(), "the Gemma 4 MoE layer runs on the token path only");
+    // NRT-4 (2026-12-07): the dense + expert layer batches now (`batch_gemma4_moe_ffn`).
+    assert!(engine.batched_forward_supported(), "the Gemma 4 MoE layer should run on the batched path");
 
     let run = || {
         let mut state = engine.new_state().unwrap();
@@ -57,6 +58,16 @@ fn gemma4_moe_matches_layout_and_reference() {
     let logits = run();
     assert!(logits.iter().flatten().all(|v| v.is_finite()));
     assert_eq!(logits, run(), "two runs must agree bit for bit");
+    // The batched chain (forward_chain) and the token path (forward_token, one position at a time) must agree bit
+    // for bit, and the per-state counters must advance the same way.
+    let mut tstate = engine.new_state().unwrap();
+    let token: Vec<Vec<f32>> = IDS.iter().enumerate().map(|(p, &t)| engine.forward_token(t, p, &mut tstate).unwrap()).collect();
+    assert_eq!(logits, token, "batched and token-by-token logits must be bit-identical");
+    let mut bstate = engine.new_state().unwrap();
+    engine.forward_chain(&IDS, 0, &mut bstate, true).unwrap();
+    assert_eq!(bstate.experts_evaluated, tstate.experts_evaluated, "experts evaluated");
+    assert_eq!(bstate.experts_skipped, tstate.experts_skipped, "experts skipped");
+    assert_eq!(bstate.cpu_matvecs, tstate.cpu_matvecs, "CPU matvecs");
 
     if let Ok(path) = std::env::var("NEXUS_GEMMA4_MOE_REF") {
         let r: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();

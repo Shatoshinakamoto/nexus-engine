@@ -612,6 +612,7 @@ impl Bridge {
             // Coordinator workflows panel (plan CWF-9, 2026-12-07): the window acts as the person.
             "coord.get" => self.coord_get(&p).await,
             "coord.act" => self.coord_act(&p).await,
+            "coord.export" => self.coord_export(&p).await,
             // Documenter panel (plan DOC-10, 2026-12-07): attached folders only; writes need the project's opt-in.
             "docs.get" => self.docs_get(&p).await,
             "docs.act" => self.docs_act(&p).await,
@@ -4173,5 +4174,43 @@ mod tests {
         assert!(log.contains("mcp.signIn") && log.contains("mcp.call") && !log.contains("at-1") && !log.contains("bug"));
         assert_eq!(s.ok("mcp.signOut", json!({"id": "lin"})).await["removed"], true);
         assert_eq!(code(&s.ok("mcp.tools", json!({"id": "lin"})).await), "E_SIGN_IN");
+    }
+
+    /// CWF-9 export button: needs an attached folder, asks first, writes only docs/project-memory/, refuses links.
+    #[tokio::test]
+    async fn coord_export_asks_and_writes_into_the_projects_folder() {
+        let s = setup("bridge-coord-export", vec![]);
+        let none = s.ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "No folder"}})).await["value"]["id"]
+            .as_str().unwrap().to_string();
+        assert_eq!(code(&s.ok("coord.export", json!({"projectId": none})).await), "E_BAD_REQUEST");
+        let folder = s.dir.join("repo");
+        std::fs::create_dir_all(&folder).unwrap();
+        let pj = s
+            .ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "P", "instructions": "Be kind.", "workspaces": [folder.to_string_lossy()]}}))
+            .await["value"]["id"].as_str().unwrap().to_string();
+        assert_eq!(code(&s.ok("coord.export", json!({"projectId": pj, "privacy": "secret"})).await), "E_BAD_REQUEST");
+        s.answers(Some(false));
+        assert_eq!(s.ok("coord.export", json!({"projectId": pj})).await["declined"], true);
+        assert!(!folder.join("docs").exists(), "nothing is written before the person allows it");
+        s.answers(Some(true));
+        let r = s.ok("coord.export", json!({"projectId": pj, "privacy": "public"})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let out = folder.join("docs/project-memory");
+        assert!(out.join("README.md").is_file() && out.join("manifest.json").is_file());
+        assert!(std::fs::read_to_string(out.join("PROJECT-INSTRUCTIONS.md")).unwrap().contains("Be kind."));
+        // A link where the export folder should be is refused (CWE-59).
+        #[cfg(unix)]
+        {
+            let other = s.dir.join("repo2");
+            let elsewhere = s.dir.join("elsewhere");
+            std::fs::create_dir_all(other.join("docs")).unwrap();
+            std::fs::create_dir_all(&elsewhere).unwrap();
+            std::os::unix::fs::symlink(&elsewhere, other.join("docs/project-memory")).unwrap();
+            let p2 = s
+                .ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "Q", "workspaces": [other.to_string_lossy()]}}))
+                .await["value"]["id"].as_str().unwrap().to_string();
+            assert_eq!(code(&s.ok("coord.export", json!({"projectId": p2})).await), "E_BAD_REQUEST");
+            assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0);
+        }
     }
 }

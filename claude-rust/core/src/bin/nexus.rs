@@ -17,7 +17,7 @@ use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use claude_rust_core::agent_cli::{self, AgentSpec, Mode, TerminalApprover};
+use claude_rust_core::agent_cli::{self, AgentSpec, Mode, Sandbox, TerminalApprover};
 use claude_rust_core::develop::{self, DevelopStore};
 use claude_rust_core::work_loop::HttpModel;
 
@@ -53,6 +53,9 @@ fn usage() -> &'static str {
      \x20 --command-timeout S     seconds per command, 1..3600 (default 300)\n\
      \x20 --check 'JSON'          your own check, argv as a JSON array (no shell): run when the model says DONE; if it\n\
      \x20                         fails, the output goes back to the model instead of ending\n\
+     \x20 --sandbox auto|on|off   isolate commands and the check (default auto: Linux bubblewrap, macOS Seatbelt,\n\
+     \x20                         Windows job; on: refuse commands without a sandbox; off: no isolation)\n\
+     \x20 --allow-net             let sandboxed commands use the network (default: no network)\n\
      \x20 --show-answers          print each model answer (control characters removed)\n\
      \x20 --warm                  keep the model's KV between steps (nexus-runtime only; same answers, less prefill)\n\
      \x20 --nexus-data-dir=PATH   NEXUS Desktop data folder (absolute; default: this user's)\n\
@@ -72,10 +75,10 @@ fn main() -> ExitCode {
         ExitCode::from(2)
     };
     // Flags with a value; the one argument left over is the task.
-    let valued = ["--check", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout"];
+    let valued = ["--sandbox", "--check", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout"];
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
-    let (mut warm, mut show, mut data_dir) = (false, false, None::<PathBuf>);
+    let (mut warm, mut show, mut net, mut data_dir) = (false, false, false, None::<PathBuf>);
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -89,6 +92,8 @@ fn main() -> ExitCode {
             warm = true;
         } else if a == "--show-answers" {
             show = true;
+        } else if a == "--allow-net" {
+            net = true;
         } else if let Some(p) = a.strip_prefix("--nexus-data-dir=") {
             data_dir = Some(PathBuf::from(p));
         } else if a.starts_with("--") {
@@ -146,6 +151,9 @@ fn main() -> ExitCode {
             _ => return fail("--check takes a JSON array such as '[\"python3\",\"-m\",\"pytest\"]'"),
         },
     };
+    let Some(sandbox) = Sandbox::parse(opts.get("--sandbox").map_or("auto", String::as_str)) else {
+        return fail("--sandbox is auto, on or off");
+    };
     let spec = AgentSpec {
         task,
         root,
@@ -155,6 +163,8 @@ fn main() -> ExitCode {
         command_timeout_secs: timeout,
         check,
         show_answers: show,
+        sandbox,
+        allow_net: net,
     };
     match agent_cli::run(&spec, &mut m, &mut TerminalApprover, store.as_ref(), &mut io::stderr()) {
         Ok(rep) => {

@@ -1777,6 +1777,10 @@ export function createMockBridge(): Bridge {
       async act(action, payload) {
         return delay(mockCoordAct(action, payload));
       },
+      async exportMemory() {
+        // The browser demo has no folders: answer like the app does for a project without one.
+        return delay({ ok: false as const, error: "Attach a folder to this project first: the export goes to its docs/project-memory.", code: "E_BAD_REQUEST" });
+      },
     },
     docs: {
       async get(id, projectId) {
