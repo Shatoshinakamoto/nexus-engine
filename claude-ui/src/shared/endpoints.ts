@@ -344,6 +344,13 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/swarm/generate",
     body: pick(obj(b), ["model", "prompt", "messages", "temperature", "top_p", "top_k", "seed", "max_tokens", "stages", "local_layers"]),
   }),
+  // P2P porting plan (Phase A step 3, Phase D): owner-local routes backed by P2P-AI's own desktop core
+  // (nexus-p2p-core). Off unless the runtime runs with --enable-p2p-control; reads and checks only.
+  p2pControlStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control" }),
+  p2pControlOptions: () => ({ method: "GET", path: "/v1/nexus/p2p/control/options" }),
+  p2pControlArgs: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/args", body: pick(obj(b), ["role", "values", "confirmed", "force"]) }),
+  // The join file's text goes to the runtime's checker; the answer never contains its token.
+  p2pControlJoin: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/join", body: pick(obj(b), ["text"]) }),
   slicesPlan: (b) => ({ method: "POST", path: "/v1/nexus/slices/plan", body: pick(obj(b), ["model", "max_slice_mib"]) }),
   sliceRunStart: (b) => ({
     method: "POST",

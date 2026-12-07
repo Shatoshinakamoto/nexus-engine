@@ -2,6 +2,19 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — No-overwrite conversion publish; checked P2P sidecars in the desktop package
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-367, CWE-73, CWE-494, CWE-532 (none filed)
+- **Severity:** no CVSS; local integrity issues found in the 2026-11-20 remediation plan (item 5)
+- **Affected:** `crates/nexus-ollama/src/nexus_format.rs`; `claude-rust/scripts/p2p-sidecars.mjs`, `package.mjs`;
+  `claude-ui/src/components/ShareCompute.tsx`
+- **What changed:** conversion outputs publish through a hard link that fails if the target exists (no check-then-rename
+  race); the packager refuses P2P binaries that do not answer like `p2p-node` / `p2p-gateway` and an options list whose
+  SHA-256 differs from the recorded upstream copy; the Share compute card never shows join tokens.
+- **Why it is secure now:** existing outputs cannot be replaced by a racing writer (NIST SI-7); only checked sidecars ship
+  (SSDF PS.2, SLSA provenance by hash); secrets stay out of the UI (NIST SC-28).
+- **Verification:** `HistoryTest/runs/2026-12-07_212842Z_nexus-ollama_bed7bea`, `HistoryTest/runs/2026-12-07_212849Z_p2p-desktop_bed7bea`.
+
 ## 2026-12-07 — SWM-16: concurrent staged runs and slow-peer moves
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-770, CWE-400, CWE-664

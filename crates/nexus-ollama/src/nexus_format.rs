@@ -497,14 +497,8 @@ pub fn rewrite_manifest(
         let _ = fs::remove_file(&staging);
         return Err(e);
     }
-    if dst.exists() {
-        let _ = fs::remove_file(&staging);
-        return fmt_err(format!("output '{}' already exists", dst.display()));
-    }
-    fs::rename(&staging, dst).map_err(|e| {
-        let _ = fs::remove_file(&staging);
-        Error::Io(e)
-    })?;
+    // SECURITY: never replaces an existing `dst`, without a check-then-rename window (CWE-73, CWE-367).
+    publish_no_replace(&staging, dst)?;
     Ok(header)
 }
 
@@ -778,12 +772,51 @@ impl NexusPayloadStaging {
             return Err(err);
         }
 
-        if let Err(err) = fs::rename(&final_temp, final_output) {
-            let _ = fs::remove_file(&final_temp);
-            return Err(Error::Io(err));
-        }
+        // SECURITY (remediation backlog item 5, 2026-12-07): publish without replacing. An existing output is never
+        // overwritten (CWE-73); the converter's own temporary file is the only thing removed on refusal.
+        publish_no_replace(&final_temp, final_output)?;
 
         Ok(header)
+    }
+}
+
+/// Moves the finished staging file `temp` to `dst` without ever replacing an existing `dst`
+/// (remediation plan 2026-11-20, backlog item 5 "safe conversion publication").
+///
+/// * `temp` - a fully written, synced sibling staging file owned by this process.
+/// * `dst` - the requested output path.
+///
+/// Errors: `output '<dst>' already exists` when `dst` exists (the staging file is removed and `dst` is untouched),
+/// or the I/O error of the publication.
+///
+/// # Security
+/// A hard link is created atomically and fails with `AlreadyExists` when `dst` exists, on Linux, macOS and NTFS,
+/// so a pre-existing file, a file an attacker raced into place, or a symlink at `dst` is never replaced or followed
+/// (CWE-73, CWE-367, CWE-59). Only where the file system has no hard links (for example FAT/exFAT) does it fall back to
+/// "check, then rename"; that fallback still refuses an existing `dst` but has a short check-to-use window.
+pub fn publish_no_replace(temp: &Path, dst: &Path) -> Result<()> {
+    match fs::hard_link(temp, dst) {
+        Ok(()) => {
+            // The output now has its final name; drop the staging name (a leftover is harmless and unique).
+            let _ = fs::remove_file(temp);
+            Ok(())
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            let _ = fs::remove_file(temp);
+            fmt_err(format!("output '{}' already exists", dst.display()))
+        }
+        Err(_) => {
+            // SECURITY-WARNING: no hard links on this file system; narrow TOCTOU window between the check and the
+            // rename. Still refuses an existing output (fail closed on what can be seen).
+            if fs::symlink_metadata(dst).is_ok() {
+                let _ = fs::remove_file(temp);
+                return fmt_err(format!("output '{}' already exists", dst.display()));
+            }
+            fs::rename(temp, dst).map_err(|e| {
+                let _ = fs::remove_file(temp);
+                Error::Io(e)
+            })
+        }
     }
 }
 
@@ -1390,6 +1423,38 @@ impl NexusFile {
 #[cfg(test)]
 mod header_tests {
     use super::*;
+
+    #[test]
+    fn publish_no_replace_keeps_an_existing_output_and_its_bytes() {
+        // Remediation backlog item 5: the published file appears only when the name is free; an existing output
+        // (or a link placed there) is never replaced, and the staging file does not linger after a refusal.
+        let dir = std::env::temp_dir().join(format!("nexus-publish-{}-{}", std::process::id(), line!()));
+        fs::create_dir_all(&dir).unwrap();
+        let dst = dir.join("out.nexus");
+        let t1 = dir.join(".out.a.tmp");
+        fs::write(&t1, b"first").unwrap();
+        publish_no_replace(&t1, &dst).unwrap();
+        assert_eq!(fs::read(&dst).unwrap(), b"first");
+        assert!(!t1.exists());
+        let t2 = dir.join(".out.b.tmp");
+        fs::write(&t2, b"second").unwrap();
+        let err = publish_no_replace(&t2, &dst).unwrap_err().to_string();
+        assert!(err.contains("already exists"), "{err}");
+        assert_eq!(fs::read(&dst).unwrap(), b"first", "the existing output must keep its bytes");
+        assert!(!t2.exists(), "the refused staging file is removed");
+        #[cfg(unix)]
+        {
+            let victim = dir.join("victim.txt");
+            fs::write(&victim, b"keep").unwrap();
+            let link = dir.join("link.nexus");
+            std::os::unix::fs::symlink(&victim, &link).unwrap();
+            let t3 = dir.join(".out.c.tmp");
+            fs::write(&t3, b"third").unwrap();
+            assert!(publish_no_replace(&t3, &link).is_err());
+            assert_eq!(fs::read(&victim).unwrap(), b"keep", "a symlink at the output is never followed");
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn payload_alignment_and_manifest_boundaries_are_validated() {

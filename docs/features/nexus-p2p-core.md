@@ -82,8 +82,21 @@ With `NEXUS_MANAGEMENT_TOKEN` set, add `-H "Authorization: Bearer $NEXUS_MANAGEM
 (rustls only), getrandom 0.2.17 and ring 0.17.14. All were already locked in this workspace, so the crate adds no
 new third-party crate. `cargo audit` on 2026-12-07 (after the serde_json 1.0.157 update): 0 vulnerabilities.
 
+## 5a. Installer sidecars and the Share compute card
+
+* `node claude-rust/scripts/package.mjs --out <dir> --services target/release --p2p <folder>` packs `bin/p2p-node`,
+  `bin/p2p-gateway` and `share/p2p/options.json` with their SHA-256 in `package-manifest.json` (key `p2p`); the checks
+  are in `claude-rust/scripts/p2p-sidecars.mjs` ([command page](../commands/claude-rust-package.md)).
+* Swarm › **Share compute** (`claude-ui/src/components/ShareCompute.tsx`): Off / Join a team sweep (paste a join file;
+  the runtime checks it with P2P-AI's parser and shows coordinator, address, pins, relays and expiry, never the token)
+  / Host a team coordinator (shows the exact `setup.sh` command for a gateway). Bridge actions `p2pControlStatus`,
+  `p2pControlOptions`, `p2pControlArgs`, `p2pControlJoin` (read and check only, so no native confirmation).
+
 ## 6. Limitations and known risks
 
+* The desktop does not start `p2p-node` or `p2p-gateway` yet (plan Phase B step 2); joining and hosting for real still
+  use the P2P-AI setup.
+* The Connections view's older join helper reads the `version: 1` format, not P2P-AI's `p2p-join/1` (plan section 3a).
 * The routes read and check only. Writing join files to disk, issuing keys and approving nodes stay in the P2P-AI
   desktop app and the gateway's admin API until the desktop gains its P2P page (Phase D).
 * The copy is as current as its last sync. Run `--check` against a fresh P2P-AI checkout before a release.

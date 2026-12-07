@@ -12,6 +12,7 @@ import { useBridge } from "../lib/bridge-context";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Select, Stat, TableWrap, TextArea } from "../components/ui";
 import { NetworkTrainingCard } from "../components/NetworkTraining";
 import { PeerSwarm } from "../components/PeerSwarm";
+import { ShareCompute } from "../components/ShareCompute";
 import { addNode, connect, disconnect, emptyGraph, exportJSON, importJSON, isAcyclic, removeNode, type SwarmGraph } from "../lib/swarmGraph";
 
 interface Peer {
@@ -96,6 +97,7 @@ export function SwarmView() {
   return (
     <Page title="Swarm & Graph" description="Turn the peer swarm on or off, design the sliced-swarm topology, review peers and plan a distributed sweep.">
       <PeerSwarm />
+      <ShareCompute />
       <NetworkTrainingCard />
       <Card
         title="Topology"
