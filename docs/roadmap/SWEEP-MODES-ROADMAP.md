@@ -14,7 +14,7 @@ archived `HistoryTest/` run.
 *2026-12-07 cloud pass (thread "Finish sweep modes roadmap"): rows SWP-14..18, C3, C6..C8, R2..R4, R7..R9, W4 and B4
 moved; the code is in `sweep_plus.rs` (opt-in extras) and `sweep_sources.rs`, with the route test
 `tests/sweep_routes_http.rs` and the desktop changes listed in the rows. Unit and route runs:
-[`2026-12-07_212114Z_runtime-sweep_772f8d4`](../../HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4/RUN.md); real-model cloud run of B4: in progress (archived in the next commit).
+[`2026-12-07_212114Z_runtime-sweep_772f8d4`](../../HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4/RUN.md); real-model cloud run of B4: [`2026-12-07_220325Z_runtime-sweep-bench_772f8d4`](../../HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4/RUN.md).
 PC checks for the next full pass are in §F.*
 
 ## A. Sweep modes over data slices (native runtime)
@@ -65,6 +65,7 @@ PC checks for the next full pass are in §F.*
 | SWP-R7 | Sampled k-way self-consistency vote | Built (opt-in) | non-greedy sampling per cycle (done); `extras.votes {k, temperature}`: seeded samples, strict majority or `NOT FOUND` |
 | SWP-R8 | Per-token log-probs in `GenerationResult`, then a confidence floor in the stop rule | Built (opt-in) | engine confidence report (done, arena L9); uses `GenerationResult.confidence.mean_top1`; `extras.min_confidence` withholds lower answers; fails closed with no figure |
 | SWP-R9 | Automatic mode selection | Partial | SWP-C8; rule router shipped opt-in (SWP-C8); a learned router needs labelled questions from the B4 runs first |
+| SWP-R10 | Answer-relevance check on grounded evidence (two-hop bridge stops) | Research (found 2026-12-07 by SWP-B4: on a two-hop question, auto, two-level and map-merge stopped with the bridge sentence as verbatim evidence and the wrong answer; a check that the evidence names the asked-for thing is needed before early-stopping extras become defaults; measure on P-SWP-1) |
 
 ## D. Weight-slice sweeps (need the native runtime)
 
@@ -83,7 +84,7 @@ PC checks for the next full pass are in §F.*
 | SWP-B1 | `tests/real/runtime/sweep_bench.py` (seeded planted-fact corpus, 7 configurations) | Done |
 | SWP-B2 | Cloud run, Phi-4-mini Q4 | Done (1 question × 4 configs, 4/4, `HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a`) |
 | SWP-B3 | PC run on A: with a larger local model (dual verification) | Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`) |
-| SWP-B4 | Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03) | Built (cloud run in progress: `sweep_bench.py --set paraphrase|twohop`, extras configurations; larger model on the PC: P-SWP-1) |
+| SWP-B4 | Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03) | Done (cloud, Qwen2.5 1.5B: `sweep_bench.py --set paraphrase|twohop` plus the extras configurations, run [`2026-12-07_220325Z_runtime-sweep-bench_772f8d4`](../../HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4/RUN.md); no extra beat the baseline, so none is a default; two-hop showed bridge-fact stops, see SWP-R10; larger model on the PC: P-SWP-1) |
 | SWP-B5 | Desktop end-to-end: Runtime → Retrieval "Try a sweep" against a real runtime (cloud Xvfb + PC) | Done (PC click-through 4/4 incl. "Try a sweep" on Gemma 4 E2B, `HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a`; cloud HTTP route runs in the feature page §8; the 2026-12-07 additions are P-SWP-5) |
 | SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`) | Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image_produce.rs:659-664`; verified `4/4` pass on Windows in `HistoryTest/runs/2026-12-02_205324Z_runtime_4eb55d3`) |
 

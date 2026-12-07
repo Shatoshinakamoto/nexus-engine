@@ -49,6 +49,17 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
       release medians in the run's NOTES).
 
+## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+
+- [ ] FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
+  `cargo test -p nexus-proxy --test fourth_mode_cap_contracts -- --test-threads=1`; archive the run. Checks WAL
+  snapshot isolation, temp-file cleanup and the page codec on NTFS / x86-64 Windows.
+- [ ] FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
+  record the printed on-save median (cloud debug median 2026-12-07: about 4.8 ms); then index this repository's
+  `crates/` through `POST /v1/nexus/db/twin/index` and record the time for one saved file.
+- [ ] FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
+  until then only note whether a TPM is present. No GPU work in any of these checks.
+
 ## Not part of this pass
 
 ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.

@@ -1,0 +1,30 @@
+[
+ {
+  "answer": "copper-otter-nine",
+  "cycle": 0,
+  "generated_tokens": 28,
+  "ms": 27648.125733,
+  "outcome": "grounded",
+  "prompt_tokens": 309,
+  "raw": "ANSWER: copper-otter-nine\nEVIDENCE: \"The secret password for the archive room is copper-otter-nine.\"",
+  "slice_ids": [
+   "s03",
+   "s07",
+   "s05"
+  ]
+ },
+ {
+  "answer": "Pepper",
+  "cycle": 0,
+  "generated_tokens": 24,
+  "ms": 28269.813185,
+  "outcome": "grounded",
+  "prompt_tokens": 320,
+  "raw": "ANSWER: Pepper\nEVIDENCE: \"Ivo Sand keeps a grey cat called Pepper in the archive office.\"",
+  "slice_ids": [
+   "s11",
+   "s01",
+   "s02"
+  ]
+ }
+]

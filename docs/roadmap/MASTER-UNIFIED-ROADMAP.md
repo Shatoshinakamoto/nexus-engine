@@ -217,6 +217,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Answer confidence (top-1 probability signal)](../features/answer-confidence.md)
 - [CPU topology and measured memory bandwidth in the hardware profile](../features/cpu-topology-and-bandwidth.md)
 - [Fourth mode capability verification (FM-V)](../features/fourth-mode-verification.md)
+- [SQLite-NX fourth-mode embedded database engine (Domain VII)](../features/sqlite-nx.md)
 - [Compressed KV pages: FP16 and int8 with centered keys (opt-in, `RTM-8` / `AR-21`)](../features/kv-store.md)
 - [Local diagnostics log (DIAG-1, DIAG-4, DIAG-5)](../features/local-diagnostics.md)
 - [Model-load singleflight (`AR-01`)](../features/model-load-singleflight.md)

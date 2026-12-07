@@ -4,6 +4,30 @@
 - `crates/nexus-runtime/src/residency.rs` and server wiring: `NEXUS_RESIDENCY_BUDGET_MB` (off by default) unloads the
   least recently used idle, unpinned models (`NEXUS_RESIDENCY_PIN`) to fit a new one, or refuses it. Docs:
   `features/model-residency-budget.md`. Evidence: `HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee`.
+## 2026-12-07 - `nexus image|music|voice|video` on the native runtime (CLI-5)
+
+### Added
+- CLI-5: `nexus image|music|voice|video "PROMPT"` (`agent_media.rs`): one file from a prompt through the runtime's
+  production routes (SD-Turbo / SD 2.1, MusicGen, Piper / VITS / Parler; video shows the runtime's refusal). The
+  runtime's AI-generated mark and signature on the received bytes are verified (`verify-file`) and
+  `FILE.provenance.json` is written beside the file. Files are PNG/WAV only, created new, never overwritten.
+## 2026-12-07 - Fourth mode Domain VII: SQLite-NX embedded database engine
+
+### Added
+- `nexus-store` opt-in feature `sqlite-nx` (`crates/nexus-store/src/sqlite_nx/`): bitemporal claim ledger with
+  chained HMAC seals and byte-exact provenance, contradiction / support / supersede graph, hybrid FTS5 BM25 +
+  cosine + recursive-CTE query in one read transaction with RRF, Rust code digital twin (syn AST, symbols, calls,
+  taint, Merkle incremental sync, blast radius), read-only authorizer SQL sandbox with table concept maps,
+  savepoint-bound sub-goals, migration simulator with human sign-off, ACT-R ranking, AES-256-GCM page codec.
+- `nexus-proxy`: opt-in `/v1/nexus/db/{ingest,query,twin/index,twin/query,twin/impact}` (`NEXUS_SQLITE_NX=1`).
+- Docs: `docs/features/sqlite-nx.md`; PC checks FM-PC-4..6.
+
+### Changed
+- `NexusStore::insert_task_edge` refuses a `depends_on` edge that would close a cycle (CAP-268).
+
+### Evidence
+- Contract tests `crates/nexus-store/tests/fourth_mode_cap_contracts.rs` and the CAP-539/540 HTTP test in
+  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`; archived run listed in `docs/track2/fourth-mode-cap-evidence.json`.
 
 ## 2026-12-07 - Eco threads and energy per token (RTM-14)
 
@@ -179,6 +203,8 @@
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4`, `HistoryTest/runs/2026-12-07_212129Z_claude-ui_772f8d4`,
+  `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; cloud benchmark `HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4` (no extra beat the
+  baseline on Qwen2.5 1.5B, so none is a default; two-hop bridge-fact stops recorded as SWP-R10).
   `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; the cloud benchmark run follows in the next commit.
 ## 2026-12-07 - JPEG pictures for vision models (NRT-1)
 

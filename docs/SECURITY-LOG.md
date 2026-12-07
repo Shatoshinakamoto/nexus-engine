@@ -12,6 +12,39 @@ This log records every security control, hardening change, vulnerability check, 
   and allow-listed.
 - **Why it is secure now:** bounded memory across models (NIST SC-5) without unloading a model mid-answer.
 - **Verification:** 6 unit + 3 integration tests, `HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee`.
+## 2026-12-07 — `nexus` media commands verify provenance (CLI-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-73, CWE-319, CWE-400, CWE-434
+- **Severity:** n/a (new feature)
+- **Affected:** claude-rust/core/src/agent_media.rs, bin/nexus.rs
+- **What changed:** media files from the runtime are accepted only as PNG or WAV by their first bytes, size-capped,
+  written to a new file (an existing path is refused before generation), and their embedded AI-generated mark and
+  signature are verified by the runtime before the file is saved; the verdict is printed and kept in a sidecar. The
+  runtime's content gate (locked child-safety rule, fail closed without an image classifier) runs first; the client
+  cannot skip it. The management token comes from the environment only.
+- **Why it is secure now:** unrestricted upload/type confusion closed (CWE-434), no overwrite (CWE-73), provenance
+  verified (NIST SI-7, AU-10; EU AI Act Art. 50(2)).
+- **Verification:** unit tests `agent_media` (3); real cloud run: image (SD 2.1) and voice (VITS) signature `valid`,
+  image refused without the image classifier, overwrite refused; HistoryTest run listed on docs/features/nexus-agent-cli.md.
+## 2026-12-07 — SQLite-NX database engine controls (fourth mode Domain VII)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-89, CWE-22, CWE-73, CWE-209, CWE-306, CWE-345, CWE-352, CWE-400, CWE-835
+- **Severity:** n/a (no vulnerability fixed); KEV listed: no
+- **Affected:** `crates/nexus-store/src/sqlite_nx/*` (feature `sqlite-nx`), `crates/nexus-store/src/lib.rs`
+  (`insert_task_edge`), `crates/nexus-proxy/src/routes/db.rs`, `crates/nexus-proxy/src/server.rs`
+- **What changed:** model-written SQL runs only under `sqlite3_set_authorizer` (SELECT through tenant views, function
+  allow-list, no ATTACH/PRAGMA/writes/transactions/load_extension, VACUUM rejected) with a progress-handler step
+  budget; ledger rows carry chained HMAC-SHA256 seals; migrations dry-run on a copy and need a sign-off bound to the
+  SQL and database image; twin paths are allow-listed relative `.rs` paths and never opened; page codec uses
+  AES-256-GCM per page with CSPRNG nonces; `/v1/nexus/db` is off by default, refuses foreign Origins and needs the
+  management token when set; `depends_on` cycles are refused in NexusStore task graphs.
+- **Why it is secure now:** deny-by-default at the SQLite engine level (NIST AC-6, CM-7), integrity seals (SI-7,
+  AU-10), change control (CM-3), data at rest (SC-28, SC-13 via ring), input validation (SI-10).
+  Dependencies: no new crates (syn 2.0.119, proc-macro2 1.0.107, ring 0.17.14 and rusqlite 0.43.0 were already in
+  Cargo.lock); OSV/RustSec checked 2026-12-07, no advisories for these versions.
+- **Verification:** `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts`,
+  `cargo test -p nexus-proxy --test fourth_mode_cap_contracts`; HistoryTest run named in
+  `docs/track2/fourth-mode-cap-evidence.json` for CAP-242/243/246/247/249/253/256/257/258/262/265/267/268/539/540.
 
 ## 2026-12-07 — Read-only energy counters (RTM-14)
 - **Type:** hardening (new feature, secure by default)
