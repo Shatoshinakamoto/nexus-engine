@@ -1,0 +1,26 @@
+[
+ {
+  "cycle": 0,
+  "generated_tokens": 5,
+  "ms": 6919.318637,
+  "outcome": "not_found",
+  "prompt_tokens": 208,
+  "raw": "ANSWER: NOT FOUND",
+  "slice_ids": [
+   "s03"
+  ]
+ },
+ {
+  "answer": "Pepper",
+  "cycle": 1,
+  "generated_tokens": 24,
+  "ms": 9168.099814,
+  "outcome": "grounded",
+  "prompt_tokens": 263,
+  "raw": "ANSWER: Pepper\nEVIDENCE: \"Ivo Sand keeps a grey cat called Pepper in the archive office.\"",
+  "slice_ids": [
+   "s11",
+   "s07"
+  ]
+ }
+]

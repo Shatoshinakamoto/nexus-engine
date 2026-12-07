@@ -16,7 +16,8 @@
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4`, `HistoryTest/runs/2026-12-07_212129Z_claude-ui_772f8d4`,
-  `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; the cloud benchmark run follows in the next commit.
+  `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; cloud benchmark `HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4` (no extra beat the
+  baseline on Qwen2.5 1.5B, so none is a default; two-hop bridge-fact stops recorded as SWP-R10).
 ## 2026-12-07 - P2P porting phases B/D: packaged P2P sidecars, Share compute card; no-overwrite conversion output
 
 ### Added

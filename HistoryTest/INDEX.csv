@@ -1647,3 +1647,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_212829Z_p2p-desktop_bed7bea,2026-12-07T21:28:29Z,p2p-desktop,bed7bea,,cloud container,invalid,4,0,0,"INVALID (Wrong runner: share-compute uses node:test via tsx, not vitest, so that half found no suite; the pipe through tail hid the failure. Re-run in the next run folder.): Batch 2: Share compute car"
 2026-12-07_212842Z_nexus-ollama_bed7bea,2026-12-07T21:28:42Z,nexus-ollama,bed7bea,,cloud container,pass,2,0,0,No-overwrite publish for .nexus/.nxm conversion outputs (CWE-367)
 2026-12-07_212849Z_p2p-desktop_bed7bea,2026-12-07T21:28:49Z,p2p-desktop,bed7bea,,cloud container,pass,4,0,0,"Batch 2 re-run: Share compute card, bridge actions, --p2p sidecar staging"
+2026-12-07_220325Z_runtime-sweep-bench_772f8d4,2026-12-07T22:03:25Z,runtime-sweep-bench,772f8d4,,cloud container,partial,1,0,,"SWP-B4: paraphrased and two-hop questions, sweep extras (Qwen2.5 1.5B q4_0, cloud CPU)"

@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-407 reachable local Markdown documents traced recursively from
+408 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18167. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18168. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 802.
+      field: only 3 item(s) are marked independently verified, not 803.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -211,6 +211,7 @@ docs/features/native-audio-input.md | checkbox-only | total=0 | source-claimed c
 docs/features/native-deepseek.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-embeddings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-gemma4.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/native-kquant-kernels.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-lfm2.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-multistep-diffusion.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-production-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -394,7 +395,7 @@ docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=1
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
 docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=4 | needs review=16 | independently verified=0 | not independently verified=20
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=20 | needs review=10 | independently verified=0 | not independently verified=30
-docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=29 | needs review=16 | independently verified=0 | not independently verified=45
+docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=46 | source-claimed complete=30 | needs review=16 | independently verified=0 | not independently verified=46
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
 docs/roadmap/universal-nxm/01-current-state-and-gaps.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/02-model-format-landscape.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -835,7 +836,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=388 | source-claimed complete=236 | needs review=152 | independently verified=0 | not independently verified=388 =====
+===== Feature-plan task rows | total=389 | source-claimed complete=237 | needs review=152 | independently verified=0 | not independently verified=389 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1169,7 +1170,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NFL-1b | Desktop
     source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:143 | source-claims-done | independently-verified=no | status=**in this PR** (see section 7)
 [ ] NFL-2 | Native K-quant and BF16 kernels
-    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:144 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:144 | source-partial | independently-verified=no | status=part done 2026-12-07: Q4_K, Q6_K and BF16 native (portable + AVX2, same bits), opt-in `NEXUS_KQUANT_NATIVE=1` ([feature page](../features/native-kquant-kernels.
 [ ] NFL-2b | IQ types
     source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:145 | source-unchecked | independently-verified=no | status=todo
 [ ] NFL-3 | Big models directly
@@ -1590,28 +1591,30 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:66 | source-unmarked | independently-verified=no | status=Built (opt-in)
 [ ] SWP-R9 | Automatic mode selection
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:67 | source-partial | independently-verified=no | status=Partial
+[ ] SWP-R10 | Answer-relevance check on grounded evidence (two-hop bridge stops)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:68 | source-unchecked | independently-verified=no | status=Research (found 2026-12-07 by SWP-B4: on a two-hop question, auto, two-level and map-merge stopped with the bridge sentence as verbatim evidence and the wrong a
 [ ] SWP-W1 | CALM-style early exit with calibrated confidence
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:73 | source-unchecked | independently-verified=no | status=Research (EXP-SWP-09: per-layer top-1 agreement with the last layer on real prompts; needs the PC pass)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:74 | source-unchecked | independently-verified=no | status=Research (EXP-SWP-09: per-layer top-1 agreement with the last layer on real prompts; needs the PC pass)
 [ ] SWP-W2 | LayerSkip early exit + self-speculative verification (for models trained with it)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:74 | source-unchecked | independently-verified=no | status=Research (needs a LayerSkip-trained checkpoint; none is converted yet)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:75 | source-unchecked | independently-verified=no | status=Research (needs a LayerSkip-trained checkpoint; none is converted yet)
 [ ] SWP-W3 | Mixture-of-Depths routing at inference (for MoD-trained models)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:75 | source-unchecked | independently-verified=no | status=Research (no public MoD-trained checkpoint to convert; kept as research)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:76 | source-unchecked | independently-verified=no | status=Research (no public MoD-trained checkpoint to convert; kept as research)
 [ ] SWP-W4 | MoE expert offloading with LRU cache, joined to `big_model.rs` sliced loading
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:76 | source-partial | independently-verified=no | status=Partial (2026-12-07 review: RAM copies of hot experts are DRV-5 `NEXUS_HOT_EXPERT_CACHE`, cold experts NNS-9 elastic precision; copies are never evicted while l
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:77 | source-partial | independently-verified=no | status=Partial (2026-12-07 review: RAM copies of hot experts are DRV-5 `NEXUS_HOT_EXPERT_CACHE`, cold experts NNS-9 elastic precision; copies are never evicted while l
 [ ] SWP-W5 | Next-layer expert prefetch (pre-gating heuristic)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:77 | source-unchecked | independently-verified=no | status=Research (same-layer prefetch NRT-4 measured a net loss on the 671B PC run, 2026-12-01: 472 s vs 346 s to first token; a next-layer guess ships only if a PC A/B
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:78 | source-unchecked | independently-verified=no | status=Research (same-layer prefetch NRT-4 measured a net loss on the 671B PC run, 2026-12-01: 472 s vs 346 s to first token; a next-layer guess ships only if a PC A/B
 [x] SWP-B1 | `tests/real/runtime/sweep_bench.py` (seeded planted-fact corpus, 7 configurations)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:83 | source-claims-done | independently-verified=no | status=Done
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:84 | source-claims-done | independently-verified=no | status=Done
 [x] SWP-B2 | Cloud run, Phi-4-mini Q4
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:84 | source-claims-done | independently-verified=no | status=Done (1 question × 4 configs, 4/4, `HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a`)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:85 | source-claims-done | independently-verified=no | status=Done (1 question × 4 configs, 4/4, `HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a`)
 [x] SWP-B3 | PC run on A: with a larger local model (dual verification)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:85 | source-claims-done | independently-verified=no | status=Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`)
-[ ] SWP-B4 | Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:86 | source-unmarked | independently-verified=no | status=Built (cloud run in progress: `sweep_bench.py --set paraphrase
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:86 | source-claims-done | independently-verified=no | status=Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`)
+[x] SWP-B4 | Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:87 | source-claims-done | independently-verified=no | status=Done (cloud, Qwen2.5 1.5B: `sweep_bench.py --set paraphrase
 [x] SWP-B5 | Desktop end-to-end: Runtime → Retrieval "Try a sweep" against a real runtime (cloud Xvfb + PC)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:87 | source-claims-done | independently-verified=no | status=Done (PC click-through 4/4 incl. "Try a sweep" on Gemma 4 E2B, `HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a`; cloud HTTP route runs in the featu
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:88 | source-claims-done | independently-verified=no | status=Done (PC click-through 4/4 incl. "Try a sweep" on Gemma 4 E2B, `HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a`; cloud HTTP route runs in the featu
 [x] SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:88 | source-claims-done | independently-verified=no | status=Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:89 | source-claims-done | independently-verified=no | status=Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image
 
 ===== Unmarked plan actions and milestones | total=178 | source-claimed complete=19 | needs review=159 | independently verified=0 | not independently verified=178 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:944 | **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/`

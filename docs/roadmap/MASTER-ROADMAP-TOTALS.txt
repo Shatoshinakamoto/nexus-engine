@@ -1,21 +1,21 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 407
+Reachable Markdown documents: 408
 
-SOURCE_ENTRIES_TOTAL = 18167
+SOURCE_ENTRIES_TOTAL = 18168
 SOURCE_CHECKED_CHECKBOXES = 386
-SOURCE_CLAIMS_DONE_ROWS = 416
-SOURCE_PARTIAL_ROWS = 109
+SOURCE_CLAIMS_DONE_ROWS = 417
+SOURCE_PARTIAL_ROWS = 110
 SOURCE_UNCHECKED_CHECKBOXES = 16914
-SOURCE_UNMARKED_ENTRIES = 342
-SOURCE_CHECKED_OR_CLAIMED_DONE = 802
+SOURCE_UNMARKED_ENTRIES = 341
+SOURCE_CHECKED_OR_CLAIMED_DONE = 803
 SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17365
-FEATURE_PLAN_TASK_ROWS = 388
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 236
-FEATURE_PLAN_ROWS_PARTIAL = 70
-FEATURE_PLAN_ROWS_NOT_STARTED = 82
+FEATURE_PLAN_TASK_ROWS = 389
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 237
+FEATURE_PLAN_ROWS_PARTIAL = 71
+FEATURE_PLAN_ROWS_NOT_STARTED = 81
 INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 18164
+NOT_INDEPENDENTLY_VERIFIED = 18165
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=388; checked=0; claims-done=236; partial=70; unchecked=70; unmarked=12; independently-verified=0
+Feature-plan task rows: total=389; checked=0; claims-done=237; partial=71; unchecked=70; unmarked=11; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=72; claims-done=0; partial=0; unchecked=16788; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=242; checked=215; claims-done=0; partial=0; unchecked=27; unmarked=0; independently-verified=0
@@ -70,7 +70,7 @@ docs/roadmap/QUALITY-HUB-PLAN.md: total=18; checked-or-claimed=18; partial-unche
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md: total=42; checked-or-claimed=30; partial-unchecked-or-unmarked=12
 docs/roadmap/RUNTIME-METHODS-PLAN.md: total=20; checked-or-claimed=4; partial-unchecked-or-unmarked=16
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md: total=30; checked-or-claimed=20; partial-unchecked-or-unmarked=10
-docs/roadmap/SWEEP-MODES-ROADMAP.md: total=45; checked-or-claimed=29; partial-unchecked-or-unmarked=16
+docs/roadmap/SWEEP-MODES-ROADMAP.md: total=46; checked-or-claimed=30; partial-unchecked-or-unmarked=16
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md: total=41; checked-or-claimed=41; partial-unchecked-or-unmarked=0
 docs/roadmap/universal-nxm/07-nexus-parity-map.md: total=181; checked-or-claimed=0; partial-unchecked-or-unmarked=181
 docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md: total=191; checked-or-claimed=161; partial-unchecked-or-unmarked=30
