@@ -224,6 +224,7 @@ impl Bridge {
         Ok(json!({
             "ok": true,
             "text": sb::to_file_text(&b),
+            "qr": sp::qr_rows(&code),
             "code": code,
             "codeChars": code.len(),
             "packedBytes": packed.len(),
@@ -304,7 +305,7 @@ impl Bridge {
             return Ok(bad("The share could not be stored anywhere."));
         }
         Ok(json!({
-            "ok": true, "code": token.display(), "bits": bits, "revokeToken": revoke,
+            "ok": true, "code": token.display(), "qr": sp::qr_rows(&token.display()), "bits": bits, "revokeToken": revoke,
             "expiresAt": expires_at, "maxUses": max_uses, "passphraseNeeded": use_pass, "stores": stores,
         }))
     }

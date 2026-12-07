@@ -57,7 +57,7 @@ fn usage() -> &'static str {
 usage:\n\
   nexus-settings export [--profile full|redacted] [--sections a,b] [--project NAME] [--include-secrets]\n\
                         [--memory-dir DIR] [--extra-terms FILE] [-o FILE] [--force]\n\
-  nexus-settings code [FILE] [--encrypt] [--layers N] [export options]\n\
+  nexus-settings code [FILE] [--encrypt] [--qr] [--layers N] [export options]\n\
   nexus-settings share [FILE] [--bits 64|128] [--expires 7d] [--uses N] [--store DIR] [--relay URL]\n\
                        [--passphrase] [export options]\n\
   nexus-settings import FILE|CODE|SHARE-CODE [--apply] [-o FILE] [--store DIR] [--relay URL] [--memory-dir DIR]\n\
@@ -78,7 +78,7 @@ struct Args {
 }
 
 /// Flags that take no value.
-const SWITCHES: [&str; 9] = [
+const SWITCHES: [&str; 10] = [
     "--include-secrets",
     "--force",
     "--apply",
@@ -88,6 +88,7 @@ const SWITCHES: [&str; 9] = [
     "--json",
     "--overwrite",
     "--once",
+    "--qr",
 ];
 
 fn parse(args: &[String]) -> Result<Args, String> {
@@ -427,7 +428,46 @@ fn cmd_code(root: &Path, a: &Args) -> Result<(), String> {
             "; longer than 1024: share it as a file or a share code"
         }
     );
+    if a.has("--qr") {
+        match sp::qr_rows(&code) {
+            // To stderr, so stdout stays the plain code for pipes and -o.
+            Some(rows) => eprint!("{}", terminal_qr(&rows)),
+            None => eprintln!(
+                "too long for a QR code (over {} characters)",
+                sp::MAX_QR_CHARS
+            ),
+        }
+    }
     write_out(a, &format!("{code}\n"))
+}
+
+/// Draws a QR matrix with Unicode half blocks (two rows per line), dark modules as spaces on a light quiet zone
+/// so it scans from a dark terminal too.
+fn terminal_qr(rows: &[String]) -> String {
+    let n = rows.len();
+    let dark = |x: isize, y: isize| -> bool {
+        x >= 0
+            && y >= 0
+            && (x as usize) < n
+            && (y as usize) < n
+            && rows[y as usize].as_bytes()[x as usize] == b'1'
+    };
+    let mut out = String::new();
+    let q = 2isize;
+    let mut y = -q;
+    while y < n as isize + q {
+        for x in -q..n as isize + q {
+            out.push(match (dark(x, y), dark(x, y + 1)) {
+                (false, false) => '\u{2588}',
+                (true, false) => '\u{2584}',
+                (false, true) => '\u{2580}',
+                (true, true) => ' ',
+            });
+        }
+        out.push('\n');
+        y += 2;
+    }
+    out
 }
 
 fn cmd_share(root: &Path, a: &Args) -> Result<(), String> {

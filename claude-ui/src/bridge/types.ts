@@ -711,10 +711,10 @@ export interface SettingsExportRequest {
 }
 export type SettingsFail = { ok: false; error: string; code?: string; declined?: boolean; needsPassphrase?: boolean };
 export type SettingsExportResult =
-  | { ok: true; text: string; code: string; codeChars: number; packedBytes: number; redactions: Record<string, number>; notes: string[] }
+  | { ok: true; text: string; code: string; codeChars: number; packedBytes: number; redactions: Record<string, number>; notes: string[]; qr?: string[] | null }
   | SettingsFail;
 export type SettingsShareResult =
-  | { ok: true; code: string; bits: number; revokeToken: string; expiresAt: number; maxUses: number; passphraseNeeded: boolean; stores: string[] }
+  | { ok: true; code: string; bits: number; revokeToken: string; expiresAt: number; maxUses: number; passphraseNeeded: boolean; stores: string[]; qr?: string[] | null }
   | SettingsFail;
 export type SettingsPreviewResult = { ok: true; handle: string; plan: string[]; hasSecrets: boolean } | SettingsFail;
 export type SettingsApplyResult = { ok: true; done: string[] } | SettingsFail;

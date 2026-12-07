@@ -36,7 +36,7 @@
 //!  - Post-quantum note: AES-256 keeps about 128-bit strength against Grover; the 64-bit share token does not and
 //!    is meant for short-lived, revocable shares (use 128-bit tokens or a passphrase for anything sensitive).
 //!
-//! Dependencies: miniz_oxide 0.9.1 (pure-Rust DEFLATE), hkdf 0.13.0, pbkdf2 0.13.0, sha2 0.11.1, crate::crypto
+//! Dependencies: qrcodegen 1.8.0 (QR matrix for codes), miniz_oxide 0.9.1 (pure-Rust DEFLATE), hkdf 0.13.0, pbkdf2 0.13.0, sha2 0.11.1, crate::crypto
 //! (aes-gcm 0.11.1), crate::rng (getrandom).
 
 use hkdf::Hkdf;
@@ -638,6 +638,32 @@ pub fn is_lookup_id(id: &str) -> bool {
             .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
+/// Longest code turned into a QR code. Version 40 at medium error correction holds 3,391 alphanumeric characters;
+/// past ~1,500 the dots get too small to scan from a screen, so longer codes get no QR (use the file instead).
+pub const MAX_QR_CHARS: usize = 1500;
+
+/// The QR matrix of a code, as rows of `'1'` (dark) and `'0'` (light), quiet zone not included.
+/// Returns None for an empty or too long code. Medium error correction (15%) so a phone camera reads it off a screen.
+///
+/// Security: only our own codes reach this (base32 / hex text, no secrets in clear); the window draws the matrix as
+/// plain SVG rectangles, so nothing from it is ever parsed as markup (CWE-79).
+pub fn qr_rows(code: &str) -> Option<Vec<String>> {
+    if code.is_empty() || code.len() > MAX_QR_CHARS {
+        return None;
+    }
+    let qr = qrcodegen::QrCode::encode_text(code, qrcodegen::QrCodeEcc::Medium).ok()?;
+    let n = qr.size();
+    Some(
+        (0..n)
+            .map(|y| {
+                (0..n)
+                    .map(|x| if qr.get_module(x, y) { '1' } else { '0' })
+                    .collect()
+            })
+            .collect(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -822,5 +848,16 @@ mod tests {
         assert!(ShareToken::parse("123").is_err());
         assert!(ShareToken::parse("zzzzzzzzzzzzzzzz").is_err());
         assert!(!format!("{t:?}").contains(&d[..4]) || format!("{t:?}").starts_with("ShareToken("));
+    }
+
+    #[test]
+    fn qr_rows_cover_codes_and_refuse_long_ones() {
+        let rows = qr_rows("NXS:0123456789ABCDEFGHJKMNPQRSTVWXYZ").unwrap();
+        assert!(rows.len() >= 21 && rows.iter().all(|r| r.len() == rows.len()));
+        assert!(rows.iter().all(|r| r.chars().all(|c| c == '0' || c == '1')));
+        // A 600-character offline code still fits.
+        assert!(qr_rows(&format!("NXS:{}", "A".repeat(600))).is_some());
+        assert!(qr_rows("").is_none());
+        assert!(qr_rows(&"A".repeat(MAX_QR_CHARS + 1)).is_none());
     }
 }

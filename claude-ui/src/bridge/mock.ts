@@ -1710,14 +1710,15 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true as const, page: { url, title: "Demo page", text: `Demo text of ${url}. The browser preview reads nothing from the web.\n` } }, 300);
       },
     },
-    // Browser preview only: no stores, no network. Shows the shapes and the flow.
+    // Browser preview only: no stores, no network. Shows the shapes and the flow. The QR matrix is a fixed demo
+    // pattern (three finder squares), not a scannable code: the real one comes from the native side.
     settingsBundle: {
       async exportBundle(req) {
         const text = JSON.stringify({ format: "nexus-settings/1", profile: req.profile, sections: {} }, null, 2) + "\n";
-        return delay({ ok: true as const, text, code: "NXS:0DEMO0", codeChars: 10, packedBytes: 6, redactions: {}, notes: ["browser preview: nothing was read"] });
+        return delay({ ok: true as const, text, code: "NXS:0DEMO0", codeChars: 10, packedBytes: 6, redactions: {}, notes: ["browser preview: nothing was read"], qr: demoQrRows() });
       },
       async share() {
-        return delay({ ok: true as const, code: "3f9a-1c02-77be-d410", bits: 64, revokeToken: "0".repeat(32), expiresAt: Math.floor(Date.now() / 1000) + 604800, maxUses: 0, passphraseNeeded: false, stores: ["this computer"] });
+        return delay({ ok: true as const, code: "3f9a-1c02-77be-d410", qr: demoQrRows(), bits: 64, revokeToken: "0".repeat(32), expiresAt: Math.floor(Date.now() / 1000) + 604800, maxUses: 0, passphraseNeeded: false, stores: ["this computer"] });
       },
       async preview(input) {
         if (!input.trim()) return delay({ ok: false as const, error: "Paste a share code, a settings code or a settings file." });
@@ -1780,4 +1781,18 @@ export function createMockBridge(): Bridge {
     };
   }
   return bridge;
+}
+
+/** A 21x21 demo matrix with the three QR finder squares, for the browser preview only (not scannable). */
+function demoQrRows(): string[] {
+  const n = 21;
+  const finder = (x: number, y: number) => {
+    for (const [ox, oy] of [[0, 0], [n - 7, 0], [0, n - 7]] as const) {
+      const dx = x - ox;
+      const dy = y - oy;
+      if (dx >= 0 && dx < 7 && dy >= 0 && dy < 7) return dx === 0 || dx === 6 || dy === 0 || dy === 6 || (dx > 1 && dx < 5 && dy > 1 && dy < 5);
+    }
+    return (x * 7 + y * 3) % 5 === 0;
+  };
+  return Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => (finder(x, y) ? "1" : "0")).join(""));
 }
