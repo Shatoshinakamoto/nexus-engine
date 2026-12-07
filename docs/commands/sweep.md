@@ -5,7 +5,7 @@ Answer a question over a text file with a native model by sweeping its slices in
 [`configuration/retrieval-settings.md`](../configuration/retrieval-settings.md).
 
 ```
-nexus-runtime sweep --model FILE --question TEXT (--file TEXT_FILE | --slices-json FILE) [options]
+nexus-runtime sweep --model FILE --question TEXT (--file TEXT_FILE | --folder DIR | --slices-json FILE) [--extras FILE] [options]
 ```
 
 **Privileges.** An ordinary user; it reads the model and input files and writes only `--state-out`. Do not run it as
@@ -21,10 +21,12 @@ built-in default (shown in the table).
 | `--model` | path, required | Native model (`.nexus`, or `.nxm` with compiled weights). | Weights verified against the payload digest on load (CWE-345). |
 | `--question` | text, required | The question (1..4096 bytes). | Passed to the model as the question; bounded. |
 | `--file` | path | UTF-8 text file to cut into slices (at most 8 MiB). | Regular files only (CWE-59). |
+| `--folder` | path | SWP-16 (2026-12-07): codebase folder; one slice per top-level definition, ids `relative/path:line`; `--slice-chars` is the largest slice. Skips `.git`, `target`, `node_modules`, `dist`, `build`, virtualenvs, hidden folders and non-text extensions. | Links never followed (CWE-59); files above 512 KiB, more than 2,000 files or 50,000 entries skipped or stopped (CWE-400). The CLI reads any folder you name; the server only reads under `NEXUS_SWEEP_ROOTS`. |
+| `--extras` | path | 2026-12-07: opt-in extras JSON (at most 64 KiB): `policy`, `auto`, `expand` (`"hyde"`), `embedding_model` (a model **file path** here), `two_level {group}`, `votes {k, temperature}`, `min_confidence`, `parallel {shards}` (shards run on `--model`). See the feature page §9. | Strict keys and ranges (CWE-20); votes and floor only remove answers. |
 | `--slices-json` | path | Pre-cut slices `[{"id": "...", "text": "..."}]` (at most 4096, 32 KiB each). | Unknown keys and duplicate ids refused (CWE-20). |
 | `--slice-chars` | integer, 1500 | Slice size for `--file` (200..16000); cuts at paragraph, line or sentence ends. | |
 | `--mode` | `full`, `cycles`, `until-answered` (default), `incremental` | Sweep mode. | |
-| `--order` | `ranked` (default), `sequential`, `stratified` | Slice visiting order; `ranked` is BM25 against the question. | |
+| `--order` | `ranked` (default), `sequential`, `stratified`, `random`, `hotspot`, `antithetic` | Slice visiting order; `ranked` is BM25 against the question; `random` / `hotspot` are seeded from the question and slices (same input, same order); `antithetic` goes 0, n-1, 1, n-2, ... (SWP-18). | |
 | `--schedule` | `fixed` (default), `doubling` | Slices per cycle: fixed, or 1, 2, 4 … up to `--slices-per-cycle`. | |
 | `--slices-per-cycle` | 1..64, default 4 | Window size. | Bounded (CWE-400). |
 | `--cycles` | 1..256 | Cycle count; required for `--mode cycles`. | |
@@ -43,7 +45,9 @@ between cycles on attention models (faster, same output); `NEXUS_VERIFY_WEIGHTS`
 
 **Output.** JSON on stdout: `report` (status, answer with evidence and slice id, unverified candidate, cycles with
 outcome, tokens and time, coverage, state) and `resolved` (final options, the level that set each one, whether model
-defaults were used). **Exit codes:** 0 when the sweep ran (whatever its status), non-zero with a message on stderr
+defaults were used), plus `extras` (what the extras did), `router` (rule router / policy reasons) and `folder` (files
+read and skipped). With `parallel` the output has `map_merge` instead of `report`. A `.nxm` v2.1 composite's
+`defaults.composite.retrieval` is used before its manifest's block (SWP-C3). **Exit codes:** 0 when the sweep ran (whatever its status), non-zero with a message on stderr
 for bad input, a refused state or a model error.
 
 ## Examples
@@ -59,4 +63,10 @@ nexus-runtime sweep --model phi4mini.nexus --question "..." --file notes.txt --m
 export NEXUS_PREFIX_CACHE=4
 nexus-runtime sweep --model m.nexus --question "..." --file notes.txt --mode incremental --confirm --state-out s1.json
 nexus-runtime sweep --model m.nexus --question "..." --file notes.txt --mode incremental --confirm --state s1.json --state-out s2.json
+
+# 2026-12-07: a codebase folder with the rule router, and HyDE ranking with 3 votes on a text file
+echo '{"auto": true}' > auto.json
+nexus-runtime sweep --model m.nexus --question "Where is the retry limit set?" --folder ./src --extras auto.json
+echo '{"expand": "hyde", "votes": {"k": 3, "temperature": 0.7}}' > hyde.json
+nexus-runtime sweep --model m.nexus --question "Which hue was chosen for the entrance?" --file notes.txt --extras hyde.json
 ```

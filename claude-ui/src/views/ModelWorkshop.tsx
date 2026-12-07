@@ -60,6 +60,7 @@ import {
 } from "../lib/unxModels";
 import type { LocalModel, ScanResult } from "../bridge/types";
 import { describe as describeLimits, fromForm, toForm, type GrowthLimits as GrowthPolicy, type GrowthLimitsForm } from "../lib/growthLimits";
+import { ModelDefaultsCard } from "./RuntimeRetrieval";
 
 function useLocalModels() {
   const bridge = useBridge();
@@ -1354,7 +1355,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
 
 export function ModelWorkshop() {
   const list = useLocalModels();
-  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits">("convert");
+  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits" | "retrieval">("convert");
   const models = useMemo(() => (list.data as LocalModel[] | undefined) ?? [], [list.data]);
   if (list.loading && !list.data) return <Skeleton lines={6} />;
   return (
@@ -1375,6 +1376,8 @@ export function ModelWorkshop() {
           { value: "compose", label: "Compose .nxm v2.1" },
           { value: "provenance", label: "Provenance & License" },
           { value: "limits", label: "Growth limits" },
+          // SWP-C6: per-model retrieval (sweep) defaults, written into a new model file.
+          { value: "retrieval", label: "Retrieval defaults" },
         ]}
       />
       {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "big" ? <BigModelTools models={models} /> : step === "grow" ? <Grow models={models} /> : step === "train" ? <TrainLora models={models} /> : step === "passive" ? (
@@ -1387,7 +1390,7 @@ export function ModelWorkshop() {
           <UpdateTools models={models} />
           <UpdatePackaging />
         </>
-      ) : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : <Provenance />}
+      ) : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : step === "retrieval" ? <ModelDefaultsCard /> : <Provenance />}
     </div>
   );
 }

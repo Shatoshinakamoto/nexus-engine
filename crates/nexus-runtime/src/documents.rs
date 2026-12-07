@@ -627,6 +627,14 @@ impl DocumentIndex {
     pub fn list(&self) -> &[StoredDocument] {
         &self.documents
     }
+
+    /// SWP-15: the stored chunks of one document, in order (empty when the id is unknown). Used to sweep an
+    /// ingested document directly; read-only, so it cannot change the index.
+    pub fn chunks_of(&self, doc_id: &str) -> Vec<&StoredChunk> {
+        let mut v: Vec<&StoredChunk> = self.chunks.iter().filter(|c| c.doc_id == doc_id).collect();
+        v.sort_by_key(|c| c.chunk);
+        v
+    }
 }
 
 fn dot(a: &[f32], b: &[f32]) -> f32 {

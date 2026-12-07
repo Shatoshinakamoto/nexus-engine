@@ -115,6 +115,8 @@ pub mod media_provenance;
 pub mod media_safeguards;
 pub mod media_safety_models;
 pub mod media_signing;
+// RTM-4 signed fit cards (machine / model / measured). Remove with src/fit_card.rs.
+pub mod fit_card;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod merge_backend;
@@ -217,6 +219,10 @@ pub mod structured_ffn;
 pub mod supervised_service;
 pub mod supervisor;
 pub mod sweep_exec;
+/// SWP-14..18, SWP-R2..R8, SWP-C3/C8 (opt-in sweep extras: sources, orderers, voting, map-merge).
+pub mod sweep_plus;
+/// SWP-15/16: sweep slices from the document index, the `.nxdataset` ledger and a confined codebase folder.
+pub mod sweep_sources;
 pub mod tags;
 pub mod task_contract;
 pub mod tensor_shards;

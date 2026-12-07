@@ -235,7 +235,7 @@ docker compose exec ollama ollama pull llama3.2
 
 ## 6. Gate F — documentation and legal hygiene
 
-- [ ] `README.md` quick start works verbatim on a clean machine *(verified via unit/E2E suites; clean Docker/container smoke not run in sandbox)*
+- [ ] `README.md` quick start works verbatim on a clean machine *(verified via unit/E2E suites; 2026-12-07 cloud attempt in a fresh clone stopped inside `docker build` because the cloud's TLS proxy is not trusted in the build container, recorded as invalid in `HistoryTest/runs/2026-12-07_212006Z_release_bda41c2`; on the PC pass list)*
 - [x] `docs/README.md` index links resolve *(verified by `T2-F20-04` and `coverage-audit.py --check` on 2026-11-22)*
 - [x] `LICENSE-MIT` and `LICENSE-APACHE` present (dual license, matches `license = "MIT OR Apache-2.0"` in `Cargo.toml`)
 - [x] `SECURITY.md` reporting path verified
@@ -243,7 +243,7 @@ docker compose exec ollama ollama pull llama3.2
 - [ ] `docs/CHANGELOG.md` has the final `0.1.0` release tag entry *(currently tracks `[Unreleased]` and `[0.1.0-m4]` prior to tagging `v0.1.0`)*
 - [x] no machine-specific Antigravity paths remain in tracked source/docs: `grep -RInE '/home/antigravity|jetski/scratch' --exclude-dir=.git --exclude-dir=.agents --exclude-dir=node_modules --exclude-dir=target --exclude-dir=e2e-reports --exclude-dir=scratch --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .` returns no results
 - [x] no secrets or `.env` values committed *(verified by `T2-F20-03` on 2026-11-22)*
-- [ ] `cargo audit` results recorded in `docs/SECURITY-LOG.md` *(release-tag gate remains open until `cargo-audit` runs against the final `v0.1.0` tag; interim lockfile coverage is archived in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` scanning 795 packages with 0 new vulnerabilities and 0 secrets on 2026-11-27, plus `osv-scanner` 2.3.1 over `site/tools/package-lock.json` on 2026-12-01)*
+- [ ] `cargo audit` results recorded in `docs/SECURITY-LOG.md` *(2026-12-07: cargo-audit 0.22.0 over all four lockfiles, 0 vulnerabilities after the serde_json/cookie/pin-project-lite updates, `HistoryTest/runs/2026-12-07_211205Z_security-scan_d794d28` and SECURITY-LOG 2026-12-07; release-tag gate remains open until `cargo-audit` runs against the final `v0.1.0` tag; interim lockfile coverage is archived in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` scanning 795 packages with 0 new vulnerabilities and 0 secrets on 2026-11-27, plus `osv-scanner` 2.3.1 over `site/tools/package-lock.json` on 2026-12-01)*
 - [x] `npm audit` and `npm audit --omit=dev` report zero findings (`found 0 vulnerabilities` verified on 2026-11-22); remediation and verification are in `docs/SECURITY-LOG.md`
 
 ---

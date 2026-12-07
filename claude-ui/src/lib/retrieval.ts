@@ -20,6 +20,10 @@ export const SLICE_ORDERS = [
   { value: "ranked", label: "Most relevant first (BM25)" },
   { value: "sequential", label: "In order" },
   { value: "stratified", label: "Spread across the document" },
+  // SWP-18: the governor's random policies on real sweeps (seeded, so the same request gives the same order).
+  { value: "random", label: "Shuffled (seeded)" },
+  { value: "hotspot", label: "Relevant-weighted shuffle" },
+  { value: "antithetic", label: "Ends first: first, last, second, …" },
 ] as const;
 export const SCHEDULES = [
   { value: "fixed", label: "Same number of slices each cycle" },
@@ -104,8 +108,93 @@ export function fromForm(f: RetrievalForm): { profile: RetrievalProfile } | { er
   return { profile: p };
 }
 
+/** Governor slice policies a sweep can run with (SWP-18; `fourth_mode.rs` SliceExecutionPolicy). */
+export const GOVERNOR_POLICIES = [
+  { value: "exhaustive_sweep", label: "Full audit sweep" },
+  { value: "incremental_round_robin", label: "Incremental round-robin" },
+  { value: "random_uniform", label: "Random uniform" },
+  { value: "random_weighted_hotspot", label: "Random weighted hotspot" },
+  { value: "random_stratified_bucket", label: "Random stratified band" },
+  { value: "random_paired_antithetic", label: "Random paired antithetic" },
+  { value: "adaptive_hybrid", label: "Adaptive hybrid (rule router)" },
+] as const;
+
+/** Opt-in sweep extras (`sweep_plus.rs`); every field off unless set. */
+export interface SweepExtras {
+  policy?: (typeof GOVERNOR_POLICIES)[number]["value"];
+  auto?: boolean;
+  expand?: "hyde";
+  two_level?: { group: number };
+  votes?: { k: number; temperature: number };
+  min_confidence?: number;
+  parallel?: { shards: number };
+}
+
+/** Form for the extras: "" / false means off. */
+export interface ExtrasForm {
+  router: "" | "auto" | (typeof GOVERNOR_POLICIES)[number]["value"];
+  ranking: "" | "hyde" | "two_level";
+  group: string;
+  votes: string;
+  minConfidence: string;
+  shards: string;
+}
+
+export function emptyExtras(): ExtrasForm {
+  return { router: "", ranking: "", group: "8", votes: "", minConfidence: "", shards: "" };
+}
+
+/** Extras form → `extras` block with the runtime's ranges, or a readable error (CWE-20). */
+export function extrasFromForm(f: ExtrasForm): { extras: SweepExtras } | { error: string } {
+  const x: SweepExtras = {};
+  if (f.router === "auto") x.auto = true;
+  else if (f.router) {
+    if (!GOVERNOR_POLICIES.some((p) => p.value === f.router)) return { error: "Unknown policy." };
+    x.policy = f.router;
+  }
+  const whole = (raw: string, lo: number, hi: number, name: string): number | { error: string } => {
+    const n = Number(raw.trim());
+    return Number.isInteger(n) && n >= lo && n <= hi ? n : { error: `${name} must be a whole number from ${lo} to ${hi}.` };
+  };
+  if (f.ranking === "hyde") x.expand = "hyde";
+  else if (f.ranking === "two_level") {
+    const g = whole(f.group, 2, 32, "Group size");
+    if (typeof g !== "number") return g;
+    x.two_level = { group: g };
+  } else if (f.ranking) return { error: "Unknown ranking." };
+  if (f.votes.trim()) {
+    const k = whole(f.votes, 2, 7, "Votes");
+    if (typeof k !== "number") return k;
+    x.votes = { k, temperature: 0.7 };
+  }
+  if (f.minConfidence.trim()) {
+    const c = Number(f.minConfidence.trim());
+    if (!Number.isFinite(c) || c < 0 || c > 1) return { error: "Confidence floor must be from 0 to 1." };
+    x.min_confidence = c;
+  }
+  if (f.shards.trim()) {
+    const n = whole(f.shards, 2, 8, "Parallel shards");
+    if (typeof n !== "number") return n;
+    x.parallel = { shards: n };
+  }
+  return { extras: x };
+}
+
+/** Body of `retrievalModelDefaultsSet` (SWP-C6): a new model file with these defaults, or `null` to clear them. */
+export function modelDefaultsBody(model: string, out: string, retrieval: RetrievalProfile | null): Record<string, unknown> | { error: string } {
+  const ok = (n: string) => /^[A-Za-z0-9._-]{1,128}$/.test(n) && !n.includes("..");
+  const src = model.replace(/\.nexus$/, "");
+  // The runtime refuses anything but a .nexus file; names without an extension resolve to one.
+  if (!ok(src) || /\.(nxm|gguf|safetensors)$/i.test(src)) return { error: "Choose a .nexus model." };
+  const name = out.trim().replace(/\.nexus$/, "");
+  if (!ok(name)) return { error: "Name the new model with letters, digits, dot, dash or underscore." };
+  if (name === src) return { error: "The new model needs a different name." };
+  if (retrieval && retrieval.mode === "cycles" && retrieval.cycles === undefined) return { error: "Say how many cycles to run." };
+  return { model: src, out: name, retrieval };
+}
+
 /** Body of `sweepRun` for pasted text (the runtime cuts it into slices). */
-export function sweepBody(model: string, question: string, text: string, sliceChars: number, options: RetrievalProfile, state?: unknown): Record<string, unknown> | { error: string } {
+export function sweepBody(model: string, question: string, text: string, sliceChars: number, options: RetrievalProfile, state?: unknown, extras?: SweepExtras): Record<string, unknown> | { error: string } {
   // Same rule as the runtime's validate_model_name: no separators, no "..", no ":" (CWE-22).
   if (!/^[A-Za-z0-9._-]{1,128}$/.test(model) || model.includes("..")) return { error: "Choose a runtime model." };
   if (!question.trim() || question.length > 4096) return { error: "Ask a question of up to 4,096 characters." };
@@ -115,7 +204,34 @@ export function sweepBody(model: string, question: string, text: string, sliceCh
   if (options.mode === "cycles" && options.cycles === undefined) return { error: "Say how many cycles to run." };
   const body: Record<string, unknown> = { model, question: question.trim(), text, slice_chars: sliceChars, options };
   if (state) body.state = state;
+  if (extras && Object.keys(extras).length) {
+    if (extras.parallel && state) return { error: "A parallel sweep cannot continue a saved state." };
+    body.extras = extras;
+  }
   return body;
+}
+
+/** One shard of a parallel (map-merge) sweep. */
+export interface MapMergeReport {
+  answer: SweepReport["answer"];
+  agreeing_shards: number;
+  answered_shards: number;
+  shards: { shard: number; slices: number; report: SweepReport; answer_rank: number | null }[];
+  prompt_tokens_total: number;
+  generated_tokens_total: number;
+  total_ms: number;
+  serial_ms: number;
+}
+
+/** What the extras did (`ExtrasReport`). */
+export interface ExtrasReport {
+  order_source: string;
+  reasons?: string[];
+  hypothesis?: string;
+  prep_prompt_tokens: number;
+  prep_generated_tokens: number;
+  vote_splits: number;
+  low_confidence: number;
 }
 
 /** Human label for a level that set an option. */

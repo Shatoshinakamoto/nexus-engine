@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-406 reachable local Markdown documents traced recursively from
+425 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18167. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18170. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 763.
+      field: only 3 item(s) are marked independently verified, not 807.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -61,6 +61,7 @@ SECURITY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review
 TEST_INFRA.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 TEST_READY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 chatlogs.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+crates/nexus-runtime/tests/fixtures/p2pg/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/desktop-electron/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/desktop-rust/README.md | checkbox-only | total=8 | source-claimed complete=8 | needs review=0 | independently verified=0 | not independently verified=8
@@ -74,9 +75,9 @@ docs/RELEASE-VALIDATION.md | checkbox-only | total=20 | source-claimed complete=
 docs/ROADMAP_STATUS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/SECURITY-LOG.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/chat-template-and-tool-call-rendering.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/architecture/claude-desktop-redesign-plan.md | checkboxes + registered plan section | total=35 | source-claimed complete=8 | needs review=27 | independently verified=0 | not independently verified=35
+docs/architecture/claude-desktop-redesign-plan.md | checkboxes + registered plan section | total=35 | source-claimed complete=23 | needs review=12 | independently verified=0 | not independently verified=35
 docs/architecture/network-training-design.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/architecture/p2p-ai-porting-and-orchestration-plan.md | checkboxes + registered plan section | total=20 | source-claimed complete=0 | needs review=20 | independently verified=0 | not independently verified=20
+docs/architecture/p2p-ai-porting-and-orchestration-plan.md | checkboxes + registered plan section | total=20 | source-claimed complete=8 | needs review=12 | independently verified=0 | not independently verified=20
 docs/architecture/p2p-ai-universal-sandbox-and-flows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/rubiks-cube-runtime/01_RUBIKS_CUBE_EXECUTION_ARCHITECTURE.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/rubiks-cube-runtime/02_NEXUS_ENGINE_INTEGRATION_BLUEPRINT.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -211,6 +212,7 @@ docs/features/native-audio-input.md | checkbox-only | total=0 | source-claimed c
 docs/features/native-deepseek.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-embeddings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-gemma4.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/native-kquant-kernels.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-lfm2.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-multistep-diffusion.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-production-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -237,6 +239,7 @@ docs/features/nexus-proxy.md | checkbox-only | total=0 | source-claimed complete
 docs/features/nexus-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nexus-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nexus-ternary-kernels.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/nxm-segment-encryption.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nxu-updates.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/omnimodal-generative-cortex.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/p2p-ai-profile.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -270,6 +273,7 @@ docs/files/coord-store.md | checkbox-only | total=0 | source-claimed complete=0 
 docs/files/credits-and-citations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/develop-board.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/docs-settings-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/fit-cards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/gitattributes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/gitleaks-ignore.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/nexus-ir-manifest.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -295,8 +299,11 @@ docs/project-memory/README.md | checkbox-only | total=0 | source-claimed complet
 docs/project-memory/STANDING-RULES.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/MEMORY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/arena-suggestions.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/auto-tuning.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/benchmarks-and-drive-safeguards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/code-signing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/credits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/desktop-features.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/desktop-parity-2.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/desktop-redesign.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/develop-tab.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -309,24 +316,35 @@ docs/project-memory/memory/mid-prompt-injection.md | checkbox-only | total=0 | s
 docs/project-memory/memory/mock-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/model-growth.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/multi-device-compute.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/native-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/native-format-loading.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/native-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/neuro-synaptic.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/omnimodal-generative-cortex.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/open-prs.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/p2p-nexus-restructure.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/pc-run-queue.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/peer-swarm-history.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/peer-swarm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/public-site.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/public-website.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/real-media-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/router9.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/rubiks-cube-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/runtime-methods.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/security-scans.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/serving-wiring.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/sweep-modes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/universal-nxm-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/universal-roadmaps.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/unx-implementation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/w8-roadmap-verification.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/workflow-usage-limit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/advisory-scan-log.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/mock-audit-2026-11-29.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/pc-pass-desktop-p2p-release.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/bug-ledger.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w1-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -339,16 +357,17 @@ docs/qa/real-run/w6-desktop.md | checkbox-only | total=0 | source-claimed comple
 docs/qa/real-run/w7-windows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w8-600b.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=3 | source-claimed complete=0 | needs review=3 | independently verified=0 | not independently verified=3
 docs/qa/unx-det03-table-confirmations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-sec03-escape-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-tagger-accuracy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/release/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/release/signpath-application.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/reports/20261120-comprehensive-remediation-plan.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
+docs/reports/20261120-comprehensive-remediation-plan.md | checkboxes + registered plan section | total=6 | source-claimed complete=2 | needs review=4 | independently verified=0 | not independently verified=6
 docs/reports/20261120-deep-source-followup.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261120-full-log-gpu-format-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261120-gpu-timing-source-addendum.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/reports/20261120-remediation-brainstorm-and-build-plan.md | checkboxes + registered plan section | total=10 | source-claimed complete=0 | needs review=10 | independently verified=0 | not independently verified=10
+docs/reports/20261120-remediation-brainstorm-and-build-plan.md | checkboxes + registered plan section | total=10 | source-claimed complete=6 | needs review=4 | independently verified=0 | not independently verified=10
 docs/reports/20261120-tool-path-evidence-addendum.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261120-validation-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261121-050658-validation-followup.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -385,7 +404,7 @@ docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows 
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=2 | needs review=8 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=1 | needs review=10 | independently verified=0 | not independently verified=11
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=17 | needs review=1 | independently verified=0 | not independently verified=18
-docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=9 | needs review=9 | independently verified=0 | not independently verified=18
+docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=10 | needs review=8 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=88 | source-claimed complete=32 | needs review=56 | independently verified=0 | not independently verified=88
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=10 | needs review=9 | independently verified=0 | not independently verified=19
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=14 | needs review=6 | independently verified=0 | not independently verified=20
@@ -393,7 +412,7 @@ docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=1
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=30 | needs review=12 | independently verified=0 | not independently verified=42
 docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=4 | needs review=16 | independently verified=0 | not independently verified=20
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md | checkboxes + feature-plan task rows | total=30 | source-claimed complete=20 | needs review=10 | independently verified=0 | not independently verified=30
-docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=21 | needs review=24 | independently verified=0 | not independently verified=45
+docs/roadmap/SWEEP-MODES-ROADMAP.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=29 | needs review=16 | independently verified=0 | not independently verified=45
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
 docs/roadmap/universal-nxm/01-current-state-and-gaps.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/02-model-format-landscape.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -426,7 +445,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=72 | needs review=16788 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=76 | needs review=16784 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -834,7 +853,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=388 | source-claimed complete=228 | needs review=160 | independently verified=0 | not independently verified=388 =====
+===== Feature-plan task rows | total=388 | source-claimed complete=237 | needs review=151 | independently verified=0 | not independently verified=388 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1168,7 +1187,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NFL-1b | Desktop
     source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:143 | source-claims-done | independently-verified=no | status=**in this PR** (see section 7)
 [ ] NFL-2 | Native K-quant and BF16 kernels
-    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:144 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:144 | source-partial | independently-verified=no | status=part done 2026-12-07: Q4_K, Q6_K and BF16 native (portable + AVX2, same bits), opt-in `NEXUS_KQUANT_NATIVE=1` ([feature page](../features/native-kquant-kernels.
 [ ] NFL-2b | IQ types
     source=docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:145 | source-unchecked | independently-verified=no | status=todo
 [ ] NFL-3 | Big models directly
@@ -1259,8 +1278,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:214 | source-claims-done | independently-verified=no | status=done (2026-12-01, section 7.9: modest trade-off, off by default)
 [x] NNS-4 | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows.
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:215 | source-claims-done | independently-verified=no | status=done (2026-12-01, section 7.4)
-[ ] NNS-5 | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles.
-    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:216 | source-partial | independently-verified=no | status=partial: training-free predictors built and measured (section 7.11); `pred` beats `sffn` on quality on Phi-4-mini, not on speed; a trained predictor is open
+[x] NNS-5 | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles.
+    source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:216 | source-claims-done | independently-verified=no | status=**done (negative)** 2026-12-07: training-free predictors (section 7.11) and trained predictor `tpred` (section 7.22) built and measured; none beats dense decode
 [x] NNS-6 | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds.
     source=docs/roadmap/NEURO-SYNAPTIC-PLAN.md:217 | source-claims-done | independently-verified=no | status=done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target `fuzz_nxn` added 2026-12-07)
 [ ] NNS-7 | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing).
@@ -1430,7 +1449,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] RTM-3 | Predict-then-confirm recommender: Gaussian posterior on `eta` per (machine, architecture, dtype); recommend when P(speed >= floor) >= 0.9; Euclidean distance to the user's three-knob target; confirm top three with a 30 to 60 s real run; store measured profiles; update `eta` from every real run.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:49 | source-partial | independently-verified=no | status=partial: one-`eta` prediction measured (median 16 to 18 % error); no posterior, no confirm step yet; PC 2026-12-07: eta 0.71-0.75 (cloud 0.21), calibrating on o
 [ ] RTM-4 | Shareable fit format: `machine`, `model`, `measured` JSON cards with hashes; schema in `docs/files/`; signed with the `.nxu` key for swarm sharing; optional `model` card in `.nxm` metadata.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:50 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:50 | source-partial | independently-verified=no | status=partial (2026-12-07, cloud): `fit_card.rs` + `nexus-fit --card machine/model/measured --sign` and `--verify-card`; schema `docs/files/fit-card-v1.schema.json`;
 [ ] RTM-5 | Faster Q8_0 matvec: (A) vector accumulation across blocks, one horizontal sum per row (exact to f32 rounding); then f32 scales pre-decoded at load; then AVX-512 VNNI and NEON `sdot` paths; (B) opt-in int8 activation path (`NEXUS_Q8_ACT=1`).
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:51 | source-partial | independently-verified=no | status=partial (2026-12-05): `fast_kernels.rs` landed. `exact` (default, bit-identical) 1.03-1.25x decode; opt-in `fast` 1.55x Qwen2.5 0.5B, 1.59x Phi-4-mini with iden
 [ ] RTM-6 | Width cost `c(W)` measured at load (7 short passes) and stored in the fit profile; the scheduler picks draft depth `k` by maximising `E[A(k)] / c(k+1)` with online acceptance `alpha`, and batch width by Fibonacci search on measured throughput.
@@ -1522,219 +1541,157 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DIAG-7 | Use for training and tuning: aggregate (never raw) results feed device tuning defaults and the efficiency reviews; any use for model training follows the network-training consent rules
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:85 | source-claims-done | independently-verified=no | status=`[x]` 2026-12-07: "Diagnostics and benchmark data in training and tuning" in [NETWORK-TRAINING-ROADMAP.md](NETWORK-TRAINING-ROADMAP.md)
 [x] SWP-01 | `full` mode: visit every slice in cycles, majority of grounded answers
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:16 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-02 | `cycles` mode: exactly N cycles
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:17 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-03 | `until_answered` mode with the grounded stop rule (verbatim evidence ≥ 12 chars in a shown slice)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:18 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-04 | `incremental` mode: one cycle per call, state bound by SHA-256 to question and slices
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:19 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-05 | BM25-ranked, sequential and stratified slice order
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:20 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-06 | Doubling window schedule
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:21 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-07 | Confirm pass (self-consistency on the quoted slice)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:22 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-08 | Carried notes between cycles (Chain-of-Agents style)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:23 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-09 | Token-budget window fitting
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:24 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-10 | CLI `nexus-runtime sweep`
+[x] SWP-02 | `cycles` mode: exactly N cycles
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:25 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-11 | `POST /v1/nexus/sweep/run` with content gate
+[x] SWP-03 | `until_answered` mode with the grounded stop rule (verbatim evidence ≥ 12 chars in a shown slice)
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:26 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-12 | Fix MA-36: the planning cycler fabricated "Verified invariant" findings
+[x] SWP-04 | `incremental` mode: one cycle per call, state bound by SHA-256 to question and slices
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:27 | source-claims-done | independently-verified=no | status=Done
-[x] SWP-13 | Real-model benchmark: one-shot full audit vs full, cycles, until-answered (3 variants), incremental
+[x] SWP-05 | BM25-ranked, sequential and stratified slice order
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:28 | source-claims-done | independently-verified=no | status=Done
-[ ] SWP-14 | Stream sweep progress (SSE per cycle)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:29 | source-unchecked | independently-verified=no | status=Planned
-[ ] SWP-15 | Sweep a `.nxdataset` / document index directly (slices from the dataset ledger and `documents.rs`)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:30 | source-unchecked | independently-verified=no | status=Planned
-[ ] SWP-16 | Sweep a codebase folder (slices per file / function, ids `path:line`) with path confinement
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:31 | source-unchecked | independently-verified=no | status=Planned
-[ ] SWP-17 | Parallel cycles across loaded engines or P2P peers (map step), then a merge step
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:32 | source-unchecked | independently-verified=no | status=Planned
-[ ] SWP-18 | Wire the governor's policies (`RandomStratifiedBucket`, `IncrementalRoundRobin`, ...) to real sweeps instead of slice numbers
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:33 | source-unchecked | independently-verified=no | status=Planned
-[x] SWP-C1 | Runtime level: `retrieval-settings.json`, `GET/POST /v1/nexus/retrieval/settings` (management), CLI `retrieval-settings`, `allow_model_defaults` switch
+[x] SWP-06 | Doubling window schedule
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:29 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-07 | Confirm pass (self-consistency on the quoted slice)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:30 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-08 | Carried notes between cycles (Chain-of-Agents style)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:31 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-09 | Token-budget window fitting
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:32 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-10 | CLI `nexus-runtime sweep`
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:33 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-11 | `POST /v1/nexus/sweep/run` with content gate
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:34 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-12 | Fix MA-36: the planning cycler fabricated "Verified invariant" findings
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:35 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-13 | Real-model benchmark: one-shot full audit vs full, cycles, until-answered (3 variants), incremental
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:36 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-14 | Stream sweep progress (SSE per cycle)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:37 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-15 | Sweep a `.nxdataset` / document index directly (slices from the dataset ledger and `documents.rs`)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:38 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-16 | Sweep a codebase folder (slices per file / function, ids `path:line`) with path confinement
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:39 | source-claims-done | independently-verified=no | status=Done
+[ ] SWP-17 | Parallel cycles across loaded engines or P2P peers (map step), then a merge step
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:40 | source-unmarked | independently-verified=no | status=Built (opt-in)
+[x] SWP-18 | Wire the governor's policies (`RandomStratifiedBucket`, `IncrementalRoundRobin`, ...) to real sweeps instead of slice numbers
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:41 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-C1 | Runtime level: `retrieval-settings.json`, `GET/POST /v1/nexus/retrieval/settings` (management), CLI `retrieval-settings`, `allow_model_defaults` switch
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:47 | source-claims-done | independently-verified=no | status=Done
 [x] SWP-C2 | Model level: `retrieval` block in the `.nexus` manifest (and the `.nxm` embedded manifest); `retrieval-defaults` CLI with verified rewrite
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:40 | source-claims-done | independently-verified=no | status=Done
-[ ] SWP-C3 | Model level for `.nxm` v2.1 composites: `defaults.composite.retrieval` read by the runtime
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:41 | source-unchecked | independently-verified=no | status=Planned
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:48 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-C3 | Model level for `.nxm` v2.1 composites: `defaults.composite.retrieval` read by the runtime
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:49 | source-claims-done | independently-verified=no | status=Done
 [x] SWP-C4 | Request level and merge with per-field source report; `POST /v1/nexus/retrieval/resolve`
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:42 | source-claims-done | independently-verified=no | status=Done
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:50 | source-claims-done | independently-verified=no | status=Done
 [x] SWP-C5 | Desktop: Runtime → Retrieval settings card (sensitive action) and "Try a sweep" card
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:43 | source-claims-done | independently-verified=no | status=Done
-[ ] SWP-C6 | Desktop: per-model retrieval defaults editor in Model Workshop (calls `retrieval-defaults`)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:44 | source-unchecked | independently-verified=no | status=Planned
-[ ] SWP-C7 | Chat: "Answer from a document" mode that runs a sweep instead of one-shot chat
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:45 | source-unchecked | independently-verified=no | status=Planned
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:51 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-C6 | Desktop: per-model retrieval defaults editor in Model Workshop (calls `retrieval-defaults`)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:52 | source-claims-done | independently-verified=no | status=Done
+[x] SWP-C7 | Chat: "Answer from a document" mode that runs a sweep instead of one-shot chat
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:53 | source-claims-done | independently-verified=no | status=Done
 [ ] SWP-C8 | `mode: auto` (Adaptive-RAG-style router choosing the mode per question)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:46 | source-unchecked | independently-verified=no | status=Research
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:54 | source-unmarked | independently-verified=no | status=Built (opt-in)
 [ ] SWP-R2 | HyDE query expansion before ranking
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:52 | source-unchecked | independently-verified=no | status=Planned
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:60 | source-unmarked | independently-verified=no | status=Built (opt-in)
 [ ] SWP-R3 | Dense slice index (native embeddings) fused with BM25 by reciprocal rank
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:53 | source-unchecked | independently-verified=no | status=Planned
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:61 | source-unmarked | independently-verified=no | status=Built (opt-in)
 [ ] SWP-R4 | RAPTOR-style two-level sweep (cluster summaries, then descend)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:54 | source-unchecked | independently-verified=no | status=Planned
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:62 | source-unmarked | independently-verified=no | status=Built (opt-in)
 [ ] SWP-R5 | Mamba/SSM state carry for incremental sweeps on hybrid models
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:55 | source-unchecked | independently-verified=no | status=Research
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:63 | source-unchecked | independently-verified=no | status=Research
 [ ] SWP-R6 | Quest-style query-aware KV page selection
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:56 | source-unchecked | independently-verified=no | status=Research
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:64 | source-unchecked | independently-verified=no | status=Research
 [ ] SWP-R7 | Sampled k-way self-consistency vote
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:57 | source-unchecked | independently-verified=no | status=Planned
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:65 | source-unmarked | independently-verified=no | status=Built (opt-in)
 [ ] SWP-R8 | Per-token log-probs in `GenerationResult`, then a confidence floor in the stop rule
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:58 | source-unchecked | independently-verified=no | status=Planned
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:66 | source-unmarked | independently-verified=no | status=Built (opt-in)
 [ ] SWP-R9 | Automatic mode selection
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:59 | source-unchecked | independently-verified=no | status=Research
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:67 | source-partial | independently-verified=no | status=Partial
 [ ] SWP-W1 | CALM-style early exit with calibrated confidence
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:65 | source-unchecked | independently-verified=no | status=Research
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:73 | source-unchecked | independently-verified=no | status=Research (EXP-SWP-09: per-layer top-1 agreement with the last layer on real prompts; needs the PC pass)
 [ ] SWP-W2 | LayerSkip early exit + self-speculative verification (for models trained with it)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:66 | source-unchecked | independently-verified=no | status=Research
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:74 | source-unchecked | independently-verified=no | status=Research (needs a LayerSkip-trained checkpoint; none is converted yet)
 [ ] SWP-W3 | Mixture-of-Depths routing at inference (for MoD-trained models)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:67 | source-unchecked | independently-verified=no | status=Research
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:75 | source-unchecked | independently-verified=no | status=Research (no public MoD-trained checkpoint to convert; kept as research)
 [ ] SWP-W4 | MoE expert offloading with LRU cache, joined to `big_model.rs` sliced loading
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:68 | source-unchecked | independently-verified=no | status=Planned
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:76 | source-partial | independently-verified=no | status=Partial (2026-12-07 review: RAM copies of hot experts are DRV-5 `NEXUS_HOT_EXPERT_CACHE`, cold experts NNS-9 elastic precision; copies are never evicted while l
 [ ] SWP-W5 | Next-layer expert prefetch (pre-gating heuristic)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:69 | source-unchecked | independently-verified=no | status=Research
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:77 | source-unchecked | independently-verified=no | status=Research (same-layer prefetch NRT-4 measured a net loss on the 671B PC run, 2026-12-01: 472 s vs 346 s to first token; a next-layer guess ships only if a PC A/B
 [x] SWP-B1 | `tests/real/runtime/sweep_bench.py` (seeded planted-fact corpus, 7 configurations)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:75 | source-claims-done | independently-verified=no | status=Done
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:83 | source-claims-done | independently-verified=no | status=Done
 [x] SWP-B2 | Cloud run, Phi-4-mini Q4
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:76 | source-claims-done | independently-verified=no | status=Done (1 question × 4 configs, 4/4, `HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a`)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:84 | source-claims-done | independently-verified=no | status=Done (1 question × 4 configs, 4/4, `HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a`)
 [x] SWP-B3 | PC run on A: with a larger local model (dual verification)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:77 | source-claims-done | independently-verified=no | status=Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:85 | source-claims-done | independently-verified=no | status=Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`)
 [ ] SWP-B4 | Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:78 | source-unchecked | independently-verified=no | status=Planned
-[ ] SWP-B5 | Desktop end-to-end: Runtime → Retrieval "Try a sweep" against a real runtime (cloud Xvfb + PC)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:79 | source-unchecked | independently-verified=no | status=Planned (queued with the desktop-on-native-runtime work)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:86 | source-unmarked | independently-verified=no | status=Built (cloud run in progress: `sweep_bench.py --set paraphrase
+[x] SWP-B5 | Desktop end-to-end: Runtime → Retrieval "Try a sweep" against a real runtime (cloud Xvfb + PC)
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:87 | source-claims-done | independently-verified=no | status=Done (PC click-through 4/4 incl. "Try a sweep" on Gemma 4 E2B, `HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a`; cloud HTTP route runs in the featu
 [x] SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`)
-    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:80 | source-claims-done | independently-verified=no | status=Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image
+    source=docs/roadmap/SWEEP-MODES-ROADMAP.md:88 | source-claims-done | independently-verified=no | status=Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image
 
-===== Unmarked plan actions and milestones | total=209 | source-claimed complete=0 | needs review=209 | independently verified=0 | not independently verified=209 =====
-[ ] docs/architecture/claude-desktop-redesign-plan.md:942 | **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/`
-    source=docs/architecture/claude-desktop-redesign-plan.md:942 | source-unmarked | independently-verified=no | section=11. Delivery plan (reviewable PRs)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:943 | **2** | `claude-electron`: main process, preload bridge, supervisor for all services, proxy/runtime clients, streaming chat, models, settings, keychain | Electron unit tests + headless Electron smoke under Xvfb
-    source=docs/architecture/claude-desktop-redesign-plan.md:943 | source-unmarked | independently-verified=no | section=11. Delivery plan (reviewable PRs)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:944 | **3** | `claude-rust`: Tauri commands mirroring the bridge, supervisor, scanner, keychain, config | `cargo test`, `cargo clippy -D warnings`, Tauri build on Linux
-    source=docs/architecture/claude-desktop-redesign-plan.md:944 | source-unmarked | independently-verified=no | section=11. Delivery plan (reviewable PRs)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:945 | **4** | Features that need the shells: approvals inbox wiring, diagnostics bundle, settings transfer, Studio import (P48), first-run wizard (section 5.5), engine tuning re-apply (idea 45), orphan check (section 4.8) | Feature tests per item, in both shells
-    source=docs/architecture/claude-desktop-redesign-plan.md:945 | source-unmarked | independently-verified=no | section=11. Delivery plan (reviewable PRs)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:946 | **5** | Packaging and release: icons, installers with bundled service binaries (P52), Electron fuses (section 9.3), SBOM, signing hooks, update feed (section 10.4), release workflow | Unsigned installers build in CI; signing waits for the owner's certificates
-    source=docs/architecture/claude-desktop-redesign-plan.md:946 | source-unmarked | independently-verified=no | section=11. Delivery plan (reviewable PRs)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:947 | **6 (optional)** | Additive backend APIs from §8 (event stream, token ledger, approval hook) | Proxy/gateway tests, reviewed separately
-    source=docs/architecture/claude-desktop-redesign-plan.md:947 | source-unmarked | independently-verified=no | section=11. Delivery plan (reviewable PRs)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:973 | **7** | Chat Workspace with read tools and diff-reviewed edits (P22, P51), API playground (P30). **Done 2026-11-24** (commit `cde528c`): the API view and the Chat › Workspace drawer, see [`features/claude-desktop.md`](../features/claude-desktop.md) section 2.
-    source=docs/architecture/claude-desktop-redesign-plan.md:973 | source-unmarked | independently-verified=no | section=11.1 Later phases (after the first release)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:974 | **8** | Connections: P2P-AI gateways and OpenAI-compatible providers (P26), P2P-AI node helper (P27). **Done 2026-11-24** (commit `d2c04e2`): the Connections view with its own switch and the node helper card. Using a connection for chat is a later step; for now a connection can be saved and tested.
-    source=docs/architecture/claude-desktop-redesign-plan.md:974 | source-unmarked | independently-verified=no | section=11.1 Later phases (after the first release)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:975 | **9** | Missions with acceptance checks (P24) and sandboxed runs (P23). **Done 2026-11-24** (commit `84c67bb`): Workflows › Missions with plain-text acceptance checks that fail closed; the Sandboxed runs card stays off until a sandbox adapter exists.
-    source=docs/architecture/claude-desktop-redesign-plan.md:975 | source-unmarked | independently-verified=no | section=11.1 Later phases (after the first release)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:976 | **10** | Tool-share connector (P28) once the P2P-AI gateway side lands. **Shown as planned 2026-11-24** (commit `520397d`): Tools › Share (planned) previews what would be offered or held, behind a disabled switch with a Planned badge; the connector itself waits for the P2P-AI gateway side.
-    source=docs/architecture/claude-desktop-redesign-plan.md:976 | source-unmarked | independently-verified=no | section=11.1 Later phases (after the first release)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:977 | **11** | Tags in the Models view (`UNX-DSK-01`, accepted 2026-11-25): badges, evidence drawer, unknown and user labels, detected format and disagreements, found-on-this-computer groups, licence and integrity, taxonomy filters, offline switch. See section 11.3. Not started.
-    source=docs/architecture/claude-desktop-redesign-plan.md:977 | source-unmarked | independently-verified=no | section=11.1 Later phases (after the first release)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1015 | N1 | Gateway without a system Node.js: a Node.js single-executable (SEA) build of the gateway bundle per system, bundled as a Tauri resource and started by the supervisor instead of `node gateway.js`, with its SHA-256 in the manifest | The installed deb and the Windows installer run the gateway on a machine without Node.js
-    source=docs/architecture/claude-desktop-redesign-plan.md:1015 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1016 | N2 | U2 now: final name **NEXUS Desktop** and bundle id (section 12), first run imports from `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust` including the vault with the person's approval | Import tested from both on Linux and Windows
-    source=docs/architecture/claude-desktop-redesign-plan.md:1016 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1017 | N3 | Windows installer (NSIS) of the Tauri app on the owner's PC, then macOS when a Mac is available | Recorded runs
-    source=docs/architecture/claude-desktop-redesign-plan.md:1017 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1018 | N4 | Signing and the update feed (section 10.4), when the owner supplies certificates and keys | Signed install and update tested
-    source=docs/architecture/claude-desktop-redesign-plan.md:1018 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1019 | N5 | Remove `claude-electron/` (U4) and the parity cases that only served it | One app, one set of docs
-    source=docs/architecture/claude-desktop-redesign-plan.md:1019 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1061 | The Tauri app passes the same end-to-end, accessibility (axe) and contrast checks as the Electron app on Windows
-    source=docs/architecture/claude-desktop-redesign-plan.md:1061 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1063 | The MCP gateway runs without a separately installed Node.js: a Node.js single-executable build of the bundle for
-    source=docs/architecture/claude-desktop-redesign-plan.md:1063 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1066 | Signed installers and signed updates work for the Tauri builds on all three systems (section 10.4).
-    source=docs/architecture/claude-desktop-redesign-plan.md:1066 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1067 | Nothing is left that only the Electron variant can do.
-    source=docs/architecture/claude-desktop-redesign-plan.md:1067 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1068 | Install size, memory after an hour of use and cold start are measured for both variants and recorded.
-    source=docs/architecture/claude-desktop-redesign-plan.md:1068 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1075 | U1 | Until the gate: both variants as now, kept equal by the parity fixtures. The first-run wizard's "import from the other app" (PR 4) is already the path that will carry settings over. | The gate's checks pass
-    source=docs/architecture/claude-desktop-redesign-plan.md:1075 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1076 | U2 | The Tauri app becomes **NEXUS Desktop** with its final bundle id (section 12). Its first run imports from both `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust`. Chat history, saved workflows and prompts come too: with the person's approval the new app reads the old app's vault key from the keychain (macOS asks the person), decrypts the old vault and encrypts it again with its own key. The old files stay until the old app is removed. | Import tested from both variants on all three systems
-    source=docs/architecture/claude-desktop-redesign-plan.md:1076 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1077 | U3 | A last Electron release shows an in-app notice and points its update feed at the universal app; then Electron builds stop. | Update path tested
-    source=docs/architecture/claude-desktop-redesign-plan.md:1077 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:1078 | U4 | One release later: `claude-electron/` leaves the build and CI (it stays in git history), the CI matrix drops to one shell and the docs drop the variant pages. The parity fixtures stay, now checking the window's previews (`claude-ui/src/shared`) against the core; later those previews can ask the core over the bridge, so each rule exists once. | One app, one installer per system, one set of docs
-    source=docs/architecture/claude-desktop-redesign-plan.md:1078 | source-unmarked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:39 | Port `P2P-AI-Desktop/core/src/{options,args,issue,join,admin,keys,control,federation,network,master_list,security}.rs` cleanly into a new workspace crate `crates/nexus-p2p-core`.
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:39 | source-unmarked | independently-verified=no | section=Phase A: Shared Rust Core Port (`crates/nexus-p2p-core`)
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:40 | Reuse NEXUS's locked dependency versions (`serde`, `serde_json`, `sha2`, `base64`, `regex`, `reqwest`/`ureq` with `rustls`) — keep `nexus-p2p-core` 100% GUI-free so `cargo test --workspace` verifies join-file cryptographic pinning, Ed25519 master-list verification, and `options.json` allow-listing across Linux, macOS, and Windows.
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:40 | source-unmarked | independently-verified=no | section=Phase A: Shared Rust Core Port (`crates/nexus-p2p-core`)
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:41 | Expose typed Tauri commands in **NEXUS Desktop** (`claude-rust/`) + Axum `/v1/nexus/p2p/*` owner-local endpoints (enabled behind `--enable-p2p-control` or localhost UI actions, never exposed on the `p2p-ai` volunteer profile) so NEXUS Desktop shares the exact same join-file, API-key, and node-approval implementation.
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:41 | source-unmarked | independently-verified=no | section=Phase A: Shared Rust Core Port (`crates/nexus-p2p-core`)
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:44 | **Installer Layout** (single **NEXUS Desktop** Tauri package across Linux `.AppImage`/`.deb`, macOS `.dmg`, Windows MSI/NSIS):
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:44 | source-unmarked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:45 | `bin/nexus-proxy` & `bin/nexus-runtime` (always bundled core Rust binaries)
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:45 | source-unmarked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:46 | `bin/p2p-node` (Go `P2P-AI-Nodes/Go` static binary — sole shipped node implementation per **ADR-034**)
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:46 | source-unmarked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:47 | `bin/p2p-gateway` (Go `P2P-AI-Gateways/Go` static binary — sole shipped coordinator gateway per **ADR-031**)
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:47 | source-unmarked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:48 | `bin/p2p-stage-worker` (optional C++20 `P2P-AI-Distributed/CPP` binary when CUDA/Vulkan multi-node layer/slice tensor pipelines are enabled)
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:48 | source-unmarked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:49 | `share/p2p/options.json` (immutable schema verified by SHA-256 at load)
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:49 | source-unmarked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:50 | **Process Supervision & Fail-Closed Defaults**:
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:50 | source-unmarked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:51 | Spawn `p2p-node` / `p2p-gateway` from `claude-rust` strictly via argument arrays (`Command::new` without a shell, `CWE-78`), fixed flags from `nexus-p2p-core::build_args`, owner-only `secrets/` (`0600` POSIX / protected DACL Windows), and loopback-only local status binding.
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:51 | source-unmarked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:52 | **Host-First Reuse**: Point `p2p-node` at `nexus-proxy` (`--profile p2p-ai`) or through a loopback `ollama-guard` filter onto the user's running host Ollama (`:11434`) or `nexus-runtime` (`:11436`), ensuring zero duplicate model storage and full access to AMD, Apple Metal, and NVIDIA GPUs.
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:52 | source-unmarked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:55 | Unify `P2P-AI-Distributed/CPP` `ExecutionPlan` (`P2PGPU-PLAN-V1`) with `nexus-runtime` `DistributedCycleSchedule` so signed Go gateway plans can dispatch either:
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:55 | source-unmarked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:56 | Layer-contiguous GGUF stages (`[layer_begin, layer_end)`) OR
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:56 | source-unmarked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:57 | `.nxm` v2 Micro-Cell slices + `LatentThoughtPacket` (`512`-D float32 universal anchor subspace) over mutually authenticated **TLS 1.3 + ChaCha20-Poly1305 AEAD** (`P2PG` frame protocol v0.2).
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:57 | source-unmarked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:58 | Enforce NEXUS's `NxDatasetLedger` & Airlock secret scrubbing (`scrub_secrets_for_mesh`) before any prompt, `1B`-token project chunk, or audit finding crosses the P2P wire, preventing accidental API key / PEM exfiltration (`CWE-798`).
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:58 | source-unmarked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:61 | **Simple Mode (`AI Councils & Swarm`)**:
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:61 | source-unmarked | independently-verified=no | section=Phase D: Dual Simple / Advanced Desktop Experience
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:62 | One **"Share Compute / Team Sweep"** toggle: *Off (Private Local)*, *Join a Team Sweep (Import `.p2pjoin` file)*, or *Host Team Coordinator (Generate 24h Join File)*. Clear plain-language explanations of what models are shared and live RAM/CPU/GPU bounds.
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:62 | source-unmarked | independently-verified=no | section=Phase D: Dual Simple / Advanced Desktop Experience
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:63 | **Advanced Mode (`05 · Sliced Execution & P2P Swarm`)**:
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:63 | source-unmarked | independently-verified=no | section=Phase D: Dual Simple / Advanced Desktop Experience
-[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:64 | Full Go Gateway TLS CA manager + 30-day expiry banner, API key issuance (stored in OS Keychain / masked on read), attached Go Node trust promotion (`private`/`trusted`/`public`) & quarantine/drain controls, read-only `P2P-AI.md` flow & copy viewer (`NX-P9`), Docker/Container isolation probe readout, and collaborative **Multi-User P2P Full Audit Sweep** speedup monitor.
-    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:64 | source-unmarked | independently-verified=no | section=Phase D: Dual Simple / Advanced Desktop Experience
-[ ] docs/reports/20261120-comprehensive-remediation-plan.md:92 | **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups.
-    source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-unmarked | independently-verified=no | section=Resolution sequence and acceptance evidence
-[ ] docs/reports/20261120-comprehensive-remediation-plan.md:93 | **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate.
-    source=docs/reports/20261120-comprehensive-remediation-plan.md:93 | source-unmarked | independently-verified=no | section=Resolution sequence and acceptance evidence
-[ ] docs/reports/20261120-comprehensive-remediation-plan.md:94 | **Trust and durability (A8, A10; B2–B4; C1–C6; D2–D4):** authenticated scoped storage, tenant-safe caches and artifact policies, atomic task updates, unique run records, schema enforcement, artifact failure handling, controlled idempotency/reconciliation and adversarial fixtures. No unbounded promises of exactly-once or secure erasure.
-    source=docs/reports/20261120-comprehensive-remediation-plan.md:94 | source-unmarked | independently-verified=no | section=Resolution sequence and acceptance evidence
-[ ] docs/reports/20261120-comprehensive-remediation-plan.md:95 | **Model correctness (A2–A5, A9, A13; B6–B8, B11, B13):** supported-architecture contract, independent tokenizer IDs and logits/layer tests where available, explicit unsupported-field rejection, matched stopping, held-out semantic and format grading. Continue rejecting Gemma until its real semantics are implemented and validated.
-    source=docs/reports/20261120-comprehensive-remediation-plan.md:95 | source-unmarked | independently-verified=no | section=Resolution sequence and acceptance evidence
-[ ] docs/reports/20261120-comprehensive-remediation-plan.md:96 | **Hardware and performance (A6–A7, A11; B9–B10, B12, B14):** first CPU baseline, strict adapter diagnostic, real-Q8 tensor reference check, single-tensor hybrid forward counts, then two-adapter **diagnostics only**; build actual multi-GPU inference later. Capture reproducible repeated cold/warm results, device identity, TTFT, prefill/decode, total time, peak RAM/VRAM, transfer and failures. No GPU claim based solely on display listing, tier plan, synthetic runner or fallback.
-    source=docs/reports/20261120-comprehensive-remediation-plan.md:96 | source-unmarked | independently-verified=no | section=Resolution sequence and acceptance evidence
-[ ] docs/reports/20261120-comprehensive-remediation-plan.md:97 | **Agent foundation (A14; D1):** implement calculator as a trusted bounded service, structured model-to-tool coordinator, least-privilege file workspaces and persistent chats, then sandboxed execution, browser/search, MCP and version-specific OpenClaw/Hermes adapters. Benchmark tool call precision, task completion, provenance, injection resistance and real end-to-end latency. Detailed interface, sandbox, experiment and database options are in the [roadmap](../track2/agent-capability-roadmap.md).
-    source=docs/reports/20261120-comprehensive-remediation-plan.md:97 | source-unmarked | independently-verified=no | section=Resolution sequence and acceptance evidence
-[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:162 | 1. Live proxy refuses fabricated OpenAI success | `crates/nexus-proxy/src/routes/chat.rs`, proxy route tests, feature docs | None; breaking behavior note
-    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:162 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
-[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:163 | 2. Benchmarks distinguish simulated/unsupported | `benchmarks/baseline-runner/src/runner.ts`, CLI/report tests and docs | None; report schema/version review
-    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:163 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
-[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:164 | 3. Disable unsafe virtual cache/global fallback | `crates/nexus-proxy/src/executor.rs`, `cache.rs`, `crates/nexus-packer/src/lib.rs` | Explicit compatibility note for cross-session memory
-    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:164 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
-[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:165 | 4. Task graph conflict guard + transaction | `crates/nexus-store/src/lib.rs`, `crates/nexus-packer/src/lib.rs`, workflow routes | Inventory callers and migration assumptions
-    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:165 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
-[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:166 | 5. Safe conversion publication | `crates/nexus-ollama/src/nexus_format.rs`, `compiler.rs`, integration tests | Platform-specific atomic/no-replace design
-    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:166 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
-[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:167 | 6. Portable run manifest + benchmark fixture | Windows scripts, `scripts/live-model-validation.py`, benchmark tests | Define redaction/consent and schema
-    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:167 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
-[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:168 | 7. GPU preflight + bounded Q8 tiling | `crates/nexus-runtime/src/gpu_inference.rs`, `crates/nexus-ternary-kernels/src/gpu_q8.rs`, GPU tests | R0 baseline, hardware-independent stub tests
-    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:168 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
-[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:169 | 8. Per-family parity + Gemma architecture | runtime engine/tokenizer/architecture classifier and validation harness | Reference model and fixture rights
-    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:169 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
-[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:170 | 9. Three-format and model benchmark | compiler, research prototype, runtime and benchmark harness | R3/R5; licensed inputs, adequate disk, approved devices
-    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:170 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
-[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:171 | 10. Workspace authority + tools and fourth mode | proxy/store/Gateway, desktop and research prototypes | R2/R4; threat model and migration
-    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:171 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
+===== Unmarked plan actions and milestones | total=178 | source-claimed complete=19 | needs review=159 | independently verified=0 | not independently verified=178 =====
+[x] docs/architecture/claude-desktop-redesign-plan.md:944 | **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/`
+    source=docs/architecture/claude-desktop-redesign-plan.md:944 | source-claims-done | independently-verified=no | section=11. Delivery plan (reviewable PRs)
+[x] docs/architecture/claude-desktop-redesign-plan.md:945 | **2** | `claude-electron`: main process, preload bridge, supervisor for all services, proxy/runtime clients, streaming chat, models, settings, keychain | Electron unit tests + headless Electron smoke under Xvfb
+    source=docs/architecture/claude-desktop-redesign-plan.md:945 | source-claims-done | independently-verified=no | section=11. Delivery plan (reviewable PRs)
+[x] docs/architecture/claude-desktop-redesign-plan.md:946 | **3** | `claude-rust`: Tauri commands mirroring the bridge, supervisor, scanner, keychain, config | `cargo test`, `cargo clippy -D warnings`, Tauri build on Linux
+    source=docs/architecture/claude-desktop-redesign-plan.md:946 | source-claims-done | independently-verified=no | section=11. Delivery plan (reviewable PRs)
+[x] docs/architecture/claude-desktop-redesign-plan.md:947 | **4** | Features that need the shells: approvals inbox wiring, diagnostics bundle, settings transfer, Studio import (P48), first-run wizard (section 5.5), engine tuning re-apply (idea 45), orphan check (section 4.8) | Feature tests per item, in both shells
+    source=docs/architecture/claude-desktop-redesign-plan.md:947 | source-claims-done | independently-verified=no | section=11. Delivery plan (reviewable PRs)
+[ ] docs/architecture/claude-desktop-redesign-plan.md:948 | **5** | Packaging and release: icons, installers with bundled service binaries (P52), Electron fuses (section 9.3), SBOM, signing hooks, update feed (section 10.4), release workflow | Unsigned installers build in CI; signing waits for the owner's certificates
+    source=docs/architecture/claude-desktop-redesign-plan.md:948 | source-partial | independently-verified=no | section=11. Delivery plan (reviewable PRs)
+[x] docs/architecture/claude-desktop-redesign-plan.md:949 | **6 (optional)** | Additive backend APIs from §8 (event stream, token ledger, approval hook) | Proxy/gateway tests, reviewed separately
+    source=docs/architecture/claude-desktop-redesign-plan.md:949 | source-claims-done | independently-verified=no | section=11. Delivery plan (reviewable PRs)
+[x] docs/architecture/claude-desktop-redesign-plan.md:975 | **7** | Chat Workspace with read tools and diff-reviewed edits (P22, P51), API playground (P30). **Done 2026-11-24** (commit `cde528c`): the API view and the Chat › Workspace drawer, see [`features/claude-desktop.md`](../features/claude-desktop.md) section 2. | Done (`cde528c`)
+    source=docs/architecture/claude-desktop-redesign-plan.md:975 | source-claims-done | independently-verified=no | section=11.1 Later phases (after the first release)
+[x] docs/architecture/claude-desktop-redesign-plan.md:976 | **8** | Connections: P2P-AI gateways and OpenAI-compatible providers (P26), P2P-AI node helper (P27). **Done 2026-11-24** (commit `d2c04e2`): the Connections view with its own switch and the node helper card. Using a connection for chat is a later step; for now a connection can be saved and tested. | Done (`d2c04e2`) for the phase as defined: save and test a connection
+    source=docs/architecture/claude-desktop-redesign-plan.md:976 | source-claims-done | independently-verified=no | section=11.1 Later phases (after the first release)
+[ ] docs/architecture/claude-desktop-redesign-plan.md:977 | **9** | Missions with acceptance checks (P24) and sandboxed runs (P23). **Done 2026-11-24** (commit `84c67bb`): Workflows › Missions with plain-text acceptance checks that fail closed; the Sandboxed runs card stays off until a sandbox adapter exists. | Partial: Missions done (`84c67bb`); the Sandboxed runs card is still off (`claude-ui/src/views/Workflows.tsx`)
+    source=docs/architecture/claude-desktop-redesign-plan.md:977 | source-partial | independently-verified=no | section=11.1 Later phases (after the first release)
+[ ] docs/architecture/claude-desktop-redesign-plan.md:978 | **10** | Tool-share connector (P28) once the P2P-AI gateway side lands. **Shown as planned 2026-11-24** (commit `520397d`): Tools › Share (planned) previews what would be offered or held, behind a disabled switch with a Planned badge; the connector itself waits for the P2P-AI gateway side. | Planned: waits on the P2P-AI gateway's tool share side (P2P-AI integration design N6), which P2P-AI has not built yet
+    source=docs/architecture/claude-desktop-redesign-plan.md:978 | source-unchecked | independently-verified=no | section=11.1 Later phases (after the first release)
+[x] docs/architecture/claude-desktop-redesign-plan.md:979 | **11** | Tags in the Models view (`UNX-DSK-01`, accepted 2026-11-25): badges, evidence drawer, unknown and user labels, detected format and disagreements, found-on-this-computer groups, licence and integrity, taxonomy filters, offline switch. See section 11.3. Not started. | Done: `claude-ui/src/views/Models.tsx` implements `DR-01`..`DR-08` and `DR-28` against the tag routes (bridge `models.inspect`/`explain`/`taxonomy`/`label`); covered by `claude-ui` tests (356 pass, `HistoryTest/runs/2026-12-07_211759Z_claude-ui_bed7bea`)
+    source=docs/architecture/claude-desktop-redesign-plan.md:979 | source-claims-done | independently-verified=no | section=11.1 Later phases (after the first release)
+[x] docs/architecture/claude-desktop-redesign-plan.md:1017 | N1 | Gateway without a system Node.js: a Node.js single-executable (SEA) build of the gateway bundle per system, bundled as a Tauri resource and started by the supervisor instead of `node gateway.js`, with its SHA-256 in the manifest | The installed deb and the Windows installer run the gateway on a machine without Node.js
+    source=docs/architecture/claude-desktop-redesign-plan.md:1017 | source-claims-done | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[ ] docs/architecture/claude-desktop-redesign-plan.md:1018 | N2 | U2 now: final name **NEXUS Desktop** and bundle id (section 12), first run imports from `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust` including the vault with the person's approval | Import tested from both on Linux and Windows
+    source=docs/architecture/claude-desktop-redesign-plan.md:1018 | source-partial | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[ ] docs/architecture/claude-desktop-redesign-plan.md:1019 | N3 | Windows installer (NSIS) of the Tauri app on the owner's PC, then macOS when a Mac is available | Recorded runs
+    source=docs/architecture/claude-desktop-redesign-plan.md:1019 | source-partial | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[ ] docs/architecture/claude-desktop-redesign-plan.md:1020 | N4 | Signing and the update feed (section 10.4), when the owner supplies certificates and keys | Signed install and update tested
+    source=docs/architecture/claude-desktop-redesign-plan.md:1020 | source-partial | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[x] docs/architecture/claude-desktop-redesign-plan.md:1021 | N5 | Remove `claude-electron/` (U4) and the parity cases that only served it | One app, one set of docs
+    source=docs/architecture/claude-desktop-redesign-plan.md:1021 | source-claims-done | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[x] docs/architecture/claude-desktop-redesign-plan.md:1080 | U1 | Until the gate: both variants as now, kept equal by the parity fixtures. The first-run wizard's "import from the other app" (PR 4) is already the path that will carry settings over. | The gate's checks pass
+    source=docs/architecture/claude-desktop-redesign-plan.md:1080 | source-claims-done | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[ ] docs/architecture/claude-desktop-redesign-plan.md:1081 | U2 | The Tauri app becomes **NEXUS Desktop** with its final bundle id (section 12). Its first run imports from both `dev.nexusengine.claude-electron` and `dev.nexusengine.claude-rust`. Chat history, saved workflows and prompts come too: with the person's approval the new app reads the old app's vault key from the keychain (macOS asks the person), decrypts the old vault and encrypts it again with its own key. The old files stay until the old app is removed. | Import tested from both variants on all three systems
+    source=docs/architecture/claude-desktop-redesign-plan.md:1081 | source-partial | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[x] docs/architecture/claude-desktop-redesign-plan.md:1082 | U3 | A last Electron release shows an in-app notice and points its update feed at the universal app; then Electron builds stop. | Update path tested
+    source=docs/architecture/claude-desktop-redesign-plan.md:1082 | source-claims-done | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[x] docs/architecture/claude-desktop-redesign-plan.md:1083 | U4 | One release later: `claude-electron/` leaves the build and CI (it stays in git history), the CI matrix drops to one shell and the docs drop the variant pages. The parity fixtures stay, now checking the window's previews (`claude-ui/src/shared`) against the core; later those previews can ask the core over the bridge, so each rule exists once. | One app, one installer per system, one set of docs
+    source=docs/architecture/claude-desktop-redesign-plan.md:1083 | source-claims-done | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[x] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:164 | 1. Live proxy refuses fabricated OpenAI success | `crates/nexus-proxy/src/routes/chat.rs`, proxy route tests, feature docs | None; breaking behavior note
+    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:164 | source-claims-done | independently-verified=no | section=8. Suggested backlog / first reviewable changes
+[x] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:165 | 2. Benchmarks distinguish simulated/unsupported | `benchmarks/baseline-runner/src/runner.ts`, CLI/report tests and docs | None; report schema/version review
+    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:165 | source-claims-done | independently-verified=no | section=8. Suggested backlog / first reviewable changes
+[x] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:166 | 3. Disable unsafe virtual cache/global fallback | `crates/nexus-proxy/src/executor.rs`, `cache.rs`, `crates/nexus-packer/src/lib.rs` | Explicit compatibility note for cross-session memory
+    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:166 | source-claims-done | independently-verified=no | section=8. Suggested backlog / first reviewable changes
+[x] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:167 | 4. Task graph conflict guard + transaction | `crates/nexus-store/src/lib.rs`, `crates/nexus-packer/src/lib.rs`, workflow routes | Inventory callers and migration assumptions
+    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:167 | source-claims-done | independently-verified=no | section=8. Suggested backlog / first reviewable changes
+[x] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:168 | 5. Safe conversion publication | `crates/nexus-ollama/src/nexus_format.rs`, `compiler.rs`, integration tests | Platform-specific atomic/no-replace design
+    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:168 | source-claims-done | independently-verified=no | section=8. Suggested backlog / first reviewable changes
+[x] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:169 | 6. Portable run manifest + benchmark fixture | Windows scripts, `scripts/live-model-validation.py`, benchmark tests | Define redaction/consent and schema
+    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:169 | source-claims-done | independently-verified=no | section=8. Suggested backlog / first reviewable changes
+[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:170 | 7. GPU preflight + bounded Q8 tiling | `crates/nexus-runtime/src/gpu_inference.rs`, `crates/nexus-ternary-kernels/src/gpu_q8.rs`, GPU tests | R0 baseline, hardware-independent stub tests
+    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:170 | source-partial | independently-verified=no | section=8. Suggested backlog / first reviewable changes
+[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:171 | 8. Per-family parity + Gemma architecture | runtime engine/tokenizer/architecture classifier and validation harness | Reference model and fixture rights
+    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:171 | source-partial | independently-verified=no | section=8. Suggested backlog / first reviewable changes
+[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:172 | 9. Three-format and model benchmark | compiler, research prototype, runtime and benchmark harness | R3/R5; licensed inputs, adequate disk, approved devices
+    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:172 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
+[ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:173 | 10. Workspace authority + tools and fourth mode | proxy/store/Gateway, desktop and research prototypes | R2/R4; threat model and migration
+    source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:173 | source-partial | independently-verified=no | section=8. Suggested backlog / first reviewable changes
 [ ] docs/roadmap/NXLLM-ROADMAP.md:160 | Execute the 234-test E2E suite with real binaries (needs a Rust toolchain + Docker).
     source=docs/roadmap/NXLLM-ROADMAP.md:160 | source-unmarked | independently-verified=no | section=N1 — Finish the measurement backbone (blocking everything else)
 [ ] docs/roadmap/NXLLM-ROADMAP.md:161 | Add a **fidelity report**: for a converted model, per-layer cosine, MSE, and an
@@ -2396,7 +2353,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:308 | source-unmarked | independently-verified=no
 
-===== Other linked document checkboxes | total=211 | source-claimed complete=203 | needs review=8 | independently verified=0 | not independently verified=211 =====
+===== Other linked document checkboxes | total=245 | source-claimed complete=215 | needs review=30 | independently verified=0 | not independently verified=245 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2411,12 +2368,62 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/architecture/claude-desktop-redesign-plan.md:755 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [ ] docs/architecture/claude-desktop-redesign-plan.md:756 | Installers build for Linux, Windows and macOS; SBOM attached; checksums published; signing done with the
     source=docs/architecture/claude-desktop-redesign-plan.md:756 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
-[ ] docs/architecture/claude-desktop-redesign-plan.md:758 | Config migration from version to version, clean uninstall, and update path tested.
-    source=docs/architecture/claude-desktop-redesign-plan.md:758 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
-[x] docs/architecture/claude-desktop-redesign-plan.md:759 | Docs complete: feature, command and configuration pages, changelog, security log. *(Maintained continuously across `docs/` and published on the `nexus-engine-docs` site.)*
-    source=docs/architecture/claude-desktop-redesign-plan.md:759 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
-[x] docs/architecture/claude-desktop-redesign-plan.md:760 | (fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
-    source=docs/architecture/claude-desktop-redesign-plan.md:760 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
+[ ] docs/architecture/claude-desktop-redesign-plan.md:759 | Config migration from version to version, clean uninstall, and update path tested. *(2026-12-07: on the PC pass
+    source=docs/architecture/claude-desktop-redesign-plan.md:759 | source-unchecked | independently-verified=no | section=9.1 Definition of "ready for production release"
+[x] docs/architecture/claude-desktop-redesign-plan.md:761 | Docs complete: feature, command and configuration pages, changelog, security log. *(Maintained continuously across `docs/` and published on the `nexus-engine-docs` site.)*
+    source=docs/architecture/claude-desktop-redesign-plan.md:761 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
+[x] docs/architecture/claude-desktop-redesign-plan.md:762 | (fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
+    source=docs/architecture/claude-desktop-redesign-plan.md:762 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
+[ ] docs/architecture/claude-desktop-redesign-plan.md:1063 | 1. The Tauri app passes the same end-to-end, accessibility (axe) and contrast checks as the Electron app on Windows
+    source=docs/architecture/claude-desktop-redesign-plan.md:1063 | source-unchecked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[x] docs/architecture/claude-desktop-redesign-plan.md:1067 | 2. The MCP gateway runs without a separately installed Node.js: a Node.js single-executable build of the bundle for
+    source=docs/architecture/claude-desktop-redesign-plan.md:1067 | source-checked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[ ] docs/architecture/claude-desktop-redesign-plan.md:1070 | 3. Signed installers and signed updates work for the Tauri builds on all three systems (section 10.4). *(Open: N4.)*
+    source=docs/architecture/claude-desktop-redesign-plan.md:1070 | source-unchecked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[x] docs/architecture/claude-desktop-redesign-plan.md:1071 | 4. Nothing is left that only the Electron variant can do. *(Met 2026-11-24, see above.)*
+    source=docs/architecture/claude-desktop-redesign-plan.md:1071 | source-checked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[ ] docs/architecture/claude-desktop-redesign-plan.md:1072 | 5. Install size, memory after an hour of use and cold start are measured for both variants and recorded.
+    source=docs/architecture/claude-desktop-redesign-plan.md:1072 | source-unchecked | independently-verified=no | section=11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:39 | 1. Port `P2P-AI-Desktop/core/src/{options,args,issue,join,admin,keys,control,federation,network,master_list,security}.rs` cleanly into a new workspace crate `crates/nexus-p2p-core`. *(Done 2026-12-07: `crates/nexus-p2p-core`, a recorded copy made by `scripts/sync-p2p-core.py` with SHA-256 provenance in `UPSTREAM.json`; the eleven modules plus their closure (`account`, `current`, `hardware`, `observe`, `operator`, `orch`). See [features/nexus-p2p-core.md](../features/nexus-p2p-core.md).)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:39 | source-checked | independently-verified=no | section=Phase A: Shared Rust Core Port (`crates/nexus-p2p-core`)
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:40 | 2. Reuse NEXUS's locked dependency versions (`serde`, `serde_json`, `sha2`, `base64`, `regex`, `reqwest`/`ureq` with `rustls`) — keep `nexus-p2p-core` 100% GUI-free so `cargo test --workspace` verifies join-file cryptographic pinning, Ed25519 master-list verification, and `options.json` allow-listing across Linux, macOS, and Windows. *(Done 2026-12-07: no new third-party crate; 88 tests (join-file pins, master-list Ed25519 vectors, options allow-list) run in `cargo test --workspace` on Linux (`HistoryTest/runs/2026-12-07_210933Z_p2p-core_d794d28`); the Windows run is on the PC pass list, macOS needs a Mac.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:40 | source-checked | independently-verified=no | section=Phase A: Shared Rust Core Port (`crates/nexus-p2p-core`)
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:41 | 3. Expose typed Tauri commands in **NEXUS Desktop** (`claude-rust/`) + Axum `/v1/nexus/p2p/*` owner-local endpoints (enabled behind `--enable-p2p-control` or localhost UI actions, never exposed on the `p2p-ai` volunteer profile) so NEXUS Desktop shares the exact same join-file, API-key, and node-approval implementation. *(Partial 2026-12-07: `nexus-runtime serve --enable-p2p-control` serves `/v1/nexus/p2p/control{,/options,/args,/join}` (off by default, refused on the volunteer profile, management-guarded) and NEXUS Desktop reaches them through the bridge actions `p2pControlStatus/Options/Args/Join`; API-key issuance and node approval are not exposed yet.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:41 | source-unchecked | independently-verified=no | section=Phase A: Shared Rust Core Port (`crates/nexus-p2p-core`)
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:44 | 1. **Installer Layout** (single **NEXUS Desktop** Tauri package across Linux `.AppImage`/`.deb`, macOS `.dmg`, Windows MSI/NSIS): *(Done 2026-12-07 for the parts below marked done: `package.mjs --p2p <folder>` (`claude-rust/scripts/p2p-sidecars.mjs`).)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:44 | source-checked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:45 | `bin/nexus-proxy` & `bin/nexus-runtime` (always bundled core Rust binaries) *(`--services`, since PR 5.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:45 | source-checked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:46 | `bin/p2p-node` (Go `P2P-AI-Nodes/Go` static binary — sole shipped node implementation per **ADR-034**) *(Done 2026-12-07: identity checked with `--version`, SHA-256 in the manifest; tested with a real Go build.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:46 | source-checked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:47 | `bin/p2p-gateway` (Go `P2P-AI-Gateways/Go` static binary — sole shipped coordinator gateway per **ADR-031**) *(Done 2026-12-07: identity checked by its fail-closed start without settings; SHA-256 in the manifest.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:47 | source-checked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:48 | `bin/p2p-stage-worker` (optional C++20 `P2P-AI-Distributed/CPP` binary when CUDA/Vulkan multi-node layer/slice tensor pipelines are enabled) *(Open: the C++ build fetches dependencies from github.com archives, which the cloud proxy refuses; build and bundle on the PC. NEXUS's own Rust stage worker (`p2pg_stage`) covers the same protocol.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:48 | source-unchecked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:49 | `share/p2p/options.json` (immutable schema verified by SHA-256 at load) *(Done 2026-12-07: packaging refuses a list whose SHA-256 differs from `UPSTREAM.json`; the runtime computes the hash of its compiled-in copy at load and a test pins it.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:49 | source-checked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:50 | 2. **Process Supervision & Fail-Closed Defaults**:
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:50 | source-unchecked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:51 | Spawn `p2p-node` / `p2p-gateway` from `claude-rust` strictly via argument arrays (`Command::new` without a shell, `CWE-78`), fixed flags from `nexus-p2p-core::build_args`, owner-only `secrets/` (`0600` POSIX / protected DACL Windows), and loopback-only local status binding. *(Open: next step; the runtime's supervisor (`/v1/nexus/supervisor/*`, argument arrays, hard-link refusal) can already run a bundled program from its trusted folder, but no node configuration is written for it yet.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:51 | source-unchecked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:52 | **Host-First Reuse**: Point `p2p-node` at `nexus-proxy` (`--profile p2p-ai`) or through a loopback `ollama-guard` filter onto the user's running host Ollama (`:11434`) or `nexus-runtime` (`:11436`), ensuring zero duplicate model storage and full access to AMD, Apple Metal, and NVIDIA GPUs. *(Open, depends on the step above.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:52 | source-unchecked | independently-verified=no | section=Phase B: Sidecar Binary Bundling & Host-Ollama-First Supervision
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:55 | 1. Unify `P2P-AI-Distributed/CPP` `ExecutionPlan` (`P2PGPU-PLAN-V1`) with `nexus-runtime` `DistributedCycleSchedule` so signed Go gateway plans can dispatch either: *(Partial: see the two lines below.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:55 | source-unchecked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
+[x] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:56 | Layer-contiguous GGUF stages (`[layer_begin, layer_end)`) OR *(Done earlier: `crates/nexus-p2pg` (byte-compatible `P2PGPU-PLAN-V1` plans, frames, sealed messages) and `nexus-runtime` `p2pg_stage` / `p2pg_tls` (mutual TLS 1.3), ADR-038 E4.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:56 | source-checked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:57 | `.nxm` v2 Micro-Cell slices + `LatentThoughtPacket` (`512`-D float32 universal anchor subspace) over mutually authenticated **TLS 1.3 + ChaCha20-Poly1305 AEAD** (`P2PG` frame protocol v0.2). *(Open: `LatentThoughtPacket` exists only inside `fourth_mode.rs`; no P2PG v0.2 frame carries it yet.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:57 | source-unchecked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:58 | 2. Enforce NEXUS's `NxDatasetLedger` & Airlock secret scrubbing (`scrub_secrets_for_mesh`) before any prompt, `1B`-token project chunk, or audit finding crosses the P2P wire, preventing accidental API key / PEM exfiltration (`CWE-798`). *(Partial: Knowledge Mesh rows and dataset-ledger exports are scrubbed (`scrub_secrets_for_mesh`); stage traffic carries activations, not text; a single wire-side check for every outbound text path is still to do.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:58 | source-unchecked | independently-verified=no | section=Phase C: Unified P2P Sliced Execution & `P2PG` Wire Convergence
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:61 | **Simple Mode (`AI Councils & Swarm`)**:
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:61 | source-unchecked | independently-verified=no | section=Phase D: Dual Simple / Advanced Desktop Experience
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:62 | One **"Share Compute / Team Sweep"** toggle: *Off (Private Local)*, *Join a Team Sweep (Import `.p2pjoin` file)*, or *Host Team Coordinator (Generate 24h Join File)*. Clear plain-language explanations of what models are shared and live RAM/CPU/GPU bounds. *(Partial 2026-12-07: Swarm › Share compute card (`claude-ui/src/components/ShareCompute.tsx`) with Off / Join (join file checked by P2P-AI's rules in the runtime) / Host (shows the exact gateway setup command); joining and hosting for real wait on the supervision step above, and the live RAM/CPU/GPU bounds are not shown on this card.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:62 | source-unchecked | independently-verified=no | section=Phase D: Dual Simple / Advanced Desktop Experience
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:63 | **Advanced Mode (`05 · Sliced Execution & P2P Swarm`)**:
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:63 | source-unchecked | independently-verified=no | section=Phase D: Dual Simple / Advanced Desktop Experience
+[ ] docs/architecture/p2p-ai-porting-and-orchestration-plan.md:64 | Full Go Gateway TLS CA manager + 30-day expiry banner, API key issuance (stored in OS Keychain / masked on read), attached Go Node trust promotion (`private`/`trusted`/`public`) & quarantine/drain controls, read-only `P2P-AI.md` flow & copy viewer (`NX-P9`), Docker/Container isolation probe readout, and collaborative **Multi-User P2P Full Audit Sweep** speedup monitor. *(Open.)*
+    source=docs/architecture/p2p-ai-porting-and-orchestration-plan.md:64 | source-unchecked | independently-verified=no | section=Phase D: Dual Simple / Advanced Desktop Experience
 [x] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:33 | **Step 1 — Tensor View Abstraction:** Implement `WeightSliceDescriptor` over existing weight loaders (`GGUF` / `safetensors` / `.nexus`) with zero-copy stride arithmetic. *(Completed in `RCR-1` / `RCR-2`, `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`.)*
     source=docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:33 | source-checked | independently-verified=no | section=3. Developer Implementation Checklist for `nexus-engine`
 [x] docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md:34 | **Step 2 — Isolated Session State:** Decouple KV-cache and residual activation buffers from global model state into `VirtualSessionContext`. *(Completed in `RCR-2` / `RCR-3`.)*
@@ -2461,6 +2468,24 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:145 | source-checked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
 [ ] docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:146 | **Phase E — Predictive Video Delta Synthesis:** Add optical-flow latent warping and surprise-masked cortical slice refinement for real-time streaming video generation. *(Open — tracked under `OGEC-9` in `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`.)*
     source=docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md:146 | source-unchecked | independently-verified=no | section=6. Developer Implementation Roadmap for OGEC (`nexus-engine`)
+[ ] docs/qa/single-pc-pass-2026-12.md:43 | FM-PC-1: `cargo test -p nexus-ollama --test fourth_mode_cap_contracts`, `-p nexus-runtime --test
+    source=docs/qa/single-pc-pass-2026-12.md:43 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:46 | FM-PC-2: CAP-028 segment encryption on Windows: the same test exercises ring's AES-GCM on x86-64 Windows
+    source=docs/qa/single-pc-pass-2026-12.md:46 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:49 | FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
+    source=docs/qa/single-pc-pass-2026-12.md:49 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
+    source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
+[x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*
+    source=docs/reports/20261120-comprehensive-remediation-plan.md:93 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
+[ ] docs/reports/20261120-comprehensive-remediation-plan.md:94 | 3. **Trust and durability (A8, A10; B2–B4; C1–C6; D2–D4):** authenticated scoped storage, tenant-safe caches and artifact policies, atomic task updates, unique run records, schema enforcement, artifact failure handling, controlled idempotency/reconciliation and adversarial fixtures. No unbounded promises of exactly-once or secure erasure. *(2026-12-07: partial: atomic task updates, unique run records and session-scoped caches are built (backlog items 3-4); multi-user authenticated scoped storage is not, by the single-user design.)*
+    source=docs/reports/20261120-comprehensive-remediation-plan.md:94 | source-unchecked | independently-verified=no | section=Resolution sequence and acceptance evidence
+[ ] docs/reports/20261120-comprehensive-remediation-plan.md:95 | 4. **Model correctness (A2–A5, A9, A13; B6–B8, B11, B13):** supported-architecture contract, independent tokenizer IDs and logits/layer tests where available, explicit unsupported-field rejection, matched stopping, held-out semantic and format grading. Continue rejecting Gemma until its real semantics are implemented and validated. *(2026-12-07: partial; native runtime thread owns it.)*
+    source=docs/reports/20261120-comprehensive-remediation-plan.md:95 | source-unchecked | independently-verified=no | section=Resolution sequence and acceptance evidence
+[ ] docs/reports/20261120-comprehensive-remediation-plan.md:96 | 5. **Hardware and performance (A6–A7, A11; B9–B10, B12, B14):** first CPU baseline, strict adapter diagnostic, real-Q8 tensor reference check, single-tensor hybrid forward counts, then two-adapter **diagnostics only**; build actual multi-GPU inference later. Capture reproducible repeated cold/warm results, device identity, TTFT, prefill/decode, total time, peak RAM/VRAM, transfer and failures. No GPU claim based solely on display listing, tier plan, synthetic runner or fallback. *(2026-12-07: partial: CPU baselines and the GPU safety layer exist; multi-GPU waits on the owner's GPU yes (MDC).)*
+    source=docs/reports/20261120-comprehensive-remediation-plan.md:96 | source-unchecked | independently-verified=no | section=Resolution sequence and acceptance evidence
+[ ] docs/reports/20261120-comprehensive-remediation-plan.md:97 | 6. **Agent foundation (A14; D1):** implement calculator as a trusted bounded service, structured model-to-tool coordinator, least-privilege file workspaces and persistent chats, then sandboxed execution, browser/search, MCP and version-specific OpenClaw/Hermes adapters. Benchmark tool call precision, task completion, provenance, injection resistance and real end-to-end latency. Detailed interface, sandbox, experiment and database options are in the [roadmap](../track2/agent-capability-roadmap.md). *(2026-12-07: partial: the calculator is a trusted local AST service (`executor.rs`), MCP gateway, persistent chats, confined workspaces and sandboxes exist; OpenClaw/Hermes adapters and the tool-call benchmark do not.)*
+    source=docs/reports/20261120-comprehensive-remediation-plan.md:97 | source-unchecked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/roadmap/DESKTOP-UI-PORT-GOALS.md:32 | **UIP-01** Implement `Simple | Advanced` Display Mode Switch, Layout Customizer Drawer (`Balanced`, `Consumer Simple`, `Model Lab`, `Full Engineering` presets, `↑`/`↓` reorder, Hide/Show tray, Reset), and Sidebar Active Mode & Tier Ribbon in `Shell.tsx` / `lib/layoutPrefs.ts`.
     source=docs/roadmap/DESKTOP-UI-PORT-GOALS.md:32 | source-checked | independently-verified=no | section=Porting Goals Checklist (`UIP-01`..`UIP-13`)
 [x] docs/roadmap/DESKTOP-UI-PORT-GOALS.md:33 | **UIP-02** Port Chat Quick `4-Mode × Low–Ultra` bar, generation parameter controls (`max_tokens`, `top_p`, `seed`, per-chat `system`), Vision image attach with `"This model may not see images"` warning (`DR-15`), Turn Inspector 5-Stage Pipeline Flow SVG + per-turn sparkline, JSON export, Regenerate, and `.code` right-padding Copy overlap fix.
@@ -2897,65 +2922,65 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=RELEASE_CHECKLIST.md:94 | source-unchecked | independently-verified=no | section=Gate 4 — CI green
 [ ] RELEASE_CHECKLIST.md:95 | Branch protection on `main` requires all checks
     source=RELEASE_CHECKLIST.md:95 | source-unchecked | independently-verified=no | section=Gate 4 — CI green
-[x] RELEASE_CHECKLIST.md:109 | Image builds (verify in CI `container-smoke` or Docker-enabled host) (2026-11-24, local Docker host)
-    source=RELEASE_CHECKLIST.md:109 | source-checked | independently-verified=no | section=Gate 5 — Container
-[x] RELEASE_CHECKLIST.md:110 | Healthcheck reports healthy (2026-11-24, local Docker host)
-    source=RELEASE_CHECKLIST.md:110 | source-checked | independently-verified=no | section=Gate 5 — Container
-[x] RELEASE_CHECKLIST.md:111 | `nexus-runtime --help`, `nexus-ollama --help`, `nexus-ir --help` and `nexus-ternary --help` work inside the image (2026-11-24, local Docker host)
-    source=RELEASE_CHECKLIST.md:111 | source-checked | independently-verified=no | section=Gate 5 — Container
-[x] RELEASE_CHECKLIST.md:112 | Python imports `numpy`, `scipy`, and `safetensors` inside the image (2026-11-24, local Docker host)
-    source=RELEASE_CHECKLIST.md:112 | source-checked | independently-verified=no | section=Gate 5 — Container
-[x] RELEASE_CHECKLIST.md:113 | `docker compose up --build` works (2026-11-24, local Docker host)
-    source=RELEASE_CHECKLIST.md:113 | source-checked | independently-verified=no | section=Gate 5 — Container
-[x] RELEASE_CHECKLIST.md:119 | `cargo audit` output recorded in `docs/SECURITY-LOG.md` (2026-11-24)
-    source=RELEASE_CHECKLIST.md:119 | source-checked | independently-verified=no | section=Gate 6 — Security and legal
-[x] RELEASE_CHECKLIST.md:120 | `npm audit` and `npm audit --omit=dev` report zero vulnerabilities (2026-11-19; remediation recorded in `docs/SECURITY-LOG.md`)
-    source=RELEASE_CHECKLIST.md:120 | source-checked | independently-verified=no | section=Gate 6 — Security and legal
-[x] RELEASE_CHECKLIST.md:121 | No `.env` files found; credential-pattern matches are deliberate synthetic redaction-test fixtures (reviewed locally)
-    source=RELEASE_CHECKLIST.md:121 | source-checked | independently-verified=no | section=Gate 6 — Security and legal
-[x] RELEASE_CHECKLIST.md:122 | `grep -RInE '/home/antigravity|jetski/scratch' --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .` returns no results (re-verified locally)
-    source=RELEASE_CHECKLIST.md:122 | source-checked | independently-verified=no | section=Gate 6 — Security and legal
-[x] RELEASE_CHECKLIST.md:123 | License files present and referenced by README and `Cargo.toml`
-    source=RELEASE_CHECKLIST.md:123 | source-checked | independently-verified=no | section=Gate 6 — Security and legal
-[x] RELEASE_CHECKLIST.md:129 | `PROJECT.md` — M5–M7 marked **DONE**, M8 status synced
-    source=RELEASE_CHECKLIST.md:129 | source-checked | independently-verified=no | section=Gate 7 — Status documents
-[x] RELEASE_CHECKLIST.md:130 | `TEST_READY.md` — real pass counts + Tier 1–5 summary recorded
-    source=RELEASE_CHECKLIST.md:130 | source-checked | independently-verified=no | section=Gate 7 — Status documents
-[ ] RELEASE_CHECKLIST.md:131 | `docs/CHANGELOG.md` — promote `[Unreleased]` to `[0.1.0]` on release tag commit
-    source=RELEASE_CHECKLIST.md:131 | source-unchecked | independently-verified=no | section=Gate 7 — Status documents
-[x] RELEASE_CHECKLIST.md:132 | `HANDOFF.md` — updated with current local test & Desktop status
-    source=RELEASE_CHECKLIST.md:132 | source-checked | independently-verified=no | section=Gate 7 — Status documents
-[ ] RELEASE_CHECKLIST.md:133 | This checklist 100% ticked after CI, Docker, and `cargo audit` pass on tag commit
-    source=RELEASE_CHECKLIST.md:133 | source-unchecked | independently-verified=no | section=Gate 7 — Status documents
-[x] RELEASE_CHECKLIST.md:139 | Live Rust-proxy↔Gateway integration harness (`tests/security/run_gateway_proxy_integration.mjs`), disposable stdio fixture, and CI job/release-gate wiring executed (`11/11` passed locally; Windows runner remains for Windows host).
-    source=RELEASE_CHECKLIST.md:139 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
-[x] RELEASE_CHECKLIST.md:140 | MCP Gateway has a supported runtime/host lifecycle for configured servers (`packages/mcp-gateway/src/host/service.ts`).
-    source=RELEASE_CHECKLIST.md:140 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
-[x] RELEASE_CHECKLIST.md:141 | Rust proxy tool execution is connected to the Gateway and verified with real stdio/SSE MCP fixtures (`run_gateway_proxy_integration.mjs` + `mcp-gateway` `96/96`).
-    source=RELEASE_CHECKLIST.md:141 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
-[x] RELEASE_CHECKLIST.md:142 | Calls are authenticated across the process boundary; server/tool allow-lists are deny-by-default.
-    source=RELEASE_CHECKLIST.md:142 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
-[x] RELEASE_CHECKLIST.md:143 | Side-effect classifications and write/destructive approvals are derived from trusted server-side policy, never granted by caller-controlled request fields.
-    source=RELEASE_CHECKLIST.md:143 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
-[x] RELEASE_CHECKLIST.md:144 | End-to-end tests prove stdio/SSE tool discovery, call, result redaction, timeout, disconnect, and failure handling.
-    source=RELEASE_CHECKLIST.md:144 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
-[x] RELEASE_CHECKLIST.md:145 | Mock/simulated tool paths are clearly distinguished from real execution and cannot report simulated writes/deletes as real mutations.
-    source=RELEASE_CHECKLIST.md:145 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
-[x] RELEASE_CHECKLIST.md:149 | Dedicated Tier 5 runner at `tests/security/run_tier5.py` passes (`mcp_gateway_http` `96/96` + `rust_proxy_policy` `1/1`).
-    source=RELEASE_CHECKLIST.md:149 | source-checked | independently-verified=no | section=Gate 9 — Tier 5 adversarial hardening
-[x] RELEASE_CHECKLIST.md:150 | Gate H adversarial cases covered across MCP, process env, filesystem, resources, SQLite/cache/provenance, and binary parsers (`docs/RELEASE-VALIDATION.md § 9`).
-    source=RELEASE_CHECKLIST.md:150 | source-checked | independently-verified=no | section=Gate 9 — Tier 5 adversarial hardening
-[x] RELEASE_CHECKLIST.md:151 | Findings fixed or tracked (`docs/SECURITY-LOG.md` & `docs/RELEASE-VALIDATION.md`).
-    source=RELEASE_CHECKLIST.md:151 | source-checked | independently-verified=no | section=Gate 9 — Tier 5 adversarial hardening
-[x] RELEASE_CHECKLIST.md:152 | Tier 5 metrics linked in `TEST_READY.md` and `docs/RELEASE-VALIDATION.md`.
-    source=RELEASE_CHECKLIST.md:152 | source-checked | independently-verified=no | section=Gate 9 — Tier 5 adversarial hardening
-[ ] RELEASE_CHECKLIST.md:161 | `release.yml` published the GitHub release
-    source=RELEASE_CHECKLIST.md:161 | source-unchecked | independently-verified=no | section=Gate 10 — Tag and publish
-[ ] RELEASE_CHECKLIST.md:162 | Linux, macOS, and Windows assets attached
-    source=RELEASE_CHECKLIST.md:162 | source-unchecked | independently-verified=no | section=Gate 10 — Tag and publish
-[ ] RELEASE_CHECKLIST.md:163 | Release notes mention the dual license and security reporting path
-    source=RELEASE_CHECKLIST.md:163 | source-unchecked | independently-verified=no | section=Gate 10 — Tag and publish
-[ ] docs/RELEASE-VALIDATION.md:238 | `README.md` quick start works verbatim on a clean machine *(verified via unit/E2E suites; clean Docker/container smoke not run in sandbox)*
+[x] RELEASE_CHECKLIST.md:116 | Image builds (verify in CI `container-smoke` or Docker-enabled host) (2026-11-24, local Docker host)
+    source=RELEASE_CHECKLIST.md:116 | source-checked | independently-verified=no | section=Gate 5 — Container
+[x] RELEASE_CHECKLIST.md:117 | Healthcheck reports healthy (2026-11-24, local Docker host)
+    source=RELEASE_CHECKLIST.md:117 | source-checked | independently-verified=no | section=Gate 5 — Container
+[x] RELEASE_CHECKLIST.md:118 | `nexus-runtime --help`, `nexus-ollama --help`, `nexus-ir --help` and `nexus-ternary --help` work inside the image (2026-11-24, local Docker host)
+    source=RELEASE_CHECKLIST.md:118 | source-checked | independently-verified=no | section=Gate 5 — Container
+[x] RELEASE_CHECKLIST.md:119 | Python imports `numpy`, `scipy`, and `safetensors` inside the image (2026-11-24, local Docker host)
+    source=RELEASE_CHECKLIST.md:119 | source-checked | independently-verified=no | section=Gate 5 — Container
+[x] RELEASE_CHECKLIST.md:120 | `docker compose up --build` works (2026-11-24, local Docker host)
+    source=RELEASE_CHECKLIST.md:120 | source-checked | independently-verified=no | section=Gate 5 — Container
+[x] RELEASE_CHECKLIST.md:126 | `cargo audit` output recorded in `docs/SECURITY-LOG.md` (2026-11-24)
+    source=RELEASE_CHECKLIST.md:126 | source-checked | independently-verified=no | section=Gate 6 — Security and legal
+[x] RELEASE_CHECKLIST.md:127 | `npm audit` and `npm audit --omit=dev` report zero vulnerabilities (2026-11-19; remediation recorded in `docs/SECURITY-LOG.md`)
+    source=RELEASE_CHECKLIST.md:127 | source-checked | independently-verified=no | section=Gate 6 — Security and legal
+[x] RELEASE_CHECKLIST.md:128 | No `.env` files found; credential-pattern matches are deliberate synthetic redaction-test fixtures (reviewed locally)
+    source=RELEASE_CHECKLIST.md:128 | source-checked | independently-verified=no | section=Gate 6 — Security and legal
+[x] RELEASE_CHECKLIST.md:129 | `grep -RInE '/home/antigravity|jetski/scratch' --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .` returns no results (re-verified locally)
+    source=RELEASE_CHECKLIST.md:129 | source-checked | independently-verified=no | section=Gate 6 — Security and legal
+[x] RELEASE_CHECKLIST.md:130 | License files present and referenced by README and `Cargo.toml`
+    source=RELEASE_CHECKLIST.md:130 | source-checked | independently-verified=no | section=Gate 6 — Security and legal
+[x] RELEASE_CHECKLIST.md:136 | `PROJECT.md` — M5–M7 marked **DONE**, M8 status synced
+    source=RELEASE_CHECKLIST.md:136 | source-checked | independently-verified=no | section=Gate 7 — Status documents
+[x] RELEASE_CHECKLIST.md:137 | `TEST_READY.md` — real pass counts + Tier 1–5 summary recorded
+    source=RELEASE_CHECKLIST.md:137 | source-checked | independently-verified=no | section=Gate 7 — Status documents
+[ ] RELEASE_CHECKLIST.md:138 | `docs/CHANGELOG.md` — promote `[Unreleased]` to `[0.1.0]` on release tag commit
+    source=RELEASE_CHECKLIST.md:138 | source-unchecked | independently-verified=no | section=Gate 7 — Status documents
+[x] RELEASE_CHECKLIST.md:139 | `HANDOFF.md` — updated with current local test & Desktop status
+    source=RELEASE_CHECKLIST.md:139 | source-checked | independently-verified=no | section=Gate 7 — Status documents
+[ ] RELEASE_CHECKLIST.md:140 | This checklist 100% ticked after CI, Docker, and `cargo audit` pass on tag commit
+    source=RELEASE_CHECKLIST.md:140 | source-unchecked | independently-verified=no | section=Gate 7 — Status documents
+[x] RELEASE_CHECKLIST.md:146 | Live Rust-proxy↔Gateway integration harness (`tests/security/run_gateway_proxy_integration.mjs`), disposable stdio fixture, and CI job/release-gate wiring executed (`11/11` passed locally; Windows runner remains for Windows host).
+    source=RELEASE_CHECKLIST.md:146 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
+[x] RELEASE_CHECKLIST.md:147 | MCP Gateway has a supported runtime/host lifecycle for configured servers (`packages/mcp-gateway/src/host/service.ts`).
+    source=RELEASE_CHECKLIST.md:147 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
+[x] RELEASE_CHECKLIST.md:148 | Rust proxy tool execution is connected to the Gateway and verified with real stdio/SSE MCP fixtures (`run_gateway_proxy_integration.mjs` + `mcp-gateway` `96/96`).
+    source=RELEASE_CHECKLIST.md:148 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
+[x] RELEASE_CHECKLIST.md:149 | Calls are authenticated across the process boundary; server/tool allow-lists are deny-by-default.
+    source=RELEASE_CHECKLIST.md:149 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
+[x] RELEASE_CHECKLIST.md:150 | Side-effect classifications and write/destructive approvals are derived from trusted server-side policy, never granted by caller-controlled request fields.
+    source=RELEASE_CHECKLIST.md:150 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
+[x] RELEASE_CHECKLIST.md:151 | End-to-end tests prove stdio/SSE tool discovery, call, result redaction, timeout, disconnect, and failure handling.
+    source=RELEASE_CHECKLIST.md:151 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
+[x] RELEASE_CHECKLIST.md:152 | Mock/simulated tool paths are clearly distinguished from real execution and cannot report simulated writes/deletes as real mutations.
+    source=RELEASE_CHECKLIST.md:152 | source-checked | independently-verified=no | section=Gate 8 — Live MCP integration
+[x] RELEASE_CHECKLIST.md:156 | Dedicated Tier 5 runner at `tests/security/run_tier5.py` passes (`mcp_gateway_http` `96/96` + `rust_proxy_policy` `1/1`).
+    source=RELEASE_CHECKLIST.md:156 | source-checked | independently-verified=no | section=Gate 9 — Tier 5 adversarial hardening
+[x] RELEASE_CHECKLIST.md:157 | Gate H adversarial cases covered across MCP, process env, filesystem, resources, SQLite/cache/provenance, and binary parsers (`docs/RELEASE-VALIDATION.md § 9`).
+    source=RELEASE_CHECKLIST.md:157 | source-checked | independently-verified=no | section=Gate 9 — Tier 5 adversarial hardening
+[x] RELEASE_CHECKLIST.md:158 | Findings fixed or tracked (`docs/SECURITY-LOG.md` & `docs/RELEASE-VALIDATION.md`).
+    source=RELEASE_CHECKLIST.md:158 | source-checked | independently-verified=no | section=Gate 9 — Tier 5 adversarial hardening
+[x] RELEASE_CHECKLIST.md:159 | Tier 5 metrics linked in `TEST_READY.md` and `docs/RELEASE-VALIDATION.md`.
+    source=RELEASE_CHECKLIST.md:159 | source-checked | independently-verified=no | section=Gate 9 — Tier 5 adversarial hardening
+[ ] RELEASE_CHECKLIST.md:168 | `release.yml` published the GitHub release
+    source=RELEASE_CHECKLIST.md:168 | source-unchecked | independently-verified=no | section=Gate 10 — Tag and publish
+[ ] RELEASE_CHECKLIST.md:169 | Linux, macOS, and Windows assets attached
+    source=RELEASE_CHECKLIST.md:169 | source-unchecked | independently-verified=no | section=Gate 10 — Tag and publish
+[ ] RELEASE_CHECKLIST.md:170 | Release notes mention the dual license and security reporting path
+    source=RELEASE_CHECKLIST.md:170 | source-unchecked | independently-verified=no | section=Gate 10 — Tag and publish
+[ ] docs/RELEASE-VALIDATION.md:238 | `README.md` quick start works verbatim on a clean machine *(verified via unit/E2E suites; 2026-12-07 cloud attempt in a fresh clone stopped inside `docker build` because the cloud's TLS proxy is not trusted in the build container, recorded as invalid in `HistoryTest/runs/2026-12-07_212006Z_release_bda41c2`; on the PC pass list)*
     source=docs/RELEASE-VALIDATION.md:238 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
 [x] docs/RELEASE-VALIDATION.md:239 | `docs/README.md` index links resolve *(verified by `T2-F20-04` and `coverage-audit.py --check` on 2026-11-22)*
     source=docs/RELEASE-VALIDATION.md:239 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
@@ -2971,7 +2996,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/RELEASE-VALIDATION.md:244 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
 [x] docs/RELEASE-VALIDATION.md:245 | no secrets or `.env` values committed *(verified by `T2-F20-03` on 2026-11-22)*
     source=docs/RELEASE-VALIDATION.md:245 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[ ] docs/RELEASE-VALIDATION.md:246 | `cargo audit` results recorded in `docs/SECURITY-LOG.md` *(release-tag gate remains open until `cargo-audit` runs against the final `v0.1.0` tag; interim lockfile coverage is archived in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` scanning 795 packages with 0 new vulnerabilities and 0 secrets on 2026-11-27, plus `osv-scanner` 2.3.1 over `site/tools/package-lock.json` on 2026-12-01)*
+[ ] docs/RELEASE-VALIDATION.md:246 | `cargo audit` results recorded in `docs/SECURITY-LOG.md` *(2026-12-07: cargo-audit 0.22.0 over all four lockfiles, 0 vulnerabilities after the serde_json/cookie/pin-project-lite updates, `HistoryTest/runs/2026-12-07_211205Z_security-scan_d794d28` and SECURITY-LOG 2026-12-07; release-tag gate remains open until `cargo-audit` runs against the final `v0.1.0` tag; interim lockfile coverage is archived in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` scanning 795 packages with 0 new vulnerabilities and 0 secrets on 2026-11-27, plus `osv-scanner` 2.3.1 over `site/tools/package-lock.json` on 2026-12-01)*
     source=docs/RELEASE-VALIDATION.md:246 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
 [x] docs/RELEASE-VALIDATION.md:247 | `npm audit` and `npm audit --omit=dev` report zero findings (`found 0 vulnerabilities` verified on 2026-11-22); remediation and verification are in `docs/SECURITY-LOG.md`
     source=docs/RELEASE-VALIDATION.md:247 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
@@ -3080,7 +3105,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=72 | needs review=16788 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=76 | needs review=16784 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -3135,8 +3160,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:106 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-027 | **`CAP-027` — Corrupt-Page Fault Tolerance & Graceful Micro-Cell Bypass (`Neural RAID / ECC`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:109 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-028 | **`CAP-028` — Encrypted-at-Rest Per-Segment Envelopes (`Selective Segment Encryption`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:112 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-028 | **`CAP-028` — Encrypted-at-Rest Per-Segment Envelopes (`Selective Segment Encryption`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:112 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-029 | **`CAP-029` — Cross-Platform Universal File Handle (`Single File Runs as HuggingFace SafeTensors AND Native NEXUS Package`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:115 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-030 | **`CAP-030` — Sub-Layer Pipeline Micro-Slicing (`Intra-Layer Streaming for Ultra-Constrained < 128 MB Edge Devices`)**:
@@ -3725,8 +3750,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1031 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-322 | **`CAP-322` — Synchronous Mid-Forward-Pass `<COMPUTE_TRAP>` Interrupts (Like a CPU `SYSCALL` for Exact Math/Logic)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1034 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-323 | **`CAP-323` — Bounded Recursive-Descent AST Arithmetic & Algebraic Co-Processor ([`eval_math_expression`](../../crates/nexus-proxy/src/executor.rs))**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1037 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-323 | **`CAP-323` — Bounded Recursive-Descent AST Arithmetic & Algebraic Co-Processor ([`eval_math_expression`](../../crates/nexus-proxy/src/executor.rs))**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1037 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-324 | **`CAP-324` — Exact Arbitrary-Precision Integer, Rational & Decimal Financial Math Trap (`i128` / `BigRat` Co-Processor)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1040 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-325 | **`CAP-325` — Dimensional Analysis & Physical/Computer-Science Unit Conversion Co-Processor**:
@@ -3961,8 +3986,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1395 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 [ ] CAP-440 | **`CAP-440` — Graceful Degradation Hierarchy (`Mode 4 -> Mode 3 -> Mode 2 -> Mode 1 -> Readonly Evidence Search`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1398 | source-unchecked | independently-verified=no | section=Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
-[ ] CAP-441 | **`CAP-441` — Lossless Binary Payload Interception & Magic-Byte Header Inspection ([`inspect_binary_magic_headers`](../../crates/nexus-airlock/src/lib.rs))**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1406 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[x] CAP-441 | **`CAP-441` — Lossless Binary Payload Interception & Magic-Byte Header Inspection ([`inspect_binary_magic_headers`](../../crates/nexus-airlock/src/lib.rs))**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1406 | source-checked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [ ] CAP-442 | **`CAP-442` — Foveated Region-of-Interest (`ROI`) Vision Slicing (`art_<hash12>#bbox(x,y,w,h)`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1409 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
 [x] CAP-443 | **`CAP-443` — Native `<OBSERVATION_GAP duration_ms=... reason=...>` Causal Blind-Spot Token**:
@@ -4161,8 +4186,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1710 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
 [ ] CAP-540 | **`CAP-540` — `POST /v1/nexus/db/query` — Hybrid SQL + FTS5 BM25 + Vector + Property-Graph Co-Processor API**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1713 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
-[ ] CAP-541 | **`CAP-541` — `GET /v1/nexus/artifacts/{id}/slice` — Zero-Copy Airlock 4-Mode Slicing & Byte-Pointer Resolution API**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1716 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
+[x] CAP-541 | **`CAP-541` — `GET /v1/nexus/artifacts/{id}/slice` — Zero-Copy Airlock 4-Mode Slicing & Byte-Pointer Resolution API**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1716 | source-checked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
 [ ] CAP-542 | **`CAP-542` — `POST /v1/nexus/contracts/trap` — Custom Neuro-Symbolic `<COMPUTE_TRAP>` Registration API**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1719 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
 [ ] CAP-543 | **`CAP-543` — `POST /v1/nexus/latent/exchange` — Binary Latent Thought Bus Endpoint (`100× Faster Agent-to-Agent Telepathy`)**:

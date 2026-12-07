@@ -837,8 +837,10 @@ fn cap125_365_368_nxdataset_ledger() {
 
 /// CAP-401 CAP-402 CAP-403 CAP-404: cognitive git. Fork applies the delta and the
 /// (Related, NOT verified by this test: CAP-429.)
-/// bindings on top of HEAD; revert moves HEAD back and records the lesson; diff reports added
-/// and conflicting bindings and the SSM distance; merge interpolates states by the weight.
+/// bindings on top of HEAD; revert moves HEAD back and records the lesson in a new child commit
+/// without changing the target (commits are immutable and content addressed); diff reports added
+/// and conflicting bindings and the SSM distance; merge interpolates states by the weight and
+/// merges only non-conflicting bindings, reporting the conflicts.
 #[test]
 fn cap401_402_403_404_429_cognitive_git() {
     let mut g = CognitiveGitRepo::new();
@@ -862,18 +864,68 @@ fn cap401_402_403_404_429_cognitive_git() {
     assert_eq!(d.conflicting_keys, vec!["x".to_string()]);
     assert_eq!(d.added_or_changed_bindings.len(), 2);
     assert!((d.ssm_l2_distance - (4.0f32 + 4.0).sqrt()).abs() < 1e-6);
-    let m = g.merge(&a, &b, 0.25).unwrap();
+    let (m, conflicts) = g.merge_reporting_conflicts(&a, &b, 0.25).unwrap();
+    assert_eq!(conflicts, vec!["x".to_string()]);
     let mc = &g.commits[&m];
     assert!((mc.ssm_state_h[0] - (0.25 * 1.0 + 0.75 * 3.0)).abs() < 1e-6);
     assert!((mc.ssm_state_h[1] - (0.25 * 2.0 + 0.75 * 0.0)).abs() < 1e-6);
     assert_eq!(mc.entity_bindings["y"], "3");
+    assert_eq!(
+        mc.entity_bindings["x"], "1",
+        "a conflict keeps branch A's value"
+    );
+    let a_before = g.commits[&a].clone();
     let back = g.revert(&a, Some("lesson: x=1 failed".into())).unwrap();
-    assert_eq!(g.head_commit_id, a);
+    assert_eq!(g.head_commit_id, back.commit_id);
+    assert_eq!(back.parent_commit_id.as_deref(), Some(a.as_str()));
     assert_eq!(
         back.failure_memory_lessons,
         vec!["lesson: x=1 failed".to_string()]
     );
+    assert_eq!(back.ssm_state_h, a_before.ssm_state_h);
+    assert_eq!(back.entity_bindings, a_before.entity_bindings);
+    assert_eq!(
+        g.commits[&a], a_before,
+        "the target commit is never modified"
+    );
+    // Plain revert (checkout) moves HEAD only.
+    g.revert(&a, None).unwrap();
+    assert_eq!(g.head_commit_id, a);
+    assert_eq!(g.commits[&a], a_before);
+    // Content addressing: a different delta gives a different id even with equal bindings.
+    g.revert(&root, None).unwrap();
+    let a2 = g
+        .fork(
+            "a",
+            &[1.0, 2.5],
+            [("x".to_string(), "1".to_string())].into(),
+        )
+        .unwrap();
+    assert_ne!(a2, a);
+    g.revert(&root, None).unwrap();
+    let a3 = g
+        .fork(
+            "a",
+            &[1.0, 2.0],
+            [("x".to_string(), "1".to_string())].into(),
+        )
+        .unwrap();
+    assert_eq!(a3, a, "identical content has the identical id");
+    // Input validation.
     assert!(g.fork("bad", &[f32::INFINITY], BTreeMap::new()).is_err());
+    assert!(g.fork("bad", &vec![0.0; 65], BTreeMap::new()).is_err());
+    for name in [
+        "",
+        "has space",
+        "x;rm",
+        "../etc",
+        "/abs",
+        "-flag",
+        &"n".repeat(65),
+    ] {
+        assert!(g.fork(name, &[], BTreeMap::new()).is_err(), "{name:?}");
+    }
+    assert!(g.revert(&a, Some(String::new())).is_err());
     assert!(g.diff(&a, "nxstate_missing").is_err());
 }
 
@@ -1116,4 +1168,186 @@ fn cap362_388_safeguard_registry_lock_and_audit_chain() {
     }
     let reloaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
     assert!(reloaded.is_enabled("core_runtime_memory_and_sandbox_integrity"));
+}
+
+// ------------------------------------------------------------------ Domain XIV (HTTP API)
+
+/// No CAP id is fully verified here (see the related line): the state and dataset routes.
+/// (Related, NOT verified by this test: CAP-527, CAP-528, CAP-529, CAP-530, CAP-532.)
+/// Over a loopback server with a management token: every route refuses a call without the token
+/// (401); fork returns a content-addressed commit id; checkout moves HEAD without changing the
+/// commit; revert with a lesson returns a new child commit; diff and merge report the conflicting
+/// key and merge keeps branch A's value; a bad branch name is refused; the dataset ledger appends
+/// only verifier-passed rows and unlearn removes rows by lineage. The CAP titles also promise a
+/// KV-cache anchor, a SQLite savepoint and sub-millisecond timing, which are not built, so no id
+/// is ticked.
+#[tokio::test]
+async fn domain_xiv_state_and_dataset_routes_over_http() {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use serde_json::{json, Value};
+    use std::sync::Arc;
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_api_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some("fmv-test-token".into());
+    let app = build_router(Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let post = |path: &str, body: Value, auth: bool| {
+        let mut r = client.post(format!("{base}{path}")).json(&body);
+        if auth {
+            r = r.bearer_auth("fmv-test-token");
+        }
+        async move {
+            let r = r.send().await.unwrap();
+            let s = r.status().as_u16();
+            (s, r.json::<Value>().await.unwrap_or(Value::Null))
+        }
+    };
+
+    // Without the token every route is refused.
+    for path in [
+        "/v1/nexus/state/fork",
+        "/v1/nexus/state/checkout",
+        "/v1/nexus/state/revert",
+        "/v1/nexus/state/diff",
+        "/v1/nexus/state/merge",
+        "/v1/nexus/datasets/append",
+        "/v1/nexus/growth/unlearn",
+    ] {
+        assert_eq!(post(path, json!({}), false).await.0, 401, "{path}");
+    }
+    let ledger_no_auth = client
+        .get(format!("{base}/v1/nexus/datasets/ledger"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(ledger_no_auth.status().as_u16(), 401);
+
+    // State: root -> a, root -> b with a conflicting binding.
+    let root = "nxstate_000000000000";
+    let (s, a) = post(
+        "/v1/nexus/state/fork",
+        json!({"branch_name": "a", "ssm_delta": [1.0, 2.0], "new_bindings": {"x": "1"}}),
+        true,
+    )
+    .await;
+    assert_eq!(s, 200, "{a}");
+    let a = a["commit_id"].as_str().unwrap().to_string();
+    assert!(a.starts_with("nxstate_") && a.len() == 32, "{a}");
+    let (s, c) = post(
+        "/v1/nexus/state/checkout",
+        json!({"target_commit_id": root}),
+        true,
+    )
+    .await;
+    assert_eq!((s, c["commit_id"].as_str()), (200, Some(root)));
+    let (_, b) = post(
+        "/v1/nexus/state/fork",
+        json!({"branch_name": "b", "ssm_delta": [3.0], "new_bindings": {"x": "2", "y": "3"}}),
+        true,
+    )
+    .await;
+    let b = b["commit_id"].as_str().unwrap().to_string();
+    let (_, d) = post(
+        "/v1/nexus/state/diff",
+        json!({"commit_a": a, "commit_b": b}),
+        true,
+    )
+    .await;
+    assert_eq!(d["conflicting_keys"], json!(["x"]));
+    let (_, m) = post(
+        "/v1/nexus/state/merge",
+        json!({"commit_a": a, "commit_b": b, "fisher_weight_a": 0.5}),
+        true,
+    )
+    .await;
+    assert_eq!(m["conflicting_keys"], json!(["x"]));
+    let merged = m["merged_commit_id"].as_str().unwrap().to_string();
+    let (_, r) = post(
+        "/v1/nexus/state/revert",
+        json!({"target_commit_id": a, "failure_lesson": "x=1 failed"}),
+        true,
+    )
+    .await;
+    assert_eq!(r["parent_commit_id"].as_str(), Some(a.as_str()));
+    assert_eq!(r["failure_memory_lessons"], json!(["x=1 failed"]));
+    assert_ne!(r["commit_id"].as_str(), Some(a.as_str()));
+    let (_, ca) = post(
+        "/v1/nexus/state/checkout",
+        json!({"target_commit_id": a}),
+        true,
+    )
+    .await;
+    assert_eq!(ca["failure_memory_lessons"], json!([]), "target unchanged");
+    let (_, mm) = post(
+        "/v1/nexus/state/checkout",
+        json!({"target_commit_id": merged}),
+        true,
+    )
+    .await;
+    assert_eq!(mm["entity_bindings"], json!({"x": "1", "y": "3"}));
+    let (s, _) = post(
+        "/v1/nexus/state/fork",
+        json!({"branch_name": "../etc", "ssm_delta": [], "new_bindings": {}}),
+        true,
+    )
+    .await;
+    assert!((400..500).contains(&s), "bad branch name gave {s}");
+
+    // Dataset ledger: only verifier-passed rows are appended; unlearn by lineage removes them.
+    let row = json!({
+        "row_id": "", "domain_tags": ["rust"], "problem_ast_hash": "ast_1",
+        "failed_attempt_dpo_negative": null, "verified_solution_dpo_positive": "fn ok() {}",
+        "verifier_proof_hash": "proof_1", "origin_trust": "VERIFIED_SANDBOX_TEST",
+        "surprise_score": 1.5, "spdx_license": "MIT", "merkle_lineage_hash": "lineage_A",
+        "origin_peer_pubkey": "peer_1"
+    });
+    let (s, _) = post(
+        "/v1/nexus/datasets/append",
+        json!({"row": row, "verifier_passed": false}),
+        true,
+    )
+    .await;
+    assert!((400..500).contains(&s), "unverified row gave {s}");
+    let (s, ap) = post(
+        "/v1/nexus/datasets/append",
+        json!({"row": row, "verifier_passed": true}),
+        true,
+    )
+    .await;
+    assert_eq!((s, ap["total_rows"].as_u64()), (200, Some(1)), "{ap}");
+    let ledger: Value = client
+        .get(format!("{base}/v1/nexus/datasets/ledger"))
+        .bearer_auth("fmv-test-token")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(ledger["total_rows"], 1);
+    let (s, u) = post(
+        "/v1/nexus/growth/unlearn",
+        json!({"lineage_or_peer": "lineage_A"}),
+        true,
+    )
+    .await;
+    assert_eq!(s, 200, "{u}");
+    let ledger: Value = client
+        .get(format!("{base}/v1/nexus/datasets/ledger"))
+        .bearer_auth("fmv-test-token")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(ledger["total_rows"], 0);
+    server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
 }

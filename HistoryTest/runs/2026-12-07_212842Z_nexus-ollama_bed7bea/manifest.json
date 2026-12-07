@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ef24a60f9515647b3f6afe54235b3b752fdfa3ddfa95aa422c186d454dfaa002",
+   "size": 1415
+  },
+  "command.txt": {
+   "sha256": "2eeaa55a1265e9e7ce131a02c082ab8ddde2401b97057cb4292182ffcd1a0754",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "ad09796c11e3aba91fbfefade98b5728b77982d8f1d0bf17e1340523846d5a3a",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "0dbde1827792b697dbf94028a051686b234d066f9a9df3d9f0c72ea6704dbca6",
+   "size": 454
+  },
+  "results/summary.txt": {
+   "sha256": "9a0f68198f178ef2bde4b8f8f1eb4f122bc7f2ccc34bdbc590166c0b899beb1e",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2044518e6ac07fd8d54cf291dcea6603932c0a86bdcbf6036a9db4faa0778a4c",
+  "run_id": "2026-12-07_212829Z_p2p-desktop_bed7bea"
+ },
+ "run": {
+  "area": "nexus-ollama",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bed7bead90c5af0b37fdbac5eb8e7146d096ddeb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:28:42Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_212842Z_nexus-ollama_bed7bea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "No-overwrite publish for .nexus/.nxm conversion outputs (CWE-367)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

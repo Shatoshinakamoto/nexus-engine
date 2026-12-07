@@ -1,0 +1,11 @@
+id: 2026-12-07_211759Z_claude-ui_bed7bea
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 356
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 14.7
+commit: bed7bead90c5af0b37fdbac5eb8e7146d096ddeb
+machine: cloud

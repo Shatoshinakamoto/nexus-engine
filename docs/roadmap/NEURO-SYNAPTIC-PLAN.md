@@ -213,7 +213,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | done (2026-12-01, measured on Granite 4.0 H Tiny instead, section 7.8) |
 | `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | done (2026-12-01, section 7.9: modest trade-off, off by default) |
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | done (2026-12-01, section 7.4) |
-| `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | partial: training-free predictors built and measured (section 7.11); `pred` beats `sffn` on quality on Phi-4-mini, not on speed; a trained predictor is open |
+| `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | **done (negative)** 2026-12-07: training-free predictors (section 7.11) and trained predictor `tpred` (section 7.22) built and measured; none beats dense decode; PC re-check listed in 7.20 item 6 |
 | `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target `fuzz_nxn` added 2026-12-07) |
 | `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | done 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching open |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | partial: mux and duplex test done (section 7.16); route wiring waits for the realtime socket |
@@ -813,6 +813,32 @@ Negative: a change anywhere moves every patch's activations through attention, s
 most rows recompute, and the small model's greedy captions react to cosine changes of 0.001. Whole-frame reuse
 (7.14) stays the better trade. Kept as an opt-in tool; not recommended. Run: [`2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c`](../../HistoryTest/runs/2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c/RUN.md).
 
+### 7.22 `NNS-5` part 2: trained neuron predictor (2026-12-07, Qwen2.5 0.5B Instruct Q8_0, 4 vCPU cloud, negative)
+
+`tpred=<keep>` (`neuro_trained_predictor.rs`): per dense FFN layer a Deja Vu style network
+`x -> ReLU(W1 x + b1) -> W2 h + b2` (rank 64) is trained in-process with AdamW on the binary cross-entropy of
+top-50 % labels of the exact `|act(gate . x) * (up . x)|`. FFN inputs are recorded with `set_ffn_capture`
+(4096 wikitext-2 tokens through the batched path, 25 s); inputs are standardised per feature and the scaling is folded
+into `W1` / `b1`. Training took 386 s. Evaluation: 512 later tokens of the same file (never trained on), decode.
+
+| Setting | Perplexity | Next-token agreement | ms / token |
+|---|---|---|---|
+| off | 19.18 | 1.000 | 23.0 |
+| `pred=0.75` | 19.69 | 0.867 | 32.5 |
+| `sffn=0.75` | 19.63 | 0.916 | 47.3 |
+| `tpred=0.75` | 21.21 | 0.844 | 31.8 |
+| `tpred=0.6` | 24.55 | 0.736 | 26.9 |
+| `tpred=0.5` | 27.19 | 0.678 | 27.7 |
+
+Only 8 of 24 layers (9 to 16) trained; the other 16 fits diverged and those layers ran dense. On the trained layers the
+predictor found 62 to 65 % of the true top half of the neurons (chance is 50 %) and 64 to 68 % of their magnitude:
+this SwiGLU model has little contextual sparsity for a small predictor to find. Speed is the bigger finding: since the
+latency and runtime-methods kernels landed, dense decode on this machine (23 ms / token, was 82 on 2026-12-01) is
+faster than every sparse FFN path (`pred`, `sffn`, `tpred`), because the row-gather and input-major kernels did not
+get the same work. The plan's bar (better speed than `NNS-1` at equal perplexity) is not met; `tpred` stays as an
+off-by-default research mode. Re-checking `pred` / `sffn` against the new dense kernels on the PC is in section 7.20.
+Run: [`2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1`](../../HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1/RUN.md).
+
 ### 7.20 Checks for the later full PC test pass (listed 2026-12-07)
 
 PC runs are paused until one full local pass of every thread's checks (owner, 2026-12-07). The fused 671B GGUF that
@@ -829,6 +855,9 @@ NNS checks for that pass, in order (CPU only, nothing else heavy running):
 4. Granite 4 Tiny `real_moe_model_elastic_row` with the sidecar at 2 and 4 GiB on Windows, to compare with the cloud rows
    in 7.19.
 5. `cargo test --release -p nexus-runtime` on Windows (all NNS tests, including the Windows `release_range` path).
+6. (Added 2026-12-07 after the pass started; next pass.) `nns_gate.rs::real_model_gate_quality_and_speed` with
+   `NEXUS_NNS_SETTINGS=off,pred=0.75,sffn=0.75` and `nns_tpred.rs::real_model_trained_predictor` on Qwen2.5 0.5B and
+   Phi-4-mini Q8_0, to see whether the sparse FFN paths still lose to the new dense kernels on the 5900X (section 7.22).
 
 ## 8. Coordination
 

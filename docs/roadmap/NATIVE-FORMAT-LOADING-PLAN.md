@@ -73,8 +73,8 @@ flowchart LR
 | GGML type | Status | Cost |
 |---|---|---|
 | F32, F16, Q8_0, Q4_0 | **native, zero-copy** | None: the engine reads the mapped file. |
-| Q4_K, Q5_K, Q6_K, Q2_K, Q3_K, Q8_K | **transcoded** to Q8_0 (or `q4_0` / `f16` by setting) | RAM about 1.06 bytes per weight at Q8_0; one dequant pass at load. `NFL-2` makes Q4_K / Q6_K zero-copy with native matvec kernels. |
-| Q4_1, Q5_0, Q5_1, Q8_1, IQ4_NL, IQ4_XS, TQ1_0, TQ2_0, MXFP4, BF16 | **transcoded** | Same. BF16 gets a native kernel in `NFL-2`. |
+| Q4_K, Q5_K, Q6_K, Q2_K, Q3_K, Q8_K | **transcoded** to Q8_0 (or `q4_0` / `f16` by setting) | RAM about 1.06 bytes per weight at Q8_0; one dequant pass at load. Q4_K / Q6_K stay in place with `NEXUS_KQUANT_NATIVE=1` (`NFL-2`, opt-in since 2026-12-07). |
+| Q4_1, Q5_0, Q5_1, Q8_1, IQ4_NL, IQ4_XS, TQ1_0, TQ2_0, MXFP4, BF16 | **transcoded** | Same. BF16 stays in place with `NEXUS_KQUANT_NATIVE=1` (`NFL-2`). |
 | IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S | **refused** (no dequant tables yet) | `NFL-2b`: port the IQ codebook grids from ggml (MIT) with tests against reference vectors. |
 | I8, I16, I32, F64 | **transcoded** when they appear in a weight | Rare in LLM GGUFs. |
 
@@ -141,7 +141,7 @@ archived in `HistoryTest/runs/`.
 |---|---|---|
 | `NFL-1` Direct loader | `TensorSink` refactor of the compiler loop; region-backed `NexusFile`; `direct.rs`; runtime setting, listing, name resolution, routes, CLI; tests (exact match with compiled file when transcoding all; zero-copy bytes equal source bytes; MoE experts borrowed; Ollama template carried; safetensors; RAM cap; truncated file; server names never become paths); real runs; feature page. | **done in this PR** |
 | `NFL-1b` Desktop | Direct-load switch beside the proxy mode picker (Chat footer and Runtime page): on/off, transcode policy, RAM cap; model picker shows a "direct" badge and the source (Ollama, LM Studio, file, folder); calls `GET/POST /v1/nexus/direct-load`. | **in this PR** (see section 7) |
-| `NFL-2` Native K-quant and BF16 kernels | Q4_K, Q6_K (then Q5_K, Q3_K, Q2_K) and BF16 matvec in the engine's row encodings (`RowEncoding`), SIMD where the Q8 path has it; `engine_dtype_for` then borrows them. Reference: ggml `dequantize_row_q4_K` / `vec_dot_q4_K_q8_K` (MIT) and candle's k-quant kernels. Tests against the dequantise-then-f32 result. | todo |
+| `NFL-2` Native K-quant and BF16 kernels | Q4_K, Q6_K (then Q5_K, Q3_K, Q2_K) and BF16 matvec in the engine's row encodings (`RowEncoding`), SIMD where the Q8 path has it; `engine_dtype_for` then borrows them. Reference: ggml `dequantize_row_q4_K` / `vec_dot_q4_K_q8_K` (MIT) and candle's k-quant kernels. Tests against the dequantise-then-f32 result. | part done 2026-12-07: Q4_K, Q6_K and BF16 native (portable + AVX2, same bits), opt-in `NEXUS_KQUANT_NATIVE=1` ([feature page](../features/native-kquant-kernels.md)); 7B loads in 0.1 s instead of 74 s at half the RAM, decode 0.92x in the cloud. Open: default-on decision after the PC pass, multi-input kernel for prompts, Q5_K / Q3_K / Q2_K |
 | `NFL-2b` IQ types | Port ggml IQ grids (IQ1_S/M, IQ2_XXS/XS/S, IQ3_XXS/S) for dequant; transcode at load. | todo |
 | `NFL-3` Big models directly | Transcode lazily per slice (only the slice being swept is held in RAM), default RAM cap from `memory_arbiter` / sweep budget, split GGUF join (done 2026-11-30); 70B Q4_K_M on the PC (A:), then the 671B DeepSeek GGUF set directly (coordinate with the native runtime thread, which owns the 671B run). | todo |
 | `NFL-4` Pre-quantised HF formats | FP8 block-scaled, GPTQ / AWQ int4 (incl. `g_idx`), MLX affine 4/8-bit, bitsandbytes NF4: dequant to Q8_0 at load; names mapped in `canonicalize_tensor_name`. | todo |
@@ -159,7 +159,7 @@ picker (Standard, Native, Mamba, Fourth: the proxy's `active_model_mode`). Besid
 - **Converted** (direct loading off): only `.nexus` / `.nxm` files are listed and loaded.
 - **Direct** (default): the runtime also lists and runs GGUF files, installed Ollama and LM Studio models and
   safetensors folders, with no conversion. A tooltip says tensors in K-quant or BF16 types are re-encoded into RAM
-  at load (Q8_0) until `NFL-2` lands.
+  at load (Q8_0) unless the runtime runs with `NEXUS_KQUANT_NATIVE=1` (`NFL-2`, opt-in).
 
 The same switch, with the transcode policy and RAM cap, is on the Runtime page. Models loaded directly carry a
 "direct" badge and their source in the model picker. The setting is saved by the runtime
@@ -179,3 +179,13 @@ The same switch, with the transcode policy and RAM cap, is on the Runtime page. 
   (NIST AU-2). Listings carry names and sizes only (CWE-200).
 - The source file is mapped read-only; as with any mapped model, changing it while it is loaded is unsupported. A
   size change between parse and map is refused (CWE-367).
+
+## 9. Progress log and later PC pass
+
+- 2026-12-07: `NFL-2` Q4_K / Q6_K / BF16 native kernels, opt-in ([`2026-12-07_212451Z_kernels-kquant_3ea4556`](../../HistoryTest/runs/2026-12-07_212451Z_kernels-kquant_3ea4556/RUN.md), [`2026-12-07_212451Z_runtime-kquant-native_3ea4556`](../../HistoryTest/runs/2026-12-07_212451Z_runtime-kquant-native_3ea4556/RUN.md), [`2026-12-07_212515Z_runtime-kquant-native_3ea4556`](../../HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md)).
+
+Checks for the later full PC pass (CPU only, A: drive):
+
+1. `NEXUS_KQUANT_NATIVE=1` vs default on a 7B-14B `Q4_K_M` GGUF (`tests/kquant_native.rs` with `NEXUS_KQUANT_MODEL`,
+   `NEXUS_KQUANT_SKIP_F16=1`, `NEXUS_KQUANT_GEN=32`): decode tok/s warm, load time and peak RAM. If decode is at least
+   as fast on the memory-bound PC, turn it on by default.

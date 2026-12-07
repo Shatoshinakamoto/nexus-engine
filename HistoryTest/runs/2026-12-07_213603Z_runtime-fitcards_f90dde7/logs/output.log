@@ -1,0 +1,13 @@
+    Finished `release` profile [optimized] target(s) in 0.30s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-0cc1e6b1fd8beed4)
+
+running 6 tests
+test fit_card::tests::clean_strips_separators ... ok
+test fit_card::tests::hostile_cards_are_refused ... ok
+test fit_card::tests::committed_fixture_cards_verify ... ok
+test fit_card::tests::median_decode_is_derived_from_samples ... ok
+test fit_card::tests::sign_verify_roundtrip_and_tamper_detection ... ok
+test fit_card::tests::machine_card_has_no_names_and_salted_id ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1002 filtered out; finished in 0.00s
+

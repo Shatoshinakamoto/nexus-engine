@@ -7,6 +7,78 @@
 
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_213412Z_swarm_84b9f77`](../HistoryTest/runs/2026-12-07_213412Z_swarm_84b9f77/RUN.md) (72 passed).
+## 2026-12-07 - Fourth mode: CAP-441 image dimensions, CAP-323 arithmetic check (76 CAP ids)
+
+### Added
+- `nexus-airlock`: JPEG (first SOFn, baseline and progressive) and WEBP (`VP8 `, `VP8L`, `VP8X`) pixel dimensions in
+  the binary concept map; real Pillow-encoded fixtures in `crates/nexus-airlock/tests/fixtures/cap441/`.
+- Contract tests CAP-441 (airlock) and CAP-323 (proxy `eval_math_expression` vs a direct tree evaluation).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b` (all passed).
+
+## 2026-12-07 - Signed fit cards (RTM-4, arena AR-08)
+
+### Added
+- `crates/nexus-runtime/src/fit_card.rs`: `nexus-fit-card-v1` machine / model / measured cards, Ed25519-signed with
+  the `.nxu` key over canonical JSON; measured cards carry AR-08 identities and raw per-run samples.
+- `nexus-fit --card machine|model|measured ... [--sign]` and `--verify-card`.
+- `docs/files/fit-cards.md`, `docs/files/fit-card-v1.schema.json`, fixtures `tests/fixtures/fit_cards/`.
+
+## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, negative)
+## 2026-12-07 - Fourth mode: CAP-028 segment encryption, CAP-541 artifact slices, cognitive git integrity (74 CAP ids)
+
+### Added
+- `nexus-ollama` `nxm_segment_crypto.rs`: per-segment, per-page AES-256-GCM envelopes for `.nxm` v2 with
+  random-access page decrypt ([`features/nxm-segment-encryption.md`](./features/nxm-segment-encryption.md)).
+- `nexus-airlock` queries `head:N`, `tail:N`, `bbox:L1,C1,L2,C2`, `bytes:S-E` / `<COPY_SPAN S E>`; proxy route
+  `GET /v1/nexus/artifacts/{id}/slice?q=` (also `/nexus/artifacts/{id}/slice`).
+- Runtime `POST /v1/nexus/state/checkout`; merge responses list `conflicting_keys`.
+- Contract tests: CAP-028, CAP-541 (proxy), Domain XIV state and dataset routes over HTTP with the management token.
+
+### Fixed
+- Cognitive git commits are immutable and content addressed (V2 id over every field): revert with a lesson creates
+  a child commit instead of editing the target; merge keeps branch A's value on conflicting keys and reports them
+  instead of letting B overwrite silently; branch names, delta length and binding sizes are validated.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd` (all passed); `scripts/fourth_mode_cap_evidence.py` now reads `#[tokio::test]` tests.
+
+## 2026-12-07 - Sweep roadmap: sources, streaming, opt-in extras, model defaults, document chat
+
+### Added
+- Sweep sources: `source` on `POST /v1/nexus/sweep/run` takes a stored document, the `.nxdataset` ledger (by
+  domain) or an approved folder (`NEXUS_SWEEP_ROOTS`, read-only, no links, capped). CLI `sweep --folder`.
+  (`crates/nexus-runtime/src/sweep_sources.rs`; SWP-14, SWP-15, SWP-C3)
+- `POST /v1/nexus/sweep/stream`: server-sent events per cycle, then `done` or `error` (SWP-16).
+- `POST /v1/nexus/retrieval/model-defaults`: writes a NEW model file whose manifest carries sweep defaults; never
+  overwrites. Composite `.nxm` v2.1 retrieval blocks are read before the manifest (SWP-18, SWP-C6, SWP-C7).
+- Opt-in extras (`extras` key, CLI `--extras`, `sweep_plus.rs`): rule-based auto router, governor policies, HyDE
+  expansion, dense + BM25 rank fusion, two-level summaries, sampled votes, confidence floor, map-merge over shards,
+  and `random`/`hotspot`/`antithetic` orders. None is a default (SWP-17, SWP-C8, SWP-R2..R4, R7, R8).
+- Desktop: "Smarter retrieval" section and model defaults card in Runtime > Retrieval, a Retrieval defaults step in
+  Model Workshop, and "Answer from a document" in Chat. Parity fixtures regenerated.
+- `tests/real/runtime/sweep_bench.py --set paraphrase|twohop` and the extras configs (SWP-B4, SWP-B5).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4`, `HistoryTest/runs/2026-12-07_212129Z_claude-ui_772f8d4`,
+  `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; the cloud benchmark run follows in the next commit.
+## 2026-12-07 - P2P porting phases B/D: packaged P2P sidecars, Share compute card; no-overwrite conversion output
+
+### Added
+- `claude-rust/scripts/p2p-sidecars.mjs` and `package.mjs --p2p <folder>`: stage checked `p2p-node` / `p2p-gateway`
+  builds plus `share/p2p/options.json` (hash must match `crates/nexus-p2p-core/UPSTREAM.json`); manifest key `p2p`.
+- Desktop Swarm page: new **Share compute** card (Off / Join / Host) over the runtime `/v1/nexus/p2p/control*` routes;
+  bridge actions `p2pControlStatus`, `p2pControlOptions`, `p2pControlArgs`, `p2pControlJoin` (104 runtime actions).
+- Plan status columns read by the roadmap census (desktop redesign plan, 2026-11-20 remediation plans, p2p porting plan).
+
+### Changed
+- `crates/nexus-ollama/src/nexus_format.rs`: conversion outputs are published with `publish_no_replace` (hard link,
+  falls back to a checked rename), so an existing output is never overwritten.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_212849Z_p2p-desktop_bed7bea` (3 + 4 passed),
+  `HistoryTest/runs/2026-12-07_212842Z_nexus-ollama_bed7bea` (2 passed).
 
 ## 2026-12-07 - Swarm: slow-peer re-placement and several sessions per stage peer (SWM-16 step 2)
 
@@ -95,6 +167,11 @@
 - `neuro_trained_predictor.rs` and gate setting `tpred=<keep>` (NNS-5, off by default): a small two-layer network per
   dense FFN layer, trained in-process on recorded FFN inputs (`NexusEngine::set_ffn_capture`, `take_ffn_capture`,
   `train_ffn_predictors`), picks which FFN neurons run. Layers without a trained predictor run dense.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1`: `tpred` on Qwen2.5 0.5B is negative (recall 0.62-0.65 of the top half, ppl 21.2 at
+  keep 0.75 versus 19.2 dense) and every sparse FFN mode (`pred`, `sffn`, `tpred`) is now slower than dense decode
+  (23 ms/token). Plan section 7.22.
 ## 2026-12-07 - ARM attention twin (LAT-15), two-request server check (LAT-12), LAT-13 closed
 
 ### Added
@@ -139,6 +216,16 @@
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0` (nexus-swarm 76 unit tests and labs, network-training labs, swarm routes: all passed).
+## 2026-12-07 - Native K-quant and BF16 kernels, opt-in (NFL-2)
+
+### Added
+- `nexus-ternary-kernels::kquant`: Q4_K / Q6_K / BF16 matvec (portable + AVX2, same bits) and block decoders equal to
+  the load-time dequantiser. New manifest dtypes `Q4_K`, `Q6_K`, `BF16`; row-shard encoding `RowEncoding::Blocks`.
+- `NEXUS_KQUANT_NATIVE=1` keeps those GGUF tensors in place (default unchanged: transcode to Q8_0);
+  `NEXUS_KQUANT_PORTABLE=1` forces the portable kernel. Feature page `docs/features/native-kquant-kernels.md`.
+- `crates/nexus-runtime/tests/kquant_native.rs`. Evidence `HistoryTest/runs/2026-12-07_212451Z_kernels-kquant_3ea4556`, `2026-12-07_212451Z_runtime-kquant-native_3ea4556`, `2026-12-07_212515Z_runtime-kquant-native_3ea4556` (Qwen 2.5 7B Q4_K_M:
+  load 0.1 s vs 73.8 s, half the RAM, decode 0.92x on the cloud box, same greedy tokens).
+
 ## 2026-12-07 - Coordinator: Export project memory button (CWF-9); CWF rows closed
 
 ### Added

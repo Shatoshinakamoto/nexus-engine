@@ -94,6 +94,13 @@ python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/all.json
 - [ ] `container-smoke` image build and mock endpoint checks green
 - [ ] Branch protection on `main` requires all checks
 
+*2026-12-07 review:* GitHub Actions has not started a run since 2026-11-19 (every run since then sits in `queued`),
+so none of the CI boxes above can turn green until Actions runs again for this repository (owner: repository
+Settings > Actions, and the account's Actions minutes). The same jobs pass when run directly in the cloud
+(`HistoryTest/runs/2026-12-07_211211Z_runtime_d794d28`, `2026-12-07_211759Z_claude-ui_bed7bea`). Branch protection
+that requires checks would also block the owner's 2026-12-05 rule to commit directly to `main`; it stays open as the
+owner's call at release time.
+
 ---
 
 ## Gate 5 — Container
