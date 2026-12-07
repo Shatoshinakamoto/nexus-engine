@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-430 reachable local Markdown documents traced recursively from
+431 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 899.
+      field: only 3 item(s) are marked independently verified, not 903.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -390,6 +390,7 @@ docs/research/nt12-diloco.md | checkbox-only | total=0 | source-claimed complete
 docs/research/nt12-secure-aggregation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nt12-verifiable-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nt12-vision-audio-adapters.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/nxllm-n1-fidelity-report.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/runtime-methods-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -409,7 +410,7 @@ docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=1 | needs review=10 | independently verified=0 | not independently verified=11
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=17 | needs review=1 | independently verified=0 | not independently verified=18
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=10 | needs review=8 | independently verified=0 | not independently verified=18
-docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=51 | needs review=12 | independently verified=0 | not independently verified=63
+docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=53 | needs review=10 | independently verified=0 | not independently verified=63
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=11 | needs review=8 | independently verified=0 | not independently verified=19
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=14 | needs review=6 | independently verified=0 | not independently verified=20
 docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
@@ -424,10 +425,10 @@ docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md | checkbox-only | t
 docs/roadmap/universal-nxm/04-automatic-detection-and-tagging.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/05-composite-nxm-container.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=58 | needs review=123 | independently verified=0 | not independently verified=181
+docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=59 | needs review=122 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/07-parity-status.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=166 | needs review=25 | independently verified=3 | not independently verified=188
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=167 | needs review=24 | independently verified=3 | not independently verified=188
 docs/roadmap/universal-nxm/09_UNX-CON-13.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md | checkboxes + registered plan section | total=2 | source-claimed complete=2 | needs review=0 | independently verified=0 | not independently verified=2
 docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -474,7 +475,7 @@ site/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs rev
 tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 
-===== UNX task backlog | total=191 | source-claimed complete=166 | needs review=25 | independently verified=3 | not independently verified=188 =====
+===== UNX task backlog | total=191 | source-claimed complete=167 | needs review=24 | independently verified=3 | not independently verified=188 =====
 [x] UNX-DOC-01 | Record owner decisions `UNX-D1` to `UNX-D18`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:89 | source-claims-done | independently-verified=yes | phase=P0; dependencies=none; label=Done on 2026-11-24, recorded on 2026-11-26:
 [x] UNX-DOC-02 | Tag Record specification with a JSON Schema
@@ -664,11 +665,11 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RUN-04 | Capability router and load policy across component kinds
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:212 | source-claims-done | independently-verified=no | phase=P3; dependencies=none; label=Met on 2026-11-28:
 [ ] UNX-RUN-05 | First backend: GGUF text with projector, embeddings, reranking and schema-constrained output
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:213 | source-partial | independently-verified=no | phase=P3; dependencies=`UNX-SEC-06`; label=Met on 2026-11-28 (Partial: decode conformance awaits the engine):
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:213 | source-partial | independently-verified=no | phase=P3; dependencies=`UNX-SEC-06`; label=Partial (updated 2026-12-07):
 [ ] UNX-RUN-06 | Speech backends
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:214 | source-partial | independently-verified=no | phase=P4; dependencies=`UNX-SEC-06`; label=Met on 2026-11-28 (Partial: decode conformance awaits the isolated engine):
-[ ] UNX-RUN-07 | Cascade voice pipeline
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:215 | source-partial | independently-verified=no | phase=P4; dependencies=`UNX-RUN-06`; label=Met on 2026-11-28 (Partial: the stages execute when the workers and a model serve them):
+[x] UNX-RUN-07 | Cascade voice pipeline
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:215 | source-claims-done | independently-verified=no | phase=P4; dependencies=`UNX-RUN-06`; label=Met on 2026-12-07 (the cascade executes):
 [x] UNX-RUN-08 | GPU job queue and scheduling, previews and job arrays, on the job record of `UNX-RUN-20`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:216 | source-claims-done | independently-verified=no | phase=P5; dependencies=`UNX-RUN-20`; label=Met on 2026-12-07 (preview render added):
 [ ] UNX-RUN-09 | Image backend
@@ -820,7 +821,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-QA-02 | Tagger accuracy report
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:310 | source-claims-done | independently-verified=no | phase=P1; dependencies=`UNX-DET-05`; label=Done on 2026-11-26 (reconciliation):
 [ ] UNX-QA-03 | Conformance suites per task
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:311 | source-partial | independently-verified=no | phase=P3 onward; dependencies=none; label=Source partly done on 2026-11-26:
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:311 | source-partial | independently-verified=no | phase=P3 onward; dependencies=none; label=Partial (updated 2026-12-07; one suite fails for a real reason):
 [ ] UNX-QA-04 | Speech measures on a public sample set
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:312 | source-partial | independently-verified=no | phase=P4; dependencies=none; label=Source done on 2026-11-26 (Partial: real numbers await a backend and target hardware):
 [ ] UNX-QA-05 | Image reproducibility against a reference engine with fixed seeds
@@ -1638,7 +1639,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`)
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:89 | source-claims-done | independently-verified=no | status=Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image
 
-===== Unmarked plan actions and milestones | total=116 | source-claimed complete=19 | needs review=97 | independently verified=0 | not independently verified=116 =====
+===== Unmarked plan actions and milestones | total=117 | source-claimed complete=19 | needs review=98 | independently verified=0 | not independently verified=117 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:944 | **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/`
     source=docs/architecture/claude-desktop-redesign-plan.md:944 | source-claims-done | independently-verified=no | section=11. Delivery plan (reviewable PRs)
 [x] docs/architecture/claude-desktop-redesign-plan.md:945 | **2** | `claude-electron`: main process, preload bridge, supervisor for all services, proxy/runtime clients, streaming chat, models, settings, keychain | Electron unit tests + headless Electron smoke under Xvfb
@@ -1699,10 +1700,12 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:172 | source-unmarked | independently-verified=no | section=8. Suggested backlog / first reviewable changes
 [ ] docs/reports/20261120-remediation-brainstorm-and-build-plan.md:173 | 10. Workspace authority + tools and fourth mode | proxy/store/Gateway, desktop and research prototypes | R2/R4; threat model and migration
     source=docs/reports/20261120-remediation-brainstorm-and-build-plan.md:173 | source-partial | independently-verified=no | section=8. Suggested backlog / first reviewable changes
-[ ] docs/roadmap/NXLLM-ROADMAP.md:265 | [~] **Exit gate:** a 2-node pipeline split serves one model over the proxy.
-    source=docs/roadmap/NXLLM-ROADMAP.md:265 | source-unmarked | independently-verified=no | section=N4 — Swarm / cluster execution
-[ ] docs/roadmap/NXLLM-ROADMAP.md:597 | [~] **Exit gate (recurring):** each release-planning cycle records a dated review in the
-    source=docs/roadmap/NXLLM-ROADMAP.md:597 | source-unmarked | independently-verified=no | section=N10 / M10 — Persistent feasibility research loop (north-star goal)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:170 | [~] Publish those numbers in `docs/benchmarks/` and on the site. No claim without a
+    source=docs/roadmap/NXLLM-ROADMAP.md:170 | source-unmarked | independently-verified=no | section=N1 — Finish the measurement backbone (blocking everything else)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:272 | [~] **Exit gate:** a 2-node pipeline split serves one model over the proxy.
+    source=docs/roadmap/NXLLM-ROADMAP.md:272 | source-unmarked | independently-verified=no | section=N4 — Swarm / cluster execution
+[ ] docs/roadmap/NXLLM-ROADMAP.md:604 | [~] **Exit gate (recurring):** each release-planning cycle records a dated review in the
+    source=docs/roadmap/NXLLM-ROADMAP.md:604 | source-unmarked | independently-verified=no | section=N10 / M10 — Persistent feasibility research loop (north-star goal)
 [ ] docs/track2/agent-capability-roadmap.md:142 | 0. Truth baseline | Release/evaluation | Clean reproducible four-model run, honest gate labels, artifact retention/permission policy
     source=docs/track2/agent-capability-roadmap.md:142 | source-unmarked | independently-verified=no | section=9. Delivery milestones and exit gates
 [ ] docs/track2/agent-capability-roadmap.md:143 | 1. Tool foundation | Agent/security | canonical calls, deterministic calculator, authenticated scoped policy, versioned logs
@@ -1872,7 +1875,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] docs/track2/universal-model-design.md:578 | Add evidence-based configuration search and actual cross-backend execution,
     source=docs/track2/universal-model-design.md:578 | source-unmarked | independently-verified=no | section=8. Suggested incremental milestones
 
-===== UNX parity/backend/desktop requirements | total=181 | source-claimed complete=58 | needs review=123 | independently verified=0 | not independently verified=181 =====
+===== UNX parity/backend/desktop requirements | total=181 | source-claimed complete=59 | needs review=122 | independently verified=0 | not independently verified=181 =====
 [x] PAR-A1 | Recognise models by content, not extension
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:53 | source-claims-done | independently-verified=no
 [x] PAR-A2 | Capability labels per model
@@ -2065,8 +2068,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:213 | source-partial | independently-verified=no
 [ ] BR-21 | Speech recognition, speech synthesis and voice-activity backends and routes
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:214 | source-partial | independently-verified=no
-[ ] BR-22 | Cascade voice pipeline with streaming
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:215 | source-partial | independently-verified=no
+[x] BR-22 | Cascade voice pipeline with streaming
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:215 | source-claims-done | independently-verified=no
 [x] BR-23 | Job queue: submit, progress events, previews, cancel, result, persistence across restarts
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:216 | source-claims-done | independently-verified=no
 [ ] BR-24 | Image backend with adapters, control models, upscalers and masks
@@ -2236,7 +2239,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-partial | independently-verified=no
 
-===== Other linked document checkboxes | total=279 | source-claimed complete=236 | needs review=43 | independently verified=0 | not independently verified=279 =====
+===== Other linked document checkboxes | total=278 | source-claimed complete=238 | needs review=40 | independently verified=0 | not independently verified=278 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2403,126 +2406,124 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DESKTOP-UI-PORT-GOALS.md:44 | source-checked | independently-verified=no | section=Porting Goals Checklist (`UIP-01`..`UIP-13`)
 [x] docs/roadmap/NXLLM-ROADMAP.md:160 | Execute the 234-test E2E suite with real binaries (needs a Rust toolchain + Docker).
     source=docs/roadmap/NXLLM-ROADMAP.md:160 | source-checked | independently-verified=no | section=N1 — Finish the measurement backbone (blocking everything else)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:163 | Add a **fidelity report**: for a converted model, per-layer cosine, MSE, and an
-    source=docs/roadmap/NXLLM-ROADMAP.md:163 | source-unchecked | independently-verified=no | section=N1 — Finish the measurement backbone (blocking everything else)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:168 | Publish those numbers in `docs/benchmarks/` and on the site. No claim without a
-    source=docs/roadmap/NXLLM-ROADMAP.md:168 | source-unchecked | independently-verified=no | section=N1 — Finish the measurement backbone (blocking everything else)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:172 | **Exit gate:** one GGUF → ternary conversion with a committed report.
-    source=docs/roadmap/NXLLM-ROADMAP.md:172 | source-unchecked | independently-verified=no | section=N1 — Finish the measurement backbone (blocking everything else)
-[x] docs/roadmap/NXLLM-ROADMAP.md:176 | Implement dequant for `Q4_0/Q4_K/Q5_K/Q8_0/F16/BF16` inside the IR crate.
-    source=docs/roadmap/NXLLM-ROADMAP.md:176 | source-checked | independently-verified=no | section=N2 — GGUF/Ollama ingestion (the highest-value single feature)
-[x] docs/roadmap/NXLLM-ROADMAP.md:180 | Read the Ollama manifest + blob layout, resolve tags, map to a model record.
-    source=docs/roadmap/NXLLM-ROADMAP.md:180 | source-checked | independently-verified=no | section=N2 — GGUF/Ollama ingestion (the highest-value single feature)
-[x] docs/roadmap/NXLLM-ROADMAP.md:183 | "Convert this Ollama model" end-to-end in the desktop Models page.
+[x] docs/roadmap/NXLLM-ROADMAP.md:163 | Add a **fidelity report**: for a converted model, per-layer cosine, MSE, and an
+    source=docs/roadmap/NXLLM-ROADMAP.md:163 | source-checked | independently-verified=no | section=N1 — Finish the measurement backbone (blocking everything else)
+[x] docs/roadmap/NXLLM-ROADMAP.md:176 | **Exit gate:** one GGUF → ternary conversion with a committed report.
+    source=docs/roadmap/NXLLM-ROADMAP.md:176 | source-checked | independently-verified=no | section=N1 — Finish the measurement backbone (blocking everything else)
+[x] docs/roadmap/NXLLM-ROADMAP.md:183 | Implement dequant for `Q4_0/Q4_K/Q5_K/Q8_0/F16/BF16` inside the IR crate.
     source=docs/roadmap/NXLLM-ROADMAP.md:183 | source-checked | independently-verified=no | section=N2 — GGUF/Ollama ingestion (the highest-value single feature)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:187 | **Exit gate:** converting a stock `llama3.2:3b` Ollama blob produces a `.nexus`
-    source=docs/roadmap/NXLLM-ROADMAP.md:187 | source-unchecked | independently-verified=no | section=N2 — GGUF/Ollama ingestion (the highest-value single feature)
-[x] docs/roadmap/NXLLM-ROADMAP.md:196 | Expert dispatch over packed tensors; top-k routing compatible with the graph
-    source=docs/roadmap/NXLLM-ROADMAP.md:196 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
-[x] docs/roadmap/NXLLM-ROADMAP.md:200 | Paged KV cache, continuous batching, speculative decoding. *(See the 2026-11-28
-    source=docs/roadmap/NXLLM-ROADMAP.md:200 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
-[x] docs/roadmap/NXLLM-ROADMAP.md:202 | SIMD path measured against a llama.cpp baseline at identical quantisation.
-    source=docs/roadmap/NXLLM-ROADMAP.md:202 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
-[ ] docs/roadmap/NXLLM-ROADMAP.md:207 | **Exit gate:** tokens/second within a stated factor of llama.cpp on CPU.
-    source=docs/roadmap/NXLLM-ROADMAP.md:207 | source-unchecked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
-[x] docs/roadmap/NXLLM-ROADMAP.md:240 | Row-sharded parallel matvec (`sharding::plan_row_shards`): **implemented, acceptance run** -
-    source=docs/roadmap/NXLLM-ROADMAP.md:240 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
-[x] docs/roadmap/NXLLM-ROADMAP.md:242 | Paged KV cache (storage and attention gather): **implemented, acceptance run** - HF greedy
-    source=docs/roadmap/NXLLM-ROADMAP.md:242 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
-[x] docs/roadmap/NXLLM-ROADMAP.md:244 | Continuous batching (`NEXUS_BATCHING=1`): **implemented, acceptance run** for per-request
-    source=docs/roadmap/NXLLM-ROADMAP.md:244 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
-[x] docs/roadmap/NXLLM-ROADMAP.md:249 | Speculative decoding (`NEXUS_SPECULATIVE=prompt-lookup`): **implemented, acceptance run** for
+[x] docs/roadmap/NXLLM-ROADMAP.md:187 | Read the Ollama manifest + blob layout, resolve tags, map to a model record.
+    source=docs/roadmap/NXLLM-ROADMAP.md:187 | source-checked | independently-verified=no | section=N2 — GGUF/Ollama ingestion (the highest-value single feature)
+[x] docs/roadmap/NXLLM-ROADMAP.md:190 | "Convert this Ollama model" end-to-end in the desktop Models page.
+    source=docs/roadmap/NXLLM-ROADMAP.md:190 | source-checked | independently-verified=no | section=N2 — GGUF/Ollama ingestion (the highest-value single feature)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:194 | **Exit gate:** converting a stock `llama3.2:3b` Ollama blob produces a `.nexus`
+    source=docs/roadmap/NXLLM-ROADMAP.md:194 | source-unchecked | independently-verified=no | section=N2 — GGUF/Ollama ingestion (the highest-value single feature)
+[x] docs/roadmap/NXLLM-ROADMAP.md:203 | Expert dispatch over packed tensors; top-k routing compatible with the graph
+    source=docs/roadmap/NXLLM-ROADMAP.md:203 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
+[x] docs/roadmap/NXLLM-ROADMAP.md:207 | Paged KV cache, continuous batching, speculative decoding. *(See the 2026-11-28
+    source=docs/roadmap/NXLLM-ROADMAP.md:207 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
+[x] docs/roadmap/NXLLM-ROADMAP.md:209 | SIMD path measured against a llama.cpp baseline at identical quantisation.
+    source=docs/roadmap/NXLLM-ROADMAP.md:209 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
+[ ] docs/roadmap/NXLLM-ROADMAP.md:214 | **Exit gate:** tokens/second within a stated factor of llama.cpp on CPU.
+    source=docs/roadmap/NXLLM-ROADMAP.md:214 | source-unchecked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
+[x] docs/roadmap/NXLLM-ROADMAP.md:247 | Row-sharded parallel matvec (`sharding::plan_row_shards`): **implemented, acceptance run** -
+    source=docs/roadmap/NXLLM-ROADMAP.md:247 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
+[x] docs/roadmap/NXLLM-ROADMAP.md:249 | Paged KV cache (storage and attention gather): **implemented, acceptance run** - HF greedy
     source=docs/roadmap/NXLLM-ROADMAP.md:249 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
-[x] docs/roadmap/NXLLM-ROADMAP.md:257 | Cluster node → tensor/pipeline/data partition planner with VRAM budget checks.
-    source=docs/roadmap/NXLLM-ROADMAP.md:257 | source-checked | independently-verified=no | section=N4 — Swarm / cluster execution
-[x] docs/roadmap/NXLLM-ROADMAP.md:260 | Multi-node transport (loopback RPC first), health + shard registry.
-    source=docs/roadmap/NXLLM-ROADMAP.md:260 | source-checked | independently-verified=no | section=N4 — Swarm / cluster execution
-[ ] docs/roadmap/NXLLM-ROADMAP.md:263 | The graph editor's cluster/router nodes drive it directly.
-    source=docs/roadmap/NXLLM-ROADMAP.md:263 | source-unchecked | independently-verified=no | section=N4 — Swarm / cluster execution
-[ ] docs/roadmap/NXLLM-ROADMAP.md:274 | MoE conversion by expert clustering of dense FFN rows (distillation required).
-    source=docs/roadmap/NXLLM-ROADMAP.md:274 | source-unchecked | independently-verified=no | section=N5 — Learning-based structural changes (research)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:275 | Mamba/SSM distillation from attention layers (training, not file rewriting).
-    source=docs/roadmap/NXLLM-ROADMAP.md:275 | source-unchecked | independently-verified=no | section=N5 — Learning-based structural changes (research)
-[x] docs/roadmap/NXLLM-ROADMAP.md:276 | Explicitly gated behind fidelity budgets; nothing ships without a report.
-    source=docs/roadmap/NXLLM-ROADMAP.md:276 | source-checked | independently-verified=no | section=N5 — Learning-based structural changes (research)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:279 | **Exit gate:** a published method + report, or an honest "does not meet budget".
-    source=docs/roadmap/NXLLM-ROADMAP.md:279 | source-unchecked | independently-verified=no | section=N5 — Learning-based structural changes (research)
-[x] docs/roadmap/NXLLM-ROADMAP.md:285 | Vision: image encoder ingest (SigLIP/CLIP), image tokens through the packer,
-    source=docs/roadmap/NXLLM-ROADMAP.md:285 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:289 | Model registry with signing (SHA-256 + detached signature) for distributed `.nexus`.
-    source=docs/roadmap/NXLLM-ROADMAP.md:289 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:293 | Installers, auto-update, crash reporting off by default.
-    source=docs/roadmap/NXLLM-ROADMAP.md:293 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:298 | **Exit gate:** install → pick a model → chat with tools/images, offline.
-    source=docs/roadmap/NXLLM-ROADMAP.md:298 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:302 | Gateway validates a bounded input-schema profile before live MCP dispatch;
-    source=docs/roadmap/NXLLM-ROADMAP.md:302 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:305 | Fail closed on received MCP tool-list changes or transport closure;
+[x] docs/roadmap/NXLLM-ROADMAP.md:251 | Continuous batching (`NEXUS_BATCHING=1`): **implemented, acceptance run** for per-request
+    source=docs/roadmap/NXLLM-ROADMAP.md:251 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
+[x] docs/roadmap/NXLLM-ROADMAP.md:256 | Speculative decoding (`NEXUS_SPECULATIVE=prompt-lookup`): **implemented, acceptance run** for
+    source=docs/roadmap/NXLLM-ROADMAP.md:256 | source-checked | independently-verified=no | section=N3 — Runtime: real MoE and real speed
+[x] docs/roadmap/NXLLM-ROADMAP.md:264 | Cluster node → tensor/pipeline/data partition planner with VRAM budget checks.
+    source=docs/roadmap/NXLLM-ROADMAP.md:264 | source-checked | independently-verified=no | section=N4 — Swarm / cluster execution
+[x] docs/roadmap/NXLLM-ROADMAP.md:267 | Multi-node transport (loopback RPC first), health + shard registry.
+    source=docs/roadmap/NXLLM-ROADMAP.md:267 | source-checked | independently-verified=no | section=N4 — Swarm / cluster execution
+[ ] docs/roadmap/NXLLM-ROADMAP.md:270 | The graph editor's cluster/router nodes drive it directly.
+    source=docs/roadmap/NXLLM-ROADMAP.md:270 | source-unchecked | independently-verified=no | section=N4 — Swarm / cluster execution
+[ ] docs/roadmap/NXLLM-ROADMAP.md:281 | MoE conversion by expert clustering of dense FFN rows (distillation required).
+    source=docs/roadmap/NXLLM-ROADMAP.md:281 | source-unchecked | independently-verified=no | section=N5 — Learning-based structural changes (research)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:282 | Mamba/SSM distillation from attention layers (training, not file rewriting).
+    source=docs/roadmap/NXLLM-ROADMAP.md:282 | source-unchecked | independently-verified=no | section=N5 — Learning-based structural changes (research)
+[x] docs/roadmap/NXLLM-ROADMAP.md:283 | Explicitly gated behind fidelity budgets; nothing ships without a report.
+    source=docs/roadmap/NXLLM-ROADMAP.md:283 | source-checked | independently-verified=no | section=N5 — Learning-based structural changes (research)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:286 | **Exit gate:** a published method + report, or an honest "does not meet budget".
+    source=docs/roadmap/NXLLM-ROADMAP.md:286 | source-unchecked | independently-verified=no | section=N5 — Learning-based structural changes (research)
+[x] docs/roadmap/NXLLM-ROADMAP.md:292 | Vision: image encoder ingest (SigLIP/CLIP), image tokens through the packer,
+    source=docs/roadmap/NXLLM-ROADMAP.md:292 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:296 | Model registry with signing (SHA-256 + detached signature) for distributed `.nexus`.
+    source=docs/roadmap/NXLLM-ROADMAP.md:296 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:300 | Installers, auto-update, crash reporting off by default.
+    source=docs/roadmap/NXLLM-ROADMAP.md:300 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:305 | **Exit gate:** install → pick a model → chat with tools/images, offline.
     source=docs/roadmap/NXLLM-ROADMAP.md:305 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:308 | Follow bounded MCP tool-list pagination and refuse incomplete configured
-    source=docs/roadmap/NXLLM-ROADMAP.md:308 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:311 | Bound SDK stdio read buffering before JSON parsing, mask extra SDK-inherited
-    source=docs/roadmap/NXLLM-ROADMAP.md:311 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:313 | Bound SSE event bytes before parser buffering, reject unexpected stream EOF,
-    source=docs/roadmap/NXLLM-ROADMAP.md:313 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:316 | Bound per-transport SSE POST header waits and pending sends, including those
-    source=docs/roadmap/NXLLM-ROADMAP.md:316 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:320 | Reserve Gateway HTTP call capacity before reading request bodies; enforce
+[x] docs/roadmap/NXLLM-ROADMAP.md:309 | Gateway validates a bounded input-schema profile before live MCP dispatch;
+    source=docs/roadmap/NXLLM-ROADMAP.md:309 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:312 | Fail closed on received MCP tool-list changes or transport closure;
+    source=docs/roadmap/NXLLM-ROADMAP.md:312 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:315 | Follow bounded MCP tool-list pagination and refuse incomplete configured
+    source=docs/roadmap/NXLLM-ROADMAP.md:315 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:318 | Bound SDK stdio read buffering before JSON parsing, mask extra SDK-inherited
+    source=docs/roadmap/NXLLM-ROADMAP.md:318 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:320 | Bound SSE event bytes before parser buffering, reject unexpected stream EOF,
     source=docs/roadmap/NXLLM-ROADMAP.md:320 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:324 | Atomically persist embedded TypeScript Gateway ToolCard batches and FTS
-    source=docs/roadmap/NXLLM-ROADMAP.md:324 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:327 | Validate Rust proxy startup sync in Cargo and live proxy-to-Gateway tests.
+[x] docs/roadmap/NXLLM-ROADMAP.md:323 | Bound per-transport SSE POST header waits and pending sends, including those
+    source=docs/roadmap/NXLLM-ROADMAP.md:323 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:327 | Reserve Gateway HTTP call capacity before reading request bodies; enforce
     source=docs/roadmap/NXLLM-ROADMAP.md:327 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:331 | Safely reconcile stale Gateway ToolCards inside atomic startup sync (`NexusStore::reconcile_gateway_tool_cards` invoked from `nexus-proxy/src/server.rs` removes unlisted stale rows and FTS entries while failing closed on empty snapshots); full multi-tenant/namespace ownership boundaries across disparate Gateway sources remain under line 245 below.
+[x] docs/roadmap/NXLLM-ROADMAP.md:331 | Atomically persist embedded TypeScript Gateway ToolCard batches and FTS
     source=docs/roadmap/NXLLM-ROADMAP.md:331 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:332 | Exercise the memory-ID session collision UPSERT and FTS update behavior
-    source=docs/roadmap/NXLLM-ROADMAP.md:332 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:334 | Validate the Rust removal of implicit global memory fallback and the
+[x] docs/roadmap/NXLLM-ROADMAP.md:334 | Validate Rust proxy startup sync in Cargo and live proxy-to-Gateway tests.
     source=docs/roadmap/NXLLM-ROADMAP.md:334 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:338 | Support optional complete operator-approved input-schema pins at Gateway
+[x] docs/roadmap/NXLLM-ROADMAP.md:338 | Safely reconcile stale Gateway ToolCards inside atomic startup sync (`NexusStore::reconcile_gateway_tool_cards` invoked from `nexus-proxy/src/server.rs` removes unlisted stale rows and FTS entries while failing closed on empty snapshots); full multi-tenant/namespace ownership boundaries across disparate Gateway sources remain under line 245 below.
     source=docs/roadmap/NXLLM-ROADMAP.md:338 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:340 | With pins configured, compare allowed input/output schemas, task metadata
-    source=docs/roadmap/NXLLM-ROADMAP.md:340 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:344 | Full schema coverage across local/virtual and Gateway paths, continuous or
-    source=docs/roadmap/NXLLM-ROADMAP.md:344 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:353 | Rust proxy ↔ Gateway end-to-end verification on the current tree
-    source=docs/roadmap/NXLLM-ROADMAP.md:353 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:357 | Install-to-real-model tool/vision workflows on target hardware. *(Verified
-    source=docs/roadmap/NXLLM-ROADMAP.md:357 | source-checked | independently-verified=no | section=N6 — Product completeness
-[x] docs/roadmap/NXLLM-ROADMAP.md:439 | Rotate explicitly supplied native model variants by round, record execution
-    source=docs/roadmap/NXLLM-ROADMAP.md:439 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:442 | Detect observed native benchmark input changes using metadata checks and
-    source=docs/roadmap/NXLLM-ROADMAP.md:442 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:446 | Expose bounded local HTTP endpoint measurements through the CLI and test
+[x] docs/roadmap/NXLLM-ROADMAP.md:339 | Exercise the memory-ID session collision UPSERT and FTS update behavior
+    source=docs/roadmap/NXLLM-ROADMAP.md:339 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:341 | Validate the Rust removal of implicit global memory fallback and the
+    source=docs/roadmap/NXLLM-ROADMAP.md:341 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:345 | Support optional complete operator-approved input-schema pins at Gateway
+    source=docs/roadmap/NXLLM-ROADMAP.md:345 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:347 | With pins configured, compare allowed input/output schemas, task metadata
+    source=docs/roadmap/NXLLM-ROADMAP.md:347 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:351 | Full schema coverage across local/virtual and Gateway paths, continuous or
+    source=docs/roadmap/NXLLM-ROADMAP.md:351 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:360 | Rust proxy ↔ Gateway end-to-end verification on the current tree
+    source=docs/roadmap/NXLLM-ROADMAP.md:360 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:364 | Install-to-real-model tool/vision workflows on target hardware. *(Verified
+    source=docs/roadmap/NXLLM-ROADMAP.md:364 | source-checked | independently-verified=no | section=N6 — Product completeness
+[x] docs/roadmap/NXLLM-ROADMAP.md:446 | Rotate explicitly supplied native model variants by round, record execution
     source=docs/roadmap/NXLLM-ROADMAP.md:446 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:448 | Optionally record and compare each HTTP endpoint's reported model catalog
-    source=docs/roadmap/NXLLM-ROADMAP.md:448 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:451 | Optionally check that reported response model names match the requested
-    source=docs/roadmap/NXLLM-ROADMAP.md:451 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:455 | Provide an opt-in per-request worker deadline for HTTP chat and catalog
+[x] docs/roadmap/NXLLM-ROADMAP.md:449 | Detect observed native benchmark input changes using metadata checks and
+    source=docs/roadmap/NXLLM-ROADMAP.md:449 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:453 | Expose bounded local HTTP endpoint measurements through the CLI and test
+    source=docs/roadmap/NXLLM-ROADMAP.md:453 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:455 | Optionally record and compare each HTTP endpoint's reported model catalog
     source=docs/roadmap/NXLLM-ROADMAP.md:455 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:458 | Expose catalog and per-request deadline options in the parallel Studio
+[x] docs/roadmap/NXLLM-ROADMAP.md:458 | Optionally check that reported response model names match the requested
     source=docs/roadmap/NXLLM-ROADMAP.md:458 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:463 | Run and publish independently verified real-model comparisons on target
-    source=docs/roadmap/NXLLM-ROADMAP.md:463 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:486 | Implement the analytic N9/M9 host/model roofline feasibility evaluator
-    source=docs/roadmap/NXLLM-ROADMAP.md:486 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:493 | Ship multi-runtime MCP toolkit support (`npx`, `uvx`, `uv`, `npm`, `python`,
+[x] docs/roadmap/NXLLM-ROADMAP.md:462 | Provide an opt-in per-request worker deadline for HTTP chat and catalog
+    source=docs/roadmap/NXLLM-ROADMAP.md:462 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:465 | Expose catalog and per-request deadline options in the parallel Studio
+    source=docs/roadmap/NXLLM-ROADMAP.md:465 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:470 | Run and publish independently verified real-model comparisons on target
+    source=docs/roadmap/NXLLM-ROADMAP.md:470 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:493 | Implement the analytic N9/M9 host/model roofline feasibility evaluator
     source=docs/roadmap/NXLLM-ROADMAP.md:493 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:502 | Ship custom & community multi-slice quorums (`QuorumRegistry` and
-    source=docs/roadmap/NXLLM-ROADMAP.md:502 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:507 | Ship deterministic SHA-256 + canonical-JSON registry attestation manifest
-    source=docs/roadmap/NXLLM-ROADMAP.md:507 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:518 | First extend the existing baseline runner to capture trustworthy live
-    source=docs/roadmap/NXLLM-ROADMAP.md:518 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:523 | Add host/model inventory and the analytic roofline estimator (`evaluate_device_tune`)
-    source=docs/roadmap/NXLLM-ROADMAP.md:523 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:525 | Connect the Low–Ultra 4×4 auto-configurator matrix and "Tune for my device"
+[x] docs/roadmap/NXLLM-ROADMAP.md:500 | Ship multi-runtime MCP toolkit support (`npx`, `uvx`, `uv`, `npm`, `python`,
+    source=docs/roadmap/NXLLM-ROADMAP.md:500 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:509 | Ship custom & community multi-slice quorums (`QuorumRegistry` and
+    source=docs/roadmap/NXLLM-ROADMAP.md:509 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:514 | Ship deterministic SHA-256 + canonical-JSON registry attestation manifest
+    source=docs/roadmap/NXLLM-ROADMAP.md:514 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:525 | First extend the existing baseline runner to capture trustworthy live
     source=docs/roadmap/NXLLM-ROADMAP.md:525 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[x] docs/roadmap/NXLLM-ROADMAP.md:528 | Validate on representative small, medium and large live checkpoints across
-    source=docs/roadmap/NXLLM-ROADMAP.md:528 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
-[ ] docs/roadmap/NXLLM-ROADMAP.md:536 | **Exit gate:** repeated end-to-end trials choose a configuration that meets an
-    source=docs/roadmap/NXLLM-ROADMAP.md:536 | source-unchecked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:530 | Add host/model inventory and the analytic roofline estimator (`evaluate_device_tune`)
+    source=docs/roadmap/NXLLM-ROADMAP.md:530 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:532 | Connect the Low–Ultra 4×4 auto-configurator matrix and "Tune for my device"
+    source=docs/roadmap/NXLLM-ROADMAP.md:532 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[x] docs/roadmap/NXLLM-ROADMAP.md:535 | Validate on representative small, medium and large live checkpoints across
+    source=docs/roadmap/NXLLM-ROADMAP.md:535 | source-checked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
+[ ] docs/roadmap/NXLLM-ROADMAP.md:543 | **Exit gate:** repeated end-to-end trials choose a configuration that meets an
+    source=docs/roadmap/NXLLM-ROADMAP.md:543 | source-unchecked | independently-verified=no | section=N9 / M9 — Adaptive benchmark & user-targeted configuration (planned)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:101 | RCR-1 layer-range forward, slice plan, tiles, equivalence tests on four layer families.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:101 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:102 | RCR-2: write `cube_sched.rs` (ring + work-stealing) as a pure scheduler with unit tests, like `batch.rs`.

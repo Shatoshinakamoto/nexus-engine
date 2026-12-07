@@ -1708,6 +1708,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/voice/cascade",
             get(crate::unx_routes::handle_v1_nexus_voice_cascade_get),
         )
+        // `UNX-RUN-07`: execute the cascade with the served backends (same gates as each stage's own route).
+        .route(
+            "/v1/nexus/voice/cascade/run",
+            post(crate::voice_cascade_run::handle_cascade_run),
+        )
         .route(
             "/v1/nexus/vision/contract",
             get(crate::unx_routes::handle_v1_nexus_vision_contract),

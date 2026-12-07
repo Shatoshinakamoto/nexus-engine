@@ -1,0 +1,11 @@
+id: 2026-12-07_221933Z_runtime-voice-cascade_a8cfb94
+verdict: pass
+verdict_reason: not recorded
+passed: 9
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a8cfb94003acba6efe31428941ca37a6649d4a72
+machine: cloud

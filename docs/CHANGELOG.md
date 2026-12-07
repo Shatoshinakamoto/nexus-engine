@@ -1,3 +1,23 @@
+## 2026-12-07 - Voice cascade runs end to end; NXLLM N1 fidelity report; conformance with real models
+
+### Added
+- `POST /v1/nexus/voice/cascade/run` (`UNX-RUN-07`, `crates/nexus-runtime/src/voice_cascade_run.rs`): one spoken
+  turn through native Whisper, the named text model and Piper or native VITS; each stage is the existing handler.
+- `nexus-runtime nxn perplexity --model --text --max-tokens`: perplexity and ms per token of any model file.
+- `tests/real/production/live_voice_cascade.py`; `scripts/conformance-suite.py --embed-model` and live checks for
+  reasoning, code and fill-in-middle.
+- `docs/research/nxllm-n1-fidelity-report.md`: Qwen2.5-0.5B Q8_0 GGUF -> Q8_0 (+0%), Q4_0 (+11.6% perplexity),
+  ternary-hybrid / ternary-all (unusable after post-training conversion).
+
+### Changed
+- Page 09: `UNX-RUN-07` claims done; `UNX-RUN-05` and `UNX-QA-03` stay Partial with dated evidence (fill-in-middle
+  fails for a real reason, schema-constrained output is refused). NXLLM N1 fidelity report and exit gate checked.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_221933Z_runtime-voice-cascade_a8cfb94` (9/9),
+  `2026-12-07_222006Z_runtime-voice-cascade-unit_a8cfb94` (14/14), `2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94`,
+  `2026-12-07_222731Z_qa03-conformance_a8cfb94` (12 pass, 1 fail, 2 declared).
+
 ## 2026-12-07 - `nexus image|music|voice|video` on the native runtime (CLI-5)
 
 ### Added

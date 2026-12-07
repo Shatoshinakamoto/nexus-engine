@@ -251,6 +251,8 @@ pub mod vision_gemma3;
 pub mod vision_qwen2vl;
 pub mod vision_input;
 pub mod voice_cascade;
+/// `UNX-RUN-07`: runs the voice cascade (speech in -> language model -> speech out) with the served backends.
+pub mod voice_cascade_run;
 pub mod voice_clone_worker;
 
 pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};

@@ -1677,3 +1677,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_220325Z_runtime-sweep-bench_772f8d4,2026-12-07T22:03:25Z,runtime-sweep-bench,772f8d4,,cloud container,partial,1,0,,"SWP-B4: paraphrased and two-hop questions, sweep extras (Qwen2.5 1.5B q4_0, cloud CPU)"
 2026-12-07_220622Z_nexus-cli-agent_ce38533,2026-12-07T22:06:22Z,nexus-cli-agent,ce38533,,cloud container,pass,22,0,,CLI-5 agent_* unit tests
 2026-12-07_220622Z_nexus-cli-agent_ce38533-2,2026-12-07T22:06:22Z,nexus-cli-agent,ce38533,,cloud container,pass,4,0,2,CLI-5 real: nexus image/voice/music/video on the native runtime with provenance verification
+2026-12-07_221005Z_runtime-voice-cascade-unit_a8cfb94,2026-12-07T22:10:05Z,runtime-voice-cascade-unit,a8cfb94,,cloud container,fail,,,,UNX-RUN-07 cascade executor + API surface unit tests
+2026-12-07_221046Z_runtime-voice-cascade-unit_a8cfb94,2026-12-07T22:10:46Z,runtime-voice-cascade-unit,a8cfb94,,cloud container,pass,14,0,0,UNX-RUN-07 cascade executor + API surface unit tests (rerun)
+2026-12-07_221933Z_runtime-voice-cascade_a8cfb94,2026-12-07T22:19:33Z,runtime-voice-cascade,a8cfb94,,cloud container,pass,9,0,,UNX-RUN-07 voice cascade live: Whisper-tiny -> Qwen2.5-0.5B Q8_0 -> VITS
+2026-12-07_222006Z_runtime-voice-cascade-unit_a8cfb94,2026-12-07T22:20:06Z,runtime-voice-cascade-unit,a8cfb94,,cloud container,pass,14,0,0,UNX-RUN-07 cascade executor unit tests (default voice 'default')
+2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94,2026-12-07T22:23:03Z,nxllm-n1-fidelity,a8cfb94,,cloud container,pass,,,,NXLLM N1 fidelity report: Qwen2.5-0.5B Q8_0 GGUF -> Q8_0 / Q4_0 / ternary-hybrid / ternary-all
+2026-12-07_222653Z_qa03-conformance_a8cfb94,2026-12-07T22:26:53Z,qa03-conformance,a8cfb94,,cloud container,pass,,,,UNX-QA-03 conformance suites with real models loaded
+2026-12-07_222731Z_qa03-conformance_a8cfb94,2026-12-07T22:27:31Z,qa03-conformance,a8cfb94,,cloud container,fail,,,,UNX-QA-03 conformance suites with real models (live reasoning/code/FIM checks added)

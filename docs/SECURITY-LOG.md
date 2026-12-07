@@ -109,6 +109,23 @@ This log records every security control, hardening change, vulnerability check, 
   field 422, missing TAESD refused), `2026-12-07_212141Z_claude-ui_dc818f6` (hostile base64 / SVG not shown),
   `2026-12-07_212144Z_claude-rust_dc818f6`.
 
+## 2026-12-07 — Voice cascade execution route and `nxn perplexity`
+- **Type:** hardening (new route and command over untrusted input)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-209, CWE-532, CWE-200
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/voice_cascade_run.rs`, `server.rs` (route), `api_surface.rs` (media body
+  limit), `main.rs` (`nxn perplexity`)
+- **What changed:** `POST /v1/nexus/voice/cascade/run` validates every field before any engine runs (strict
+  base64, 16 MiB audio cap, small character sets for names, ISO 639-1 language, 1..=256 tokens, unknown fields
+  refused) and runs the existing transcription, chat and speech handlers, so their content gates (locked
+  child-safety rule) and provenance marks apply unchanged; stage bodies are read with byte caps; errors carry the
+  stage's own named reason; nothing is logged or stored by the module, and its debug output shows sizes only.
+  `nxn perplexity` reads a size-capped regular text file, bounds the token count and prints the model file name only.
+- **Why it is secure now:** no new path around the media gates (UNX-D10); bounded memory and time (CWE-400); no
+  audio or transcript leaks into logs (CWE-532).
+- **Verification:** unit tests 14/14 (`2026-12-07_222006Z_runtime-voice-cascade-unit_a8cfb94`) and the live test with
+  five hostile requests (`2026-12-07_221933Z_runtime-voice-cascade_a8cfb94`, 9/9).
+
 ## 2026-12-07 — Measurement scripts and the reference-image comparison
 - **Type:** hardening (new development tools) and accepted risk
 - **CVE / CWE / advisory:** none; CWE-78, CWE-20, CWE-400, CWE-73, CWE-200, CWE-22, CWE-59
