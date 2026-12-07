@@ -1171,7 +1171,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] OGEC-9 | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:185 | source-partial | independently-verified=no | status=partial 2026-12-05: loop built and measured (section 9.12); still clips 7.7x, pan 2.3x and steadier than per-frame; moving objects leave a trail, so `OGEC-9b` (
 [ ] OGEC-9b | Occlusion-aware video loop: detect uncovered background and moving objects (forward-backward motion check), refine them with context, keyframe on scene cuts; PC run on A:.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:186 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:186 | source-partial | independently-verified=no | status=partial 2026-12-06: loop faults fixed and measured without a model (37.6 -> 52.6 dB, section 9.15); with SD-Turbo a trail remains because each small refine box
 [ ] OGEC-10 | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA).
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:187 | source-unchecked | independently-verified=no | status=research
 [ ] OGEC-11 | Research: full-duplex speech model (Moshi / Mimi class) natively.

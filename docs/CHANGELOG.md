@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Per-machine exact kernel pick (RTM-2)
+
+### Added
+- `NEXUS_EXACT_TRANSPOSED_HSUM=auto` (opt-in): times the `0`, `1` and `rows` exact decode variants once per process on a 64 MiB synthetic matrix and keeps the fastest (default `1` unless another is 3 % faster). All variants are bit-identical.
+- `nexus-fit --kernel-pick [--threads N] [--json]`: the same timing as a command, printing the value to set.
+
+### Evidence
+- [`032857Z`](../HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md): cloud picks `rows` 3 of 3, matching real decode; same tokens.
+
 ## 2026-12-06 - Video loop trail work (OGEC-9b)
 
 ### Added

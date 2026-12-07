@@ -1,0 +1,11 @@
+id: 2026-12-07_032857Z_runtime-cpu-kernels_fbda864
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 581.4
+commit: fbda864cde150c8a34b87f7ca4eadb8e8eeae40e
+machine: cloud

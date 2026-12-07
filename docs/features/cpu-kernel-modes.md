@@ -43,8 +43,10 @@ flowchart LR
   switches back for timing. For decode the default (`1`) sums 8 blocks of the same row and adds the 8 products
   in block order, so each row is read front to back; `rows` sums 8 rows at once instead. `rows` was fastest on
   the cloud VM but 6-8 % slower on a Ryzen 5900X, where `1` matched `0` within noise. So `1` is the default
-  on every machine and `rows` is a per-machine opt-in; picking it automatically belongs to the Auto profile
-  (`RTM-2`).
+  on every machine and `rows` is a per-machine opt-in. `NEXUS_EXACT_TRANSPOSED_HSUM=auto` (opt-in, `RTM-2`)
+  times the three variants once per process on a 64 MiB synthetic matrix with the engine's thread width
+  (about 0.1-0.3 s, at the first matvec) and keeps the fastest; it keeps `1` unless another variant is at
+  least 3 % faster. `nexus-fit --kernel-pick` runs the same timing and prints the value to set.
 * **`fast`.** Accumulates all blocks of a row in vector registers with fused multiply-add and sums once per row.
   Rounding differs from classic in the last bits.
 * **`int8`.** Quantises the input vector to int8 per block once per call (thread-local buffer), then uses integer
@@ -60,6 +62,7 @@ flowchart LR
 | Out-of-bounds read or write in `unsafe` SIMD code from a malformed model (wrong tensor size) | Every entry point checks `data.len() == rows * blocks * 34` (Q8_0) or `rows * cols * 2` (F16), `x.len() == cols`, `out.len() == rows`, `cols % 32 == 0`; on any mismatch it returns `None` and the safe classic path reports the error | CWE-125, CWE-787, ASVS V5.1 |
 | Illegal instruction on older CPUs | Runtime feature detection (`is_x86_feature_detected!`) for AVX2, FMA and F16C before any `#[target_feature]` call | CWE-758 |
 | Silent change of model answers | Default `exact` is bit-identical (unit tests compare every non-NaN half value and random matrices; the real run checks greedy tokens on 6 models and fails if they differ); `fast` and `int8` are opt-in | NIST SSDF PW.8 |
+| Memory or thread exhaustion from `auto` calibration | `calibrate_exact_hsum` clamps the buffer to 8-256 MiB (64 used) and threads to 1-64; it runs once per process | CWE-400, CWE-770 |
 | Resource exhaustion through the variables | `NEXUS_CPU_KERNELS` is matched against an allow-list and `NEXUS_EXACT_TRANSPOSED_HSUM` is only compared with `0`; no allocation depends on it | CWE-20 |
 | Cross-thread data races in scratch buffers | Scratch buffers are `thread_local!`, never shared | CWE-362 |
 
@@ -75,6 +78,10 @@ NEXUS_CPU_KERNELS=int8 nexus-runtime run --model model.gguf --prompt "Hello"
 
 # Go back to the old kernels.
 NEXUS_CPU_KERNELS=classic nexus-runtime run --model model.gguf --prompt "Hello"
+
+# Let this machine pick its fastest exact decode variant (same answers either way).
+nexus-fit --kernel-pick
+NEXUS_EXACT_TRANSPOSED_HSUM=auto nexus-runtime run --model model.gguf --prompt "Hello"
 
 # Time exact with and without the transposed horizontal sums (same answers either way).
 NEXUS_EXACT_TRANSPOSED_HSUM=0 nexus-runtime run --model model.gguf --prompt "Hello"
@@ -125,5 +132,7 @@ toolchain.
   (Qwen2.5 0.5B 29.9 / 33.0 / 37.0 tok/s). A first attempt crashed in the harness and is marked invalid.
   PC (Ryzen 5900X), same tokens: Qwen 69.9 / 70.5 / 66.1, SmolLM2 235.1 / 222.6 / 216.1 tok/s
   (run `2026-12-06_221000Z_runtime-latency_7cf0781`, archived by the latency thread).
+* Auto pick, cloud: [2026-12-07_032857Z_runtime-cpu-kernels_fbda864](../../HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md)
+  (picks `rows` 3 of 3; Qwen2.5 0.5B 1 / rows / auto 29.5 / 35.9 / 34.2 tok/s, same tokens). PC check pending.
 * Unit and regression tests: see the runtime test-suite run linked from the plan's progress log.
 * Earlier lab measurement: [2026-12-05_143156Z_kernels-q8lab_66f341b](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md).

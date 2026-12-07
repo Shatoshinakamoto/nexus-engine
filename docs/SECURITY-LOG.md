@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Bounded kernel calibration for the Auto pick (RTM-2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770 (resource exhaustion), CWE-20
+- **Severity:** n/a (new opt-in code, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-ternary-kernels/src/fast_kernels.rs` (`calibrate_exact_hsum`, `exact_hsum`), `crates/nexus-runtime/src/bin/nexus-fit.rs` (`--kernel-pick`)
+- **What changed:** an opt-in calibration allocates a synthetic matrix and spawns scoped threads to time kernel variants. The buffer is clamped to 8-256 MiB (64 used), threads to 1-64, it runs once per process, the env value is matched against an allow-list (`0`, `1`, `rows`, `auto`), and the matrix is generated locally (no external input). Every variant is bit-identical, so the pick cannot change answers.
+- **Why it is secure now:** bounded memory and threads (NIST SC-6 resource availability), validated input (ASVS V5.1).
+- **Verification:** unit test `calibration_is_bounded_and_picks_a_variant` (including clamps); [`2026-12-07_032857Z_runtime-cpu-kernels_fbda864`](../HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md).
+
 ## 2026-12-06 — OGEC-9b video loop: new settings stay bounded
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-400
