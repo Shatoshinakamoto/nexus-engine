@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "40fa2a5d5f1fea05ebbf897fc0725fec5b5be3fd1ba9ba4e95bbbb1eb0c04056",
+   "size": 1363
+  },
+  "command.txt": {
+   "sha256": "ecad87393001b735e0a85b767013ff8444e85b2b71b12308929a6a69062e91c6",
+   "size": 175
+  },
+  "environment.md": {
+   "sha256": "9f231353805c9e7065a669028cec2609a9356329dd6abe41314918f50a56c9fc",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "892be22a6eac8008854164e74b482a0da76776934cb656acbfb9787d158914c5",
+   "size": 2755
+  },
+  "results/summary.txt": {
+   "sha256": "91ce2da4ade726307910a81c25fa2aac386da09f354e1031b3c1aa5cd46d1c3d",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8b34a41084ea1da5000f2aa463dfe7df417feeb65c6d03a14600195c8b703a84",
+  "run_id": "2026-12-07_104551Z_runtime_0089c13"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0089c137521f3e62d66028f257af36ab3dd536b9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T10:45:57Z",
+  "dirty": true,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_104557Z_claude-ui_0089c13",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-14 UI tests post-merge on main 0089c137",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

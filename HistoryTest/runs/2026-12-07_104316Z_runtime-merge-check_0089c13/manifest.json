@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0d246ff2df9c2ff2cd9957af139bda93893e45d1c966fb29946ae32e0fec677e",
+   "size": 1649
+  },
+  "command.txt": {
+   "sha256": "4207127a4b2e256483e4328a621e8d90edbf1db4419ab573508cbc1a8641dd4e",
+   "size": 344
+  },
+  "environment.md": {
+   "sha256": "5605025e7ba7dac5fa336aa7b92ac189d3eb9ac8b6653a06ffd10cb61dbcd9c0",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "0e443fe1dc688a4689b52ca5fd5ad96544b6773482ca9a0faad4a87ab8dfafe8",
+   "size": 781
+  },
+  "results/summary.txt": {
+   "sha256": "dee6117934a4fd03d444f8ac6ddabd303ec357b2530a0a96c2b5a402acacfd20",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fb13d54b28f118a95ee8545ffd09714d5273efa4c41dd9cb19104b05258a87c",
+  "run_id": "2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e"
+ },
+ "run": {
+  "area": "runtime-merge-check",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0089c137521f3e62d66028f257af36ab3dd536b9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T10:43:16Z",
+  "dirty": false,
+  "duration_s": 209.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_104316Z_runtime-merge-check_0089c13",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 91,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Post-merge check of main: arena/runtime suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
