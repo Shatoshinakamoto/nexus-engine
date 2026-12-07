@@ -599,6 +599,9 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Decentralized public diagnostics: design, threat model and user notice (DIAG-6)](../roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md)
 - [PC pass list: desktop, P2P porting, remediation and release rows](../qa/pc-pass-desktop-p2p-release.md)
 - [Single full PC pass: index of every thread's PC checks (December 2026)](../qa/single-pc-pass-2026-12.md)
+- [Real measurement scripts (2026-12-07)](../commands/real-measurement-scripts.md)
+- [tensor_dedup example tool (RTM-12)](../commands/tensor-dedup.md)
+- [Universal NXM parity map status (generated)](./universal-nxm/07-parity-status.md)
 
 ## How this index is kept true
 
