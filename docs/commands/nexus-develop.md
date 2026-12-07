@@ -99,6 +99,30 @@ nexus-develop docs roadmap --totals
 nexus-develop docs memory-verify "$PWD/docs/project-memory"
 ```
 
+## `audit`: security, optimization and latency plans
+
+Added 2026-12-07 (plan [`QAH-2`](../roadmap/QUALITY-HUB-PLAN.md), feature page [quality hub](../features/quality-hub.md)).
+Read-only: lists the project folder (no file content is read), looks up tools on `PATH` without running them, and
+prints. Needs no data folder.
+
+| Item | Argument | Default | What it does | Security notes |
+|---|---|---|---|---|
+| `audit plan` | `--json` | text | Stacks found (with their shallowest folders), and per kind (security, optimize, latency) the catalog tools that fit, with the exact command, work folder, installed or missing, network use; reference counts. `--json` prints schema `nexus-audit-plan/1` including the three review prompts. | Commands are catalog constants; folder names only become work folders after `check_rel` (CWE-22, CWE-78/88). Links skipped (CWE-59); walk capped at 30,000 entries, depth 6 (CWE-400). |
+| `audit prompt` | `--kind=security\|optimize\|latency` (required) | – | Prints the AI review prompt for that kind (paste it into any model, or use Develop › Quality which adds check results). | The prompt names repository text as data (OWASP LLM01). |
+| `audit links` | `--kind=K` | all kinds | Tab-separated references that apply to the stacks: kind, stack, title, URL. | Constant https URLs. |
+| `--root=DIR` | folder | current folder | The project folder; canonicalised once. | Must be a folder. |
+
+Exit codes: `0` ok, `1` folder missing, `2` usage (unknown subcommand or kind).
+
+```bash
+# Which scanners fit this repository, and are they installed?
+nexus-develop audit plan --root="$PWD"
+# The security review prompt for a model of your choice
+nexus-develop audit prompt --kind=security --root="$HOME/src/my-app"
+# Language-specific references for latency work, as TSV
+nexus-develop audit links --kind=latency
+```
+
 ## Actions
 
 `projectCreate`, `projectUpdate`, `projectRemove`, `threadCreate`, `threadUpdate`, `threadRemove`, `noteAdd`,

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "739138f87c6149b79468ec5afc6a904e8aba4b2f0852380a94390e74ef92f34d",
+   "size": 1425
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "8c0193bad0410104883f7cc5c3c85e4ce6f7243dd58208aaa83a2757e2c930af",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "b9d7e8325afe36639029d4db674daf89d796f3bfd3f29c6b337b4945fb1a5ac2",
+   "size": 67159
+  },
+  "results/summary.txt": {
+   "sha256": "c1a30844d245b956abe402a2202fab52d3a1bfb3dee7f942ec16e8de7fd59e49",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "646ed4f89d95c15e04a332afbdff0c4b8b6ae18d7c94307db8f8b7e449084fbf",
+  "run_id": "2026-12-07_054511Z_claude-rust-audit-kit_9aae12d"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9aae12d040104cc2160bb4c08291c67696a3c6da",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T05:45:43Z",
+  "dirty": true,
+  "duration_s": 12.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_054543Z_claude-ui_9aae12d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 323,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests incl. quality.test.ts (pipeline, hubs) and every-method bridge test (QAH)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Auditor runs nothing itself; fixed commands only (QAH-1..8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-78, CWE-88, CWE-22, CWE-59, CWE-117, CWE-1007, CWE-400, CWE-601, CWE-862, CWE-20, OWASP LLM01 addressed by design
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/audit_kit.rs`, `audit_bridge.rs`, `bin/nexus-develop.rs`; `claude-ui` `DevelopQuality.tsx`, `SubPanelHub.tsx`, `layout/hubs.ts`, `HubStrip.tsx`, `lib/layoutPrefs.ts`
+- **What changed:** the new security/optimization/latency auditor only lists attached folders and returns plans. Tool commands are catalog constants; folder names are used only as work folders after `workspace::check_rel`; names with control or bidi characters are dropped; the walk skips links and is capped. Tools reach the machine only as Develop checks that the person approves (exact command + folder digest) before they run. Review prompts name repository text and tool output as data. Reference links open only on allow-listed hosts; others are copied (no allow-list change). Hub UI choices are read back only when they name a known panel or view.
+- **Why it is secure now:** no new execution path (NIST AC-6, CM-7); injection and traversal closed by construction (CWE-78/88/22/59); prompt-injection exposure limited to proposals that keep their approval gates (OWASP LLM01).
+- **Verification:** [`2026-12-07_054511Z_claude-rust-audit-kit_9aae12d`](../HistoryTest/runs/2026-12-07_054511Z_claude-rust-audit-kit_9aae12d/RUN.md), [`2026-12-07_054543Z_claude-ui_9aae12d`](../HistoryTest/runs/2026-12-07_054543Z_claude-ui_9aae12d/RUN.md), [`2026-12-07_054600Z_claude-ui-develop-preview_9aae12d`](../HistoryTest/runs/2026-12-07_054600Z_claude-ui-develop-preview_9aae12d/RUN.md); tests `hostile_names_never_reach_a_plan`, `links_are_not_followed`, `plans_only_fitting_tools_with_fixed_commands`, `audit_plan_reads_only_attached_folders`; gitleaks on the new runs and sources: no leaks.
+
 ## 2026-12-07 — Settings export and share codes: encryption, redaction, import as the person
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none; CWE-312, CWE-522, CWE-200, CWE-359, CWE-345, CWE-916, CWE-409, CWE-400, CWE-22, CWE-918, CWE-214, CWE-862; OWASP LLM01

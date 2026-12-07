@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
+
+### Added
+- Native auditor `claude-rust/core/src/audit_kit.rs`: finds 14 stacks by listing the folder, picks tools from a fixed catalog of 38 (24 security, 8 optimization, 6 latency; lockfile variants only where the lockfile exists), 57 references (OWASP, CWE Top 25, NIST SSDF, CISA KEV, NVD, OSV, EPSS, SLSA, per-language guides and advisory databases, performance and latency guides), and one AI review prompt per kind. Plan: [`roadmap/QUALITY-HUB-PLAN.md`](roadmap/QUALITY-HUB-PLAN.md); feature page [`features/quality-hub.md`](features/quality-hub.md).
+- `nexus-develop audit plan|prompt|links` ([command page](commands/nexus-develop.md)) and bridge method `quality.plan` (81 methods after merging main).
+- Develop › **Quality · Security · Speed**: Overview, Security, Optimization, Latency sub-panels with a live Done / Now / Next pipeline, "Add installed tools as checks", "Run approved checks", "Start AI review" (Develop chat with prompt, references and check results); Docs & summaries, Checks and Credits included as sub-panels.
+- `components/SubPanelHub.tsx`: universal tab strip over sub-panels with "Show beside" (a second panel next to the first).
+- App-wide hubs (`layout/hubs.ts`): Runtime & slicing, Routing, Tools & connections, Memory & records, Make & research, each with a strip on its member views; new sidebar preset "Merged hubs".
+
+### Changed
+- Develop's Checks, Credits and Docs & summaries tabs are folded into the Quality tab; their sections still open (on their own sub-panel).
+
+### Evidence
+- Rust: [`2026-12-07_054511Z_claude-rust-audit-kit_9aae12d`](../HistoryTest/runs/2026-12-07_054511Z_claude-rust-audit-kit_9aae12d/RUN.md) (core lib 301 pass). UI: [`2026-12-07_054543Z_claude-ui_9aae12d`](../HistoryTest/runs/2026-12-07_054543Z_claude-ui_9aae12d/RUN.md) (323 pass). Preview click-through 31/31: [`2026-12-07_054600Z_claude-ui-develop-preview_9aae12d`](../HistoryTest/runs/2026-12-07_054600Z_claude-ui-develop-preview_9aae12d/RUN.md). Six repositories planned: [`2026-12-07_054627Z_audit-kit-six-repos_9aae12d`](../HistoryTest/runs/2026-12-07_054627Z_audit-kit-six-repos_9aae12d/RUN.md). Link reachability (67 of 90 verified; github.com, cisa.gov, csrc.nist.gov not verifiable from the cloud): [`2026-12-07_054638Z_audit-kit-links_9aae12d`](../HistoryTest/runs/2026-12-07_054638Z_audit-kit-links_9aae12d/RUN.md) (partial).
+
 ## 2026-12-07 - Coordinator digest (CWF-12, part)
 
 ### Added

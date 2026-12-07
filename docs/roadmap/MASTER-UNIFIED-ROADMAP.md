@@ -67,6 +67,8 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Runtime methods](RUNTIME-METHODS-PLAN.md) (`RTM-0`..`RTM-19`) | 20 | 2 | 5 | 13 | Experimental `nexus-fit` predictor (bandwidth probe + header facts), `q8_kernel_lab`; faster CPU kernels `NEXUS_CPU_KERNELS` + batched Q8_0 ([cpu kernel modes](../features/cpu-kernel-modes.md)); research page [runtime methods brainstorm](../research/runtime-methods-brainstorm.md) (2026-12-05) |
 | [Latency audit](LATENCY-PLAN.md) (`LAT-0`..`LAT-23`, `LAT-16b`, `LAT-D1`..`LAT-D2`; 2026-12-06; [idea list](LATENCY-IDEAS.md)) | 27 | 14 | 3 | 10 | Spinning worker pool (`spin_pool.rs`), attention split by head + exact AVX2 attention (`attention_fast.rs`), top-k sampler without a full sort, BPE merge with cached ranks, smaller parallel thresholds with the spin pool, `latency_lab` harness ([latency fast paths](../features/latency-fast-paths.md), [candidate list](../research/latency-candidates.md)) |
 | [Coordinator workflows](COORDINATOR-WORKFLOWS-PLAN.md) (`CWF-0`..`CWF-13`; 2026-12-07) | 14 | 9 | 2 | 3 | Coordinator store (`claude-rust/core/src/coord.rs`): thread roles and messages delivered with tool results, shared-resource queues with hand-off, standing rules, decisions, directives, memory export/import; `nexus-develop coord` and `mcp --thread=`; Develop › Coordinator panel ([coordinator workflows](../features/coordinator-workflows.md)) |
+| [Documenter and summaries](DOCUMENTER-AND-SUMMARIES-PLAN.md) (`DOC-0`..`DOC-13`; 2026-12-07) | 14 | 11 | 2 | 1 | Native documenter (`claude-rust/core/src/docs_kit.rs`): layout check, scaffold, index, changelog/security-log drafts from git, project/run/changelog/thread summaries, roadmap census, project-memory verify; `nexus-develop docs`; Develop › Quality › Docs & summaries ([documenter](../features/documenter.md)) |
+| [Quality hub](QUALITY-HUB-PLAN.md) (`QAH-0`..`QAH-14`; 2026-12-07) | 15 | 9 | 0 | 6 | Security, optimization and latency auditor for any project (`claude-rust/core/src/audit_kit.rs`): stack detection, fixed tool catalog as Develop checks, references, AI review chats; Develop › Quality with live Now/Next; universal sub-panel hubs and app-wide hub strips ([quality hub](../features/quality-hub.md)) |
 
 On 2026-12-02 two plans joined the census: [multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md)
 (`MDC-*`, including the `wgpu` assessment) and [alternative language runtimes](ALTERNATIVE-RUNTIMES-PLAN.md) (`ALR-*`).
@@ -144,6 +146,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [NEXUS Desktop (redesign): the Tauri app and its interface](../features/claude-desktop.md)
 - [NEXUS Desktop Develop tab: board, checks, credits, routing](../features/develop-tab.md)
 - [Coordinator workflows: threads, messages, resource queues, rules, decisions](../features/coordinator-workflows.md)
+- [Quality hub: security, optimization and latency auditor; universal sub-panel views](../features/quality-hub.md)
 - [Desktop Command Center (`deprecated/`) — F-29 · F-30 · F-31](../features/desktop-app.md)
 - [Feature Specification: TypeScript MCP Gateway (`packages/mcp-gateway`)](../features/mcp-gateway.md)
 - [Feature Documentation: Data Airlock Interceptor & Query Engine (`crates/nexus-airlock`)](../features/nexus-airlock.md)

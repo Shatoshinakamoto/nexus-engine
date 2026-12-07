@@ -1435,3 +1435,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_052511Z_claude-ui_6b7d4a5,2026-12-07T05:25:11Z,claude-ui,6b7d4a5,,cloud container,pass,319,0,1,claude-ui suite with Settings export & share card
 2026-12-07_053048Z_settings-share-e2e_e9565f4,2026-12-07T05:30:48Z,settings-share-e2e,e9565f4,,cloud container,pass,,,,Share codes end to end through a real P2P-AI gateway relay
 2026-12-07_053102Z_settings-compression-lab_e9565f4,2026-12-07T05:31:02Z,settings-compression-lab,e9565f4,,cloud container,pass,4,0,,"Can settings reach 16 or 1024 characters? Arena codecs, repeated passes, primed codecs"
+2026-12-07_054511Z_claude-rust-audit-kit_9aae12d,2026-12-07T05:45:11Z,claude-rust-audit-kit,9aae12d,,cloud container,pass,301,0,0,claude-rust core lib tests incl. audit_kit + quality.plan bridge (QAH)
+2026-12-07_054543Z_claude-ui_9aae12d,2026-12-07T05:45:43Z,claude-ui,9aae12d,,cloud container,pass,323,0,0,"claude-ui tests incl. quality.test.ts (pipeline, hubs) and every-method bridge test (QAH)"
+2026-12-07_054600Z_claude-ui-develop-preview_9aae12d,2026-12-07T05:46:00Z,claude-ui-develop-preview,9aae12d,,cloud container,pass,,,,Develop > Quality and app-wide hubs click-through in the browser preview (QAH-5..8)
+2026-12-07_054627Z_audit-kit-six-repos_9aae12d,2026-12-07T05:46:27Z,audit-kit-six-repos,9aae12d,,cloud container,pass,,,,nexus-develop audit plan on the six attached repositories (QAH-2)
+2026-12-07_054638Z_audit-kit-links_9aae12d,2026-12-07T05:46:38Z,audit-kit-links,9aae12d,,cloud container,partial,,,,Reachability of the 81 auditor reference and tool-guide URLs (QAH-3)

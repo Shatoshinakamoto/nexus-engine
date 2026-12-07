@@ -105,6 +105,7 @@ FEATURE_PLANS = {
  'docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md': r'CWF-\d+[a-z]?',
  # 2026-12-07: native documenter and summaries (thread "Build native documenter and project summaries").
  'docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md': r'DOC-\d+[a-z]?',
+ 'docs/roadmap/QUALITY-HUB-PLAN.md': r'QAH-\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}

@@ -55,7 +55,7 @@ It keeps, per project:
 - **Brainstorm & Research** notes side by side.
 - **Plan · Todos · Goals · Roadmap**: a FocusQueue-style queue ("Today's focus", "Rest of queue", "Review",
   "Blocked & triage") over a four-column split view, each item linked to the threads working on it.
-- **Checks**: commands that prove a goal is done, including your GitHub Actions steps run locally.
+- **Checks**: commands that prove a goal is done, including your GitHub Actions steps run locally. Since 2026-12-07 Checks, Credits and Docs & summaries are sub-panels of the **Quality · Security · Speed** tab, next to the security, optimization and latency auditors ([quality hub](quality-hub.md)).
 - **Credits**: a scan for borrowed code and ideas, AI review on a local model, and a CREDITS.md export.
 - **Routing** (only with a P2P-AI gateway connection or dev-orchestrator mode): routing modes and tier ladders.
 - **Project**: name, workspace folders, docs folder, dev-orchestrator switch, terminal and MCP setup.

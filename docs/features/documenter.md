@@ -71,6 +71,8 @@ flowchart LR
 
 ### Desktop: Develop › Docs & summaries
 
+Since 2026-12-07 this panel is a sub-panel of Develop › **Quality · Security · Speed** ([quality hub](quality-hub.md)); the old route opens the hub on it.
+
 The Develop tab has a **Docs & summaries** section (bridge `docs.get` / `docs.act`,
 `claude-rust/core/src/docs_bridge.rs`, `claude-ui/src/components/develop/DevelopDocs.tsx`). For an attached folder it
 shows the summary (coverage, changes in the window, test runs with the latest failures, security-log totals and the
