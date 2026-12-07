@@ -6162,6 +6162,38 @@ mod serving_session {
         assert_eq!(eng.prefix_cache_stats().late_hits, before);
     }
 
+    /// AR-20 instrumentation (arena ch.53 patch A): two cold sessions with a shared 64-token page prefix are created
+    /// together; both run their first chunk before either publishes, so the second counts one cold overlap and one
+    /// duplicate fill of 64 tokens; both publish (time-to-ready counted twice). A third session created after
+    /// publication hits the cache and counts no overlap.
+    #[test]
+    fn prefix_flight_counters_see_cold_duplicate_fills() {
+        let scratch = ScratchDir::new("prefix_flight");
+        let eng = engine(&scratch);
+        let base: Vec<u32> = (0..70).map(|i| 4 + (i * 5 % 13)).collect();
+        let mut a = base.clone();
+        a.extend([5, 6]);
+        let mut b = base.clone();
+        b.extend([9, 8, 7]);
+        eng.enable_prefix_cache(4, 4096);
+        let params = GenParams { max_tokens: 2, temperature: 0.0, ..GenParams::default() };
+        let mut sa = eng.begin_session(a.clone(), &params, SpecOptions::off()).unwrap();
+        let mut sb = eng.begin_session(b.clone(), &params, SpecOptions::off()).unwrap();
+        let st = eng.prefix_cache_stats();
+        assert_eq!((st.cold_overlaps, st.overlap_tokens), (1, 64), "{st:?}");
+        sa.prefill(16).unwrap();
+        sb.prefill(16).unwrap();
+        let st = eng.prefix_cache_stats();
+        assert_eq!((st.duplicate_fills, st.duplicate_tokens), (1, 64), "{st:?}");
+        sa.prefill(usize::MAX).unwrap();
+        sb.prefill(usize::MAX).unwrap();
+        assert_eq!(eng.prefix_cache_stats().ready_count, 2);
+        let mut sc = eng.begin_session(base.clone(), &params, SpecOptions::off()).unwrap();
+        sc.prefill(usize::MAX).unwrap();
+        let st = eng.prefix_cache_stats();
+        assert_eq!((st.cold_overlaps, st.duplicate_fills, st.hits), (1, 1, 1), "{st:?}");
+    }
+
     /// AR-21 / RTM-8 (arena NX-08, NX-18): opt-in compressed KV pages. f16 halves and int8c roughly quarters the
     /// stored KV bytes; both still generate; f16 keeps the greedy tokens of the exact path on this model; the
     /// default stays exact f32; a prefix-cache hit with compressed pages gives the same tokens as a cold run.
