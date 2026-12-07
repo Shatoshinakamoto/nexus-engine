@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Shared-prefix attention tiles keep queries isolated
+- **Type:** hardening (new kernel path reviewed)
+- **CVE / CWE / advisory:** none; CWE-200, CWE-125, CWE-787, CWE-362 controls
+- **Severity:** n/a (performance change, no vulnerability fixed)
+- **Affected:** `crates/nexus-ternary-kernels/src/ops.rs` (`gqa_attention_multi_shared`), `attention_fast.rs` (`weighted_values_accumulate`), `crates/nexus-runtime/src/engine.rs` (`attn_attend_items`)
+- **What changed:** queries that share KV pages are attended together in tiles.
+- **Why it is secure now:** before tiling, every declared shared page is checked to be the very same slice (pointer and length) for every query, otherwise the call is refused, so one request can never be attended over another's private tokens (CWE-200). Each query is validated like the single-query kernel; anything unusual falls back to the per-query kernel, which reports the precise error (CWE-20/125/787). Output head chunks are split before workers start (CWE-362). Scratch is bounded by the queries' own lengths (CWE-400).
+- **Verification:** `cargo test -p nexus-ternary-kernels --lib shared_prefix` 2 passed; `tests/lat11_prefill_attention.rs` 2 passed (tiled decode of three sequences sharing a cached prompt equals the token path bit for bit); runtime_integration 63, cube_moe_batch, cube_slices, swa_reclaim passed. Run [`HistoryTest/runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082`](../HistoryTest/runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082/RUN.md).
+
 ## 2026-12-07 — Auditor runs nothing itself; fixed commands only (QAH-1..8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new feature); CWE-78, CWE-88, CWE-22, CWE-59, CWE-117, CWE-1007, CWE-400, CWE-601, CWE-862, CWE-20, OWASP LLM01 addressed by design

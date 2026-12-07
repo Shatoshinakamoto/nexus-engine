@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Shared-prefix attention tiles (arena NX-15)
+
+### Added
+- `nexus_ternary_kernels::gqa_attention_multi_shared` (+ `SharedPrefixQuery`, `SHARED_TILE_TOKENS`): several queries
+  over the same KV pages read them in 64-token tiles; bit-identical to one call per query.
+- The batched all-items attention path groups items that share pages (prompt tokens of one sequence, or requests on
+  one cached system prompt) and uses it. On by default; `NEXUS_ATTN_SHARED_TILES=0` turns it off.
+- `examples/tile_attn_lab.rs`, `examples/shared_prefix_attn_bench.rs`, `scripts/real/shared_tiles_ab.sh`;
+  `scripts/real/ar06_budget_probe.py` reads `AR06_MAX_TOKENS`.
+
+### Measured
+- Prompt processing 2-6% faster (Qwen2.5-0.5B, SmolLM2-135M, ~1.8K tokens); 8-request shared-prompt batch about 7%
+  faster. Kernel lab: 1.4-1.5x at 1.4K, 2.1-2.2x at 4K tokens.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_065105Z_shared-prefix-tiles_c4b598c`, `2026-12-07_070005Z_shared-prefix-tiles_e79f082`.
+
 ## 2026-12-07 - AR-12 measured (not built); AR-04 marked done
 
 ### Added

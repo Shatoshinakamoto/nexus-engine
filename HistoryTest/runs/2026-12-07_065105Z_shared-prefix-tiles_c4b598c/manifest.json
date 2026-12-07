@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6138ba09681cf3b745936f03d118938d45ee3df99bb556a1dc0889ed3fa7c3ff",
+   "size": 1604
+  },
+  "command.txt": {
+   "sha256": "be297b0047af57affe50d9b92e740ca158283fedd3d8d4f9032b12b8c0eee964",
+   "size": 193
+  },
+  "environment.md": {
+   "sha256": "dcf755933bf7d575f6680df8e9a8dc5b18dfa528909abd361c0b82c77c078833",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "708035e2b58ebeb2e6313f305b210aec214e5cb9a185a5c12c1274600976ae0c",
+   "size": 487
+  },
+  "results/summary.txt": {
+   "sha256": "91eb5a6c092232938a181665ed066fa772253e91de3178893de1a57c0db375b8",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b9f1d28a821b60264c4edc90987df1df36dc684ae23cdb2fbf4c68058af1042c",
+  "run_id": "2026-12-07_063209Z_shared-prefix-tiles_4d659af"
+ },
+ "run": {
+  "area": "shared-prefix-tiles",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c4b598cf7482173f530e637232adf2fc10d4d8a9",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:51:05Z",
+  "dirty": false,
+  "duration_s": 7.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065105Z_shared-prefix-tiles_c4b598c",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tiles lab: per-query loop vs chunked multi-query loop over shared pages",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

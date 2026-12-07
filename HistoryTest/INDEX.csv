@@ -1446,3 +1446,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_062709Z_claude-ui-develop-preview_6688bd9,2026-12-07T06:27:09Z,claude-ui-develop-preview,6688bd9,,cloud container,pass,,,,Develop compare click-through (DEV-17)
 2026-12-07_062810Z_ar12-dispatch_50a51ca,2026-12-07T06:28:10Z,ar12-dispatch,50a51ca,,cloud container,pass,,,,AR-12: matvec_pool dispatch cost vs its per-call allocations
 2026-12-07_063209Z_shared-prefix-tiles_4d659af,2026-12-07T06:32:09Z,shared-prefix-tiles,4d659af,,cloud container,pass,,,,Shared-prefix attention tiles: upper bound from page reuse
+2026-12-07_065105Z_shared-prefix-tiles_c4b598c,2026-12-07T06:51:05Z,shared-prefix-tiles,c4b598c,,cloud container,pass,,,,Tiles lab: per-query loop vs chunked multi-query loop over shared pages
+2026-12-07_070005Z_shared-prefix-tiles_e79f082,2026-12-07T07:00:05Z,shared-prefix-tiles,e79f082,,cloud container,pass,,,,"Shared-prefix tiles in the engine: prefill and shared-prompt batch, on vs off"
