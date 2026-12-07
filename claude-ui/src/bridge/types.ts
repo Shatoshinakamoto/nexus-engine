@@ -197,6 +197,7 @@ export const RUNTIME_ACTIONS = [
   "swarmKill",
   "swarmFetch",
   "swarmPeers",
+  "swarmGenerate",
   "slicesPlan",
   "sliceRunStart",
   "sliceFuseStart",
@@ -280,6 +281,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // and signing are long, heavy or use this computer's key.
   "swarmSettingsSet",
   "swarmFetch",
+  // SWM-11: a split run sends the prompt's residuals to peers.
+  "swarmGenerate",
   "sliceRunStart",
   "sliceFuseStart",
   // GPU safety (2026-12-01): any GPU may be drawing the screen, so GPU work is confirmed first.

@@ -433,6 +433,13 @@ const setField = (selector, value) =>
     [selector, value],
   );
 const bodyText = () => wd.exec("return document.body.innerText;");
+/** Whether the first element at `xpath` is a disabled control (null when there is none). */
+const isDisabled = (xpath) =>
+  wd.exec(
+    `const n = document.evaluate(arguments[0], document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+     return n ? n.disabled === true : null;`,
+    [xpath],
+  );
 const xdotool = (args) => execFileSync("xdotool", args, { encoding: "utf8", timeout: 15_000 }).trim();
 function visibleWindows() {
   try {
@@ -805,6 +812,16 @@ await check("Peer swarm: shows the opt-in consent, turns on through the native c
   const peersData = peersAns.value?.data ?? peersAns.value;
   expect(Array.isArray(peersData?.peers), `swarmPeers did not answer a list: ${JSON.stringify(peersAns).slice(0, 200)}`);
   expect(!/"(addr|addrs|observed|address)"/.test(JSON.stringify(peersData)), "the peer list carries an address");
+  // SWM-11: the split-generation form shows with the swarm on; it stays disabled until the form is valid and says
+  // why (a model path with a folder is refused before anything is sent).
+  expect(/Run a model split across peers/.test(on), "no split-generation section with the swarm on");
+  const splitBtn = `//button[normalize-space()='Run split across peers']`;
+  expect((await isDisabled(splitBtn)) === true, "the split run button is enabled with an empty form");
+  await setField('input[aria-label="Split model file"]', "../model.gguf");
+  await setField('textarea[aria-label="Split message"]', "Name a planet.");
+  const why = await waitFor(async () => (/no folders/.test(await bodyText()) ? true : null), 10_000, "no reason shown for a model path with a folder");
+  expect(why && ((await isDisabled(splitBtn)) === true), "the split run button is enabled for a bad model path");
+  await wd.screenshot("21b-swarm-split-form.png");
   await wd.click(`//button[normalize-space()='Kill switch']`);
   const killed = await waitFor(async () => {
     await wd.click(`//button[normalize-space()='Refresh']`).catch(() => {});
