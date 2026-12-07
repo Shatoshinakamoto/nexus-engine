@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fadb69e8691d98ac300b7209bd50fefd56f34866b33c5e71e5718dd485fefb9b",
+   "size": 2318
+  },
+  "command.txt": {
+   "sha256": "31e09785f5ec2a2018a2dd853a7dac2f0021fa0f614c555de87802110e4aa6bb",
+   "size": 672
+  },
+  "environment.md": {
+   "sha256": "627698b6f9f8d1baa1959a2b84905dce797d812ad0645cb1c27b53bb48209e15",
+   "size": 128
+  },
+  "logs/lc64.log": {
+   "sha256": "a687062cb02edafbb3aba8490da6454364064218eae81a14d1c7d55b39fd9fc4",
+   "size": 1029
+  },
+  "results/summary.txt": {
+   "sha256": "a0dc6b0e2b26cfe7823115c12ec0c558f25638629b0ea29d56223949fc820840",
+   "size": 354
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f27cd421a0aed257a2ef992dfa42b2a108ae70de2309506700fa1282c9025a2",
+  "run_id": "2026-12-07_073210Z_proxy_02dc556"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T07:39:04Z",
+  "commit": "9e114576ea2157e2fe40d23a58596eea305712a3",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:39:04Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073904Z_claude-ui_9e11457",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LC-64)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LC-64 chat: streamed text re-rendered at most once per frame, A/B",
+  "verdict": "pass",
+  "verdict_reason": "Kept: less render work when pieces arrive faster than frames (fast local models), no change otherwise."
+ },
+ "schema": 1
+}

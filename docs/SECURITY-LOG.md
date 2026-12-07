@@ -11,6 +11,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** records are shape-checked before display and rendered as text only (CWE-20, CWE-79); no request body is forwarded to the three routes (CWE-915); deleting is a sensitive action confirmed in a native dialog and audited (NIST AC-3, AU-2), and switching uses the existing sensitive `safeguardsToggle`; the export file name is fixed text and a date (CWE-22); the bundle is previewed in full and saved locally, never uploaded (NIST PT-2/PT-4).
 - **Verification:** [`2026-12-07_074609Z_claude-ui_bb6e3b9`](../HistoryTest/runs/2026-12-07_074609Z_claude-ui_bb6e3b9/RUN.md): claude-ui typecheck, i18n and 343 tests, desktop core 333 tests passed; browser-preview screenshot checked with no console errors.
 
+## 2026-12-07 — Passive training steps cap counts DP steps actually taken
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400 (bounded input)
+- **Severity:** none (no vulnerability; accounting accuracy)
+- **Affected:** crates/nexus-runtime/src/{train_native,passive_train,main}.rs
+- **What changed:** new `max_steps` / `max_steps_per_run` cap, validated to 1-1,000,000; DP runs record the steps taken, not the planned count.
+- **Why it is secure now:** the recorded privacy budget matches what really ran; no unbounded loop counts from config.
+- **Verification:** `cargo test --lib train_native` and `--lib passive`, HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13.
 ## 2026-12-07 — DIAG-1 / DIAG-4: opt-in local diagnostics log
 - **Type:** hardening (new privacy-sensitive feature, off by default)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-200, CWE-306, CWE-346, CWE-359, CWE-400, CWE-502, CWE-532

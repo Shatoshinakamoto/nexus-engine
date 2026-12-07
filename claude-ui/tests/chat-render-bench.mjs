@@ -9,6 +9,8 @@
  * Usage:   npm run build && node tests/chat-render-bench.mjs [--turns 50] [--replies 5] [--out result.json]
  *          --turns N    user+assistant turns before measuring (2..200, default 50; even numbers)
  *          --replies N  measured replies (1..20, default 5)
+ *          --delta-ms N gap between the demo reply's streamed pieces (1..1000, default 45; 5 imitates a fast local
+ *                       model with several pieces per frame, LC-64)
  *          --out FILE   also write the JSON result there
  * Inputs:  dist/ served by `vite preview` on 127.0.0.1:4173 (started and stopped here).
  * Outputs: one JSON line on stdout (medians and every sample); exit 0, or 1 when a reply did not arrive.
@@ -36,6 +38,7 @@ function intArg(name, def, lo, hi) {
 }
 const TURNS = intArg("--turns", 50, 2, 200);
 const REPLIES = intArg("--replies", 5, 1, 20);
+const DELTA_MS = intArg("--delta-ms", 45, 1, 1000);
 const outIdx = process.argv.indexOf("--out");
 const OUT = outIdx >= 0 ? resolve(process.argv[outIdx + 1]) : null;
 
@@ -70,6 +73,8 @@ let code = 0;
 try {
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 })).newPage();
+  // The demo bridge reads this before its first reply (see demoDeltaMs in src/bridge/mock.ts).
+  await page.addInitScript((ms) => { globalThis.__nexusDemoDeltaMs = ms; }, DELTA_MS);
   await page.goto(URL_BASE);
   await page.getByText("Demo data").first().waitFor();
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Chat" }).first().click();
@@ -94,6 +99,7 @@ try {
   await browser.close();
   const result = {
     turns_before: TURNS,
+    delta_ms: DELTA_MS,
     replies: REPLIES,
     median_script_ms: median(samples.map((s) => s.script_ms)),
     median_task_ms: median(samples.map((s) => s.task_ms)),

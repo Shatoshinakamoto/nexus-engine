@@ -37,6 +37,17 @@ import type {
   ServiceStatus,
 } from "./types";
 
+/**
+ * Gap between streamed demo pieces in ms (default 45). The chat render benchmark (`tests/chat-render-bench.mjs
+ * --delta-ms`) sets `globalThis.__nexusDemoDeltaMs` before the page loads to imitate a fast local model.
+ * SECURITY: demo bridge only; the value is clamped to 1..1000 so a bad value cannot spin or stall (CWE-20, CWE-400).
+ */
+function demoDeltaMs(): number {
+  const v = (globalThis as { __nexusDemoDeltaMs?: unknown }).__nexusDemoDeltaMs;
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(1000, Math.max(1, Math.round(v))) : 45;
+}
+
+
 const NOW = Date.now();
 const LABELS: Record<ServiceId, string> = { proxy: "NEXUS Proxy", runtime: "NEXUS Runtime", gateway: "MCP Gateway", ollama: "Ollama" };
 
@@ -1278,7 +1289,7 @@ export function createMockBridge(): Bridge {
           }
           emit({ type: "chat", event: { streamId, type: "delta", content: words.slice(i, i + 3).join("") } });
           i += 3;
-        }, 45);
+        }, demoDeltaMs());
         streams.set(streamId, timer);
         return { ok: true, streamId };
       },
