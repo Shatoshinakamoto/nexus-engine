@@ -169,6 +169,7 @@ runs.
 | 2026-12-07 10:45:57 | claude-ui | `0089c13` | pass | [OGEC-14 UI tests post-merge on main 0089c137](runs/2026-12-07_104557Z_claude-ui_0089c13/RUN.md) |
 | 2026-12-07 10:45:51 | runtime | `0089c13` | pass | [OGEC post-merge check on main 0089c137](runs/2026-12-07_104551Z_runtime_0089c13/RUN.md) |
 | 2026-12-07 10:43:16 | runtime-merge-check | `0089c13` | pass | [Post-merge check of main: arena/runtime suites](runs/2026-12-07_104316Z_runtime-merge-check_0089c13/RUN.md) |
+| 2026-12-07 10:42:17 | swarm | `0089c13` | pass | [Post-merge check of the peer swarm on main](runs/2026-12-07_104217Z_swarm_0089c13/RUN.md) |
 | 2026-12-07 10:41:47 | runtime-merge-check | `0089c13` | pass | [Post-merge check of today's native-runtime changes on main](runs/2026-12-07_104147Z_runtime-merge-check_0089c13/RUN.md) |
 | 2026-12-07 10:09:05 | nt17-voxtral-tones-real | `7fb7f1e` | pass | [NT-17 c: Voxtral Mini 3B LoRA on audio rows, 30 steps with a speech row mixed in](runs/2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e/RUN.md) |
 | 2026-12-07 09:39:06 | runtime-latency | `ce583c6` | pass | [LC-39 NEXUS_PREFILL_SUBCHUNK sweep 16/32/64/128 (no change, default 64 kept)](runs/2026-12-07_093906Z_runtime-latency_ce583c6/RUN.md) |
