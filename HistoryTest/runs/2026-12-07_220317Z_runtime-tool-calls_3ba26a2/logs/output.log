@@ -1,0 +1,16 @@
+    Finished `release` profile [optimized] target(s) in 0.21s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-446bb37aa564be33)
+
+running 9 tests
+test tool_calls::tests::arguments_are_checked_against_the_tool_schema ... ok
+test embed_rerank::tests::assistant_tool_calls_with_null_content_are_rendered ... ok
+test tool_calls::tests::extracts_tagged_and_raw_json_tool_calls_and_rejects_undeclared_tools ... ok
+test tool_calls::tests::hermes_block_matches_qwen_template_text ... ok
+test tool_calls::tests::native_family_call_syntaxes_are_parsed ... ok
+test tool_calls::tests::hostile_template_text_is_contained_by_the_tool_scanner ... ok
+test tool_calls::tests::history_tool_calls_render_and_round_trip ... ok
+test tool_calls::tests::native_family_calls_are_refused_when_not_allowed ... ok
+test tokenizer:[REDACTED:secret] ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 1024 filtered out; finished in 0.00s
+

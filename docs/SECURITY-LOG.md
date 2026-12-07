@@ -2,6 +2,37 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Tool-call parsing per family and OpenAI tool history (NRT-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** OWASP LLM07 / LLM01, CWE-20, CWE-74, CWE-400, CWE-1333 (none filed)
+- **Severity:** none (new parsing paths, hardened before use)
+- **Affected:** crates/nexus-runtime/src/tool_calls.rs, embed_rerank.rs, tokenizer.rs, server.rs
+- **What changed:** model output in Mistral, Llama 3.x and Harmony call syntax is parsed with linear scans and goes
+  through the same allow-list, `tool_choice` and JSON-schema checks as `<tool_call>` tags. History `tool_calls` are
+  validated (name allow-list, JSON-object arguments up to 64 KiB, at most 16 per message, assistant messages only)
+  and re-serialised. Only caller-written system/assistant turns may carry tool tags as control tokens; user and tool
+  text never can. The internal `nexus.tools` message role is refused from clients.
+- **Why it is secure now:** model text cannot trigger an undeclared tool or invalid arguments in any family syntax
+  (OWASP LLM07), and tool output cannot forge `[/TOOL_RESULTS]`, `</tool_response>` or a turn marker (CWE-74).
+- **Verification:** unit tests (forged tokens, refused calls, caps)
+  [`2026-12-07_220317Z_runtime-tool-calls_3ba26a2`](../HistoryTest/runs/2026-12-07_220317Z_runtime-tool-calls_3ba26a2/RUN.md);
+  real tool loop [`2026-12-07_220317Z_runtime-tool-calls_3ba26a2-2`](../HistoryTest/runs/2026-12-07_220317Z_runtime-tool-calls_3ba26a2-2/RUN.md).
+
+## 2026-12-07 — Identity and verify-on-load for directly loaded models (NFL-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** NIST SI-7, CWE-345, CWE-367, CWE-400, CWE-209 (none filed)
+- **Severity:** none (new opt-in control)
+- **Affected:** crates/nexus-runtime/src/direct_identity.rs, direct_load.rs, unx_routes.rs; crates/nexus-ollama/src/direct.rs, nexus_format.rs
+- **What changed:** GGUF / safetensors models can be fingerprinted (`identity: digest`, sha256 cached by size + mtime)
+  or verified on every load (`identity: verify`) against a `<file>.sha256` pin before they are mapped. Verify never
+  trusts the cache, refuses a missing pin or a mismatch, and refuses a file that changes while it is hashed. Errors
+  name files, not paths. Default stays `off` (a first digest reads the whole model).
+- **Why it is secure now:** an operator can bind a direct model to a known digest and have tampered or swapped files
+  refused (NIST SI-7, fail closed); the cache is only an identification shortcut and a poisoned cache cannot pass
+  verify (tested).
+- **Verification:** [`2026-12-07_224122Z_runtime-direct-identity_3ba26a2`](../HistoryTest/runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md) (unit),
+  [`2026-12-07_224123Z_runtime-direct-identity_3ba26a2`](../HistoryTest/runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md) (real GGUF over the server).
+
 ## 2026-12-07 — Model fetch licence and pickle gates tested directly
 - **Type:** hardening (test and policy record)
 - **CVE / CWE / advisory:** CWE-502 (pickle), CWE-494 (unverified downloads); licence policy principle 6

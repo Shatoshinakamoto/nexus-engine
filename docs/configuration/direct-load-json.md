@@ -20,6 +20,7 @@ Machine-wide setting of [direct model loading](../features/direct-model-loading.
 | `ollama` | bool | `true` | | no | List installed Ollama models. | Reads the Ollama models folder of this user. |
 | `lmstudio` | bool | `true` | | no | List LM Studio models. | Reads the LM Studio folder of this user. |
 | `verify_ollama_digest` | bool | `false` | | no | Check an Ollama blob against its sha256 name before loading (reads the file once). | Recommended `true` where other users can write the Ollama folder (NIST SI-7). |
+| `identity` | string | `"off"` | `off`, `digest`, `verify` | no | NFL-6 identity of GGUF / safetensors models. `digest`: the files' SHA-256, computed on the first load and cached in `<models_dir>/.direct-digests.json` by size + modification time, recorded as the model's source digest (stable base id for adapters, shown by `/api/show`). `verify`: every load re-reads the files and compares them with the pin `<model file>.sha256` (`sha256sum` output or a bare digest); no pin or a mismatch refuses the load. | `verify` is the integrity control (NIST SI-7, fail closed); `digest` only identifies (its cache trusts size + mtime). Both read the whole model once per load (`verify`) or per file change (`digest`). |
 
 No key holds a secret. The management token is never stored here (`NEXUS_MANAGEMENT_TOKEN`).
 
@@ -30,6 +31,7 @@ No key holds a secret. The management token is never stored here (`NEXUS_MANAGEM
 | `NEXUS_DIRECT_LOAD` | `0`, `off`, `false`, `no` turn direct loading off; anything else on. |
 | `NEXUS_DIRECT_TRANSCODE` | `q8_0`, `q4_0` or `f16`; an invalid value is ignored with a warning. |
 | `NEXUS_DIRECT_MAX_RAM_MB` | Positive whole number of MiB; an invalid value is ignored with a warning. |
+| `NEXUS_DIRECT_IDENTITY` | `off`, `digest` or `verify` (NFL-6); an invalid value is ignored with a warning. |
 | `OLLAMA_MODELS`, `LMSTUDIO_MODELS` | Where the Ollama and LM Studio models are (existing variables, read by the listings). |
 
 ## Annotated example
@@ -41,7 +43,8 @@ No key holds a secret. The management token is never stored here (`NEXUS_MANAGEM
   "max_transcoded_mb": 8192,
   "ollama": true,
   "lmstudio": false,
-  "verify_ollama_digest": true
+  "verify_ollama_digest": true,
+  "identity": "digest"
 }
 ```
 
@@ -50,3 +53,4 @@ No key holds a secret. The management token is never stored here (`NEXUS_MANAGEM
 - `max_transcoded_mb`: refuse models that would need more than 8 GiB for that.
 - `ollama` / `lmstudio`: list Ollama models, not LM Studio ones.
 - `verify_ollama_digest`: check each Ollama file before it is used.
+- `identity`: fingerprint GGUF / safetensors models once and remember the sha256 until the file changes.

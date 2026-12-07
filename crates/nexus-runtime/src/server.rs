@@ -2830,7 +2830,14 @@ pub(crate) async fn handle_v1_chat_completions(
     crate::tool_calls::validate_tool_definitions(&tools).map_err(RuntimeError::InvalidInput)?;
     let tool_choice = crate::tool_calls::NormalizedToolChoice::from_json(req.tool_choice.as_ref())
         .map_err(RuntimeError::InvalidInput)?;
-    if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
+    let mistral_tools = engine.tokenizer().tool_prompt_format() == crate::tokenizer::ToolPromptFormat::Mistral;
+    if mistral_tools && !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
+        // NRT-6: the template's own `[AVAILABLE_TOOLS]` block, carried to the renderer by the internal last message.
+        messages.push(ChatMessageInput {
+            role: crate::tokenizer::TOOLS_DEFINITION_ROLE.to_string(),
+            content: crate::tool_calls::tools_definition_json(&tools),
+        });
+    } else if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
         let hermes = engine.tokenizer().supports_hermes_tools();
         let block = if hermes {
             crate::tool_calls::format_tools_prompt_block_hermes(&tools, &tool_choice)

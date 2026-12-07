@@ -29,9 +29,9 @@ pub const MAX_TOOL_CALLS_PER_TURN: usize = 16;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToolFunctionDef {
     pub name: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parameters: Option<serde_json::Value>,
 }
 
@@ -286,6 +286,15 @@ pub fn extract_tool_calls(
     }
     residual.push_str(rest);
 
+    // 1b. NRT-6: the families' own call syntax when no `<tool_call>` tag was used (Mistral `[TOOL_CALLS]`, Llama
+    //     3.1 `<function=name>`, Harmony `to=functions.name`, Llama 3 `<|python_tag|>` prefix).
+    if calls.is_empty() {
+        if let Some((native_residual, native_calls)) = extract_native_family_calls(raw_text, tools, choice) {
+            residual = native_residual;
+            calls = native_calls;
+        }
+    }
+
     // 2. Fallback: if no `<tool_call>` tag was used, check if the trimmed output
     //    itself (or a ```json ... ``` fenced block) is a valid tool call object/array.
     if calls.is_empty() {
@@ -326,6 +335,219 @@ pub fn extract_tool_calls(
         })
     };
     (content_opt, calls)
+}
+
+/// Most bytes of one history tool call's `arguments` accepted from the request (`CWE-400`, NRT-6).
+pub const MAX_HISTORY_ARGUMENT_BYTES: usize = 64 * 1024;
+
+/// NRT-6: parses the call syntax a model family writes natively when it does not use `<tool_call>` tags, and
+/// returns `(text before the first call, calls)`. `None` when no family marker is present, so the caller keeps its
+/// own fallback. Recognised forms:
+///
+/// * Mistral v3: `[TOOL_CALLS] [{"name": .., "arguments": {..}}, ..]`
+/// * Mistral v11+: `[TOOL_CALLS]name[ARGS]{..}` (repeated per call)
+/// * Llama 3.1 custom form: `<function=name>{..}</function>`
+/// * Harmony (gpt-oss): `.. to=functions.name .. <|message|>{..}<|call|>` (or the same text with the control
+///   tokens already dropped by the decoder)
+/// * Llama 3.x: `<|python_tag|>{"name": .., "parameters": {..}}`
+///
+/// # Security
+/// Linear scans over `str::find` with no regexes (CWE-1333); at most [`MAX_TOOL_CALLS_PER_TURN`] calls (CWE-400);
+/// every call still goes through [`parse_tool_value`], so the name must be a declared tool, `tool_choice` must allow
+/// it and the arguments must match the declared schema (OWASP LLM07, CWE-20).
+fn extract_native_family_calls(
+    raw_text: &str,
+    tools: &[ToolDefinition],
+    choice: &NormalizedToolChoice,
+) -> Option<(String, Vec<ChatToolCall>)> {
+    let mut calls = Vec::new();
+    // Mistral.
+    if let Some(first) = raw_text.find("[TOOL_CALLS]") {
+        let residual = raw_text[..first].to_string();
+        let mut rest = &raw_text[first..];
+        while let Some(body) = rest.strip_prefix("[TOOL_CALLS]") {
+            if calls.len() >= MAX_TOOL_CALLS_PER_TURN {
+                break;
+            }
+            let body = body.trim_start();
+            if body.starts_with('[') || body.starts_with('{') {
+                // v3: one JSON array (or object) of calls.
+                let (val, used) = json_prefix(body)?;
+                let items: Vec<&serde_json::Value> = match &val {
+                    serde_json::Value::Array(a) => a.iter().collect(),
+                    other => vec![other],
+                };
+                for item in items.into_iter().take(MAX_TOOL_CALLS_PER_TURN - calls.len()) {
+                    calls.push(parse_tool_value(item, tools, choice, calls.len())?);
+                }
+                rest = body[used..].trim_start();
+            } else {
+                // v11: name[ARGS]{json}
+                let args_at = body.find("[ARGS]")?;
+                let name = body[..args_at].trim();
+                let (args, used) = json_prefix(&body[args_at + "[ARGS]".len()..])?;
+                let item = serde_json::json!({ "name": name, "arguments": args });
+                calls.push(parse_tool_value(&item, tools, choice, calls.len())?);
+                rest = body[args_at + "[ARGS]".len() + used..].trim_start();
+            }
+        }
+        return (!calls.is_empty()).then_some((residual, calls));
+    }
+    // Llama 3.1 `<function=name>{..}</function>`.
+    if let Some(first) = raw_text.find("<function=") {
+        let residual = raw_text[..first].to_string();
+        let mut rest = &raw_text[first..];
+        while let Some(body) = rest.strip_prefix("<function=") {
+            if calls.len() >= MAX_TOOL_CALLS_PER_TURN {
+                break;
+            }
+            let name_end = body.find('>')?;
+            let name = &body[..name_end];
+            let after = &body[name_end + 1..];
+            let close = after.find("</function>")?;
+            let args: serde_json::Value = serde_json::from_str(after[..close].trim()).ok()?;
+            let item = serde_json::json!({ "name": name, "arguments": args });
+            calls.push(parse_tool_value(&item, tools, choice, calls.len())?);
+            rest = after[close + "</function>".len()..].trim_start();
+        }
+        return (!calls.is_empty()).then_some((residual, calls));
+    }
+    // Harmony recipient header.
+    if let Some(first) = raw_text.find("to=functions.") {
+        let mut rest = &raw_text[first..];
+        // The text before a Harmony call is the analysis channel (reasoning), never assistant content.
+        let residual = String::new();
+        while let Some(at) = rest.find("to=functions.") {
+            if calls.len() >= MAX_TOOL_CALLS_PER_TURN {
+                break;
+            }
+            let body = &rest[at + "to=functions.".len()..];
+            let name_len = body
+                .bytes()
+                .take_while(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+                .count();
+            let name = &body[..name_len];
+            let open = body[name_len..].find('{')? + name_len;
+            let (args, used) = json_prefix(&body[open..])?;
+            let item = serde_json::json!({ "name": name, "arguments": args });
+            calls.push(parse_tool_value(&item, tools, choice, calls.len())?);
+            rest = &body[open + used..];
+        }
+        return (!calls.is_empty()).then_some((residual, calls));
+    }
+    // Llama 3.x python tag followed by a JSON call (or several separated by `;`).
+    if let Some(at) = raw_text.find("<|python_tag|>") {
+        let residual = raw_text[..at].to_string();
+        let mut rest = raw_text[at + "<|python_tag|>".len()..].trim_start();
+        while rest.starts_with('{') && calls.len() < MAX_TOOL_CALLS_PER_TURN {
+            let (val, used) = json_prefix(rest)?;
+            calls.push(parse_tool_value(&val, tools, choice, calls.len())?);
+            rest = rest[used..].trim_start().trim_start_matches(';').trim_start();
+        }
+        return (!calls.is_empty()).then_some((residual, calls));
+    }
+    None
+}
+
+/// Parses one JSON value at the start of `s` and returns it with the byte length it used (the rest of `s` is left
+/// for the caller). Uses serde_json's streaming reader, so nesting and strings with braces are handled exactly.
+fn json_prefix(s: &str) -> Option<(serde_json::Value, usize)> {
+    let mut stream = serde_json::Deserializer::from_str(s).into_iter::<serde_json::Value>();
+    let val = stream.next()?.ok()?;
+    Some((val, stream.byte_offset()))
+}
+
+/// NRT-6: renders the `tool_calls` of an assistant message in the request history as the text the tool prompt asks
+/// the model to write (`<tool_call>\n{"name": .., "arguments": {..}}\n</tool_call>`, Qwen/Hermes spacing), so a
+/// multi-turn tool loop shows the model its own earlier calls. Calls are joined with `\n`.
+///
+/// Each entry is the OpenAI shape `{"id": .., "type": "function", "function": {"name": .., "arguments": ".."}}`;
+/// `arguments` may be a JSON string (OpenAI) or an object (Ollama).
+///
+/// # Errors
+/// A fixed message when there are more than [`MAX_TOOL_CALLS_PER_TURN`] calls, a name is not a plain tool name,
+/// or `arguments` is not a JSON object within [`MAX_HISTORY_ARGUMENT_BYTES`].
+///
+/// # Security
+/// The history is caller input: names use the same character allow-list as tool definitions and the arguments
+/// are re-serialised from parsed JSON, so they cannot carry raw markup outside a JSON string (CWE-20, CWE-74,
+/// CWE-400).
+pub fn render_history_tool_calls(calls: &[serde_json::Value]) -> Result<String, String> {
+    if calls.len() > MAX_TOOL_CALLS_PER_TURN {
+        return Err(format!("at most {MAX_TOOL_CALLS_PER_TURN} tool_calls are accepted per assistant message"));
+    }
+    let mut parts = Vec::with_capacity(calls.len());
+    for call in calls {
+        let f = call
+            .get("function")
+            .and_then(|f| f.as_object())
+            .ok_or_else(|| "an assistant tool_call requires a function object".to_string())?;
+        let name = f.get("name").and_then(|n| n.as_str()).unwrap_or("");
+        // SECURITY: same allow-list as tool definitions (CWE-20).
+        if name.is_empty()
+            || name.len() > 128
+            || !name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+        {
+            return Err("an assistant tool_call has an invalid function.name".into());
+        }
+        let args: serde_json::Value = match f.get("arguments") {
+            None | Some(serde_json::Value::Null) => serde_json::json!({}),
+            Some(serde_json::Value::String(s)) => {
+                if s.len() > MAX_HISTORY_ARGUMENT_BYTES {
+                    return Err("an assistant tool_call's arguments exceed the size cap".into());
+                }
+                serde_json::from_str(s).map_err(|_| "an assistant tool_call's arguments are not JSON".to_string())?
+            }
+            Some(v) => v.clone(),
+        };
+        if !args.is_object() {
+            return Err("an assistant tool_call's arguments must be a JSON object".into());
+        }
+        let rendered = python_style_json(&args);
+        if rendered.len() > MAX_HISTORY_ARGUMENT_BYTES {
+            return Err("an assistant tool_call's arguments exceed the size cap".into());
+        }
+        parts.push(format!(
+            "<tool_call>\n{{\"name\": {}, \"arguments\": {}}}\n</tool_call>",
+            serde_json::to_string(name).unwrap_or_default(),
+            rendered
+        ));
+    }
+    Ok(parts.join("\n"))
+}
+
+/// NRT-6: the inverse of [`render_history_tool_calls`] for renderers with native call tokens (Mistral): splits an
+/// assistant history text into its leading text and the `(name, arguments JSON)` of each trailing call block. Only
+/// the exact form the renderer writes is recognised; anything else stays text.
+pub fn split_rendered_history_calls(content: &str) -> (&str, Vec<(String, String)>) {
+    let Some(first) = content.find("<tool_call>\n{\"name\": ") else {
+        return (content, Vec::new());
+    };
+    let mut calls = Vec::new();
+    let mut rest = &content[first..];
+    while let Some(body) = rest.strip_prefix("<tool_call>\n") {
+        let Some(end) = body.find("\n</tool_call>") else {
+            return (content, Vec::new());
+        };
+        let Ok(serde_json::Value::Object(obj)) = serde_json::from_str::<serde_json::Value>(&body[..end]) else {
+            return (content, Vec::new());
+        };
+        let (Some(name), Some(args)) = (obj.get("name").and_then(|n| n.as_str()), obj.get("arguments")) else {
+            return (content, Vec::new());
+        };
+        calls.push((name.to_string(), python_style_json(args)));
+        rest = body[end + "\n</tool_call>".len()..].trim_start_matches('\n');
+    }
+    if !rest.trim().is_empty() || calls.len() > MAX_TOOL_CALLS_PER_TURN {
+        return (content, Vec::new());
+    }
+    (content[..first].trim_end_matches('\n'), calls)
+}
+
+/// NRT-6: the request's tool definitions as the JSON array a native tool block carries (Python `json.dumps`
+/// spacing, conventional key order, like the templates' `tools | tojson`).
+pub fn tools_definition_json(tools: &[ToolDefinition]) -> String {
+    serde_json::to_value(tools).map(|v| python_style_json(&v)).unwrap_or_else(|_| "[]".into())
 }
 
 fn strip_json_fence(s: &str) -> &str {
@@ -681,5 +903,107 @@ mod tests {
         let got = format_tools_prompt_block_hermes(&tools, &NormalizedToolChoice::Auto);
         let want = "\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Get weather for a city\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}}}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call>";
         assert_eq!(got, want);
+    }
+
+    /// NRT-6: each family's own call syntax is parsed into the same validated call.
+    #[test]
+    fn native_family_call_syntaxes_are_parsed() {
+        let tools = sample_tools();
+        let auto = NormalizedToolChoice::Auto;
+        let cases = [
+            ("mistral v3", "[TOOL_CALLS] [{\"name\": \"get_weather\", \"arguments\": {\"city\": \"Paris\"}}]", None),
+            ("mistral v11", "[TOOL_CALLS]get_weather[ARGS]{\"city\": \"Paris\"}", None),
+            ("mistral text first", "Let me check.[TOOL_CALLS]get_weather[ARGS]{\"city\": \"Paris\"}", Some("Let me check.")),
+            ("llama 3.1 function tag", "<function=get_weather>{\"city\": \"Paris\"}</function>", None),
+            ("llama python tag", "<|python_tag|>{\"name\": \"get_weather\", \"parameters\": {\"city\": \"Paris\"}}", None),
+            (
+                "harmony with markers",
+                "<|channel|>analysis<|message|>Need weather.<|end|><|start|>assistant<|channel|>commentary to=functions.get_weather <|constrain|>json<|message|>{\"city\": \"Paris\"}<|call|>",
+                None,
+            ),
+            ("harmony decoded", "analysisNeed weather.assistantcommentary to=functions.get_weather json{\"city\":\"Paris\"}", None),
+        ];
+        for (label, text, residual) in cases {
+            let (content, calls) = extract_tool_calls(text, &tools, &auto);
+            assert_eq!(calls.len(), 1, "{label}");
+            assert_eq!(calls[0].function.name, "get_weather", "{label}");
+            assert_eq!(calls[0].function.arguments, "{\"city\":\"Paris\"}", "{label}");
+            assert_eq!(content.as_deref(), residual, "{label}");
+        }
+        // Two Mistral v11 calls in a row.
+        let (_, calls) = extract_tool_calls(
+            "[TOOL_CALLS]get_weather[ARGS]{\"city\": \"Paris\"}[TOOL_CALLS]get_weather[ARGS]{\"city\": \"Rome\"}",
+            &tools,
+            &auto,
+        );
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[1].function.arguments, "{\"city\":\"Rome\"}");
+    }
+
+    /// NRT-6: native syntax still goes through the allow-list, the schema and tool_choice (OWASP LLM07).
+    #[test]
+    fn native_family_calls_are_refused_when_not_allowed() {
+        let tools = sample_tools();
+        let auto = NormalizedToolChoice::Auto;
+        for text in [
+            "[TOOL_CALLS]delete_files[ARGS]{\"path\": \"/\"}",
+            "<function=get_weather>{\"town\": \"Paris\"}</function>",
+            "to=functions.get_weather <|message|>{\"city\": 3}<|call|>",
+            "<|python_tag|>{\"name\": \"rm\", \"parameters\": {}}",
+            "[TOOL_CALLS] [{\"name\": \"get_weather\", \"arguments\": {\"city\": \"Paris\"",
+        ] {
+            let (content, calls) = extract_tool_calls(text, &tools, &auto);
+            assert!(calls.is_empty(), "{text}");
+            assert_eq!(content.as_deref(), Some(text), "refused output stays as text");
+        }
+        let named = NormalizedToolChoice::Named("other".into());
+        let (_, calls) = extract_tool_calls("[TOOL_CALLS]get_weather[ARGS]{\"city\": \"Paris\"}", &tools, &named);
+        assert!(calls.is_empty());
+        // More markers than the per-turn cap stop at the cap.
+        let many = "[TOOL_CALLS]get_weather[ARGS]{\"city\": \"x\"}".repeat(40);
+        let (_, calls) = extract_tool_calls(&many, &tools, &auto);
+        assert_eq!(calls.len(), MAX_TOOL_CALLS_PER_TURN);
+    }
+
+    /// NRT-6: history tool calls render in the Hermes form, round-trip through the extractor, and bad entries fail.
+    #[test]
+    fn history_tool_calls_render_and_round_trip() {
+        let calls = vec![
+            serde_json::json!({"id": "call_1", "type": "function",
+                "function": {"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}}),
+            serde_json::json!({"id": "call_2", "type": "function",
+                "function": {"name": "get_weather", "arguments": {"city": "Rome"}}}),
+        ];
+        let text = render_history_tool_calls(&calls).unwrap();
+        assert_eq!(
+            text,
+            "<tool_call>\n{\"name\": \"get_weather\", \"arguments\": {\"city\": \"Paris\"}}\n</tool_call>\n<tool_call>\n{\"name\": \"get_weather\", \"arguments\": {\"city\": \"Rome\"}}\n</tool_call>"
+        );
+        let (content, back) = extract_tool_calls(&text, &sample_tools(), &NormalizedToolChoice::Auto);
+        assert!(content.is_none());
+        assert_eq!(back.len(), 2);
+        for bad in [
+            serde_json::json!({"function": {"name": "a b", "arguments": "{}"}}),
+            serde_json::json!({"function": {"name": "x", "arguments": "[1]"}}),
+            serde_json::json!({"function": {"name": "x", "arguments": "not json"}}),
+            serde_json::json!({"function": {"name": "x", "arguments": "a".repeat(MAX_HISTORY_ARGUMENT_BYTES + 1)}}),
+            serde_json::json!({"name": "x"}),
+        ] {
+            assert!(render_history_tool_calls(&[bad]).is_err());
+        }
+        // The Mistral renderer reads the same text back into (name, arguments) pairs.
+        let (lead, pairs) = split_rendered_history_calls(&text);
+        assert_eq!(lead, "");
+        assert_eq!(pairs, vec![
+            ("get_weather".to_string(), "{\"city\": \"Paris\"}".to_string()),
+            ("get_weather".to_string(), "{\"city\": \"Rome\"}".to_string()),
+        ]);
+        let with_text = format!("Checking.\n{text}");
+        assert_eq!(split_rendered_history_calls(&with_text).0, "Checking.");
+        // Anything after the calls, or a broken block, keeps the whole text as text.
+        assert!(split_rendered_history_calls(&format!("{text}\nmore")).1.is_empty());
+        assert!(split_rendered_history_calls("<tool_call>\n{\"name\": \"x\"").1.is_empty());
+        let too_many = vec![calls[0].clone(); MAX_TOOL_CALLS_PER_TURN + 1];
+        assert!(render_history_tool_calls(&too_many).is_err());
     }
 }

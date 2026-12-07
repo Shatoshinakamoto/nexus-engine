@@ -59,6 +59,7 @@ pub mod decode_loop;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
 pub mod desktop_tasks;
 pub mod dialects;
+pub mod direct_identity;
 pub mod direct_load;
 pub mod documents;
 pub mod embed_rerank;

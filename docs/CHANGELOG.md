@@ -1,3 +1,32 @@
+## 2026-12-07 - Native tool loops per model family (NRT-6) and direct-model identity (NFL-6)
+
+### Added
+- `tool_calls.rs`: the families' own call syntax is parsed when no `<tool_call>` tag is used: Mistral
+  `[TOOL_CALLS]` (v3 list and v11 `name[ARGS]{..}`), Llama 3.1 `<function=name>{..}</function>`, Llama 3.x
+  `<|python_tag|>`, Harmony `to=functions.name .. <|message|>{..}<|call|>`; every call still passes the allow-list,
+  `tool_choice` and schema checks. `render_history_tool_calls`, `split_rendered_history_calls`, `tools_definition_json`.
+- OpenAI tool loops: assistant messages with `content: null` and `tool_calls` are accepted and rendered for the model;
+  `tool_call_id` on tool messages is accepted. Before this the second request of a loop was refused.
+- Qwen (Hermes) history calls use `<tool_call>` as vocabulary tokens; Voxtral renders Mistral's own
+  `[AVAILABLE_TOOLS]` / `[TOOL_CALLS]` / `[TOOL_RESULTS]` tokens (`RuntimeTokenizer::tool_prompt_format`).
+- `tests/real/runtime/tool_loop_bench.py` (5 fixed tasks per model) and a multi-turn case in `test_tools_real.py`
+  (which can now use a ready GGUF, `NEXUS_TOOLS_MODEL_FILE`). Scores: Qwen 2.5 0.5B, Qwen3.5 0.8B and Gemma 4 E2B
+  5/5 calls and 4/4 loop answers; Voxtral Mini 1/5
+  ([`2026-12-07_223048Z_runtime-tool-bench_3ba26a2`](../HistoryTest/runs/2026-12-07_223048Z_runtime-tool-bench_3ba26a2/RUN.md)).
+  Feature page `features/native-tool-calls.md`.
+- `direct_identity.rs` (NFL-6): setting `identity` (`off` default, `digest`, `verify`) and `NEXUS_DIRECT_IDENTITY`;
+  sha256 identity of GGUF / safetensors models cached by size + mtime in `.direct-digests.json`, verify on load
+  against `<file>.sha256`; recorded as the model's source digest; `/api/show` reports `nexus.source` and
+  `nexus.source_digest`. `nexus_ollama::direct_source_files`, `NexusFile::set_direct_source_digest`. Desktop
+  "Model fingerprint" select (claude-ui, Rust shell endpoint key list)
+  ([`2026-12-07_224122Z`](../HistoryTest/runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md),
+  [`2026-12-07_224123Z`](../HistoryTest/runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md)).
+
+### Fixed
+- `tests/direct_load.rs` `links_leading_outside_the_models_folder_are_not_listed` failed on Linux since 2026-12-04:
+  it made a hard link first, which is a real file inside the folder and rightly listed. It now tests the symlink
+  case it is about (Unix only) ([`2026-12-07_224338Z_runtime-direct-load_3ba26a2`](../HistoryTest/runs/2026-12-07_224338Z_runtime-direct-load_3ba26a2/RUN.md)).
+
 ## 2026-12-07 - Model fetch lock: licence notes and gate tests fixed
 
 ### Fixed
