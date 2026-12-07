@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "67316ff4b044ddfdbd2bb2303e41fba86d8db05b471ffd9818b79a5ae8061d81",
+   "size": 1695
+  },
+  "command.txt": {
+   "sha256": "794009ff08b38bb621705fac4c599e7f0541c72d60cff19f4e7772f7b66c8fd8",
+   "size": 258
+  },
+  "environment.md": {
+   "sha256": "f60ba4a6edd3b0a967348eb800e5418ac6694ee00be18ce392c538adfbbd4eb8",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "10f8010a918417ac90cf3eb43d2d38f6b6e89e97b929fd6f6e63e345156a9645",
+   "size": 31389
+  },
+  "results/summary.txt": {
+   "sha256": "2d22a35cc28764dce8d38dab2af12123d3844e52f7b540bde692a8d5a2fb493a",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7fb3c769f7f7e63dec59e538f7a2a2b54ea29b04a3767c05871bbbf0e6967375",
+  "run_id": "2026-12-07_210933Z_p2p-core_d794d28"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d794d282ff4c12cc9a7787f0dd9c6df22c89c447",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:12:05Z",
+  "dirty": false,
+  "duration_s": 5.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_211205Z_security-scan_d794d28",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish desktop redesign and release checklists",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo-audit on all four lockfiles after the 2026-12-07 updates",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

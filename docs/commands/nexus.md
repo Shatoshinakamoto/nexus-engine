@@ -19,12 +19,32 @@ The model can be any OpenAI-compatible `/v1/chat/completions` server:
 
 ```
 nexus --endpoint URL --model NAME [--mode ask|auto-edit|plan] [--root DIR] [--check 'JSON']
-      [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--warm] [--show-answers]
+      [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--sandbox auto|on|off] [--allow-net] [--live] [--auto | --auto-refresh] [--warm] [--show-answers]
       [--nexus-data-dir=PATH] "TASK"
 ```
 
 Privileges: an ordinary user. Never run it as root or administrator. The model's commands run with your
 rights, so a non-admin account limits what an approved command can do.
+
+Sessions (CLI-8):
+
+```
+nexus --resume ID [options] ["MORE INSTRUCTIONS"]
+nexus sessions [list | show ID | compact ID | rm ID] [--nexus-data-dir=PATH]
+```
+
+Every run is saved as a session, unless you pass `--no-save`. It is saved after each step, in
+`<NEXUS data folder>/cli/sessions/<id>.json`. The folder is owner-only (0700) and the files are 0600. The session id
+is printed when the run starts and is also in the JSON report.
+
+- `--resume ID` continues a stopped run, for example after a step limit, Ctrl-C, or a restart of the computer or
+  runtime. The task, folder, endpoint, model, mode and check come from the session unless you give them again. Text
+  you add goes into the task as "MORE FROM THE PERSON". Approvals are never saved, so commands ask again.
+- `sessions list` shows id, steps, done/open, mode and the start of the task, newest first. `sessions show ID`
+  prints the session's settings, summary and report as JSON. `sessions rm ID` deletes it.
+- `sessions compact ID` is `/compact`: the model summarizes all but the last 2 steps and the summary replaces
+  them. Runs also compact automatically when the steps fill three quarters of the 24 K-character window, keeping
+  the last 3 steps whole.
 
 ## Options
 
@@ -39,6 +59,13 @@ rights, so a non-admin account limits what an approved command can do.
 | `--max-steps N` | integer | 30 | 1–60 | The most model steps. | Bounds the run (CWE-400). |
 | `--max-tokens N` | integer | 2048 | 64–8192 | The answer length per step. | — |
 | `--command-timeout S` | integer | 300 | 1–3600 | Seconds per command, including the check. | The command is stopped at the limit. |
+| `--sandbox` | word | `auto` | `auto`, `on`, `off` | Isolates every command and the check (CLI-3). Linux: bubblewrap (read-only system, empty home except toolchain folders, fresh `/tmp`, own namespaces, project folder writable but its `.git` read-only). macOS: Seatbelt (home unreadable, writes only in the project folder). Windows: a capped Job Object. `on` refuses commands when no sandbox exists; `auto` runs them unisolated and every result says so. | `off` gives commands your full rights; every result line names the sandbox used. Windows jobs do not limit file access. |
+| `--allow-net` | flag | off | — | Lets sandboxed commands use the network (e.g. `pip install`). | Off by default (NIST SC-7). |
+| `--resume ID` | session id | none | 16 hex | Continues a saved session (see above). | The id is checked before it becomes a file name (CWE-22). |
+| `--no-save` | flag | off | — | Does not save this run as a session. | Use it when the task touches data you do not want kept on disk. |
+| `--live` | flag | off | — | CLI-4: the answer streams to the terminal, and lines you type go into the running answer. Plain text adds context and the model keeps going (MPX-3 `as: context`). `!text` interrupts now with a new user turn. `>text` is sent after this answer (MPX-1). Uses `POST /api/chat` with `nexus_inject` on nexus-runtime or the NEXUS proxy (Ollama models through the proxy use cancel-and-resume). What you typed is added to that step's record. | Needs a terminal. One reader serves typed lines and yes/no questions; lines typed before a question are dropped, so an early `y` cannot approve it. Lines are capped at 32 KiB. The stream session id is never printed. |
+| `--auto` | flag | off | — | CLI-7: picks the model from the endpoint's `/api/tags`. Only chat models whose file size plus a fifth plus 512 MiB fits in free memory are kept; coder models come first, then the largest. It measures tokens per second once, and if the speed is under 1.5 tokens/s it tries the next model (up to 3). It sets `--max-tokens` (1024 under 3 GiB, else 2048) and `--warm` on nexus-runtime. The pick is cached in `<data>/cli/auto.json` per endpoint and model list. | The model list is bounded untrusted JSON; the cache file is owner-only. |
+| `--auto-refresh` | flag | off | — | Like `--auto`, but measures again. | — |
 | `--warm` | flag | off | — | Asks `nexus-runtime` to keep the conversation's KV cache between steps. The answers are the same, with less prefill. | It uses single-use ids issued by the runtime. |
 | `--show-answers` | flag | off | — | Prints each model answer to stderr. | Control characters are removed first (CWE-150). |
 | `--nexus-data-dir=PATH` | path | this user's NEXUS Desktop data folder | absolute | Where the Develop board lives. It is only used with `--project`. | — |
@@ -64,7 +91,16 @@ Progress goes to stderr, one line per step plus result lines. The last line on s
 
 ```json
 {"finished": true, "summary": "...", "steps": 5, "filesWritten": ["stats.py"], "editsApplied": 0,
- "commandsRun": 1, "commandsPassed": 1, "refused": [], "todos": [], "checksRun": 1}
+ "commandsRun": 1, "commandsPassed": 1, "refused": [], "todos": [], "checksRun": 1,
+ "receipt": {"modelCalls": 5, "promptChars": 21000, "answerChars": 900, "promptTokens": 6100,
+             "completionTokens": 260, "seconds": 173.0, "compactions": 0},
+ "session": "4e0279d46bbc077d"}
+```
+
+The `receipt` covers the whole session, including resumed parts. `promptTokens` and `completionTokens` are what
+the endpoint reported in `usage`, or 0 if it reports nothing. Local models cost nothing, so there is no price field.
+
+```
 ```
 
 ## What the model can do

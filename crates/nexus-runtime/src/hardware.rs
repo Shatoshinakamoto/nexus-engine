@@ -184,6 +184,14 @@ pub struct HardwareProfile {
     /// Probed storage capacity and media classification (NVMe / SATA SSD / HDD / Ramdisk).
     #[serde(default)]
     pub storage: StorageProfile,
+    /// CPU topology (sockets, physical cores, caches, NUMA nodes) from the OS (MDC-1 / RTM-1).
+    /// `None` in hand-built profiles and in JSON written before this field existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpu_topology: Option<crate::cpu_topology::CpuTopology>,
+    /// Measured memory read bandwidth (RTM-1). Filled only when NEXUS_BANDWIDTH_PROBE=1 or
+    /// after [`HardwareProfile::with_measured_bandwidth`]; `None` means "use the formula guess".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mem_bandwidth: Option<crate::mem_bandwidth::MemBandwidth>,
 }
 
 impl HardwareProfile {
@@ -220,7 +228,22 @@ impl HardwareProfile {
             wgpu_backend,
             wgpu_device_type,
             storage,
+            // SECURITY: read-only OS queries with size caps and no shell (see cpu_topology.rs).
+            cpu_topology: Some(crate::cpu_topology::CpuTopology::probe()),
+            // Opt-in (costs ~1 s and up to 64 MiB once per process): NEXUS_BANDWIDTH_PROBE=1.
+            mem_bandwidth: crate::mem_bandwidth::env_enabled()
+                .then(|| crate::mem_bandwidth::cached().clone()),
         }
+    }
+
+    /// Returns this profile with a measured memory bandwidth (process-cached sweep, RTM-1).
+    /// Planners such as [`HardwareProfile::evaluate_device_tune`] then use it instead of the
+    /// formula guess.
+    pub fn with_measured_bandwidth(mut self) -> Self {
+        if self.mem_bandwidth.is_none() {
+            self.mem_bandwidth = Some(crate::mem_bandwidth::cached().clone());
+        }
+        self
     }
 
     /// Returns a process-cached [`HardwareProfile`] (probing once per process) with
@@ -1161,12 +1184,18 @@ impl HardwareProfile {
             .filter(|&v| v >= 256)
             .unwrap_or(avail_ram_mb);
 
-        let dram_bw_mb_s: f64 = match self.active_simd.as_str() {
+        // RTM-1: a measured bandwidth (when present) replaces the formula guess.
+        let measured_bw = self
+            .mem_bandwidth
+            .as_ref()
+            .map(|m| m.peak_mb_s as f64)
+            .filter(|v| v.is_finite() && *v > 0.0);
+        let dram_bw_mb_s: f64 = measured_bw.unwrap_or(match self.active_simd.as_str() {
             "avx2" | "neon" => {
                 (36_000.0 + (self.cpu_logical_cores.min(16) as f64) * 3_500.0).min(110_000.0)
             }
             _ => 22_000.0,
-        };
+        });
         let gpu_bw_mb_s: f64 = if self.wgpu_available {
             match self.wgpu_device_type.as_deref() {
                 Some("DiscreteGpu") => 260_000.0,
@@ -1394,6 +1423,9 @@ impl HardwareProfile {
             recommended: best,
             bottlenecks,
             candidates,
+            dram_bandwidth_mb_s: dram_bw_mb_s.round() as u64,
+            dram_bandwidth_source: if measured_bw.is_some() { "measured" } else { "assumed" }
+                .to_string(),
         }
     }
 }
@@ -1456,6 +1488,12 @@ pub struct DeviceTunePlan {
     pub recommended: Option<DeviceTuneCandidate>,
     pub bottlenecks: Vec<String>,
     pub candidates: Vec<DeviceTuneCandidate>,
+    /// DRAM read bandwidth the roofline used, MB/s (RTM-1).
+    #[serde(default)]
+    pub dram_bandwidth_mb_s: u64,
+    /// `"measured"` (from [`HardwareProfile::mem_bandwidth`]) or `"assumed"` (formula guess).
+    #[serde(default)]
+    pub dram_bandwidth_source: String,
 }
 
 #[cfg(test)]
@@ -1737,6 +1775,8 @@ mod tests {
                 estimated_read_mb_s: 3_500,
                 os_page_bytes: 4096,
             },
+            cpu_topology: None,
+            mem_bandwidth: None,
         };
         let plan = host.evaluate_device_tune(&DeviceTuneRequest {
             model_size_b: 600.0,
@@ -1751,6 +1791,29 @@ mod tests {
         assert!(!plan.bottlenecks.is_empty());
         assert_eq!(plan.candidates.len(), 16);
         assert!(plan.candidates.iter().all(|c| !c.feasible));
+    }
+
+    #[test]
+    fn tune_uses_measured_bandwidth_when_present() {
+        let mut host = HardwareProfile::probe();
+        host.mem_bandwidth = None;
+        let req = DeviceTuneRequest {
+            model_size_b: 1.0,
+            target_tps: 15.0,
+            min_context_tokens: 4096,
+            preferred_mode: None,
+            max_ram_budget_mb: None,
+        };
+        assert_eq!(host.evaluate_device_tune(&req).dram_bandwidth_source, "assumed");
+        host.mem_bandwidth = Some(crate::mem_bandwidth::MemBandwidth {
+            peak_mb_s: 12_345,
+            knee_threads: 2,
+            by_threads: vec![(1, 8_000), (2, 12_345)],
+            buffer_mib: 64,
+        });
+        let plan = host.evaluate_device_tune(&req);
+        assert_eq!(plan.dram_bandwidth_source, "measured");
+        assert_eq!(plan.dram_bandwidth_mb_s, 12_345);
     }
 
     #[test]
@@ -1777,6 +1840,8 @@ mod tests {
                 estimated_read_mb_s: 3_500,
                 os_page_bytes: 4096,
             },
+            cpu_topology: None,
+            mem_bandwidth: None,
         };
         let plan = host.evaluate_device_tune(&DeviceTuneRequest {
             model_size_b: 1.0,

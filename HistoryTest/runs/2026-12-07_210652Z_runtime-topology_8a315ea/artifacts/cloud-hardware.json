@@ -1,0 +1,55 @@
+{
+  "cpu_logical_cores": 4,
+  "arch": "x86_64",
+  "os": "linux",
+  "active_simd": "avx2",
+  "has_avx2": true,
+  "has_neon": false,
+  "total_ram_bytes": 16868765696,
+  "available_ram_bytes": 16213164032,
+  "wgpu_available": false,
+  "storage": {
+    "mount_point": "/",
+    "total_bytes": 270553174016,
+    "available_bytes": 42965168128,
+    "storage_type": "hdd",
+    "rotational": true,
+    "estimated_read_mb_s": 140,
+    "os_page_bytes": 4096
+  },
+  "cpu_topology": {
+    "sockets": 1,
+    "physical_cores": 4,
+    "logical_cpus": 4,
+    "l1d_kib": 48,
+    "l2_kib": 2048,
+    "l3_total_kib": 516096,
+    "numa_nodes": [
+      {
+        "id": 0,
+        "logical_cpus": 4,
+        "ram_bytes": 16868765696
+      }
+    ],
+    "source": "linux-sysfs"
+  },
+  "mem_bandwidth": {
+    "peak_mb_s": 38922,
+    "knee_threads": 4,
+    "by_threads": [
+      [
+        1,
+        11100
+      ],
+      [
+        2,
+        23302
+      ],
+      [
+        4,
+        38922
+      ]
+    ],
+    "buffer_mib": 64
+  }
+}

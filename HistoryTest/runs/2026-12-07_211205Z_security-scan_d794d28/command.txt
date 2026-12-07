@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -uo pipefail; rc=0; for d in . claude-rust deprecated/desktop-rust deprecated/nexus-desktop/src-tauri; do echo "== $d"; (cd "$d" && cargo audit --color never) || rc=1; done; exit $rc

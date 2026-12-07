@@ -1,0 +1,68 @@
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+    Finished `release` profile [optimized] target(s) in 7.09s
+     Running unittests src/lib.rs (target/release/deps/nexus_ternary_kernels-4af22b9c1b20e397)
+
+running 60 tests
+test block_sparse::tests::bad_active_lists_and_sizes_are_refused ... ok
+test block_sparse::tests::block_major_axpy_matches_the_reference_sum ... ok
+test block_sparse::tests::all_blocks_active_is_bit_identical_for_q8_0_and_q4_0 ... ok
+test block_sparse::tests::empty_active_list_gives_zero_output ... ok
+test block_sparse::tests::skipped_blocks_equal_the_dense_kernel_on_zeroed_input ... ok
+test attention_fast::tests::fast_attention_is_bit_identical_to_scalar ... ok
+test fast_kernels::tests::exact_f16_is_bit_identical_to_classic ... ok
+test fast_kernels::tests::f16c_half_matches_software_for_all_non_nan_bits ... ok
+test fast_kernels::tests::exact_q8_is_bit_identical_to_classic ... ok
+test fast_kernels::tests::mode_names_parse ... ok
+test fast_kernels::tests::size_mismatch_falls_back_to_classic ... ok
+test fast_kernels::tests::multi_equals_single_bit_for_bit_in_every_mode ... ok
+test gpu_q8::tests::prepared_q8_reuses_resources_for_distinct_inputs ... ignored, requires a real WGPU hardware adapter
+test fast_kernels::tests::fast_and_int8_stay_close_to_reference ... ok
+test gpu_q8::tests::q8_layout_checks_dimensions_lengths_and_overflow ... ok
+test gpu_safety::tests::opengl_is_never_opened ... ok
+test gpu_q8::tests::weights_are_borrowed_or_zero_padded_without_extra_source_bytes ... ok
+test gpu_safety::tests::submission_cap_refuses_huge_jobs_and_allows_a_small_model_head ... ok
+test gpu_safety::tests::the_wait_deadline_is_below_the_windows_display_timeout ... ok
+test grouped::tests::test_grouped_all_zero_row_safe ... ok
+test grouped::tests::test_grouped_quantize_and_zero_copy_matmul_matches_dequantized_f32 ... ok
+test grouped::tests::test_packed_scale_bytes_unaligned_and_invalid_lengths ... ok
+test ops::shared_prefix_tests::multi_shared_is_bit_identical_to_per_query ... ok
+test ops::shared_prefix_tests::multi_shared_refuses_pages_that_are_not_shared ... ok
+test fast_kernels::tests::transposed_hsum_is_bit_identical ... ok
+test ops::tests::attention_sinks_join_the_softmax_without_a_value ... ok
+test ops::tests::geglu_matches_reference_values ... ok
+test ops::tests::paged_gqa_is_bit_identical_to_contiguous ... ok
+test ops::tests::q4_0_multi_matches_the_single_input_kernel_bit_for_bit ... ok
+test ops::tests::rope_apply_matches_the_existing_full_rotary_kernels ... ok
+test ops::tests::rope_apply_partial_rotary_leaves_the_tail_and_scales ... ok
+test ops::tests::rope_table_cache_is_bit_identical_to_cold_computation ... ok
+test ops::tests::test_gqa_attention_step_exact ... ok
+test ops::tests::test_matvec_q4_0_and_q8_0_and_f16 ... ok
+test ops::tests::test_matvec_q4_0_matches_scalar_reference_on_pseudo_random_blocks ... ok
+test ops::tests::test_moe_topk_select_renormalizes ... ok
+test ops::tests::test_rmsnorm_exact ... ok
+test ops::tests::test_rope_frequency_divisors_match_reference_angles_and_validate_inputs ... ok
+test ops::tests::test_rope_preserves_vector_norm ... ok
+test ops::tests::test_softmax_and_swiglu_and_softplus ... ok
+test ops::tests::windowed_attention_equals_attention_over_the_suffix_and_softcap_bounds_scores ... ok
+test ops::tests::yarn_rope_blends_like_llama_cpp ... ok
+test simd::tests::grouped_avx2_16_wide_matches_scalar_bits ... ok
+test simd::tests::test_grouped_ternary_reserved_0b11_parity ... ok
+test simd::tests::test_grouped_ternary_simd_vs_scalar_parity_many_shapes ... ok
+test simd::tests::test_q8_0_and_f16_simd_vs_scalar_parity ... ok
+test ssm::mamba2_tests::mamba2_heads_share_their_group_and_bad_geometry_is_refused ... ok
+test ssm::mamba2_tests::mamba2_step_matches_the_hand_computed_recurrence ... ok
+test ssm::tests::test_ssm_causal_conv_shifts_state_correctly ... ok
+test ssm::tests::test_ssm_step_analytical_zoh_recurrence_and_state_decay ... ok
+test tests::auto_matches_simd_for_oneshot_matrix ... ok
+test tests::test_all_zero_matrix ... ok
+test tests::test_matmul_exact ... ok
+test tests::test_prime_dimensions ... ok
+test tests::test_quantize_analytical_2x4 ... ok
+test tests::test_scalar_and_simd_match_decoded_reference_for_aligned_and_odd_rows ... ok
+test tests::test_ternary_two_bit_roundtrip ... ok
+test ops::tests::rope_reuses_angles_without_changing_head_major_reference ... ok
+test fast_kernels::tests::calibration_is_bounded_and_picks_a_variant ... ok
+test gpu_safety::tests::the_lock_serializes_and_survives_a_panic ... ok
+
+test result: ok. 59 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+

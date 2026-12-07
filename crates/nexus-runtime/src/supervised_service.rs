@@ -290,7 +290,47 @@ fn resolve_program(dir: &Path, file: &str) -> Result<PathBuf, String> {
             return Err("program must not be a hard link (more than one directory entry)".into());
         }
     }
+    // SECURITY (AUD-NEX-06, 2026-12-07): the same hard-link rule on Windows. NTFS hard links are
+    // created by any user who can write the target's folder (`mklink /H`), and `canonicalize`
+    // does not reveal them, so the link count from the open file's handle decides (CWE-59, CWE-62).
+    #[cfg(windows)]
+    {
+        if windows_link_count(&canon)? > 1 {
+            return Err("program must not be a hard link (more than one directory entry)".into());
+        }
+    }
     Ok(canon)
+}
+
+/// Returns the number of directory entries (hard links) of `path` on Windows (`AUD-NEX-06`).
+///
+/// Opens the file read-only (the handle is closed when `file` drops) and asks the file system
+/// with `GetFileInformationByHandle`, which reports `nNumberOfLinks` for NTFS and ReFS.
+///
+/// # Errors
+/// A fixed message when the file cannot be opened or queried; the caller refuses the program
+/// (fail closed, CWE-636). No path text is returned, so nothing leaks into responses (CWE-209).
+///
+/// # Security
+/// Reading the count from the opened handle (not a second path lookup) avoids a swap between
+/// check and use of the name (CWE-367) for the count itself.
+#[cfg(windows)]
+fn windows_link_count(path: &Path) -> Result<u32, String> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{
+        GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+    };
+    let file = std::fs::File::open(path).map_err(|_| "program not readable".to_string())?;
+    // SAFETY: zeroed is a valid bit pattern for this plain C struct of integers and FILETIMEs.
+    let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
+    // SAFETY: the handle comes from a live `File` that outlives the call, and `info` is a
+    // properly aligned, writable struct of the documented type.
+    let ok = unsafe { GetFileInformationByHandle(file.as_raw_handle() as _, &mut info) };
+    if ok == 0 {
+        // SECURITY: unknown link state is treated as unsafe (fail closed).
+        return Err("program file information could not be read".into());
+    }
+    Ok(info.nNumberOfLinks)
 }
 
 fn build_health(req: &StartRequest) -> Result<Option<HealthCfg>, String> {
@@ -707,4 +747,31 @@ pub async fn handle_sweep(State(state): State<Arc<RuntimeAppState>>) -> Response
 /// `GET /v1/nexus/supervisor`.
 pub async fn handle_list(State(state): State<Arc<RuntimeAppState>>) -> Response {
     Json(state.supervised.list()).into_response()
+}
+
+/// AUD-NEX-06: the Windows hard-link rule. Runs only on Windows (the PC pass); the Unix rule is
+/// covered by `serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused`.
+#[cfg(all(test, windows))]
+mod windows_link_tests {
+    use super::*;
+
+    #[test]
+    fn hard_linked_program_is_refused_and_single_entry_is_counted_once() {
+        let base = std::env::temp_dir().join(format!("nexus-aud06-{}", std::process::id()));
+        let trusted = base.join("trusted");
+        let outside = base.join("outside");
+        std::fs::create_dir_all(&trusted).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("evil.exe"), b"MZ").unwrap();
+        std::fs::write(trusted.join("ok.exe"), b"MZ").unwrap();
+        // SECURITY: the link lives in the trusted folder but its data also lives outside it.
+        std::fs::hard_link(outside.join("evil.exe"), trusted.join("link.exe")).unwrap();
+        let dir = std::fs::canonicalize(&trusted).unwrap();
+        assert_eq!(windows_link_count(&dir.join("ok.exe")).unwrap(), 1);
+        assert_eq!(windows_link_count(&dir.join("link.exe")).unwrap(), 2);
+        assert!(resolve_program(&dir, "ok.exe").is_ok());
+        let err = resolve_program(&dir, "link.exe").unwrap_err();
+        assert!(err.contains("hard link"), "{err}");
+        let _ = std::fs::remove_dir_all(&base);
+    }
 }

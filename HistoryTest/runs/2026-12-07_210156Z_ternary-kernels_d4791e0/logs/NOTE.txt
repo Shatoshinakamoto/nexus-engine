@@ -1,0 +1,1 @@
+Temporary local-only change for the ARM test build (not committed): fast_kernels.rs line 1028 #[cfg(test)] -> #[cfg(all(test, target_arch = "x86_64"))], because that test module calls x86-only functions and does not compile on aarch64 (pre-existing; reported to its owner).

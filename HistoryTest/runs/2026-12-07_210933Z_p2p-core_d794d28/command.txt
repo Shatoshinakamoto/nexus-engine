@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; python3 -I scripts/sync-p2p-core.py --verify; cargo test -p nexus-p2p-core 2>&1 | grep -E "test result|Running"; cargo test -p nexus-runtime --test p2p_control_routes --test p2p_profile 2>&1 | grep -E "test result|Running"; cargo test -p nexus-runtime --lib p2p_control 2>&1 | grep -E "test result"; cargo test -p nexus-runtime --test runtime_integration serving_supervisor 2>&1 | grep -E "test result"

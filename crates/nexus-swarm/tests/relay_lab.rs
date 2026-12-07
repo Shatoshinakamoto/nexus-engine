@@ -188,8 +188,13 @@ fn tmp(tag: &str) -> std::path::PathBuf {
 }
 
 async fn relay_only_manager(tag: &str, rendezvous: &str, relay: &str) -> SwarmManager {
+    relay_only_manager_with(tag, rendezvous, relay, false).await
+}
+
+async fn relay_only_manager_with(tag: &str, rendezvous: &str, relay: &str, share_nxu: bool) -> SwarmManager {
     let s = SwarmSettings {
         enabled: true,
+        share_nxu,
         consent_version: CONSENT_VERSION,
         lan_listen: false,
         rendezvous: vec![rendezvous.to_string()],
@@ -255,4 +260,47 @@ async fn managers_fetch_a_model_through_the_relay() {
     let live = b.peers().live(discovery::unix_now(), 1);
     assert_eq!(live.len(), 1);
     assert_eq!(live[0].advert.node, a_id);
+}
+
+/// SWM-14 / NT-08 relay half: training updates (`.nxz` blobs on a base model's topic) travel between two nodes that
+/// cannot reach each other directly, found through the rendezvous and carried through the relay as ciphertext. The
+/// blob is random bytes, so the relay's byte counter shows it went through; it arrives byte-identical, once.
+#[tokio::test]
+async fn training_updates_travel_through_the_relay() {
+    let rv = endpoint(PeerPolicy::AnyAuthenticated);
+    let table = Arc::new(PeerTable::new(key(&rv), 1000));
+    let dir = Arc::new(Directory::new(table, true, || true));
+    let rv2 = Arc::clone(&rv);
+    tokio::spawn(async move {
+        while let Some(s) = rv2.accept().await {
+            tokio::spawn(discovery::serve_node_session(s, None, Some(Arc::clone(&dir))));
+        }
+    });
+    let lab = relay(RelayLimits::default());
+    let (rv_pin, relay_pin) = (pin(&rv), pin(&lab.relay));
+    let a = relay_only_manager_with("ta", &rv_pin, &relay_pin, true).await;
+    let b = relay_only_manager_with("tb", &rv_pin, &relay_pin, true).await;
+    for _ in 0..50 {
+        if a.status().relay_connected && b.status().relay_connected {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(a.status().relay_connected && b.status().relay_connected);
+    let base = [0x42u8; 32];
+    let blob = random(3 << 20);
+    let sha = a.publish_blob(base, blob.clone()).unwrap();
+    let mut rx = b.subscribe_blobs(base).unwrap();
+    // A registers its advert (with the topic) at the rendezvous; B looks the topic up there on its next round.
+    a.refresh().await;
+    b.refresh().await;
+    let got = tokio::time::timeout(Duration::from_secs(30), rx.recv()).await.expect("the update within 30 s").expect("channel open");
+    assert_eq!(got.sha256, sha);
+    assert!(got.bytes == blob, "byte-identical through the relay");
+    let a_id: [u8; 32] = hex::decode(a.endpoint().node_id()).unwrap().try_into().unwrap();
+    assert_eq!(got.from_node, a_id);
+    let c = lab.server.counters();
+    assert!(c.splices >= 1 && c.bytes_forwarded > 3 << 20, "{c:?}");
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(rx.try_recv().is_err(), "each update once");
 }

@@ -1,0 +1,46 @@
+{
+  "threads": [
+    "1",
+    "2",
+    "4",
+    "8",
+    "topology"
+  ],
+  "cpus": 4,
+  "tokens": 48,
+  "reps": 3,
+  "long_words": 400,
+  "models": [
+    {
+      "model": "SmolLM2-135M-Instruct-Q8_0.gguf",
+      "long_prompt_tokens": 400,
+      "decode_tps_1": 37.64,
+      "prefill_ms_1": 3562.5,
+      "decode_tps_2": 56.31,
+      "prefill_ms_2": 1957.7,
+      "decode_tps_4": 89.12,
+      "prefill_ms_4": 1186.0,
+      "decode_tps_8": 38.54,
+      "prefill_ms_8": 2579.3,
+      "decode_tps_topology": 71.55,
+      "prefill_ms_topology": 1487.8,
+      "same_tokens": true
+    },
+    {
+      "model": "qwen2.5-0.5b-instruct-q8_0.gguf",
+      "long_prompt_tokens": 400,
+      "decode_tps_1": 11.92,
+      "prefill_ms_1": 9336.9,
+      "decode_tps_2": 19.89,
+      "prefill_ms_2": 5695.7,
+      "decode_tps_4": 34.42,
+      "prefill_ms_4": 3417.1,
+      "decode_tps_8": 15.45,
+      "prefill_ms_8": 5028.9,
+      "decode_tps_topology": 30.5,
+      "prefill_ms_topology": 3371.2,
+      "same_tokens": true
+    }
+  ],
+  "failures": []
+}

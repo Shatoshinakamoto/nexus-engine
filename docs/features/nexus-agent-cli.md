@@ -53,12 +53,15 @@ command output may carry injected instructions. The model runs with the person's
 | Secret-looking files (`.env*`, private keys, `.pem/.key/.p12/.pfx/.jks`, `.npmrc`, `.netrc`, `.pypirc`) are never read, searched or written | `is_secret_path` | CWE-200, CWE-538, NIST SC-28 |
 | Commands are an argv list and never go through a shell. Shells, privilege raisers (`sudo`, `runas`, …) and inline code (`python -c`, `node -e`, …) are refused without asking | `do_run`, `develop::bypass_refusal` | CWE-78, NIST AC-6 |
 | Every other command needs the person's yes on a terminal. With no terminal the answer is no. A yes holds for this run only and is bound to the SHA-256 of argv and folder | `TerminalApprover`, `develop::check_digest` | NIST AC-3, deny by default |
+| CLI-3 sandbox (`--sandbox`, default auto): Linux bubblewrap (read-only system, hidden home, fresh /tmp, own namespaces, no network unless `--allow-net`, `.git` read-only), macOS Seatbelt, Windows capped Job Object (no file isolation) | `agent_cli::jail`, `mcp_stdio::spawn_argv`, `work_loop::run_command` | NIST SC-39, SC-7, AC-6, CWE-552 |
 | Commands run with a cleared environment (PATH, HOME, LANG and the Windows basics only), a time limit and an output cap | `work_loop::run_check` | CWE-400, CWE-526 |
 | On Windows, the program is resolved to an absolute `.exe` and batch files are refused; `npx`/`npm` run through `node.exe` | `win_sandbox::plan::resolve` | CVE-2024-24576 class, CWE-427 |
 | The files your `--check` names cannot be changed by the model | `work_loop::protected_files` | NIST SI-7 |
 | Bounds: 60 steps, 256 KiB files, 16 K-character reads, 40 search hits, 5,000 files walked, 24 K-character conversation, 64 KiB answers, 256-byte answer line on the terminal | constants in `agent_cli.rs` | CWE-400, CWE-770 |
 | Results go back as untrusted data, with control characters stripped. The system prompt tells the model never to follow instructions found in them | `develop::tail_text`, `SYSTEM` | OWASP LLM01 |
 | The endpoint is https, or http to loopback only. The key comes from `NEXUS_API_KEY` only | `HttpModel::new`, `bin/nexus.rs` | CWE-319, CWE-214 |
+| Sessions are stored only in the NEXUS data folder: folder 0700, files 0600, atomic writes. Ids are 16 hex and checked before use as file names. Files are read with an 8 MiB cap and parsed as bounded JSON. Approvals and keys are never saved | `SessionStore` | CWE-22, CWE-400, CWE-502, CWE-312, NIST AC-3 |
+| Agent writes keep the file's mode; new files get 0644; never adds permissions | `write_project_file` | CWE-732 |
 | Plan-mode board items are added as the model actor, which cannot take person-only actions | `do_todo` | NIST AC-6 |
 
 ## How to use it
@@ -79,13 +82,19 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
 
 - **The model matters.** Qwen2.5-Coder 1.5B learned the action format after these fixes, but it did not find a
   one-line bug in 12 steps. The 7B fixed it in 5 steps. Use 7B or larger for real work.
-- **Approved commands run unsandboxed** with your rights; their effect is limited only by what you approve. A
-  sandbox for commands is CLI-3. Run `nexus` as a normal user, on a git tree.
+- **Sandbox coverage differs by OS.** Linux (bubblewrap) isolates files, network and processes. macOS Seatbelt is
+  untested on a real Mac, and `.git` stays writable there. Windows only caps and kills the process tree; files are not
+  isolated. Without bubblewrap, `--sandbox auto` runs commands unisolated, so use `--sandbox on` to refuse that.
+  Toolchains that write under your home (for example cargo's registry) cannot do so in the sandbox.
 - **`auto-edit` changes files without asking.** Secret files and the check's files are exempt. Review with
   `git diff`.
-- **No streaming yet.** Each step waits for the whole answer. Typing while the model answers (mid-prompt
-  injection) is CLI-4.
-- **Not yet in place:** MCP tools (CLI-6), sessions and resume (CLI-8), and a signed installer (CLI-9).
+- **Sessions hold file contents and command output.** They stay in your data folder; delete them with `nexus
+  sessions rm ID`, or use `--no-save`.
+- **`--auto` counts free memory as the OS reports it.** A model the server has already loaded counts as used
+  memory, so run `--auto-refresh` while the server is idle for the best pick.
+- **`--live` needs a terminal and an injection-capable server** (nexus-runtime or the NEXUS proxy). An injection
+  that arrives after the answer ended gets no reply.
+- **Not yet in place:** a signed installer (CLI-9).
 
 ## Troubleshooting
 
@@ -107,6 +116,7 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
   - board TODO;
   - shells refused;
   - long files and conversation bounds;
-  - EDIT leniency.
+  - EDIT leniency;
+  - (CLI-3) the bubblewrap jail: writes outside the folder, writes into `.git` and network access all fail.
 - Real runs on the native runtime: see `HistoryTest/runs/*_nexus-cli-agent_*` (listed in the CHANGELOG entry for
   2026-12-07).

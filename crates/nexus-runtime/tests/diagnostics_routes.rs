@@ -127,6 +127,8 @@ async fn diagnostics_log_is_opt_in_numbers_only_and_management_guarded() {
     );
     let bundle: serde_json::Value = serde_json::from_str(&text).unwrap();
     assert_eq!(bundle["summary"]["records"], 1);
+    // DIAG-1 storage facts: present as a key; null until a desktop slice run happened in this process.
+    assert!(bundle.as_object().unwrap().contains_key("last_slice_run"));
 
     let del: serde_json::Value = client
         .post(format!("{base}/v1/nexus/diagnostics/delete"))

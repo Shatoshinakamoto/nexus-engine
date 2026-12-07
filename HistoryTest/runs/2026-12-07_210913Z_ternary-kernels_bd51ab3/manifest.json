@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0fcb4c8de3c808829ed8329ee5ec8fc5a805590287eac158d8b606a995fcfc25",
+   "size": 2613
+  },
+  "command.txt": {
+   "sha256": "7376c213a44934e9c1125d41344e6a472b65829611ec379bce0a7280066258af",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "10a506a450bb8b9d59ab670835aeb01c0d5934f3327623f51dc297a251a99de4",
+   "size": 134
+  },
+  "logs/arm_after.log": {
+   "sha256": "b542306afc503d2498514076872a0cf2410e65778be24198c7dd73a3d60e3795",
+   "size": 4918
+  },
+  "logs/arm_before.log": {
+   "sha256": "031f2a5b80899f5c4d7e5542d03a02f91cd4864c98cd454e5935a0f4248e84db",
+   "size": 4912
+  },
+  "logs/x86.log": {
+   "sha256": "e790a0026708e05675c15f20bd100ad6df42e358af19a2782a8487b5f676238c",
+   "size": 4678
+  },
+  "results/summary.txt": {
+   "sha256": "e75cd649e450a7f0ad4735f0d8b383c2418ba99576191581b0868c99a8beb832",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "340a4495819d10c34a84636503dd22ae387643eebef2762c72d2807250c10284",
+  "run_id": "2026-12-07_204400Z_runtime-ogec-pc_d4791e0"
+ },
+ "run": {
+  "area": "ternary-kernels",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T21:09:13Z",
+  "commit": "bd51ab3de0c8ec2da93ad2dadc547f6aaf1ad343",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:09:13Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_210913Z_ternary-kernels_bd51ab3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 108,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Neuro-Synaptic thread (request from latency thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ARM NEON twin for block-sparse Q8_0: all-blocks-active bit-identical under qemu-aarch64",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

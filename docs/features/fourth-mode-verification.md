@@ -1,0 +1,86 @@
+# Fourth mode capability verification (FM-V)
+
+Status 2026-12-07: **72 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
+
+## 1. Overview
+
+The fourth mode encyclopedia
+([`docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md`](../track2/fourth-mode-500-plus-capabilities-encyclopedia.md))
+lists 16,860 planned capabilities. The 2026-11-29 mock audit (MA-01) reset every earlier tick because none was backed
+by a real run. FM-V ticks a CAP id again only when a named Rust test checks what that capability's title promises,
+and an archived `HistoryTest` run shows that test passing.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  T[contract tests<br/>first doc line = CAP ids] --> R[HistoryTest run<br/>Verdict: pass + 'test X ... ok']
+  R --> S[scripts/fourth_mode_cap_evidence.py]
+  T --> S
+  S --> J[docs/track2/fourth-mode-cap-evidence.json]
+  S --> E[encyclopedia .md/.txt ticks]
+  J --> V[scripts/verify-fourth-mode-checklist.py<br/>fails on any unbacked tick]
+  J --> RT[runtime: include_str! evidence<br/>receipts + checklist route]
+```
+
+- **Contract tests:** `crates/nexus-ollama/tests/fourth_mode_cap_contracts.rs` (13 tests: SafeTensors-NX, Cell-Major,
+  Super-Weights, Matryoshka, Neural RAID, `.nxm` v2 Merkle root, ZBS, FWHT, CAT, waterfall) and
+  `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs` (34 tests: Domains II to XIII and the safeguards).
+- **Id rule:** the first `///` line of each test names only the CAP ids it fully verifies. Ids the test only touches
+  go on a `/// (Related, NOT verified by this test: ...)` line and are never ticked. A test may verify no id.
+- **Evidence script:** `python3 -I scripts/fourth_mode_cap_evidence.py --run HistoryTest/runs/<run>` reads the
+  test files, requires `## Verdict: pass` in the run's `RUN.md` and an `ok` line for each test in its logs, then
+  writes the evidence JSON and the ticks. `--check` only reports drift.
+- **Runtime:** `fourth_mode_domains::contract_verified_capabilities()` embeds the evidence JSON at build time.
+  Every `CapabilityExecutionReceipt` carries `contract_verified` and `evidence_run`, and
+  `GET /v1/nexus/capabilities/checklist` reports `individually_verified`, `individually_verified_ids` and the status
+  `CATALOGED_SOME_CONTRACT_VERIFIED`.
+
+## 3. How it is secure
+
+- **No false claims (NIST SSDF PW.8, SA-11):** a tick needs a passing archived run; `verify-fourth-mode-checklist.py`
+  fails on any tick missing from the evidence file.
+- **Fail closed:** if the embedded JSON does not parse, the runtime reports zero verified capabilities.
+- **Defects found and fixed by the tests** (see [`SECURITY-LOG.md`](../SECURITY-LOG.md), 2026-12-07 entry):
+  `.nxm` v2 global Merkle root never checked (CWE-345), bitemporal row MAC field-boundary collision (CWE-345),
+  `BigRat64` overflow on `i64::MIN` (CWE-190), unbounded SAT search (CWE-400), "MZ" read as PE without the
+  `PE\0\0` header (CWE-125 risk on later parsing), Trojan Source filter missing U+061C (CVE-2021-42574 class), ANSI
+  escape sequences printed into the PTY grid (CWE-150), secret scrubber over-redacting ordinary words.
+
+## 4. How to use it
+
+```bash
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0
+python3 -I scripts/history_test.py run --area fourth-mode-caps --kind unit --machine cloud --by <who> \
+  --title "Fourth mode contract tests" --what "..." --how "..." --reproduce "..." -- \
+  bash -c 'cargo test -p nexus-ollama --test fourth_mode_cap_contracts && cargo test -p nexus-runtime --test fourth_mode_cap_contracts'
+python3 -I scripts/fourth_mode_cap_evidence.py --run HistoryTest/runs/<new run>
+python3 -I scripts/verify-fourth-mode-checklist.py
+```
+
+To add a capability: write a test whose first doc line names the CAP id, make it check the whole promise of that
+CAP's title, commit, archive a run at that commit, then run the evidence script.
+
+## 5. Dependencies
+
+No new crates. The runtime uses the existing `serde_json`; the script uses only the Python standard library.
+
+## 6. Limitations and known risks
+
+- Contract level means the primitive behaves as its title says on test inputs; it is not a benchmark or a
+  production-scale claim. Domain XIV (HTTP routes, CAP-521..600) and Domain I CAP-028 (per-segment encryption) have
+  no verified ids yet.
+- CAP-1861 onward are combinatorial expansions; most can only be verified through the base capabilities they
+  combine.
+
+## 7. Troubleshooting
+
+- `verify-fourth-mode-checklist.py` fails: a tick has no evidence entry. Re-run the evidence script or remove the tick.
+- The evidence script refuses a run: the run's verdict is not `pass`, or a test named in the files has no `ok` line.
+
+## 8. Test evidence
+
+- [`HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac`](../../HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac) (current evidence run: 47 contract tests + runtime capability tests passed)
+- [`HistoryTest/runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3`](../../HistoryTest/runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3) (earlier evidence run, 47 passed)
+- [`HistoryTest/runs/2026-12-07_210309Z_fourth-mode-caps_5882677`](../../HistoryTest/runs/2026-12-07_210309Z_fourth-mode-caps_5882677) (first run, 47 passed)
