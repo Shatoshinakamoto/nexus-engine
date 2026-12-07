@@ -86,6 +86,20 @@ This log records every security control, hardening change, vulnerability check, 
   privilege per swarm (CWE-269), audit events for accepted, refused and revoked grants (NIST AU-2).
 - **Verification:** `cargo test -p nexus-swarm` (grant, stage, topic tests), `cargo test -p nexus-runtime --lib swarm`,
   `cargo test -p nexus-runtime --test p2p_profile`; HistoryTest runs listed in `docs/CHANGELOG.md`.
+## 2026-12-07 — Desktop memory export writes only into the project's own folder after a dialog
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-1021 (none filed)
+- **Severity:** none (new feature, controls applied from the start)
+- **Affected:** `claude-rust/core/src/coord_bridge.rs` (`coord.export`), `DevelopCoordinator.tsx`
+- **What changed:** the window cannot name a destination: the folder is the Develop project's first workspace +
+  `docs/project-memory/`; a native dialog (Cancel default) shows it, the file count and the privacy before any write;
+  the workspace, `docs/` and `project-memory/` must be real directories (links refused, created one level at a time);
+  `coord::write_export` writes only its generated names.
+- **Why it is secure now:** person consent before a write outside the data folder (NIST AC-3, AC-6); no traversal or
+  link redirection (ASVS V12.3).
+- **Verification:** bridge test `coord_export_asks_and_writes_into_the_projects_folder` (decline writes nothing, link
+  refused, nothing written to the link target); `HistoryTest/runs/2026-12-07_205418Z_claude-rust_4614edb`.
+
 ## 2026-12-07 — Work loop EDIT blocks and receipt replay stay inside the item's files
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-400, CWE-345 (none filed)
