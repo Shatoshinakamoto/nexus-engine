@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "223e6ef7e8551593567c8510906d65a66037d0d6cb49a5e7b4a97a5a6efdd553",
+   "size": 1467
+  },
+  "command.txt": {
+   "sha256": "f8042de8a0d5e62a28bd6068c737d684ffc81f7258ffa3fe3345427b91ca4640",
+   "size": 248
+  },
+  "environment.md": {
+   "sha256": "f566973db9b276e08961223ad57aa40acee0be779739c7c6f57b9d0d0068dbe3",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "bdede1c10b5463c5f9cafeebb2969961ec7e595b9c9c1f3e51a013fde936c94b",
+   "size": 151
+  },
+  "results/summary.txt": {
+   "sha256": "7c0963f61f15f584f371646ba611fa089bdf5f434888d7e8454b72645964fdff",
+   "size": 218
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7ccbbeab49dce5c826dff33cc6f98967d88c223b9b2ca58f25344eddc005c4f9",
+  "run_id": "2026-12-07_105236Z_drive-safeguards_0089c13"
+ },
+ "run": {
+  "area": "work-loop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c0f3a958",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T11:15:11Z",
+  "dirty": false,
+  "duration_s": 16.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_111511Z_work-loop_c0f3a95",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Work loop unit + e2e after long-file rewrite guard",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
