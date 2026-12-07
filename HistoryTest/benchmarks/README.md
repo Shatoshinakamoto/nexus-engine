@@ -16,6 +16,7 @@ excludes `HistoryTest/`. The same rules as `../README.md` apply: append-only, re
 
 - [INDEX.md](INDEX.md): every entry, newest first, with category, machine, verdict and a one-line headline.
   `INDEX.csv` holds the same list for spreadsheets and scripts. Both are generated; never edit them by hand.
+- [REVIEW-2026-12-07.md](REVIEW-2026-12-07.md): the second review (14 entries: latency-audit speed-ups, serving wins, per-CPU kernel lesson).
 - [REVIEW-2026-12-02.md](REVIEW-2026-12-02.md): the first cross-benchmark review (what the 50 backfilled
   benchmarks say about speed, disk and energy, and what to improve first).
 - [sources.csv](sources.csv): which recorded runs were backfilled as benchmarks, and why.

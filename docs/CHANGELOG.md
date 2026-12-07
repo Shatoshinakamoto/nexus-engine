@@ -1,3 +1,21 @@
+## 2026-12-07 - Drive safeguards: last cloud rows (DRV-4b, DRV-15, DIAG-1, BENCH-5)
+
+### Added
+- DRV-4b: macOS drive type. `storage_guard::drive_kind` asks `diskutil info -plist` for the volume's mount point and
+  reads `SolidState`; unknown stays unknown.
+- DIAG-1: the diagnostics export carries the last slice-run's storage facts (`last_slice_run`).
+- BENCH-5: second benchmark review, `HistoryTest/benchmarks/REVIEW-2026-12-07.md`.
+
+### Changed
+- DRV-15: `train-lora` (CLI) and the passive training loop write their `.nxu` outputs inside a drive write-guard
+  scope (free-space floor, slowdown pause, throttle as switched). Passive training uses the Safeguards page switches;
+  the CLI uses the registry defaults.
+- Plan rows closed: BENCH-5, DRV-4b, DRV-7, DRV-8, DRV-12 (shortened), DRV-15, DIAG-1. Hot slices for sweeps (DRV-5)
+  dropped, because sweeps re-read on purpose. The PC-only checks stay in plan section 6.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_210050Z_drive-safeguards_d4791e0` (cloud, 42 tests pass, archive verify OK).
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed

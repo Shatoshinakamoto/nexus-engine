@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Drive safeguards: macOS drive type, guarded LoRA outputs
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-400, CWE-20, CWE-459
+- **Severity:** n/a (new defensive code)
+- **Affected:** `crates/nexus-ollama/src/storage_guard.rs`, `crates/nexus-runtime/src/passive_scheduler.rs`,
+  `crates/nexus-runtime/src/main.rs` (train-lora), `crates/nexus-runtime/src/diagnostics_store.rs`
+- **What changed:**
+  - macOS `drive_kind` runs `/usr/sbin/diskutil` by its fixed path with an argument vector (no shell). It has a 5 s
+    deadline and is killed on timeout. Output is capped at 1 MiB, and only the `SolidState` key is read.
+  - Passive training and `train-lora` now write under the drive write guard: free-space floor, slowdown pause and
+    throttle. A guard config that fails validation skips the passive tick (fail closed). Settings come from the
+    Safeguards page or the registry defaults, never from a data or request file.
+  - The diagnostics export adds only the already-redacted slice-run facts.
+- **Why it is secure now:** no command injection (CWE-78, STIG APSC-DV-002510). Resource exhaustion of the output
+  drive is bounded (CWE-400, NIST SC-5). Input comes only from trusted settings (CWE-20, NIST SI-10).
+- **Verification:** `HistoryTest/runs/2026-12-07_210050Z_drive-safeguards_d4791e0` (pass). The macOS branch was
+  type-checked for `x86_64-apple-darwin` but has not run on a Mac.
+
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02
