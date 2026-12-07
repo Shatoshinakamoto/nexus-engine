@@ -72,6 +72,6 @@ workspace. OSV check 2026-12-07: no advisories for `sha2` 0.10.x.
   slower scalar kernels; restart after fixing the cause.
 
 ## 8. Test evidence
-`cap436_mount_probe_known_answers_and_scalar_fallback` in
+`cap436_mount_probe_known_answers_and_scalar_fallback` in run [`2026-12-07_224927Z_fourth-mode-caps_d732770`](../../HistoryTest/runs/2026-12-07_224927Z_fourth-mode-caps_d732770/RUN.md), in
 `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs`; run folder listed in
 [fourth-mode-verification.md](fourth-mode-verification.md).

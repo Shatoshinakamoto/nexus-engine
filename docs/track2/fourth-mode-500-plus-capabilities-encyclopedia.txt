@@ -1409,7 +1409,7 @@ Domain XI (CAP-401–CAP-440): Cognitive Operating System Primitives (Cognitive 
 435. [ ] CAP-435 — Memory-Mapped Ring-Buffer IPC Between nexus-proxy, nexus-runtime, and mcp-gateway:
      - *Gap Today*: Local HTTP/JSON serialization between internal microservices adds 1–5 ms of latency and extra allocations per hop.
      - *NEXUS Mechanism*: Uses lock-free shared-memory ring buffers (shm / Unix domain sockets with SCM_RIGHTS file-descriptor passing) for sub-50-microsecond zero-copy local IPC.
-436. [ ] CAP-436 — Self-Benchmarking Micro-Probe on Every Model Mount (Verify Hardware & Numerical Integrity at Load):
+436. [x] CAP-436 — Self-Benchmarking Micro-Probe on Every Model Mount (Verify Hardware & Numerical Integrity at Load):
      - *Gap Today*: Silent driver bugs or misconfigured SIMD/WGPU shaders can produce corrupted outputs without crashing.
      - *NEXUS Mechanism*: Runs a 1-millisecond known-answer cryptographic test vector through the active ternary SIMD/WGPU kernel on model mount, falling back to verified scalar/SIMD code if a GPU driver bug is detected.
 437. [ ] CAP-437 — Adaptive Context Window Elasticity (Scale Effective Context from 512 Tokens to 2M+ Tokens seamlessly via SSM + NSA + Airlock):

@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 22:53:36 | runtime-bitdelta | `e30051a` | pass | [RTM-11 BitDelta gate: 1-bit delta of SmolLM2-135M-Instruct over its base, end to end](runs/2026-12-07_225336Z_runtime-bitdelta_e30051a/RUN.md) |
 | 2026-12-07 22:49:27 | swarm-fitroute | `c37cad1` | pass | [RTM-19 fit facts in swarm adverts + routing score; whole nexus-swarm suite](runs/2026-12-07_224927Z_swarm-fitroute_c37cad1/RUN.md) |
+| 2026-12-07 22:49:27 | fourth-mode-caps | `d732770` | pass | [Fourth mode CAP contracts incl. CAP-436 kernel mount probe](runs/2026-12-07_224927Z_fourth-mode-caps_d732770/RUN.md) |
 | 2026-12-07 22:46:15 | p2p-node | `732daff` | pass | [P2P B2 re-run: node setup routes; real P2P-AI Go node (P2P-AI 0016d9bb) accepts the config and runs under the supervisor](runs/2026-12-07_224615Z_p2p-node_732daff/RUN.md) |
 | 2026-12-07 22:44:48 | docs-tests | `5b303da` | pass | [Docs tests after merging main](runs/2026-12-07_224448Z_docs-tests_5b303da/RUN.md) |
 | 2026-12-07 22:44:17 | runtime-fitfacts | `a53e1e7` | pass | [RTM-2 header-only model facts vs engine on 9 GGUF files](runs/2026-12-07_224417Z_runtime-fitfacts_a53e1e7/RUN.md) |

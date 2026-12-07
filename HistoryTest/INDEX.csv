@@ -1717,5 +1717,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_224417Z_runtime-fitfacts_a53e1e7,2026-12-07T22:44:17Z,runtime-fitfacts,a53e1e7,,cloud container,pass,,,,RTM-2 header-only model facts vs engine on 9 GGUF files
 2026-12-07_224448Z_docs-tests_5b303da,2026-12-07T22:44:48Z,docs-tests,5b303da,,cloud container,pass,,,,Docs tests after merging main
 2026-12-07_224615Z_p2p-node_732daff,2026-12-07T22:46:15Z,p2p-node,732daff,,cloud container,pass,375,0,1,P2P B2 re-run: node setup routes; real P2P-AI Go node (P2P-AI 0016d9bb) accepts the config and runs under the supervisor
+2026-12-07_224927Z_fourth-mode-caps_d732770,2026-12-07T22:49:27Z,fourth-mode-caps,d732770,,cloud container,pass,264,0,0,Fourth mode CAP contracts incl. CAP-436 kernel mount probe
 2026-12-07_224927Z_swarm-fitroute_c37cad1,2026-12-07T22:49:27Z,swarm-fitroute,c37cad1,,cloud container,pass,119,0,0,RTM-19 fit facts in swarm adverts + routing score; whole nexus-swarm suite
 2026-12-07_225336Z_runtime-bitdelta_e30051a,2026-12-07T22:53:36Z,runtime-bitdelta,e30051a,,cloud container,pass,1,0,,"RTM-11 BitDelta gate: 1-bit delta of SmolLM2-135M-Instruct over its base, end to end"
