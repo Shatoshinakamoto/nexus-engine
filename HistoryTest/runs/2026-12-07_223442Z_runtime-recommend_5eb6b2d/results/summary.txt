@@ -1,0 +1,11 @@
+id: 2026-12-07_223442Z_runtime-recommend_5eb6b2d
+verdict: pass
+verdict_reason: not recorded
+passed: 9
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5eb6b2d5de53137ec23f419e7d81e90d488c243d
+machine: cloud

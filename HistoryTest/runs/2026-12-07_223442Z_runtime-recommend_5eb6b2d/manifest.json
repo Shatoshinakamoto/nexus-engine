@@ -1,0 +1,162 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "122b1ca237270109b7ce76a674bba6b4a3af75f8b56d950cae63af5e00c92ef7",
+   "size": 3601
+  },
+  "artifacts/conf0_smol_q4.json": {
+   "sha256": "18f9ca8d348e22e22b7a5d40b696237ced3c4a76141950eaa2d588f617cd81cb",
+   "size": 1306
+  },
+  "artifacts/conf0_smol_q8.json": {
+   "sha256": "cefb31f05004d76f16dadbdb63d222275db20f79a946aaccfc71a8de08768918",
+   "size": 1306
+  },
+  "artifacts/conf1_smol_q4.json": {
+   "sha256": "9d17cb180e13945389de88b1ab07e4eaf9726dab6344f73762e243c6e344465c",
+   "size": 1306
+  },
+  "artifacts/conf1_smol_q8.json": {
+   "sha256": "6e6529384b146d7aff42aa755c01cbb8e6cdc5c04ae92eea5e72fc7df0c7b1fb",
+   "size": 1306
+  },
+  "artifacts/conf2_smol_q4.json": {
+   "sha256": "c40b639adf121fdb05d4acf50f75d95b135af3e7f1a8e0a06e49763eef2418a2",
+   "size": 1306
+  },
+  "artifacts/conf2_smol_q8.json": {
+   "sha256": "39c5a5f462a955619d505e62b516eeca27720342f1e22dd57a5871cc55dc3ed0",
+   "size": 1306
+  },
+  "artifacts/machine.json": {
+   "sha256": "4dd3f97aaa443001f65d359d1e5c81a3b05f4a142d7b8aa51e176d12349c8f69",
+   "size": 865
+  },
+  "artifacts/measured_granite_q8.json": {
+   "sha256": "a02646ac0bfedea377e511cc5921fcede11c834123e529c90996cc366287661f",
+   "size": 1539
+  },
+  "artifacts/measured_qwen35_q8.json": {
+   "sha256": "5e15ef16b4a4cf0d9e17af88ecb23b1b54a59a22e50dcb82d83917cf9d0a501a",
+   "size": 1536
+  },
+  "artifacts/measured_qwen_q4.json": {
+   "sha256": "1212586d5b31e9e09661ef55b04a8dc71bb4bf230d895cbe7e3a24de22012b2f",
+   "size": 1536
+  },
+  "artifacts/measured_qwen_q8.json": {
+   "sha256": "6b4750d0f7b5db018e7999eb66437d175bac04a55a9ceda7ef092941905ef302",
+   "size": 1536
+  },
+  "artifacts/measured_smol_f16.json": {
+   "sha256": "c89a34bf1c8e961f776322ab722e07eedf8f7ee61846d2fc20c0427e365a329d",
+   "size": 1530
+  },
+  "artifacts/measured_smol_q4.json": {
+   "sha256": "dca0fba889235dfba0a52861a02890861a19782031e7a278d0ea1e2d7a8e4142",
+   "size": 1530
+  },
+  "artifacts/measured_smol_q8.json": {
+   "sha256": "38d11efd7c90ff3339e6e867d14ec3d74e3b86998addb52f86ff28bffcd9d6c7",
+   "size": 1530
+  },
+  "artifacts/model_granite_q8.json": {
+   "sha256": "f28c081b7de409d344daffa793fa8f00334ee6555e7a8d552bb5732f5ab883c5",
+   "size": 863
+  },
+  "artifacts/model_qwen35_q8.json": {
+   "sha256": "c11037cb61c80ee09923082a040334299a191cbf79f37f0a1477d972b886678f",
+   "size": 851
+  },
+  "artifacts/model_qwen_q4.json": {
+   "sha256": "dde650640d278d711d83b7ba81fd5c29810bb567a9da305c6dd1df66b107c3e7",
+   "size": 928
+  },
+  "artifacts/model_qwen_q8.json": {
+   "sha256": "15f7adc68ff25f99c77a3499ebc7f39fb659769008863b5ac6a2999b9f2efe4f",
+   "size": 849
+  },
+  "artifacts/model_smol_f16.json": {
+   "sha256": "62935252d1ca2bd87e9dafad327f1c5dad2fbd445e881eb9a4904324c06b7bd7",
+   "size": 848
+  },
+  "artifacts/model_smol_q4.json": {
+   "sha256": "90dab8cb424a117bcb21b7718fd09585ca181716b3ab660039a9e3e09d77c41c",
+   "size": 925
+  },
+  "artifacts/model_smol_q8.json": {
+   "sha256": "4e445ea8a2bd902d38d1fe24dedfb724d8fb87d5f77947aca50e4bc4c5b87265",
+   "size": 849
+  },
+  "artifacts/plan.json": {
+   "sha256": "488348177910fe0b575364202f089fa68ac76b2765a017fa1e863c5a443abe37",
+   "size": 529
+  },
+  "artifacts/plan_tampered.json": {
+   "sha256": "7b2e5f82d25037bb1b60e7f737b6746d0b080121cf1ef11842b6f0e4c278654e",
+   "size": 527
+  },
+  "artifacts/summary.json": {
+   "sha256": "307047517b7ca8bb4e06e16b1c48e8696ed681b3113cce99703a3b6c302ce427",
+   "size": 9653
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3790197ebbddb0e5db02921c35da1216a1c2f7cfcb478b7e739be8908f93fc1e",
+   "size": 136
+  },
+  "logs/real_stdout.log": {
+   "sha256": "7dab56a9496b8d07bbbe509c23d164d41376fd853a5bc7044afe551f2d5d2c3e",
+   "size": 688
+  },
+  "logs/unit.log": {
+   "sha256": "792267a11b435e7f7a16dd132987c387e930d5a2d4f5c4418ee129279169340a",
+   "size": 538
+  },
+  "results/summary.json": {
+   "sha256": "307047517b7ca8bb4e06e16b1c48e8696ed681b3113cce99703a3b6c302ce427",
+   "size": 9653
+  },
+  "results/summary.txt": {
+   "sha256": "fb968d829ad4a186bb58cc078c3283a8099645998d56b86076e400525e06038d",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f6232b30e09ebc62b79a4274b2f0ee49ed10bef96e4e15221ba0a44ff102d6a",
+  "run_id": "2026-12-07_221322Z_runtime-prefix-attn_6021057"
+ },
+ "run": {
+  "area": "runtime-recommend",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:34:42Z",
+  "commit": "5eb6b2d5de53137ec23f419e7d81e90d488c243d",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:34:42Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_223442Z_runtime-recommend_5eb6b2d",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-3 + AR-19 predict-then-confirm recommender: unit tests + 7 real models + tamper cases",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

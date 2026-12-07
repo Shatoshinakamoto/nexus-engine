@@ -18,6 +18,49 @@ This log records every security control, hardening change, vulnerability check, 
   is not installed in the cloud box.
 - **Verification:** `cargo test -p nexus-runtime --test p2pg_stage` 6/6 and the docs tests; HistoryTest runs in the changelog.
 
+## 2026-12-07 — Fourth mode Domains IX–X: airlock invisible-character stripping, signed receipts, new routes
+- **Type:** hardening
+- **CVE / CWE / advisory:** CVE-2021-42574 class (Trojan Source), CWE-1007, CWE-347, CWE-306, CWE-400, CWE-502
+- **Severity:** no CVSS; new opt-in features, no known exploited issue
+- **Affected:** `crates/nexus-airlock/src/lib.rs`, `crates/nexus-runtime/src/{fourth_mode_typed_output,fourth_mode_traps,fourth_mode_provenance,fourth_mode_routes,fourth_mode_profiles,server}.rs`, `crates/nexus-runtime/Cargo.toml`
+- **What changed:** pass-through tool text loses Unicode tag characters, bidi controls, U+200B / U+200E / U+200F,
+  U+061C and U+FEFF (ZWJ / ZWNJ kept); proof receipts, approval receipts and lineage records are ECDSA P-256 signed
+  over length-prefixed canonical messages (`ring`); binary frames are length-, alignment- and SHA-256-checked before
+  CBOR decoding (1 MiB cap); `/v1/nexus/contracts/` and `/v1/nexus/verify/` POSTs are management routes; custom trap
+  registry and every trap input are size-bounded. New pinned dependencies: `blake3` =1.8.9 (pure Rust) and
+  `ciborium` =0.2.2 (already in Cargo.lock); OSV queries 2026-12-07 found no advisories for either.
+- **Why it is secure now:** hidden instructions cannot ride in on tool output (OWASP LLM01); receipts cannot be forged
+  or moved to another subject (NIST SC-13, AU-10); hostile frames are refused before parsing (CWE-20, CWE-502);
+  state-changing routes need authentication (NIST AC-3, ASVS V4).
+- **Accepted risk:** the oracle signing key is per process and not persisted (receipts from an earlier process cannot
+  be re-verified); custom traps are process-wide, not per user. Tracked as FM-PC-21 / TODO(security) in the feature page.
+- **Verification:** `HistoryTest/runs/2026-12-07_223344Z_fourth-mode-caps_debe048` (65 passed); gitleaks 8.30.1 (built from source) over the run: no leaks.
+
+## 2026-12-07 — Context packer: bounded working memory and scoped skill transfer (CAP-414, CAP-417)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-200
+- **Severity:** n/a
+- **Affected:** `crates/nexus-packer/src/lib.rs`
+- **What changed:** oversized turns go to the Airlock store instead of the prompt; cross-session recall is opt-in,
+  limited to 3 provenance-backed summary/decision episodes and still budgeted; `pack_prompt` stays session-filtered.
+- **Why it is secure now:** prompt size is bounded regardless of tool output (NIST SC-5); information crosses
+  sessions only on request and only with provenance (NIST AC-4).
+- **Verification:** `cargo test -p nexus-packer` (11 unit + 2 contract tests passed); evidence run in `docs/features/fourth-mode-verification.md`.
+
+## 2026-12-07 — Recommender only trusts verified fit cards and a frozen confirmation (RTM-3, AR-19)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-20, CWE-400, CWE-1284 addressed by design)
+- **Severity:** n/a (new opt-in command)
+- **Affected:** `crates/nexus-runtime/src/fit_recommend.rs`, `crates/nexus-runtime/src/bin/nexus-fit.rs`
+- **What changed:** `nexus-fit --recommend` reads only size-capped cards that pass `fit_card::parse_and_verify`
+  and stops on any bad card; inputs are bounded (256 candidates, 1,024 observations, 64 pairs, finite ranges).
+  `--confirm` decides only a plan whose canonical SHA-256 matches the hash printed before the runs, with the exact
+  pair count, no reused or discovery cards and cards for the plan's machine and models; otherwise it keeps the
+  baseline (fail safe).
+- **Why it is secure now:** integrity of evidence (NIST SI-7, AU-10) and input validation (ASVS V5); predictions
+  stay labelled as predictions (`RTM-D1`).
+- **Verification:** `cargo test --release -p nexus-runtime --lib fit_recommend` 4/4; real check with tamper cases
+  (short pair set, reused discovery card, edited plan, swapped models) all `keep-baseline` (`HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d`).
 ## 2026-12-07 — Agent coordination: atomic CAS, deadlock-free leases, fix gate (CAP-418..420)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-362, CWE-367, CWE-833, CWE-89, CWE-22, CWE-400, CWE-532

@@ -1,0 +1,45 @@
+{
+ "sets": [
+  {
+   "discovery": [
+    "smol_q8",
+    "qwen_q8"
+   ],
+   "shortlist": [
+    "smol_q8",
+    "smol_q4",
+    "smol_f16"
+   ],
+   "heldout_mean_abs_err_pct": 15.5,
+   "heldout_max_abs_err_pct": 42.9
+  },
+  {
+   "discovery": [
+    "qwen_q8"
+   ],
+   "shortlist": [
+    "smol_q4",
+    "smol_q8",
+    "smol_f16"
+   ],
+   "heldout_mean_abs_err_pct": 15.8,
+   "heldout_max_abs_err_pct": 35.9
+  },
+  {
+   "discovery": [
+    "smol_q8"
+   ],
+   "shortlist": [
+    "smol_q4",
+    "smol_q8",
+    "smol_f16"
+   ],
+   "heldout_mean_abs_err_pct": 28.1,
+   "heldout_max_abs_err_pct": 51.4
+  }
+ ],
+ "in_80": 19,
+ "rows": 21,
+ "honest": "keep-baseline",
+ "tamper_cases_keep_baseline": true
+}

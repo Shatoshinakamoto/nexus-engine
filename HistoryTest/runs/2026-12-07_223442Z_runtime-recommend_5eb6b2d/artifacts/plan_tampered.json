@@ -1,0 +1,13 @@
+{
+ "baseline_sha256": "5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83",
+ "discovery_card_sha256": [
+  "38d11efd7c90ff3339e6e867d14ec3d74e3b86998addb52f86ff28bffcd9d6c7",
+  "6b4750d0f7b5db018e7999eb66437d175bac04a55a9ceda7ef092941905ef302"
+ ],
+ "kind": "nexus-fit-confirm-plan-v1",
+ "machine_id": "b8cbc3bf367592fab2010d8ffcc249d2c47e358faf32794d68eda8b60217dda9",
+ "margin_bps": 0,
+ "max_slowdown_bps": 1000,
+ "nominee_sha256": "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d",
+ "pairs": 3
+}
