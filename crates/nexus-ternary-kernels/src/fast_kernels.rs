@@ -588,7 +588,8 @@ impl ExactHsum {
 /// Result of [`calibrate_exact_hsum`]: median wall time of one full matvec per variant.
 #[derive(Debug, Clone, Copy)]
 pub struct HsumCalibration {
-    /// Fastest variant (ties within 3 % go to the default `Blocks`).
+    /// Fastest variant; anything less than 15 % faster than the default `Blocks` counts as a tie
+    /// (the PC pass 2026-12-07 saw the three variants within 6 % on a memory-bound machine, which is noise).
     pub choice: ExactHsum,
     /// Median ms per matvec with per-block sums (`0`).
     pub ms_off: f64,
@@ -698,9 +699,10 @@ pub fn calibrate_exact_hsum(threads: usize, mib: usize) -> HsumCalibration {
         out.ms_off = med(&mut t[0]);
         out.ms_blocks = med(&mut t[1]);
         out.ms_rows = med(&mut t[2]);
-        // Keep the default unless another variant is at least 3 % faster (noise guard).
+        // Keep the default unless another variant is at least 15 % faster (noise guard; memory-bound
+        // machines measure all variants within a few percent, the cloud VM showed a 30-40 % lead).
         let best = out.ms_off.min(out.ms_rows);
-        if best < out.ms_blocks * 0.97 {
+        if best < out.ms_blocks * 0.85 {
             out.choice = if out.ms_rows <= out.ms_off {
                 ExactHsum::Rows
             } else {

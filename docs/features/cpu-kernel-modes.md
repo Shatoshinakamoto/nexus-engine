@@ -46,7 +46,7 @@ flowchart LR
   on every machine and `rows` is a per-machine opt-in. `NEXUS_EXACT_TRANSPOSED_HSUM=auto` (opt-in, `RTM-2`)
   times the three variants once per process on a 64 MiB synthetic matrix with the engine's thread width
   (about 0.1-0.3 s, at the first matvec) and keeps the fastest; it keeps `1` unless another variant is at
-  least 3 % faster. `nexus-fit --kernel-pick` runs the same timing and prints the value to set.
+  least 15 % faster (the PC pass found all three within 6 % on the memory-bound 5900X, which is noise). `nexus-fit --kernel-pick` runs the same timing and prints the value to set.
 * **`fast`.** Accumulates all blocks of a row in vector registers with fused multiply-add and sums once per row.
   Rounding differs from classic in the last bits.
 * **`int8`.** Quantises the input vector to int8 per block once per call (thread-local buffer), then uses integer
@@ -134,5 +134,11 @@ toolchain.
   (run `2026-12-06_221000Z_runtime-latency_7cf0781`, archived by the latency thread).
 * Auto pick, cloud: [2026-12-07_032857Z_runtime-cpu-kernels_fbda864](../../HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md)
   (picks `rows` 3 of 3; Qwen2.5 0.5B 1 / rows / auto 29.5 / 35.9 / 34.2 tok/s, same tokens). PC check pending.
+* PC pass (Ryzen 9 5900X, main 975f1bbe): [2026-12-07_193650Z_runtime-pc-pass_975f1bb](../../HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md).
+  `exact` and `fast` gave the same tokens as `classic` on all 3 models. Decode is memory-bound there, so `exact` is
+  about equal to `classic` for Q8_0 (Qwen2.5 0.5B 66.6 vs 65.9 tok/s), F16 is 3.5x faster (36.0 → 127.6), `fast`
+  adds 6-17 %, and batched passes gain most (8 tokens 85 vs 135 ms, 32 tokens 155 vs 227 ms). `int8` changed tokens
+  on 2 of 3 models and was slower than `classic` on SmolLM2 Q8_0. The `auto` pick was unstable (1, 0, rows in
+  three runs within 6 %), which led to the 15 % tie guard.
 * Unit and regression tests: see the runtime test-suite run linked from the plan's progress log.
 * Earlier lab measurement: [2026-12-05_143156Z_kernels-q8lab_66f341b](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md).

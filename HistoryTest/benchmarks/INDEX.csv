@@ -1,4 +1,5 @@
 bench_id,date_utc,category,area,machine,provenance,verdict,headline,metrics,raw_zip,title
+2026-12-07_193650Z_runtime-pc-pass_975f1bb,2026-12-07T19:36:50Z,token-speed,runtime-pc-pass,user PC (Windows),measured,partial,up to 209.1 tok/s,9,yes,"PC pass: kernel modes, auto exact pick, speculation, fit predictor (Ryzen 9 5900X)"
 2026-12-07_080500Z_runtime-admission_6d02d02,2026-12-07T08:05:00Z,prefill-latency,runtime-admission,cloud container,measured,pass,see report,4,yes,"R9 A/B: FIFO vs shortest-prompt-first admission, 4 long + 8 short requests (Qwen2.5-0.5B)"
 2026-12-07_075000Z_runtime-prefix-flights_e2383b9,2026-12-07T07:50:00Z,prefill-latency,runtime-prefix-flights,cloud container,measured,pass,see report,8,yes,"AR-20 prefix flights A/B: 8-request cold burst, flights off vs on (Qwen2.5-0.5B)"
 2026-12-07_040500Z_runtime-latency_beccd10,2026-12-07T04:05:00Z,token-speed,runtime-latency,cloud container,unlabelled,pass,see report,0,yes,LAT-9 real DeepSeek-V2-Lite decode: MLA heads on pool vs scoped threads

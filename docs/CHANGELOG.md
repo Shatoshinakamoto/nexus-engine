@@ -12,6 +12,14 @@
   unit tests and fuzz target `fuzz_dbrt_header`.
 - Docs: `specs/dbrt-container.md`, `features/dbrt-container.md`, `commands/nexus-ollama-dbrt.md`.
 
+## 2026-12-07 - PC pass for the runtime methods work; steadier auto kernel pick
+
+### Changed
+- `calibrate_exact_hsum` (`NEXUS_EXACT_TRANSPOSED_HSUM=auto`, `nexus-fit --kernel-pick`) keeps the default unless another variant is at least 15 % faster (was 3 %): on the Ryzen 9 5900X the three variants measured within 6 % and the pick changed every run.
+
+### Evidence
+- [`193650Z` PC pass](../HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md): exact/fast same tokens, F16 3.5x, batched passes 1.5x, prompt lookup up to 1.58x with the same tokens, early exit 0.22-0.28x, fit predictor within 5.2 %.
+
 ## 2026-12-07 - Latency candidates: x86-64-v3 build measured and dropped (LC-71)
 
 ### Changed

@@ -1,0 +1,20 @@
+{
+ "algorithm": "sha256",
+ "bench_id": "2026-12-07_193650Z_runtime-pc-pass_975f1bb",
+ "files": {
+  "REPORT.md": {
+   "bytes": 5745,
+   "sha256": "1811c21116fb71a66869467718894ad0a643db800c42f36fcb0825911e703d4b"
+  },
+  "metrics.json": {
+   "bytes": 3044,
+   "sha256": "f19da3af90bc4349b2d9ded424516b85ab7585eab8e9152b0c9c309e6721a8d1"
+  },
+  "raw.zip": {
+   "bytes": 5342,
+   "sha256": "f03307bfda594463191715d3db6c49f7f06e110d2447a1fc13b2c0b990b7711d"
+  }
+ },
+ "schema": 1,
+ "source_run_manifest_sha256": "8d4d463292c873e763fb52a73eb2498eaf380ff4ec0bc86f749a43bf8c50a775"
+}

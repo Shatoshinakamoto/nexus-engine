@@ -1,0 +1,11 @@
+id: 2026-12-07_193650Z_runtime-pc-pass_975f1bb
+verdict: partial
+verdict_reason: Correctness checks all pass; the automatic kernel pick is not stable on this PC, so it must not become the default as is.
+passed: 4
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1126.0
+commit: 975f1bbe9d07fb182d42d9f3790de8ef91f906c8
+machine: pc

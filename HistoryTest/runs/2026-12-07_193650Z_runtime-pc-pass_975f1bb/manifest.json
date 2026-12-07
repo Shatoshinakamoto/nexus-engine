@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2da0d3cd8c366934595d40e13f8b787c88e9abcda75dc02634fccd62e0609e54",
+   "size": 2478
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "54ed3a00b36ce2e6229f61100ad84743f2196becbb26822f470e7e894d01e1c1",
+   "size": 136
+  },
+  "logs/report.log": {
+   "sha256": "398f9a94ee2cc32f322870f4abb9669833518d6427e208aa8de7876b92743546",
+   "size": 5178
+  },
+  "results/summary.txt": {
+   "sha256": "cc46e77823c65cdee4866891d1bb7085ea958e951218d79d453ceb15e4f13d4e",
+   "size": 373
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fb13d54b28f118a95ee8545ffd09714d5273efa4c41dd9cb19104b05258a87c",
+  "run_id": "2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e"
+ },
+ "run": {
+  "area": "runtime-pc-pass",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T20:04:24Z",
+  "commit": "975f1bbe9d07fb182d42d9f3790de8ef91f906c8",
+  "count_unit": "",
+  "date_utc": "2026-12-07T19:36:50Z",
+  "dirty": false,
+  "duration_s": 1126.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_193650Z_runtime-pc-pass_975f1bb",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Brainstorm faster parallel runtime methods (PC pass)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC pass: kernel modes, auto exact pick, speculation, fit predictor (Ryzen 9 5900X)",
+  "verdict": "partial",
+  "verdict_reason": "Correctness checks all pass; the automatic kernel pick is not stable on this PC, so it must not become the default as is."
+ },
+ "schema": 1
+}

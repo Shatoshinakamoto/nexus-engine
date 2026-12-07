@@ -1,0 +1,59 @@
+PC pass for runtime methods (RTM-2, RTM-5, RTM-6, RTM-7, RTM-18, RTM-1..3) - text report from the Remote Control session on the owner's PC.
+CPU: AMD Ryzen 9 5900X 12-Core (24 threads). Python 3.14.10 (python -I). Commit 975f1bbe9d07fb182d42d9f3790de8ef91f906c8, detached worktree on A:, release build, CARGO_TARGET_DIR on A:. No GPU work, nothing compiling during runs. All scripts exit 0, none printed FAIL.
+
+STEP 2 build 19:37:04Z-19:39:10Z: OK (2m06s). Warnings only (nexus-p2pg files.rs unreachable/unused; nexus-ollama hot_cache.rs deprecated fetch_update).
+
+STEP 4 cpu_kernels_real.py 19:39:24Z-19:40:23Z (exit 0)
+qwen2.5-0.5b-instruct-q8_0.gguf          classic 65.94  exact 66.63  fast 70.37  int8 67.04  exact_same=True fast_same=True int8_same=False
+SmolLM2-135M-Instruct-f16.gguf           classic 36.01  exact 127.59  fast 137.74  int8 142.2  exact_same=True fast_same=True int8_same=True
+SmolLM2-135M-Instruct-Q8_0.gguf          classic 213.17  exact 209.51  fast 248.79  int8 182.17  exact_same=True fast_same=True int8_same=False
+width classic  B=1:85.6ms  B=2:85.6ms  B=4:92.9ms  B=8:134.9ms  B=16:158.3ms  B=32:227.4ms
+width exact    B=1:83.7ms  B=2:84.2ms  B=4:82.9ms  B=8:85.3ms  B=16:100.9ms  B=32:155.2ms
+width fast     B=1:85.0ms  B=2:77.3ms  B=4:78.2ms  B=8:81.9ms  B=16:94.2ms  B=32:145.4ms
+width int8     B=1:84.3ms  B=2:80.7ms  B=4:81.6ms  B=8:92.4ms  B=16:119.3ms  B=32:202.6ms
+
+STEP 5a nexus-fit --kernel-pick --json x3, 19:40:30Z-19:40:31Z
+{"pick":"1","ms_0":1.618,"ms_1":1.653,"ms_rows":1.661,"threads":8,"mib":64,"features_ok":true}
+{"pick":"0","ms_0":1.470,"ms_1":1.653,"ms_rows":1.618,"threads":8,"mib":64,"features_ok":true}
+{"pick":"rows","ms_0":1.737,"ms_1":1.710,"ms_rows":1.635,"threads":8,"mib":64,"features_ok":true}
+
+STEP 5b exact_hsum_ab.py --settings 0,1,rows,auto --no-prefill, 19:40:36Z-19:40:57Z (exit 0)
+qwen2.5-0.5b-instruct-q8_0.gguf          [0] decode 63.72 tok/s  [1] decode 64.71 tok/s  [rows] decode 58.66 tok/s  [auto] decode 65.06 tok/s  same=True
+SmolLM2-135M-Instruct-Q8_0.gguf          [0] decode 193.87 tok/s  [1] decode 179.88 tok/s  [rows] decode 184.47 tok/s  [auto] decode 209.13 tok/s  same=True
+
+STEP 6 spec_remeasure.py --reps 3 --modes lookup-k2,lookup-k4,lookup-k8,lookup-adaptive,early-exit-k4, 19:41:05Z-20:00:51Z (exit 0). same_tokens=true in every row.
+speed_vs_off (decode, median of 3) as model / prompt: k2 k4 k8 adaptive early-exit-k4 (acceptance k4 / adaptive)
+qwen2.5-0.5b q4_k_m story:       1.034 1.045 1.058 1.043 0.248  (no drafts proposed by lookup)
+qwen2.5-0.5b q4_k_m facts:       1.278 1.421 1.369 1.070 0.267  (0.821 / 0.645)
+qwen2.5-0.5b q4_k_m code_copy:   1.062 1.066 0.923 1.047 0.220  (0.400 / 0.630)
+qwen2.5-0.5b q4_k_m doc_summary: 1.330 1.286 1.579 1.486 0.278  (0.889 / 0.895)
+qwen2.5-0.5b q8_0 story:         1.017 1.015 1.015 1.020 0.254  (no drafts)
+qwen2.5-0.5b q8_0 facts:         1.067 1.113 1.076 1.072 0.253  (0.550 / 0.500)
+qwen2.5-0.5b q8_0 code_copy:     1.130 1.118 1.083 1.046 0.277  (0.500 / 1.000)
+qwen2.5-0.5b q8_0 doc_summary:   1.121 1.171 1.141 1.146 0.252  (0.708 / 0.800)
+SmolLM2 f16 code_copy:           1.225 1.358 1.505 1.297 0.251  (0.902 / 0.857)
+SmolLM2 f16 doc_summary:         1.200 1.291 1.423 1.394 0.235  (0.870 / 0.911)
+SmolLM2 q4_k_m code_copy:        1.111 1.257 1.310 1.191 0.254  (0.840 / 0.875)
+SmolLM2 q4_k_m doc_summary:      1.117 1.391 1.483 1.418 0.254  (0.846 / 0.902)
+SmolLM2 q8_0 code_copy:          1.142 1.281 1.370 1.293 0.250  (0.902 / 0.860)
+SmolLM2 q8_0 doc_summary:        1.142 1.419 1.383 1.234 0.255  (0.870 / 0.977)
+SmolLM2 (all three files) story and facts: decode_tps 0.0 in every mode (generation ends after the first token; no information).
+Plain decode tok/s (off): qwen q4_k_m 52.4-67.4, qwen q8_0 49.5-63.0, SmolLM2 f16 98.5-99.4, q4_k_m 141.9-145.9, q8_0 141.1-147.5.
+Early-exit acceptance 0.020-0.056 in every row. Full JSON lines kept on the PC in A:\nexus-tests\rtm\out\spec.json and spec.log.
+
+STEP 7 fit_predict_real.py 20:00:59Z-20:01:27Z (exit 0)
+probe: 46.97 GB/s, knee 2 threads, cores 24
+qwen2.5-0.5b-instruct-q4_k_m.gguf            roofline   89.31  measured  66.91  eta 0.749
+qwen2.5-0.5b-instruct-q8_0.gguf              roofline   89.31  measured  63.71  eta 0.713
+SmolLM2-135M-Instruct-f16.gguf               roofline  173.60  measured 125.33  eta 0.722
+SmolLM2-135M-Instruct-Q4_K_M.gguf            roofline  325.06  measured 243.92  eta 0.750
+SmolLM2-135M-Instruct-Q8_0.gguf              roofline  325.06  measured 240.20  eta 0.739
+eta (Q8 kernel) median 0.744 range 0.7134 - 0.7504
+  calibrate on qwen2.5-0.5b-instruct-q4_k_m.gguf        median |err| 1.4%  max 5.0%
+  calibrate on qwen2.5-0.5b-instruct-q8_0.gguf          median |err| 4.8%  max 4.9%
+  calibrate on SmolLM2-135M-Instruct-Q4_K_M.gguf        median |err| 1.6%  max 5.2%
+  calibrate on SmolLM2-135M-Instruct-Q8_0.gguf          median |err| 1.5%  max 3.6%
+  width 1: 86.8 ms 1.0x; 2: 82.6 0.95x; 4: 79.9 0.92x; 8: 85.6 0.99x; 16: 106.4 1.23x; 32: 148.9 1.72x; 64: 240.6 2.77x
+
+STEP 8: no FAIL, no reruns.
+STEP 9 cleanup 20:01:33Z-20:01:36Z: worktree removed; outputs kept in A:\nexus-tests\rtm\out (kernels, hsum, spec, fit .json/.log).

@@ -1,0 +1,85 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-pc-pass",
+  "bench_id": "2026-12-07_193650Z_runtime-pc-pass_975f1bb",
+  "branch_or_pr": "",
+  "category": "token-speed",
+  "commit": "975f1bbe9d07fb182d42d9f3790de8ef91f906c8",
+  "date_utc": "2026-12-07T19:36:50Z",
+  "machine": "user PC (Windows)",
+  "made_by": "add",
+  "made_utc": "2026-12-07T20:04:40Z",
+  "provenance": "measured",
+  "source_run": "2026-12-07_193650Z_runtime-pc-pass_975f1bb",
+  "title": "PC pass: kernel modes, auto exact pick, speculation, fit predictor (Ryzen 9 5900X)",
+  "verdict": "partial"
+ },
+ "headline": "up to 209.1 tok/s",
+ "metrics": [
+  {
+   "context": "qwen2.5-0.5b-instruct-q8_0.gguf          [0] decode 63.72 tok/s  [1] decode 64.71 tok/s  [rows] decode 58.66 tok/s  [auto] decode 65.06 tok/s  same=True",
+   "name": "tokens_per_s",
+   "source": "logs/report.log",
+   "unit": "tok/s",
+   "value": 63.72
+  },
+  {
+   "context": "qwen2.5-0.5b-instruct-q8_0.gguf          [0] decode 63.72 tok/s  [1] decode 64.71 tok/s  [rows] decode 58.66 tok/s  [auto] decode 65.06 tok/s  same=True",
+   "name": "tokens_per_s",
+   "source": "logs/report.log",
+   "unit": "tok/s",
+   "value": 64.71
+  },
+  {
+   "context": "qwen2.5-0.5b-instruct-q8_0.gguf          [0] decode 63.72 tok/s  [1] decode 64.71 tok/s  [rows] decode 58.66 tok/s  [auto] decode 65.06 tok/s  same=True",
+   "name": "tokens_per_s",
+   "source": "logs/report.log",
+   "unit": "tok/s",
+   "value": 58.66
+  },
+  {
+   "context": "qwen2.5-0.5b-instruct-q8_0.gguf          [0] decode 63.72 tok/s  [1] decode 64.71 tok/s  [rows] decode 58.66 tok/s  [auto] decode 65.06 tok/s  same=True",
+   "name": "tokens_per_s",
+   "source": "logs/report.log",
+   "unit": "tok/s",
+   "value": 65.06
+  },
+  {
+   "context": "SmolLM2-135M-Instruct-Q8_0.gguf          [0] decode 193.87 tok/s  [1] decode 179.88 tok/s  [rows] decode 184.47 tok/s  [auto] decode 209.13 tok/s  same=True",
+   "name": "tokens_per_s",
+   "source": "logs/report.log",
+   "unit": "tok/s",
+   "value": 193.87
+  },
+  {
+   "context": "SmolLM2-135M-Instruct-Q8_0.gguf          [0] decode 193.87 tok/s  [1] decode 179.88 tok/s  [rows] decode 184.47 tok/s  [auto] decode 209.13 tok/s  same=True",
+   "name": "tokens_per_s",
+   "source": "logs/report.log",
+   "unit": "tok/s",
+   "value": 179.88
+  },
+  {
+   "context": "SmolLM2-135M-Instruct-Q8_0.gguf          [0] decode 193.87 tok/s  [1] decode 179.88 tok/s  [rows] decode 184.47 tok/s  [auto] decode 209.13 tok/s  same=True",
+   "name": "tokens_per_s",
+   "source": "logs/report.log",
+   "unit": "tok/s",
+   "value": 184.47
+  },
+  {
+   "context": "SmolLM2-135M-Instruct-Q8_0.gguf          [0] decode 193.87 tok/s  [1] decode 179.88 tok/s  [rows] decode 184.47 tok/s  [auto] decode 209.13 tok/s  same=True",
+   "name": "tokens_per_s",
+   "source": "logs/report.log",
+   "unit": "tok/s",
+   "value": 209.13
+  },
+  {
+   "context": "probe: 46.97 GB/s, knee 2 threads, cores 24",
+   "name": "read_throughput",
+   "source": "logs/report.log",
+   "unit": "GB/s",
+   "value": 46.97
+  }
+ ],
+ "schema": 1
+}
