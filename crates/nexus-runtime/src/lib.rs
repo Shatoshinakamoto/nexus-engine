@@ -464,14 +464,14 @@ pub fn matvec_threads() -> usize {
 }
 
 /// Most row shards per matvec thread (`CWE-400`).
-pub const MATVEC_MAX_SHARDS_PER_THREAD: usize = 8;
+pub const MATVEC_MAX_SHARDS_PER_THREAD: usize = 64;
 
 /// Default of [`matvec_shards_per_thread`]. Measured on the owner's PC (2026-12-06, Ryzen 9 5900X, 8 matvec threads,
 /// three rotated rounds): Qwen2.5 0.5B long-context decode 43.3 -> 49.2 tok/s and sampled 48.4 -> 54.0 with 2 shards
 /// per thread; SmolLM2 135M unchanged within noise; 4 was no better than 2.
 pub const DEFAULT_MATVEC_SHARDS_PER_THREAD: usize = 2;
 
-/// LAT-A12: row shards per matvec thread, `NEXUS_MATVEC_SHARDS_PER_THREAD` (1..=8), default
+/// LAT-A12: row shards per matvec thread, `NEXUS_MATVEC_SHARDS_PER_THREAD` (1..=64, raised from 8 on 2026-12-07 so the PC can test 16 and 32), default
 /// [`DEFAULT_MATVEC_SHARDS_PER_THREAD`]; `1` is the split used before LAT-A12. More, smaller shards let the pool's
 /// dynamic task claiming balance cores that finish at different speeds. Every value computes each row with the same
 /// kernel, so results are identical. Read once per process.
