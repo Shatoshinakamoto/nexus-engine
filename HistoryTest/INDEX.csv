@@ -1601,3 +1601,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_115929Z_runtime-swarm-grants_1162f0c,2026-12-07T11:59:29Z,runtime-swarm-grants,1162f0c,claude/project-thread-b9erpn,cloud container,pass,15,0,0,Head-only swarm runs opt-in (grants.own_peering)
 2026-12-07_122000Z_nexus-cli-agent_2de97f9,2026-12-07T12:20:00Z,nexus-cli-agent,2de97f9,,cloud container,fail,0,7,,CLI-2 development runs with Qwen2.5-Coder 1.5B (before the final code)
 2026-12-07_122936Z_nexus-cli-agent_2de97f9,2026-12-07T12:29:36Z,nexus-cli-agent,2de97f9,,cloud container,pass,3,0,,"CLI-2 nexus agent real run, Qwen2.5-Coder 7B, three modes"
+2026-12-07_193220Z_nt-pc-pass_6e29c12,2026-12-07T19:32:20Z,nt-pc-pass,6e29c12,,user PC (Windows),partial,4,1,,"Network-training checks in the full PC pass (nt14 verify, replay, network serve, Qwen2-VL)"

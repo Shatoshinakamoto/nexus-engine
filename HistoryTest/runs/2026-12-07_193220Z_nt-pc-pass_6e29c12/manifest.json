@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a195c04e9a31b6b5f9d67d87b3bb4d527f3c9fed8017992cccac5fa3237a9bac",
+   "size": 1824
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ee16952fc23b2de16dcae87251d18bc7d005d4b2b4a6fa2ecf90270242806c11",
+   "size": 131
+  },
+  "results/pc-report.md": {
+   "sha256": "d235928d80bc4e2ce83e1f835700994af739ef4f08cb26090da0de0f12f7c49b",
+   "size": 1651
+  },
+  "results/summary.txt": {
+   "sha256": "b1dc7c0ea47b693633b9621edcaf5e2e1c295eb5a99a8a9dfc799bc336abb8e5",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f2c4cd15fe633adf1ac2f01d03173684c40c8c4ce9e8bef6d3588729416d06e",
+  "run_id": "2026-12-07_122936Z_nexus-cli-agent_2de97f9"
+ },
+ "run": {
+  "area": "nt-pc-pass",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T19:32:20Z",
+  "commit": "6e29c127",
+  "count_unit": "",
+  "date_utc": "2026-12-07T19:32:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_193220Z_nt-pc-pass_6e29c12",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Network-training checks in the full PC pass (nt14 verify, replay, network serve, Qwen2-VL)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,3 +1,13 @@
+## 2026-12-07 - Network training: PC pass results
+
+### Changed
+- Docs: `update replay` is now documented as same-CPU/OS-class only: the Windows PC (Ryzen 5900X) and the Linux cloud
+  (Xeon) give different adapter bytes for the same training. Roadmap PC-pass list updated with results.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_193220Z_nt-pc-pass_6e29c12` (nt14 verify ok, PC replay ok, network serve test passed,
+  Qwen2-VL 2B ok; cross-machine replay differs).
+
 ## 2026-12-07 - `nexus` terminal coding agent (CLI-2)
 
 ### Added
