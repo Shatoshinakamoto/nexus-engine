@@ -10,6 +10,40 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** new `max_steps` / `max_steps_per_run` cap, validated to 1-1,000,000; DP runs record the steps taken, not the planned count.
 - **Why it is secure now:** the recorded privacy budget matches what really ran; no unbounded loop counts from config.
 - **Verification:** `cargo test --lib train_native` and `--lib passive`, HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13.
+## 2026-12-07 — DIAG-1 / DIAG-4: opt-in local diagnostics log
+- **Type:** hardening (new privacy-sensitive feature, off by default)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-200, CWE-306, CWE-346, CWE-359, CWE-400, CWE-502, CWE-532
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/diagnostics_store.rs` (new), `server.rs` (state field, record hook in 4 routes, 3 routes, management lists), `fourth_mode_safeguards.rs` (`diagnostics_local_log`, off)
+- **What changed:** the runtime can keep a local log of run numbers and serve, export and delete it.
+- **Why it is secure now:** collection is off by default and stops when switched off (NIST PT-2/PT-4); records hold numbers only, the model as a SHA-256 pseudonym, no text, paths or names (CWE-359, CWE-200); the routes are management routes (token, local Origin and Host; CWE-306, CWE-346); memory and file are bounded and compacted atomically (CWE-400); the file is parsed through a typed `deny_unknown_fields` struct with plausibility checks (CWE-20, CWE-502); contents are never logged (CWE-532); no upload exists.
+- **Verification:** [`2026-12-07_073607Z_diagnostics_e64a958`](../HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958/RUN.md): 964 passed, 0 failed (incl. 401/403 on every route and export redaction).
+## 2026-12-07 — Credit comparison fetches only allow-listed raw files, robots-aware (DEV-12)
+- **Type:** hardening (new outbound fetch, person only)
+- **CVE / CWE / advisory:** none; addresses CWE-918 (SSRF), CWE-400, CWE-601, CWE-1333 (robots pattern matching)
+- **Severity:** n/a (new feature)
+- **Affected:** `claude-rust/core/src/credit_match.rs`, `develop_bridge.rs` (`creditCompare`), `DevelopCredits.tsx`
+- **What changed:** `creditCompare` refuses the model actor and works only with Connections on. URLs are rewritten
+  to raw-file addresses on five fixed hosts (https, no user info/port/query, host re-checked after rewriting). The
+  host's robots.txt is read first (RFC 9309; a 5xx or no answer means do not fetch). The no-redirect client fetches
+  at most 512 KiB, and at most 24 MiB of local source is compared through workspace reads confined to the attached
+  folder. The robots matcher is a linear-time table, not a regex. The audit log keeps the host only. The page-reading
+  button reuses `web.fetch` (public-IP pinned), and the page text goes into a note marked as data.
+- **Why it is secure now:** deny by default and least privilege (NIST AC-3, AC-6), boundary protection (SC-7),
+  input validation (SI-10), audit (AU-2).
+- **Verification:** core lib 319/319 incl. `credit_compare_finds_a_planted_copy_and_follows_the_rules` and the
+  credit_match refusal tests (`runs/2026-12-07_073656Z_claude-rust_9e11457`); UI 340/340 (`runs/2026-12-07_073727Z_claude-ui_9e11457`); click-through 8/8 (`runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457`).
+- **Accepted risk:** the plain `get` client resolves the five fixed public hosts without IP pinning; they are named
+  hosts, never addresses the person types.
+
+## 2026-12-07 — Streamed proxy chats bounded by an idle limit instead of a 30 s total (LC-59)
+- **Type:** hardening (availability fix)
+- **CVE / CWE / advisory:** none; CWE-400
+- **Severity:** n/a (functional bug, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-proxy/src/routes/chat.rs` (`send_upstream`, `stream_with_deferred_vision_commit_idle`)
+- **What changed:** plain streamed chats (`/api/chat`, `/v1/chat/completions` without `nexus_inject`) used the client's whole-request timeout (default 30 s), which cut long answers mid-stream. They now get the same bounds as injectable streams: `STREAM_MAX` (4 h) overall, response head and every chunk within `STREAM_IDLE` (300 s). Non-streamed requests keep `NEXUS_UPSTREAM_TIMEOUT_SECS`.
+- **Why it is secure now:** every wait is still bounded, so a silent upstream cannot hold a connection open (NIST SC-5, CWE-400); the upstream URL choice is unchanged (startup-validated, CWE-918).
+- **Verification:** two new tests (a 2 s stream with a 1 s client timeout reaches its last line; a stalled upstream is dropped at the idle limit); `cargo test -p nexus-proxy` 82 passed, 0 failed ([`2026-12-07_073210Z_proxy_02dc556`](../HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556/RUN.md)).
 
 ## 2026-12-07 — Adaptive draft length is bounded and output-neutral (RTM-6)
 - **Type:** hardening

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3cf96a5ad023d13fafba584286fe95ed6dcd9513aa3460faa406d8dc805e4f40",
+   "size": 1765
+  },
+  "artifacts/shoot.mjs": {
+   "sha256": "47ca1126d234a00cd59a8f58ca3921f355d75b33c91c195ef1882aa8334fb0fb",
+   "size": 3798
+  },
+  "command.txt": {
+   "sha256": "42b596ffeb48735c6a2b6fd936bedd7ead1f60beaebe873f6c59b9d93d64f912",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "e356906bfa4079e6d7feec24449f95fa7b30c9d1b1d95ee694b1ad91a69e34dd",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "735fb06ff08ead575d997054f8276ef3af151c801f36f5ea121894502587f939",
+   "size": 18
+  },
+  "results/summary.txt": {
+   "sha256": "05bd2194caa4ddf8cbe2c3e9a50b76c4419194b4b663fe8cf6c69decdeada6ff",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7a1bdcf3a5d7b8c908a5cca1515b4808be4f6e3dfc19165c6bd410bdba4fdda8",
+  "run_id": "2026-12-07_073727Z_claude-ui_9e11457"
+ },
+ "run": {
+  "area": "claude-ui-develop-preview",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9e114576ea2157e2fe40d23a58596eea305712a3",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:37:46Z",
+  "dirty": true,
+  "duration_s": 9.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073746Z_claude-ui-develop-preview_9e11457",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/shoot.mjs": {
+    "username": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DEV-12 Credits compare click-through (browser preview)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

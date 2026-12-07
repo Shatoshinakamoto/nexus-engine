@@ -527,6 +527,23 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
           filesRead: 42,
         },
       };
+    case "creditCompare": {
+      // The demo fetches nothing; the desktop app reads one allow-listed raw file after robots.txt (develop_bridge.rs).
+      if (model) return fail("Only the person can do that.");
+      if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
+      const u = String(p.url ?? "");
+      if (!/^https:\/\/(github\.com|raw\.githubusercontent\.com|gitlab\.com|codeberg\.org|gitea\.com)\//.test(u)) return fail("Only GitHub, GitLab, Codeberg and Gitea file links can be compared.");
+      return {
+        ok: true,
+        compare: {
+          url: u.replace("https://github.com/", "https://raw.githubusercontent.com/").replace("/blob/", "/"),
+          upstreamPrints: 64,
+          filesCompared: 42,
+          truncated: false,
+          matches: [{ path: "crates/nexus-ternary-kernels/src/dequant.rs", shared: 58, score: 0.906, lines: [[12, 41]] }],
+        },
+      };
+    }
     case "importWorkflows":
       if (!p.workspaceId) return fail("Attach the project's folder first (Chat › Workspace).");
       return done({ found: 0, added: 0 });
