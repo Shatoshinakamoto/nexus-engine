@@ -1,0 +1,27 @@
+    Finished `release` profile [optimized] target(s) in 0.27s
+     Running tests/lora_native.rs (target/release/deps/lora_native-8259ebf0ccc9c4a9)
+
+running 10 tests
+test real_model_trainer_matches_engine ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test trainer_forward_equals_engine_forward ... ok
+test set_adapter_tensors_round_trips_and_refuses_bad_input ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test gradients_match_finite_differences ... ok
+test update_verify_cli_accepts_a_nexus_base ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+test update_replay_accepts_only_the_same_training ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+== same settings (bf16 update)
+{"replay":{"claimed_body_sha256":"cd63910596f6937efbec55486a303c6f87e0591194a36c00ea13ac365a3d0c23","export_dtype":"bf16","ok":true,"rank":8,"replayed_body_sha256":"cd63910596f6937efbec55486a303c6f87e0591194a36c00ea13ac365a3d0c23","steps":10,"update_id":"d75c386a916bef366b508f5f53e9e60eb6f70984348132b41718664da8644c0f"}}
+exit 0
+== swept replay of the f32 update
+{"replay":{"claimed_body_sha256":"eb019214da22b06c3e7c0d39fa38a508be0f3909b3cc2e9bfde18f73423709b6","export_dtype":"f32","ok":true,"rank":8,"replayed_body_sha256":"eb019214da22b06c3e7c0d39fa38a508be0f3909b3cc2e9bfde18f73423709b6","steps":10,"update_id":"f54a45e26227b4fcf7d3b8ac3b1c7494840fa500930b5f07c9febecc8f1d1576"}}
+exit 0
+== wrong lr (must fail)
+exit 1
+== other data (must fail)
+exit 1

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Replay verification of model updates (`update replay`, NT-16)
+- **Type:** hardening (new verification control)
+- **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`update replay`, `update_replay`)
+- **What changed:** a peer holding the claimed data can now prove an update is exactly honest training: the file is authenticated, the base hash checked, then training is re-run in an owner-only temp folder with a throw-away key and the tensor body hashes compared. Any mismatch exits 1.
+- **Why it is secure now:** adds integrity verification of the training computation itself where data is shared (NIST SI-7); cheap checks (signature, base hash, DP refusal) run before any compute (CWE-400). Limits: same-machine reproducibility only so far; private-data and DP updates still rely on the verifier, robust aggregation and DP.
+- **Verification:** `cargo test --release -p nexus-runtime --test lora_native` (10 passed) and real-model replays, run [`HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12`](../HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md).
+
 ## 2026-12-07 — Shared-prefix attention tiles keep queries isolated
 - **Type:** hardening (new kernel path reviewed)
 - **CVE / CWE / advisory:** none; CWE-200, CWE-125, CWE-787, CWE-362 controls

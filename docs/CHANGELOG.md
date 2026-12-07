@@ -1,3 +1,11 @@
+## 2026-12-07 - `update replay`: verify an update by re-training it (NT-16)
+
+### Added
+- `nexus-runtime update replay X.nxu --model M --data D`: authenticates the update, checks the base hash, re-trains with the update's rank/alpha/steps/format and the given settings, and accepts only identical adapter bytes. DP updates are refused (not replayable by design). Test `update_replay_accepts_only_the_same_training`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12`](../HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md): lora_native 10 passed; real SmolVLM updates replay to the same bytes (resident and swept); wrong lr and other data refused.
+
 ## 2026-12-07 - NT-12 research complete: verifiable training by replay
 
 ### Added

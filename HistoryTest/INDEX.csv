@@ -1484,3 +1484,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070305Z_drive-safeguards_f0504e3,2026-12-07T07:03:05Z,drive-safeguards,f0504e3,,cloud container,pass,15,0,0,"DRV-6 ordered reader: unit tests, engine bit-identity, MoE regression"
 2026-12-07_070415Z_runtime-nns_7f8dd79,2026-12-07T07:04:15Z,runtime-nns,7f8dd79,main,cloud container,pass,4,,,"nns_nxn tests incl. .nxn fuzz corpus replay + 20,000 mutations"
 2026-12-07_070829Z_nt12-replay-determinism_821f9be,2026-12-07T07:08:29Z,nt12-replay-determinism,821f9be,main,cloud container,pass,11,0,,"NT-12 research: native LoRA training is bit-reproducible (runs, thread counts, resident vs swept)"
+2026-12-07_071511Z_nt16-update-replay_024bf12,2026-12-07T07:15:11Z,nt16-update-replay,024bf12,main,cloud container,pass,10,0,0,NT-16 update replay: lora_native (10 tests incl. CLI replay) + real SmolVLM replay checks
