@@ -48,6 +48,8 @@ pub mod client;
 pub mod discovery;
 pub mod envelope;
 pub mod exchange;
+// RTM-19 (opt-in, 2026-12-07): fit facts in adverts + routing score. Remove this line and the file to drop it.
+pub mod fit_route;
 pub mod frame;
 pub mod grant;
 pub mod identity;
