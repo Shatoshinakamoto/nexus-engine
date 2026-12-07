@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Quality hub round 2: SARIF findings, scheduled re-audits, Develop Work hub (QAH-9, QAH-10, QAH-12)
+
+### Added
+- SARIF findings: gitleaks, semgrep, trivy fs/config, bandit and gosec now write `nexus-audit-<tool>.sarif` in their work folder; `nexus-develop audit findings` and bridge `quality.findings` (82 methods) read them back with CWE ids; Develop › Quality shows a findings table and passes the findings to the AI review.
+- Scheduled re-audits (opt-in, every 1/6/24 h while the page is open, approved checks only) with the next-run time.
+- Develop **Work** tab: Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels.
+
+### Changed
+- Develop's mode bar is now Chat, Work, Quality (and Routing when on); old sections still open on their sub-panel.
+
+### Evidence
+- Real scanners: [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md) (gitleaks 1, bandit 4, semgrep 2 findings; CWE-798/78/502/259). Rust [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md); UI [`2026-12-07_063041Z_claude-ui_ae0614f`](../HistoryTest/runs/2026-12-07_063041Z_claude-ui_ae0614f/RUN.md); click-through 37/37 [`2026-12-07_063054Z_claude-ui-develop-preview_ae0614f`](../HistoryTest/runs/2026-12-07_063054Z_claude-ui-develop-preview_ae0614f/RUN.md).
+
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 
 ### Added

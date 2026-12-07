@@ -1,6 +1,6 @@
 # Quality hub plan: security auditor, optimization, latency, and universal views (QAH)
 
-- **Status:** QAH-0..QAH-8 built on `main` 2026-12-07; QAH-9..QAH-14 open.
+- **Status:** QAH-0..QAH-10 and QAH-12 built on `main` 2026-12-07; QAH-11, QAH-13, QAH-14 open.
 - **Asked by:** the owner, 2026-12-07 (thread "Build native documenter and project summaries"):
   1. "include built in security auditor, and optimizations, and latency improvements … automate doing these things
      properly using all potential security related links … language specific … security audit links … automate
@@ -85,10 +85,10 @@ reaches them. Default layout is unchanged, so nothing moves for people who do no
 | QAH-6 | Live pipeline (done / now / next) from board state; window activity log | done |
 | QAH-7 | `SubPanelHub` with "Show beside"; Docs, Checks, Credits embedded | done |
 | QAH-8 | App-wide hubs (5) with strips; "Merged hubs" sidebar preset | done |
-| QAH-9 | Parse tool output into structured findings (SARIF from semgrep/gitleaks/trivy/osv-scanner `--format sarif`) and show a findings table with CWE ids | open |
-| QAH-10 | Scheduled audits: re-run approved audit checks on a timer or after each commit (person opt-in) | open |
+| QAH-9 | SARIF findings: gitleaks, semgrep, trivy fs/config, bandit and gosec write `nexus-audit-<tool>.sarif` in their work folder; `audit_kit::collect_findings`, `nexus-develop audit findings`, bridge `quality.findings`; findings table (level, CWE, file:line, rule) and findings fed to the AI review prompt | done |
+| QAH-10 | Scheduled re-audits: opt-in every 1, 6 or 24 hours while the Quality page is open; approved checks only; next-run time on the Overview (after-commit trigger not built) | done |
 | QAH-11 | Ask the owner whether to add reference hosts (owasp.org, cwe.mitre.org, nist.gov, …) to the external allow-list so they open with one click | open (owner decision) |
-| QAH-12 | More hubs inside Develop (Plan + Brainstorm + Coordinator as "Work"), cross-links Research ↔ Develop ideas | open |
+| QAH-12 | Develop Work hub: Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels of one tab; the sub-panel follows the section so the rail still filters chats | done |
 | QAH-13 | Model run of the AI review on a real local model (needs the PC queue or a cloud model connection) | open |
 | QAH-14 | Real desktop window check of Quality + hubs (joins the DEV-11 PC click-through) | open |
 
@@ -112,3 +112,13 @@ reaches them. Default layout is unchanged, so nothing moves for people who do no
   Python, Go, C/C++, containers, CI, shell) ([`2026-12-07_054627Z_audit-kit-six-repos_9aae12d`](../../HistoryTest/runs/2026-12-07_054627Z_audit-kit-six-repos_9aae12d/RUN.md)).
 - Reference reachability: 67 of 90 URLs verified; github.com, cisa.gov and csrc.nist.gov could not be verified from
   the cloud proxy (partial, [`2026-12-07_054638Z_audit-kit-links_9aae12d`](../../HistoryTest/runs/2026-12-07_054638Z_audit-kit-links_9aae12d/RUN.md)).
+
+## 7. Second round (2026-12-07, after the owner's workspace clean-up request)
+
+- QAH-9: real tools checked: gitleaks 8.30.1, bandit 1.8.6 and semgrep 1.188.0 run with the catalog argument lists
+  wrote SARIF that `audit findings` read back: 1 + 4 + 2 findings with CWE-798, CWE-78, CWE-502, CWE-259
+  ([`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md); the first try [`2026-12-07_063122Z_audit-kit-real-sarif_ae0614f`](../../HistoryTest/runs/2026-12-07_063122Z_audit-kit-real-sarif_ae0614f/RUN.md) lacked the gitleaks CWE mapping). trivy, gosec SARIF
+  flags are from their documentation and not run here (not installed in the cloud).
+- QAH-10 / QAH-12 in the UI; Rust [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md), UI [`2026-12-07_063041Z_claude-ui_ae0614f`](../../HistoryTest/runs/2026-12-07_063041Z_claude-ui_ae0614f/RUN.md), click-through 37/37 [`2026-12-07_063054Z_claude-ui-develop-preview_ae0614f`](../../HistoryTest/runs/2026-12-07_063054Z_claude-ui-develop-preview_ae0614f/RUN.md).
+- Reports are written into the person's folder: add `nexus-audit-*.sarif` to `.gitignore` (gitleaks runs with
+  `--redact`, so secrets are not copied into its report).

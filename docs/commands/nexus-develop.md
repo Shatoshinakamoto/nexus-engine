@@ -109,6 +109,7 @@ prints. Needs no data folder.
 |---|---|---|---|---|
 | `audit plan` | `--json` | text | Stacks found (with their shallowest folders), and per kind (security, optimize, latency) the catalog tools that fit, with the exact command, work folder, installed or missing, network use; reference counts. `--json` prints schema `nexus-audit-plan/1` including the three review prompts. | Commands are catalog constants; folder names only become work folders after `check_rel` (CWE-22, CWE-78/88). Links skipped (CWE-59); walk capped at 30,000 entries, depth 6 (CWE-400). |
 | `audit prompt` | `--kind=security\|optimize\|latency` (required) | – | Prints the AI review prompt for that kind (paste it into any model, or use Develop › Quality which adds check results). | The prompt names repository text as data (OWASP LLM01). |
+| `audit findings` | `--json` | text | Reads the SARIF reports (`nexus-audit-<tool>.sarif`) that the catalog tools wrote in their work folders and prints each finding: level, CWE ids, file:line, rule, message (`--json`: schema `nexus-audit-findings/1`). | Only fixed report names under planned folders, no links, 8 MiB cap, JSON only (CWE-22/59/400/502). |
 | `audit links` | `--kind=K` | all kinds | Tab-separated references that apply to the stacks: kind, stack, title, URL. | Constant https URLs. |
 | `--root=DIR` | folder | current folder | The project folder; canonicalised once. | Must be a folder. |
 
