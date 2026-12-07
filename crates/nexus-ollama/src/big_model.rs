@@ -886,9 +886,9 @@ pub struct DeterminismRecheck {
     pub reread_sha256: Option<String>,
     /// Sweeps whose digest differs from the re-read (all sweeps when there is no re-read).
     pub odd_sweeps: Vec<usize>,
-    /// `transient`: the re-read matches the other sweeps, so one read went wrong while the file is
-    /// fine (RAM or the read path, not the drive contents). `changed`: the re-read matches no sweep or
-    /// only the minority, so the bytes on disk may really differ. `unresolved`: the re-read failed or
+    /// `transient`: the re-read matches at least one sweep, so the other sweeps read wrong while the
+    /// file is fine (RAM or the read path, not the drive contents). `changed`: the re-read matches no
+    /// sweep, so the bytes on disk may really differ. `unresolved`: the re-read failed or
     /// was cancelled. `skipped`: over [`MAX_DETERMINISM_RECHECKS`].
     pub verdict: String,
 }
@@ -1416,8 +1416,10 @@ fn recheck_mismatches(
             .filter(|(_, x)| *x != d)
             .map(|(s, _)| *s)
             .collect();
-        let agree = seen.len() - odd.len();
-        item.verdict = if agree > odd.len() {
+        // The quiet re-read decides (owner-PC pass 2026-12-07: with 2 sweeps a majority rule tied 1-1 and called
+        // every one-off wrong read "changed"). If the re-read matches any sweep, the other sweeps read wrong and
+        // the file is fine; only a re-read that matches no sweep points at the file.
+        item.verdict = if odd.len() < seen.len() {
             "transient"
         } else {
             "changed"
@@ -2286,7 +2288,8 @@ mod tests {
             .map(|s| ((s.id, s.group.clone()), s))
             .collect();
         let bad = "00".repeat(32);
-        // Range A: sweep 1 read wrong once. Range B: sweeps 0 and 2 disagree with the file.
+        // Range A: sweep 1 read wrong once. Range B: sweeps 0 and 2 read wrong (still transient: the re-read
+        // matches sweep 1). Range C: every sweep disagrees with the file -> changed.
         let mut rs = rep.slices.clone();
         let (a, b) = (rs[0].plan_id, rs[1].plan_id);
         for r in rs.iter_mut() {
@@ -2301,8 +2304,32 @@ mod tests {
         assert_eq!(ra.odd_sweeps, vec![1]);
         assert!(ra.reread_sha256.as_deref().is_some_and(|x| x != bad));
         let rb = out.iter().find(|x| x.plan_id == b).unwrap();
-        assert_eq!(rb.verdict, "changed");
+        assert_eq!(rb.verdict, "transient");
         assert_eq!(rb.odd_sweeps, vec![0, 2]);
+        // Two sweeps, one wrong (the owner-PC case): a 1-1 tie that the re-read settles as transient.
+        let two: Vec<SliceResult> = rep
+            .slices
+            .iter()
+            .filter(|r| r.sweep < 2)
+            .cloned()
+            .map(|mut r| {
+                if r.plan_id == a && r.sweep == 0 {
+                    r.sha256 = bad.clone();
+                }
+                r
+            })
+            .collect();
+        let out2 = recheck_mismatches(&set, &opts, &two, &specs);
+        assert_eq!(out2.len(), 1);
+        assert_eq!(out2[0].verdict, "transient");
+        assert_eq!(out2[0].odd_sweeps, vec![0]);
+        // Every sweep disagrees with the file: changed.
+        let mut c3 = rep.slices.clone();
+        for r in c3.iter_mut().filter(|r| r.plan_id == a) {
+            r.sha256 = format!("{}{}", "11".repeat(31), r.sweep);
+        }
+        let out3 = recheck_mismatches(&set, &opts, &c3, &specs);
+        assert_eq!(out3[0].verdict, "changed");
         // Cap: every range wrong in sweep 0 -> only the first MAX are re-read.
         let mut all = rep.slices.clone();
         for r in all.iter_mut().filter(|r| r.sweep == 0) {

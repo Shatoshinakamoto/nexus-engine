@@ -43,6 +43,16 @@ This log records every security control, hardening change, vulnerability check, 
   check via scratch crate (`cargo check --target x86_64-pc-windows-msvc`); PC rerun pending. Runs
   HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2 and -3.
 
+## 2026-12-07 — Integrity baseline confirmed by a second read; slice recheck verdict (DRV-10, DRV-16)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-754 (wrong handling of an exceptional condition: a single bad read became the trusted baseline)
+- **Severity:** n/a (integrity tooling false positives; no exposure)
+- **Affected:** `crates/nexus-ollama/src/integrity_watch.rs`, `crates/nexus-ollama/src/big_model.rs`
+- **What changed:** a baseline is saved only when two reads agree (a third decides; none agreeing fails closed); the
+  slice-run recheck trusts its own quiet re-read.
+- **Why it is secure now:** NIST SI-7 (integrity checks give a trustworthy reference); fail closed on disagreement.
+- **Verification:** `HistoryTest/runs/2026-12-07_194248Z_drive-safeguards_975f1bb` (nexus-ollama lib + integrity task, pass); found by PC run `2026-12-07_083000Z_drive-safeguards_62eb706`.
+
 ## 2026-12-07 — Decentralized public diagnostics (DIAG-6)
 - **Type:** hardening (new data-sharing feature built secure by default)
 - **CVE / CWE / advisory:** none; mitigates CWE-359, CWE-200, CWE-20, CWE-22, CWE-73, CWE-116, CWE-400, CWE-770

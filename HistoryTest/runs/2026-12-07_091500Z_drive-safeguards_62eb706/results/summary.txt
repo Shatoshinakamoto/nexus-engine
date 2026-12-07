@@ -1,0 +1,11 @@
+id: 2026-12-07_091500Z_drive-safeguards_62eb706
+verdict: fail
+verdict_reason: owner-requested full PC pass (drive checks)
+passed: 117
+failed: 4
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 62eb706e
+machine: pc

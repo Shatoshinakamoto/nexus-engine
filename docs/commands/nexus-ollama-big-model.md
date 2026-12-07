@@ -54,7 +54,7 @@ than over-allocating.
 | `--budget` | `auto` or MiB | `auto` | Fixed RAM budget, or a fraction of measured free RAM at start |
 | `--auto-fraction` | float 0.01..=0.95 | `0.5` | Fraction used by `--budget auto` |
 | `--workers` | integer 1..=64 | `4` | Concurrent slice loaders |
-| `--sweeps` | integer 1..=16 | `2` | Passes over the whole model; 2 or more compare digests across passes (determinism). When digests disagree, each disagreeing range (at most 8) is re-read once after the sweeps by one reader through fresh handles and listed under `determinism_rechecks` with a verdict: `transient` (the re-read matches the other sweeps: one read went wrong, the file is fine), `changed` (the re-read matches no sweep or only the minority), `unresolved` (re-read failed or stopped) or `skipped` (over the cap). The run still fails its check either way (DRV-16) |
+| `--sweeps` | integer 1..=16 | `2` | Passes over the whole model; 2 or more compare digests across passes (determinism). When digests disagree, each disagreeing range (at most 8) is re-read once after the sweeps by one reader through fresh handles and listed under `determinism_rechecks` with a verdict: `transient` (the re-read matches at least one sweep: the others read wrong, the file is fine; settles the 1-1 tie of a 2-sweep run), `changed` (the re-read matches no sweep), `unresolved` (re-read failed or stopped) or `skipped` (over the cap). The run still fails its check either way (DRV-16) |
 | `--min-free-mib` | integer | `4096` | RAM to leave free; below it slices shrink at run time |
 | `--spot-elements` | integer | `65536` | Elements decoded per tensor part; `0` decodes every weight |
 | `--max-slice-mib` | integer | budget / (workers + 1) | Planned slice cap |
@@ -149,6 +149,8 @@ replaced atomically.
 | `--ledger FILE` | path | required | the ledger (`{"schema": 1, "entries": [...]}`, at most 4,096 files, refused if over 4 MiB or damaged) |
 | `--max-age-days N` | 0..=3650 | 7 | skip files checked within N days (`fresh`); 0 re-hashes every file |
 | `FILES...` | paths | required | files to check; links resolve to their target, folders and devices are refused |
+
+A new baseline (first check or after a rewrite) is read twice and saved only when both reads agree; if they differ, a third read decides (verdict `read_mismatch`), and three different digests save nothing and fail. So the first check of a file reads it two times (since 2026-12-07: a one-read baseline on the owner's PC was itself a wrong read). An entry recorded by an older build from one read can be removed from the ledger JSON to re-baseline the file.
 
 Verdicts: `baseline` (first check), `fresh`, `unchanged`, `modified` (size or time changed: a rewrite, new baseline),
 `changed` (same size and time, different bytes, confirmed by a second read: damaged on the drive; the baseline is kept

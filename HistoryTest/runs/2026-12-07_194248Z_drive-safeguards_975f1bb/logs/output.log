@@ -1,0 +1,4 @@
+test big_model::tests::mismatched_ranges_are_reread_and_classified ... ok
+test integrity_watch::tests::baseline_is_confirmed_by_a_second_read ... ok
+test result: ok. 157 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s

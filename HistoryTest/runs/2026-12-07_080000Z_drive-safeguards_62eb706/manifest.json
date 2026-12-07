@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "779bee17cdb70d1d6858bf918cfd84541f0ea85b9d2c0059e07bdf560d158933",
+   "size": 1780
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "50b2ff96073646259c4642ba147970e03e1d23dbc771064587a2cc9513df2ca1",
+   "size": 137
+  },
+  "results/summary.txt": {
+   "sha256": "a805a0f1455ef48bad5413787ced9ed5eea440511ff9db3e1c5bfd651bf4e849",
+   "size": 278
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12fd69cf13a406607c9dcefd28c41f9ae8081a18101a1021aa8bc07a8cd44db9",
+  "run_id": "2026-12-07_193220Z_nt-pc-pass_6e29c12"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T19:42:36Z",
+  "commit": "62eb706e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_080000Z_drive-safeguards_62eb706",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 3,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Archive benchmarks and protect drives",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-DRV-8: drive-health on A:, C:, D: (no admin)",
+  "verdict": "pass",
+  "verdict_reason": "owner-requested full PC pass (drive checks)"
+ },
+ "schema": 1
+}

@@ -1,3 +1,16 @@
+## 2026-12-07 - Owner-PC drive pass results; two labelling fixes (DRV-10, DRV-16)
+
+### Fixed
+- `nexus-ollama integrity-check`: a new baseline is confirmed by a second read (a third decides; three different
+  digests save nothing). The PC pass showed a one-read baseline that was itself a wrong read, which flagged a healthy
+  shard as `changed` forever.
+- `slice-run` recheck: a range is `transient` whenever the quiet re-read matches any sweep (a 2-sweep run tied 1-1
+  and called four one-off wrong reads `changed`; `determinism_transient` was 0).
+
+### Added
+- HistoryTest PC runs `2026-12-07_080000Z` (drive health), `083000Z` (integrity), `091500Z` (slice-run with
+  auto-throttle and temperature) and `100000Z_benchmarks` (DRV-12 summaries); cloud test `194248Z`.
+
 ## 2026-12-07 - Network training: PC pass results
 
 ### Changed

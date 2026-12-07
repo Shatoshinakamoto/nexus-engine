@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bddfc46f11dc2d867b8b27bf1799ee842667bcc50678fd5b43502bde6dbfded2",
+   "size": 1634
+  },
+  "command.txt": {
+   "sha256": "4f55cb4d5e0f3b131ca3a909f7f6edf3c55aefbb1ad30fba468f45d1eb911f3e",
+   "size": 287
+  },
+  "environment.md": {
+   "sha256": "715584fd81ff1239773e14b881b4ac8f78a46e7c189f62b667e441a173519f63",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "c18e7abe7f9547407d1f4fc02fb741b90fcddf1e2a411abf595fb149e3836a7f",
+   "size": 339
+  },
+  "results/summary.txt": {
+   "sha256": "73b78d548dc52c78282fc1c4ece2690a6c008fd82230dc1588c0b186dcd2212d",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12fd69cf13a406607c9dcefd28c41f9ae8081a18101a1021aa8bc07a8cd44db9",
+  "run_id": "2026-12-07_193220Z_nt-pc-pass_6e29c12"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "975f1bbe9d07fb182d42d9f3790de8ef91f906c8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T19:42:48Z",
+  "dirty": true,
+  "duration_s": 27.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_194248Z_drive-safeguards_975f1bb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 158,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fix two labelling defects found by the PC pass (integrity baseline, slice recheck)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
