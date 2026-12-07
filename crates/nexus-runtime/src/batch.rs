@@ -238,7 +238,8 @@ impl BatchScheduler {
     }
 
     /// Index of the queued request to admit next: the front in FIFO mode. In shortest-first mode, the earliest
-    /// request already bypassed [`ADMIT_MAX_SKIPS`] times, else the one with the shortest prompt (earliest on ties).
+    /// preempted request or request already bypassed [`ADMIT_MAX_SKIPS`] times, else the one with the shortest
+    /// prompt (earliest on ties).
     fn next_admit(&self) -> Option<usize> {
         if self.queue.is_empty() {
             return None;
@@ -246,11 +247,12 @@ impl BatchScheduler {
         if !self.admit_shortest {
             return Some(0);
         }
-        if let Some(i) = self
-            .queue
-            .iter()
-            .position(|r| self.skips.get(&r.id).copied().unwrap_or(0) >= ADMIT_MAX_SKIPS)
-        {
+        // A preempted request (put back at the front for recompute) or one bypassed too often goes first, in queue
+        // order: otherwise shorter arrivals could keep a victim out until it hits MAX_PREEMPTIONS.
+        if let Some(i) = self.queue.iter().position(|r| {
+            self.preempt_counts.get(&r.id).copied().unwrap_or(0) > 0
+                || self.skips.get(&r.id).copied().unwrap_or(0) >= ADMIT_MAX_SKIPS
+        }) {
             return Some(i);
         }
         self.queue
