@@ -454,6 +454,15 @@ impl SafeguardPolicyRegistry {
                 enabled: self.is_enabled("storage_auto_throttle"),
                 ..Default::default()
             },
+            resource: self.resource_guard_config(),
+        }
+    }
+
+    /// The DRV-14 resource guard as switched on this page (defaults: 10 % free-RAM floor, 95 % CPU ceiling).
+    pub fn resource_guard_config(&self) -> nexus_ollama::resource_monitor::ResourceGuardConfig {
+        nexus_ollama::resource_monitor::ResourceGuardConfig {
+            enabled: self.is_enabled("resource_guard"),
+            ..Default::default()
         }
     }
 
@@ -1173,6 +1182,22 @@ pub fn default_safeguard_entries() -> Vec<SafeguardEntry> {
             policy_note: None,
         },
         SafeguardEntry {
+            id: "resource_guard".into(),
+            title: "Pause Long Runs When RAM or CPU Runs Short".into(),
+            category: SafeguardCategory::StorageHealth,
+            risk_tier: SafeguardRiskTier::Low,
+            summary: "Long sliced loads, conversions, fuses, merges and growth pause for 2 s at a time while the computer's free RAM stays under 10 % or its CPU stays over 95 % busy, so other programs and Windows keep room.".into(),
+            description: "A built-in monitor reads free RAM and CPU load at most once a second. When the shortage lasts 3 seconds the run pauses briefly between reads or writes (at most 200 pauses per run, each at most 30 s, Cancel still works). It never stops a run and never changes the data. On the owner's PC another job once held about 104 GB and Windows logged a low-memory event; a 671B conversion ran with 7-10 GB free.".into(),
+            examples_when_on: "While a browser and a game use most of the RAM, a 671B slice run pauses 2 s at a time until free RAM is back above 10 %, and the report lists each pause.".into(),
+            examples_when_off: "Runs use RAM and CPU as their own budgets allow; nothing pauses for the rest of the computer (the slice-run RAM budget still applies).".into(),
+            configurable: true,
+            default_enabled: false,
+            enabled: false,
+            require_confirmation: false,
+            scope_allowlist: Vec::new(),
+            policy_note: None,
+        },
+        SafeguardEntry {
             id: "storage_write_free_floor".into(),
             title: "Free-Space Floor for Model Writes".into(),
             category: SafeguardCategory::StorageHealth,
@@ -1234,8 +1259,8 @@ mod tests {
     fn test_default_safeguards_have_rich_metadata_and_toggle_controls() {
         let mut reg = SafeguardPolicyRegistry::new();
         assert_eq!(reg.active_profile, "standard_safe");
-        assert_eq!(reg.safeguards.len(), 20);
-        assert_eq!(reg.compact_summaries().len(), 20);
+        assert_eq!(reg.safeguards.len(), 21);
+        assert_eq!(reg.compact_summaries().len(), 21);
 
         for entry in &reg.safeguards {
             assert!(!entry.title.is_empty());
@@ -1320,11 +1345,14 @@ mod tests {
         assert_eq!(c.min_free_bytes, Some(DRIVE_WRITE_FREE_FLOOR_BYTES));
         assert!(c.slowdown_pause);
         assert!(!c.auto_throttle.enabled);
+        assert!(!c.resource.enabled, "DRV-14 resource guard is off by default");
         assert!(c.validate().is_ok());
         reg.toggle_safeguard("storage_write_free_floor", false, None, None, None).unwrap();
         reg.toggle_safeguard("storage_write_slowdown_pause", false, None, None, None).unwrap();
         reg.toggle_safeguard("storage_auto_throttle", true, None, None, None).unwrap();
+        reg.toggle_safeguard("resource_guard", true, None, None, None).unwrap();
         let c = reg.drive_write_config();
+        assert!(c.resource.enabled);
         assert_eq!(c.min_free_bytes, None);
         assert!(!c.slowdown_pause);
         assert!(c.auto_throttle.enabled);
@@ -1460,7 +1488,7 @@ mod tests {
             .unwrap()
             .retain(|e| e["id"] != "core_runtime_memory_and_sandbox_integrity");
         let loaded: SafeguardPolicyRegistry = serde_json::from_value(json).unwrap();
-        assert_eq!(loaded.safeguards.len(), 20);
+        assert_eq!(loaded.safeguards.len(), 21);
         let mut loaded = loaded;
         let d = loaded
             .evaluate_action("core_runtime_memory_and_sandbox_integrity", "x", None, true)

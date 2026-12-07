@@ -1,0 +1,8 @@
+warning: manual implementation of `.is_multiple_of()`
+   --> /home/user/nexus-engine/crates/nexus-ollama/src/resource_monitor.rs:273:12
+    |
+273 |         if r.samples % s.stride == 0 {
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `r.samples.is_multiple_of(s.stride)`
+--
+warning: `sgcheck` (lib) generated 1 warning (run `cargo clippy --fix --lib -p sgcheck -- ` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.20s

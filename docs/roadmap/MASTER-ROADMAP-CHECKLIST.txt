@@ -1333,7 +1333,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DRV-13 | Automatic throttle with a built-in usage monitor (owner request 2026-12-06): learn the drive's top speed, track recent usage, throttle long constant reads and writes from 80 % toward 50 % with full-speed bursts, choose the level from how the bursts perform; switch `storage_auto_throttle` (off)
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:58 | source-partial | independently-verified=no | status=`[~]` code and tests 2026-12-06; PC run open
 [ ] DRV-14 | Resource guard on the same monitor (owner request 2026-12-06): RAM, CPU and later GPU (behind the GPU safety rules) as sources with the same rolling window and events, so other guards read one monitor instead of measuring for themselves
-    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:59 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:59 | source-partial | independently-verified=no | status=`[~]` 2026-12-07: `resource_monitor.rs` (free RAM + CPU, 1 s samples, bounded) and the resource guard on it, used by the read and write guards; switch `resource
 [ ] DRV-15 | Throttle and floor for conversions and growth (`.nxm` convert, grow, re-quantise), the rest of DRV-7 and DRV-13
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:60 | source-partial | independently-verified=no | status=`[~]` 2026-12-06: conversion (`.nexus` staging and final copy, `.nxm` v2), growth and native merge write through `GuardedWrite` with the job's guard from the th
 [ ] DRV-16 | Explain the slices that read differently in one sweep on the owner's PC (2026-12-05): file, reader or RAM

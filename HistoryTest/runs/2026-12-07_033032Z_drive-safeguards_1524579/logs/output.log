@@ -1,0 +1,10 @@
+     Running unittests src/lib.rs (target/debug/deps/nexus_ollama-a35fdae8c221916e)
+test result: ok. 130 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+     Running tests/convert_write_guard.rs (target/debug/deps/convert_write_guard-5026e587d045db51)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-90d7319eadc42add)
+test result: ok. 949 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 21.10s
+     Running tests/desktop_routes.rs (target/debug/deps/desktop_routes-eb6529f2e88eecd4)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+     Running tests/grow_native.rs (target/debug/deps/grow_native-265f5f5001bf480e)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s

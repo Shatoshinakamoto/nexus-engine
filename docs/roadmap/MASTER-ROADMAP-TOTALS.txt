@@ -5,15 +5,15 @@ Reachable Markdown documents: 337
 SOURCE_ENTRIES_TOTAL = 18117
 SOURCE_CHECKED_CHECKBOXES = 301
 SOURCE_CLAIMS_DONE_ROWS = 305
-SOURCE_PARTIAL_ROWS = 94
-SOURCE_UNCHECKED_CHECKBOXES = 17025
+SOURCE_PARTIAL_ROWS = 95
+SOURCE_UNCHECKED_CHECKBOXES = 17024
 SOURCE_UNMARKED_ENTRIES = 392
 SOURCE_CHECKED_OR_CLAIMED_DONE = 606
 SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 17511
 FEATURE_PLAN_TASK_ROWS = 338
 FEATURE_PLAN_ROWS_CLAIMED_DONE = 144
-FEATURE_PLAN_ROWS_PARTIAL = 64
-FEATURE_PLAN_ROWS_NOT_STARTED = 130
+FEATURE_PLAN_ROWS_PARTIAL = 65
+FEATURE_PLAN_ROWS_NOT_STARTED = 129
 INDEPENDENTLY_VERIFIED = 3
 NOT_INDEPENDENTLY_VERIFIED = 18114
 
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=338; checked=0; claims-done=144; partial=64; unchecked=128; unmarked=2; independently-verified=0
+Feature-plan task rows: total=338; checked=0; claims-done=144; partial=65; unchecked=127; unmarked=2; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=0; claims-done=0; partial=0; unchecked=16860; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=211; checked=202; claims-done=0; partial=0; unchecked=9; unmarked=0; independently-verified=0
