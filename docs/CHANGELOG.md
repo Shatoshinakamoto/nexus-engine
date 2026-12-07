@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Coordinator digest (CWF-12, part)
+
+### Added
+- The coordinator thread's `coord_read` context now ends with one digest of the last two hours (each thread once with its latest status, hand-offs, turns, expired leases, open decisions), from the documenter's read-only `docs_kit::thread_summary`, labelled as data. Evidence: [`2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc`](../HistoryTest/runs/2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc/RUN.md), 19/19 checks.
+
 ## 2026-12-07 - Folded thread summary for the coordinator digest (DOC-13)
 
 ### Added

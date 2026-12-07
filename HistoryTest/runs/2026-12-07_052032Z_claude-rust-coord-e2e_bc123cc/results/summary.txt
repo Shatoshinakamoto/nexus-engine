@@ -1,0 +1,11 @@
+id: 2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.2
+commit: bc123cc78e8aad0ea1a4ec495100d4bb8e6b6518
+machine: cloud
