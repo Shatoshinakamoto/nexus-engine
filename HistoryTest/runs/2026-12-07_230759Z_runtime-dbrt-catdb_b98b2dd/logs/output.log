@@ -1,0 +1,41 @@
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 46.46s
+     Running tests/convert_dbrt_catdb_http.rs (target/debug/deps/convert_dbrt_catdb_http-8a898bcd3e128169)
+
+running 2 tests
+test desktop_convert_to_dbrt_and_repack_between_nexus_containers ... ok
+test catdb_is_opt_in_and_adds_routed_context_to_chats ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+     Running tests/dbrt_load.rs (target/debug/deps/dbrt_load-e07a70955e4421e7)
+
+running 12 tests
+test flipped_manifest_byte_is_refused_at_open ... ok
+test flipped_weight_byte_is_refused_by_the_engine ... ok
+test direct_sources_pack_and_match_direct_load ... ok
+test nexus_extension_on_dbrt_bytes_is_refused ... ok
+test other_kinds_and_stray_extents_are_refused ... ok
+test output_never_overwrites_its_input ... ok
+test dense_transformer_every_dtype ... ok
+test gemma4_moe_from_direct_load ... ok
+test state_space_and_hybrid ... ok
+test moe_architectures ... ok
+test transformer_variants ... ok
+test qwen35_gated_delta_variants ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 48s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-7bd8863fc0ca93f8)
+
+running 4 tests
+test convert_repack::tests::dbrt_is_chosen_by_format_or_name ... ok
+test catdb_routes::tests::off_by_default_and_names_are_not_paths ... ok
+test catdb_routes::tests::create_teach_context_and_bound_chat_hook ... ok
+test server::tests::test_jobs_convert_and_interrupted_snapshot_http ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1061 filtered out; finished in 0.53s
+

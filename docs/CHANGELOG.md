@@ -1,3 +1,29 @@
+## 2026-12-07 - Desktop `.dbrt` conversion and category database (catdb)
+
+### Added
+- NEXUS Desktop converts to the `.dbrt` database-runtime container: Model Workshop › Convert › Output ".dbrt database
+  runtime" (`format: "dbrt"` on `POST /v1/nexus/jobs/convert`; compiled like `.nexus` with the same policy, fidelity
+  gate and lineage, then packed; `crates/nexus-runtime/src/convert_repack.rs`).
+- Repacking between NEXUS's own containers in the desktop and the conversion job: `.nexus` ↔ `.nxm` ↔ `.dbrt`, every
+  tensor byte unchanged, weights verified first (desktop parity with `nexus-ollama dbrt-pack` / `dbrt-unpack`).
+- `.dbrt` files appear in desktop model scans, drop / Browse intake and the Browse dialog filter.
+- New opt-in crate `crates/nexus-catdb` and CLI `nexus-catdb`: category > sub-category tree learned from taught
+  passages, prompt routing (beam search over count experts), routed FTS5 context, exact teach / forget without
+  retraining, research cache keyed by the normalised link (a link is read once). Native counterpart of the owner's
+  CatDB / dbrt prototypes in arena-nexus-engine.
+- Runtime routes `GET|POST /v1/nexus/catdb/config`, `GET /v1/nexus/catdb/list`, `POST /v1/nexus/catdb/op` (off by
+  default, management token) and the chat field `nexus_catdb` (plus `auto_bound` for databases bound to a model).
+- Desktop: Model Workshop › Category database step; bridge actions `catdbConfig`, `catdbConfigSet` (confirmed),
+  `catdbList`, `catdbOp` in both shells.
+- Docs: [`features/catdb-context.md`](features/catdb-context.md), [`commands/nexus-catdb.md`](commands/nexus-catdb.md),
+  [`configuration/catdb-json.md`](configuration/catdb-json.md); `.dbrt` desktop section in
+  [`features/dbrt-container.md`](features/dbrt-container.md). PC checks DBC-PC-1..4 in `qa/single-pc-pass-2026-12.md`.
+- Tests: `crates/nexus-catdb/tests/catdb_contracts.rs` (9 + 5 unit), `crates/nexus-runtime/tests/convert_dbrt_catdb_http.rs`
+  (2), lib tests in `catdb_routes.rs` / `convert_repack.rs`, `claude-ui/tests/catdb.test.ts`. Evidence:
+  `HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd` (14 pass),
+  `HistoryTest/runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd` (18 pass, incl. the 12 existing `dbrt_load` tests),
+  `HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd` (window 375 pass / 1 skipped, shell core + parity pass).
+
 ## 2026-12-07 - Fit facts match the engine (RTM-2)
 
 ### Fixed

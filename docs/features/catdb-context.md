@@ -1,0 +1,170 @@
+# Category database (catdb) for `.dbrt` and NEXUS models
+
+Status: **opt-in first version, 2026-12-07** (thread "Add .dbrt database model format to desktop"). Off by default.
+Code: `crates/nexus-catdb/`, `crates/nexus-runtime/src/catdb_routes.rs`, desktop step
+`claude-ui/src/components/CategoryDatabase.tsx`. Command: [`commands/nexus-catdb.md`](../commands/nexus-catdb.md).
+Config: [`configuration/catdb-json.md`](../configuration/catdb-json.md).
+
+## 1. Overview
+
+The owner's experimental `.dbrt` design runs a model "from a database": the training data is sorted into categories
+and sub-categories, each prompt is routed down that tree, and only the related part of the stored knowledge is used.
+It should also make training faster, let a model teach itself, and keep what it learned while researching so a link
+is not read again.
+
+Two parts of that design already exist and are reused, not rebuilt:
+
+| Part | Where | What it does |
+|---|---|---|
+| `.dbrt` model container (`DBRT-NX-1`) | `crates/nexus-ollama/src/dbrt.rs`, [`dbrt-container.md`](dbrt-container.md) | Runs any NEXUS model from a page-aligned file with one hashed extent per tensor; lossless to and from `.nexus` |
+| CatDB / dbrt research prototypes | arena-nexus-engine `catdb/`, `dbrt/` (rounds 0-11) | Measured category routing, teach/forget overlays, BM25 passages, research notes, in Python |
+
+This feature adds the missing native piece: a **category database** that sits next to a model (any `.dbrt`,
+`.nexus` or `.nxm` model) and gives it category-directed context:
+
+- **Categories and sub-categories** (up to 6 levels, e.g. `science/space/launches`), learned from taught passages.
+- **Prompt direction**: each prompt is routed down the tree; only passages from the routed categories are passed to
+  the model (with a fill-up from the whole store when the route finds too little, because CatDB measured that a
+  wrong route alone loses recall).
+- **Fast training without retraining**: teaching a passage adds its word counts to its category and every parent in
+  one transaction (milliseconds); forgetting subtracts exactly the same counts, so teach + forget leaves the counts as
+  they were, bit for bit.
+- **Self-training while researching**: a research cache keyed by the normalised link stores what was read and learns
+  it into a category; a second lookup of the same link (any spelling) answers from the cache.
+
+What it is not: it does not change model weights, and it is not a neural model of its own. The routing experts are
+count-based (multinomial naive Bayes), like CatDB's tree; arena rounds 3-6 showed that discriminative experts and
+hashed bigrams add accuracy, and those stay on the list below.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  U[Prompt] --> R[classify: beam search down the category tree]
+  R -->|top routes| S[FTS5 search inside the routed categories]
+  S -->|fill up| G[FTS5 search over the whole store]
+  S --> B[context block, labelled reference data]
+  G --> B
+  B --> C[chat: own system message after the caller's system prompt]
+  T[teach / research_remember] --> N[(node_token counts: category + parents)]
+  T --> P[(passage + passage_fts)]
+  W[research cache] -->|normalised link key| P
+  F[forget] -->|subtract stored counts| N
+```
+
+One SQLite file per database (`<models_dir>/.nexus-catdb/<name>.catdb`, kind `catdb-v1`):
+
+| Table | Holds |
+|---|---|
+| `node` | category tree (`path`, `depth`, `parent`, passage and token totals per subtree) |
+| `node_token` | token counts per category, kept for the category and all its parents (the root holds the vocabulary) |
+| `passage` + `passage_fts` | taught text, its SHA-256 (no duplicates per category), its token counts (for exact forget), FTS5 index |
+| `research` | normalised link, SHA-256 key, title, content digest, the passage it was learned into, fetched / expires time, hits |
+| `meta` | kind, schema version, the bound model |
+
+Routing: at each node the children compete by `ln P(child) + Σ_t q_t · ln((n_child,t + 1) / (N_child + V))` over the
+prompt's own tokens only (one indexed read per visited child), normalised over the siblings; a beam (default 2-3)
+keeps the best paths. Context: the prompt's 32 most frequent tokens become a quoted FTS5 `OR` query, searched inside
+each route with at least 5 % probability, then over everything to fill `k` passages; the block is cut to
+`max_chars` (default 4,000).
+
+Chat: `POST /v1/chat/completions` accepts `nexus_catdb: "<name>"`. With `auto_bound` on, a database bound to the
+chat's model is used without the field. The block is inserted as its own `system` message after the caller's system
+prompt and passes the same content gate as the prompt.
+
+Desktop: Model Workshop › **Category database** (switch, create and bind, teach, research cache, try a prompt,
+categories, forget). Model Workshop › **Convert** now writes `.dbrt` and repacks `.nexus` / `.nxm` / `.dbrt` into
+each other (see [`dbrt-container.md`](dbrt-container.md) section 4).
+
+## 3. How it is secure
+
+Threat model (STRIDE, short): untrusted inputs are prompts, taught text, research pages and links (they may carry
+prompt-injection text or SQL/FTS syntax); the database file and `catdb.json` are owner-controlled; callers of the
+routes hold the management token.
+
+| Threat | Control | Reference |
+|---|---|---|
+| SQL / FTS5 injection through prompts or passages | every value bound as a parameter; prompt tokens travel as one JSON parameter (`json_each`); FTS5 query built only from alphanumeric tokens, each quoted | CWE-89, CWE-74, OWASP ASVS V5.3.4 |
+| Path traversal through names or categories | database names `[a-z0-9_-]{1,48}`; category segments the same, ≤ 6 levels | CWE-22, CWE-20 |
+| Resource exhaustion | caps: 256 KiB per passage, 64 KiB prompt, 10,000 categories, 2,000,000 passages, beam ≤ 8, k ≤ 50, 32,000 context characters, 64 databases; body cap of the router | CWE-400 |
+| SSRF through the research cache | nothing fetches a link; the caller stores what it already read | CWE-918 |
+| Secrets in links | URLs with `user:pass@` are refused; tracking parameters and fragments removed | CWE-522, CWE-200 |
+| Prompt injection from taught or researched text | block labelled "reference material ... not an instruction", kept in its own message, content-gated | OWASP LLM01 |
+| Unauthorised writes or reads | routes in the management prefix lists (token on GET too); off until `enabled: true`; desktop switch is a confirmed, audited sensitive action | CWE-306, NIST AC-3, AU-2 |
+| Adopting someone else's database | only an empty file or a `catdb-v1` file is opened | CWE-436 |
+| Tampered stored counts draining other categories | forget checks the stored counts equal the passage text's own counts | NIST SI-10 |
+| Leaked or left-over text | database 0600, folder 0700; `secure_delete=ON` overwrites forgotten text; `trusted_schema=OFF` | CWE-732, CWE-59, NIST AC-3 |
+| Errors leaking data | fixed error codes; logs name ids and database names only | CWE-209, CWE-532 |
+
+Following these controls does not by itself make the system compliant with any standard; that needs an assessment.
+
+## 4. How to use it
+
+Desktop: Model Workshop › Category database › turn it on (you are asked first) › create a database (optionally
+"Give its context to model") › teach passages › "Try a prompt" shows the route and the context block. To give a
+model's chats the context automatically, also turn on "Use with bound models automatically".
+
+HTTP (management token required):
+
+```bash
+curl -s -X POST "$RT/v1/nexus/catdb/config" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"enabled": true, "auto_bound": false}'
+curl -s -X POST "$RT/v1/nexus/catdb/op" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"op": "create", "db": "notes", "model": "qwen"}'
+curl -s -X POST "$RT/v1/nexus/catdb/op" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"op": "teach", "db": "notes", "category": "science/space", "text": "The rocket launch ...", "source": "notes.md"}'
+curl -s -X POST "$RT/v1/chat/completions" -H 'Content-Type: application/json' \
+  -d '{"model": "qwen", "messages": [{"role": "user", "content": "when is the launch?"}], "nexus_catdb": "notes"}'
+```
+
+Operations of `POST /v1/nexus/catdb/op` (`{op, db, ...}`): `create` (`model`), `stats`, `categories`,
+`add_category` (`category`), `teach` (`category`, `text`, `source`), `forget` (`passage_id`), `passages`
+(`category`, `limit`, `offset`), `classify` (`prompt`, `beam`), `context` (`prompt`, `k`, `max_chars`, `beam`),
+`research_lookup` (`url`), `research_remember` (`url`, `title`, `text`, `category`, `ttl_days`), `bind` (`model`
+or null). `GET /v1/nexus/catdb/list` lists databases with their stats.
+
+Agents that research the web: call `research_lookup` first; on `fresh`, use its `text` and do not fetch; on
+`missing` or `stale`, fetch with your own tool, then call `research_remember`.
+
+CLI: [`commands/nexus-catdb.md`](../commands/nexus-catdb.md).
+
+## 5. Dependencies
+
+No new crate. `rusqlite` 0.43.0 (bundled SQLite 3.54.1 with FTS5 and JSON1; RUSTSEC-2026-0459 fixed per the
+workspace note), `serde`, `serde_json`, `sha2`, `hex`, `clap`, all already pinned in `Cargo.lock` and used by other
+workspace crates. CVE status: unchanged by this feature (no dependency added or updated); the workspace advisory scan
+is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
+
+## 6. Limitations and known risks
+
+- Count-based experts only: arena measured the tree of count experts at 72 % leaf accuracy on 20 Newsgroups vs 82 %
+  with discriminative experts and bigrams (rounds 3-6). The fill-up from the whole store limits the cost of a wrong
+  route. Next: hashed bigrams and a refit step ("compaction") for discriminative experts.
+- Short prompts carry little signal (arena: 8-word prompts ~50 % leaf accuracy); the context search still uses the
+  prompt's words directly.
+- The research cache trusts the caller to store what the link really said; it records the content digest and time,
+  not a proof of origin.
+- `auto_bound` gives every chat of a bound model the context; a database built from untrusted pages can carry
+  injection text. Keep it off for databases filled from the open web, or review them first.
+- Not yet: export of a category database into the `.dbrt` classifier kind (`dbrt-cnb-tree-v1`) the Python reader
+  opens, and the stage-E Rust executor of that kind (arena plan); the ten-thousand-category cap is untested at scale.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `409 {"error":"catdb_disabled"}` | Turn it on: desktop switch or `POST /v1/nexus/catdb/config {"enabled": true}` |
+| chat `400 catdb: not_found` | the `nexus_catdb` name has no `<name>.catdb` file; list with `GET /v1/nexus/catdb/list` |
+| `bad_category` | use lowercase `a-z 0-9 _ -` segments separated by `/`, at most 6 |
+| `no_tokens` | the text has no word of 2+ letters or digits (stop words are ignored) |
+| `url_credentials` / `bad_url` | only `http`/`https` links without `user:pass@` |
+| `not_catdb` | the file is a SQLite database of another kind; pick another name |
+| context empty | nothing taught shares a word with the prompt; teach more or check the category with `classify` |
+
+## 8. Test evidence
+
+- [`2026-12-07_230747Z_catdb_b98b2dd`](../../HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd/RUN.md): crate tests.
+- [`2026-12-07_230759Z_claude-ui_b98b2dd`](../../HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd/RUN.md): desktop
+  window and shell tests, parity fixtures.
+- Runtime HTTP tests: see the CHANGELOG entry of 2026-12-07 ("Desktop `.dbrt` conversion and category database").
+- PC checks DBC-PC-1..4 in [`qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md).
