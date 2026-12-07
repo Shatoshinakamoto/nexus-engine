@@ -166,8 +166,21 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 23:15:48 | runtime-auto | `eb32c5b` | pass | [RTM-16 nexus-fit --auto: unit tests + A/B vs defaults on 3 models](runs/2026-12-07_231548Z_runtime-auto_eb32c5b/RUN.md) |
+| 2026-12-07 23:07:39 | runtime | `c35dfb5` | pass | [LoRA trainer stable sigmoid: Qwen3-0.6B NaN fix](runs/2026-12-07_230739Z_runtime_c35dfb5/RUN.md) |
+| 2026-12-07 23:06:06 | runtime-nns-profile | `970bb21` | pass | [NNS-10 decode profile on Qwen2.5 0.5B Q8_0: where fused hot-layer kernels could help](runs/2026-12-07_230606Z_runtime-nns-profile_970bb21/RUN.md) |
+| 2026-12-07 23:05:45 | fourth-mode-caps | `dcb6566` | pass | [Fourth mode CAP contracts incl. CAP-421 idle suspension and CAP-424 QoS lanes](runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566/RUN.md) |
+| 2026-12-07 22:59:29 | fourth-mode-caps | `9f8b4e7` | pass | [Fourth mode CAP contracts incl. CAP-424 QoS lanes](runs/2026-12-07_225929Z_fourth-mode-caps_9f8b4e7/RUN.md) |
+| 2026-12-07 22:53:55 | develop-native-clickthrough | `88a9b50` | invalid | [run 5: all 6 pass, but the model copied usedIn src/kquant.rs from the prompt example](runs/2026-12-07_225355Z_develop-native-clickthrough_88a9b50/RUN.md) |
+| 2026-12-07 22:53:49 | develop-native-clickthrough | `88a9b50` | pass | [run 6: all 6 pass; the model suggested ggml, url https://github.com/ggml-org/ggml, usedIn src/main.rs from the finding;](runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2/RUN.md) |
+| 2026-12-07 22:53:49 | develop-native-clickthrough | `88a9b50` | fail | [run 4: model read the findings but wrote itemAdd instead of creditAdd](runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50/RUN.md) |
+| 2026-12-07 22:53:49 | claude-rust | `88a9b50` | pass | [DEV-3/DEV-7 unit + real repository credit scan](runs/2026-12-07_225349Z_claude-rust_88a9b50/RUN.md) |
+| 2026-12-07 22:53:48 | develop-native-clickthrough | `88a9b50` | fail | [run 3: DEV-3 passes; DEV-7 judged a streaming reply](runs/2026-12-07_225348Z_develop-native-clickthrough_88a9b50-3/RUN.md) |
+| 2026-12-07 22:53:48 | develop-native-clickthrough | `88a9b50` | fail | [run 2: Save to folder gave no confirmation; Credits reply 'upstream unreachable'](runs/2026-12-07_225348Z_develop-native-clickthrough_88a9b50-2/RUN.md) |
+| 2026-12-07 22:53:48 | develop-native-clickthrough | `88a9b50` | fail | [run 1: harness found no Save to folder, Credits thread used llama3.2](runs/2026-12-07_225348Z_develop-native-clickthrough_88a9b50/RUN.md) |
+| 2026-12-07 22:53:46 | runtime-nns-deepcache-real | `50c8359` | fail | [NNS-7 DeepCache inner U-Net feature cache on SD 2.1-base: negative](runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359/RUN.md) |
 | 2026-12-07 22:53:36 | runtime-bitdelta | `e30051a` | pass | [RTM-11 BitDelta gate: 1-bit delta of SmolLM2-135M-Instruct over its base, end to end](runs/2026-12-07_225336Z_runtime-bitdelta_e30051a/RUN.md) |
 | 2026-12-07 22:49:27 | swarm-fitroute | `c37cad1` | pass | [RTM-19 fit facts in swarm adverts + routing score; whole nexus-swarm suite](runs/2026-12-07_224927Z_swarm-fitroute_c37cad1/RUN.md) |
+| 2026-12-07 22:49:27 | fourth-mode-caps | `d732770` | pass | [Fourth mode CAP contracts incl. CAP-436 kernel mount probe](runs/2026-12-07_224927Z_fourth-mode-caps_d732770/RUN.md) |
 | 2026-12-07 22:46:15 | p2p-node | `732daff` | pass | [P2P B2 re-run: node setup routes; real P2P-AI Go node (P2P-AI 0016d9bb) accepts the config and runs under the supervisor](runs/2026-12-07_224615Z_p2p-node_732daff/RUN.md) |
 | 2026-12-07 22:44:48 | docs-tests | `5b303da` | pass | [Docs tests after merging main](runs/2026-12-07_224448Z_docs-tests_5b303da/RUN.md) |
 | 2026-12-07 22:44:17 | runtime-fitfacts | `a53e1e7` | pass | [RTM-2 header-only model facts vs engine on 9 GGUF files](runs/2026-12-07_224417Z_runtime-fitfacts_a53e1e7/RUN.md) |

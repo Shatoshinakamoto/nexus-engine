@@ -172,6 +172,16 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const proxyState = useApp((s) => s.services.find((x) => x.id === "proxy")?.state);
   const thread = board.threads.find((t) => t.id === selectedThread) ?? null;
   const project = board.projects.find((p) => p.id === projectId) ?? null;
+  // DEV-7 real run 2026-12-07: a thread made by a button (Credits "AI review") fell back to the app default model
+  // (llama3.2, not installed) although the person had picked a runtime model in this project. A thread without
+  // its own model now starts on the model of the project's most recently used thread, then the app default.
+  const fallbackModel = useMemo(
+    () =>
+      board.threads
+        .filter((t) => t.projectId === projectId && t.model && t.id !== selectedThread)
+        .sort((a, b) => b.updatedAt - a.updatedAt)[0]?.model || defaultModel,
+    [board.threads, projectId, selectedThread, defaultModel],
+  );
   const [text, setText] = useState("");
   // Dictation (plan DEV-29): the running recording, and whether its text is being made.
   const recording = useRef<Recording | null>(null);
@@ -337,7 +347,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     for (const m of r.data.models ?? []) if (m.name && isRuntimeModel(m)) runtimeModels.add(String(m.name));
     return { ok: true as const, data: (r.data.models ?? []).map((m) => String(m.name ?? "")).filter(Boolean) };
   }, [proxyState]);
-  const currentModel = conv?.model || thread?.model || defaultModel;
+  const currentModel = conv?.model || thread?.model || fallbackModel;
   const modelOptions = useMemo(() => {
     const names = new Set(models.data ?? []);
     const remoteIds = new Set(conns.remote.map((r) => r.value));
@@ -350,7 +360,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const sys = useMemo(
     () => {
       if (!thread) return null;
-      const base = chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research, tools: toolsPrompt(ctools.connectors) });
+      const base = chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research, tools: toolsPrompt(ctools.connectors), threadId: thread.id });
       // DEV-19: with a folder attached the model may propose whole files for review (nothing is written until kept).
       return workspaces.length ? { ...base, prompt: `${base.prompt}\n\n${FILE_PROMPT}` } : base;
     },
@@ -410,7 +420,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
           return;
         }
         const summary = [thread.summary ? `Earlier: ${thread.summary.slice(0, 800)}` : "", last.content.trim()].filter(Boolean).join("\n\n").slice(0, 16000);
-        const fresh = ensureConversation(conv.model || defaultModel);
+        const fresh = ensureConversation(conv.model || fallbackModel);
         await act("threadUpdate", { id: thread.id, summary, conversationId: fresh, contextTokens: estimateTokens(summary) });
         toast("ok", "Context compacted", "The chat continues from a summary; the full history stays in Chat.");
         return;

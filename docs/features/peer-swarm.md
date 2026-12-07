@@ -400,8 +400,8 @@ sequenceDiagram
 - Same math as one node: with the same seed and settings the split loss equals `LoraTrainer::step` on one node and
   the peer's adapters equal the one-node adapters of its layers (difference 0 on the synthetic lab model at cut 1 of 2
   and at cut 0, the peer training every layer; on real Qwen2.5-0.5B split 12/24 the loss fell from 1.333 to 0.447 in
-  three steps, the same as one node, with adapter difference 0). On Qwen3-0.6B the one-node trainer itself gives a
-  non-finite loss after its first step, so that model is not a training reference yet.
+  three steps, the same as one node, with adapter difference 0). On real Qwen3-0.6B split 14/28 the loss fell from 1.487 to
+  0.306 in three steps, also the same as one node.
 - Served only while `swarm.training.enabled` is on (capability `train.lora.slice`, scope `trusted` or `all`), checked
   separately from inference: a peer with only inference sharing refuses a training stage with `denied`. A training
   stage takes only training requests and an inference stage none (`CWE-664`).

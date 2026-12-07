@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b465d707e00f06ce5f03d498475799e56c39363e143dc8f65485aca7ce2ff50e",
+   "size": 2312
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "97aae0ced84fac485a94f09cb58b7c1fce0086af56f96a84dedb17818d6d0a9a",
+   "size": 148
+  },
+  "logs/driver.log": {
+   "sha256": "78fe0f88f9681ec817478ca8b9ce5fea375518757f76c2c6544e129888f1b492",
+   "size": 457
+  },
+  "logs/tap.log": {
+   "sha256": "c6895a00c5a5b778d3d629fdd4d53afa82f6299d29900e148c713e14c7ec7fe8",
+   "size": 5541
+  },
+  "results/results.json": {
+   "sha256": "dcabd5e17a8bd752bab18eb60bdaa5cde871ab78e739854f2c40afe37f9d42ad",
+   "size": 2490
+  },
+  "results/summary.txt": {
+   "sha256": "b91d6f325394adfeb6f97162ae5ccf830ae10389c8c03d0dc31aa2fc891b81c6",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6aad7828f35925b13a395d4ede5fdd9a67b91021b3e1a2ffe83ff8f891478a86",
+  "run_id": "2026-12-07_225348Z_develop-native-clickthrough_88a9b50"
+ },
+ "run": {
+  "area": "develop-native-clickthrough",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:53:48Z",
+  "commit": "88a9b507542fd6a02e839f7947f24429ff32600e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:53:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_225348Z_develop-native-clickthrough_88a9b50-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/tap.log": {
+    "hostname": 2
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "run 2: Save to folder gave no confirmation; Credits reply 'upstream unreachable'",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

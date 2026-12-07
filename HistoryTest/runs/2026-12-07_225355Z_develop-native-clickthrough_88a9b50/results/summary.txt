@@ -1,0 +1,11 @@
+id: 2026-12-07_225355Z_develop-native-clickthrough_88a9b50
+verdict: invalid
+verdict_reason: The model copied usedIn from the creditAdd example in the prompt, so the pass did not show a real review. Example made neutral; check now requires the finding's file (run 6 passes).
+passed: 6
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 88a9b507542fd6a02e839f7947f24429ff32600e
+machine: cloud

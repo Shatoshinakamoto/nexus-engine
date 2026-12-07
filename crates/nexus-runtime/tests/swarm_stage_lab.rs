@@ -1001,9 +1001,7 @@ async fn split_lora_training_matches_one_node() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn real_model_split_lora_training_matches_one_node() {
-    // A real model the one-node trainer handles: the trainer is verified on Qwen2.5-0.5B `.nexus`; on Qwen3-0.6B the
-    // one-node `LoraTrainer::step` itself gives a non-finite loss after its first step (measured 2026-12-07, GGUF and
-    // compiled `.nexus`, lr 1e-2 and 1e-4), so it cannot be the reference there.
+    // A real dense model the LoRA trainer supports (checked with Qwen2.5-0.5B and Qwen3-0.6B).
     let Some(src) = std::env::var_os("NEXUS_SWARM_REAL_TRAIN_MODEL").map(PathBuf::from).filter(|p| p.is_file()) else {
         eprintln!("skipped: set NEXUS_SWARM_REAL_TRAIN_MODEL to a .nexus or .gguf model the LoRA trainer supports");
         return;

@@ -206,20 +206,20 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 |---|---|---|---|---|---|
 | `NNS-0` | Activation-energy profiler: histogram of FFN block energies, plus an element-level measurement mode, to see how sparse real models are before choosing a design. | `neuro_gate.rs`, `tests/nns_gate.rs` | none | Measured on a real model, archived. | **done** 2026-11-30 (section 7.1) |
 | `NNS-1` | Block top-K / threshold gate on the dense FFN `down_proj` with block-masked Q8_0 / Q4_0 / F16 / F32 kernels; off by default; `NEXUS_NNS_GATE`. | `engine.rs` `run_dense_mlp_block`, `nexus-ternary-kernels/src/block_sparse.rs`, `neuro_gate.rs` | none | Exact when every block is kept; perplexity and time table on Qwen2.5 0.5B, archived. | **done, negative result** 2026-11-30: block gating costs too much quality (section 7.1); kept as an opt-in tool |
-| `NNS-1b` | Element-level gate with real speed: input-major Q8_0 copies of the FFN projections (block-major layout, built on first use) and a kernel that reads only the weights of non-zero inputs. Modes `sdown=<f>` (down projection) and `sffn=<f>` (gate, up and down). | `neuro_gate.rs` (`InputMajorQ8`, `sparsify_top`), `block_sparse.rs` (`axpy_q8_0_block_major`), `engine.rs` (`linear_input_major`) | `NNS-0` | Perplexity within 1 % of gate off at 50 % sparsity with a measured ms/token gain, archived. | **partial** 2026-11-30: projections 1.6x to 1.9x faster at 50 %, whole token 8 to 15 % faster on Phi-4-mini, but perplexity +7 to +15 % (section 7.2); the 1 % target needs `NNS-1c` |
+| `NNS-1b` | Element-level gate with real speed: input-major Q8_0 copies of the FFN projections (block-major layout, built on first use) and a kernel that reads only the weights of non-zero inputs. Modes `sdown=<f>` (down projection) and `sffn=<f>` (gate, up and down). | `neuro_gate.rs` (`InputMajorQ8`, `sparsify_top`), `block_sparse.rs` (`axpy_q8_0_block_major`), `engine.rs` (`linear_input_major`) | `NNS-0` | Perplexity within 1 % of gate off at 50 % sparsity with a measured ms/token gain, archived. | **done (negative)** 2026-12-07: projections 1.6x to 1.9x faster at 50 % and whole token 8 to 15 % faster on Phi-4-mini on 2026-11-30, but perplexity +7 to +15 % (section 7.2); since the new dense kernels, `sffn=0.75` is about 2x slower than dense decode (section 7.22), so the target cannot be met with these kernels; PC re-check in 7.20 item 6 |
 | `NNS-1c` | Per-layer calibrated keep fractions: a calibration pass picks, per layer, the smallest keep whose dropped part changes the projection output by at most `eps` (90th percentile over tokens); a validated JSON profile (`GateProfile`) and `profile` gate mode apply them. Attention projections not yet. | `neuro_gate.rs` (`GateProfile`, `needed_keep`), `engine.rs` (`calibrate_gate`, `set_gate_profile`, `needed_keep_output`) | `NNS-1b` | 1 % perplexity target met with a speed gain, archived. | **done, negative result** 2026-12-01: no better than one level for all layers at equal sparsity on Qwen2.5 0.5B or Phi-4-mini (section 7.3) |
-| `NNS-1d` | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`. | `lora_train.rs` with the gate active, `neuro_gate.rs` | `NNS-1b`, `NRT-9` | Perplexity within 2 % of the base at 50 % with the measured speed gain, archived. | partial (2026-12-01): trainer support done; recovers 19 to 43 % of the gap on Qwen2.5 0.5B, target not met (section 7.6) |
+| `NNS-1d` | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`. | `lora_train.rs` with the gate active, `neuro_gate.rs` | `NNS-1b`, `NRT-9` | Perplexity within 2 % of the base at 50 % with the measured speed gain, archived. | **done (negative)** 2026-12-07: trainer support done; recovers 19 to 43 % of the gap on Qwen2.5 0.5B, target not met (sections 7.6, 7.7); the speed half of the target is gone too, because the sparse paths are now slower than dense (section 7.22) |
 | `NNS-1e` | Recovery at scale: distil the dense model over a real corpus (one pass, batched teacher) and track held-out perplexity against training tokens. | `tests/nns_recover.rs` (`real_model_corpus_recovery`) | `NNS-1d` | Same target as `NNS-1d`. | done (2026-12-01, negative: recovery plateaus at a third to a half of the gap, section 7.7) |
 | `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | done (2026-12-01, measured on Granite 4.0 H Tiny instead, section 7.8) |
 | `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | done (2026-12-01, section 7.9: modest trade-off, off by default) |
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | done (2026-12-01, section 7.4) |
 | `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | **done (negative)** 2026-12-07: training-free predictors (section 7.11) and trained predictor `tpred` (section 7.22) built and measured; none beats dense decode; PC re-check listed in 7.20 item 6 |
 | `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target `fuzz_nxn` added 2026-12-07) |
-| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | done 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching open |
+| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | **done** 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching (DeepCache, `deep=<n>[:<depth>]`) built and measured 2026-12-07, negative versus the whole-step cache (section 7.23) |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | partial: mux and duplex test done (section 7.16); route wiring waits for the realtime socket |
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | partial: 4-bit and 2-bit (`Q2A`) copies, the `.q2a` sidecar, the faster 2-bit kernel and opt-in cold start built and measured (sections 7.17 to 7.19); the 671B timing on its new `.nexus` file waits for the full PC pass (7.20) |
-| `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); fused hot-layer kernels open |
-| `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | partial 2026-12-02: near-duplicate frame reuse (tolerance per 32 px patch) and exact streaming audio window reuse built and measured (section 7.14); patch-level reuse inside the encoder built and measured 2026-12-07, negative (section 7.21) |
+| `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | partial 2026-12-02: prompt-lookup drafts (`AG-01`) and early-exit self-speculation (`RCR-8`) already exist; persistent matvec pool added, 2-6 % faster with identical greedy output (section 7.13); **done** 2026-12-07: a decode profile shows fused hot-layer kernels could save at most about 3 %, so they are not built; the remaining levers are the matvec kernel (`RTM-5` / `RTM-6`) and pool barrier waiting (latency thread) (section 7.24) |
+| `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | partial 2026-12-02: near-duplicate frame reuse (tolerance per 32 px patch) and exact streaming audio window reuse built and measured (section 7.14); patch-level reuse inside the encoder built and measured 2026-12-07, negative (section 7.21); **done**: frame reuse and audio window reuse stay as the useful parts |
 | `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | done: not adopted (section 7.15) |
 | `NNS-13` | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice. | `claude-ui` model settings | `NNS-1`, `NNS-6` | Desktop click-through run. | runtime routes and Speed tab done (section 7.10); click-through on a real desktop open |
 
@@ -838,6 +838,49 @@ faster than every sparse FFN path (`pred`, `sffn`, `tpred`), because the row-gat
 get the same work. The plan's bar (better speed than `NNS-1` at equal perplexity) is not met; `tpred` stays as an
 off-by-default research mode. Re-checking `pred` / `sffn` against the new dense kernels on the PC is in section 7.20.
 Run: [`2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1`](../../HistoryTest/runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1/RUN.md).
+
+### 7.23 `NNS-7` part 2: DeepCache inside the U-Net (2026-12-07, SD 2.1-base, 512 x 512, 20 DDIM steps, guidance 7.5, 4 vCPU cloud, negative)
+
+`deep=<n>[:<depth>]` (`unet_deepcache.rs`): a full step runs the whole U-Net and keeps every up-block output; the
+other steps run only the outer `depth` down and up blocks with this step's latent, timestep and text, and take the
+deeper features from the last full step. The U-Net is candle's SD 2 U-Net reproduced with access to its blocks; a
+unit test shows its plain `forward` is bit-identical to candle's type, and the real run checked off == `generate`.
+Same three prompts as 7.12; means, PSNR and mean absolute difference (0-255) against off (328 s per picture; it was
+435 s on 2026-12-01).
+
+| Setting | Steps not run in full | Speed-up | PSNR (min) | Mean abs. diff. |
+|---|---|---|---|---|
+| `adaptive=0.1` (part 1) | 10.7 / 20 | 1.94x | 25.7 dB (19.2) | 10.8 |
+| `deep=3` | 11 | 1.36x | 22.0 dB (17.1) | 15.0 |
+| `deep=3:2` | 11 | 1.16x | 23.6 dB (18.7) | 11.9 |
+| `deep=5` | 13 | 1.45x | 19.4 dB (15.1) | 20.9 |
+
+On CPU a depth-1 shallow pass still costs about 60 % of a full pass: the outer blocks work at 64 x 64 with attention
+over 4096 positions, which is most of the U-Net's work (DeepCache's GPU gains come from the deep blocks being a larger
+share there). The deep modes were also further from the off picture than reusing the whole prediction, and changed
+background texture (the wood planks behind the apple turned vertical). Negative: `adaptive=0.1` stays the
+recommended setting; `deep` stays an opt-in research mode. Run:
+[`2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359`](../../HistoryTest/runs/2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359/RUN.md).
+
+### 7.24 `NNS-10` decode profile before fused hot-layer kernels (2026-12-07, Qwen2.5 0.5B Q8_0, 4 vCPU cloud)
+
+`perf record` of 200 greedy decode tokens (36.8 tok/s, default kernels and spin pool), by symbol:
+
+| Where | Share of samples |
+|---|---|
+| Q8_0 exact matvec kernel (`q8_exact_tb`) | 69.6 % |
+| Pool workers waiting at the per-projection barrier (`spin_pool::worker` outside the kernel) | 17.4 % |
+| Pool dispatch | 3.3 % |
+| SHA-256 of the model at load (not decode) | 2.5 % |
+| Batched prefill kernel | 1.5 % |
+| Attention (scores and values) | 0.9 % |
+| Everything else (norms, activations, RoPE, sampler, confidence tracker, allocation) | under about 3 % |
+
+Fusing elementwise steps into the projections (the "fused hot-layer kernels" of this task) can therefore save at most
+about 3 % of decode, less than the noise of single runs, so they are not built. Gate and up already share one pool
+dispatch (`LAT-8`). The time is in the matvec kernel itself (runtime-methods `RTM-5` / `RTM-6`) and in workers
+waiting at barriers (17 %, the latency thread's spin pool: uneven shards or too many small dispatches per layer).
+Run: [`2026-12-07_230606Z_runtime-nns-profile_970bb21`](../../HistoryTest/runs/2026-12-07_230606Z_runtime-nns-profile_970bb21/RUN.md).
 
 ### 7.20 Checks for the later full PC test pass (listed 2026-12-07)
 

@@ -123,7 +123,7 @@ pub fn matvec_q8_0_active_blocks(
 
     #[cfg(target_arch = "x86_64")]
     {
-        if std::arch::is_x86_feature_detected!("avx2") {
+        if crate::mount_probe::avx2_trusted() {
             // SECURITY: preconditions validated above (data, x, out lengths; active list in range).
             unsafe { q8_0_active_avx2(rows, row_bytes, data, x, active, out) };
             return Ok(());
@@ -133,7 +133,7 @@ pub fn matvec_q8_0_active_blocks(
     // the same per-block arithmetic so every-block-active stays bit-identical on ARM too (the scalar loop rounds
     // differently from the NEON lanes).
     #[cfg(target_arch = "aarch64")]
-    {
+    if crate::mount_probe::simd_trusted() {
         // SECURITY: preconditions validated above (data, x, out lengths; active list in range) (CWE-125).
         unsafe { q8_0_active_neon(rows, row_bytes, data, x, active, out) };
         return Ok(());
@@ -175,7 +175,7 @@ pub fn matvec_q4_0_active_blocks(
 
     #[cfg(target_arch = "x86_64")]
     {
-        if std::arch::is_x86_feature_detected!("avx2") {
+        if crate::mount_probe::avx2_trusted() {
             // SECURITY: preconditions validated above.
             unsafe { q4_0_active_avx2(rows, row_bytes, data, x, active, out) };
             return Ok(());
@@ -445,7 +445,7 @@ pub fn axpy_q8_0_block_major(
 
     #[cfg(target_arch = "x86_64")]
     {
-        if std::arch::is_x86_feature_detected!("avx2") {
+        if crate::mount_probe::avx2_trusted() {
             // SECURITY: preconditions validated above.
             unsafe { axpy_block_major_avx2(in_dim, data, x, idx, blk_lo, blk_hi, out) };
             return Ok(());

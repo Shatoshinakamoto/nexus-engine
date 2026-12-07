@@ -35,6 +35,7 @@ go stale when a thread adds a check.
 | 13 | Settings export, documenter, quality hub | [DOCUMENTER-AND-SUMMARIES-PLAN.md](../roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md) section 7; [QUALITY-HUB-PLAN.md](../roadmap/QUALITY-HUB-PLAN.md) section 8 |
 | 14 | Sweep modes | [SWEEP-MODES-ROADMAP.md](../roadmap/SWEEP-MODES-ROADMAP.md), section F |
 | 15 | Fourth mode (FM-V) | the list below |
+| 16 | P2P-AI restructure (NR-7/8, 14, 15, 18) | the section "P2P-AI restructure (NR) checks" below |
 
 ## Fourth mode checks (FM-V, added 2026-12-07)
 
@@ -58,6 +59,16 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-XI-3: CAP-418..420 on NTFS: `cargo test -p nexus-store --test fourth_mode_coordination_caps` on the PC
       (SQLite WAL locking across connections on Windows; the test uses the OS temp folder, set TMP to
       `A:\nexus-tests\tmp` first so nothing lands on C:).
+- [ ] FM-PC-XI-4: CAP-436 GPU probe on a real adapter: with the owner's yes for GPU work, enable GPU Q8
+      offload on one tensor (`with_gpu_q8`) and confirm `gpu_q8_probe_failure()` is `None` and the log has
+      no CAP-436 line; also run `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap436` on
+      Windows (AVX2 path, probe time in the log).
+- [ ] FM-PC-XI-5: CAP-424 on a large model: start `/v1/nexus/sweep/stream` on a big `.nexus` model, send a
+      chat to `/v1/chat/completions` mid-sweep, and read `qos::stats()` yield latency from the test log
+      (`cargo test --release -p nexus-runtime --test fourth_mode_cap_contracts cap424 -- --nocapture` too).
+- [ ] FM-PC-XI-6: CAP-421 on Windows: run the runtime with a large model, leave it idle for 60 s, and compare
+      the process working set in Task Manager before and after (the log shows "CAP-421 idle suspension");
+      then send a chat and note the first-token time.
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 
@@ -105,6 +116,19 @@ Numbered from 20 so parallel fourth mode threads do not collide.
 - [ ] FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
   `/contracts/trap/invoke`, `/verify/proof` and `GET /v1/nexus/verify/key` from PowerShell (`Invoke-RestMethod`);
   confirm 401 without the token. Note for later: the oracle signing key is per process (not persisted yet).
+
+## P2P-AI restructure (NR) checks (added 2026-12-07)
+
+Run in the P2P-AI repository (Go gateway, Go node, directory); source of truth: P2P-AI
+`docs/restructure/NEXUS-NODES-RESTRUCTURE.md` section 3a. Archive each in P2P-AI `HistoryTest/` with `--machine pc`.
+
+| Id | Check | Steps |
+|---|---|---|
+| NR-7 / NR-8 | Dual-engine volunteer on real hardware | Go node with Ollama + `nexus_runtime_url` (native lane) on one machine; send heavy and light chat jobs through a local gateway with `GATEWAY_ENGINE_ROUTING=auto`; a tools-only node pairs with a run's home shard |
+| NR-14 | Real shadow trace | `GATEWAY_ENGINE_ROUTING=shadow` + `GATEWAY_ENGINE_SHADOW_FILE` on a short real workload; then `engine-replay` on that file (held-out EV-1) |
+| NR-15 | Fit routing with real speeds | `nexus-fit --eta 0.2 --json` on the PC's models into node `fit_report`; gateway `GATEWAY_FIT_ROUTING=on`; check `GET /v1/admin/fit` moves to `measured` after 3 jobs. Then a signed card: `nexus-runtime bench ... --json` x3, `nexus-fit --card measured ... --sign`, node `fit_signed_cards`, gateway `GATEWAY_FIT_CARD_KEYS=<signer key>`; the view shows `source: signed` |
+| NR-18 | Operator sign-in with a passkey | desktop sign-in with Windows Hello, consent to `operate`; gateway `GATEWAY_DISCOVERY_OPERATOR=on` publishing to a local directory with `DIRECTORY_OPERATOR=on`; a second gateway beyond the cap gets `operator_limit` |
+| NR-19 | Not on the PC | first real Cloudflare failover run is on the owner's Linux server (P2P-AI-Private `docs/master-failsafe.md` section 4 step 6) |
 
 ## Not part of this pass
 

@@ -1,0 +1,11 @@
+id: 2026-12-07_225348Z_develop-native-clickthrough_88a9b50-2
+verdict: fail
+verdict_reason: not recorded
+passed: 4
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 88a9b507542fd6a02e839f7947f24429ff32600e
+machine: cloud
