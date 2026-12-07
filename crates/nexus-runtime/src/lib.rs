@@ -146,6 +146,8 @@ pub mod media_signing;
 pub mod fit_card;
 // RTM-3 + AR-19 predict-then-confirm recommender over fit cards. Remove with src/fit_recommend.rs.
 pub mod fit_recommend;
+// RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
+pub mod auto_plan;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod merge_backend;

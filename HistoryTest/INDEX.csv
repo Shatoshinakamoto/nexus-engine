@@ -1737,3 +1737,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd,2026-12-07T23:07:59Z,runtime-dbrt-catdb,b98b2dd,,cloud container,pass,18,0,0,"Runtime: .dbrt conversion jobs, repack between NEXUS containers, catdb routes and chat hook; existing dbrt and convert-j"
 2026-12-07_231142Z_docs_edebc8b,2026-12-07T23:11:42Z,docs,edebc8b,,cloud container,partial,0,1,0,Docs tests after the catdb / .dbrt desktop docs
 2026-12-07_231416Z_runtime-dbrt-catdb_896112f,2026-12-07T23:14:16Z,runtime-dbrt-catdb,896112f,,cloud container,pass,389,0,0,"After merging main: catdb crate, runtime .dbrt/catdb HTTP tests, desktop shell core + parity"
+2026-12-07_231548Z_runtime-auto_eb32c5b,2026-12-07T23:15:48Z,runtime-auto,eb32c5b,,cloud container,pass,6,0,,RTM-16 nexus-fit --auto: unit tests + A/B vs defaults on 3 models

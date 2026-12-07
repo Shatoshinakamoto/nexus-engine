@@ -23,6 +23,13 @@
   `HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd` (14 pass),
   `HistoryTest/runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd` (18 pass, incl. the 12 existing `dbrt_load` tests),
   `HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd` (window 375 pass / 1 skipped, shell core + parity pass).
+## 2026-12-07 - Auto settings with reasons (RTM-16)
+
+### Added
+- `crates/nexus-runtime/src/auto_plan.rs` + `nexus-fit --auto [--emit json|env] [--with-card ...]`: threads, exact
+  kernel, drafting and residency budget chosen from measured facts and the three knobs, each with its reason.
+  Drafting is only chosen on machines measured memory-bound (eta >= 0.65): the first rule set was 0.94-0.97x on the
+  cloud VM; the final one is 0.99-1.20x with the same tokens (`HistoryTest/runs/2026-12-07_231548Z_runtime-auto_eb32c5b`).
 
 ## 2026-12-07 - LoRA trainer: NaN gradients on Qwen3 fixed
 

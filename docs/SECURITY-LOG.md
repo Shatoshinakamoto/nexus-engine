@@ -27,6 +27,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd`, `HistoryTest/runs/2026-12-07_230759Z_runtime-dbrt-catdb_b98b2dd`,
   `HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd` (all pass); hostile-input tests listed in
   `docs/features/catdb-context.md` section 3.
+## 2026-12-07 — First full-history secret scan of this repository
+- **Type:** accepted risk (no real secret found)
+- **CVE / CWE / advisory:** CWE-312, CWE-540, CWE-798 (none assigned)
+- **Severity:** none found; KEV no
+- **Affected:** git history of nexus-engine (public), 1,780 commits
+- **What changed:** nothing in code. gitleaks 8.30.1 `git --log-opts=--all --redact` on a full clone found 66 hits, all test tokens, redaction test strings, fixtures, SHA-256 hashes and the throwaway P2PG test PKI (removed from the tree in `72650827`).
+- **Why it is secure now:** no committed value protects anything, so no rotation or history rewrite is needed (NIST IA-5(7)).
+- **Verification:** P2P-AI `docs/security/history-scan-2026-12-05.md` (HS-08) and P2P-AI `HistoryTest/runs/2026-12-07_231552Z_security-scan_b361c21`.
+
 ## 2026-12-07 — LoRA trainer: non-finite gradients from sigmoid overflow
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-754 (unchecked exceptional condition), CWE-682 (incorrect calculation)
@@ -149,6 +158,19 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** prompt size is bounded regardless of tool output (NIST SC-5); information crosses
   sessions only on request and only with provenance (NIST AC-4).
 - **Verification:** `cargo test -p nexus-packer` (11 unit + 2 contract tests passed); evidence run in `docs/features/fourth-mode-verification.md`.
+
+## 2026-12-07 — Auto settings print shell-safe lines only (RTM-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-78, CWE-117, CWE-20 addressed by design)
+- **Severity:** n/a (new opt-in command)
+- **Affected:** `crates/nexus-runtime/src/auto_plan.rs`, `crates/nexus-runtime/src/bin/nexus-fit.rs`
+- **What changed:** `nexus-fit --auto --emit env` writes only names from a fixed allow-list with values of digits or
+  fixed words (re-checked at print time); reasons are `#` comments with control characters stripped; knobs are
+  range-checked; missing facts leave the engine default.
+- **Why it is secure now:** output that users may load into a shell cannot carry commands (CWE-78) or forged lines
+  (CWE-117); inputs validated (ASVS V5).
+- **Verification:** unit test `env_lines_are_shell_safe` (injected `1; rm -rf /` value and a `PATH` name are dropped);
+  5/5 tests (`HistoryTest/runs/2026-12-07_231548Z_runtime-auto_eb32c5b`).
 
 ## 2026-12-07 — Strict parsing of fit facts in swarm adverts (RTM-19)
 - **Type:** hardening

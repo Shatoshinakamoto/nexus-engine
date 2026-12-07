@@ -1497,7 +1497,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] RTM-15 | Workflow stations (assembly line): planner model, writer model and test runner as stations with work-in-progress limits sized by Little's law; one item flows while the next is written.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:61 | source-unchecked | independently-verified=no | status=research
 [ ] RTM-16 | Auto surface: desktop "Auto" switch and CLI `--auto` read the fit profile and the three knobs; every chosen setting is shown with its reason. Coordinate with the desktop thread.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:62 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:62 | source-partial | independently-verified=no | status=partial: CLI side built 2026-12-07 (`auto_plan.rs`, `nexus-fit --auto [--emit env]`, every setting with its reason; drafting only when measured eta >= 0.65 beca
 [ ] RTM-17 | Rewind-and-inject repair and best-of-N forks: checkpoint before an edit, tests after the answer, rollback + inject failure, N forks from one checkpoint batched.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:63 | source-unchecked | independently-verified=no | status=todo
 [x] RTM-18 | Re-measure the speculation rows (`RCR-8` early exit, prompt lookup) after `RTM-5`, with `RTM-6` choosing `k`.
