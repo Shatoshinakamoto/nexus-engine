@@ -1,3 +1,21 @@
+## 2026-12-07 - AR-20: prefix flights for cold bursts of the same prompt
+
+### Added
+- Prefix-cache counters (Arena ch.53 patch A): `cold_overlaps`, `overlap_tokens`, `duplicate_fills`,
+  `duplicate_tokens`, `ready_count`, `ready_ms_total`, `ready_ms_max`, `flight_followers`, `flight_wait_ticks` in
+  `/api/ps` -> `nexus_serving.prefix_cache`.
+- Prefix flights (patch D): in the serving loop, a request that has not started its prompt waits while an earlier
+  request computes the same prefix (at least 64 more shared tokens, at most twice that left), then attaches the pages
+  via the late lookup. `GenSession::prefix_wait`, `NEXUS_PREFIX_FLIGHTS=0` to turn off; acts only with the prefix cache on.
+- `scripts/real/prefix_flight_probe.py`: cold versus warm burst probe.
+
+### Measured
+- 8 requests sharing an ~880-token system prompt, Qwen2.5-0.5B, 4 vCPU: 84.8/87.6 s -> 12.7/13.8 s (6.3-6.7x), equal to a
+  warm cache; 0 duplicate tokens instead of 6,048. Evidence:
+  `HistoryTest/runs/2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674`,
+  `HistoryTest/runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9`,
+  `HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9` (65 passed, 0 failed).
+
 ## 2026-12-07 - DRV-8: drive temperature and health readings (opt-in)
 
 ### Added

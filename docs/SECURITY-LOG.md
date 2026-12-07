@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Prefix flights: bounded, acyclic waits (AR-20)
+- **Type:** hardening (new default-on behaviour inside the opt-in prefix cache)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-833, CWE-532, CWE-208 (accepted, unchanged)
+- **Severity:** n/a; KEV no
+- **Affected:** `PrefixCache` flights, `FlightGuard`, `GenSession::prefix_wait` in `crates/nexus-runtime/src/engine.rs`; serving loop in `serving.rs`
+- **What changed:** a cold request may skip prefill ticks while an earlier request computes the same prompt prefix, then attach the published pages through the existing late lookup.
+- **Why it is secure now:** a session waits only for a flight with a smaller id, so waits cannot form a cycle (CWE-833); waits are capped at 4096 ticks, flights expire after 600 s and are removed when their session ends or is dropped (guard type), and at most 64 are tracked (CWE-400, NIST SC-6). A forked session owns no flight. Prefix tokens are kept in memory only and never logged (CWE-532, NIST AU-9). Output is unchanged because pages are attached only through the late lookup's gates (NIST SI-7). The timing signal of a shared cache (CWE-208) is the same accepted single-tenant risk as `NEXUS_PREFIX_CACHE`, which stays off by default.
+- **Verification:** `prefix_flight_counters_see_cold_duplicate_fills`, `prefix_flight_follower_waits_then_reuses_pages` and the whole `runtime_integration` suite: [`2026-12-07_075221Z_runtime-prefix-flights_e2383b9`](../HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md) (65 passed, 0 failed, 3 ignored).
+
 ## 2026-12-07 — Adaptive draft length is bounded and output-neutral (RTM-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-400
