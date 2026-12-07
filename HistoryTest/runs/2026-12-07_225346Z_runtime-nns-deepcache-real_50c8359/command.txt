@@ -1,0 +1,1 @@
+NEXUS_REAL_SD2_DIR=... NEXUS_NNS_STEP_SETTINGS=adaptive=0.1,deep=3,deep=3:2,deep=5 cargo test --release -p nexus-runtime --test nns_step_cache_real -- --nocapture

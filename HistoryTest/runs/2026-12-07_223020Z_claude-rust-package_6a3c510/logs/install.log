@@ -1,0 +1,20 @@
+(Reading database ... 59935 files and directories currently installed.)
+Preparing to unpack .../nexus-desktop_0.1.0_amd64.deb ...
+Unpacking nexus-desktop (0.1.0) ...
+Setting up nexus-desktop (0.1.0) ...
+Processing triggers for hicolor-icon-theme (0.17-2) ...
+dpkg exit 0
+/usr/bin/nexus
+nexus 0.1.0
+nexus-develop 0.1.0
+/usr/bin
+/usr/bin/nexus-develop
+/usr/bin/nexus-desktop
+/usr/bin/nexus
+Removing nexus-desktop (0.1.0) ...
+Processing triggers for hicolor-icon-theme (0.17-2) ...
+/usr/bin/nexus
+
+# after removal, fresh shell:
+ls: cannot access '/usr/bin/nexus': No such file or directory
+ls: cannot access '/usr/bin/nexus-develop': No such file or directory

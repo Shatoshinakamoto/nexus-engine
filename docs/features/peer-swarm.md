@@ -110,7 +110,15 @@ flowchart LR
 ```
 
 A node advertises only what its switches allow, and every request is checked again on arrival, so a stale advert
-grants nothing. `All` scope lets any authenticated peer use the node for inference or training (owner decision
+grants nothing.
+
+**Fit facts (`RTM-19`, opt-in).** `advert::build_full(..., fit)` adds an optional `fit` key: the SHA-256 of the node's
+signed machine fit card ([fit cards](../files/fit-cards.md)), its measured bandwidth (MB/s), RAM (GiB) and its
+measured median decode speed per listed swarm (milli tok/s). `fit_route::rank(adverts, swarm, Heavy|Light, floor)`
+orders the nodes offering a swarm: heavy jobs to the fastest measured node, light jobs to the node whose speed costs
+the least bandwidth (big nodes stay free); measured nodes below the floor next; nodes without fit facts last, never
+dropped. Older readers refuse unknown keys, so like `work` it is only sent when turned on; `manager.rs` does not
+send it yet (wiring waits for the settings switch and the P2P-AI gateway side). `All` scope lets any authenticated peer use the node for inference or training (owner decision
 2026-12-01, `SWM-D7`); they can see the prompts or data they compute on.
 
 ### Sessions (`SWM-6`)
@@ -438,6 +446,7 @@ responder may be used for reflection attacks.
 | Canonical JSON (sorted keys, integers only, ASCII, depth / item caps), verified over the parsed value | `envelope` | CWE-347, CWE-436, CWE-400 |
 | Exact key sets, closed capability names, count caps, network must be `nexus-swarm/1` | `envelope`, `advert`, `capability` | CWE-20; `SWM-D1` |
 | Validity ≤ 600 s, 60 s skew, increasing counter per key, capped book | `advert` | CWE-294, CWE-400 |
+| Fit facts: exact keys, 64-hex ids, ranges (bandwidth <= 10 TB/s, RAM <= 1 PiB, decode <= 1M tok/s), rows only for listed swarms, no duplicates; checked before sending too; ranking only prefers, never excludes | `fit_route`, `advert` | CWE-20, CWE-400, CWE-345 |
 | Content addressing: slice SHA-256 from the user's own files, checked before a slice leaves quarantine; swarm id bound to model identity and manifest | `manifest`, `swarm_manifest` | CWE-345, CWE-494; `SWM-SR-6`, `SWM-D4` |
 | Manifest decode: caps checked against remaining bytes before allocation, ranges in bounds, ranges tile every file (no gap, no overlap), exact length, one encoding | `manifest::decode` | CWE-20, CWE-400, CWE-789, CWE-190 |
 | Deny by default; re-check on each request; `Trusted` / `All` scope; OGEC needs the local gate | `capability` | NIST AC-3; `SWM-D7`, `SWM-SR-7` |
@@ -640,6 +649,9 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - Training stages (`SWM-19`): a training peer sees the residuals of the training examples (text can be inferred from them) and the requesting node sees the peer's output residuals; keep `swarm.training` on scope `trusted` unless every authenticated peer may see the data. A peer's adapters are trained on whatever the requester sends, so a slice update must pass the `.nxu` signature, held-out and aggregation checks (`NT-*`) like any other update before anyone merges it. Each training stage holds one trainer (one model copy in resident mode) while it is open; the 4-per-peer stage cap and the idle timeout bound that.
 - Gated stages (`SWM-17`): the read-saving gates (`sffn=`, `sdown=`, `pred=`) build input-major weight copies on the stage peer the first time they run, bounded by the engine's cap; a peer allowed to use stages can make this node build them.
 
+- Fit facts (`RTM-19`) are the node's own signed claim: a node can overstate its speed and attract heavy jobs it
+  then serves slowly. The routing score only orders nodes; the gateway should still watch real latencies
+  (`SWM-16` re-placement) and can fetch and verify the full card by its hash.
 - The cloud container cannot send UDP (HTTPS proxy only), so real-server checks run on the owner's PC.
 - Inference stages (`SWM-11`): a stage peer sees the residuals of the prompt and answer, from which text can be inferred; keep scope `trusted` unless every authenticated peer may see prompts. Each remote stage costs one round trip per step, so over the internet it is slower than a local run unless the model does not fit locally. Split runs have no tool calls, response formats or logprobs (`/v1/nexus/swarm/chat/completions` refuses them); the main `/v1/chat/completions` route stays local. A stage peer holds a full-size KV state for its sequence. Failover replays every input the failed stage had seen, so a late failure in a long answer costs one prefill on the new peer; re-placement looks only at one-token decode steps of the running generation, not at a peer's load before a run starts; there is no ring scheduler that interleaves the tiles of many sessions on one peer (each session is served separately).
 - Two nodes on one PC (Windows host and its WSL/Podman VM) cannot hole-punch to each other through the home router (no hairpin path found on 2026-12-07); they meet through the relay, which caps each node at about 2 MiB/s by default. A rendezvous/relay server on a private address needs `NEXUS_SWARM_PRIVATE_SERVERS=1` on the nodes (INSECURE — DEV ONLY) and `--lab` on the server, whose public mode refuses private sources.
@@ -740,6 +752,8 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
 ## 8. Test evidence
+
+- `2026-12-07_224927Z_swarm-fitroute_c37cad1`: `RTM-19` fit facts round-trip through a signed advert, bad fit facts refused on build and read, heavy/light ranking; whole nexus-swarm suite passes.
 
 - `2026-12-07_213412Z_swarm_84b9f77`: SWM-17 profile gates on peer stages (real Qwen3-0.6B split equals one node running the profile; missing profile refused); NNS gate tests; 72 passed.
 - `2026-12-07_212410Z_swarm_de73b27`: SWM-16 slow-peer re-placement and three sessions on one stage peer; whole stage lab incl. real Qwen3-0.6B, 23 passed.

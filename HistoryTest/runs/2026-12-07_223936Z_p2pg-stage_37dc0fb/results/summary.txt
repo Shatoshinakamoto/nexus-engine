@@ -1,0 +1,11 @@
+id: 2026-12-07_223936Z_p2pg-stage_37dc0fb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.5
+commit: 37dc0fbe860e2657ef3531af54d1ef01e55163e9
+machine: cloud

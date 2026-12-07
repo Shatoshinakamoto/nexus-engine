@@ -1,0 +1,88 @@
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1m 07s
+     Running tests/fourth_mode_ix_x_contracts.rs (target/debug/deps/fourth_mode_ix_x_contracts-2604038b1a3b26b8)
+
+running 59 tests
+test cap1400_profile_binary_frames_round_trip_and_refuse_tampering ... ok
+test cap1408_profile_pre_execution_gate_fails_closed ... ok
+test cap1416_profile_lineage_binding_detects_every_tamper ... ok
+test cap1456_profile_canary_reverts_regressions ... ok
+test cap327_copy_span_gate_is_exact_and_fails_closed ... ok
+test cap328_token_tree_copy_and_rename ... ok
+test cap329_anchored_edits_and_unified_diff_round_trip ... ok
+test cap331_hash_and_encoding_trap_vectors ... ok
+test cap332_calendar_duration_offset_and_cron ... ok
+test cap333_regex_glob_verifier_and_synthesis ... ok
+test cap334_signed_proof_receipts ... ok
+test cap337_multichannel_sse_round_trip ... ok
+test cap338_reasoning_budget_never_starves_the_answer ... ok
+test cap339_sampler_rejects_nonfinite_and_survives_tiny_temperature ... ok
+test cap341_mirostat_tracks_target_surprise ... ok
+test cap342_dry_penalty_matches_brute_force ... ok
+test cap344_sql_explain_plan_trap ... ok
+test cap345_json_patch_rfc6902_examples ... ok
+test cap347_constant_time_linter ... ok
+test cap348_exact_citation_span_verifier ... ok
+test cap349_top3_tradeoff_table ... ok
+test cap350_path_and_symbol_completion_mask ... ok
+test cap351_symbolic_derivative_and_shape_checker ... ok
+test cap353_minimal_counterfactual_matches_brute_force ... ok
+test cap354_stream_airlock_is_chunk_boundary_safe ... ok
+test cap356_reasoning_step_debugger ... ok
+test cap357_bounded_pipeline_of_traps ... ok
+test cap358_confidence_highlighting_stream ... ok
+test cap359_seeded_latent_mcts_finds_optimum ... ok
+test cap360_streaming_prefix_commitment ... ok
+test cap361_aleatoric_epistemic_decomposition ... ok
+test cap364_contradictions_are_preserved_not_averaged ... ok
+test cap366_near_duplicate_damper_and_mmr ... ok
+test cap367_stale_citation_trap ... ok
+test cap369_counterfactual_ablation_gate ... ok
+test cap371_root_cause_is_earliest_unverified_ancestor ... ok
+test cap372_constraint_sentinel_blocks_drift ... ok
+test cap373_honest_partial_completion ... ok
+test cap375_chain_confidence_decay ... ok
+test cap377_entropy_spike_rollback ... ok
+test cap378_signed_approval_receipts ... ok
+test cap379_quote_length_limiter ... ok
+test cap380_brier_ece_and_temperature_fit ... ok
+test cap384_bisect_weight_generations ... ok
+test cap385_api_type_state ... ok
+test cap386_cross_turn_numeric_consistency ... ok
+test cap388_markdown_log_hash_chain_seal ... ok
+test cap389_circular_reasoning ... ok
+test cap390_scoped_declassification ... ok
+test cap391_provenance_zoom ... ok
+test cap392_retry_circuit_breaker ... ok
+test cap393_perturbation_stability ... ok
+test cap394_assumption_ledger ... ok
+test cap395_signed_model_identity_header ... ok
+test cap397_out_of_distribution_guard ... ok
+test cap398_prune_dangling_task_edges ... ok
+test cap400_fail_closed_policy_kernel ... ok
+test cap542_548_trap_registration_and_proof_oracle_over_http ... ok
+test profile_telemetry_publisher_caps_rate_at_60_fps ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s
+
+    Finished `test` profile [unoptimized] target(s) in 0.15s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-b6c8cdc8dba4539a)
+
+running 2 tests
+test cap381_poisoned_tool_output_quarantined_at_airlock ... ok
+test cap441_binary_interception_magic_headers_and_dimensions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+    Finished `test` profile [unoptimized] target(s) in 0.18s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-1f34518900e07134)
+
+running 4 tests
+test cap323_bounded_arithmetic_coprocessor ... ok
+test cap363_ec05_completion_requires_live_provenance ... ok
+test cap539_540_sqlite_nx_db_routes_over_http ... ok
+test cap541_artifact_slice_modes_and_byte_pointers ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+

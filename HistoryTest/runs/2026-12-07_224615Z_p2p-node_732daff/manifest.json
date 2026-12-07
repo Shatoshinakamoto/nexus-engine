@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "32eeebfbcd869d0105e9ccb3f9f883e0ea6927d3e3a2b52c01405557b4545b1c",
+   "size": 1630
+  },
+  "command.txt": {
+   "sha256": "4a1a4809fdbe31fc869270ddc5b7e31b5342112d4271004482d7510373e089e8",
+   "size": 490
+  },
+  "environment.md": {
+   "sha256": "1d20337c77d720b0f2e5b4bad72c037bf67c2625295fe757e6d9bf6c659b54dd",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "e25d612da88f23a594b015dd6cac1c7bfb2af4f07161e91f268adf9bf03cddff",
+   "size": 3139
+  },
+  "results/summary.txt": {
+   "sha256": "77d8c54997251bfd4b6068845872851b377aaf78c0ae9956f8a52405e2750557",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4e6a428b2eaede23406efe3f1cf382611edcab11857b48fe48641509017948bd",
+  "run_id": "2026-12-07_224147Z_p2p-node_732daff"
+ },
+ "run": {
+  "area": "p2p-node",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "732daff9539552c9fe717ec19c236bae6d29e0e7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:46:15Z",
+  "dirty": true,
+  "duration_s": 87.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_224615Z_p2p-node_732daff",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 375,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "P2P B2 re-run: node setup routes; real P2P-AI Go node (P2P-AI 0016d9bb) accepts the config and runs under the supervisor",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

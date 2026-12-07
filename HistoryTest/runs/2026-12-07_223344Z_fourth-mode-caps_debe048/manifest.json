@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "408c9a082b064a4a446125520148ec151c475eecffa3d62731528305926b078d",
+   "size": 2035
+  },
+  "command.txt": {
+   "sha256": "5b78a27ec7aa9766d3baec9ff1a5973ca5d0f844e21b854a7d27aed3dec6cf4a",
+   "size": 319
+  },
+  "environment.md": {
+   "sha256": "594c913c6b57cce8a02ce2232c7c06054441de6447f18f494b9d9259ee396294",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "d0c91a51ef901b903d4474d1dc1c75b25eec5ccb2f17180cf0da69b8f3447214",
+   "size": 4301
+  },
+  "results/summary.txt": {
+   "sha256": "d78de728cffd7c371aa891eca238f228d23ae3266de674e3d1cb5ef31f2cf53e",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50f99f8b50232b16a78c8cdf4a2a68a8b1fff6cc3e458d1c8686a670777c24f1",
+  "run_id": "2026-12-07_223020Z_claude-rust-package_6a3c510"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "debe0482efa3f1cc80d604134632e050ec3f09e1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:33:44Z",
+  "dirty": false,
+  "duration_s": 71.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_223344Z_fourth-mode-caps_debe048",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 65,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Build fourth-mode typed output and provenance)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode Domains IX-X contract tests (typed output, traps, provenance, CAP-542/548, extended profiles)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

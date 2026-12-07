@@ -1,0 +1,13 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
+     Running tests/p2pg_stage.rs (target/debug/deps/p2pg_stage-089d9298ce474534)
+
+running 6 tests
+test command_line_parsing ... ok
+test certificate_from_another_ca_fails_the_handshake ... ok
+test happy_path_and_replay_refusal ... ok
+test wrong_tls_identity_is_refused_without_consuming_the_plan ... ok
+test ledger_refuses_replay_after_restart ... ok
+test expired_wrong_layers_and_forged_open_are_refused ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

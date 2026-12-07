@@ -40,10 +40,17 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs",
     ROOT / "crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs",
     ROOT / "crates/nexus-airlock/tests/fourth_mode_cap_contracts.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_contracts.rs",
+    # Domain VI private knowledge mesh (2026-12-07): docs/features/knowledge-mesh.md
+    ROOT / "crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs",
     # Domain VII SQLite-NX (feature `sqlite-nx`); run with --features sqlite-nx.
     ROOT / "crates/nexus-store/tests/fourth_mode_cap_contracts.rs",
     # Domains I-II + sweep/slice routes + grid rows (thread "Build fourth-mode slice swarms and sweeps", 2026-12-07).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
+    # Domain XI multi-agent coordination on the task graph (CAP-418..420).
+    ROOT / "crates/nexus-store/tests/fourth_mode_coordination_caps.rs",
+    # Domain XI working memory and skill transfer in the context packer (CAP-414, CAP-417).
+    ROOT / "crates/nexus-packer/tests/fourth_mode_cap_contracts.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"

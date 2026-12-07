@@ -1931,3 +1931,511 @@ async fn cap545_sla_contract_envelope() {
     server.abort();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// ---------------------------------------------------------------------------- Domain VI API
+
+/// CAP-537 CAP-538: over a loopback server with a management token, the knowledge mesh API
+/// (Related, NOT verified by this test: CAP-1209 CAP-1212 - no desktop UI panel yet.)
+/// answers GET/POST on /v1/nexus/mesh/{config,peers,sync,audit} and POST on
+/// /v1/nexus/skills/{export,import,inspect}: every route refuses a call without the token; config
+/// is validated and written; Merkle digests, deltas, item imports and signed bundles move rows
+/// between this node and a peer; revoking a peer tombstones its items; the audit chain verifies;
+/// a skill capsule is exported after scrubbing, inspected, and imported through quarantine
+/// (no measured bench = stays in quarantine); a disabled mesh answers 409.
+#[tokio::test]
+async fn cap537_538_mesh_and_skills_api_over_http() {
+    use nexus_mesh::config::MeshConfig;
+    use nexus_mesh::identity::MeshIdentity;
+    use nexus_mesh::namespace::Keyring;
+    use nexus_mesh::scrubber::GeneralizedRecord;
+    use nexus_mesh::skill::Builder;
+    use nexus_mesh::store::Store;
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use serde_json::{json, Value};
+    use std::sync::Arc;
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_mesh_api_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join(".nexus-mesh")).unwrap();
+    // The node's keys: identity + master key files, as a real install would create them.
+    let me = MeshIdentity::generate().unwrap();
+    std::fs::write(dir.join(".nexus-mesh/identity.pk8"), me.pkcs8()).unwrap();
+    let master = [3u8; 32];
+    std::fs::write(dir.join(".nexus-mesh/master.key"), master).unwrap();
+    let (ca, b, c) = (MeshIdentity::generate().unwrap(), MeshIdentity::generate().unwrap(), MeshIdentity::generate().unwrap());
+    let cfg_for = |enabled: bool, peers: &[&MeshIdentity]| {
+        let mut s = format!("enabled = {enabled}\n[node]\ntrusted_cluster_ca_pubkey = \"{}\"\n", ca.public_hex());
+        for p in peers {
+            s += &format!("[[peers]]\nnode_pubkey = \"{}\"\n", p.public_hex());
+        }
+        let l: Vec<String> = peers.iter().map(|p| format!("\"{}\"", p.public_hex())).collect();
+        s + &format!("[namespaces.team]\npeers = [{}]\nallow_export = true\n", l.join(","))
+    };
+    let toml = cfg_for(true, &[&me, &b, &c]).replacen(&format!("[[peers]]\nnode_pubkey = \"{}\"\n", me.public_hex()), "", 1);
+    let toml = toml.replace(&format!("\"{}\",", me.public_hex()), "");
+
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some("mesh-test-token".into());
+    let app = build_router(Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let call = |m: &str, path: &str, body: Option<Value>, auth: bool| {
+        let mut r = if m == "GET" { client.get(format!("{base}{path}")) } else { client.post(format!("{base}{path}")).json(&body.unwrap_or(json!({}))) };
+        if auth {
+            r = r.bearer_auth("mesh-test-token");
+        }
+        async move {
+            let r = r.send().await.unwrap();
+            let s = r.status().as_u16();
+            (s, r.json::<Value>().await.unwrap_or(Value::Null))
+        }
+    };
+
+    for (m, p) in [
+        ("GET", "/v1/nexus/mesh/config"), ("POST", "/v1/nexus/mesh/config"), ("GET", "/v1/nexus/mesh/peers"),
+        ("POST", "/v1/nexus/mesh/peers"), ("POST", "/v1/nexus/mesh/sync"), ("GET", "/v1/nexus/mesh/audit"),
+        ("POST", "/v1/nexus/mesh/audit"), ("POST", "/v1/nexus/skills/export"), ("POST", "/v1/nexus/skills/import"),
+        ("POST", "/v1/nexus/skills/inspect"),
+    ] {
+        assert_eq!(call(m, p, None, false).await.0, 401, "{m} {p}");
+    }
+    // Config.
+    assert_eq!(call("GET", "/v1/nexus/mesh/config", None, true).await.1["configured"], false);
+    let (s, v) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": "bogus = 1"})), true).await;
+    assert_eq!((s, v["error"].as_str()), (400, Some("config_parse")));
+    let (s, v) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": toml})), true).await;
+    assert_eq!(s, 200, "{v}");
+    let digest = MeshConfig::parse(&toml).unwrap().digest_hex();
+    assert_eq!(v["digest"], digest);
+    let (_, v) = call("GET", "/v1/nexus/mesh/config", None, true).await;
+    assert_eq!((v["configured"].as_bool(), v["digest"].as_str()), (Some(true), Some(digest.as_str())));
+    assert!(!v.to_string().contains("master"), "no secrets in the config view");
+
+    // Sync with peer b.
+    let bcfg = MeshConfig::parse(&cfg_for(true, &[&me])).unwrap();
+    let mut sb = Store::open(std::path::Path::new(":memory:"), Keyring::new(master), bcfg.clone(), MeshIdentity::from_pkcs8(b.pkcs8()).unwrap()).unwrap();
+    for i in 0..5 {
+        sb.append_row("team", &GeneralizedRecord { problem: format!("finding {i}"), solution_pattern: "fix".into(), verifier_receipt: "ab".repeat(16), tags: vec![] }, None).unwrap();
+    }
+    let (s, d) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "digest", "namespace": "team"})), true).await;
+    assert_eq!((s, d["buckets"].as_array().unwrap().len()), (200, 256));
+    let items = sb.export_items("team", None, None, None).unwrap();
+    let (s, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "import", "sender": b.public_hex(), "items": items})), true).await;
+    assert_eq!((s, v["report"]["accepted"].as_u64()), (200, Some(5)), "{v}");
+    let (_, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "delta", "namespace": "team", "peer": b.public_hex(), "buckets": sb.bucket_hashes("team").unwrap()})), true).await;
+    assert_eq!(v["items"].as_array().unwrap().len(), 0, "b already has everything");
+    let (_, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "export_bundle", "namespace": "team"})), true).await;
+    let bundle = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, v["bundle_b64"].as_str().unwrap()).unwrap();
+    let mut sb2 = Store::open(std::path::Path::new(":memory:"), Keyring::new(master), bcfg.clone(), MeshIdentity::from_pkcs8(b.pkcs8()).unwrap()).unwrap();
+    assert_eq!(nexus_mesh::bundle::import(&mut sb2, &bundle, &|_| true).unwrap().0.accepted, 5);
+    let (s, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "delta", "namespace": "team", "peer": ca.public_hex(), "buckets": sb.bucket_hashes("team").unwrap()})), true).await;
+    assert_eq!((s, v["error"].as_str()), (403, Some("peer_not_allowed")));
+
+    // Skills.
+    let (s, v) = call("POST", "/v1/nexus/skills/export", Some(json!({"namespace": "team", "name": "team-findings", "version": "1",
+        "tags": ["cwe"], "heldout": [{"input": "q", "expected": "a"}], "claims": [{"subject": "svc", "predicate": "owner", "object": "mail ops@example.com"}]})), true).await;
+    assert_eq!(s, 200, "{v}");
+    assert_eq!((v["rows"].as_u64(), v["redactions"]["email"].as_u64()), (Some(5), Some(1)));
+    let cap = v["capsule_b64"].as_str().unwrap().to_string();
+    let (_, v) = call("POST", "/v1/nexus/skills/inspect", Some(json!({"capsule_b64": cap})), true).await;
+    assert_eq!(v["manifest"]["name"], "team-findings");
+    assert!(!v.to_string().contains("ops@example.com"));
+    let ccfg = MeshConfig::parse(&cfg_for(true, &[&me])).unwrap();
+    let (cb, _) = Builder::new("c-skill", "1", "team", &[]).build(&MeshIdentity::from_pkcs8(c.pkcs8()).unwrap(), &ccfg, 1).unwrap();
+    let cb64 = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &cb);
+    let (_, v) = call("POST", "/v1/nexus/skills/import", Some(json!({"capsule_b64": cb64})), true).await;
+    assert_eq!((v["verdict"]["mounted"].as_bool(), v["verdict"]["reason"].as_str()), (Some(false), Some("not_measured")), "{v}");
+    let (_, v) = call("POST", "/v1/nexus/skills/import", Some(json!({"capsule_b64": cb64, "bench": {"heldout_delta": 0.02, "perplexity_regression": 0.0}})), true).await;
+    assert_eq!(v["verdict"]["mounted"].as_bool(), Some(true), "{v}");
+
+    // Peers and revocation.
+    let (_, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
+    assert_eq!(v["peers"].as_array().unwrap().len(), 2);
+    let (s, v) = call("POST", "/v1/nexus/mesh/peers", Some(json!({"action": "revoke", "peer": b.public_hex(), "reason": "left"})), true).await;
+    assert_eq!((s, v["items_tombstoned"].as_u64()), (200, Some(5)), "{v}");
+    let (_, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
+    let pb = v["peers"].as_array().unwrap().iter().find(|p| p["node_pubkey"] == b.public_hex()).unwrap().clone();
+    assert_eq!(pb["revoked"], true);
+    let (s, _) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "import", "sender": b.public_hex(), "items": items})), true).await;
+    assert_eq!(s, 403);
+
+    // Audit.
+    let (s, v) = call("GET", "/v1/nexus/mesh/audit", None, true).await;
+    assert_eq!((s, v["chain_ok"].as_bool()), (200, Some(true)), "{v}");
+    let events: Vec<&str> = v["tail"].as_array().unwrap().iter().map(|e| e["event"].as_str().unwrap()).collect();
+    for e in ["import", "export_bundle", "export_skill", "import_skill", "tombstone"] {
+        assert!(events.contains(&e), "{e} missing from {events:?}");
+    }
+    assert_eq!(call("POST", "/v1/nexus/mesh/audit", None, true).await.1["chain_ok"], true);
+
+    // Disabled mesh.
+    let (s, _) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": toml.replace("enabled = true", "enabled = false")})), true).await;
+    assert_eq!(s, 200);
+    let (s, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
+    assert_eq!((s, v["error"].as_str()), (409, Some("mesh_disabled")));
+    server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-426: deterministic seed and trajectory replay capsule (`.nxrepro`).
+/// (Related, NOT verified by this test: cross-machine replay, which is PC check FM-PC-XI-2.)
+/// A sampled (temperature 0.9, seed 1234) step on a real compiled `.nexus` model is recorded with its
+/// prompt envelope, seed, slice ids, a state checkpoint and an Airlock artifact; the capsule survives a
+/// round trip through bytes and replays token-for-token. A different seed diverges (the seed is what
+/// the capsule pins), and tampered capsules, a different model and corrupted artifacts are refused.
+#[test]
+fn cap426_nxrepro_capsule_replays_exactly() {
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::repro_capsule::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_repro_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    let params = GenParams { max_tokens: 24, temperature: 0.9, top_k: 0, top_p: 1.0, seed: 1234, ..GenParams::default() };
+
+    let ckpt = CapsuleBlob::new("ssm_state_layer0", &[7u8; 256]).unwrap();
+    let art = CapsuleBlob::new("art_0123456789ab", b"cargo test output: 1 failed").unwrap();
+    let (res, cap) = ReproCapsule::record(
+        &engine,
+        &model,
+        "w3 x3 page boundary bug",
+        &params,
+        vec!["1b:parser".into(), "1b:cwe-auditor".into()],
+        Some(ckpt),
+        vec![art],
+    )
+    .unwrap();
+    assert!(res.token_ids.len() >= 8, "the step must produce tokens");
+    let bytes = cap.to_bytes().unwrap();
+    let loaded = ReproCapsule::from_bytes(&bytes).unwrap();
+    assert_eq!(loaded, cap);
+    assert_eq!(loaded.body.slice_ids, vec!["1b:parser", "1b:cwe-auditor"]);
+    assert_eq!(loaded.body.artifacts[0].bytes().unwrap(), b"cargo test output: 1 failed");
+
+    // Replay on a fresh engine instance: identical trajectory.
+    let engine2 = NexusEngine::load(&model, Some(512)).unwrap();
+    let rep = loaded.replay(&engine2, &model).unwrap();
+    assert!(rep.identical, "diverged at {:?}", rep.first_divergence);
+    assert_eq!(rep.replay_token_ids, res.token_ids);
+
+    // The seed is what pins the trajectory: a different seed diverges.
+    let mut other = loaded.clone();
+    other.body.params.seed = 99;
+    let rep = other.replay(&engine2, &model).unwrap();
+    assert!(!rep.identical && rep.first_divergence.is_some(), "seed 99 reproduced seed 1234 exactly");
+
+    // Tampering, wrong model, corrupted artifact.
+    let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    v["body"]["params"]["seed"] = serde_json::json!(99);
+    assert!(ReproCapsule::from_bytes(&serde_json::to_vec(&v).unwrap()).is_err(), "edited body accepted");
+    let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    v["body"]["artifacts"][0]["base64"] = serde_json::json!("AAAA");
+    assert!(ReproCapsule::from_bytes(&serde_json::to_vec(&v).unwrap()).is_err(), "corrupted artifact accepted");
+    assert!(ReproCapsule::from_bytes(b"{\"format\":\"other\"}").is_err());
+    let other_model = dir.join("m2.nexus");
+    let mut mb = std::fs::read(&model).unwrap();
+    let last = mb.len() - 1;
+    mb[last] ^= 1;
+    std::fs::write(&other_model, mb).unwrap();
+    assert!(loaded.replay(&engine2, &other_model).is_err(), "different model accepted");
+    assert!(CapsuleBlob::new("../x", b"").is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-436: self-benchmarking known-answer micro-probe on every model mount, with scalar fallback.
+/// (Related, NOT verified by this test: the GPU Q8 probe on a real adapter, which is PC check FM-PC-XI-4.)
+/// Mounting a real compiled `.nexus` model runs the probe through the kernels the process really uses
+/// (AVX2/NEON dispatch and the RTM-5 fast kernels) and records its time. A kernel that returns one wrong
+/// bit (fault injection) switches the whole process to the verified scalar kernels, which then still
+/// give exact answers and still mount models; if the fallback is also wrong the mount is refused. The
+/// GPU check judges a kernel closure the same way (no GPU device is created in this test).
+#[test]
+fn cap436_mount_probe_known_answers_and_scalar_fallback() {
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::NexusEngine;
+    use nexus_ternary_kernels::fast_kernels::{q8_with_mode, CpuKernelMode};
+    use nexus_ternary_kernels::mount_probe::*;
+    use nexus_ternary_kernels::TernaryError;
+
+    reset_trust_for_tests();
+    // 1. Healthy kernels pass, on the real SIMD path, and the probe is cheap.
+    let healthy = probe_on_mount();
+    assert_eq!(healthy.verdict, ProbeVerdict::Passed, "{healthy:?}");
+    assert_eq!(healthy.path_before, nexus_ternary_kernels::active_simd_name());
+    assert_eq!(healthy.path_after, healthy.path_before);
+    assert!(healthy.elapsed_us < 50_000, "probe took {} us", healthy.elapsed_us);
+    // Median of 25 probes, for the self-benchmark figure in the docs (debug build in CI).
+    let mut times: Vec<u64> = (0..25).map(|_| probe_on_mount().elapsed_us).collect();
+    times.sort_unstable();
+    eprintln!("cap436 probe median {} us on path {}", times[12], healthy.path_before);
+
+    // 2. Every opt-in CPU kernel mode also returns the exact known answers (reassociation-proof vectors).
+    for mode in [CpuKernelMode::Exact, CpuKernelMode::Fast, CpuKernelMode::Int8, CpuKernelMode::Classic] {
+        let r = check_q8_known_answer(|rows, cols, data, x| {
+            let mut out = vec![0.0f32; rows];
+            match q8_with_mode(mode, rows, cols, data, x, &mut out) {
+                Some(r) => r.map_err(|e| e.to_string())?,
+                None => nexus_ternary_kernels::matvec_q8_0(rows, cols, data, x, &mut out).map_err(|e| e.to_string())?,
+            }
+            Ok(out)
+        });
+        assert!(r.is_ok(), "{mode:?}: {r:?}");
+    }
+
+    // 3. A mount runs the probe and keeps the report.
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_probe_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    assert_eq!(engine.mount_probe().verdict, ProbeVerdict::Passed);
+    let greedy = nexus_runtime::GenParams { max_tokens: 6, temperature: 0.0, ..nexus_runtime::GenParams::default() };
+    let simd_tokens = engine.generate("hello", &greedy, |_, _| true).unwrap().token_ids;
+
+    // 4. Fault injection: a Q8 kernel with one wrong output -> process falls back to scalar.
+    fn bad_q8(rows: usize, cols: usize, d: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), TernaryError> {
+        nexus_ternary_kernels::matvec_q8_0(rows, cols, d, x, out)?;
+        out[3] += 1.0;
+        Ok(())
+    }
+    let mut faulty = KernelSet::active();
+    faulty.q8 = bad_q8;
+    let fell = probe_with(&faulty);
+    assert_eq!(fell.verdict, ProbeVerdict::FellBackToScalar, "{fell:?}");
+    assert_eq!(fell.mismatches, vec!["q8_0".to_string()]);
+    assert!(fell.mount_allowed());
+    assert!(!simd_trusted() && !avx2_trusted());
+    assert_eq!(active_path(), "scalar");
+    assert_eq!(fell.path_after, "scalar");
+    // The fast kernels are bypassed now too.
+    let (rows, cols, data, x) = q8_known_answer_inputs();
+    let mut out = vec![0.0f32; rows];
+    assert!(nexus_ternary_kernels::fast_kernels::try_matvec_q8_0(rows, cols, &data, &x, &mut out).is_none());
+    // After the fallback, the next mount probes the scalar path and passes; the model still runs.
+    let engine2 = NexusEngine::load(&model, Some(512)).unwrap();
+    assert_eq!(engine2.mount_probe().verdict, ProbeVerdict::Passed);
+    assert_eq!(engine2.mount_probe().path_before, "scalar");
+    let scalar_tokens = engine2.generate("hello", &greedy, |_, _| true).unwrap().token_ids;
+    assert!(!scalar_tokens.is_empty());
+    eprintln!("cap436 simd tokens {simd_tokens:?} scalar tokens {scalar_tokens:?}");
+
+    // 5. Fallback also wrong -> Failed, mount not allowed (fail closed).
+    let mut bad_fallback = KernelSet::scalar();
+    bad_fallback.q8 = bad_q8;
+    let failed = probe_with_fallback(&faulty, &bad_fallback);
+    assert_eq!(failed.verdict, ProbeVerdict::Failed);
+    assert!(!failed.mount_allowed());
+    assert!(failed.mismatches.contains(&"scalar:q8_0".to_string()));
+
+    // 6. GPU judge: correct closure passes, one wrong bit or an error is refused.
+    let exact = |rows: usize, cols: usize, d: &[u8], x: &[f32]| {
+        let mut o = vec![0.0f32; rows];
+        nexus_ternary_kernels::simd::matvec_q8_0_scalar(rows, cols, d, x, &mut o).map_err(|e| e.to_string())?;
+        Ok(o)
+    };
+    assert!(check_q8_known_answer(exact).is_ok());
+    assert!(check_q8_known_answer(|r, c, d, x| {
+        let mut o = exact(r, c, d, x)?;
+        o[0] = f32::from_bits(o[0].to_bits() ^ 1);
+        Ok(o)
+    })
+    .is_err());
+    assert!(check_q8_known_answer(|_, _, _, _| Err("device lost".into())).is_err());
+
+    reset_trust_for_tests();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-424: priority QoS lanes: an interactive chat request preempts a background sweep at the next layer boundary (< 2 ms).
+/// (Related, NOT verified by this test: a 600B sweep on the PC, which is PC check FM-PC-XI-5.)
+/// A real compiled `.nexus` model generates in the background `Sweep` lane on its own thread. When an
+/// interactive request starts, the background thread parks at its next layer boundary: the measured
+/// yield latency is under 2 ms, no background token is produced while the interactive generation runs,
+/// and after the interactive work ends the background run resumes and produces exactly the tokens of an
+/// unpreempted run. The HTTP middleware holds the interactive lane for the whole streamed body.
+#[test]
+fn cap424_interactive_chat_preempts_background_sweep() {
+    use axum::routing::post;
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::qos::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_qos_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = Arc::new(NexusEngine::load(&model, Some(512)).unwrap());
+    let bg_params = GenParams { max_tokens: 200, temperature: 0.0, ..GenParams::default() };
+    let baseline = engine.generate("background sweep slice", &bg_params, |_, _| true).unwrap().token_ids;
+    assert!(baseline.len() >= 20, "background run too short: {}", baseline.len());
+
+    // Background sweep thread, slowed down a little per token so the interactive request lands mid-run.
+    let produced = Arc::new(AtomicUsize::new(0));
+    let (e2, p2, bp) = (Arc::clone(&engine), Arc::clone(&produced), bg_params.clone());
+    let bg = std::thread::spawn(move || {
+        let _lane = enter_lane(Lane::Sweep);
+        e2.generate("background sweep slice", &bp, |_, _| {
+            p2.fetch_add(1, Ordering::SeqCst);
+            // Short pause between tokens (not a layer boundary; it adds at most 0.3 ms to the measured latency).
+            std::thread::sleep(Duration::from_micros(300));
+            true
+        })
+        .unwrap()
+        .token_ids
+    });
+    let t = Instant::now();
+    while produced.load(Ordering::SeqCst) < 3 {
+        assert!(t.elapsed() < Duration::from_secs(60), "background never started");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+
+    // Interactive request arrives.
+    let yields_before = stats().yields;
+    let guard = interactive_begin();
+    let t = Instant::now();
+    while stats().yields == yields_before {
+        assert!(t.elapsed() < Duration::from_secs(5), "background never yielded");
+        std::thread::yield_now();
+    }
+    let s = stats();
+    eprintln!("cap424 yield latency {} us (max {} us)", s.last_yield_us, s.max_yield_us);
+    assert!(s.last_yield_us < 2000.0, "yield took {} us", s.last_yield_us);
+    // A token in flight when the request arrived may finish its callback; then nothing moves.
+    std::thread::sleep(Duration::from_millis(20));
+    let frozen = produced.load(Ordering::SeqCst);
+    let inter = engine
+        .generate("interactive chat", &GenParams { max_tokens: 12, temperature: 0.0, ..GenParams::default() }, |_, _| true)
+        .unwrap();
+    assert!(!inter.token_ids.is_empty());
+    std::thread::sleep(Duration::from_millis(20));
+    assert_eq!(produced.load(Ordering::SeqCst), frozen, "background produced tokens while interactive work ran");
+    drop(guard);
+    let resumed = bg.join().unwrap();
+    assert_eq!(resumed, baseline, "a preempted run must equal the unpreempted run");
+    assert_eq!(interactive_in_flight(), 0);
+
+    // HTTP: the middleware holds the interactive lane for the whole streamed body.
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async {
+        let app = axum::Router::new()
+            .route(
+                "/v1/chat/completions",
+                post(|| async {
+                    assert_eq!(interactive_in_flight(), 1);
+                    let chunks = futures_util::stream::iter((0..3).map(|i| {
+                        assert_eq!(interactive_in_flight(), 1, "lane released before the body ended");
+                        Ok::<_, std::convert::Infallible>(format!("chunk{i}\n"))
+                    }));
+                    axum::body::Body::from_stream(chunks)
+                }),
+            )
+            .route("/v1/nexus/sweep/run", post(|| async { interactive_in_flight().to_string() }))
+            .layer(axum::middleware::from_fn(interactive_lane_middleware));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let c = reqwest::Client::new();
+        let body = c.post(format!("{base}/v1/chat/completions")).send().await.unwrap().text().await.unwrap();
+        assert_eq!(body, "chunk0\nchunk1\nchunk2\n");
+        assert_eq!(c.post(format!("{base}/v1/nexus/sweep/run")).send().await.unwrap().text().await.unwrap(), "0");
+        // Give the server a moment to drop the finished body.
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(interactive_in_flight(), 0);
+        server.abort();
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-421: zero-overhead idle suspension: after the idle time, every file-backed weight page is handed back to the OS, and the next request wakes the model.
+/// (Related, NOT verified by this test: the 60 s default on a running server and Windows residency, which is PC check FM-PC-XI-6.)
+/// A real compiled `.nexus` model is used, then the idle clock passes a (shortened) idle time: the
+/// weight pages measured mapped in the process (Linux pagemap) drop to only the partial edge pages of tensors, the
+/// suspension happens once per idle period, nothing happens before the idle time, and the next
+/// generation produces the same tokens as before with its wake time recorded. The HTTP middleware
+/// resets the idle clock on every request.
+#[test]
+fn cap421_idle_suspension_releases_weight_pages() {
+    use axum::routing::get;
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::idle_suspend::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+    use std::time::{Duration, Instant};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_idle_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    let p = GenParams { max_tokens: 8, temperature: 0.0, ..GenParams::default() };
+    let before = engine.generate("idle test", &p, |_, _| true).unwrap().token_ids;
+
+    // Not idle yet: nothing happens.
+    note_activity();
+    assert!(maybe_suspend([&engine], Duration::from_secs(3600)).is_empty());
+    std::thread::sleep(Duration::from_millis(60));
+    let reports = maybe_suspend([&engine], Duration::from_millis(50));
+    assert_eq!(reports.len(), 1);
+    let r = reports[0];
+    eprintln!("cap421 report {r:?}");
+    let page = 4096u64;
+    let (rb, ra) = (r.resident_before.unwrap(), r.resident_after.unwrap());
+    assert!(rb > 0 && r.released_bytes > 0, "{r:?}");
+    // Only partial pages at tensor edges may stay (at most two per tensor).
+    assert!(ra <= 2 * page * r.tensors as u64, "{r:?}");
+    assert!(ra < rb, "{r:?}");
+    // Once per idle period.
+    assert!(maybe_suspend([&engine], Duration::from_millis(50)).is_empty());
+
+    // Wake: the next request faults the pages back and answers the same.
+    let t = Instant::now();
+    let mut first_ms = None;
+    let after = engine
+        .generate("idle test", &p, |_, _| {
+            first_ms.get_or_insert(t.elapsed().as_secs_f64() * 1000.0);
+            true
+        })
+        .unwrap()
+        .token_ids;
+    assert_eq!(after, before);
+    let wake = first_ms.unwrap();
+    eprintln!("cap421 wake to first token {wake:.2} ms; resident again {:?}", resident_weight_bytes(&engine));
+    assert!(wake < 25.0, "wake took {wake} ms (target < 25 ms)");
+    assert!(resident_weight_bytes(&engine).unwrap() > ra);
+
+    // HTTP: requests reset the idle clock.
+    std::thread::sleep(Duration::from_millis(120));
+    assert!(idle_for() >= Duration::from_millis(100));
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    rt.block_on(async {
+        let app = axum::Router::new()
+            .route("/health", get(|| async { "ok" }))
+            .layer(axum::middleware::from_fn(activity_middleware));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        assert_eq!(reqwest::get(format!("{base}/health")).await.unwrap().text().await.unwrap(), "ok");
+        server.abort();
+    });
+    assert!(idle_for() < Duration::from_millis(100));
+    let _ = std::fs::remove_dir_all(&dir);
+}

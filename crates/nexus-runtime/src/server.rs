@@ -372,6 +372,16 @@ pub struct RuntimeAppState {
 }
 
 impl RuntimeAppState {
+    /// CAP-421: the engines loaded now (cheap Arc clones; the lock is released before returning).
+    pub(crate) fn loaded_engines(&self) -> Vec<Arc<NexusEngine>> {
+        match self.engines.try_read() {
+            Ok(g) => g.values().cloned().collect(),
+            Err(_) => Vec::new(),
+        }
+    }
+}
+
+impl RuntimeAppState {
     /// Initializes [`RuntimeAppState`] for `models_dir`, probing host hardware once.
     ///
     /// If `NEXUS_RUNTIME_STATE_PATH` is set in the environment, loads/saves Fourth Mode snapshots there.
@@ -1095,6 +1105,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/tasks/",
     // GPU adapter list (GPU safety, 2026-12-01): a read, but it describes this computer's hardware.
     "/v1/nexus/gpu/",
+    // SECURITY: knowledge mesh views describe namespaces, peers, trust and audit history (CAP-537, CWE-200).
+    "/v1/nexus/mesh/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1122,6 +1134,14 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: registering or invoking custom compute traps and running the verification oracle (fourth mode
+    // CAP-542 / CAP-548, 2026-12-07) change server state or spend CPU on caller input (CWE-306, CWE-400).
+    "/v1/nexus/contracts/",
+    "/v1/nexus/verify/",
+    // SECURITY: knowledge mesh config, revocation, sync and skill capsules change what this machine shares and
+    // mounts (CAP-537/538, CWE-306).
+    "/v1/nexus/mesh/",
+    "/v1/nexus/skills/",
     // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
     "/v1/nexus/p2p/control",
     // Starting and stopping helper processes is management (RRW1-09, `UNX-RUN-02`).
@@ -1568,6 +1588,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/p2p/control/options", get(crate::p2p_control::handle_options))
         .route("/v1/nexus/p2p/control/args", post(crate::p2p_control::handle_args))
         .route("/v1/nexus/p2p/control/join", post(crate::p2p_control::handle_join))
+        // P2P porting B2: prepare / start / stop the bundled Go node under the supervisor (same switch and guard).
+        .route("/v1/nexus/p2p/control/node", get(crate::p2p_node_setup::handle_status))
+        .route("/v1/nexus/p2p/control/node/prepare", post(crate::p2p_node_setup::handle_prepare))
+        .route("/v1/nexus/p2p/control/node/start", post(crate::p2p_node_setup::handle_start))
+        .route("/v1/nexus/p2p/control/node/stop", post(crate::p2p_node_setup::handle_stop))
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))
@@ -1752,6 +1777,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/voice/cascade",
             get(crate::unx_routes::handle_v1_nexus_voice_cascade_get),
+        )
+        // `UNX-RUN-07`: execute the cascade with the served backends (same gates as each stage's own route).
+        .route(
+            "/v1/nexus/voice/cascade/run",
+            post(crate::voice_cascade_run::handle_cascade_run),
         )
         .route(
             "/v1/nexus/vision/contract",
@@ -2241,6 +2271,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/sweeps/certificates",
             get(handle_v1_nexus_sweeps_certificates),
         )
+        // Fourth mode private knowledge mesh (Domain VI, CAP-537 / CAP-538; mesh_routes.rs). Opt-in.
+        .route(
+            "/v1/nexus/mesh/config",
+            get(crate::mesh_routes::handle_config_get).post(crate::mesh_routes::handle_config_post),
+        )
+        .route(
+            "/v1/nexus/mesh/peers",
+            get(crate::mesh_routes::handle_peers_get).post(crate::mesh_routes::handle_peers_post),
+        )
+        .route("/v1/nexus/mesh/sync", post(crate::mesh_routes::handle_sync_post))
+        .route(
+            "/v1/nexus/mesh/audit",
+            get(crate::mesh_routes::handle_audit_get).post(crate::mesh_routes::handle_audit_post),
+        )
+        .route("/v1/nexus/skills/export", post(crate::mesh_routes::handle_skills_export))
+        .route("/v1/nexus/skills/import", post(crate::mesh_routes::handle_skills_import))
+        .route("/v1/nexus/skills/inspect", post(crate::mesh_routes::handle_skills_inspect))
         // Fourth-mode Domain XIV (2026-12-07): carve / merge-delta (CAP-522/523), sweep lifecycle
         // pause/resume/export/import (CAP-525) and the coverage heatmap SSE (CAP-526). Management routes.
         .route("/v1/nexus/models/carve", post(crate::fourth_mode_api::handle_models_carve))
@@ -2392,6 +2439,25 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/capabilities/checklist",
             get(handle_v1_nexus_capabilities_checklist),
         )
+        // Fourth mode Domain IX developer API (2026-12-07, CAP-542 / CAP-548): custom compute traps and the
+        // standalone verification oracle. POSTs are management routes (see MANAGEMENT_PREFIXES).
+        .route(
+            "/v1/nexus/contracts/trap",
+            get(crate::fourth_mode_routes::handle_list_traps)
+                .post(crate::fourth_mode_routes::handle_register_trap),
+        )
+        .route(
+            "/v1/nexus/contracts/trap/invoke",
+            post(crate::fourth_mode_routes::handle_invoke_trap),
+        )
+        .route(
+            "/v1/nexus/verify/proof",
+            post(crate::fourth_mode_routes::handle_verify_proof),
+        )
+        .route(
+            "/v1/nexus/verify/key",
+            get(crate::fourth_mode_routes::handle_verify_key),
+        )
         .route("/v1/nexus/dispatch", post(handle_v1_nexus_dispatch))
         .route(
             "/v1/nexus/speculative/preview",
@@ -2475,6 +2541,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // CAP-545: per-request `sla_contract` envelope; innermost, so auth, CORS and body caps run first.
         .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
+        // CAP-424: chat / completion requests hold the interactive QoS lane (background sweeps yield).
+        .layer(middleware::from_fn(crate::qos::interactive_lane_middleware))
+        // CAP-421: every request resets the idle clock.
+        .layer(middleware::from_fn(crate::idle_suspend::activity_middleware))
         // The transport backstop must admit the largest declared class;
         // the per-route middleware below enforces the declared caps.
         .layer(DefaultBodyLimit::max(
@@ -2540,6 +2610,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     tokio::spawn(crate::network_training::run_loop(Arc::clone(&state)));
     // DIAG-6: shares the redacted public diagnostics report only while `share_diag` and the local log are on.
     tokio::spawn(crate::diagnostics_public::run_loop(Arc::clone(&state)));
+    // CAP-421: hands idle models' weight pages back to the OS (NEXUS_IDLE_SUSPEND_SECS, default 60, 0 = off).
+    crate::idle_suspend::spawn_idle_task(Arc::clone(&state));
     let router = build_router_with_limit(state, config.max_body_bytes);
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
@@ -2894,7 +2966,14 @@ pub(crate) async fn handle_v1_chat_completions(
     crate::tool_calls::validate_tool_definitions(&tools).map_err(RuntimeError::InvalidInput)?;
     let tool_choice = crate::tool_calls::NormalizedToolChoice::from_json(req.tool_choice.as_ref())
         .map_err(RuntimeError::InvalidInput)?;
-    if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
+    let mistral_tools = engine.tokenizer().tool_prompt_format() == crate::tokenizer::ToolPromptFormat::Mistral;
+    if mistral_tools && !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
+        // NRT-6: the template's own `[AVAILABLE_TOOLS]` block, carried to the renderer by the internal last message.
+        messages.push(ChatMessageInput {
+            role: crate::tokenizer::TOOLS_DEFINITION_ROLE.to_string(),
+            content: crate::tool_calls::tools_definition_json(&tools),
+        });
+    } else if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
         let hermes = engine.tokenizer().supports_hermes_tools();
         let block = if hermes {
             crate::tool_calls::format_tools_prompt_block_hermes(&tools, &tool_choice)
@@ -17578,6 +17657,8 @@ fn run_prepared(
     p: &PreparedSweep,
     on_cycle: &mut dyn FnMut(&crate::sweep_exec::CycleRecord) -> bool,
 ) -> Result<SweepOutcome> {
+    // CAP-424: sweeps run in the background lane and yield to interactive chat at layer boundaries.
+    let _lane = crate::qos::enter_lane(crate::qos::Lane::Sweep);
     if !p.shard_engines.is_empty() {
         if p.resume.is_some() {
             return Err(RuntimeError::InvalidInput("a parallel sweep cannot resume a saved state".into()));

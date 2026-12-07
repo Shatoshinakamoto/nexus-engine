@@ -1,0 +1,11 @@
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-b392a80bd8b85194)
+
+running 4 tests
+test fit_recommend::tests::phi_is_accurate ... ok
+test fit_recommend::tests::posterior_learns_eta_and_narrows ... ok
+test fit_recommend::tests::recommend_respects_floor_ram_and_knobs ... ok
+test fit_recommend::tests::frozen_confirmation_promotes_only_on_a_clean_win ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1038 filtered out; finished in 0.01s
+

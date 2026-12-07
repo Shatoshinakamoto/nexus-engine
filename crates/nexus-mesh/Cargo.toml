@@ -1,0 +1,45 @@
+# =============================================================================
+# File: crates/nexus-mesh/Cargo.toml
+# Purpose: Cargo manifest for `nexus-mesh`, the opt-in fourth mode private knowledge mesh
+#          (encyclopedia Domain VI, CAP-201..240 and API CAP-537/538): `nexus-mesh.toml`,
+#          namespaces, `.nxskill` capsules, `.nxbundle` sneakernet sync, peer revocation,
+#          the pre-egress scrubber and the `.nxbrain` personal backup.
+# Inputs/Outputs: compiles the `nexus_mesh` library and the `nexus-mesh` CLI.
+# Security Controls:
+#   - NIST SP 800-218 PW.4 / SP 800-161: every dependency is already in Cargo.lock and pinned
+#     (no new third-party code is downloaded except `toml`, which was already locked through
+#     other workspace crates at the same version; OSV checked 2026-12-07: no advisories).
+#   - FIPS 140-3 / NIST SC-13: Ed25519, HKDF-SHA256, AES-256-GCM and PBKDF2 come from `ring`
+#     (vetted library, CWE-327); no home-made cryptography.
+#   - CWE-89: SQLite access only through rusqlite parameter binding.
+#   - CWE-1333: the scrubber uses the linear-time `regex` engine.
+# =============================================================================
+
+[package]
+name = "nexus-mesh"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+# The `nexus-mesh` CLI (docs/commands/nexus-mesh.md): keygen, cert, check, audit, revoke, bundles,
+# skills and brain backups. Runs as the normal user; never needs root.
+name = "nexus-mesh"
+path = "src/bin/nexus_mesh.rs"
+
+[dependencies]
+# Ed25519 identities, HKDF, AES-256-GCM, PBKDF2 and the OS CSPRNG (workspace pin =0.17.14).
+ring.workspace = true
+# SQLite store, audit log and quarantine tables (workspace pin 0.43.0, bundled SQLite, CWE-89 safe binding).
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+# Linear-time regular expressions for the pre-egress scrubber (ReDoS safe, CWE-1333).
+regex.workspace = true
+clap.workspace = true
+# Strict TOML parser for nexus-mesh.toml. 1.2.3 is already in Cargo.lock (other crates use it);
+# exact pin, default features (parse + serde). OSV query 2026-12-07: no advisories.
+toml = "=1.2.3"

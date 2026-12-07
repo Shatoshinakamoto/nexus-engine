@@ -59,6 +59,7 @@ pub mod decode_loop;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
 pub mod desktop_tasks;
 pub mod dialects;
+pub mod direct_identity;
 pub mod direct_load;
 pub mod documents;
 pub mod embed_rerank;
@@ -70,6 +71,10 @@ pub mod fourth_mode;
 pub mod cognitive_workspace;
 /// Binary latent thought bus (CAP-543, opt-in).
 pub mod latent_bus;
+/// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
+pub mod idle_suspend;
+pub mod qos;
+pub mod repro_capsule;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;
 pub mod fourth_mode_domains;
@@ -79,6 +84,12 @@ pub mod fourth_mode_sweep_engine;
 pub mod fourth_mode_grid;
 pub mod fourth_mode_api;
 pub mod fourth_mode_safeguards;
+// Fourth mode Domains IX-X (2026-12-07, opt-in; nothing in the default generate path calls these).
+pub mod fourth_mode_typed_output;
+pub mod fourth_mode_traps;
+pub mod fourth_mode_provenance;
+pub mod fourth_mode_routes;
+pub mod fourth_mode_profiles;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
@@ -133,6 +144,8 @@ pub mod media_safety_models;
 pub mod media_signing;
 // RTM-4 signed fit cards (machine / model / measured). Remove with src/fit_card.rs.
 pub mod fit_card;
+// RTM-3 + AR-19 predict-then-confirm recommender over fit cards. Remove with src/fit_recommend.rs.
+pub mod fit_recommend;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod merge_backend;
@@ -169,8 +182,10 @@ pub mod neuro_q2a_sidecar;
 pub mod neuro_frame_reuse;
 pub mod neuro_token_reuse;
 pub mod neuro_trained_predictor;
+pub mod unet_deepcache;
 pub mod neuro_thalamus;
 pub mod nxn;
+pub mod mesh_egress;
 pub mod nxu;
 pub mod nxu_wire;
 pub mod replay_receipt;
@@ -188,6 +203,7 @@ pub mod ogec_vae;
 pub mod ogec_vits;
 // ADR-038 E4: P2P-AI split-model stage worker and head over mutual TLS (docs/features/p2pg-stage-worker.md).
 pub mod p2p_control;
+pub mod p2p_node_setup;
 pub mod p2pg_stage;
 pub mod p2pg_tls;
 pub mod paged_attention;
@@ -252,6 +268,8 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 pub mod swarm_api;
+// Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
+pub mod mesh_routes;
 pub mod swarm_grants;
 pub mod swarm_node;
 pub mod swarm_chat;
@@ -263,6 +281,8 @@ pub mod vision_gemma3;
 pub mod vision_qwen2vl;
 pub mod vision_input;
 pub mod voice_cascade;
+/// `UNX-RUN-07`: runs the voice cascade (speech in -> language model -> speech out) with the served backends.
+pub mod voice_cascade_run;
 pub mod voice_clone_worker;
 
 pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};

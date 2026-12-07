@@ -359,6 +359,14 @@ fn walk(root: &Path, visit: &mut dyn FnMut(&str, &Path, &fs::Metadata) -> bool) 
     }
 }
 
+/// Visits the folder's files with the same rules as [`files`] (no links followed, blocked names and generated
+/// folders skipped, depth capped) but without the listing cap; `visit(rel, bytes)` returns false to stop.
+/// Used by the credit scan (DEV-7), which sorts code files first and keeps its own read budget.
+/// Security: same walker as every other workspace read (CWE-59, CWE-22); the caller bounds the work (CWE-400).
+pub(crate) fn walk_files(root: &Path, visit: &mut dyn FnMut(&str, u64) -> bool) {
+    walk(root, &mut |rel, _, meta| visit(rel, meta.len()));
+}
+
 /// Lists the text-sized files of the folder.
 /// @returns `{ files: [{ path, bytes }], truncated }`.
 pub fn files(root: &Path) -> Value {
@@ -500,7 +508,14 @@ pub struct Proposal {
     /// SHA-256 of the current file, or None when the file does not exist yet.
     pub current_sha256: Option<String>,
     pub diff: LineDiff,
+    /// Folders (relative to the attached folder, outermost first) that do not exist yet and are made on save.
+    /// DEV-3 real run 2026-12-07: "Save to folder" writes `docs/develop/<kind>/<slug>.md`, and the first save in a
+    /// project failed with "The folder for that file does not exist." because `docs/develop/brainstorm` was new.
+    pub new_dirs: Vec<String>,
 }
+
+/// Most new folders one save may make (a note path needs three).
+pub const MAX_NEW_DIRS: usize = 4;
 
 /// Prepares a save: checks the path and the new text, reads the current file, and computes the diff.
 /// Security: the parent folder is canonicalised and must be inside `root`; an existing link or non-file at the
@@ -511,13 +526,33 @@ pub fn propose(root: &Path, rel: &str, content: &str) -> Result<Proposal, &'stat
         return Err("The new text must be at most 1 MiB of text.");
     }
     let (file_name, dirs) = parts.split_last().ok_or("Name a file inside the folder.")?;
-    let parent = dirs.iter().fold(root.to_path_buf(), |p, s| p.join(s));
+    // The folders that already exist are resolved as before; the missing tail becomes new_dirs.
+    let mut have = 0;
+    while have < dirs.len() {
+        let p = dirs[..=have].iter().fold(root.to_path_buf(), |p, s| p.join(s));
+        if fs::symlink_metadata(&p).is_err() {
+            break;
+        }
+        have += 1;
+    }
+    let new_dirs: Vec<String> = dirs[have..].to_vec();
+    // SECURITY: bounded folder creation (CWE-400); hidden folders (.git, .ssh, ...) are never made, since the
+    // walker skips them and a save must not plant files where the person does not look (CWE-73).
+    if new_dirs.len() > MAX_NEW_DIRS || new_dirs.iter().any(|d| d.starts_with('.')) {
+        return Err("The folder for that file does not exist.");
+    }
+    let parent = dirs[..have].iter().fold(root.to_path_buf(), |p, s| p.join(s));
     let parent = parent
         .canonicalize()
         .map_err(|_| "The folder for that file does not exist.")?;
-    if !parent.starts_with(root) || is_blocked_path(parent.strip_prefix(root).unwrap_or(&parent)) {
+    // SECURITY: the existing part is canonicalised (links resolved) and must stay inside the folder (CWE-22/59).
+    if !parent.is_dir()
+        || !parent.starts_with(root)
+        || is_blocked_path(parent.strip_prefix(root).unwrap_or(&parent))
+    {
         return Err("That file is outside the attached folder.");
     }
+    let parent = new_dirs.iter().fold(parent, |p, s| p.join(s));
     let target = parent.join(file_name);
     let (current_sha256, old_text) = match fs::symlink_metadata(&target) {
         Ok(meta) if meta.is_file() => {
@@ -532,6 +567,7 @@ pub fn propose(root: &Path, rel: &str, content: &str) -> Result<Proposal, &'stat
         target,
         current_sha256,
         diff: line_diff(&old_text, content),
+        new_dirs,
     })
 }
 
@@ -557,6 +593,24 @@ pub fn save(
         .target
         .parent()
         .ok_or("The folder for that file does not exist.")?;
+    // Make the missing folders, outermost first. SECURITY: create_dir (not create_dir_all) fails if a name
+    // appeared since the check, so a link planted in between is never followed (CWE-367, CWE-59); each new
+    // folder is checked to be a real folder before the next one is made.
+    if !now.new_dirs.is_empty() {
+        let mut first = dir.to_path_buf();
+        for _ in 0..now.new_dirs.len() {
+            first.pop();
+        }
+        let mut p = first;
+        for d in &now.new_dirs {
+            p.push(d);
+            fs::create_dir(&p).map_err(|_| "The folder for that file could not be made.")?;
+            match fs::symlink_metadata(&p) {
+                Ok(m) if m.is_dir() => {}
+                _ => return Err("The folder for that file could not be made."),
+            }
+        }
+    }
     let tmp = dir.join(format!(
         ".nexus-{}.tmp",
         random_hex(8).map_err(|_| "The file could not be saved.")?
@@ -592,6 +646,29 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d.canonicalize().unwrap()
+    }
+
+    /// DEV-3: a save may make up to MAX_NEW_DIRS missing folders inside the attached folder, never hidden ones,
+    /// never through a link that points outside, and the proposal names them for the confirmation.
+    #[test]
+    fn save_makes_missing_folders_inside_only() {
+        let d = temp("newdirs");
+        let p = propose(&d, "docs/develop/brainstorm/idea.md", "# Idea\n").unwrap();
+        assert_eq!(p.new_dirs, vec!["docs", "develop", "brainstorm"]);
+        save(&d, "docs/develop/brainstorm/idea.md", "# Idea\n", None).unwrap();
+        assert_eq!(fs::read_to_string(d.join("docs/develop/brainstorm/idea.md")).unwrap(), "# Idea\n");
+        assert!(propose(&d, "docs/develop/brainstorm/idea.md", "# Idea 2\n").unwrap().new_dirs.is_empty());
+        assert!(propose(&d, "a/b/c/d/e/f.md", "x").is_err(), "too many new folders");
+        assert!(propose(&d, "docs/.hidden/f.md", "x").is_err(), "hidden folder");
+        #[cfg(unix)]
+        {
+            let outside = temp("newdirs-out");
+            std::os::unix::fs::symlink(&outside, d.join("out")).unwrap();
+            assert!(propose(&d, "out/new/f.md", "x").is_err(), "a link to outside the folder");
+            assert!(fs::read_dir(&outside).unwrap().next().is_none());
+            let _ = fs::remove_dir_all(outside);
+        }
+        let _ = fs::remove_dir_all(d);
     }
 
     #[test]
@@ -731,7 +808,9 @@ mod tests {
             "a new file has no earlier version"
         );
         save(&d, "new.txt", "x", None).unwrap();
-        assert!(save(&d, "missing/dir.txt", "x", None).is_err());
+        // DEV-3 (2026-12-07): a missing inner folder is now made on save (see save_makes_missing_folders_inside_only).
+        assert!(save(&d, "missing/dir.txt", "x", None).is_ok());
+        assert!(d.join("missing/dir.txt").is_file());
         let leftovers: Vec<_> = fs::read_dir(&d)
             .unwrap()
             .filter_map(Result::ok)

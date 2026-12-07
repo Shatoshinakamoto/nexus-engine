@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5657afbc1d8d026a5e5a9da9708a3afd9935fda01a750ec2ca1dbd12916ffa27",
+   "size": 1554
+  },
+  "command.txt": {
+   "sha256": "8d06ad25ff4c96d1ea77b9861ab9443d24510064cb6f4a18342fafc2f3cc45f7",
+   "size": 243
+  },
+  "environment.md": {
+   "sha256": "755ab253360a602eee9504352aef2ce7cbc8dcf69e89a7a3d9e4a689356262a4",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "5d0a15f1f4ecb5f1565d5e87c5f5c8c0f8ff0ddbb252e6f82f0bbe10f8348ad1",
+   "size": 6147
+  },
+  "results/summary.txt": {
+   "sha256": "1c2ce439a52a2ff92d968cd28f08980e54da1ef199407fe17132d2f6165b5518",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f6232b30e09ebc62b79a4274b2f0ee49ed10bef96e4e15221ba0a44ff102d6a",
+  "run_id": "2026-12-07_221322Z_runtime-prefix-attn_6021057"
+ },
+ "run": {
+  "area": "mesh-egress",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "47c3648ef84f84ad9af68272e08104c5dd882d82",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:28:06Z",
+  "dirty": true,
+  "duration_s": 72.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_222806Z_mesh-egress_47c3648",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 77,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "P2P C2: one wire-side secret check for outbound peer text (mesh delta, ledger export, public diagnostics)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

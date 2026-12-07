@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ed78afcc4c4e38d147b3df6d50039e6938e6493b1d78bef1903c7e879c26101b",
+   "size": 1446
+  },
+  "command.txt": {
+   "sha256": "fe366cd122246d8aedacbd0450e4a6438ff5ca3eeeba8b0dbefd983655d6d98a",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "b4467f7cadffc52decbea45585b64b68c78953e5aadb641be87826a81fa8f273",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "0e7357c06447c75fc3e4fc029612b1bfa1b58191f7934d1b73adbe82a55381a8",
+   "size": 580
+  },
+  "results/summary.txt": {
+   "sha256": "efab3d103c1febaa080235f3ca9d4ff66ac46d8a24c27740e93b467e978133ce",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dc264a82a1972ef62956c48173711efac2cd017bd1048a2b54c756d67feea510",
+  "run_id": "2026-12-07_223103Z_fourth-mode-caps_efada2b"
+ },
+ "run": {
+  "area": "p2pg-stage",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "37dc0fbe860e2657ef3531af54d1ef01e55163e9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:39:36Z",
+  "dirty": true,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_223936Z_p2pg-stage_37dc0fb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "P2PG stage tests with run-time PKI",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

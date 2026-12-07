@@ -222,6 +222,41 @@ curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -F file=@speaker.wav 
 
 **Limits.** Pitch and intelligibility were measured, but the likeness to the speaker was not measured with a speaker-verification model and was not judged by ear. kNN-VC copies the timbre of the voice, not its accent or rhythm, because those come from the Piper voice. A short or noisy reference gives a rougher voice. The consent and the `likeness` of a reference are the caller's statement: the runtime cannot tell whose voice a recording is, or whether the speaker is an adult. No audio age classifier exists, so the child-safety check covers the text only. The words are less clear than plain Piper's (see the measurement), more so with a short reference. The weights load again for each request (about 1.3 GB, a few seconds). A reference that is not 16 kHz is resampled by the runtime's linear resampler before the worker sees it, which loses some quality; send 16 kHz. The worker is Linux-only because of the isolation profile.
 
+## 6c. Voice cascade run and image jobs (added 2026-12-07)
+
+**Voice cascade (`UNX-RUN-07`).** `POST /v1/nexus/voice/cascade/run` runs one spoken turn: a WAV in base64 is
+transcribed by native Whisper, the transcript goes to the named text model through the same handler as
+`/v1/chat/completions` (greedy, at most 256 tokens, optional system text), and the reply is spoken by the Piper worker
+when one is installed, else by the native VITS voice. The answer carries the transcript, the reply, the WAV in base64
+and the time of each stage. Because each stage is the existing handler, every stage keeps its own gates (prompt and
+output content gates with the locked child-safety rule) and marks. The request is checked before any engine runs:
+strict base64, at most 16 MiB of audio, model and voice names from a small character set, ISO 639-1 language,
+unknown fields refused (CWE-20, CWE-400); a failing stage answers `{"ok": false, "stage", "error"}` with its own
+status, never internals (CWE-209); the module logs and stores no audio or text (CWE-532). Code:
+`crates/nexus-runtime/src/voice_cascade_run.rs`; the planner `POST /v1/nexus/voice/cascade` is unchanged.
+
+Example (a WAV file `question.wav`, the chat model `qwen-0.5b.nexus` in the models folder):
+
+```bash
+python3 - <<'PY'
+import base64, json, urllib.request
+body = {"audio_base64": base64.b64encode(open("question.wav", "rb").read()).decode(), "model": "qwen-0.5b",
+        "system": "Answer briefly.", "max_tokens": 48}
+rq = urllib.request.Request("http://127.0.0.1:11436/v1/nexus/voice/cascade/run", data=json.dumps(body).encode(),
+                            headers={"content-type": "application/json"})
+answer = json.load(urllib.request.urlopen(rq, timeout=600))
+print(answer["transcript"], "->", answer["reply"]); open("answer.wav", "wb").write(base64.b64decode(answer["audio_base64"]))
+PY
+```
+
+Limits: WAV input only (as the transcription route); one turn per call, no conversation memory; the chat stage
+needs a `.nexus` or `.nxm` model name.
+
+**Image jobs (`UNX-RUN-08`, `UNX-API-08`).** A text-to-image job on `POST /v1/nexus/jobs/image` now renders through
+the SD 2.1 / SD-Turbo backend (`image_produce::produce_image`), reports progress, can be cancelled and completes with
+an `output_id`; an image preview job renders 256 x 256 in 4 steps. Edit jobs are refused with a named reason that
+points to `POST /v1/nexus/image/generate` with `init_image`.
+
 ## 7. Troubleshooting
 
 | Symptom | Cause and fix |
@@ -246,6 +281,9 @@ curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -F file=@speaker.wav 
 | `model-not-available` | The model is not compiled in the models folder. |
 
 ## 8. Test evidence
+
+- Voice cascade (2026-12-07): `live_voice_cascade.py` 9/9 (spoken question transcribed exactly, "The capital city of France is Paris." spoken back, LibriSpeech clip WER 0.125, five hostile requests refused) [`HistoryTest/runs/2026-12-07_221933Z_runtime-voice-cascade_a8cfb94`](../../HistoryTest/runs/2026-12-07_221933Z_runtime-voice-cascade_a8cfb94/RUN.md); unit tests 14/14 [`HistoryTest/runs/2026-12-07_222006Z_runtime-voice-cascade-unit_a8cfb94`](../../HistoryTest/runs/2026-12-07_222006Z_runtime-voice-cascade-unit_a8cfb94/RUN.md).
+- Image jobs (2026-12-07): `live_image_jobs.py` 10/10 [`HistoryTest/runs/2026-12-07_210600Z_runtime-image-jobs_f41765d`](../../HistoryTest/runs/2026-12-07_210600Z_runtime-image-jobs_f41765d/RUN.md); SD 2.1 vs diffusers (`UNX-QA-05`, partial) [`HistoryTest/runs/2026-12-07_214230Z_qa05-sd-reference_b15044d`](../../HistoryTest/runs/2026-12-07_214230Z_qa05-sd-reference_b15044d/RUN.md).
 
 - Voice cloning (2026-11-29): `nexus-runtime` suite with the real workers [`HistoryTest/runs/2026-11-29_020712Z_runtime-voiceclone_c7a5ae9`](../../HistoryTest/runs/2026-11-29_020712Z_runtime-voiceclone_c7a5ae9/RUN.md) (714 passed, 0 failed, 6 skipped); the `VOICECLONE` line in its log is the measurement (`crates/nexus-runtime/tests/voice_clone_real.rs`). The earlier run `2026-11-29_015827Z_runtime-voiceclone_56bffc2` carries a note: its voice-clone number is not attributed, because the worker changed while it ran.
 - Voice-activity detection (2026-11-29): [`HistoryTest/runs/2026-11-29_014308Z_runtime-vad_6731a8d`](../../HistoryTest/runs/2026-11-29_014308Z_runtime-vad_6731a8d/RUN.md) (708 passed, 0 failed).

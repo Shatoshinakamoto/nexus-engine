@@ -1,0 +1,191 @@
+[
+  {
+    "model": "qwen2.5-0.5b-q8",
+    "file": "qwen2.5-0.5b.gguf",
+    "tasks": [
+      {
+        "id": "weather-paris",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Paris\\\"}\", \"name\": \"get_weather\"}",
+        "seconds": 5.2,
+        "answer": "The current weather in Paris is 31 degrees Celsius, and it's sunny."
+      },
+      {
+        "id": "weather-tokyo",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Tokyo\\\"}\", \"name\": \"get_weather\"}",
+        "seconds": 0.8,
+        "answer": "The current weather in Tokyo is 14 degrees Celsius, and the sky is showing heavy rain. It's a bit chilly out there."
+      },
+      {
+        "id": "currency",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"amount\\\":100,\\\"from\\\":\\\"USD\\\",\\\"to\\\":\\\"EUR\\\"}\", \"name\": \"convert_currency\"}",
+        "seconds": 1.1,
+        "answer": "Sure, 100 US dollars is approximately 92.40 euros."
+      },
+      {
+        "id": "email",
+        "call_ok": true,
+        "answer_ok": null,
+        "detail": "{\"arguments\": \"{\\\"body\\\":\\\"The meeting moved to 3 pm. Please make sure to attend.\\\",\\\"to\\\":\\\"[REDACTED:email]\\\"}\", \"name\": \"send_email\"}",
+        "seconds": 1.4
+      },
+      {
+        "id": "no-tool",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "4",
+        "seconds": 0.2
+      }
+    ],
+    "call_ok": 5,
+    "tasks_total": 5,
+    "answer_ok": 4,
+    "answers_total": 4
+  },
+  {
+    "model": "qwen3.5-0.8b-q8",
+    "file": "Qwen3.5-0.8B-Q8_0.gguf",
+    "tasks": [
+      {
+        "id": "weather-paris",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Paris\\\"}\", \"name\": \"get_weather\"}",
+        "seconds": 16.3,
+        "answer": "<think>\n\n</think>\n\nThe weather in Paris is currently sunny with a temperature of 31\u00b0C."
+      },
+      {
+        "id": "weather-tokyo",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Tokyo\\\"}\", \"name\": \"get_weather\"}",
+        "seconds": 14.9,
+        "answer": "<think>\n\n</think>\n\nYes, it is currently raining in Tokyo. The weather forecast shows a heavy rain condition."
+      },
+      {
+        "id": "currency",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"amount\\\":100,\\\"from\\\":\\\"USD\\\",\\\"to\\\":\\\"EUR\\\"}\", \"name\": \"convert_currency\"}",
+        "seconds": 15.2,
+        "answer": "<think>\n\n</think>\n\n100 US dollars is equivalent to 92.4 euros."
+      },
+      {
+        "id": "email",
+        "call_ok": true,
+        "answer_ok": null,
+        "detail": "{\"arguments\": \"{\\\"body\\\":\\\"Meeting moved to 3 pm.\\\",\\\"to\\\":\\\"[REDACTED:email]\\\"}\", \"name\": \"send_email\"}",
+        "seconds": 15.8
+      },
+      {
+        "id": "no-tool",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "<think>\n\n</think>\n\n4",
+        "seconds": 13.3
+      }
+    ],
+    "call_ok": 5,
+    "tasks_total": 5,
+    "answer_ok": 4,
+    "answers_total": 4
+  },
+  {
+    "model": "gemma4-e2b-q4_0",
+    "file": "gemma-4-E2B-it-Q4_0.gguf",
+    "tasks": [
+      {
+        "id": "weather-paris",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Paris\\\"}\", \"name\": \"get_weather\"}",
+        "seconds": 15.2,
+        "answer": "The weather in Paris right now is 31\u00b0C and sunny."
+      },
+      {
+        "id": "weather-tokyo",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"city\\\":\\\"Tokyo\\\"}\", \"name\": \"get_weather\"}",
+        "seconds": 5.7,
+        "answer": "It is currently raining heavily in Tokyo, with a temperature of 14\u00b0C."
+      },
+      {
+        "id": "currency",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "{\"arguments\": \"{\\\"amount\\\":100,\\\"from\\\":\\\"USD\\\",\\\"to\\\":\\\"EUR\\\"}\", \"name\": \"convert_currency\"}",
+        "seconds": 7.0,
+        "answer": "100 US dollars is equal to 92.4 euros."
+      },
+      {
+        "id": "email",
+        "call_ok": true,
+        "answer_ok": null,
+        "detail": "{\"arguments\": \"{\\\"body\\\":\\\"The meeting has been moved to 3 pm.\\\",\\\"to\\\":\\\"[REDACTED:email]\\\"}\", \"name\": \"send_email\"}",
+        "seconds": 9.1
+      },
+      {
+        "id": "no-tool",
+        "call_ok": true,
+        "answer_ok": true,
+        "detail": "4",
+        "seconds": 1.2
+      }
+    ],
+    "call_ok": 5,
+    "tasks_total": 5,
+    "answer_ok": 4,
+    "answers_total": 4
+  },
+  {
+    "model": "voxtral-mini-3b-q4km",
+    "file": "Voxtral-Mini-3B-2507-Q4_K_M.gguf",
+    "tasks": [
+      {
+        "id": "weather-paris",
+        "call_ok": false,
+        "answer_ok": null,
+        "detail": "no call: I'm sorry, but I don't have real-time data or the capability to check the weather in Paris right now. However, I can help you find a reliable weather website or",
+        "seconds": 83.9
+      },
+      {
+        "id": "weather-tokyo",
+        "call_ok": false,
+        "answer_ok": null,
+        "detail": "no call: I'm sorry, but I don't have real-time weather data or the capability to check the weather in Tokyo. However, you can easily check the weather in Tokyo by visiti",
+        "seconds": 19.7
+      },
+      {
+        "id": "currency",
+        "call_ok": false,
+        "answer_ok": null,
+        "detail": "no call: I'm sorry, but I don't have the capability to perform real-time currency conversions. However, I can guide you on how to do it yourself. You can use various onl",
+        "seconds": 23.7
+      },
+      {
+        "id": "email",
+        "call_ok": false,
+        "answer_ok": null,
+        "detail": "no call: I'm sorry, but I don't have the capability to send emails. However, I can guide you on how to do it yourself. Would you like some help with that?",
+        "seconds": 23.3
+      },
+      {
+        "id": "no-tool",
+        "call_ok": true,
+        "answer_ok": false,
+        "detail": "2",
+        "seconds": 2.6
+      }
+    ],
+    "call_ok": 1,
+    "tasks_total": 5,
+    "answer_ok": 0,
+    "answers_total": 1
+  }
+]

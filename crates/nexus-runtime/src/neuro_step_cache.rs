@@ -46,10 +46,13 @@ pub enum StepCacheMode {
     Every(u32),
     /// Reuse while the estimated accumulated relative change stays under the threshold (`0.01..=1`).
     Adaptive(f32),
+    /// NNS-7 part 2, DeepCache: after the warm-up, one step in `every` (`2..=5`) runs the whole U-Net and the others
+    /// run only the outer `depth` (`1..=2`) blocks, reusing the deeper features of the last full step.
+    Deep { every: u32, depth: u32 },
 }
 
 impl StepCacheMode {
-    /// Parses `off`, empty, `every=<n>` or `adaptive=<threshold>`.
+    /// Parses `off`, empty, `every=<n>`, `adaptive=<threshold>`, `deep=<n>` or `deep=<n>:<depth>`.
     ///
     /// # Errors
     /// Any other text, input longer than 32 bytes, or a value out of range (CWE-20, CWE-400).
@@ -71,7 +74,17 @@ impl StepCacheMode {
                 Ok(x) if x.is_finite() && (0.01..=1.0).contains(&x) => Ok(Self::Adaptive(x)),
                 _ => Err("step cache adaptive threshold must be between 0.01 and 1".into()),
             },
-            _ => Err("step cache must be off, every=<n> or adaptive=<threshold>".into()),
+            "deep" => {
+                // SECURITY: both numbers are allow-listed ranges (CWE-20).
+                let (n, d) = v.trim().split_once(':').unwrap_or((v.trim(), "1"));
+                match (n.trim().parse::<u32>(), d.trim().parse::<u32>()) {
+                    (Ok(n), Ok(d)) if (2..=5).contains(&n) && (1..=crate::unet_deepcache::MAX_DEPTH as u32).contains(&d) => {
+                        Ok(Self::Deep { every: n, depth: d })
+                    }
+                    _ => Err("step cache deep must be deep=<2..5> or deep=<2..5>:<1|2>".into()),
+                }
+            }
+            _ => Err("step cache must be off, every=<n>, adaptive=<threshold> or deep=<n>[:<depth>]".into()),
         }
     }
 
@@ -118,7 +131,7 @@ impl StepCache {
         let protected = i < WARMUP_STEPS || i + 1 >= self.steps || self.last_fresh.is_none();
         let skip = !protected
             && match self.mode {
-                StepCacheMode::Off => false,
+                StepCacheMode::Off | StepCacheMode::Deep { .. } => false,
                 StepCacheMode::Every(n) => (i - WARMUP_STEPS) % n as usize != 0,
                 StepCacheMode::Adaptive(th) => {
                     self.run < MAX_CONSECUTIVE_SKIPS && self.rate.is_finite() && self.accum + self.rate < th
@@ -163,6 +176,11 @@ pub fn generate_cached(pipeline: &SdPipeline, req: &SdRequest<'_>, mode: StepCac
     if mode == StepCacheMode::Off {
         return pipeline.generate_with_hooks(req, None, None);
     }
+    if let StepCacheMode::Deep { every, depth } = mode {
+        let steps = req.steps as usize;
+        let mut plan = |i: usize, _t: usize| deep_plan(i, steps, every, depth);
+        return pipeline.generate_with_plan(req, Some(&mut plan), None);
+    }
     let cache = RefCell::new(StepCache::new(mode, req.steps as usize));
     let mut skip = |i: usize, _t: usize| cache.borrow_mut().should_skip(i);
     let mut post = |i: usize, _t: usize, _x: &Tensor, eps: &Tensor| -> Result<Option<Tensor>, String> {
@@ -171,6 +189,17 @@ pub fn generate_cached(pipeline: &SdPipeline, req: &SdRequest<'_>, mode: StepCac
         Ok(None)
     };
     pipeline.generate_with_hooks(req, Some(&mut skip), Some(&mut post))
+}
+
+/// DeepCache step plan: the warm-up steps, the last step and one step in `every` after the warm-up run the whole
+/// U-Net; the others are shallow passes of `depth` blocks.
+pub fn deep_plan(i: usize, steps: usize, every: u32, depth: u32) -> crate::image_diffusion_sd::StepPlan {
+    use crate::image_diffusion_sd::StepPlan;
+    if i < WARMUP_STEPS || i + 1 >= steps || (i - WARMUP_STEPS).is_multiple_of(every.max(1) as usize) {
+        StepPlan::Full
+    } else {
+        StepPlan::Shallow(depth as usize)
+    }
 }
 
 #[cfg(test)]
@@ -183,7 +212,17 @@ mod tests {
         assert_eq!(StepCacheMode::parse("").unwrap(), StepCacheMode::Off);
         assert_eq!(StepCacheMode::parse("every=2").unwrap(), StepCacheMode::Every(2));
         assert_eq!(StepCacheMode::parse(" Adaptive = 0.1 ").unwrap(), StepCacheMode::Adaptive(0.1));
-        for bad in ["every=1", "every=5", "every=x", "adaptive=0", "adaptive=2", "adaptive=nan", "skip=1", "on",
+        assert_eq!(StepCacheMode::parse("deep=3").unwrap(), StepCacheMode::Deep { every: 3, depth: 1 });
+        assert_eq!(StepCacheMode::parse("deep=2:2").unwrap(), StepCacheMode::Deep { every: 2, depth: 2 });
+        {
+            use crate::image_diffusion_sd::StepPlan;
+            let plans: Vec<StepPlan> = (0..8).map(|i| deep_plan(i, 8, 3, 1)).collect();
+            assert_eq!(plans[0..3], [StepPlan::Full; 3]);
+            assert_eq!(plans[3], StepPlan::Shallow(1));
+            assert_eq!(plans[5], StepPlan::Full);
+            assert_eq!(plans[7], StepPlan::Full);
+        }
+        for bad in ["deep=1", "deep=6", "deep=3:0", "deep=3:3", "deep=x", "deep=3:", "every=1", "every=5", "every=x", "adaptive=0", "adaptive=2", "adaptive=nan", "skip=1", "on",
             &"x".repeat(40)] {
             assert!(StepCacheMode::parse(bad).is_err(), "{bad}");
         }

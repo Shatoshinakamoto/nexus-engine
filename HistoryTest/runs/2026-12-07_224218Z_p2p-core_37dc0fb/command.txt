@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c cargo test -p nexus-runtime --lib mesh_egress && cargo test -p nexus-p2p-core --test join_file --test join_issue

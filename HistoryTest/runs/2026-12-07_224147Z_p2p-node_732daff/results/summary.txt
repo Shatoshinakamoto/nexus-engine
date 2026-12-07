@@ -1,0 +1,11 @@
+id: 2026-12-07_224147Z_p2p-node_732daff
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 8
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 2.8
+commit: 732daff9539552c9fe717ec19c236bae6d29e0e7
+machine: cloud

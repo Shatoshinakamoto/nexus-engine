@@ -653,37 +653,37 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
 
-201. [ ] **`CAP-201` — Declarative `nexus-mesh.toml` Zero-Trust Private Knowledge & Database Network Configuration**:
+201. [x] **`CAP-201` — Declarative `nexus-mesh.toml` Zero-Trust Private Knowledge & Database Network Configuration**:
      - *Gap Today*: Open-source LLM servers have zero built-in networking configuration for sharing learned datasets, vector/graph databases, or model adapters across a private team or multi-PC home lab.
      - *NEXUS Mechanism*: Configures node identity, `Noise_IK_X25519_ChaCha20Poly1305` encrypted transport, static/LAN peers, namespace ACLs, Airlock egress rules, and Quarantine ingress gates in a single declarative `nexus-mesh.toml` file.
-202. [ ] **`CAP-202` — Mutually Attested `Ed25519` Node Identity & Cluster Certificate Authority Pinning**:
+202. [x] **`CAP-202` — Mutually Attested `Ed25519` Node Identity & Cluster Certificate Authority Pinning**:
      - *Gap Today*: Internal dev servers often rely on unauthenticated HTTP or shared bearer tokens that leak across environments.
      - *NEXUS Mechanism*: Every NEXUS node generates an `Ed25519` identity keypair signed by the team's offline Cluster CA (`trusted_cluster_ca_pubkey`); peers reject any connection before completing a zero-knowledge mutual signature handshake.
-203. [ ] **`CAP-203` — Multi-Namespace Cryptographic Isolation Inside a Private Mesh (`[mesh.namespaces."<name>"]`)**:
+203. [x] **`CAP-203` — Multi-Namespace Cryptographic Isolation Inside a Private Mesh (`[mesh.namespaces."<name>"]`)**:
      - *Gap Today*: Shared RAG databases dump all team knowledge into one flat collection where every connected node sees everything.
      - *NEXUS Mechanism*: Supports independent cryptographic namespaces (e.g., `team-security-core`, `project-billing`, `personal-homelab`) where each namespace has its own peer public-key allow-list and its own `AES-256-GCM` at-rest encryption key.
 204. [x] **`CAP-204` — Merkle-CRDT Delta Synchronization for `.nxdataset` Self-Training Ledgers**:
      - *Gap Today*: Syncing SQLite or JSONL datasets across machines requires copying whole files or running complex external database replication servers.
      - *NEXUS Mechanism*: Indexes `.nxdataset` rows in a content-addressed **Merkle-Search-Tree (MST) Conflict-Free Replicated Data Type (CRDT)**; peers exchange 32-byte Merkle branch hashes and stream only the newly verified dataset rows added since their last sync.
-205. [ ] **`CAP-205` — Merkle-CRDT Delta Synchronization for Spatial Engram Databases (`SEG 4` Knowledge Graph Sync)**:
+205. [x] **`CAP-205` — Merkle-CRDT Delta Synchronization for Spatial Engram Databases (`SEG 4` Knowledge Graph Sync)**:
      - *Gap Today*: Knowledge graphs built on one developer's workstation cannot seamlessly merge with a teammate's knowledge graph without ID collisions.
      - *NEXUS Mechanism*: Uses content-addressed URI/hash IDs for all Engram entities, claims, and provenance spans (`supports`, `contradicts`, `supersedes`), enabling lock-free commutative graph union across private mesh peers.
-206. [ ] **`CAP-206` — Modular `.nxskill` Capsule Packaging (`5–50 MB` Signed Domain Micro-Cell + Engram + Dataset Bundles)**:
+206. [x] **`CAP-206` — Modular `.nxskill` Capsule Packaging (`5–50 MB` Signed Domain Micro-Cell + Engram + Dataset Bundles)**:
      - *Gap Today*: Sharing a model skill requires uploading a 15 GB checkpoint or a fragile LoRA adapter tied to one exact layer layout.
      - *NEXUS Mechanism*: Bundles domain-specific 4KB `Micro-Cells`, their 64-D Concept Centroids, supporting `SEG 4` Engram facts, and their held-out verification tests into a self-contained, cryptographically signed `.nxskill` capsule.
-207. [ ] **`CAP-207` — Mandatory Pre-Egress Airlock Secret, Credential, High-Entropy & PII Scrubber**:
+207. [x] **`CAP-207` — Mandatory Pre-Egress Airlock Secret, Credential, High-Entropy & PII Scrubber**:
      - *Gap Today*: Accidental export of API keys, `.env` secrets, SSH keys, or customer PII is the #1 blocker to shared model learning.
      - *NEXUS Mechanism*: Before any `.nxdataset` row, Engram claim, or `.nxskill` capsule can be queued for mesh sync or public export, it passes through a multi-stage fail-closed scrubber (RE2 secret patterns, Shannon entropy checks, AST literal stripping, and workspace-path normalization).
-208. [ ] **`CAP-208` — Raw-Conversation Prohibition Filter (`Sync Generalized Verified Rules & Code Patterns, Never Private Chat Prose`)**:
+208. [x] **`CAP-208` — Raw-Conversation Prohibition Filter (`Sync Generalized Verified Rules & Code Patterns, Never Private Chat Prose`)**:
      - *Gap Today*: Naive shared memory systems sync raw user chat transcripts across nodes.
      - *NEXUS Mechanism*: `block_raw_conversation_logs = true` strips conversational dialogue and exports only canonicalized `(Abstract_Problem_AST, Verified_Solution_Pattern, Verifier_Proof_Receipt)` tuples.
 209. [x] **`CAP-209` — Mandatory Post-Ingress Quarantine Sandbox & Held-Out Benchmark Regression Gate**:
      - *Gap Today*: Accepting weight updates or RAG entries from a compromised peer can poison the local model (`Byzantine Model Poisoning`).
      - *NEXUS Mechanism*: Incoming peer `.nxdataset` rows and `.nxskill` micro-cells land in an isolated SQLite `quarantine_ingress` table; the receiving node runs its local Verifier and Canary Regression Suite (`CAP-133`) with the candidate cells mounted in a shadow arena, rejecting any update where `benchmark_delta < 0.0`.
-210. [ ] **`CAP-210` — Instant One-Click Peer Lineage Revocation & Tombstone Propagation (`Revoke All Knowledge from Peer X`)**:
+210. [x] **`CAP-210` — Instant One-Click Peer Lineage Revocation & Tombstone Propagation (`Revoke All Knowledge from Peer X`)**:
      - *Gap Today*: If a peer machine is compromised or a contractor leaves, their contributions cannot be untangled from a shared model.
      - *NEXUS Mechanism*: Every synced `.nxdataset` row and `Micro-Cell` retains `origin_peer_pubkey` and `sync_batch_merkle_hash`; issuing a signed `<TOMBSTONE>` unmounts all cells and dataset rows derived from that peer across the mesh in milliseconds.
-211. [ ] **`CAP-211` — Air-Gapped / Classified Environment `.nxbundle` Sneakernet Synchronization**:
+211. [x] **`CAP-211` — Air-Gapped / Classified Environment `.nxbundle` Sneakernet Synchronization**:
      - *Gap Today*: Secure air-gapped labs with zero network connectivity cannot participate in collaborative model improvement.
      - *NEXUS Mechanism*: Exports signed, encrypted incremental Merkle delta bundles (`nexus-cli mesh export-bundle --since <merkle_root> --out update.nxbundle`) that can be carried across an air-gap on read-only media, verified offline, and imported through the Quarantine gate.
 212. [ ] **`CAP-212` — `OpenDiLoCo`-Inspired Low-Communication Federated Micro-Cell Training Across Private Clusters**:
@@ -710,19 +710,19 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 219. [ ] **`CAP-219` — Split-Knowledge Secret-Shared Inference (`MPC / Shamir-Gated Sensitive Micro-Cells`)**:
      - *Gap Today*: High-security enterprise models have no protection if a single laptop is stolen.
      - *NEXUS Mechanism*: Allows encrypting sensitive proprietary `SEG 7` `.nxdelta` cells with a threshold key ($t\text{-of-}n$ Shamir / FROST threshold decryption across the private mesh) so proprietary cells can only be mounted when the laptop is authenticated on the corporate mesh.
-220. [ ] **`CAP-220` — Bandwidth-Throttled & Schedule-Gated Mesh Replication (`Sync Only on LAN / Overnight`)**:
+220. [x] **`CAP-220` — Bandwidth-Throttled & Schedule-Gated Mesh Replication (`Sync Only on LAN / Overnight`)**:
      - *Gap Today*: Syncing model updates over metered mobile hotspots or during video calls saturates the network.
      - *NEXUS Mechanism*: `nexus-mesh.toml` supports interface binding, bandwidth rate limits (`max_kbps`), and cron sync windows (`02:00..06:00`) with resumable 4KB block transfers.
-221. [ ] **`CAP-221` — Byzantine-Resilient Reputation & Trust Scoring Across Mesh Peers**:
+221. [x] **`CAP-221` — Byzantine-Resilient Reputation & Trust Scoring Across Mesh Peers**:
      - *Gap Today*: Federated networks treat a brand-new peer with the same trust as a long-standing verified node.
      - *NEXUS Mechanism*: Tracks per-peer historical Canary pass rates and Verifier confirmation ratios; peers whose shared `.nxskill` cells repeatedly fail local quarantine checks have their trust weight automatically decayed and their sync priority quarantined.
-222. [ ] **`CAP-222` — Semantic Conflict Detection When Merging Two Peers' Engram Databases**:
+222. [x] **`CAP-222` — Semantic Conflict Detection When Merging Two Peers' Engram Databases**:
      - *Gap Today*: If Peer A records `"Service Auth uses port 8080"` and Peer B records `"Service Auth uses port 9443"`, naive DB sync silently overwrites one with Last-Write-Wins (`LWW`).
      - *NEXUS Mechanism*: Detects predicate-object collisions on the same subject entity during Merkle-CRDT merge and creates an explicit **`contradicts` / `branch_diverged` epistemic link** (`CAP-008`), preserving both claims with their peer provenance and timestamps until reconciled!
 223. [ ] **`CAP-223` — Schema-Versioned Forward & Backward Compatibility for Shared `.nxdataset` Records**:
      - *Gap Today*: Upgrading one node's runtime version breaks database sync with older nodes on the network.
      - *NEXUS Mechanism*: Uses self-describing protobuf/canonical-JSON schemas with strict unknown-field preservation and cryptographic schema fingerprints ([`schema-fingerprint.ts`](../../packages/mcp-gateway/src/security/schema-fingerprint.ts)).
-224. [ ] **`CAP-224` — Selective Domain Subscription (`Subscribe Only to "Rust + Security" Cells from the Team Mesh`)**:
+224. [x] **`CAP-224` — Selective Domain Subscription (`Subscribe Only to "Rust + Security" Cells from the Team Mesh`)**:
      - *Gap Today*: An embedded developer on a 256 GB SSD doesn't want their disk filled with the frontend team's CSS/React training datasets.
      - *NEXUS Mechanism*: Allows nodes to subscribe to specific Cortical Atlas domain tags (`subscribe_tags = ["rust", "cwe", "sqlite"]`), pulling only matching 4KB `Micro-Cells` and `.nxdataset` shards from the private mesh.
 225. [ ] **`CAP-225` — Zero-Knowledge Proof of Verifier Execution (`ZK / Signed Enclave Receipt for Untrusted Public Mesh Peers`)**:
@@ -734,22 +734,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 227. [ ] **`CAP-227` — Automated CVE & Security-Advisory Feed Ingestion into the Private Mesh Engram Store**:
      - *Gap Today*: Local models have a knowledge cutoff and don't know about CVEs published this morning.
      - *NEXUS Mechanism*: A designated sentinel node on the private mesh ingests signed NVD/OSV/RustSec advisories through the Airlock quarantine pipeline, compiles them into `SEG 4` Spatial Engram nodes, and replicates them to all offline team workstations.
-228. [ ] **`CAP-228` — Ephemeral Session-Scoped Guest Peer Access (`Time-Bounded Read-Only Collaboration Grants`)**:
+228. [x] **`CAP-228` — Ephemeral Session-Scoped Guest Peer Access (`Time-Bounded Read-Only Collaboration Grants`)**:
      - *Gap Today*: Giving a temporary reviewer access to a project's knowledge store risks permanent data exfiltration.
      - *NEXUS Mechanism*: Issues short-lived, capability-scoped `Ed25519` delegation certificates (`expires_at_ms`, `allow_export = false`, `namespace = "review-sandbox"`) that automatically expire and revoke at the end of the review window.
 229. [ ] **`CAP-229` — Cross-Model Skill Translation Over the Mesh (`Share Skills Between a 3B Laptop Node and a 70B Server Node`)**:
      - *Gap Today*: A LoRA trained on a 70B server cannot be loaded by a teammate's 3B laptop model.
      - *NEXUS Mechanism*: Shares knowledge over the mesh in two forms: (1) architecture-independent verified `.nxdataset` + `SEG 4` Engram records, and (2) Universal Anchor Subspace ($d_{\text{anchor}} = 512$) `Micro-Cells`, allowing both the 3B laptop and 70B server to absorb the exact same shared skill!
-230. [ ] **`CAP-230` — Deduplicated Mesh Blob Storage via Content-Addressed 4KB Chunking (`Rsync / Borg-Style Mesh Storage`)**:
+230. [x] **`CAP-230` — Deduplicated Mesh Blob Storage via Content-Addressed 4KB Chunking (`Rsync / Borg-Style Mesh Storage`)**:
      - *Gap Today*: Minor re-quantizations or cell updates re-transmit entire files.
      - *NEXUS Mechanism*: All mesh transfers operate on 4096-byte content-addressed pages (`sha256_page_id`); if 98% of pages in a new `.nxskill` release already exist in the local CAS pool, only the 2% changed 4KB pages cross the wire.
 231. [ ] **`CAP-231` — Full Offline-First Operation with Eventual Consistency (`Zero Cloud Dependency`)**:
      - *Gap Today*: Cloud-backed agent memory platforms stop working the moment internet connectivity drops.
      - *NEXUS Mechanism*: Every NEXUS node is 100% sovereign and offline-first; mesh synchronization is an asynchronous background gossip protocol that reconciles Merkle-CRDT branches whenever peers happen to be reachable on the LAN/VPN.
-232. [ ] **`CAP-232` — Cryptographic Audit Log of All Mesh Ingress & Egress Events (`SQLite mesh_audit_log`)**:
+232. [x] **`CAP-232` — Cryptographic Audit Log of All Mesh Ingress & Egress Events (`SQLite mesh_audit_log`)**:
      - *Gap Today*: Administrators cannot trace which bytes entered or left a developer's AI runtime.
      - *NEXUS Mechanism*: Logs every sync handshake, Merkle root exchanged, bytes transferred, Airlock redaction count, and Quarantine pass/fail verdict in an immutable local `mesh_audit_log` table inspectable via `nexus-cli mesh audit`.
-233. [ ] **`CAP-233` — Poisoning-Canary Honey-Tokens for Intrusion Detection on Private Meshes**:
+233. [x] **`CAP-233` — Poisoning-Canary Honey-Tokens for Intrusion Detection on Private Meshes**:
      - *Gap Today*: Compromised nodes probing a shared RAG store for secrets often go undetected.
      - *NEXUS Mechanism*: Allows security admins to seed synthetic canary Engram nodes that never match legitimate tasks; any peer query attempting to extract canary patterns triggers an immediate mesh alert and peer quarantine.
 234. [ ] **`CAP-234` — Git-Repository Branch-Bound Knowledge Namespaces (`Auto-Switch Mesh Knowledge View on git checkout`)**:
@@ -761,16 +761,16 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 236. [ ] **`CAP-236` — Hardware-Key / YubiKey / TPM 2.0 Sealed Private Namespace Decryption**:
      - *Gap Today*: Private datasets stored on disk in plaintext SQLite files can be read if a disk image is copied.
      - *NEXUS Mechanism*: Seals the `[mesh.namespaces]` AES-256-GCM master key inside the host OS TPM 2.0 / Secure Enclave or a hardware FIDO2/PKCS#11 token so private shared datasets cannot be decrypted outside the authorized physical machine.
-237. [ ] **`CAP-237` — Configurable Retention, TTL & GDPR/CCPA Right-to-Be-Forgotten Purge Propagation**:
+237. [x] **`CAP-237` — Configurable Retention, TTL & GDPR/CCPA Right-to-Be-Forgotten Purge Propagation**:
      - *Gap Today*: Deleting a document from a vector DB leaves ghostly traces in fine-tuned adapters and cached summaries.
      - *NEXUS Mechanism*: Traces the full forward dependency DAG from `source_doc_id -> engram_claim_ids -> nxdataset_row_ids -> microcell_ids`, purging all derived rows and unmounting affected 4KB `Micro-Cells` across every subscribed private mesh node upon a signed purge command.
-238. [ ] **`CAP-238` — Multi-Hop Mesh Relay & Store-and-Forward for Partitioned Subnets**:
+238. [x] **`CAP-238` — Multi-Hop Mesh Relay & Store-and-Forward for Partitioned Subnets**:
      - *Gap Today*: If Subnet A and Subnet C are only bridged periodically by a mobile laptop B, standard P2P sync fails.
      - *NEXUS Mechanism*: Because all Merkle-CRDT deltas and `.nxskill` pages are end-to-end encrypted and signed by the origin node's `Ed25519` key, authorized bridge nodes can store-and-forward encrypted delta bundles across partitioned subnets without being able to tamper with the payload.
-239. [ ] **`CAP-239` — Automatic Duplicate-Effort Prevention Across a Team Mesh (`Live Task-Claim Gossip`)**:
+239. [x] **`CAP-239` — Automatic Duplicate-Effort Prevention Across a Team Mesh (`Live Task-Claim Gossip`)**:
      - *Gap Today*: Three developers (or three autonomous background agents) on the same team can waste hours running the exact same deep security audit or bug hunt simultaneously.
      - *NEXUS Mechanism*: Broadcasts lightweight opt-in `<TASK_CLAIM ast_target_hash=... sweep_progress=...>` beacons across the private team mesh so teammates' Desktop UIs show `"Alice's node is currently at 420/600 slices auditing crate nexus-proxy — subscribe to live findings"`.
-240. [ ] **`CAP-240` — Sovereign Personal Knowledge Portability (`One-File Encrypted Personal Brain Backup & Restore`)**:
+240. [x] **`CAP-240` — Sovereign Personal Knowledge Portability (`One-File Encrypted Personal Brain Backup & Restore`)**:
      - *Gap Today*: A developer's years of accumulated AI context and coding preferences are locked inside proprietary cloud SaaS accounts.
      - *NEXUS Mechanism*: Exports the user's entire personal `.nxdataset` ledger, custom `.nxskill` micro-cells, and Spatial Engram graph into a single portable, Argon2id + AES-256-GCM encrypted `.nxbrain` archive that mounts on any new computer in seconds.
 
@@ -1046,28 +1046,28 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 326. [x] **`CAP-326` — Embedded SAT / SMT Constraint Solver Co-Processor (`Boolean & Linear Integer Feasibility Trap`)**:
      - *Gap Today*: LLMs struggle with multi-constraint scheduling, dependency version resolution, and boolean satisfiability puzzles.
      - *NEXUS Mechanism*: Compiles structured logical constraints emitted by `H_compute_trap` into an in-process lightweight DPLL/CDCL SAT & linear-integer solver, returning a proven satisfying assignment or an `UNSAT` core proof.
-327. [ ] **`CAP-327` — Exact Byte-Span Pointer-Generator Gate (`<COPY_SPAN artifact="art_..." start=... len=...>`)**:
+327. [x] **`CAP-327` — Exact Byte-Span Pointer-Generator Gate (`<COPY_SPAN artifact="art_..." start=... len=...>`)**:
      - *Gap Today*: Re-generating long SHA-256 hashes, UUIDs, file paths, or code blocks token-by-token through a temperature softmax causes silent character typos and wastes dozens of decoding steps.
      - *NEXUS Mechanism*: When `H_pointer` activates, the model emits a 12-byte pointer descriptor `(artifact_id, byte_offset, byte_length)` that the runtime splices zero-copy from [`NexusStore`](../../crates/nexus-store/src/lib.rs) in **1 single decoding step** with **0.0% transcription error**!
-328. [ ] **`CAP-328` — Structural AST-Subtree Copy & Rename Pointer (`<COPY_AST_NODE symbol="..." rename_map={...}>`)**:
+328. [x] **`CAP-328` — Structural AST-Subtree Copy & Rename Pointer (`<COPY_AST_NODE symbol="..." rename_map={...}>`)**:
      - *Gap Today*: Refactoring a 200-line function requires the LLM to re-emit all 200 lines token-by-token just to rename two variables.
      - *NEXUS Mechanism*: Emits a typed AST transform pointer referencing the Holographic Project Twin (`CAP-246`), applying deterministic variable renaming or type substitution over the AST slice in `< 1 ms` without regenerating unchanged lines.
-329. [ ] **`CAP-329` — Native Unified Diff / Search-and-Replace Patch Head (`Conflict-Checked Edit Emission`)**:
+329. [x] **`CAP-329` — Native Unified Diff / Search-and-Replace Patch Head (`Conflict-Checked Edit Emission`)**:
      - *Gap Today*: LLMs emit broken line numbers in unified diffs or truncate files with `// ... existing code ...`.
      - *NEXUS Mechanism*: Emits anchored `(target_artifact_id, expected_span_sha256, exact_target_bytes, replacement_bytes)` edit descriptors verified against the live file's SHA-256 digest before application.
 330. [ ] **`CAP-330` — Incremental Compiler & Type-Checker Co-Loop During Code Generation (`Live Syntax & Type Feedback Every AST Block`)**:
      - *Gap Today*: An LLM writes 300 lines of Rust or TypeScript based on a hallucinated method name on line 12, wasting the remaining 288 lines.
      - *NEXUS Mechanism*: As the model finishes each statement or function block, a background incremental checker verifies symbol existence against the Holographic Project Twin (`CAP-246`); if a method doesn't exist on that struct, it injects a `<TYPE_TRAP: method foo not found on NexusStore; did you mean artifact_exists?>` interrupt immediately on line 12!
-331. [ ] **`CAP-331` — Cryptographic Hash, Checksum & Encoding Co-Processor (`SHA-256`, `BLAKE3`, `Base64`, `Hex`, `URL-Encode` Trap)**:
+331. [x] **`CAP-331` — Cryptographic Hash, Checksum & Encoding Co-Processor (`SHA-256`, `BLAKE3`, `Base64`, `Hex`, `URL-Encode` Trap)**:
      - *Gap Today*: LLMs cannot compute real SHA-256 digests, CRC32 checksums, or exact Base64 encodings in neural weights.
      - *NEXUS Mechanism*: Offloads all hashing, encoding, and byte-length counting operations to deterministic Rust primitives via `<COMPUTE_TRAP>`.
-332. [ ] **`CAP-332` — Temporal, Calendar, Timezone & Cron Expression Solver Trap**:
+332. [x] **`CAP-332` — Temporal, Calendar, Timezone & Cron Expression Solver Trap**:
      - *Gap Today*: LLMs miscalculate leap years, day-of-week arithmetic, and UTC timezone offsets.
      - *NEXUS Mechanism*: Evaluates date deltas, ISO-8601 durations, and cron schedules deterministically in the runtime trap.
-333. [ ] **`CAP-333` — Regular Expression & Glob Synthesis + Counterexample Verifier Trap**:
+333. [x] **`CAP-333` — Regular Expression & Glob Synthesis + Counterexample Verifier Trap**:
      - *Gap Today*: LLM-written regexes frequently fail on edge cases or contain catastrophic backtracking (`CWE-1333`).
      - *NEXUS Mechanism*: Compiles any model-proposed regex through Rust's linear-time `regex::RegexBuilder` (`dfa_size_limit`) and tests it against positive/negative sample strings mid-pass before outputting it to the user.
-334. [ ] **`CAP-334` — Proof-Carrying Inference Envelope (`Attach Signed Sandbox Compile/Test Receipts to Every Code Response`)**:
+334. [x] **`CAP-334` — Proof-Carrying Inference Envelope (`Attach Signed Sandbox Compile/Test Receipts to Every Code Response`)**:
      - *Gap Today*: API responses contain no machine-verifiable proof that the returned code or query actually works.
      - *NEXUS Mechanism*: Attaches a structured `nexus_proof_receipt` object (`verified: true`, `oracle: "cargo_check | sqlite_explain | ast_parse"`, `artifact_id`, `signature`) to the chat completion response.
 335. [ ] **`CAP-335` — Adaptive Per-Token Ponder & Early-Exit Controller (`H_halt` Layer-Skip Gate)**:
@@ -1076,76 +1076,76 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 336. [ ] **`CAP-336` — Deep Ponder Recurrent Loop on High-Entropy Decision Tokens (`Dynamic Compute Scaling at the Exact Token That Needs It`)**:
      - *Gap Today*: Standard inference cannot spend 4x more compute on a single pivotal branching token without generating verbose filler text.
      - *NEXUS Mechanism*: When `H_halt` signals `PONDER_MORE` on a high-entropy decision token, loops the hidden state through the active reasoning `Micro-Cells` + `Coconut` continuous thought steps up to $P_{\max}$ times before sampling a single output token.
-337. [ ] **`CAP-337` — Multi-Channel Output Multiplexing (`Separate User-Facing Prose, Structured State Deltas, and Audit Citations in One Pass`)**:
+337. [x] **`CAP-337` — Multi-Channel Output Multiplexing (`Separate User-Facing Prose, Structured State Deltas, and Audit Citations in One Pass`)**:
      - *Gap Today*: Mixing user explanations, tool calls, and internal scratchpads in one text stream requires brittle XML/regex stripping (`<think>...</think>`).
      - *NEXUS Mechanism*: Emits user text on `H_text`, structured state updates on `H_state_delta`, and provenance citations on `H_epistemic` as physically separate typed fields in the streaming SSE chunk.
-338. [ ] **`CAP-338` — Guaranteed Non-Empty & Non-Truncated Output Budget Governor (`Prevent Thinking-Token Exhaustion`)**:
+338. [x] **`CAP-338` — Guaranteed Non-Empty & Non-Truncated Output Budget Governor (`Prevent Thinking-Token Exhaustion`)**:
      - *Gap Today*: As seen in live validation audits (`Gemma` spending 64/64 tokens inside `<think>` with zero visible output), reasoning models frequently exhaust `max_tokens` before answering.
      - *NEXUS Mechanism*: Separates `reasoning_budget_tokens` (or bounded continuous latent steps $c$) from `visible_answer_budget_tokens`, forcing a transition to `H_text` answer emission when the thinking budget is reached.
-339. [ ] **`CAP-339` — Numerical Stability & Shifted-`f64` Softmax Sampler Guard ([`Sampler::sample`](../../crates/nexus-runtime/src/sampler.rs))**:
+339. [x] **`CAP-339` — Numerical Stability & Shifted-`f64` Softmax Sampler Guard ([`Sampler::sample`](../../crates/nexus-runtime/src/sampler.rs))**:
      - *Gap Today*: NaN logits or tiny temperatures (`temp = 1e-7`) cause `f32` `exp()` overflow or silently sample token `0` (`"!"`).
      - *NEXUS Mechanism*: Validates finite logits (`Err(RuntimeError::InvalidInput)` if all non-finite) and computes `((logit as f64) - max_logit_f64) / (temp as f64)` in 64-bit precision before `exp()`.
 340. [ ] **`CAP-340` — Contrastive Decoding & Amateur-Subtraction Logit Filter (`600B Slice Logits minus 0.5B Amateur Logits`)**:
      - *Gap Today*: Large models still assign probability mass to generic boilerplate and repetitive phrases.
      - *NEXUS Mechanism*: Because the `0.5B` Hot Core Trunk and the `#B` Specialist Slice run together, supports zero-extra-model **Contrastive Decoding** ($\text{Logits}_{\text{final}} = (1+\alpha)\text{Logits}_{\text{Specialist}} - \alpha \text{Logits}_{\text{Core}}$), amplifying domain expertise and suppressing generic filler!
-341. [ ] **`CAP-341` — Mirostat / Target-Surprise Dynamic Perplexity Sampling**:
+341. [x] **`CAP-341` — Mirostat / Target-Surprise Dynamic Perplexity Sampling**:
      - *Gap Today*: Fixed top-$p$ or top-$k$ sampling either collapses into repetition on low-entropy text or hallucinates on high-entropy text.
      - *NEXUS Mechanism*: Adjusts the effective sampling cutoff dynamically per token to maintain a constant target cross-entropy surprise rate $\tau_{\text{mirostat}}$.
-342. [ ] **`CAP-342` — DRY (`Don't Repeat Yourself`) & N-Gram Loop-Breaker Penalty in the Native Sampler**:
+342. [x] **`CAP-342` — DRY (`Don't Repeat Yourself`) & N-Gram Loop-Breaker Penalty in the Native Sampler**:
      - *Gap Today*: Quantized or small models can get stuck in multi-line structural repetition loops.
      - *NEXUS Mechanism*: Tracks suffix trees over the generated token buffer and applies an exponential penalty to any token that extends a repeated $n$-gram sequence beyond length $L_{\text{repeat}}$.
 343. [ ] **`CAP-343` — Fill-In-The-Middle (`FIM`) & Bi-Directional Suffix Conditioning with Anchor State**:
      - *Gap Today*: Standard autoregressive decoding only conditions on the left prefix, struggling to bridge a code edit cleanly into an existing right-hand suffix.
      - *NEXUS Mechanism*: Encodes the right-hand suffix into a reverse-scan SSM goal vector $\vec{h}_{\text{suffix}}$ that guides `H_text` to converge smoothly onto the closing code boundary.
-344. [ ] **`CAP-344` — Formal SQL & Query Explain-Plan Verification Trap**:
+344. [x] **`CAP-344` — Formal SQL & Query Explain-Plan Verification Trap**:
      - *Gap Today*: LLMs write SQL queries that reference non-existent columns or trigger full-table scans on 100M-row tables.
      - *NEXUS Mechanism*: Runs `EXPLAIN QUERY PLAN` via `<COMPUTE_TRAP>` against the live schema before emitting any SQL query, auto-correcting missing indexes or column typos mid-generation.
-345. [ ] **`CAP-345` — Formal JSON-Patch (`RFC 6902`) & Graph-Mutation Output Grammar**:
+345. [x] **`CAP-345` — Formal JSON-Patch (`RFC 6902`) & Graph-Mutation Output Grammar**:
      - *Gap Today*: Updating a single field in a 500-line JSON config requires the LLM to regenerate all 500 lines.
      - *NEXUS Mechanism*: Constrains output via `SEG 5` grammar masks to valid `[{"op": "replace", "path": "/...", "value": ...}]` patches verified against the target JSON artifact before application.
 346. [x] **`CAP-346` — Network Packet, Binary Struct & Protobuf Wire-Format Layout Calculator Trap**:
      - *Gap Today*: LLMs miscount C struct padding bytes, alignment offsets, and bitfield masks when writing systems or kernel code.
      - *NEXUS Mechanism*: Evaluates `#[repr(C)]` / `#[repr(align(64))]` struct size, field byte offsets, and padding holes deterministically in a layout `<COMPUTE_TRAP>` (just like our 64-byte `NexusHeader` verification!).
-347. [ ] **`CAP-347` — Cryptographic Constant-Time & Side-Channel Linter Trap**:
+347. [x] **`CAP-347` — Cryptographic Constant-Time & Side-Channel Linter Trap**:
      - *Gap Today*: LLMs write secret comparisons using standard `==` instead of constant-time comparison, introducing timing vulnerabilities (`CWE-208`).
      - *NEXUS Mechanism*: Scans generated security-critical AST blocks via `<COMPUTE_TRAP>` for secret-dependent branches or table lookups and flags `CWE-208` violations before output.
-348. [ ] **`CAP-348` — Exact Citation Span Verifier (`Zero Fabricated Quote Guarantee`)**:
+348. [x] **`CAP-348` — Exact Citation Span Verifier (`Zero Fabricated Quote Guarantee`)**:
      - *Gap Today*: LLMs slightly misquote source documents inside quotation marks, breaking downstream search and compliance audits.
      - *NEXUS Mechanism*: Forces all direct quotes to use `<COPY_SPAN>` byte pointers (`CAP-327`) or verifies substring exactness against the cited Airlock artifact before emitting the closing quote token.
-349. [ ] **`CAP-349` — Multi-Hypothesis Structured Table Output (`Emit Top-3 Ranked Solutions with Tradeoff Matrices when Intent Is Open-Ended`)**:
+349. [x] **`CAP-349` — Multi-Hypothesis Structured Table Output (`Emit Top-3 Ranked Solutions with Tradeoff Matrices when Intent Is Open-Ended`)**:
      - *Gap Today*: Standard LLMs collapse ambiguous architectural questions into one arbitrary choice.
      - *NEXUS Mechanism*: When `H_epistemic` detects multi-modal solution entropy, formats the parallel `Coconut` latent branches into a structured comparison matrix with explicit pros, cons, and resource budgets.
-350. [ ] **`CAP-350` — Zero-Hallucination File-Path & Symbol Auto-Completion Mask**:
+350. [x] **`CAP-350` — Zero-Hallucination File-Path & Symbol Auto-Completion Mask**:
      - *Gap Today*: LLMs hallucinate plausible-sounding file paths (`src/utils/helper.rs`) or function names that do not exist in the workspace.
      - *NEXUS Mechanism*: Dynamically intersects the `Tokenizer-NX` logit mask with the Holographic Project Twin's trie of actual workspace file paths and symbol names whenever the model emits a file link or import statement!
-351. [ ] **`CAP-351` — Symbolic Differentiation & Matrix Shape Checker Trap for ML/Scientific Code**:
+351. [x] **`CAP-351` — Symbolic Differentiation & Matrix Shape Checker Trap for ML/Scientific Code**:
      - *Gap Today*: LLMs frequently mismatch tensor dimensions (`(B, H, N, D)` vs `(B, N, H, D)`) when writing PyTorch, WGSL, or Rust tensor code.
      - *NEXUS Mechanism*: Tracks symbolic tensor shapes across intermediate variables in generated code via `<COMPUTE_TRAP>` and catches dimension mismatches before emitting the line.
 352. [ ] **`CAP-352` — Hardware-Accelerated Batch Grammar Mask Evaluation on SIMD / WGPU**:
      - *Gap Today*: Applying vocabulary bitmasks on 152,064 logits on CPU can become a bottleneck at high batch sizes.
      - *NEXUS Mechanism*: Packs the 152,064-token valid mask into `4,752` `u32` words (`19 KB`) and applies bitwise mask-to-`-\infty` inside the WGPU/AVX2 logit kernel in `< 2 µs`.
-353. [ ] **`CAP-353` — Auditable Counterfactual Explanation (`"What Would Have Changed This Decision?"` Output Port)**:
+353. [x] **`CAP-353` — Auditable Counterfactual Explanation (`"What Would Have Changed This Decision?"` Output Port)**:
      - *Gap Today*: Users cannot tell which constraint or assumption drove a model's recommendation.
      - *NEXUS Mechanism*: Queries the local Jacobian sensitivity of the winning decision with respect to active Task Graph constraints, reporting the minimal constraint change that would flip the recommendation.
-354. [ ] **`CAP-354` — Automatic Secret-Leakage Prevention in Generated Outputs (`Outbound Stream Airlock`)**:
+354. [x] **`CAP-354` — Automatic Secret-Leakage Prevention in Generated Outputs (`Outbound Stream Airlock`)**:
      - *Gap Today*: A model might echo an environment variable or token it saw earlier in a session out to a client response.
      - *NEXUS Mechanism*: Runs the streaming output buffer through a sliding-window secret scrubber (`packages/mcp-gateway` `SecretScrubber` + Rust proxy redaction) before flushing SSE/NDJSON chunks to the wire.
 355. [ ] **`CAP-355` — Executable Mermaid / Graphviz / Vega-Lite Diagram Syntax Verifier Trap**:
      - *Gap Today*: LLMs emit Mermaid diagrams with unquoted parentheses or invalid arrow syntax that fail to render in Markdown viewers.
      - *NEXUS Mechanism*: Validates Mermaid and chart blocks through a deterministic syntax parser trap mid-generation, auto-quoting node labels before closing the fenced code block.
-356. [ ] **`CAP-356` — Interactive Step-Through Debugger Mode for Model Reasoning (`Set Breakpoints on Neural Traps & State Mutations`)**:
+356. [x] **`CAP-356` — Interactive Step-Through Debugger Mode for Model Reasoning (`Set Breakpoints on Neural Traps & State Mutations`)**:
      - *Gap Today*: Developers can debug C++ or Rust step-by-step in GDB/LLDB, but cannot set a breakpoint inside an LLM's reasoning pass.
      - *NEXUS Mechanism*: Allows developers to set breakpoints on `<COMPUTE_TRAP>`, `H_state_delta`, `H_epistemic > τ`, or specific `Micro-Cell` activations, pausing generation to inspect/modify the latent state or working memory before clicking "Continue"!
-357. [ ] **`CAP-357` — Compositional Pipeline-of-Traps (`Chain AST Parse -> Taint Check -> SAT Solver -> Patch Emit in One Hidden-State Loop`)**:
+357. [x] **`CAP-357` — Compositional Pipeline-of-Traps (`Chain AST Parse -> Taint Check -> SAT Solver -> Patch Emit in One Hidden-State Loop`)**:
      - *Gap Today*: Each tool call requires a separate conversational turn.
      - *NEXUS Mechanism*: Allows `H_compute_trap` to execute a bounded 3-step deterministic micro-pipeline inside the runtime and return the composite verified struct in a single latent step.
 358. [ ] **`CAP-358` — Calibrated Token-Level Confidence Highlighting in the UI (`Green = Proven/Copied, Yellow = Inferred, Red = Speculative`)**:
      - *Gap Today*: All text generated by an LLM looks equally authoritative on screen.
      - *NEXUS Mechanism*: Streams per-span `H_epistemic` metadata alongside text tokens so the NexusEngineLLM Desktop App color-codes proven `<COPY_SPAN>` / `<COMPUTE_TRAP>` facts vs. speculative neural inferences in real time.
-359. [ ] **`CAP-359` — Deterministic Seeded Monte-Carlo Tree Search (`MCTS`) Over Latent Continuous Thought Nodes**:
+359. [x] **`CAP-359` — Deterministic Seeded Monte-Carlo Tree Search (`MCTS`) Over Latent Continuous Thought Nodes**:
      - *Gap Today*: Tree-of-Thoughts in text space is prohibitively slow because expanding 20 tree nodes requires generating 5,000 text tokens.
      - *NEXUS Mechanism*: Runs UCB1 MCTS directly over `Coconut` continuous latent thought vectors (`CAP-083`) and `< 16 MB` `cognitive_fork()` SSM states (`CAP-014`), evaluating 32 candidate reasoning branches in latent space in the time a standard LLM writes one paragraph!
-360. [ ] **`CAP-360` — Zero-Latency Streaming Prefix Commitment (`Emit Proven Prefix Tokens While Deeper Layers Verify the Suffix`)**:
+360. [x] **`CAP-360` — Zero-Latency Streaming Prefix Commitment (`Emit Proven Prefix Tokens While Deeper Layers Verify the Suffix`)**:
      - *Gap Today*: Full verification usually delays time-to-first-token (`TTFT`).
      - *NEXUS Mechanism*: Streams the deterministic prefix and context acknowledgments immediately from the `1B` Core Trunk while deeper specialist slices and `<COMPUTE_TRAP>` verifiers complete the critical payload asynchronously.
 
@@ -1153,67 +1153,67 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 
-361. [ ] **`CAP-361` — Decomposition of Aleatoric vs. Epistemic Uncertainty in `H_epistemic`**:
+361. [x] **`CAP-361` — Decomposition of Aleatoric vs. Epistemic Uncertainty in `H_epistemic`**:
      - *Gap Today*: Softmax token probability conflates *aleatoric uncertainty* (many equally valid ways to phrase a sentence) with *epistemic uncertainty* (the model genuinely does not know the fact).
      - *NEXUS Mechanism*: Trains `H_epistemic` to predict a 4-tuple $(\sigma_{\text{aleatoric}}, \sigma_{\text{epistemic}}, p_{\text{supported}}, p_{\text{contradicted}})$ supervised against ground-truth verifier outcomes and retrieval support, triggering abstention or tool lookup *only* on high $\sigma_{\text{epistemic}}$.
 362. [x] **`CAP-362` — First-Class Calibrated Abstention & Clarification Action (`<ABSTAIN_AND_ASK reason="..." missing_evidence=[...]>` )**:
      - *Gap Today*: RLHF trains models to bluff confident-sounding answers even when a required file or parameter is missing.
      - *NEXUS Mechanism*: Rewards calibrated abstention in the `.nxdataset` Pareto objective (`CAP-146`); when $\sigma_{\text{epistemic}} > \tau_{\text{abstain}}$, the model emits a precise list of missing evidence spans or clarifying questions instead of guessing.
-363. [ ] **`CAP-363` — Mandatory Provenance Enforcement on Task Completion (`EC-05` in [`Verifier::verify_task_update`](../../crates/nexus-proxy/src/verifier.rs))**:
+363. [x] **`CAP-363` — Mandatory Provenance Enforcement on Task Completion (`EC-05` in [`Verifier::verify_task_update`](../../crates/nexus-proxy/src/verifier.rs))**:
      - *Gap Today*: Autonomous agents frequently mark checklist items as `"completed"` without actually running a tool or producing evidence.
      - *NEXUS Mechanism*: Rejects any `task.update(status="completed")` call that lacks a valid, non-expired `provenance_id` (`art_<hash12>` or verified episodic fact ID) verified via [`NexusStore::artifact_exists`](../../crates/nexus-store/src/lib.rs).
-364. [ ] **`CAP-364` — Explicit Multi-Source Contradiction Preservation (`Never Average Conflicting Truths`)**:
+364. [x] **`CAP-364` — Explicit Multi-Source Contradiction Preservation (`Never Average Conflicting Truths`)**:
      - *Gap Today*: When Doc A says `"Timeout is 5s"` and Doc B says `"Timeout is 30s"`, standard RAG blends or picks one arbitrarily.
      - *NEXUS Mechanism*: Preserves both competing claims in the active `H_state_delta` register with a typed `CONTRADICTS(art_A#L12, art_B#L44)` relation and presents both versions clearly to the user.
 365. [x] **`CAP-365` — Recursive Self-Contamination & Echo-Chamber Firewall (`Never Cite Unverified Model-Generated Text as Ground Truth`)**:
      - *Gap Today*: Agents save their own speculative summaries into vector memory and later retrieve them as if they were authoritative external facts (`Recursive Hallucination Loop`).
      - *NEXUS Mechanism*: Tags every memory record with `origin_trust_class: EXTERNAL_SOURCE | DETERMINISTIC_TOOL | VERIFIED_TEST | UNVERIFIED_MODEL_HYPOTHESIS`; `UNVERIFIED_MODEL_HYPOTHESIS` records can never satisfy `EC-05` provenance or override external facts.
-366. [ ] **`CAP-366` — Duplicate & Near-Duplicate Flood Damper in Memory Ingestion**:
+366. [x] **`CAP-366` — Duplicate & Near-Duplicate Flood Damper in Memory Ingestion**:
      - *Gap Today*: Reading 50 repetitive log files floods the top-$k$ retrieval slots with 50 identical chunks, crowding out unique architectural facts.
      - *NEXUS Mechanism*: Applies SimHash / MinHash locality-sensitive deduplication and sub-modular diversity re-ranking (`MMR` Maximal Marginal Relevance) on every `memory.recall` and Engram lookup.
-367. [ ] **`CAP-367` — Temporal Fact Supersession & Automatic Stale-Citation Warning**:
+367. [x] **`CAP-367` — Temporal Fact Supersession & Automatic Stale-Citation Warning**:
      - *Gap Today*: Models cite outdated documentation from v1.0 even after v2.0 migration docs are added to the workspace.
      - *NEXUS Mechanism*: Follows `supersedes` chains in the Bitemporal Evidence Ledger (`CAP-243`); if a slice attempts to cite a superseded artifact span, the Verifier injects a `<STALE_EVIDENCE_TRAP: superseded by art_9f2a1c>` warning.
 368. [x] **`CAP-368` — Instant Surgical Unlearning by Merkle Lineage Hash (`POST /v1/nexus/growth/unlearn`)**:
      - *Gap Today*: Removing poisoned, revoked, or private data from a trained model requires retraining from scratch.
      - *NEXUS Mechanism*: Because every `.nxdelta` 4KB `Micro-Cell` and `SEG 4` Engram node records its `source_dataset_merkle_hash`, unlearning a revoked document simply unmounts the exact 4KB cells and Engram triples linked to that hash in `< 5 ms`.
-369. [ ] **`CAP-369` — Counterfactual Baseline Ablation Check Before Promoting Any New Memory Rule**:
+369. [x] **`CAP-369` — Counterfactual Baseline Ablation Check Before Promoting Any New Memory Rule**:
      - *Gap Today*: Learned heuristics or prompt memories can accidentally degrade general reasoning.
      - *NEXUS Mechanism*: Compares task outcome with the candidate memory active vs. masked on 8 canary tasks; any rule that causes negative transfer is demoted to narrow file-local scope or discarded.
 370. [ ] **`CAP-370` — Premise-Falsification & Sycophancy Resistance Head (`Detect False Premises in User Prompts`)**:
      - *Gap Today*: If a user asks `"Why does NexusStore use MongoDB under the hood?"`, sycophantic LLMs invent an explanation of how NexusStore uses MongoDB.
      - *NEXUS Mechanism*: Cross-checks user prompt premises against the Holographic Project Twin (`CAP-246`) and `SEG 4` Engrams *before* planning an answer, politely refuting false premises with exact file citations (`crates/nexus-store/Cargo.toml` uses `rusqlite`).
-371. [ ] **`CAP-371` — Causal Attribution Graph for Multi-Step Tool Failures (`Root-Cause Fault Tree`)**:
+371. [x] **`CAP-371` — Causal Attribution Graph for Multi-Step Tool Failures (`Root-Cause Fault Tree`)**:
      - *Gap Today*: When step 7 of a workflow fails, agents blame step 7 even if the root cause was a bad parameter chosen at step 2.
      - *NEXUS Mechanism*: Walks the `task_graph_edges` and data-flow dependency DAG backward from the failure artifact to identify the earliest unverified assumption node.
-372. [ ] **`CAP-372` — Semantic Drift & Goal-Preservation Anchor (`Intent-to-Outcome Contract Sentinel`)**:
+372. [x] **`CAP-372` — Semantic Drift & Goal-Preservation Anchor (`Intent-to-Outcome Contract Sentinel`)**:
      - *Gap Today*: Over a 30-turn coding session, LLMs gradually forget negative constraints from Turn 1 (e.g., `"Do not add external crates"` or `"Hold off on coding Mode 4"`).
      - *NEXUS Mechanism*: Compiles Turn 1 hard constraints into Section 2 (`Active Task & Constraint Graph`) of the immutable KV-Prefix (`ContextPacker`) AND a `SEG 5` pre-commit check that blocks any tool call violating a locked user constraint!
-373. [ ] **`CAP-373` — Honest Partial-Completion Accounting (`Never Claim 100% Done When 2 of 7 Requirements Were Skipped`)**:
+373. [x] **`CAP-373` — Honest Partial-Completion Accounting (`Never Claim 100% Done When 2 of 7 Requirements Were Skipped`)**:
      - *Gap Today*: LLMs routinely declare `"I have completed all requested changes!"` after implementing only the first two items.
      - *NEXUS Mechanism*: Maps every user requirement clause to an explicit `TaskNode` in `NexusStore` and blocks final summary generation until every requirement node has either a verified `provenance_id` or an explicit `blocked / deferred` status explanation.
 374. [x] **`CAP-374` — Adversarial Prompt-Injection Canary & Control-Plane Separation**:
      - *Gap Today*: LLMs mix control instructions and untrusted data in the same 1D token sequence.
      - *NEXUS Mechanism*: Separates **Control-Plane Embeddings** (user intent + system policy) from **Data-Plane Embeddings** (tool outputs, retrieved files) via distinct segment type projections in `SEG 1` so data-plane tokens cannot forge control-plane tool calls.
-375. [ ] **`CAP-375` — Epistemic Confidence Decay Over Unverified Multi-Hop Inference Chains**:
+375. [x] **`CAP-375` — Epistemic Confidence Decay Over Unverified Multi-Hop Inference Chains**:
      - *Gap Today*: An LLM chains 6 consecutive 80%-confident guesses ($0.8^6 = 26\%$) and still presents the final conclusion with 99% verbal certainty.
      - *NEXUS Mechanism*: Multiplicatively propagates epistemic survival probability $P_{\text{chain}} = \prod_{i=1}^k p_{\text{supported}}(i)$ across inference hops in `H_epistemic`, forcing a deterministic verification check whenever cumulative chain confidence drops below $\tau_{\text{chain}}$.
 376. [ ] **`CAP-376` — Automated Citation-to-Claim Entailment Verifier (`NLI Micro-Cell Check`)**:
      - *Gap Today*: Models attach real file links to claims that the linked file doesn't actually support (`Citation Hallucination`).
      - *NEXUS Mechanism*: Runs a fast 1.58-bit Natural Language Inference (`NLI`) micro-cell over `(Cited_Artifact_Slice, Generated_Claim)` before finalizing the response, flagging any citation where entailment score $< 0.75$.
-377. [ ] **`CAP-377` — Quarantine Rollback on Anomalous Perplexity or Entropy Spike**:
+377. [x] **`CAP-377` — Quarantine Rollback on Anomalous Perplexity or Entropy Spike**:
      - *Gap Today*: A corrupted fast-weight update or bad SSM state transition causes the model to emit gibberish for the rest of the session.
      - *NEXUS Mechanism*: Monitors output token surprisal variance; if sliding-window entropy spikes $> 4\sigma$ above baseline, automatically triggers `cognitive_revert()` (`CAP-014`) to the last healthy savepoint and disables the offending `.nxdelta` cell.
-378. [ ] **`CAP-378` — Cryptographic Non-Repudiation of Human Approvals (`Signed Approval Receipts for High-Risk Actions`)**:
+378. [x] **`CAP-378` — Cryptographic Non-Repudiation of Human Approvals (`Signed Approval Receipts for High-Risk Actions`)**:
      - *Gap Today*: Audit logs cannot prove whether a destructive action was approved by the user or forged by a prompt injection.
      - *NEXUS Mechanism*: Binds human approval clicks in the Desktop UI / CLI to an HMAC/Ed25519 challenge over `(tool_id, canonical_args_sha256, workspace_id, expiry_ms)` verified by the host broker outside the neural model.
-379. [ ] **`CAP-379` — Zero-Trust License & Copyright Quote-Length Limiter**:
+379. [x] **`CAP-379` — Zero-Trust License & Copyright Quote-Length Limiter**:
      - *Gap Today*: Models can regurgitate long verbatim copyrighted passages without warning.
      - *NEXUS Mechanism*: Tracks consecutive token matches against indexed external reference corpora and enforces configurable quote-length ceilings and mandatory source attribution links.
-380. [ ] **`CAP-380` — Calibrated Brier-Score & Expected Calibration Error (`ECE`) Self-Monitoring Ledger**:
+380. [x] **`CAP-380` — Calibrated Brier-Score & Expected Calibration Error (`ECE`) Self-Monitoring Ledger**:
      - *Gap Today*: Nobody knows if a model's reported confidence scores match real-world accuracy.
      - *NEXUS Mechanism*: Continuously scores `H_epistemic` predictions against subsequent Verifier test pass/fail outcomes in SQLite, auto-adjusting Platt/temperature calibration parameters in `SEG 5` to keep $\text{ECE} < 0.03$.
-381. [ ] **`CAP-381` — Poisoned-Tool & Malicious-MCP-Output Anomaly Quarantine**:
+381. [x] **`CAP-381` — Poisoned-Tool & Malicious-MCP-Output Anomaly Quarantine**:
      - *Gap Today*: A compromised MCP server returning invisible Unicode tag characters (`U+E0000`..`U+E007F`) or homoglyph attacks can hijack model behavior.
      - *NEXUS Mechanism*: Sanitizes invisible control/tag codepoints and bidirectional text overrides (`CVE-2021-42574` Trojan Source characters) inside [`Airlock::intercept`](../../crates/nexus-airlock/src/lib.rs) before any tool output reaches the model or Concept Map!
 382. [ ] **`CAP-382` — Multi-Perspective Bias & Assumption Audit Slice (`Devil's Advocate Pass`)**:
@@ -1222,13 +1222,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 383. [ ] **`CAP-383` — Verifiable Zero-Retention Ephemeral Inference Mode (`Incognito Cognitive Pass`)**:
      - *Gap Today*: Users working on ultra-sensitive credentials or legal docs want local assistance with a hard guarantee that zero bytes persist to SQLite, `.nxdataset`, or `.nxdelta`.
      - *NEXUS Mechanism*: Supports `--ephemeral-zero-retention`: mounts `SafeTensors-NX` read-only, routes `NexusStore` to an encrypted in-RAM tmpfs (`:memory:`) locked with `mlock()`, and zeroes all state buffers upon connection close.
-384. [ ] **`CAP-384` — Automated Regression Bisection Across `.nxdelta` Self-Training Commits (`git bisect` for Model Weights)**:
+384. [x] **`CAP-384` — Automated Regression Bisection Across `.nxdelta` Self-Training Commits (`git bisect` for Model Weights)**:
      - *Gap Today*: If a self-training model develops a regression after 20 incremental updates, finding which update caused it is manual guesswork.
      - *NEXUS Mechanism*: Runs automated binary search (`nexus-cli growth bisect --test <failing_canary>`) across the log-structured `.nxdelta` generation history (`CAP-134`) to isolate the exact faulty 4KB `Micro-Cell` commit in $O(\log_2 G)$ steps!
-385. [ ] **`CAP-385` — Semantic Type-State Verification for Stateful APIs (`Prevent Calling use_after_close or unauthenticated_call`)**:
+385. [x] **`CAP-385` — Semantic Type-State Verification for Stateful APIs (`Prevent Calling use_after_close or unauthenticated_call`)**:
      - *Gap Today*: LLMs call stateful APIs in invalid lifecycle order (e.g., querying an MCP server before `connectServer()` or reading a closed transaction).
      - *NEXUS Mechanism*: Encodes finite-state lifecycle preconditions (`requires_state`, `transitions_to_state`) in `ToolCard` contracts enforced by [`Verifier`](../../crates/nexus-proxy/src/verifier.rs).
-386. [ ] **`CAP-386` — Cross-Turn Numerical Consistency Ledger (`Detect When Turn 10 Contradicts a Number From Turn 3`)**:
+386. [x] **`CAP-386` — Cross-Turn Numerical Consistency Ledger (`Detect When Turn 10 Contradicts a Number From Turn 3`)**:
      - *Gap Today*: LLMs cite `"234 tests"` in paragraph 1 and `"248 tests"` in paragraph 4 of the same report.
      - *NEXUS Mechanism*: Extracts quantitative entity-attribute bindings into a fast numeric consistency table in `H_state_delta`, flagging accidental numeric drift before text emission.
 387. [x] **`CAP-387` — Hallucinated-Package & Slopsquatting Dependency Guard (`Verify Crate / NPM / PyPI Existence Before Suggesting cargo add or npm i`)**:
@@ -1237,22 +1237,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 388. [ ] **`CAP-388` — Cryptographic Hash-Chain Sealing of `docs/SECURITY-LOG.md` & `docs/CHANGELOG.md` Compliance**:
      - *Gap Today*: Documentation and security logs drift behind actual source code changes.
      - *NEXUS Mechanism*: Integrates [`scripts/coverage-audit.py`](../../scripts/coverage-audit.py) and `F-20` gates directly into the Verifier pipeline so code patches cannot be marked complete without synchronized documentation and security log entries.
-389. [ ] **`CAP-389` — Automatic Detection of Circular Reasoning & Tautological Proofs**:
+389. [x] **`CAP-389` — Automatic Detection of Circular Reasoning & Tautological Proofs**:
      - *Gap Today*: When asked to prove a claim, LLMs often restate the premise in different words as its own justification.
      - *NEXUS Mechanism*: Checks the justification DAG in `H_epistemic` for cycles (`Claim A <- Claim B <- Claim A`) without an external grounded evidence leaf node.
-390. [ ] **`CAP-390` — Scoped Declassification Gate for Cross-Workspace Summary Sharing**:
+390. [x] **`CAP-390` — Scoped Declassification Gate for Cross-Workspace Summary Sharing**:
      - *Gap Today*: Summarizing lessons from Private Repo A to help in Repo B risks leaking Repo A's proprietary identifiers.
      - *NEXUS Mechanism*: Replaces all project-specific identifiers with canonical abstract placeholders (`Struct_A`, `Func_B`) and verifies zero token overlap with Repo A's private symbol table before allowing cross-workspace lesson transfer.
-391. [ ] **`CAP-391` — Multi-Granularity Provenance Zoom (`Summary -> Paragraph -> Line -> AST Token -> Git Commit`)**:
+391. [x] **`CAP-391` — Multi-Granularity Provenance Zoom (`Summary -> Paragraph -> Line -> AST Token -> Git Commit`)**:
      - *Gap Today*: Users cannot drill down smoothly from a high-level executive summary to the exact line of code and commit author.
      - *NEXUS Mechanism*: Links every summary node in a 5-level provenance tree navigable in the Desktop UI.
-392. [ ] **`CAP-392` — Bounded Retry & Backoff Circuit Breaker on Verification Loops (`Prevent Infinite Self-Correction Spirals`)**:
+392. [x] **`CAP-392` — Bounded Retry & Backoff Circuit Breaker on Verification Loops (`Prevent Infinite Self-Correction Spirals`)**:
      - *Gap Today*: Autonomous coding loops that fail a test can spin for 100 iterations burning compute and making the code progressively worse.
      - *NEXUS Mechanism*: Caps autonomous repair attempts at $R_{\max} = 3$, reverting via `cognitive_revert()` to the cleanest state and escalating to the user with the exact failure trace if attempt 3 fails.
-393. [ ] **`CAP-393` — Adversarial Perturbation Stability Check on Critical Security Verdicts**:
+393. [x] **`CAP-393` — Adversarial Perturbation Stability Check on Critical Security Verdicts**:
      - *Gap Today*: Reordering two functions in a file or renaming a variable can flip an LLM's security audit verdict from `"VULNERABLE"` to `"SAFE"`.
      - *NEXUS Mechanism*: Evaluates critical security slices under canonical AST alpha-renaming invariance so variable names or comment formatting cannot fool the vulnerability detector.
-394. [ ] **`CAP-394` — Explicit Assumption Ledger (`List Every Unverified Assumption Behind a Plan`)**:
+394. [x] **`CAP-394` — Explicit Assumption Ledger (`List Every Unverified Assumption Behind a Plan`)**:
      - *Gap Today*: Plans generated by LLMs hide fragile assumptions inside fluent prose.
      - *NEXUS Mechanism*: Populates a dedicated `assumptions` array in the task contract (`assumption_id`, `risk_if_false`, `verification_tool_to_test_it`) and schedules read-only probes to verify them first.
 395. [ ] **`CAP-395` — Cryptographic Model-Identity & Active-Slice Watermarking in API Headers**:
@@ -1261,16 +1261,16 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 396. [ ] **`CAP-396` — Zero-Knowledge Selective Disclosure of Audit Findings**:
      - *Gap Today*: Sharing a security audit report with an external vendor exposes the entire source code context.
      - *NEXUS Mechanism*: Generates a redacted audit proof package that proves a specific CWE check passed or failed on a file's SHA-256 hash without disclosing surrounding proprietary source lines.
-397. [ ] **`CAP-397` — Epistemic Humility Guard on Out-of-Distribution (`OOD`) Inputs**:
+397. [x] **`CAP-397` — Epistemic Humility Guard on Out-of-Distribution (`OOD`) Inputs**:
      - *Gap Today*: Neural networks can produce high softmax probabilities on completely out-of-distribution inputs.
      - *NEXUS Mechanism*: Measures Mahalanobis distance / energy score of the input embedding against the active `Micro-Cell` Concept Centroids (`CAP-004`); if the input is far from all 600 slice centroids, flags an explicit `OOD_DOMAIN_WARNING`.
-398. [ ] **`CAP-398` — Automatic Cleanup of Phantom / Dangling Task-Graph Edges**:
+398. [x] **`CAP-398` — Automatic Cleanup of Phantom / Dangling Task-Graph Edges**:
      - *Gap Today*: Interrupted agent runs leave orphaned `in_progress` nodes that confuse future sessions.
      - *NEXUS Mechanism*: Reconciles `in_progress` task nodes against active worker heartbeats on session resume, resetting orphaned nodes to a clean resumable state.
 399. [ ] **`CAP-399` — Formal Pre-Condition & Post-Condition Hoare-Triple Verification for Code Edits**:
      - *Gap Today*: Models edit a function body without checking if callers rely on its old post-conditions.
      - *NEXUS Mechanism*: Extracts `{Pre} fn {Post}` contracts from docstrings, type signatures, and unit assertions in the Holographic Project Twin and verifies preservation across all callers in the call graph.
-400. [ ] **`CAP-400` — Immutable Fail-Closed Security Policy Kernel (`Host Policy Always Overrides Neural Proposals`)**:
+400. [x] **`CAP-400` — Immutable Fail-Closed Security Policy Kernel (`Host Policy Always Overrides Neural Proposals`)**:
      - *Gap Today*: Frameworks that let the LLM judge whether a tool call is safe (`LLM-as-a-Judge` security) can be jailbroken.
      - *NEXUS Mechanism*: Enforces an absolute architectural firewall: the neural model only ever emits *untrusted proposals*; all filesystem paths, SQLite authorizers, MCP allow-lists, schema pins, and secret scrubbers are enforced in deterministic compiled Rust/TypeScript host code.
 
@@ -1314,10 +1314,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 412. [ ] **`CAP-412` — Background Sentinel Slice (`1 × 0.5B` Always-On ~156 MB Watcher with Escalation Triggers)**:
      - *Gap Today*: Running an always-on background AI assistant normally hogs 8–16 GB of RAM continuously.
      - *NEXUS Mechanism*: Keeps only the `0.5B` Sentinel Slice (`~156 MB` RAM) resident in the background watching file saves, build logs, and git events, waking up `2B`–`600B` slices only when a real issue occurs.
-413. [ ] **`CAP-413` — Deterministic KV-Cache Prefix Stabilizer ([`ContextPacker`](../../crates/nexus-packer/src/lib.rs) 6-Section Invariant Order)**:
+413. [x] **`CAP-413` — Deterministic KV-Cache Prefix Stabilizer ([`ContextPacker`](../../crates/nexus-packer/src/lib.rs) 6-Section Invariant Order)**:
      - *Gap Today*: Inserting dynamic timestamps, RAG chunks, or changing tool lists at the top of the system prompt invalidates 100% of the KV cache on every turn (`KV-Cache Thrashing`).
      - *NEXUS Mechanism*: Orders the prompt into 6 strict sections where Sections 1–4 (System Invariants, Active Task Graph, Retrieved Episodic Memory, Routed ToolCards) remain prefix-invariant (`prefix_hash` SHA-256 verified) while volatile conversation turns sit at the tail (Sections 5–6).
-414. [ ] **`CAP-414` — Strict ~500-Word Active Working-Memory Budget Enforcer**:
+414. [x] **`CAP-414` — Strict ~500-Word Active Working-Memory Budget Enforcer**:
      - *Gap Today*: Unbounded chat histories grow to 50,000 tokens, causing quadratic latency and `Lost-in-the-Middle` attention degradation.
      - *NEXUS Mechanism*: Bounds active working memory to ~500 words (`~650 tokens`) of high-signal synthesized context, offloading raw payloads to SQLite Airlock artifacts (`art_<hash12>`) and completed sub-goals to episodic memory.
 415. [ ] **`CAP-415` — Dynamic Context Folding & Hierarchical Summary Pyramids**:
@@ -1326,19 +1326,19 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 416. [ ] **`CAP-416` — Cognitive Load & Thrashing Detector (`Auto-Split Overloaded Tasks into Sub-Goals`)**:
      - *Gap Today*: When given a massive 10-part prompt, LLMs try to solve all 10 parts in one chaotic generation and fail halfway through.
      - *NEXUS Mechanism*: When initial planning entropy exceeds $\tau_{\text{overload}}$, automatically decomposes the request into an explicit acyclic `TaskNode` DAG in `NexusStore` and executes one verified sub-goal per `cognitive_fork` transaction.
-417. [ ] **`CAP-417` — Cross-Session Episodic Skill Transfer (`Remember How We Solved This Class of Bug 3 Weeks Ago`)**:
+417. [x] **`CAP-417` — Cross-Session Episodic Skill Transfer (`Remember How We Solved This Class of Bug 3 Weeks Ago`)**:
      - *Gap Today*: Every new chat session starts with total amnesia of previous debugging sessions.
      - *NEXUS Mechanism*: Queries [`NexusStore::recall_memory`](../../crates/nexus-store/src/lib.rs) at task start for verified `subgoal_summary` and `decision` episodes matching the current error signature or AST module.
-418. [ ] **`CAP-418` — Multi-Agent Swarm Shared Blackboard with Optimistic Concurrency Control (`OCC`)**:
+418. [x] **`CAP-418` — Multi-Agent Swarm Shared Blackboard with Optimistic Concurrency Control (`OCC`)**:
      - *Gap Today*: Multi-agent frameworks pass unstructured chat messages back and forth, causing race conditions when two agents edit the same plan.
      - *NEXUS Mechanism*: Coordinates concurrent `#B` slices through the transactional SQLite Task Graph with expected-revision CAS checks (`compare-and-swap` on `node_version`).
-419. [ ] **`CAP-419` — Deadlock-Free Resource & File-Lock Broker Across Concurrent `#B` Slices**:
+419. [x] **`CAP-419` — Deadlock-Free Resource & File-Lock Broker Across Concurrent `#B` Slices**:
      - *Gap Today*: Two parallel coding agents editing overlapping files corrupt the repository.
      - *NEXUS Mechanism*: Acquires hierarchical AST-symbol or file-level read/write leases in `NexusStore` before granting any concurrent `#B` slice write access to a file or git worktree.
-420. [ ] **`CAP-420` — Autonomous Hypothesis-Experiment-Falsification Loop (`Scientific Method Engine`)**:
+420. [x] **`CAP-420` — Autonomous Hypothesis-Experiment-Falsification Loop (`Scientific Method Engine`)**:
      - *Gap Today*: Debugging agents guess fixes randomly without formulating a falsifiable hypothesis first.
      - *NEXUS Mechanism*: Enforces a structured 3-state transition in the Task Graph for debugging tasks: `HYPOTHESIS_FORMULATED -> MINIMAL_REPRO_TEST_RUN -> HYPOTHESIS_CONFIRMED_OR_REFUTED` before permitting source code mutation.
-421. [ ] **`CAP-421` — Zero-Overhead Idle Suspension (`Swap 100% of Model Pages to Clean Mmap When Idle > 60s`)**:
+421. [x] **`CAP-421` — Zero-Overhead Idle Suspension (`Swap 100% of Model Pages to Clean Mmap When Idle > 60s`)**:
      - *Gap Today*: Leaving Ollama or LM Studio open in the background holds 8–24 GB of pinned RAM away from games and IDEs.
      - *NEXUS Mechanism*: Because `SafeTensors-NX` pages are clean read-only `mmap` backed by disk and active session state is `< 16 MB` persisted in SQLite/`SEG 3`, NEXUS can release **100% of weight RAM (`0 MB` resident)** when idle and wake back up in `< 25 ms` on the next keystroke!
 422. [ ] **`CAP-422` — Predictive User-Intent Prefetching While the User Is Typing in the UI**:
@@ -1347,13 +1347,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 423. [ ] **`CAP-423` — Hardware-Enforced Memory Ceiling Sandbox (`Guaranteed Zero OOM-Killer Events`)**:
      - *Gap Today*: Loading a model that slightly exceeds available RAM triggers the OS OOM-killer, crashing the user's desktop session.
      - *NEXUS Mechanism*: Queries exact available physical RAM before allocation and strictly bounds the Ring Arena size ($M \times \#\text{B} \le 0.70 \times \text{Free\_RAM}$), scaling down `#B` slice width gracefully instead of ever triggering an OOM.
-424. [ ] **`CAP-424` — Priority QoS Lanes (`Interactive User Chat Preempts Background 600B Sweeps in < 2 ms`)**:
+424. [x] **`CAP-424` — Priority QoS Lanes (`Interactive User Chat Preempts Background 600B Sweeps in < 2 ms`)**:
      - *Gap Today*: If a server is busy with a batch job, interactive chat requests sit in a FIFO queue for minutes.
      - *NEXUS Mechanism*: Implements hardware-inspired QoS preemption: when a `PRIORITY_INTERACTIVE` chat request arrives, any background `PRIORITY_SWEEP` or `PRIORITY_DREAM` slice yields at the next layer boundary (`< 2 ms`).
 425. [ ] **`CAP-425` — Self-Tuning Context-Packing Compression Ratio Based on Task Complexity**:
      - *Gap Today*: Fixed context budgets either under-supply context on complex multi-file refactors or over-supply context on simple questions.
      - *NEXUS Mechanism*: Dynamically scales the [`ContextPacker`](../../crates/nexus-packer/src/lib.rs) token budget between `250 words` (fast Q&A) and `2,000 words` (multi-file synthesis) while keeping sections 1–4 prefix-stabilized.
-426. [ ] **`CAP-426` — Deterministic Seed & Trajectory Replay Capsule for Bug Reporting**:
+426. [x] **`CAP-426` — Deterministic Seed & Trajectory Replay Capsule for Bug Reporting**:
      - *Gap Today*: When an AI agent misbehaves, reproducing the exact failure is nearly impossible.
      - *NEXUS Mechanism*: Packs `(rng_seed, slice_ids, ssm_checkpoint, airlock_artifacts, prompt_envelope)` into a compact `.nxrepro` file that replays the exact step deterministically on any machine.
 427. [ ] **`CAP-427` — Continuous Energy-per-Solved-Task (`Joules / Verified Outcome`) Telemetry**:
@@ -1383,7 +1383,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 435. [ ] **`CAP-435` — Memory-Mapped Ring-Buffer IPC Between `nexus-proxy`, `nexus-runtime`, and `mcp-gateway`**:
      - *Gap Today*: Local HTTP/JSON serialization between internal microservices adds 1–5 ms of latency and extra allocations per hop.
      - *NEXUS Mechanism*: Uses lock-free shared-memory ring buffers (`shm` / Unix domain sockets with `SCM_RIGHTS` file-descriptor passing) for sub-50-microsecond zero-copy local IPC.
-436. [ ] **`CAP-436` — Self-Benchmarking Micro-Probe on Every Model Mount (`Verify Hardware & Numerical Integrity at Load`)**:
+436. [x] **`CAP-436` — Self-Benchmarking Micro-Probe on Every Model Mount (`Verify Hardware & Numerical Integrity at Load`)**:
      - *Gap Today*: Silent driver bugs or misconfigured SIMD/WGPU shaders can produce corrupted outputs without crashing.
      - *NEXUS Mechanism*: Runs a 1-millisecond known-answer cryptographic test vector through the active ternary SIMD/WGPU kernel on model mount, falling back to verified scalar/SIMD code if a GPU driver bug is detected.
 437. [ ] **`CAP-437` — Adaptive Context Window Elasticity (`Scale Effective Context from 512 Tokens to 2M+ Tokens seamlessly via SSM + NSA + Airlock`)**:
@@ -1701,10 +1701,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 536. [ ] **`CAP-536` — `POST /v1/nexus/chimera/graft` — Cross-Architecture Chimera Assembly API**:
      - *Gap Today*: No API exists to graft coding experts from Model A, math experts from Model B, and an $O(1)$ Mamba backbone from Model C into one model.
      - *NEXUS API Contract*: Aligns selected donor `.nxskill` / `Micro-Cell` partitions to the Universal Anchor Subspace (`CAP-405`) and packages a unified Chimera `.nxm` v2 container.
-537. [ ] **`CAP-537` — `GET/POST /v1/nexus/mesh/{config,peers,sync,audit}` — Private Shared Database & Knowledge Mesh Control API**:
+537. [x] **`CAP-537` — `GET/POST /v1/nexus/mesh/{config,peers,sync,audit}` — Private Shared Database & Knowledge Mesh Control API**:
      - *Gap Today*: Open-source LLM servers have zero built-in APIs for private peer-to-peer dataset and skill synchronization.
      - *NEXUS API Contract*: Manages `nexus-mesh.toml` private namespaces, `Ed25519` peer authorizations, on-demand Merkle-CRDT delta syncs, Quarantine regression verdicts, and cryptographic mesh audit logs.
-538. [ ] **`CAP-538` — `POST /v1/nexus/skills/{export,import,inspect}` — Modular `.nxskill` Capsule Lifecycle API**:
+538. [x] **`CAP-538` — `POST /v1/nexus/skills/{export,import,inspect}` — Modular `.nxskill` Capsule Lifecycle API**:
      - *Gap Today*: Sharing or mounting domain skills requires manual file copying and server restarts.
      - *NEXUS API Contract*: Exports selected domain `Micro-Cells` + Engrams + verified `.nxdataset` rows as a signed `.nxskill` capsule (after mandatory Airlock secret scrubbing), or imports a capsule through the local Quarantine gate.
 539. [x] **`CAP-539` — `POST /v1/nexus/db/twin/{index,query,impact}` — Holographic Codebase Digital Twin & Blast-Radius API**:
@@ -1716,7 +1716,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 541. [x] **`CAP-541` — `GET /v1/nexus/artifacts/{id}/slice` — Zero-Copy Airlock 4-Mode Slicing & Byte-Pointer Resolution API**:
      - *Gap Today*: Retrieving a slice of a large tool output requires re-running the tool or parsing whole files in client code.
      - *NEXUS API Contract*: Resolves `jsonpath:`, `lines:`, `regex:`, `head:`/`tail:`, `bbox:`, and `<COPY_SPAN>` byte-range queries against content-addressed Airlock artifacts (`art_<hash12>`) in `< 1 ms`.
-542. [ ] **`CAP-542` — `POST /v1/nexus/contracts/trap` — Custom Neuro-Symbolic `<COMPUTE_TRAP>` Registration API**:
+542. [x] **`CAP-542` — `POST /v1/nexus/contracts/trap` — Custom Neuro-Symbolic `<COMPUTE_TRAP>` Registration API**:
      - *Gap Today*: Developers cannot plug custom deterministic domain solvers directly into the middle of an LLM's forward pass.
      - *NEXUS API Contract*: Registers a sandboxed WASI module or native deterministic callback tied to a `SEG 5` trigger schema so `H_compute_trap` invokes it synchronously mid-inference (`< 200 µs`).
 543. [x] **`CAP-543` — `POST /v1/nexus/latent/exchange` — Binary Latent Thought Bus Endpoint (`100× Faster Agent-to-Agent Telepathy`)**:
@@ -1734,7 +1734,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 547. [ ] **`CAP-547` — `POST /v1/nexus/daemon/subscribe` — Event-Driven Reactive Sentinel Subscription API**:
      - *Gap Today*: LLM frameworks have no built-in pub/sub webhook or filesystem/DB event trigger engine.
      - *NEXUS API Contract*: Subscribes the `1 × 0.5B` Sentinel Slice (`~156 MB` RAM) to filesystem `inotify` globs, git hooks, SQLite triggers, or MCP events with declarative escalation rules (`on_anomaly: "wake_4x1b_quorum"`).
-548. [ ] **`CAP-548` — `POST /v1/nexus/verify/proof` — Standalone Deterministic Verification & Sandbox Proof Oracle API**:
+548. [x] **`CAP-548` — `POST /v1/nexus/verify/proof` — Standalone Deterministic Verification & Sandbox Proof Oracle API**:
      - *Gap Today*: External clients cannot call the LLM server's built-in AST, math, schema, and test-sandbox verifiers directly.
      - *NEXUS API Contract*: Exposes [`Verifier`](../../crates/nexus-proxy/src/verifier.rs), [`eval_math_expression`](../../crates/nexus-proxy/src/executor.rs), `Tokenizer-NX` grammar checkers, and isolated test workers as a fast standalone verification microservice.
 549. [ ] **`CAP-549` — `GET /v1/nexus/epistemic/calibration` — Live Model Uncertainty & Brier-Score Reliability Telemetry API**:
@@ -3631,7 +3631,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1171. [ ] **`CAP-1171` — Merkle-CRDT Delta Synchronizer for `.nxdataset` & `SEG 4` Engram Graphs: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
      - *Gap Today*: In current open-source LLM stacks, syncing databases across nodes requires copying multi-GB files, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for merkle-crdt delta synchronizer for `.nxdataset` & `seg 4` engram graphs, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1172. [ ] **`CAP-1172` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
+1172. [x] **`CAP-1172` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
      - *Gap Today*: In current open-source LLM stacks, sharing a learned capability requires redistributing a 20GB checkpoint, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for signed 5–50 mb `.nxskill` domain capsule exporter & importer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1173. [ ] **`CAP-1173` — Mandatory Pre-Egress Airlock Secret, Entropy & PII Scrubber: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
@@ -3643,7 +3643,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1175. [ ] **`CAP-1175` — `OpenDiLoCo` Low-Bandwidth Federated 1.58-Bit Outer-Momentum Sync: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
      - *Gap Today*: In current open-source LLM stacks, distributed training over LAN/VPN fails without InfiniBand bandwidth, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `opendiloco` low-bandwidth federated 1.58-bit outer-momentum sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1176. [ ] **`CAP-1176` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
+1176. [x] **`CAP-1176` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
      - *Gap Today*: In current open-source LLM stacks, compromised peer contributions cannot be surgically revoked from weights, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for one-click peer merkle lineage tombstone & air-gapped `.nxbundle` sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1177. [ ] **`CAP-1177` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
@@ -3670,16 +3670,16 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1184. [ ] **`CAP-1184` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
      - *Gap Today*: In current open-source LLM stacks, compromised peer contributions cannot be surgically revoked from weights, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for one-click peer merkle lineage tombstone & air-gapped `.nxbundle` sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1185. [ ] **`CAP-1185` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
+1185. [x] **`CAP-1185` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
      - *Gap Today*: In current open-source LLM stacks, open-source LLM servers have no private P2P dataset/skill sync network, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for declarative `nexus-mesh.toml` `noise_ik_x25519_chacha20poly1305` private mesh, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1186. [ ] **`CAP-1186` — Multi-Namespace Cryptographic Tenant & Team ACL Isolation: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
      - *Gap Today*: In current open-source LLM stacks, shared RAG stores mix all team data into one flat unisolated index, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for multi-namespace cryptographic tenant & team acl isolation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1187. [ ] **`CAP-1187` — Merkle-CRDT Delta Synchronizer for `.nxdataset` & `SEG 4` Engram Graphs: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
+1187. [x] **`CAP-1187` — Merkle-CRDT Delta Synchronizer for `.nxdataset` & `SEG 4` Engram Graphs: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
      - *Gap Today*: In current open-source LLM stacks, syncing databases across nodes requires copying multi-GB files, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for merkle-crdt delta synchronizer for `.nxdataset` & `seg 4` engram graphs, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1188. [ ] **`CAP-1188` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
+1188. [x] **`CAP-1188` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
      - *Gap Today*: In current open-source LLM stacks, sharing a learned capability requires redistributing a 20GB checkpoint, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for signed 5–50 mb `.nxskill` domain capsule exporter & importer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1189. [ ] **`CAP-1189` — Mandatory Pre-Egress Airlock Secret, Entropy & PII Scrubber: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
@@ -3691,7 +3691,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1191. [ ] **`CAP-1191` — `OpenDiLoCo` Low-Bandwidth Federated 1.58-Bit Outer-Momentum Sync: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
      - *Gap Today*: In current open-source LLM stacks, distributed training over LAN/VPN fails without InfiniBand bandwidth, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `opendiloco` low-bandwidth federated 1.58-bit outer-momentum sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1192. [ ] **`CAP-1192` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
+1192. [x] **`CAP-1192` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
      - *Gap Today*: In current open-source LLM stacks, compromised peer contributions cannot be surgically revoked from weights, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for one-click peer merkle lineage tombstone & air-gapped `.nxbundle` sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1193. [ ] **`CAP-1193` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]**:
@@ -3706,7 +3706,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1196. [ ] **`CAP-1196` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 28]**:
      - *Gap Today*: In current open-source LLM stacks, sharing a learned capability requires redistributing a 20GB checkpoint, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for signed 5–50 mb `.nxskill` domain capsule exporter & importer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1197. [ ] **`CAP-1197` — Mandatory Pre-Egress Airlock Secret, Entropy & PII Scrubber: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]**:
+1197. [x] **`CAP-1197` — Mandatory Pre-Egress Airlock Secret, Entropy & PII Scrubber: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]**:
      - *Gap Today*: In current open-source LLM stacks, shared learning risks leaking API keys or private code across peers, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for mandatory pre-egress airlock secret, entropy & pii scrubber, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1198. [ ] **`CAP-1198` — Post-Ingress Quarantine Sandbox & Held-Out Benchmark Regression Gate: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 30]**:
@@ -3724,7 +3724,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1202. [ ] **`CAP-1202` — Multi-Namespace Cryptographic Tenant & Team ACL Isolation: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 34]**:
      - *Gap Today*: In current open-source LLM stacks, shared RAG stores mix all team data into one flat unisolated index, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for multi-namespace cryptographic tenant & team acl isolation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1203. [ ] **`CAP-1203` — Merkle-CRDT Delta Synchronizer for `.nxdataset` & `SEG 4` Engram Graphs: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
+1203. [x] **`CAP-1203` — Merkle-CRDT Delta Synchronizer for `.nxdataset` & `SEG 4` Engram Graphs: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
      - *Gap Today*: In current open-source LLM stacks, syncing databases across nodes requires copying multi-GB files, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for merkle-crdt delta synchronizer for `.nxdataset` & `seg 4` engram graphs, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1204. [ ] **`CAP-1204` — Signed 5–50 MB `.nxskill` Domain Capsule Exporter & Importer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]**:
@@ -3739,7 +3739,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1207. [ ] **`CAP-1207` — `OpenDiLoCo` Low-Bandwidth Federated 1.58-Bit Outer-Momentum Sync: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]**:
      - *Gap Today*: In current open-source LLM stacks, distributed training over LAN/VPN fails without InfiniBand bandwidth, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for `opendiloco` low-bandwidth federated 1.58-bit outer-momentum sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1208. [ ] **`CAP-1208` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
+1208. [x] **`CAP-1208` — One-Click Peer Merkle Lineage Tombstone & Air-Gapped `.nxbundle` Sync: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
      - *Gap Today*: In current open-source LLM stacks, compromised peer contributions cannot be surgically revoked from weights, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for one-click peer merkle lineage tombstone & air-gapped `.nxbundle` sync, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1209. [ ] **`CAP-1209` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
@@ -4327,73 +4327,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 ---
 
 ## Domain IX Extended (`CAP-1400`–`CAP-1476`): 77 Additional Multi-Head Typed Output Ports, `<COMPUTE_TRAP>` Co-Processors, Copy Pointers & Proof Receipts Capabilities
-1400. [ ] **`CAP-1400` — 6-Port Parallel Output Head (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
+1400. [x] **`CAP-1400` — 6-Port Parallel Output Head (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
      - *Gap Today*: In current open-source LLM stacks, forcing math, state, uncertainty, and prose through one softmax causes errors, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for 6-port parallel output head (`h_text`, `h_epistemic`, `h_compute_trap`, `h_state_delta`, `h_halt`, `h_pointer`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1401. [ ] **`CAP-1401` — Synchronous `< 50 µs` Mid-Forward-Pass `<COMPUTE_TRAP>` Interrupt Engine: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
      - *Gap Today*: In current open-source LLM stacks, external tool calls require stopping generation and re-prefilling, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for synchronous `< 50 µs` mid-forward-pass `<compute_trap>` interrupt engine, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1402. [ ] **`CAP-1402` — Bounded Recursive-Descent AST Math, `i128`/`BigRat` & Dimensional Unit Trap: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
+1402. [x] **`CAP-1402` — Bounded Recursive-Descent AST Math, `i128`/`BigRat` & Dimensional Unit Trap: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
      - *Gap Today*: In current open-source LLM stacks, neural weights miscalculate multi-digit arithmetic and unit conversions, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for bounded recursive-descent ast math, `i128`/`bigrat` & dimensional unit trap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1403. [ ] **`CAP-1403` — Embedded SAT/SMT Constraint Solver & Regex Linear-DFA Verifier Trap: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
+1403. [x] **`CAP-1403` — Embedded SAT/SMT Constraint Solver & Regex Linear-DFA Verifier Trap: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs guess boolean satisfiability and emit ReDoS-vulnerable regexes, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for embedded sat/smt constraint solver & regex linear-dfa verifier trap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1404. [ ] **`CAP-1404` — Zero-Hallucination `<COPY_SPAN artifact=... start=... len=...>` Byte Pointer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
+1404. [x] **`CAP-1404` — Zero-Hallucination `<COPY_SPAN artifact=... start=... len=...>` Byte Pointer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
      - *Gap Today*: In current open-source LLM stacks, re-sampling UUIDs, hashes, and code blocks token-by-token causes typos, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for zero-hallucination `<copy_span artifact=... start=... len=...>` byte pointer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1405. [ ] **`CAP-1405` — Live Incremental AST Type-Checker Co-Loop During Code Generation: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs write 200 lines of code after hallucinating a method on line 10, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for live incremental ast type-checker co-loop during code generation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1406. [ ] **`CAP-1406` — Proof-Carrying Inference Envelope (`Signed Compile/Test Execution Receipt`): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
+1406. [x] **`CAP-1406` — Proof-Carrying Inference Envelope (`Signed Compile/Test Execution Receipt`): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
      - *Gap Today*: In current open-source LLM stacks, LLM responses carry zero cryptographic proof that generated code works, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for proof-carrying inference envelope (`signed compile/test execution receipt`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1407. [ ] **`CAP-1407` — Contrastive Decoding (`#B Specialist Logits minus 0.5B Core Amateur Logits`): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
      - *Gap Today*: In current open-source LLM stacks, large models still assign probability mass to repetitive boilerplate, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for contrastive decoding (`#b specialist logits minus 0.5b core amateur logits`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1408. [ ] **`CAP-1408` — 6-Port Parallel Output Head (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`): Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
+1408. [x] **`CAP-1408` — 6-Port Parallel Output Head (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`): Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
      - *Gap Today*: In current open-source LLM stacks, forcing math, state, uncertainty, and prose through one softmax causes errors, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for 6-port parallel output head (`h_text`, `h_epistemic`, `h_compute_trap`, `h_state_delta`, `h_halt`, `h_pointer`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1409. [ ] **`CAP-1409` — Synchronous `< 50 µs` Mid-Forward-Pass `<COMPUTE_TRAP>` Interrupt Engine: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]**:
      - *Gap Today*: In current open-source LLM stacks, external tool calls require stopping generation and re-prefilling, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for synchronous `< 50 µs` mid-forward-pass `<compute_trap>` interrupt engine, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1410. [ ] **`CAP-1410` — Bounded Recursive-Descent AST Math, `i128`/`BigRat` & Dimensional Unit Trap: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
+1410. [x] **`CAP-1410` — Bounded Recursive-Descent AST Math, `i128`/`BigRat` & Dimensional Unit Trap: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
      - *Gap Today*: In current open-source LLM stacks, neural weights miscalculate multi-digit arithmetic and unit conversions, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for bounded recursive-descent ast math, `i128`/`bigrat` & dimensional unit trap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1411. [ ] **`CAP-1411` — Embedded SAT/SMT Constraint Solver & Regex Linear-DFA Verifier Trap: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
+1411. [x] **`CAP-1411` — Embedded SAT/SMT Constraint Solver & Regex Linear-DFA Verifier Trap: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs guess boolean satisfiability and emit ReDoS-vulnerable regexes, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for embedded sat/smt constraint solver & regex linear-dfa verifier trap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1412. [ ] **`CAP-1412` — Zero-Hallucination `<COPY_SPAN artifact=... start=... len=...>` Byte Pointer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
+1412. [x] **`CAP-1412` — Zero-Hallucination `<COPY_SPAN artifact=... start=... len=...>` Byte Pointer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
      - *Gap Today*: In current open-source LLM stacks, re-sampling UUIDs, hashes, and code blocks token-by-token causes typos, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for zero-hallucination `<copy_span artifact=... start=... len=...>` byte pointer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1413. [ ] **`CAP-1413` — Live Incremental AST Type-Checker Co-Loop During Code Generation: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs write 200 lines of code after hallucinating a method on line 10, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for live incremental ast type-checker co-loop during code generation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1414. [ ] **`CAP-1414` — Proof-Carrying Inference Envelope (`Signed Compile/Test Execution Receipt`): Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
+1414. [x] **`CAP-1414` — Proof-Carrying Inference Envelope (`Signed Compile/Test Execution Receipt`): Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
      - *Gap Today*: In current open-source LLM stacks, LLM responses carry zero cryptographic proof that generated code works, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for proof-carrying inference envelope (`signed compile/test execution receipt`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1415. [ ] **`CAP-1415` — Contrastive Decoding (`#B Specialist Logits minus 0.5B Core Amateur Logits`): Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
      - *Gap Today*: In current open-source LLM stacks, large models still assign probability mass to repetitive boilerplate, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for contrastive decoding (`#b specialist logits minus 0.5b core amateur logits`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1416. [ ] **`CAP-1416` — 6-Port Parallel Output Head (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
+1416. [x] **`CAP-1416` — 6-Port Parallel Output Head (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
      - *Gap Today*: In current open-source LLM stacks, forcing math, state, uncertainty, and prose through one softmax causes errors, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for 6-port parallel output head (`h_text`, `h_epistemic`, `h_compute_trap`, `h_state_delta`, `h_halt`, `h_pointer`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1417. [ ] **`CAP-1417` — Synchronous `< 50 µs` Mid-Forward-Pass `<COMPUTE_TRAP>` Interrupt Engine: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
      - *Gap Today*: In current open-source LLM stacks, external tool calls require stopping generation and re-prefilling, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for synchronous `< 50 µs` mid-forward-pass `<compute_trap>` interrupt engine, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1418. [ ] **`CAP-1418` — Bounded Recursive-Descent AST Math, `i128`/`BigRat` & Dimensional Unit Trap: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
+1418. [x] **`CAP-1418` — Bounded Recursive-Descent AST Math, `i128`/`BigRat` & Dimensional Unit Trap: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
      - *Gap Today*: In current open-source LLM stacks, neural weights miscalculate multi-digit arithmetic and unit conversions, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for bounded recursive-descent ast math, `i128`/`bigrat` & dimensional unit trap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1419. [ ] **`CAP-1419` — Embedded SAT/SMT Constraint Solver & Regex Linear-DFA Verifier Trap: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
+1419. [x] **`CAP-1419` — Embedded SAT/SMT Constraint Solver & Regex Linear-DFA Verifier Trap: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs guess boolean satisfiability and emit ReDoS-vulnerable regexes, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for embedded sat/smt constraint solver & regex linear-dfa verifier trap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1420. [ ] **`CAP-1420` — Zero-Hallucination `<COPY_SPAN artifact=... start=... len=...>` Byte Pointer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
+1420. [x] **`CAP-1420` — Zero-Hallucination `<COPY_SPAN artifact=... start=... len=...>` Byte Pointer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
      - *Gap Today*: In current open-source LLM stacks, re-sampling UUIDs, hashes, and code blocks token-by-token causes typos, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for zero-hallucination `<copy_span artifact=... start=... len=...>` byte pointer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1421. [ ] **`CAP-1421` — Live Incremental AST Type-Checker Co-Loop During Code Generation: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs write 200 lines of code after hallucinating a method on line 10, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for live incremental ast type-checker co-loop during code generation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1422. [ ] **`CAP-1422` — Proof-Carrying Inference Envelope (`Signed Compile/Test Execution Receipt`): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
+1422. [x] **`CAP-1422` — Proof-Carrying Inference Envelope (`Signed Compile/Test Execution Receipt`): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
      - *Gap Today*: In current open-source LLM stacks, LLM responses carry zero cryptographic proof that generated code works, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for proof-carrying inference envelope (`signed compile/test execution receipt`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1423. [ ] **`CAP-1423` — Contrastive Decoding (`#B Specialist Logits minus 0.5B Core Amateur Logits`): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
@@ -4495,25 +4495,25 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1455. [ ] **`CAP-1455` — Contrastive Decoding (`#B Specialist Logits minus 0.5B Core Amateur Logits`): Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
      - *Gap Today*: In current open-source LLM stacks, large models still assign probability mass to repetitive boilerplate, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for contrastive decoding (`#b specialist logits minus 0.5b core amateur logits`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1456. [ ] **`CAP-1456` — 6-Port Parallel Output Head (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`): Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
+1456. [x] **`CAP-1456` — 6-Port Parallel Output Head (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`): Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
      - *Gap Today*: In current open-source LLM stacks, forcing math, state, uncertainty, and prose through one softmax causes errors, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for 6-port parallel output head (`h_text`, `h_epistemic`, `h_compute_trap`, `h_state_delta`, `h_halt`, `h_pointer`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1457. [ ] **`CAP-1457` — Synchronous `< 50 µs` Mid-Forward-Pass `<COMPUTE_TRAP>` Interrupt Engine: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]**:
      - *Gap Today*: In current open-source LLM stacks, external tool calls require stopping generation and re-prefilling, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for synchronous `< 50 µs` mid-forward-pass `<compute_trap>` interrupt engine, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1458. [ ] **`CAP-1458` — Bounded Recursive-Descent AST Math, `i128`/`BigRat` & Dimensional Unit Trap: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
+1458. [x] **`CAP-1458` — Bounded Recursive-Descent AST Math, `i128`/`BigRat` & Dimensional Unit Trap: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
      - *Gap Today*: In current open-source LLM stacks, neural weights miscalculate multi-digit arithmetic and unit conversions, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for bounded recursive-descent ast math, `i128`/`bigrat` & dimensional unit trap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1459. [ ] **`CAP-1459` — Embedded SAT/SMT Constraint Solver & Regex Linear-DFA Verifier Trap: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
+1459. [x] **`CAP-1459` — Embedded SAT/SMT Constraint Solver & Regex Linear-DFA Verifier Trap: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs guess boolean satisfiability and emit ReDoS-vulnerable regexes, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for embedded sat/smt constraint solver & regex linear-dfa verifier trap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1460. [ ] **`CAP-1460` — Zero-Hallucination `<COPY_SPAN artifact=... start=... len=...>` Byte Pointer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]**:
+1460. [x] **`CAP-1460` — Zero-Hallucination `<COPY_SPAN artifact=... start=... len=...>` Byte Pointer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]**:
      - *Gap Today*: In current open-source LLM stacks, re-sampling UUIDs, hashes, and code blocks token-by-token causes typos, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for zero-hallucination `<copy_span artifact=... start=... len=...>` byte pointer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1461. [ ] **`CAP-1461` — Live Incremental AST Type-Checker Co-Loop During Code Generation: Automated Canary Regression & Self-Healing Fallback Loop [Profile 62]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs write 200 lines of code after hallucinating a method on line 10, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for live incremental ast type-checker co-loop during code generation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1462. [ ] **`CAP-1462` — Proof-Carrying Inference Envelope (`Signed Compile/Test Execution Receipt`): Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]**:
+1462. [x] **`CAP-1462` — Proof-Carrying Inference Envelope (`Signed Compile/Test Execution Receipt`): Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]**:
      - *Gap Today*: In current open-source LLM stacks, LLM responses carry zero cryptographic proof that generated code works, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for proof-carrying inference envelope (`signed compile/test execution receipt`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1463. [ ] **`CAP-1463` — Contrastive Decoding (`#B Specialist Logits minus 0.5B Core Amateur Logits`): Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]**:
@@ -4562,7 +4562,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 ---
 
 ## Domain X Extended (`CAP-1477`–`CAP-1553`): 77 Additional Epistemic Calibration, Provenance Lineage, Contradiction Preservation & Surgical Unlearning Capabilities
-1477. [ ] **`CAP-1477` — Aleatoric vs. Epistemic Uncertainty Decomposition in `H_epistemic`: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
+1477. [x] **`CAP-1477` — Aleatoric vs. Epistemic Uncertainty Decomposition in `H_epistemic`: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
      - *Gap Today*: In current open-source LLM stacks, token softmax probability confuses phrasing variety with factual ignorance, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for aleatoric vs. epistemic uncertainty decomposition in `h_epistemic`, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1478. [ ] **`CAP-1478` — First-Class `<ABSTAIN_AND_ASK>` Action & Premise-Falsification Head: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
@@ -4571,22 +4571,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1479. [ ] **`CAP-1479` — Mandatory `EC-05` Provenance Enforcement in `Verifier::verify_task_update`: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
      - *Gap Today*: In current open-source LLM stacks, agents mark tasks completed without verified artifact evidence, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for mandatory `ec-05` provenance enforcement in `verifier::verify_task_update`, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1480. [ ] **`CAP-1480` — Explicit Multi-Source `CONTRADICTS(art_A, art_B)` Graph Preservation: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
+1480. [x] **`CAP-1480` — Explicit Multi-Source `CONTRADICTS(art_A, art_B)` Graph Preservation: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
      - *Gap Today*: In current open-source LLM stacks, standard RAG averages or hides conflicting authoritative sources, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for explicit multi-source `contradicts(art_a, art_b)` graph preservation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1481. [ ] **`CAP-1481` — Recursive Self-Contamination Firewall (`Never Cite Unverified Model Text`): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
+1481. [x] **`CAP-1481` — Recursive Self-Contamination Firewall (`Never Cite Unverified Model Text`): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
      - *Gap Today*: In current open-source LLM stacks, agents retrieve their own prior hallucinations as ground truth, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for recursive self-contamination firewall (`never cite unverified model text`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1482. [ ] **`CAP-1482` — Instant Surgical Unlearning by Merkle Lineage Hash (`< 5 ms` Cell Unmount): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
      - *Gap Today*: In current open-source LLM stacks, removing poisoned or revoked training data requires full retraining, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for instant surgical unlearning by merkle lineage hash (`< 5 ms` cell unmount), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1483. [ ] **`CAP-1483` — Automated `git bisect` Across Log-Structured `.nxdelta` Weight Generations: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
+1483. [x] **`CAP-1483` — Automated `git bisect` Across Log-Structured `.nxdelta` Weight Generations: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
      - *Gap Today*: In current open-source LLM stacks, isolating which self-training commit caused a regression is manual, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for automated `git bisect` across log-structured `.nxdelta` weight generations, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1484. [ ] **`CAP-1484` — Slopsquatting Dependency Guard & Trojan-Source Invisible-Unicode Stripper: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
+1484. [x] **`CAP-1484` — Slopsquatting Dependency Guard & Trojan-Source Invisible-Unicode Stripper: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs hallucinate hijackable package names and obey hidden Unicode tags, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for slopsquatting dependency guard & trojan-source invisible-unicode stripper, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1485. [ ] **`CAP-1485` — Aleatoric vs. Epistemic Uncertainty Decomposition in `H_epistemic`: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
+1485. [x] **`CAP-1485` — Aleatoric vs. Epistemic Uncertainty Decomposition in `H_epistemic`: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
      - *Gap Today*: In current open-source LLM stacks, token softmax probability confuses phrasing variety with factual ignorance, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for aleatoric vs. epistemic uncertainty decomposition in `h_epistemic`, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1486. [ ] **`CAP-1486` — First-Class `<ABSTAIN_AND_ASK>` Action & Premise-Falsification Head: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]**:
@@ -4595,22 +4595,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1487. [ ] **`CAP-1487` — Mandatory `EC-05` Provenance Enforcement in `Verifier::verify_task_update`: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
      - *Gap Today*: In current open-source LLM stacks, agents mark tasks completed without verified artifact evidence, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for mandatory `ec-05` provenance enforcement in `verifier::verify_task_update`, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1488. [ ] **`CAP-1488` — Explicit Multi-Source `CONTRADICTS(art_A, art_B)` Graph Preservation: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
+1488. [x] **`CAP-1488` — Explicit Multi-Source `CONTRADICTS(art_A, art_B)` Graph Preservation: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
      - *Gap Today*: In current open-source LLM stacks, standard RAG averages or hides conflicting authoritative sources, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for explicit multi-source `contradicts(art_a, art_b)` graph preservation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1489. [ ] **`CAP-1489` — Recursive Self-Contamination Firewall (`Never Cite Unverified Model Text`): Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
+1489. [x] **`CAP-1489` — Recursive Self-Contamination Firewall (`Never Cite Unverified Model Text`): Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
      - *Gap Today*: In current open-source LLM stacks, agents retrieve their own prior hallucinations as ground truth, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for recursive self-contamination firewall (`never cite unverified model text`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1490. [ ] **`CAP-1490` — Instant Surgical Unlearning by Merkle Lineage Hash (`< 5 ms` Cell Unmount): Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]**:
      - *Gap Today*: In current open-source LLM stacks, removing poisoned or revoked training data requires full retraining, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for instant surgical unlearning by merkle lineage hash (`< 5 ms` cell unmount), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1491. [ ] **`CAP-1491` — Automated `git bisect` Across Log-Structured `.nxdelta` Weight Generations: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
+1491. [x] **`CAP-1491` — Automated `git bisect` Across Log-Structured `.nxdelta` Weight Generations: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
      - *Gap Today*: In current open-source LLM stacks, isolating which self-training commit caused a regression is manual, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for automated `git bisect` across log-structured `.nxdelta` weight generations, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1492. [ ] **`CAP-1492` — Slopsquatting Dependency Guard & Trojan-Source Invisible-Unicode Stripper: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
+1492. [x] **`CAP-1492` — Slopsquatting Dependency Guard & Trojan-Source Invisible-Unicode Stripper: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs hallucinate hijackable package names and obey hidden Unicode tags, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for slopsquatting dependency guard & trojan-source invisible-unicode stripper, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1493. [ ] **`CAP-1493` — Aleatoric vs. Epistemic Uncertainty Decomposition in `H_epistemic`: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
+1493. [x] **`CAP-1493` — Aleatoric vs. Epistemic Uncertainty Decomposition in `H_epistemic`: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
      - *Gap Today*: In current open-source LLM stacks, token softmax probability confuses phrasing variety with factual ignorance, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for aleatoric vs. epistemic uncertainty decomposition in `h_epistemic`, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1494. [ ] **`CAP-1494` — First-Class `<ABSTAIN_AND_ASK>` Action & Premise-Falsification Head: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
@@ -4619,19 +4619,19 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1495. [ ] **`CAP-1495` — Mandatory `EC-05` Provenance Enforcement in `Verifier::verify_task_update`: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
      - *Gap Today*: In current open-source LLM stacks, agents mark tasks completed without verified artifact evidence, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for mandatory `ec-05` provenance enforcement in `verifier::verify_task_update`, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1496. [ ] **`CAP-1496` — Explicit Multi-Source `CONTRADICTS(art_A, art_B)` Graph Preservation: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
+1496. [x] **`CAP-1496` — Explicit Multi-Source `CONTRADICTS(art_A, art_B)` Graph Preservation: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
      - *Gap Today*: In current open-source LLM stacks, standard RAG averages or hides conflicting authoritative sources, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for explicit multi-source `contradicts(art_a, art_b)` graph preservation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1497. [ ] **`CAP-1497` — Recursive Self-Contamination Firewall (`Never Cite Unverified Model Text`): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
+1497. [x] **`CAP-1497` — Recursive Self-Contamination Firewall (`Never Cite Unverified Model Text`): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
      - *Gap Today*: In current open-source LLM stacks, agents retrieve their own prior hallucinations as ground truth, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for recursive self-contamination firewall (`never cite unverified model text`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1498. [ ] **`CAP-1498` — Instant Surgical Unlearning by Merkle Lineage Hash (`< 5 ms` Cell Unmount): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:
      - *Gap Today*: In current open-source LLM stacks, removing poisoned or revoked training data requires full retraining, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for instant surgical unlearning by merkle lineage hash (`< 5 ms` cell unmount), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1499. [ ] **`CAP-1499` — Automated `git bisect` Across Log-Structured `.nxdelta` Weight Generations: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
+1499. [x] **`CAP-1499` — Automated `git bisect` Across Log-Structured `.nxdelta` Weight Generations: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
      - *Gap Today*: In current open-source LLM stacks, isolating which self-training commit caused a regression is manual, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for automated `git bisect` across log-structured `.nxdelta` weight generations, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1500. [ ] **`CAP-1500` — Slopsquatting Dependency Guard & Trojan-Source Invisible-Unicode Stripper: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
+1500. [x] **`CAP-1500` — Slopsquatting Dependency Guard & Trojan-Source Invisible-Unicode Stripper: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs hallucinate hijackable package names and obey hidden Unicode tags, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for slopsquatting dependency guard & trojan-source invisible-unicode stripper, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1501. [ ] **`CAP-1501` — Aleatoric vs. Epistemic Uncertainty Decomposition in `H_epistemic`: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]**:
@@ -4730,7 +4730,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1532. [ ] **`CAP-1532` — Slopsquatting Dependency Guard & Trojan-Source Invisible-Unicode Stripper: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs hallucinate hijackable package names and obey hidden Unicode tags, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for slopsquatting dependency guard & trojan-source invisible-unicode stripper, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1533. [ ] **`CAP-1533` — Aleatoric vs. Epistemic Uncertainty Decomposition in `H_epistemic`: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
+1533. [x] **`CAP-1533` — Aleatoric vs. Epistemic Uncertainty Decomposition in `H_epistemic`: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
      - *Gap Today*: In current open-source LLM stacks, token softmax probability confuses phrasing variety with factual ignorance, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for aleatoric vs. epistemic uncertainty decomposition in `h_epistemic`, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1534. [ ] **`CAP-1534` — First-Class `<ABSTAIN_AND_ASK>` Action & Premise-Falsification Head: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]**:
@@ -4739,19 +4739,19 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1535. [ ] **`CAP-1535` — Mandatory `EC-05` Provenance Enforcement in `Verifier::verify_task_update`: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
      - *Gap Today*: In current open-source LLM stacks, agents mark tasks completed without verified artifact evidence, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for mandatory `ec-05` provenance enforcement in `verifier::verify_task_update`, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1536. [ ] **`CAP-1536` — Explicit Multi-Source `CONTRADICTS(art_A, art_B)` Graph Preservation: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
+1536. [x] **`CAP-1536` — Explicit Multi-Source `CONTRADICTS(art_A, art_B)` Graph Preservation: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
      - *Gap Today*: In current open-source LLM stacks, standard RAG averages or hides conflicting authoritative sources, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for explicit multi-source `contradicts(art_a, art_b)` graph preservation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1537. [ ] **`CAP-1537` — Recursive Self-Contamination Firewall (`Never Cite Unverified Model Text`): Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]**:
+1537. [x] **`CAP-1537` — Recursive Self-Contamination Firewall (`Never Cite Unverified Model Text`): Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]**:
      - *Gap Today*: In current open-source LLM stacks, agents retrieve their own prior hallucinations as ground truth, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for recursive self-contamination firewall (`never cite unverified model text`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1538. [ ] **`CAP-1538` — Instant Surgical Unlearning by Merkle Lineage Hash (`< 5 ms` Cell Unmount): Automated Canary Regression & Self-Healing Fallback Loop [Profile 62]**:
      - *Gap Today*: In current open-source LLM stacks, removing poisoned or revoked training data requires full retraining, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for instant surgical unlearning by merkle lineage hash (`< 5 ms` cell unmount), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1539. [ ] **`CAP-1539` — Automated `git bisect` Across Log-Structured `.nxdelta` Weight Generations: Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]**:
+1539. [x] **`CAP-1539` — Automated `git bisect` Across Log-Structured `.nxdelta` Weight Generations: Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]**:
      - *Gap Today*: In current open-source LLM stacks, isolating which self-training commit caused a regression is manual, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for automated `git bisect` across log-structured `.nxdelta` weight generations, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1540. [ ] **`CAP-1540` — Slopsquatting Dependency Guard & Trojan-Source Invisible-Unicode Stripper: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]**:
+1540. [x] **`CAP-1540` — Slopsquatting Dependency Guard & Trojan-Source Invisible-Unicode Stripper: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]**:
      - *Gap Today*: In current open-source LLM stacks, LLMs hallucinate hijackable package names and obey hidden Unicode tags, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for slopsquatting dependency guard & trojan-source invisible-unicode stripper, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1541. [ ] **`CAP-1541` — Aleatoric vs. Epistemic Uncertainty Decomposition in `H_epistemic`: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:

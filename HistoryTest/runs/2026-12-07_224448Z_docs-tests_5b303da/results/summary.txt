@@ -1,0 +1,11 @@
+id: 2026-12-07_224448Z_docs-tests_5b303da
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.0
+commit: 5b303da7794b904a4a82e8f928ec0a0d646856f6
+machine: cloud

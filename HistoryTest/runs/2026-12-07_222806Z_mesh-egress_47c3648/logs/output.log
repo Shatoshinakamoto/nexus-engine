@@ -1,0 +1,92 @@
+    Finished `test` profile [unoptimized] target(s) in 0.26s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-fd773720ff913567)
+
+running 40 tests
+test dataset_ledger_export::fmt19_tests::fmt19_refuses_missing_row ... ok
+test dataset_ledger_export::fmt19_tests::fmt19_refuses_row_with_planted_secret ... ok
+test dataset_ledger_export::fmt19_tests::fmt19_refuses_row_without_known_licence ... ok
+test dataset_ledger_export::fmt19_tests::fmt19_export_qualifies_known_licence_and_trust ... ok
+test dataset_ledger_export::fmt19_tests::fmt19_refuses_unknown_export_licence ... ok
+test dataset_ledger_export::fmt19_tests::fmt19_refuses_unverified_origin_trust ... ok
+test dataset_ledger_export::fmt19_tests::fmt19_spdx_identifier_rules ... ok
+test dataset_ledger_export::fmt19_tests::fmt19_withdraw_blocks_new_jobs_and_quarantines_outputs ... ok
+test dataset_ledger_export::fmt19_tests::fmt19_withdraw_only_affects_exports_containing_the_row ... ok
+test diagnostics_public::tests::rounding_and_days ... ok
+test fourth_mode::tests::test_600b_to_m_x_b_shared_trunk_zero_duplication_allocation ... ok
+test diagnostics_public::tests::validator_refuses_anything_outside_the_schema ... ok
+test fourth_mode::tests::test_autonomous_governor_1b_tokens_reslicing_and_allowed_policy_pool ... ok
+test diagnostics_public::tests::report_is_redacted_rounded_and_valid ... ok
+test fourth_mode::tests::test_cycler_slice_limit_nan_guards_and_pem_scrubbing ... ok
+test fourth_mode::tests::test_cognitive_git_fork_revert_diff_merge_and_nxdataset_verifier_gate ... ok
+test fourth_mode::tests::test_live_growth_respects_user_parameter_cap_and_fails_closed ... ok
+test fourth_mode::tests::test_p2p_sweep_peer_validation_and_parallel_speedup ... ok
+test fourth_mode::tests::test_custom_and_community_quorum_crud_veto_and_deliberation ... ok
+test diagnostics_public::tests::collector_keeps_caps_and_names_files_by_hash ... ok
+test fourth_mode::tests::test_self_growing_model_beyond_600b_to_trillion_scale_and_live_determined_size ... ok
+test fourth_mode::tests::test_titans_miras_yaad_outlier_resistance_and_memora_simplex ... ok
+test fourth_mode::tests::test_typed_output_ports_compute_trap_copy_span_and_abstain ... ok
+test fourth_mode_domains::tests::test_domains_2_through_13_algorithms ... ok
+test fourth_mode::tests::test_progressive_model_cycler_across_multiple_model_sizes_3b_7b_70b_405b_600b ... ok
+test fourth_mode_safeguards::tests::a_tampered_state_file_cannot_unlock_or_remove_the_core ... ok
+test fourth_mode_safeguards::tests::receipts_are_keyed_chained_and_a_deleted_record_is_detected ... ok
+test fourth_mode_safeguards::tests::drive_write_config_follows_the_switches ... ok
+test fourth_mode_safeguards::tests::scope_matcher_compares_addresses_and_path_segments_not_text ... ok
+test fourth_mode_safeguards::tests::storage_safeguards_have_their_defaults_and_toggle ... ok
+test fourth_mode_safeguards::tests::test_locked_core_invariant_and_profiles_work_fail_closed ... ok
+test fourth_mode_safeguards::tests::test_default_safeguards_have_rich_metadata_and_toggle_controls ... ok
+test mesh_egress::tests::every_path_has_a_name_and_an_action ... ok
+test mesh_egress::tests::mesh_delta_scrubs_fields_the_write_path_left_alone ... ok
+test mesh_egress::tests::every_marker_is_found_at_a_boundary_and_not_inside_a_word ... ok
+test mesh_egress::tests::pem_blocks_and_invalid_utf8_are_handled ... ok
+test fourth_mode::tests::test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth ... ok
+test server::tests::test_fourth_mode_snapshot_persistence_roundtrip ... ok
+test server::tests::test_fourth_mode_developer_api_endpoints_end_to_end ... ok
+test fourth_mode_domains::tests::test_all_16860_capabilities_verify_and_execute ... ok
+
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 1002 filtered out; finished in 0.18s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1m 11s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-d0ee8165db414015)
+
+running 37 tests
+test cap011_012_049_slice_planner_arithmetic ... ok
+test cap042_050_053_055_065_sweep_helpers ... ok
+test cap041_043_044_071_cycler_coverage_and_certificate ... ok
+test cap083_359_coconut_latent_beam ... ok
+test cap081_082_blt_patches_partition_input ... ok
+test cap084_085_086_087_titans_miras_memory ... ok
+test cap088_ttt_fast_weights_learn ... ok
+test cap089_gated_delta_rule_associative_memory ... ok
+test cap093_094_diff_attention_and_ternary_lut_dot ... ok
+test cap121_122_147_determined_size_and_live_growth ... ok
+test cap138_139_lion_and_fisher_merge ... ok
+test cap125_365_368_nxdataset_ledger ... ok
+test cap131_tokenizer_nx_id_classes ... ok
+test cap170_172_185_assimilation_kernels ... ok
+test cap201_206_209_212_mesh_quarantine_and_outer_step ... ok
+test cap281_283_290_302_374_mcp_nx_broker ... ok
+test cap204_381_387_scrub_trojan_and_slopsquat ... ok
+test cap321_322_323_334_361_365_typed_ports_and_compute_trap ... ok
+test cap243_245_246_258_261_514_bitemporal_and_graph ... ok
+test cap324_325_exact_rationals_and_units ... ok
+test cap346_repr_c_layout_matches_rustc ... ok
+test cap362_388_safeguard_registry_lock_and_audit_chain ... ok
+test cap012_212_406_521_distributed_schedule_partitions_slices ... ok
+test cap407_545_sla_governor_fits_budget ... ok
+test cap408_409_speculative_self_draft_acceptance ... ok
+test cap405_406_latent_packet_wire_format ... ok
+test cap443_observation_gap_decay ... ok
+test cap457_binary_header_dissector ... ok
+test cap484_lock_order_cycles ... ok
+test cap488_delta_debug_one_minimal ... ok
+test cap456_ansi_pty_grid_renders_like_a_terminal ... ok
+test cap401_402_403_404_429_cognitive_git ... ok
+test cap495_security_comment_audit ... ok
+test cap326_sat_solver_matches_brute_force ... ok
+test domain_xiv_state_and_dataset_routes_over_http ... ok
+test cap527_528_529_state_routes_with_workspace_http ... ok
+test cap527_528_529_cognitive_workspace_db_and_kv_anchor ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+

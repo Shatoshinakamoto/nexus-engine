@@ -64,6 +64,7 @@ the board lives in your own data folder.
 | `runner --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
 | `runner --show-answer` | flag | off | Writes each raw model answer to stderr (debugging). | The answer may repeat message text: keep such logs local. Control characters are escaped (CWE-117). |
 | `--nexus-data-dir=PATH` | absolute path | Linux `$XDG_DATA_HOME` or `~/.local/share` + `/dev.nexusengine.nexus-desktop`; macOS `~/Library/Application Support/dev.nexusengine.nexus-desktop`; Windows `%APPDATA%\dev.nexusengine.nexus-desktop` | The NEXUS Desktop data folder (Develop › Project shows the exact path). | Relative paths are refused (CWE-427). |
+| `--version` | – | – | Prints `nexus-develop <version>` and exits 0 (used by the installer packaging, CLI-9). | – |
 | `-h`, `--help` | – | – | Usage. | – |
 
 **Coordinator actions:** `roleSet`, `statusSet`, `send`, `relay`, `personSay`, `inbox`, `resourceCreate`,
