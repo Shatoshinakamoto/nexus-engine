@@ -15,6 +15,73 @@ This log records every security control, hardening change, vulnerability check, 
   failure falls back to the logical CPU count.
 - **Verification:** `cargo test --release -p nexus-runtime --lib -- cpu_topology mem_bandwidth hardware` (22 pass);
   Windows and macOS targets compile-checked with clippy (no warnings). `HistoryTest/runs/2026-12-07_210652Z_runtime-topology_8a315ea`.
+## 2026-12-07 — NEON attention bodies (LAT-15): new unsafe SIMD code, opt-in
+- **Type:** hardening (review of new unsafe code)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-787 considered
+- **Severity:** none known
+- **Affected:** `crates/nexus-ternary-kernels/src/attention_fast.rs` (aarch64 builds only)
+- **What changed:** NEON loads and stores read only rows taken with checked slicing (`HeadRows::next_cols`) of exactly the widths used; the switch `NEXUS_NEON_ATTENTION` accepts only `1` and otherwise keeps the scalar path (fail closed).
+- **Why it is secure now:** bounds are checked in safe code before every unsafe body (CWE-125/787); results are bit-identical, so no numeric drift.
+- **Verification:** aarch64 unit tests under qemu-aarch64 with the switch on and off (`HistoryTest/runs/2026-12-07_210156Z_ternary-kernels_d4791e0`).
+
+## 2026-12-07 — Drive safeguards: macOS drive type, guarded LoRA outputs
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-400, CWE-20, CWE-459
+- **Severity:** n/a (new defensive code)
+- **Affected:** `crates/nexus-ollama/src/storage_guard.rs`, `crates/nexus-runtime/src/passive_scheduler.rs`,
+  `crates/nexus-runtime/src/main.rs` (train-lora), `crates/nexus-runtime/src/diagnostics_store.rs`
+- **What changed:**
+  - macOS `drive_kind` runs `/usr/sbin/diskutil` by its fixed path with an argument vector (no shell). It has a 5 s
+    deadline and is killed on timeout. Output is capped at 1 MiB, and only the `SolidState` key is read.
+  - Passive training and `train-lora` now write under the drive write guard: free-space floor, slowdown pause and
+    throttle. A guard config that fails validation skips the passive tick (fail closed). Settings come from the
+    Safeguards page or the registry defaults, never from a data or request file.
+  - The diagnostics export adds only the already-redacted slice-run facts.
+- **Why it is secure now:** no command injection (CWE-78, STIG APSC-DV-002510). Resource exhaustion of the output
+  drive is bounded (CWE-400, NIST SC-5). Input comes only from trusted settings (CWE-20, NIST SI-10).
+- **Verification:** `HistoryTest/runs/2026-12-07_210050Z_drive-safeguards_d4791e0` (pass). The macOS branch was
+  type-checked for `x86_64-apple-darwin` but has not run on a Mac.
+## 2026-12-07 — Optional proof-of-work on swarm adverts (NT-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-770 (Sybil flooding of peer tables), CWE-345, CWE-400
+- **Severity:** none (new opt-in control)
+- **Affected:** crates/nexus-swarm/src/{work,advert,discovery,settings,manager}.rs; nexus-runtime `swarm set`
+- **What changed:** a node can mint a stamp bound to its key (domain-separated SHA-256, at most 28 bits, bounded
+  tries) and carry it in its signed adverts; peers can require a minimum and drop adverts below it before they enter
+  the peer table.
+- **Why it is secure now:** every new identity costs work when the swarm asks for it; the stamp is inside the signed
+  body (cannot be moved to another key); both settings are range-checked. Accepted risk: older NEXUS versions refuse
+  adverts that carry a stamp, so it is off by default.
+- **Verification:** HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0.
+## 2026-12-07 — `nexus` agent commands sandboxed (CLI-3)
+- **Type:** hardening; accepted risk (Windows file access, macOS untested)
+- **CVE / CWE / advisory:** CWE-552, CWE-400; NIST SC-39, SC-7, AC-6
+- **Severity:** none (closes the accepted risk logged for CLI-2 on Linux)
+- **Affected:** claude-rust/core/src/agent_cli.rs (`jail`), work_loop.rs (`run_command`), bin/nexus.rs
+- **What changed:** model commands and the person's check run inside bubblewrap (Linux) or Seatbelt (macOS), with no
+  network unless `--allow-net` and the project's `.git` read-only. On Windows they run in a Job Object that kills
+  the process tree with the run and caps processes and memory. `--sandbox on` refuses commands when no sandbox exists.
+- **Why it is secure now:** an approved command can change only the project folder (Linux/macOS) and cannot plant
+  git hooks or reach the network by default.
+- **Verification:** `cargo test -p claude-rust-core --lib -- agent_cli` (the jail test runs real bubblewrap).
+- **Accepted risk:** Windows has no file isolation for these commands, and the low-integrity start is not used
+  because it needs a labelled data folder (DEV-36c). Children started before the job assignment escape it. macOS
+  needs a check on a real Mac.
+## 2026-12-07 — Batched Gemma 4 26B layer and adapter export checks (NRT-4, NRT-11)
+- **Type:** hardening (new code path and tests)
+- **CVE / CWE / advisory:** CWE-125, CWE-129, CWE-20, CWE-345, CWE-362, CWE-400, CWE-409, CWE-73
+- **Severity:** none (no known vulnerability)
+- **Affected:** crates/nexus-runtime/src/engine.rs (`batch_gemma4_moe_ffn`), tests/gemma4_moe_synthetic.rs,
+  tests/nrt11_adapter_export.rs
+- **What changed:** the batched 26B layer checks that every residual / adapter slot matches the batch and is
+  hidden-sized, checks each router choice against the router's rows and the expert-scale vector before an expert
+  name is built or a scale indexed, looks experts up by role (fails closed), and bounds expert worker threads to
+  `matvec_threads()` (joined before return). The NRT-11 test proves a signed update cannot change on its way through
+  `.nxu` / `.nxz` (bit-exact factors and logits; a corrupted stream and a wrong declared hash are refused) and never
+  overwrites an existing output file. Noted: a flip in the final DEFLATE byte's unused padding bits decodes to the
+  same bytes; this is harmless because the decoded `.nxu` is SHA-256 checked and then signature-verified.
+- **Why it is secure now:** input validation and bounded resources (NIST SI-10, SC-5); integrity of updates (SI-7).
+- **Verification:** `HistoryTest/runs/2026-12-07_205929Z_runtime-gemma4-batched_d763703` (pass), `HistoryTest/runs/2026-12-07_205935Z_runtime-adapter-export_d763703` (pass, real Qwen 2.5 0.5B).
 
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)
@@ -100,6 +167,20 @@ This log records every security control, hardening change, vulnerability check, 
   privilege per swarm (CWE-269), audit events for accepted, refused and revoked grants (NIST AU-2).
 - **Verification:** `cargo test -p nexus-swarm` (grant, stage, topic tests), `cargo test -p nexus-runtime --lib swarm`,
   `cargo test -p nexus-runtime --test p2p_profile`; HistoryTest runs listed in `docs/CHANGELOG.md`.
+## 2026-12-07 — Desktop memory export writes only into the project's own folder after a dialog
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-1021 (none filed)
+- **Severity:** none (new feature, controls applied from the start)
+- **Affected:** `claude-rust/core/src/coord_bridge.rs` (`coord.export`), `DevelopCoordinator.tsx`
+- **What changed:** the window cannot name a destination: the folder is the Develop project's first workspace +
+  `docs/project-memory/`; a native dialog (Cancel default) shows it, the file count and the privacy before any write;
+  the workspace, `docs/` and `project-memory/` must be real directories (links refused, created one level at a time);
+  `coord::write_export` writes only its generated names.
+- **Why it is secure now:** person consent before a write outside the data folder (NIST AC-3, AC-6); no traversal or
+  link redirection (ASVS V12.3).
+- **Verification:** bridge test `coord_export_asks_and_writes_into_the_projects_folder` (decline writes nothing, link
+  refused, nothing written to the link target); `HistoryTest/runs/2026-12-07_205418Z_claude-rust_4614edb`.
+
 ## 2026-12-07 — Work loop EDIT blocks and receipt replay stay inside the item's files
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-400, CWE-345 (none filed)

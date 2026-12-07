@@ -810,7 +810,7 @@ enum SwarmAction {
     /// Kill switch: off now and saved off.
     Kill,
     /// Change one switch: lan_listen, seed, share_nxn, share_nxu, share_diag, inference, training (on/off),
-    /// inference_peers, training_peers (trusted/all).
+    /// inference_peers, training_peers (trusted/all), advert_work_bits, min_peer_work_bits (0-28, NT-10 proof-of-work).
     Set { key: String, value: String },
     /// Add or remove a trusted peer (64-character node id).
     Trust {
@@ -957,6 +957,19 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
         SwarmAction::Kill => {
             sa::kill_now(Some(&path))?;
             serde_json::json!({"saved": true, "enabled": false, "state": "killed"})
+        }
+        SwarmAction::Set { key, value } if key == "advert_work_bits" || key == "min_peer_work_bits" => {
+            // NT-10 proof-of-work settings: plain numbers, range-checked by SwarmSettings::validate (0..=28).
+            let mut s = ss::load(&path)?;
+            let bits: u8 = value.parse().map_err(|_| "value must be a whole number 0..=28".to_string())?;
+            if key == "advert_work_bits" {
+                s.advert_work_bits = bits;
+            } else {
+                s.min_peer_work_bits = bits;
+            }
+            s.validate()?;
+            ss::save(&path, &s)?;
+            serde_json::json!({"saved": true, "advert_work_bits": s.advert_work_bits, "min_peer_work_bits": s.min_peer_work_bits})
         }
         SwarmAction::Set { key, value } => {
             let mut s = ss::load(&path)?;
@@ -2730,6 +2743,14 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             if !roles.is_empty() {
                 cfg.roles = roles;
             }
+            // DRV-15: the adapter (.nxu) is written under the drive write safeguards'
+            // defaults (free-space floor and slowdown pause on); the CLI has no Safeguards page, so the
+            // registry's default switches apply (never values from the data files: CWE-20).
+            let write_guard = nexus_ollama::write_guard::WriteGuard::new(
+                nexus_runtime::fourth_mode_safeguards::SafeguardPolicyRegistry::new().drive_write_config(),
+            )
+            .map_err(|_| nexus_runtime::RuntimeError::InvalidInput("drive safeguard settings refused".into()))?;
+            let _write_scope = nexus_ollama::write_guard::enter_scope(std::sync::Arc::new(write_guard));
             // Synchronous and CPU-bound, like `run`: nothing else runs on this process meanwhile.
             train_lora_command(
                 &model,

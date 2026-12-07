@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f733a60e3cddc8ede1c4a66fb2320f16bb489bde72c8d3f62eed60ea9cf9e55b",
+   "size": 2603
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "03d08911dda5bceda7f9e7fcc54bc9d06db5f94b9acbdc49b8a65f560e75cdcc",
+   "size": 134
+  },
+  "logs/NOTE.txt": {
+   "sha256": "7590bd3951fa41cb3ecbba2a5f75451e66944354b91309ae1a3f3718b5a209cf",
+   "size": 274
+  },
+  "logs/arm.log": {
+   "sha256": "ba94eda03898f49555da7d4c73e1e091f264fe34a6664176f393b7b5ebd0fff4",
+   "size": 7612
+  },
+  "logs/x86.log": {
+   "sha256": "8e07d7589b9f2b62301cc04b5bc206e4a0cae98e1b057e739eea0c64e3df81d7",
+   "size": 377
+  },
+  "results/summary.txt": {
+   "sha256": "1bac857c14cf953a0cabc05faa3c187ab483539f9894800e38f8e7d14d6bbbef",
+   "size": 358
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f02b17116308f6117d7b66adc6241c7dcff93a91ac4a6749876f83edc3e0a4fb",
+  "run_id": "2026-12-07_205445Z_runtime-latency_d4791e0-2"
+ },
+ "run": {
+  "area": "ternary-kernels",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T21:01:56Z",
+  "commit": "d4791e0d",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:01:56Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_210156Z_ternary-kernels_d4791e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 109,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "latency audit LAT-15",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-15 NEON twin of the exact attention fast path: bit-identical under qemu-aarch64 (opt-in)",
+  "verdict": "partial",
+  "verdict_reason": "Speed cannot be measured under emulation, so the NEON body is opt-in (NEXUS_NEON_ATTENTION=1) until timed on real ARM hardware."
+ },
+ "schema": 1
+}

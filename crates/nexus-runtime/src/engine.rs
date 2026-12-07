@@ -41,6 +41,17 @@ pub const MAX_PROMPT_BYTES: usize = 128 * 1024;
 
 /// One token of a batched forward pass: which sequence state it extends, the token, its position, and whether the
 /// caller needs its logits (prefill needs only the last token's).
+/// NNS-5: how the predicted-neuron FFN ranks its neurons (`pred`, `lpred`, `tpred`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PredKind {
+    /// Exact `gate_proj` activation (CATS style).
+    Gate,
+    /// Training-free low-rank copy of `gate_proj` / `up_proj`.
+    LowRank,
+    /// Predictor trained in this process (Deja Vu style).
+    Trained,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct BatchToken {
     pub state: usize,
@@ -1249,6 +1260,13 @@ pub struct NexusEngine {
     nns_predictors: std::sync::Mutex<HashMap<usize, Option<std::sync::Arc<crate::neuro_predictor::FfnPredictor>>>>,
     /// Bytes held by `nns_predictors`, kept under [`crate::neuro_predictor::MAX_PREDICTOR_CACHE_BYTES`] (CWE-400).
     nns_predictor_bytes: std::sync::atomic::AtomicUsize,
+    /// NNS-5 trained predictors (`tpred`), per dense layer index; empty until `train_ffn_predictors` runs.
+    nns_trained: std::sync::RwLock<HashMap<usize, std::sync::Arc<crate::neuro_trained_predictor::TrainedPredictor>>>,
+    /// NNS-5 FFN input capture for predictor training: off unless `set_ffn_capture(true)` (checked with one atomic
+    /// load per layer, so the hot path pays nothing when off).
+    nns_capture_on: std::sync::atomic::AtomicBool,
+    /// Captured FFN inputs per dense layer index and their total bytes (capped, CWE-400).
+    nns_capture: std::sync::Mutex<(HashMap<usize, Vec<f32>>, usize)>,
     /// Calibrated per-layer keep fractions used by `GateMode::Profile` (`NNS-1c`).
     nns_profile: std::sync::RwLock<Option<std::sync::Arc<crate::neuro_gate::GateProfile>>>,
     /// Samples collected during `calibrate_gate`: layer index -> (FFN input keeps, intermediate keeps).
@@ -1844,6 +1862,9 @@ impl NexusEngine {
             nns_input_major_bytes: std::sync::atomic::AtomicUsize::new(0),
             nns_predictors: std::sync::Mutex::new(HashMap::new()),
             nns_predictor_bytes: std::sync::atomic::AtomicUsize::new(0),
+            nns_trained: std::sync::RwLock::new(HashMap::new()),
+            nns_capture_on: std::sync::atomic::AtomicBool::new(false),
+            nns_capture: std::sync::Mutex::new((HashMap::new(), 0)),
             nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
             nns_elastic_sidecar: std::sync::Mutex::new((false, None)),
             nns_elastic_cold_start: std::sync::Mutex::new(None),
@@ -2402,6 +2423,83 @@ impl NexusEngine {
         }
         // NNS-4: pooled text embeddings depend on the adapter and the gate; drop them so none is stale.
         self.reuse_texts.clear();
+    }
+
+    /// NNS-5: starts (`true`, clearing any earlier capture) or stops recording the input of every dense FFN layer.
+    /// While on, every token that runs records `hidden` floats per dense layer, up to
+    /// [`crate::neuro_trained_predictor::MAX_CAPTURE_BYTES`] in total; later rows are dropped.
+    ///
+    /// # Security
+    /// The capture holds activations of whatever text runs while it is on and stays in RAM only; turn it on only
+    /// for an operator-chosen calibration text (CWE-200), never while serving requests.
+    pub fn set_ffn_capture(&self, on: bool) {
+        if on {
+            if let Ok(mut c) = self.nns_capture.lock() {
+                *c = (HashMap::new(), 0);
+            }
+        }
+        self.nns_capture_on.store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// NNS-5: stops the capture and returns what it recorded (layer index -> rows of `hidden` floats, row-major).
+    pub fn take_ffn_capture(&self) -> HashMap<usize, Vec<f32>> {
+        self.nns_capture_on.store(false, std::sync::atomic::Ordering::Relaxed);
+        self.nns_capture.lock().map(|mut c| std::mem::take(&mut *c).0).unwrap_or_default()
+    }
+
+    /// NNS-5: trains one predictor per dense layer in `inputs` (from [`Self::take_ffn_capture`]) and installs them
+    /// for the `tpred=<keep>` gate, replacing any earlier ones. Layers whose `gate_proj` / `up_proj` cannot be read
+    /// as f32, or that would pass [`crate::neuro_trained_predictor::MAX_TRAINED_BYTES`], are skipped (they run dense).
+    /// Returns the per-layer training report. Clears the prompt prefix cache.
+    ///
+    /// # Errors
+    /// Bad options, or a training failure of any layer (nothing is installed then).
+    ///
+    /// # Security
+    /// Weights come from the verified, loaded file; sizes are checked (CWE-190, CWE-400); the predictor only picks
+    /// which FFN rows run and never bypasses a safety gate.
+    pub fn train_ffn_predictors(
+        &self,
+        inputs: &HashMap<usize, Vec<f32>>,
+        opts: crate::neuro_trained_predictor::TrainOptions,
+    ) -> Result<Vec<(usize, crate::neuro_trained_predictor::TrainReport)>> {
+        let opts = opts.checked()?;
+        let gelu = self.file.manifest().architecture.variant.ffn_activation.as_deref() == Some("gelu_tanh");
+        let mut built = HashMap::new();
+        let mut reports = Vec::new();
+        let mut bytes = 0usize;
+        let mut layers: Vec<&usize> = inputs.keys().collect();
+        layers.sort();
+        for &index in layers {
+            let Some(layer) = self.file.manifest().layers.iter().find(|l| l.index == index) else { continue };
+            let (Some(g), Some(u)) = (layer.tensors.get("gate_proj"), layer.tensors.get("up_proj")) else { continue };
+            let (Ok(gw), Ok(uw)) = (self.file.read_tensor_f32(g), self.file.read_tensor_f32(u)) else { continue };
+            let hidden = self.file.manifest().architecture.hidden_size;
+            if hidden == 0 || gw.len() % hidden != 0 || gw.len() != uw.len() {
+                continue;
+            }
+            let inter = gw.len() / hidden;
+            let (p, r) = crate::neuro_trained_predictor::TrainedPredictor::train(
+                &inputs[&index], &gw, &uw, hidden, inter, gelu, opts,
+            )?;
+            // SECURITY: total predictor bytes stay under the cap (CWE-400).
+            if bytes.saturating_add(p.bytes()) > crate::neuro_trained_predictor::MAX_TRAINED_BYTES {
+                continue;
+            }
+            bytes += p.bytes();
+            built.insert(index, std::sync::Arc::new(p));
+            reports.push((index, r));
+        }
+        *self.nns_trained.write().unwrap_or_else(|e| e.into_inner()) = built;
+        if let Ok(mut c) = self.prefix_cache.lock() {
+            c.clear();
+        }
+        Ok(reports)
+    }
+
+    /// NNS-5: number of layers with a trained predictor installed.
+    pub fn trained_predictor_layers(&self) -> usize {
+        self.nns_trained.read().map(|m| m.len()).unwrap_or(0)
     }
 
     /// The current activation gate settings.
@@ -3859,10 +3957,9 @@ impl NexusEngine {
         // shared layers attend with the cache lengths their source layer recorded for each item).
         self.gpu_q8.is_none()
             && self.file.manifest().layers.iter().all(|l| {
-                // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`). NRT-3: the Gemma 4 26B-A4B
-                // dense + expert layer (`pre_ffn_norm_2`) runs on the token path only.
+                // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`). NRT-4 (2026-12-07): the
+                // Gemma 4 26B-A4B dense + expert layer (`pre_ffn_norm_2`) batches via `batch_gemma4_moe_ffn`.
                 matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe)
-                    && !l.tensors.contains_key("pre_ffn_norm_2")
             })
     }
 
@@ -4252,7 +4349,12 @@ impl NexusEngine {
             // --- feed-forward block: sparse MoE (RCR-3) or dense MLP ---
             if layer.kind == LayerKind::AttentionMoe {
                 let t0 = layer_profile::start();
-                self.batch_moe_block(layer, states, items, hidden, &ads)?;
+                if layer.tensors.contains_key("pre_ffn_norm_2") {
+                    // NRT-4: Gemma 4 26B-A4B dense GeGLU + expert block, batched.
+                    self.batch_gemma4_moe_ffn(layer, states, items, hidden, &ads)?;
+                } else {
+                    self.batch_moe_block(layer, states, items, hidden, &ads)?;
+                }
                 layer_profile::add(&layer_profile::MOE_NS, t0);
                 if let Some(ple) = ple_inputs.as_ref().filter(|_| layer.tensors.contains_key("ple_gate")) {
                     self.batch_apply_ple(layer, layer_pos, ple, hidden, &ads)?;
@@ -4318,6 +4420,203 @@ impl NexusEngine {
                     self.batch_apply_ple(layer, layer_pos, ple, hidden, &ads)?;
                 }
                 self.apply_out_scale(layer, hidden)?;
+        }
+        Ok(())
+    }
+
+    /// NRT-4 (2026-12-07): the Gemma 4 26B-A4B feed-forward (dense GeGLU + routed experts, `pre_ffn_norm_2`) for a
+    /// whole batch. Same arithmetic per item as [`Self::run_gemma4_moe_ffn`]: the dense branch, router and every
+    /// expert projection go through [`Self::linear_batch`] (one weight read for all items; the multi-input kernels
+    /// are bit-identical to the single-input ones), experts are grouped expert-major as in
+    /// [`Self::batch_moe_block`], and each item sums its experts in its own routing order. Per-state counters
+    /// (`cpu_matvecs`, `experts_evaluated`, `experts_skipped`) advance exactly as on the token path.
+    ///
+    /// # Security
+    /// `hidden` and `ads` must hold one entry per item (checked, `CWE-125`); the router's choices are checked
+    /// against its row count and the expert-scale vector before use (`CWE-129`); expert tensors are looked up by
+    /// role and fail closed when missing (`CWE-20`); worker threads are bounded by `matvec_threads()` and joined
+    /// before return (`CWE-400`, `CWE-362`).
+    fn batch_gemma4_moe_ffn(
+        &self,
+        layer: &LayerDescriptor,
+        states: &mut [&mut InferenceState],
+        items: &[BatchToken],
+        hidden: &mut [Vec<f32>],
+        ads: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let eps = arch.rms_norm_eps;
+        let h = arch.hidden_size;
+        let n = items.len();
+        // SECURITY: one residual and one adapter slot per item, each hidden-sized, before any indexing (CWE-125).
+        if hidden.len() != n || ads.len() != n || hidden.iter().any(|v| v.len() != h) {
+            return Err(RuntimeError::InvalidInput("Gemma 4 MoE batch does not match its items".into()));
+        }
+        let bump = |states: &mut [&mut InferenceState], i: usize, k: u64| {
+            let st = &mut *states[items[i].state];
+            st.cpu_matvecs = st.cpu_matvecs.saturating_add(k);
+        };
+
+        // Dense GeGLU branch, shared weight reads.
+        let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
+        let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
+        for hv in hidden.iter() {
+            let mut nb = vec![0.0f32; h];
+            rmsnorm(hv, ffn_norm, eps, &mut nb)?;
+            norms.push(nb);
+        }
+        let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+        let gates = self.linear_batch(require_role(layer, "gate_proj")?, &nrefs, ads)?;
+        let ups = self.linear_batch(require_role(layer, "up_proj")?, &nrefs, ads)?;
+        let mut acts: Vec<Vec<f32>> = Vec::with_capacity(n);
+        for (g, u) in gates.iter().zip(&ups) {
+            let mut a = vec![0.0f32; g.len()];
+            geglu_elementwise(g, u, &mut a)?;
+            acts.push(a);
+        }
+        let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
+        let mut mixed = self.linear_batch(require_role(layer, "down_proj")?, &arefs, ads)?;
+        let mut scratch = vec![0.0f32; h];
+        for (i, m) in mixed.iter_mut().enumerate() {
+            bump(states, i, 3);
+            self.apply_post_norm(layer, "post_ffn_norm_1", m, &mut scratch)?;
+        }
+
+        // Router input per item: weightless RMS of the residual times router_scale / sqrt(hidden) (f64 mean square,
+        // exactly as the token path).
+        let router_name = require_role(layer, "router")?;
+        let num_experts = self.tensor_out_rows(router_name)?;
+        let rscale = self.get_norm(require_role(layer, "router_scale")?)?;
+        let mut rins: Vec<Vec<f32>> = Vec::with_capacity(n);
+        for hv in hidden.iter() {
+            let ms = hv.iter().map(|&v| f64::from(v) * f64::from(v)).sum::<f64>() / h as f64;
+            let inv = (1.0 / (ms + f64::from(eps)).sqrt() / (h as f64).sqrt()) as f32;
+            let mut r = vec![0.0f32; h];
+            for ((o, &x), &s) in r.iter_mut().zip(hv.iter()).zip(rscale) {
+                *o = x * inv * s;
+            }
+            rins.push(r);
+        }
+        let rrefs: Vec<&[f32]> = rins.iter().map(|v| v.as_slice()).collect();
+        let logits = self.linear_batch(router_name, &rrefs, ads)?;
+        let top_k = layer.top_k.or(arch.num_experts_per_tok).unwrap_or(2).clamp(1, num_experts);
+        let escale = self.get_norm(require_role(layer, "expert_scale")?)?;
+        let mut selected: Vec<Vec<(usize, f32)>> = Vec::with_capacity(n);
+        let mut groups: std::collections::BTreeMap<usize, Vec<usize>> = std::collections::BTreeMap::new();
+        for (i, lg) in logits.iter().enumerate() {
+            bump(states, i, 1);
+            let sel = moe_topk_select(lg, top_k);
+            let st = &mut *states[items[i].state];
+            st.experts_evaluated = st.experts_evaluated.saturating_add(sel.len() as u64);
+            st.experts_skipped = st.experts_skipped.saturating_add(num_experts.saturating_sub(sel.len()) as u64);
+            for &(e, _) in &sel {
+                // SECURITY: the router picks from its own rows and each expert needs a scale; refuse anything else
+                // before an expert name is built or a scale indexed (CWE-129).
+                if e >= num_experts || e >= escale.len() {
+                    return Err(RuntimeError::Format(format!(
+                        "router chose expert {e} outside 0..{num_experts} in layer {}",
+                        layer.index
+                    )));
+                }
+                groups.entry(e).or_default().push(i);
+            }
+            selected.push(sel);
+        }
+
+        // Expert branch on its own pre-norm, expert-major.
+        let pre2 = self.get_norm(require_role(layer, "pre_ffn_norm_2")?)?;
+        let mut norms2: Vec<Vec<f32>> = Vec::with_capacity(n);
+        for hv in hidden.iter() {
+            let mut nb = vec![0.0f32; h];
+            rmsnorm(hv, pre2, eps, &mut nb)?;
+            norms2.push(nb);
+        }
+        let t_experts = layer_profile::start();
+        layer_profile::EXPERT_PASSES.fetch_add(groups.len() as u64, std::sync::atomic::Ordering::Relaxed);
+        self.prefetch_experts(layer, groups.keys().copied());
+        let run_expert = |e: usize, members: &[usize]| -> Result<Vec<(usize, Vec<f32>)>> {
+            let xs: Vec<&[f32]> = members.iter().map(|&i| norms2[i].as_slice()).collect();
+            let mads: Vec<_> = members.iter().map(|&i| ads[i].clone()).collect();
+            let g = self.linear_batch(require_role(layer, &format!("expert.{e}.gate_proj"))?, &xs, &mads)?;
+            let u = self.linear_batch(require_role(layer, &format!("expert.{e}.up_proj"))?, &xs, &mads)?;
+            let mut a: Vec<Vec<f32>> = Vec::with_capacity(members.len());
+            for (gv, uv) in g.iter().zip(&u) {
+                let mut o = vec![0.0f32; gv.len()];
+                geglu_elementwise(gv, uv, &mut o)?;
+                a.push(o);
+            }
+            let ar: Vec<&[f32]> = a.iter().map(|v| v.as_slice()).collect();
+            let d = self.linear_batch(require_role(layer, &format!("expert.{e}.down_proj"))?, &ar, &mads)?;
+            Ok(members.iter().copied().zip(d).collect())
+        };
+        // Experts are independent: several run at once (RCR-14 pattern); each expert's matvecs stay on its thread.
+        let mut work: Vec<(usize, &[usize])> = groups.iter().map(|(&e, m)| (e, m.as_slice())).collect();
+        work.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then(a.0.cmp(&b.0)));
+        let workers = crate::matvec_threads().min(work.len()).max(1);
+        let per_expert: Vec<(usize, Vec<(usize, Vec<f32>)>)> = if workers > 1 {
+            let run = &run_expert;
+            let work = &work;
+            let parts: Vec<Result<Vec<(usize, Vec<(usize, Vec<f32>)>)>>> = std::thread::scope(|sc| {
+                // SECURITY: at most `matvec_threads()` scoped threads, joined before return (CWE-400, CWE-362).
+                let handles: Vec<_> = (0..workers)
+                    .map(|w| {
+                        sc.spawn(move || {
+                            let _serial = crate::SerialMatvecGuard::enter();
+                            work.iter()
+                                .skip(w)
+                                .step_by(workers)
+                                .map(|&(e, m)| run(e, m).map(|o| (e, o)))
+                                .collect::<Result<Vec<_>>>()
+                        })
+                    })
+                    .collect();
+                handles
+                    .into_iter()
+                    .map(|hd| {
+                        hd.join().unwrap_or_else(|_| {
+                            Err(RuntimeError::InvalidInput("an expert worker thread failed".into()))
+                        })
+                    })
+                    .collect()
+            });
+            let mut all = Vec::with_capacity(work.len());
+            for p in parts {
+                all.extend(p?);
+            }
+            all
+        } else {
+            work.iter().map(|&(e, m)| run_expert(e, m).map(|o| (e, o))).collect::<Result<Vec<_>>>()?
+        };
+        let mut outputs: Vec<std::collections::HashMap<usize, Vec<f32>>> = (0..n).map(|_| Default::default()).collect();
+        for (e, outs) in per_expert {
+            for (i, d) in outs {
+                bump(states, i, 3);
+                outputs[i].insert(e, d);
+            }
+        }
+        layer_profile::add(&layer_profile::EXPERT_NS, t_experts);
+
+        // Per item: sum experts in routing order, then the norms and the residual, exactly as the token path.
+        for (i, hv) in hidden.iter_mut().enumerate() {
+            let mut moe = vec![0.0f32; h];
+            for &(e, w) in &selected[i] {
+                let d = outputs[i].get(&e).ok_or_else(|| {
+                    RuntimeError::Format(format!("expert {e} output missing in layer {}", layer.index))
+                })?;
+                let ws = w * escale[e];
+                for (acc, &v) in moe.iter_mut().zip(d.iter()) {
+                    *acc += ws * v;
+                }
+            }
+            self.apply_post_norm(layer, "post_ffn_norm_2", &mut moe, &mut scratch)?;
+            let m = &mut mixed[i];
+            for (a, &x) in m.iter_mut().zip(moe.iter()) {
+                *a += x;
+            }
+            self.apply_post_norm(layer, "post_ffn_norm", m, &mut scratch)?;
+            for (a, &x) in hv.iter_mut().zip(m.iter()) {
+                *a += x;
+            }
         }
         Ok(())
     }
@@ -5687,6 +5986,10 @@ impl NexusEngine {
         let ffn_norm_name = require_role(layer, "ffn_norm")?;
         let ffn_norm = self.get_norm(ffn_norm_name)?;
         rmsnorm(hidden, ffn_norm, arch.rms_norm_eps, norm_buf)?;
+        // NNS-5: record the FFN input for predictor training when a capture is on (off by default).
+        if self.nns_capture_on.load(std::sync::atomic::Ordering::Relaxed) {
+            self.nns_capture_record(layer.index, norm_buf);
+        }
 
         let gate_name = require_role(layer, "gate_proj")?;
         let up_name = require_role(layer, "up_proj")?;
@@ -5706,13 +6009,14 @@ impl NexusEngine {
         }
         // NNS-5 `pred`: a low-rank predictor picks the neurons; only their gate/up rows and down columns run.
         let predict = match nns.mode {
-            crate::neuro_gate::GateMode::Predict(k) => Some((k, false)),
-            crate::neuro_gate::GateMode::LowRankPredict(k) => Some((k, true)),
+            crate::neuro_gate::GateMode::Predict(k) => Some((k, PredKind::Gate)),
+            crate::neuro_gate::GateMode::LowRankPredict(k) => Some((k, PredKind::LowRank)),
+            crate::neuro_gate::GateMode::TrainedPredict(k) => Some((k, PredKind::Trained)),
             _ => None,
         };
-        if let Some((keep, low_rank)) = predict {
+        if let Some((keep, kind)) = predict {
             let gelu = arch.variant.ffn_activation.as_deref() == Some("gelu_tanh");
-            if self.nns_predicted_ffn(layer, norm_buf, keep, gelu, low_rank, proj_buf, state)? {
+            if self.nns_predicted_ffn(layer, norm_buf, keep, gelu, kind, proj_buf, state)? {
                 self.add_bias(layer, "down_bias", proj_buf)?;
                 self.apply_post_norm(layer, "post_ffn_norm", proj_buf, norm_buf)?;
                 let rs = arch.variant.residual_scale.unwrap_or(1.0);
@@ -5794,7 +6098,8 @@ impl NexusEngine {
 
     /// NNS-5: the predicted-neuron FFN of one dense layer. Ranks the neurons by the exact `gate_proj` activation
     /// (`low_rank == false`, `pred`) or by the layer's low-rank predictor (`lpred`), computes the selected rows of
-    /// `up_proj` (and of `gate_proj` for `lpred`) exactly, and runs `down_proj` over those neurons only.
+    /// `up_proj` (and of `gate_proj` for `lpred` / `tpred`) exactly, and runs `down_proj` over those neurons only.
+    /// `tpred` uses the layer's trained predictor (`train_ffn_predictors`).
     /// Writes the FFN output (before `down_bias`) into `out` and returns `true`; returns `false` without touching
     /// `out` when the layer cannot use the predictor (projection not Q8_0, on the GPU, an adapter is active, odd
     /// shape, or the predictor cache is full), so the caller runs the dense path.
@@ -5809,7 +6114,7 @@ impl NexusEngine {
         x: &[f32],
         keep: f32,
         gelu: bool,
-        low_rank: bool,
+        kind: PredKind,
         out: &mut [f32],
         state: &mut InferenceState,
     ) -> Result<bool> {
@@ -5838,11 +6143,20 @@ impl NexusEngine {
         let (inter, hidden) = (ge.shape[0], ge.shape[1]);
         let mut gv;
         let idx;
-        if low_rank {
-            let Some(pred) = self.nns_predictor(layer.index, gate_name, up_name, inter, hidden) else {
-                return Ok(false);
+        if kind != PredKind::Gate {
+            let scores = if kind == PredKind::LowRank {
+                let Some(pred) = self.nns_predictor(layer.index, gate_name, up_name, inter, hidden) else {
+                    return Ok(false);
+                };
+                pred.scores(x, gelu)?
+            } else {
+                // SECURITY: a predictor trained for another shape is never used (CWE-125); the layer runs dense.
+                let trained = self.nns_trained.read().ok().and_then(|m| m.get(&layer.index).cloned());
+                match trained {
+                    Some(p) if p.hidden() == hidden && p.inter() == inter => p.scores(x)?,
+                    _ => return Ok(false),
+                }
             };
-            let scores = pred.scores(x, gelu)?;
             idx = crate::neuro_predictor::select_top(&scores, keep);
             gv = vec![0.0f32; idx.len()];
             let threads =
@@ -5893,6 +6207,18 @@ impl NexusEngine {
         }
         self.linear_input_major(down_name, &sparse, &idx, out, state)?;
         Ok(true)
+    }
+
+    /// Appends one FFN input to the capture, dropping it once the capture holds
+    /// [`crate::neuro_trained_predictor::MAX_CAPTURE_BYTES`] (CWE-400).
+    fn nns_capture_record(&self, index: usize, x: &[f32]) {
+        if let Ok(mut c) = self.nns_capture.lock() {
+            let add = x.len() * 4;
+            if c.1.saturating_add(add) <= crate::neuro_trained_predictor::MAX_CAPTURE_BYTES {
+                c.1 += add;
+                c.0.entry(index).or_default().extend_from_slice(x);
+            }
+        }
     }
 
     /// The NNS-5 predictor of one dense layer, built on first use and cached; `None` when it cannot be built or the

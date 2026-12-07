@@ -8,6 +8,8 @@
 //! Body schema (canonical JSON inside an [`crate::envelope`] of type `advert`, all keys required, no others):
 //! `network` = `nexus-swarm/1`; `node` = signer's key hex; `seq` = counter; `issued`, `expires` = Unix seconds;
 //! `addrs` = up to 8 `ip:port` strings; `models` = up to 64 `{ "swarm": <64 hex>, "caps": [names] }`.
+//! Optional (NT-10, 2026-12-07): `work` = proof-of-work nonce for the node key ([`crate::work`]); adverts without it
+//! carry 0 bits. Older readers refuse adverts that carry `work`, so it is only sent when the user turns it on.
 //!
 //! Security controls:
 //! - CWE-347 / CWE-294 (`SWM-SR-5`): signature checked by [`crate::envelope::open`]; the body's `node` must equal the
@@ -62,6 +64,8 @@ pub struct Advert {
     pub expires: u64,
     pub addrs: Vec<SocketAddr>,
     pub models: Vec<ModelEntry>,
+    /// Proof-of-work bits of the node key's stamp (0 without one, NT-10).
+    pub work_bits: u32,
 }
 
 /// Why an advert was refused (fixed codes, CWE-209).
@@ -87,6 +91,8 @@ pub enum AdvertError {
     Replayed,
     #[error("advert-book-full")]
     BookFull,
+    #[error("advert-not-enough-work")]
+    NotEnoughWork,
 }
 
 /// Build and sign an advert.
@@ -107,6 +113,21 @@ pub fn build(
     models: &[ModelEntry],
     switches: &CapabilitySwitches,
 ) -> Result<Vec<u8>, AdvertError> {
+    build_with_work(id, seq, now, validity_secs, addrs, models, switches, None)
+}
+
+/// [`build`] with an optional proof-of-work nonce for the node key (NT-10; mint it with [`crate::work::mint`]).
+#[allow(clippy::too_many_arguments)]
+pub fn build_with_work(
+    id: &NodeIdentity,
+    seq: u64,
+    now: u64,
+    validity_secs: u64,
+    addrs: &[SocketAddr],
+    models: &[ModelEntry],
+    switches: &CapabilitySwitches,
+    work: Option<u64>,
+) -> Result<Vec<u8>, AdvertError> {
     if validity_secs == 0 || validity_secs > MAX_VALIDITY_SECS {
         return Err(AdvertError::BadTime);
     }
@@ -124,7 +145,7 @@ pub fn build(
             ms.push(json!({"swarm": hex::encode(m.swarm), "caps": caps}));
         }
     }
-    let body = json!({
+    let mut body = json!({
         "network": NETWORK,
         "node": id.node_id(),
         "seq": seq,
@@ -133,6 +154,9 @@ pub fn build(
         "addrs": addrs.iter().map(|a| a.to_string()).collect::<Vec<_>>(),
         "models": ms,
     });
+    if let Some(n) = work {
+        body["work"] = json!(n);
+    }
     Ok(envelope::seal(id, MessageType::Advert, &body)?)
 }
 
@@ -156,7 +180,17 @@ fn exact_keys<'a>(v: &'a Value, keys: &[&str]) -> Result<&'a serde_json::Map<Str
 /// Verify an advert's envelope and body at time `now` (Unix seconds). Replay is checked by [`AdvertBook`].
 pub fn verify(wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
     let opened = envelope::open(wire, MessageType::Advert)?;
-    let m = exact_keys(&opened.body, &["network", "node", "seq", "issued", "expires", "addrs", "models"])?;
+    // `work` is the one optional key (NT-10); every other key is required and nothing else is allowed.
+    const KEYS: [&str; 7] = ["network", "node", "seq", "issued", "expires", "addrs", "models"];
+    const KEYS_WORK: [&str; 8] = ["network", "node", "seq", "issued", "expires", "addrs", "models", "work"];
+    let has_work = opened.body.get("work").is_some();
+    let m = if has_work { exact_keys(&opened.body, &KEYS_WORK)? } else { exact_keys(&opened.body, &KEYS)? };
+    let work_bits = if has_work {
+        // SECURITY: one hash per advert, bound to the signer's key (CWE-345).
+        crate::work::stamp_bits(&opened.node, m["work"].as_u64().ok_or(AdvertError::BadShape)?)
+    } else {
+        0
+    };
     if m["network"].as_str() != Some(NETWORK) {
         return Err(AdvertError::WrongNetwork);
     }
@@ -206,7 +240,7 @@ pub fn verify(wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
         }
         models.push(ModelEntry { swarm, caps });
     }
-    Ok(Advert { node: opened.node, seq, issued, expires, addrs, models })
+    Ok(Advert { node: opened.node, seq, issued, expires, addrs, models, work_bits })
 }
 
 /// The adverts a node currently knows, one per peer key, with replay protection.
@@ -313,6 +347,25 @@ mod tests {
         // Swarm off: the model is dropped entirely.
         let wire = build(&id, 3, 1_000, 300, &addrs, &models(), &CapabilitySwitches::default()).unwrap();
         assert!(verify(&wire, 1_000).unwrap().models.is_empty());
+    }
+
+    #[test]
+    fn work_stamp_is_optional_counted_and_signed() {
+        let id = NodeIdentity::ephemeral().unwrap();
+        let sw = switches_all_on();
+        // No stamp: the old 7-key body, 0 bits.
+        let plain = build(&id, 1, 1_000, 300, &[], &models(), &sw).unwrap();
+        assert_eq!(verify(&plain, 1_000).unwrap().work_bits, 0);
+        // With a stamp: counted for this key.
+        let n = crate::work::mint(&id.public_key(), 10, crate::work::default_tries(10)).unwrap();
+        let wire = build_with_work(&id, 2, 1_000, 300, &[], &models(), &sw, Some(n)).unwrap();
+        assert!(verify(&wire, 1_000).unwrap().work_bits >= 10);
+        // SECURITY: the stamp is inside the signed body; editing it breaks the signature (CWE-347).
+        let text = String::from_utf8_lossy(&wire).to_string();
+        let edited = text.replace(&format!("\"work\":{n}"), &format!("\"work\":{}", n + 1));
+        if edited != text {
+            assert!(verify(edited.as_bytes(), 1_000).is_err());
+        }
     }
 
     #[test]

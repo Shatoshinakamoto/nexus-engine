@@ -168,7 +168,10 @@ pub enum DriveKind {
 /// - Linux: `/sys/dev/block/<major>:<minor>/[..]/queue/rotational`.
 /// - Windows (DRV-4b): the volume that holds `path` is asked for its seek penalty
 ///   (`IOCTL_STORAGE_QUERY_PROPERTY`, `StorageDeviceSeekPenaltyProperty`); a penalty means a spinning disk.
-/// - Other systems (macOS is planned) return `Unknown`.
+/// - macOS (DRV-4b, 2026-12-07): finds the volume's mount point by walking up while the device id stays the same,
+///   then runs `/usr/sbin/diskutil info -plist <mount point>` (absolute program path, no shell, 5 s limit, output
+///   capped at 1 MiB) and reads its `SolidState` key.
+/// - Other systems return `Unknown`.
 ///
 /// Security: Linux reads only fixed sysfs paths built from two integers (no path from input, CWE-22).
 /// Windows opens only `\\.\<letter>:` built from the volume root that the OS returns for the path, with no
@@ -205,10 +208,101 @@ pub fn drive_kind(path: &Path) -> DriveKind {
     {
         windows_drive::kind(path)
     }
-    #[cfg(not(any(target_os = "linux", windows)))]
+    #[cfg(target_os = "macos")]
+    {
+        macos_drive::kind(path)
+    }
+    #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
     {
         let _ = path;
         DriveKind::Unknown
+    }
+}
+
+/// Reads `SolidState` from `diskutil info -plist` output (macOS, DRV-4b). Anything else, or both or neither of
+/// `<true/>` / `<false/>` after the key, gives `Unknown` (allow-list parse of untrusted tool output, CWE-20).
+#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+fn parse_diskutil_solid_state(plist: &str) -> DriveKind {
+    let Some(i) = plist.find("<key>SolidState</key>") else {
+        return DriveKind::Unknown;
+    };
+    let rest = plist[i + "<key>SolidState</key>".len()..].trim_start();
+    if rest.starts_with("<true/>") {
+        DriveKind::SolidState
+    } else if rest.starts_with("<false/>") {
+        DriveKind::Rotational
+    } else {
+        DriveKind::Unknown
+    }
+}
+
+/// macOS drive-type detection (DRV-4b) through `diskutil`.
+#[cfg(target_os = "macos")]
+mod macos_drive {
+    use super::{parse_diskutil_solid_state, DriveKind};
+    use std::io::Read;
+    use std::os::unix::fs::MetadataExt;
+    use std::path::{Path, PathBuf};
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    /// Longest `diskutil` answer read (CWE-400).
+    const MAX_OUT: u64 = 1 << 20;
+
+    /// The mount point of the volume holding `path`: the highest ancestor on the same device.
+    fn mount_point(path: &Path) -> Option<PathBuf> {
+        let canon = std::fs::canonicalize(path).ok()?;
+        let dev = std::fs::metadata(&canon).ok()?.dev();
+        let mut best = canon.clone();
+        for a in canon.ancestors().skip(1) {
+            match std::fs::metadata(a) {
+                Ok(m) if m.dev() == dev => best = a.to_path_buf(),
+                _ => break,
+            }
+        }
+        Some(best)
+    }
+
+    pub(super) fn kind(path: &Path) -> DriveKind {
+        let Some(mp) = mount_point(path) else {
+            return DriveKind::Unknown;
+        };
+        // SECURITY: a canonical absolute path always starts with '/', so it can never be read as an option; the
+        // program path is absolute and no shell is involved (CWE-78, CWE-88, CWE-426).
+        if !mp.is_absolute() {
+            return DriveKind::Unknown;
+        }
+        let Ok(mut child) = Command::new("/usr/sbin/diskutil")
+            .arg("info")
+            .arg("-plist")
+            .arg(&mp)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+        else {
+            return DriveKind::Unknown;
+        };
+        // SECURITY: bounded wait; a hung tool is killed, never waited on forever (CWE-400).
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            match child.try_wait() {
+                Ok(Some(_)) => break,
+                Ok(None) if Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(20))
+                }
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return DriveKind::Unknown;
+                }
+            }
+        }
+        let mut out = String::new();
+        if let Some(so) = child.stdout.take() {
+            let _ = so.take(MAX_OUT).read_to_string(&mut out);
+        }
+        parse_diskutil_solid_state(&out)
     }
 }
 
@@ -970,6 +1064,19 @@ mod tests {
     fn sleep_returns_early_when_stopped() {
         let t = sleep_unless_stopped(Duration::from_secs(10), || true);
         assert!(t < Duration::from_millis(50));
+    }
+
+    #[test]
+    fn diskutil_plist_is_parsed_by_allow_list() {
+        let wrap = |v: &str| {
+            format!("<dict>\n\t<key>Size</key>\n\t<integer>1</integer>\n\t<key>SolidState</key>\n\t{v}\n</dict>")
+        };
+        let k = |v: &str| parse_diskutil_solid_state(&wrap(v));
+        assert_eq!(k("<true/>"), DriveKind::SolidState);
+        assert_eq!(k("<false/>"), DriveKind::Rotational);
+        assert_eq!(k("<string>yes</string>"), DriveKind::Unknown);
+        assert_eq!(k("<string>no</string>"), DriveKind::Unknown);
+        assert_eq!(parse_diskutil_solid_state(""), DriveKind::Unknown);
     }
 
     #[test]
