@@ -169,6 +169,8 @@ runs.
 | 2026-12-07 06:58:48 | coord-wake-real | `f5e5140` | pass | [CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B), re-run](runs/2026-12-07_065848Z_coord-wake-real_f5e5140/RUN.md) |
 | 2026-12-07 06:57:36 | coord-wake-real | `f5e5140` | fail | [CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B q8_0 + q4_k_m)](runs/2026-12-07_065736Z_coord-wake-real_f5e5140/RUN.md) |
 | 2026-12-07 06:56:28 | swarm | `c6b1f56` | pass | [SWM-11: generate route, two-peer splits, real Qwen3-0.6B three-way](runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md) |
+| 2026-12-07 06:56:15 | train-fixes | `5957343` | pass | [media_signing + lora_train unit tests and lora_native after auto swept mode and key-folder fixes](runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md) |
+| 2026-12-07 06:56:11 | nt12-vision-audio-adapters | `5957343` | pass | [NT-12 research: LoRA adapters on vision (SmolVLM 256M) and audio (Voxtral Mini 3B) models](runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md) |
 | 2026-12-07 06:55:28 | claude-ui-develop-preview | `f0504e3` | pass | [Develop task cards with diffs click-through (DEV-19)](runs/2026-12-07_065528Z_claude-ui-develop-preview_f0504e3/RUN.md) |
 | 2026-12-07 06:55:15 | claude-ui | `f0504e3` | pass | [UI tests with Develop task cards with diffs (DEV-19)](runs/2026-12-07_065515Z_claude-ui_f0504e3/RUN.md) |
 | 2026-12-07 06:53:00 | claude-ui | `cc629db` | pass | [OGEC-14 Studio speech: UI typecheck, unit tests, Rust endpoint parity](runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md) |

@@ -23,6 +23,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - NT-12 vision/audio adapters measured; train-lora memory and key fixes
+
+### Fixed
+- `train-lora` and the desktop LoRA job pick slice-swept mode when no `--max-resident-mb` is given and the resident estimate is above 3/4 of available memory (Voxtral Mini 3B was OOM-killed on 15 GB).
+- `SigningKey::load_or_create_at`: a bare file name works (current folder); an existing parent folder's permissions are no longer changed to 0700 (only folders it creates are).
+
+### Added
+- `docs/research/nt12-vision-audio-adapters.md`: text-only decoder adapters on SmolVLM 256M and Voxtral Mini 3B work with pictures/audio attached.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](../HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md), [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md)
 ## 2026-12-07 - Studio speech: fast voice, speed, Stop and barge-in (OGEC-14)
 
 ### Added

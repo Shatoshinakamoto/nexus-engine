@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9b1ca34bd0ce4e517083ddc252fe04db837a5a4e110fa398b3c599710636a8b1",
+   "size": 1815
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e2b94a26fc0b000be833c6b0ca971fade1a4ccd66b4b1567bf6561d805a6b947",
+   "size": 145
+  },
+  "logs/lab.log": {
+   "sha256": "abe83df53c9f9cb759316d4242d8d6f973e26f1bdad87a0dc259d223bc39c2ba",
+   "size": 3086
+  },
+  "results/summary.txt": {
+   "sha256": "a81b4dbf0c06b5b151bacb5da11879d3ff3ea671476cffa0f2c991f7036999eb",
+   "size": 309
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c779cb359daf7ad11ce1b0aee8b3d06d8aa075b845a4265ab79477cf3b1bb7a",
+  "run_id": "2026-12-07_043210Z_lora-set-adapter_1524579"
+ },
+ "run": {
+  "area": "nt12-vision-audio-adapters",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-07T06:56:11Z",
+  "commit": "5957343561bb721ef5b2134b29f16f97ce570a16",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:56:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065611Z_nt12-vision-audio-adapters_5957343",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-12 research: LoRA adapters on vision (SmolVLM 256M) and audio (Voxtral Mini 3B) models",
+  "verdict": "pass",
+  "verdict_reason": "Roadmap NT-12 vision/audio adapters item"
+ },
+ "schema": 1
+}

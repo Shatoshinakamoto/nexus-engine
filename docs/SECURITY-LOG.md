@@ -13,6 +13,14 @@ This log records every security control, hardening change, vulnerability check, 
   that thread's inbox; at most 8 messages and 32 KiB per wake (CWE-400); idle threads start a turn only with the
   person's per-thread switch; nothing is taken from the inbox when it cannot be delivered.
 - **Verification:** `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140` (real model), `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e, UI).
+## 2026-12-07 — LoRA trainer: automatic memory guard and signing-key folder permissions
+- **Type:** patch + hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770 (memory exhaustion), CWE-732 (permissions)
+- **Severity:** low (local availability; local permission change on a folder the user named)
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`auto_resident_budget_bytes`), `main.rs` and `lora_job.rs` mode choice, `media_signing.rs` (`load_or_create_at`)
+- **What changed:** without a memory budget the trainer now sweeps when the resident base would exceed 3/4 of available memory, before any weight is dequantised. The key loader no longer chmods an existing parent folder to 0700 (it did so for any folder the user passed, including the working folder); it still creates new folders 0700 and the key file 0600, atomically and never replaced. A bare file name resolves to the current folder.
+- **Why it is secure now:** memory use is bounded by mode choice (NIST SC-5); the private key keeps owner-only file permissions (NIST SC-12, CWE-732) without side effects on the user's folders.
+- **Verification:** `cargo test --release -p nexus-runtime --lib media_signing` (4 passed) and `--test lora_native` (9 passed), run [`HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343`](../HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md); Voxtral swept at 8.6 GB in [`HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343`](../HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md).
 ## 2026-12-07 — SWM-11: staged generation route
 - **Type:** hardening (new management route)
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-306, CWE-20, CWE-400, CWE-770, CWE-209

@@ -1467,6 +1467,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_065300Z_claude-ui_cc629db,2026-12-07T06:53:00Z,claude-ui,cc629db,,cloud container,pass,23,0,0,"OGEC-14 Studio speech: UI typecheck, unit tests, Rust endpoint parity"
 2026-12-07_065515Z_claude-ui_f0504e3,2026-12-07T06:55:15Z,claude-ui,f0504e3,,cloud container,pass,330,0,0,UI tests with Develop task cards with diffs (DEV-19)
 2026-12-07_065528Z_claude-ui-develop-preview_f0504e3,2026-12-07T06:55:28Z,claude-ui-develop-preview,f0504e3,,cloud container,pass,,,,Develop task cards with diffs click-through (DEV-19)
+2026-12-07_065611Z_nt12-vision-audio-adapters_5957343,2026-12-07T06:56:11Z,nt12-vision-audio-adapters,5957343,main,cloud container,pass,3,0,,NT-12 research: LoRA adapters on vision (SmolVLM 256M) and audio (Voxtral Mini 3B) models
+2026-12-07_065615Z_train-fixes_5957343,2026-12-07T06:56:15Z,train-fixes,5957343,main,cloud container,pass,13,0,0,media_signing + lora_train unit tests and lora_native after auto swept mode and key-folder fixes
 2026-12-07_065628Z_swarm_c6b1f56,2026-12-07T06:56:28Z,swarm,c6b1f56,,cloud container,pass,112,0,0,"SWM-11: generate route, two-peer splits, real Qwen3-0.6B three-way"
 2026-12-07_065736Z_coord-wake-real_f5e5140,2026-12-07T06:57:36Z,coord-wake-real,f5e5140,,cloud container,fail,0,2,0,CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B q8_0 + q4_k_m)
 2026-12-07_065848Z_coord-wake-real_f5e5140,2026-12-07T06:58:48Z,coord-wake-real,f5e5140,,cloud container,pass,1,1,0,"CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B), re-run"
