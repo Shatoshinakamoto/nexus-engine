@@ -41,10 +41,10 @@ pub use grouped::{
 };
 pub use ops::{
     dot_f32, f16_to_f32, f32_to_f16, geglu_elementwise, gelu_tanh, gqa_attention_step,
-    gqa_attention_step_paged, gqa_attention_step_paged_ext, gqa_attention_step_paged_heads, matvec_f16, matvec_f32, matvec_q4_0,
+    gqa_attention_multi_shared, gqa_attention_step_paged, gqa_attention_step_paged_ext, gqa_attention_step_paged_heads, matvec_f16, matvec_f32, matvec_q4_0,
     matvec_q8_0, moe_topk_select, rmsnorm, rope_apply, rope_inplace, rope_inplace_interleaved,
     rope_inplace_with_factors, silu, softmax_inplace, softmax_with_sink, softplus, swiglu_elementwise,
-    AttentionOptions, RopeSpec,
+    AttentionOptions, RopeSpec, SharedPrefixQuery, SHARED_TILE_TOKENS,
 };
 pub use simd::{active_simd_name, has_avx2, has_neon};
 pub use ssm::{mamba2_step, ssm_step, Mamba2Weights, SsmLayerState, SsmWeights};

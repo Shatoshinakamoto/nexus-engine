@@ -189,6 +189,22 @@ pub fn mla_pool_enabled() -> bool {
     *ON.get_or_init(|| !matches!(std::env::var("NEXUS_MLA_POOL").as_deref(), Ok("0") | Ok("off")))
 }
 
+/// Shared-prefix attention tiles (arena NX-15): `NEXUS_ATTN_SHARED_TILES=0` keeps the per-item attention loop
+/// (A/B switch). Bit-identical either way. Read once per process.
+/// Shared-prefix tile shards that had shared pages to tile (tests check the path really ran).
+static SHARED_TILE_RUNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Number of attention shards so far that read shared pages through tiles (tests and labs).
+#[doc(hidden)]
+pub fn shared_tile_runs() -> u64 {
+    SHARED_TILE_RUNS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn shared_tiles_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| !matches!(std::env::var("NEXUS_ATTN_SHARED_TILES").as_deref(), Ok("0") | Ok("off")))
+}
+
 pub fn parallel_attention_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| !matches!(std::env::var("NEXUS_PARALLEL_ATTENTION").as_deref(), Ok("0") | Ok("off")))
@@ -4297,6 +4313,75 @@ impl NexusEngine {
         let t_kernel = layer_profile::start();
         let threads = crate::matvec_threads().max(1);
         let n = rotated.len();
+        // Shared-prefix tiles (arena NX-15): items whose caches hold the same pages (one sequence's prompt tokens,
+        // or several requests on one cached system prompt) read those pages once per tile for all of them.
+        if shared_tiles_enabled() && opts.window.is_none() && n >= 2 {
+            let mut prepared: Vec<(&[f32], &[&[f32]], &[&[f32]], usize)> = Vec::with_capacity(n);
+            for (si, len, q) in rotated {
+                let (kp, vp) = refs[*si].as_ref().ok_or_else(|| RuntimeError::Format("attention view missing".into()))?;
+                let off = states[*si].kv_caches.get(cache_pos).and_then(|c| c.as_ref()).map_or(0, |c| c.reclaimed_tokens());
+                prepared.push((q.as_slice(), kp.as_slice(), vp.as_slice(), *len - off));
+            }
+            // Group by the first key page (same slice = same cache pages); then the common page run of each group.
+            let mut groups: Vec<(usize, Vec<usize>)> = Vec::new();
+            for (i, p) in prepared.iter().enumerate() {
+                let key = p.1.first().map_or(0, |pg| pg.as_ptr() as usize);
+                match groups.iter_mut().find(|(k, _)| *k == key && key != 0) {
+                    Some((_, g)) => g.push(i),
+                    None => groups.push((key, vec![i])),
+                }
+            }
+            let same = |a: &[f32], b: &[f32]| std::ptr::eq(a.as_ptr(), b.as_ptr()) && a.len() == b.len();
+            let shared_of = |g: &[usize]| -> usize {
+                let lead = &prepared[g[0]];
+                let max_pages = g.iter().map(|&i| prepared[i].3 / KV_PAGE_TOKENS).min().unwrap_or(0);
+                let pages = (0..max_pages)
+                    .take_while(|&p| g.iter().all(|&i| same(prepared[i].1[p], lead.1[p]) && same(prepared[i].2[p], lead.2[p])))
+                    .count();
+                pages * KV_PAGE_TOKENS
+            };
+            let hs = (n_q * groups.len() / (2 * threads)).clamp(1, n_q);
+            let mut outs: Vec<Vec<f32>> = (0..n).map(|_| vec![0.0f32; q_dim]).collect();
+            // SECURITY: each item's output is split into disjoint head chunks before any worker starts (CWE-362).
+            let mut chunks: Vec<std::vec::IntoIter<&mut [f32]>> =
+                outs.iter_mut().map(|o| o.chunks_mut(hs * head_dim).collect::<Vec<_>>().into_iter()).collect();
+            type TPart<'a> = (&'a [f32], &'a [&'a [f32]], &'a [&'a [f32]], usize, &'a mut [f32]);
+            let mut shards: Vec<(std::ops::Range<usize>, usize, Vec<TPart<'_>>)> = Vec::new();
+            for (_, g) in &groups {
+                let shared = shared_of(g);
+                for h0 in (0..n_q).step_by(hs) {
+                    let mut parts = Vec::with_capacity(g.len());
+                    for &i in g {
+                        let (q, kp, vp, len) = prepared[i];
+                        let chunk = chunks[i].next().ok_or_else(|| RuntimeError::Format("attention chunk missing".into()))?;
+                        parts.push((q, kp, vp, len, chunk));
+                    }
+                    shards.push((h0..(h0 + hs).min(n_q), shared, parts));
+                }
+            }
+            crate::matvec_pool::run_shards(shards, |(heads, shared, parts)| {
+                if shared > 0 && parts.len() > 1 {
+                    SHARED_TILE_RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                }
+                let mut items: Vec<nexus_ternary_kernels::SharedPrefixQuery<'_>> = parts
+                    .into_iter()
+                    .map(|(q, k_pages, v_pages, seq_len, out)| nexus_ternary_kernels::SharedPrefixQuery {
+                        q,
+                        k_pages,
+                        v_pages,
+                        seq_len,
+                        out,
+                    })
+                    .collect();
+                nexus_ternary_kernels::gqa_attention_multi_shared(
+                    &mut items, shared, KV_PAGE_TOKENS, n_q, n_kv, head_dim, opts, heads,
+                )
+                .map_err(RuntimeError::from)
+            })?;
+            layer_profile::add(&layer_profile::ATTN_KERNEL_NS, t_kernel);
+            PREFILL_ATTN_ITEMS_RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            return Ok(outs);
+        }
         // Shards are (KV head group, every `strides`-th item): one worker keeps one KV head's pages hot across many
         // items, and striding spreads the causal (growing) spans evenly. About two shards per thread.
         let groups = if n_kv > 0 && n_q % n_kv == 0 { n_kv } else { 1 };
