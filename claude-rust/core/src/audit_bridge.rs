@@ -33,4 +33,22 @@ impl Bridge {
         })
         .await
     }
+
+    /// `quality.findings {id}` (plan QAH-9): the SARIF reports the catalog tools wrote in the attached folder, as
+    /// findings. Read-only; only the catalog's fixed report names under planned work folders are read.
+    pub(super) async fn audit_findings(&self, p: &Value) -> Result<Value, BridgeError> {
+        let w = match self.workspace_of(p) {
+            Ok(w) => w,
+            Err(v) => return Ok(v),
+        };
+        let root = w.root.clone();
+        blocking(move || {
+            let mut f = crate::audit_kit::findings(&root);
+            if let Some(o) = f.as_object_mut() {
+                o.insert("ok".into(), Value::Bool(true));
+            }
+            Ok(f)
+        })
+        .await
+    }
 }

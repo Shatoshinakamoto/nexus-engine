@@ -1,0 +1,2 @@
+{"alloc_ns":47.0,"alloc_share":0.039,"calls":200000,"dispatch_ns":1223.0,"items":4,"sink":true,"threads":4}
+{"alloc_ns":57.0,"alloc_share":0.034,"calls":200000,"dispatch_ns":1668.0,"items":8,"sink":true,"threads":4}

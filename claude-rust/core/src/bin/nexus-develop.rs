@@ -241,7 +241,7 @@ fn tools(bound: bool) -> Value {
             }));
             a.push(json!({
                 "name": "coord_act",
-                "description": "Act for your own thread. roleSet {projectId, title} (register as worker); statusSet {status: working|waiting|blocked|review|done, waitingOn?, progress?: [{text, state: todo|doing|done}]}; send {to: thread id|coordinator|person, text, cites?: [person message ids]}; relay {messageId, to, note?} (coordinator only); queueJoin {resourceId, units?, note?} (you get a turn message; keep working meanwhile); release {resourceId}; renew {resourceId}; queueOrder {resourceId, order: [thread ids]} (coordinator only); decisionAsk {question, options: [{label, consequence}] (2-4), recommended, reason?, reversible}; ruleSuggest {text, quote?}; memoryWrite {projectId, name (slug), description, body}.",
+                "description": "Act for your own thread. roleSet {projectId, title} (register as worker); statusSet {status: working|waiting|blocked|review|done, waitingOn?, progress?: [{text, state: todo|doing|done}]}; send {to: thread id|coordinator|person, text, cites?: [person message ids], reason?: progress|result|blocker|question (to the person; progress counts against the reply budget)}; relay {messageId, to, note?} (coordinator only); queueJoin {resourceId, units?, note?} (you get a turn message; keep working meanwhile); release {resourceId}; renew {resourceId}; queueOrder {resourceId, order: [thread ids]} (coordinator only); decisionAsk {question, options: [{label, consequence}] (2-4), recommended, reason?, reversible}; ruleSuggest {text, quote?}; memoryWrite {projectId, name (slug), description, body}.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {

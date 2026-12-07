@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "81a2dd2837d630c51fc5ecf03c9e6fd08f28839df022b55ce7f1b447973f0895",
+   "size": 1632
+  },
+  "command.txt": {
+   "sha256": "c14d292e17a665b6130907712f8e988a493c6d027f31a4a77a3c9255f458f2a7",
+   "size": 448
+  },
+  "environment.md": {
+   "sha256": "83fb7b998b19ef79464118183d5b9cd6827021a0e9e87f409ad97a482071c1a4",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "c0cd20e0fc4ee0dd4bc526e132c2fea92ca4f91b958646b4913d4d851852958f",
+   "size": 140
+  },
+  "results/summary.txt": {
+   "sha256": "d5b09d224271a60d74d0318acceb171cc2dff4e999635d734f9a70cf555154f6",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cf5f1ec606c29152f6bddf190d34abfc53307b587c67df239c6a2ec5de7c9b5a",
+  "run_id": "2026-12-07_064245Z_claude-rust-coord-e2e_4d9966d"
+ },
+ "run": {
+  "area": "claude-rust-coord-e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4d9966df7bf52661536cae6e28d4aa5927a885df",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:43:39Z",
+  "dirty": true,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CWF-12 reply budget: coord unit tests + 3-process MCP e2e",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

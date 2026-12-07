@@ -2,6 +2,27 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Coordinator reply budget: bounded setting, person-only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-770
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord.rs`, `claude-ui/src/components/develop/DevelopCoordinator.tsx`
+- **What changed:** `replyBudget` (0..20) limits progress messages a model thread sends the person; `reason` is an
+  allow-listed word. Only the person changes the setting (`settingsSet` is person-only); `validate` refuses a stored
+  budget above 20.
+- **Why it is secure now:** bounded, allow-listed input (CWE-20); limits model-driven message volume to the person
+  (CWE-770, NIST SC-5 spirit); results, blockers and questions are never suppressed, so safety-relevant asks still arrive.
+- **Verification:** `HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d` (unit + e2e 20/20).
+
+## 2026-12-07 — Auditor reads tool reports as untrusted data (QAH-9, QAH-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-400, CWE-502, CWE-117 addressed by design
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/audit_kit.rs` (`sarif_findings`, `collect_findings`), `audit_bridge.rs` (`quality.findings`), `DevelopQuality.tsx`
+- **What changed:** SARIF reports are read only at the catalog's fixed names under planned work folders via `docs_kit::confined` (no `..`, no link components), refused if not a plain file or over 8 MiB, parsed as JSON only, capped at 1,000 findings, every text cleaned. Findings go to the review prompt labelled as data. Scheduled re-audits run only approved checks (same digest rule) and only while the page is open; interval values are allow-listed. gitleaks runs with `--redact`, so its report holds no secret values (checked in the evidence run).
+- **Why it is secure now:** a hostile folder or tool cannot make NEXUS read outside the folder or exhaust memory, and cannot gain execution through the schedule (NIST AC-6, CM-7; OWASP LLM01 for the prompt).
+- **Verification:** [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md), [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md); tests `sarif_reports_become_findings_with_cwe`, `collect_reads_only_catalog_reports_inside_the_folder`, `audit_plan_reads_only_attached_folders`; gitleaks on the new runs: no leaks.
+
 ## 2026-12-07 — Auditor runs nothing itself; fixed commands only (QAH-1..8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new feature); CWE-78, CWE-88, CWE-22, CWE-59, CWE-117, CWE-1007, CWE-400, CWE-601, CWE-862, CWE-20, OWASP LLM01 addressed by design

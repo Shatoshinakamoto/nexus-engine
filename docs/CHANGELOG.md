@@ -1,3 +1,20 @@
+## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
+
+### Added
+- `coord.rs` setting `replyBudget` (0..20, default 2, 0 = off) and `send` field `reason` (progress | result | blocker |
+  question) for messages to the person: past the budget a progress message is refused until the person writes to that
+  thread; each thread's context shows what is left. Develop › Coordinator "Reply budget" switch. Owner habit O10.
+- Evidence: `HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d` (18 coord unit tests, e2e 20/20),
+  `HistoryTest/runs/2026-12-07_064400Z_claude-ui_4d9966d` (UI suite). Run `2026-12-07_064245Z` marked invalid (harness
+  started without the binary path).
+
+## 2026-12-07 - Coordinator workflows: CWF-11 queues on the P2P-AI gateway
+
+### Changed
+- `docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md`: CWF-11 done in P2P-AI (`2cd9ef87`, opt-in `GATEWAY_COORD_QUEUES=on`):
+  the coordinator's resource queues across machines, with wake-on-turn waits and foreman grants tied to a turn.
+  Evidence in P2P-AI `HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323`. Roadmap row counts now 14/10/2/2.
+
 # Changelog
 
 All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documented in this file.
@@ -5,6 +22,37 @@ All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+
+## 2026-12-07 - Quality hub round 2: SARIF findings, scheduled re-audits, Develop Work hub (QAH-9, QAH-10, QAH-12)
+
+### Added
+- SARIF findings: gitleaks, semgrep, trivy fs/config, bandit and gosec now write `nexus-audit-<tool>.sarif` in their work folder; `nexus-develop audit findings` and bridge `quality.findings` (82 methods) read them back with CWE ids; Develop › Quality shows a findings table and passes the findings to the AI review.
+- Scheduled re-audits (opt-in, every 1/6/24 h while the page is open, approved checks only) with the next-run time.
+- Develop **Work** tab: Plan, Brainstorm & Research, Agents & swarm and Coordinator as sub-panels.
+
+### Changed
+- Develop's mode bar is now Chat, Work, Quality (and Routing when on); old sections still open on their sub-panel.
+
+### Evidence
+- Real scanners: [`2026-12-07_063152Z_audit-kit-real-sarif_5cc6059`](../HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md) (gitleaks 1, bandit 4, semgrep 2 findings; CWE-798/78/502/259). Rust [`2026-12-07_063015Z_claude-rust-audit-kit_ae0614f`](../HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md); UI [`2026-12-07_063041Z_claude-ui_ae0614f`](../HistoryTest/runs/2026-12-07_063041Z_claude-ui_ae0614f/RUN.md); click-through 37/37 [`2026-12-07_063054Z_claude-ui-develop-preview_ae0614f`](../HistoryTest/runs/2026-12-07_063054Z_claude-ui-develop-preview_ae0614f/RUN.md).
+## 2026-12-07 - AR-12 measured (not built); AR-04 marked done
+
+### Added
+- `crates/nexus-runtime/examples/ar12_dispatch_bench.rs`: cost of one `matvec_pool::run_shards` dispatch and of its
+  per-call allocations.
+
+### Not built (owner rule: build only measured winners)
+- AR-12 allocation-light dispatch: allocations are about 50 ns of a 1.0-1.7 us dispatch, about 0.1% of a decode step.
+
+### Changed
+- Arena audit: AR-04 (KV-group/head sharding) is covered by LAT-1, LAT-11 and the compressed-KV head split.
+
+### Measured
+- Shared-prefix attention tiles (NX-15): upper bound below the +10% gate at 1.4K context, possible for 4K+ shared
+  prompts (`examples/shared_prefix_attn_bench.rs`). Not built.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_062810Z_ar12-dispatch_50a51ca`, `2026-12-07_063209Z_shared-prefix-tiles_4d659af`.
 
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 
@@ -310,6 +358,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`201938Z` A/B](../HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md), [`204815Z` suite](../HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md) (1328 passed; 2 pre-existing failures).
+## 2026-12-07 - Develop compare models (DEV-17)
+
+### Added
+- **Compare** on the last Develop answer: a second local model answers the same prompt with the same history; both
+  answers side by side with receipts; **Use this one** / **Keep this one**. `claude-ui/src/lib/compare.ts`,
+  `components/develop/DevelopCompare.tsx`.
+
+Tests: [UI](../HistoryTest/runs/2026-12-07_062652Z_claude-ui_6688bd9/RUN.md), [click-through 8/8](../HistoryTest/runs/2026-12-07_062709Z_claude-ui-develop-preview_6688bd9/RUN.md).
+
 ## 2026-12-07 - Local connectors: Windows low-integrity start (DEV-36c)
 
 ### Added

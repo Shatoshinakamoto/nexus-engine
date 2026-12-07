@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cd claude-rust && cargo test -q --lib coord:: 2>&1 | tail -3; cd .. && python3 scripts/coord_e2e.py | python3 -c "import json,sys; d=json.load(sys.stdin); print(\"e2e passed\", d[\"passed\"], \"failed\", d[\"failed\"]); [print(\"FAIL\", c) for c in d[\"checks\"] if not c[\"ok\"]]; sys.exit(1 if d[\"failed\"] else 0)"

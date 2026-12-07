@@ -1442,6 +1442,18 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_054600Z_claude-ui-develop-preview_9aae12d,2026-12-07T05:46:00Z,claude-ui-develop-preview,9aae12d,,cloud container,pass,,,,Develop > Quality and app-wide hubs click-through in the browser preview (QAH-5..8)
 2026-12-07_054627Z_audit-kit-six-repos_9aae12d,2026-12-07T05:46:27Z,audit-kit-six-repos,9aae12d,,cloud container,pass,,,,nexus-develop audit plan on the six attached repositories (QAH-2)
 2026-12-07_054638Z_audit-kit-links_9aae12d,2026-12-07T05:46:38Z,audit-kit-links,9aae12d,,cloud container,partial,,,,Reachability of the 81 auditor reference and tool-guide URLs (QAH-3)
+2026-12-07_062652Z_claude-ui_6688bd9,2026-12-07T06:26:52Z,claude-ui,6688bd9,,cloud container,pass,325,0,0,UI tests with Develop compare (DEV-17)
+2026-12-07_062709Z_claude-ui-develop-preview_6688bd9,2026-12-07T06:27:09Z,claude-ui-develop-preview,6688bd9,,cloud container,pass,,,,Develop compare click-through (DEV-17)
+2026-12-07_062810Z_ar12-dispatch_50a51ca,2026-12-07T06:28:10Z,ar12-dispatch,50a51ca,,cloud container,pass,,,,AR-12: matvec_pool dispatch cost vs its per-call allocations
+2026-12-07_063015Z_claude-rust-audit-kit_ae0614f,2026-12-07T06:30:15Z,claude-rust-audit-kit,ae0614f,,cloud container,pass,303,0,0,claude-rust core lib tests incl. SARIF findings (QAH-9)
+2026-12-07_063041Z_claude-ui_ae0614f,2026-12-07T06:30:41Z,claude-ui,ae0614f,,cloud container,pass,326,0,0,"claude-ui tests after QAH-9/10/12 (findings, schedule, Work hub)"
+2026-12-07_063054Z_claude-ui-develop-preview_ae0614f,2026-12-07T06:30:54Z,claude-ui-develop-preview,ae0614f,,cloud container,pass,,,,"Quality findings, schedule and Work hub click-through (QAH-9/10/12), 37 checks"
+2026-12-07_063122Z_audit-kit-real-sarif_ae0614f,2026-12-07T06:31:22Z,audit-kit-real-sarif,ae0614f,,cloud container,pass,,,,Real scanners write SARIF that audit findings reads back with CWE ids (QAH-9)
+2026-12-07_063152Z_audit-kit-real-sarif_5cc6059,2026-12-07T06:31:52Z,audit-kit-real-sarif,5cc6059,,cloud container,pass,,,,"Real scanners SARIF read-back, rerun after the gitleaks CWE-798 mapping (QAH-9)"
+2026-12-07_063209Z_shared-prefix-tiles_4d659af,2026-12-07T06:32:09Z,shared-prefix-tiles,4d659af,,cloud container,pass,,,,Shared-prefix attention tiles: upper bound from page reuse
 2026-12-07_063404Z_runtime-ogec_2604da3,2026-12-07T06:34:04Z,runtime-ogec,2604da3,,cloud container,pass,,,,"Tiny-preview decode: one 512 px SD-Turbo image-to-image frame, banded vs tiny"
 2026-12-07_063654Z_runtime-ogec_2604da3,2026-12-07T06:36:54Z,runtime-ogec,2604da3,,cloud container,pass,,,,"Video loop with the tiny-preview decoder, moving object, 16 frames"
+2026-12-07_064245Z_claude-rust-coord-e2e_4d9966d,2026-12-07T06:42:45Z,claude-rust-coord-e2e,4d9966d,,cloud container,invalid,18,0,0,"INVALID (Harness mistake: coord_e2e.py was started without the binary path argument, so the e2e never ran. Re-run follows.): CWF-12 reply budget: coord unit tests + 3-process MCP e2e"
 2026-12-07_064249Z_runtime-ogec_2604da3,2026-12-07T06:42:49Z,runtime-ogec,2604da3,,cloud container,pass,12,0,1,image_diffusion_candle + ogec_video unit tests (tiny-preview decode)
+2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d,2026-12-07T06:43:39Z,claude-rust-coord-e2e,4d9966d,,cloud container,pass,18,0,0,CWF-12 reply budget: coord unit tests + 3-process MCP e2e
+2026-12-07_064400Z_claude-ui_4d9966d,2026-12-07T06:44:00Z,claude-ui,4d9966d,,cloud container,pass,326,0,0,claude-ui full unit suite after CWF-12 reply-budget switch

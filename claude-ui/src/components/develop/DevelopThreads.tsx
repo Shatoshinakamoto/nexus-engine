@@ -10,7 +10,8 @@
  *            out, and Compact (Claude Code's /compact): the model writes a summary, the chat continues from it in a
  *            fresh conversation, and the summary rides in the system prompt;
  *          - while a reply streams, the composer adds to it (NEXUS mid-prompt injection: interrupt now, add as
- *            context, or after the answer), and every message has Copy, Read aloud (answers, DEV-29b), Retry (last reply) and Edit & resend
+ *            context, or after the answer), and every message has Copy, Read aloud (answers, DEV-29b), Retry and Compare
+ *            (last reply; Compare = DEV-17, DevelopCompare.tsx) and Edit & resend
  *            (ChatGPT's edit-and-branch, kept linear).
  *          - (2026-12-06, Claude desktop parity) side panels that can be open together, stacked or side by side
  *            (DevelopSidePanels: context window, subthreads, artifacts, progress, environment); response styles;
@@ -90,6 +91,8 @@ import type { DevPanelProps } from "../../views/Develop";
 import { ensureConversation } from "../../views/developConversation";
 import { ArtifactTile } from "./DevelopHome";
 import { KIND_LABEL } from "./DevelopRail";
+import { ComparePane } from "./DevelopCompare";
+import { endCompare } from "../../lib/compare";
 import { canRecord, speakPieces, speechPieces, startRecording, toBase64, type Recording, type Speaking } from "../../lib/voice";
 
 const STATUS_TONE = { active: "ok", waiting: "warn", done: "neutral", archived: "neutral" } as const;
@@ -166,6 +169,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const [voice, setVoice] = useState<"idle" | "recording" | "transcribing">("idle");
   // Read aloud (plan DEV-29b): the turn being read and its player.
   const speaking = useRef<Speaking | null>(null);
+  // Compare (plan DEV-17): whether the pane is open, and the running comparison conversation.
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareId, setCompareId] = useState<string | null>(null);
   const [speakingTurn, setSpeakingTurn] = useState<string | null>(null);
   const [lastApplied, setLastApplied] = useState<{ applied: string[]; skipped: string[] } | null>(null);
   const [proposals, setProposals] = useState<{ turn: string; actions: ParsedAction[] } | null>(null);
@@ -680,6 +686,19 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       if (!r.ok) toast("info", "Read aloud did not work", r.error);
     });
   };
+  // A comparison left open when the chat changes or closes is stopped and removed (no stray conversation).
+  const compareRef = useRef<{ conv: string; id: string } | null>(null);
+  compareRef.current = compareId && conv ? { conv: conv.id, id: compareId } : null;
+  useEffect(
+    () => () => {
+      const c = compareRef.current;
+      if (c) endCompare(bridge, c.conv, c.id, false);
+      setCompareId(null);
+      setCompareOpen(false);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [thread?.id],
+  );
   useEffect(
     () => () => {
       speaking.current?.stop();
@@ -932,6 +951,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                         <Button size="sm" variant="ghost" icon="copy" label="Copy" onClick={() => void navigator.clipboard?.writeText(parts.answer)} />
                         {t.role === "user" && !streaming ? <Button size="sm" variant="ghost" icon="edit" label="Edit and resend" onClick={() => editTurn(t, i)} /> : null}
                         {t.role === "assistant" && t.id === lastAssistant?.id && !streaming ? <Button size="sm" variant="ghost" icon="refresh" label="Retry" onClick={() => void retry()} /> : null}
+                        {t.role === "assistant" && t.id === lastAssistant?.id && !streaming && !remote && !t.error ? (
+                          <Button size="sm" variant="ghost" icon="layers" label="Compare" aria-expanded={compareOpen} onClick={() => setCompareOpen((v) => !v)} />
+                        ) : null}
                         {t.role === "assistant" && parts.answer ? (
                           <Button
                             size="sm"
@@ -1000,6 +1022,19 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             </div>
           ) : null}
         </div>
+        {(compareOpen || compareId) && conv ? (
+          <ComparePane
+            convId={conv.id}
+            current={currentModel}
+            answer={lastAssistant}
+            models={models.data ?? []}
+            compareId={compareId}
+            onChange={setCompareId}
+            onClose={() => setCompareOpen(false)}
+            systemPrompt={sys?.prompt}
+            temperature={temp}
+          />
+        ) : null}
         {proposals ? (
           <Card className="dev-proposals" title={`Proposed board changes (${proposals.actions.length})`} subtitle="Plan mode: nothing changed yet. Applied changes keep the model's limited rights.">
             <ul className="plain-list">

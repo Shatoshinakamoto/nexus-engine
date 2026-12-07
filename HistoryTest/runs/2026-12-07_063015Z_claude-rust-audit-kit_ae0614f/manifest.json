@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "07a296e66617a1b5552423eee2811807c8ec85a407060edaa7e730adba166fd2",
+   "size": 1450
+  },
+  "command.txt": {
+   "sha256": "474d33c037c23562627c7dd3c18653125fc9daf89a4818e5868f9b7ffdce254c",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "b7e303ab375d8613321d4fbd9abd1f80d4d210c16bb392ba0396f7aa70eb9765",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "b9e71405230f6e80a2aad0473450c955ad4384b11facbc9847b2bb6c14c152b7",
+   "size": 447
+  },
+  "results/summary.txt": {
+   "sha256": "e27dc7d2140dafd8ca74110cd579aa2d2c03488482a5eaa223ae10c4a1d60381",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "883c3223a0265cb85e564e2cb9fc6eff8d0e9de578dc71258f802cba638d7bc5",
+  "run_id": "2026-12-07_062709Z_claude-ui-develop-preview_6688bd9"
+ },
+ "run": {
+  "area": "claude-rust-audit-kit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ae0614fa71e4d2b7a6fa3c3699123f42fb9fb974",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:30:15Z",
+  "dirty": false,
+  "duration_s": 26.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_063015Z_claude-rust-audit-kit_ae0614f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 303,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust core lib tests incl. SARIF findings (QAH-9)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
