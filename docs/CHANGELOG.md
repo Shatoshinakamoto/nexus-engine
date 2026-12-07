@@ -17,6 +17,107 @@
   [`2026-12-07_083528Z_cwf15-warm-work-loop_fb09590`](../HistoryTest/runs/2026-12-07_083528Z_cwf15-warm-work-loop_fb09590/RUN.md),
   [`2026-12-07_082842Z_work-loop_fb09590`](../HistoryTest/runs/2026-12-07_082842Z_work-loop_fb09590/RUN.md).
 
+## 2026-12-07 - Desktop chat: long chats skip off-screen messages (LC-66)
+
+### Changed
+- `claude-ui/src/styles/app.css`: finished chat messages use `content-visibility: auto`, so off-screen ones are not
+  laid out or painted until scrolled to. In a 200-turn chat, main-thread time per streamed reply fell about 37 %.
+  Same DOM, so find-in-page, copy and screen readers are unchanged.
+- Measured and not changed: Markdown re-parsing (`LC-65`, about 1.2 ms for 20 KB), huge pages (`LC-21`, no gain);
+  load prefetch (`LC-22`) moved to the PC pass. Several list items were already in place (`LC-14`, `LC-41`, `LC-44`,
+  `LC-50`, `LC-58`, `LC-62`, `LC-69`).
+- Evidence: `HistoryTest/runs/2026-12-07_083656Z_claude-ui_8115f24`, `HistoryTest/runs/2026-12-07_083302Z_runtime-latency_8115f24`.
+
+## 2026-12-07 - Swarm: stage failover when a peer leaves (SWM-16 first step)
+
+### Added
+- `StagedGeneration::set_reopen` / `failovers` (`swarm_stage::Reopen`, `MAX_REPLAY_BYTES` 256 MiB, `MAX_REOPEN_ATTEMPTS` 2, `MAX_FAILOVERS` 4): a failed peer stage is opened again on another peer, the kept inputs are replayed to rebuild its KV cache, and the failed call runs there; tokens equal an uninterrupted run.
+- `RemoteStage::peer_key`; `SwarmManager::open_stage_excluding` / `FetchHandle::open_stage_excluding` (peers in the list are never dialed).
+- `POST /v1/nexus/swarm/generate` turns failover on and answers `failovers`.
+- Test `a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change` (peer failing mid-prompt, after the prompt and mid-answer; greedy with an injection and sampled).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576`](../HistoryTest/runs/2026-12-07_082451Z_swarm_3c96576/RUN.md) (116 passed, real Qwen3-0.6B included).
+## 2026-12-07 - DRV-10: integrity watch for model files
+
+### Added
+- `nexus_ollama::integrity_watch`: local SHA-256 ledger of model files with verdicts `baseline`, `fresh`, `unchanged`,
+  `modified`, `changed` (bytes changed without a write, confirmed by a second read) and `read_mismatch`.
+- Safeguard switch `storage_integrity_watch` (Storage health, off by default; 24 entries): desktop slice runs re-check
+  files not checked for 7 days and stop on a damaged file; outcomes (file names only) in `GET /v1/nexus/storage/reports`
+  and on the Drive health card with what to do.
+- `nexus-ollama integrity-check --ledger F [--max-age-days N] FILES...`.
+- Evidence: `HistoryTest/runs/2026-12-07_083114Z_drive-safeguards_956790c` (first attempt `2026-12-07_082845Z_drive-safeguards_956790c` failed on a hard-coded count, fixed).
+## 2026-12-07 - Runtime: chat turns reuse the earlier turns' work (LC-40)
+
+### Changed
+- The HTTP server turns the prompt-prefix cache on (8 entries) for the models it serves, unless `NEXUS_PREFIX_CACHE`
+  is set, batching is on, or the `p2p-ai` profile runs. A 5-turn chat on Qwen2.5 0.5B: first token of turns 2-5
+  7.4-9.0 s to 0.44-0.56 s, same tokens. New byte cap `NEXUS_PREFIX_CACHE_MIB` (default 512). Changing the KV page
+  format drops cached pages. `latency_lab` gained `LAT_ONLY=chat`.
+
+### Fixed
+- `crates/nexus-runtime/tests/lat_prefill_logits.rs`: both tests shared one scratch folder and could delete each
+  other's model while running in parallel.
+- Evidence: `HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568` (bench),
+  `HistoryTest/runs/2026-12-07_081318Z_runtime-latency_f2a6568` (suite: 1,330 passed, 2 known old failures).
+
+## 2026-12-07 - R9 shortest-first admission, AR-11 benchmark provenance labels
+
+### Changed
+- Batching scheduler admission is now shortest-prompt-first (arena R9): a preempted request, or one passed over 8
+  times, is admitted first in queue order, so nothing starves. `NEXUS_BATCH_ADMIT=fifo` restores arrival order.
+  Short requests queued behind long prompts: mean 73-78 s -> 11.3-11.5 s, long ones and total time unchanged.
+- `scripts/bench_archive.py add --provenance measured|simulated|imported` (AR-11): label in REPORT.md, metrics.json
+  and a new `provenance` index column; older entries show `unlabelled`.
+
+### Added
+- `scripts/real/admission_order_probe.py` (FIFO versus shortest-first A/B).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_080500Z_runtime-admission_6d02d02` (A/B),
+  `HistoryTest/runs/2026-12-07_081245Z_runtime-admission_777042b` (82 passed, 0 failed). Two earlier suite runs are
+  marked invalid: one hit the 16 GiB drive-write floor (host disk), one found the preemption bug fixed in 777042b.
+
+## 2026-12-07 - BENCH-4: standard benchmark metrics file
+
+### Added
+- `nexus-bench-metrics/1` rows `{name, value, unit, context}`: `nexus_ollama::bench_metrics` and
+  `scripts/bench_metrics.py`. Written by `nexus-ollama slice-run --metrics-out`, `serve_bench` / `cube_bench`
+  (`NEXUS_BENCH_METRICS=<file>`), `scripts/benchmark-native.py --metrics-out` and `tests/real/runtime/sweep_bench.py`
+  (`metrics.json`); `bench_archive.py` reads the file directly with its units.
+- Evidence: `HistoryTest/runs/2026-12-07_081952Z_benchmarks_18b33fa`.
+
+## 2026-12-07 - DIAG-2/3: CPU energy per benchmark; BENCH-6 matched-protocol checklist
+
+### Added
+- `nexus_ollama::energy` (Linux RAPL package energy, wrap-aware; `not_permitted` / `not_available` stated plainly) and
+  `nexus-ollama energy-measure [--out F] [--tokens N] [--interval-ms MS] -- <command>`: joules, average watts and
+  joules per token for any benchmark command (run without a shell).
+- `bench_archive.py` reads `energy_j` (J), `avg_power_w` (W) and `joules_per_token` (J/token) from results and points
+  to `energy-measure` when a run has no energy.
+- `HistoryTest/benchmarks/README.md`: "Comparing two benchmarks (matched protocol)" checklist (BENCH-6).
+- Evidence: `HistoryTest/runs/2026-12-07_081254Z_diagnostics_a37aedc`.
+
+## 2026-12-07 - Swarm: activation gate carried to peer stages (SWM-17 part 2)
+
+### Added
+- Stage open may carry an activation-gate setting (`stage::gate_setting_ok`, `RemoteStage::open_gated`, `StageBackend::open_gated`, `SwarmManager::open_stage_gated`); `swarm_stage::stage_gate` (allowed: `off`, `keep=`, `tau=`, `sdown=`, `sffn=`, `pred=`); `StagedGeneration::set_gate`; generate route field `gate`.
+- Engine: a state may carry its own activation gate (crate-internal `InferenceState::set_gate`), used by stage states so the shared engine's gate stays as it is.
+- Tests: gated splits equal one node with the gate on (synthetic and real Qwen3-0.6B), refused gates.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2`](../HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md).
+## 2026-12-07 - DRV-11: drive-health card on Runtime › Safeguards
+
+### Added
+- NEXUS Desktop Runtime › Safeguards **Drive health** card (`claude-ui/src/views/RuntimeDriveHealth.tsx`,
+  `src/lib/driveHealth.ts`): the last slice run's and slice fuse's drive-safeguard summaries, and the models drive's
+  temperature and NVMe health while the `storage_drive_health` switch is on. New bridge action `storageReports`
+  (claude-ui and desktop core; parity fixtures regenerated).
+- Runtime `GET /v1/nexus/storage/reports` (`crates/nexus-runtime/src/storage_reports.rs`, management read); slice run
+  and slice fuse tasks remember their drive reports in memory.
+- Evidence: `HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f`.
 ## 2026-12-07 - Settings sharing extras: QR codes, dictionary v2, home network lookup
 
 ### Added

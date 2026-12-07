@@ -1,0 +1,78 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-prefix-flights",
+  "bench_id": "2026-12-07_075000Z_runtime-prefix-flights_e2383b9",
+  "branch_or_pr": "",
+  "category": "prefill-latency",
+  "commit": "e2383b96",
+  "date_utc": "2026-12-07T07:50:00Z",
+  "machine": "cloud container",
+  "made_by": "add",
+  "made_utc": "2026-12-07T07:58:28Z",
+  "provenance": "measured",
+  "source_run": "2026-12-07_075000Z_runtime-prefix-flights_e2383b9",
+  "title": "AR-20 prefix flights A/B: 8-request cold burst, flights off vs on (Qwen2.5-0.5B)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/fl2/flight_off.jsonl",
+   "unit": "",
+   "value": 84.81
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/fl2/flight_off.jsonl",
+   "unit": "",
+   "value": 12.03
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/fl2/flight_off.jsonl",
+   "unit": "",
+   "value": 87.6
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/fl2/flight_off.jsonl",
+   "unit": "",
+   "value": 14.21
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/fl2/flight_on.jsonl",
+   "unit": "",
+   "value": 12.66
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/fl2/flight_on.jsonl",
+   "unit": "",
+   "value": 13.89
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/fl2/flight_on.jsonl",
+   "unit": "",
+   "value": 13.8
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/fl2/flight_on.jsonl",
+   "unit": "",
+   "value": 14.2
+  }
+ ],
+ "schema": 1
+}

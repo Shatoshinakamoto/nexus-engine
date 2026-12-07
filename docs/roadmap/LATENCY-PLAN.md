@@ -104,4 +104,5 @@ without names, archive with `history_test.py add --machine pc`.
 | Prefill attention items (`LAT-11`) + current exact kernels, prefill at 1,536 tokens | `LAT_ONLY=prefill`, `NEXUS_PREFILL_ATTN_ITEMS=1` / `0` on SmolLM2 and Qwen 0.5B | Same tokens; `1` not slower |
 | Size-based default (`LAT-8`) for grouped projections | `NEXUS_GROUP_PROJECTIONS=1` / unset, decode short and long, SmolLM2 and Qwen | Decide default from the numbers |
 | Chat render on Windows (`LAT-D1`) | `node claude-ui/tests/chat-render-bench.mjs --turns 50 --replies 5` | Script time per reply stays near the cloud figure |
+| Load prefetch (`LC-22`), cold model file | drop the OS file cache (admin) or reboot, then time load + first token with and without a sequential read first; Qwen 0.5B and a large model on the NVMe and HDD | Adopt `MADV_WILLNEED` / `PrefetchVirtualMemory` only if cold first token improves and the drive-safety read guards still hold |
 | Runtime regression | `cargo test --release -p nexus-runtime --lib` plus `lat11_prefill_attention`, `batched_mla_moe` | Same pass count as cloud, known failures only |

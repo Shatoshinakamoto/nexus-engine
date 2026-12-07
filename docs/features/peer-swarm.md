@@ -277,6 +277,7 @@ sequenceDiagram
   `GenSession::inject_tokens` puts them; peers only see more positions.
 - Served only while `swarm.inference.enabled` is on; scope `trusted` (default) or `all` per request.
 - Batched rows: the positions of one call (a prompt chunk or an injection) run through `forward_batch_layers` in chunks of 128 on both sides when the model supports the batched path and fits in RAM (`swarm_stage::run_rows`), bit-identical to one row at a time; a 225-token prompt split across two nodes prefills in 2.7 s instead of 6.9 s on real Qwen3-0.6B. Positions at or past the context length are refused, so a stage's KV cache never grows past one context.
+- Failover when a peer leaves (`SWM-16` first step): with `StagedGeneration::set_reopen` (the generate route turns it on), the inputs each peer stage has run are kept (up to 256 MiB per generation). When a stage call fails, the same layer range is opened on another peer offering it (with the same gate; peers that failed in this generation are never dialed again, `open_stage_excluding`), the kept inputs are replayed so the new peer rebuilds the same KV cache, and the failed call runs there. At most 2 replacement peers per failure and 4 failovers per generation; the tokens equal an uninterrupted run (greedy, sampled and with an injection). Past the cache cap, or with no other peer, the run fails as before. The route's answer counts `failovers`.
 - `POST /v1/nexus/swarm/generate` (management token) runs a shared model with its layers split between this node and up to four peer stages (up to 256 tokens; a plain prompt or chat messages through the model's template; greedy, or sampled with temperature / top-k / top-p and a seed, giving the same tokens as a local session with the same settings); see `docs/commands/swarm.md`.
 
 ### Blob topics for training updates (`SWM-14`, transport half)
@@ -331,7 +332,14 @@ sequenceDiagram
   `nexus_runtime::swarm_profile::{verify_received, accept_profile}`.
 - A peer allowed neither topic kind gets "denied" for every topic, never "unknown topic", so it cannot probe which
   profiles a node holds.
-- Still open in `SWM-17`: NNSR-gated stages (ask only the peers holding the slices the gate picks).
+- Gated stages: a stage open may carry the requesting node's activation gate (`sffn=`, `sdown=`, `pred=`, `keep=`,
+  `tau=` or `off`; `RemoteStage::open_gated`, `SwarmManager::open_stage_gated`, route field `gate`). The peer runs it
+  on that stage's own state only (the shared engine's gate is unchanged) and the requesting node runs it on its local
+  layers (`StagedGeneration::set_gate`), so a split run gives the tokens of one node with that gate on (checked on
+  real Qwen3-0.6B with `sffn=0.75` and `pred=0.5`). `profile` is refused for now (the peer would need the requester's
+  `.nxn`), as are the measurement and research modes.
+- Not done: asking only the peers whose slices the gate picks. With layer-range stages every token needs every stage;
+  that saving needs expert-sharded stages for MoE models (a later step).
 
 ## 3. How it is secure
 
@@ -397,6 +405,7 @@ responder may be used for reflection attacks.
 | Topic ids domain-separated from model swarm ids | `topic::topic_id` | CWE-347 (domain separation) |
 | Profile topics: own domain, `share.nxn` switch per request, 4 MiB cap before allocation; no topic-existence answer to a peer allowed neither kind | `topic::TopicKind`, `TopicServer::handle`, `get_blob_capped` | NIST AC-3, CWE-200, CWE-400; `SWM-D3`, `SWM-SR-7` |
 | Stage positions bounded by the model's context length and RoPE limit before compute; batched calls capped at 128 rows | `swarm_stage::run_rows` | CWE-400, CWE-20 |
+| Gate settings on stage open: wire allow-list `[a-z0-9=.]{1,32}`, then the runtime parser and a stage allow-list (no `profile`, `ekeep`, `lpred`, calibration); applied to the stage's own state, never to the shared engine | `stage::gate_setting_ok`, `swarm_stage::stage_gate`, `InferenceState::set_gate` | CWE-20, NIST AC-3 |
 | A received profile is used only after signature, trusted key and base digest pass; a refusal strikes the sender | `swarm_profile::verify_received` | CWE-345, CWE-347, NIST SI-7; `SWM-SR-6` |
 | `nexus-stuns`: public mode by default (`--lab` is dev only), rate limits, bounded answers, counters-only logs, unknown flags refused, clean SIGTERM stop | `bin/nexus-stuns.rs`, `responder` | CWE-406, CWE-770, CWE-117, CWE-20; `SWM-SR-2` |
 | Image: digest-pinned bases, UBI micro (no shell or package manager), static binary, UID 10001, no capabilities, read-only root, one writable 0700 key volume | `deploy/nexus-stuns/Containerfile` | CIS Docker 4.1, 4.3, 5.3, 5.12; OpenShift restricted-v2; NIST AC-6, CM-7 |
@@ -551,8 +560,10 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 
 ## 6. Limitations and known risks
 
+- Gated stages (`SWM-17`): the read-saving gates (`sffn=`, `sdown=`, `pred=`) build input-major weight copies on the stage peer the first time they run, bounded by the engine's cap; a peer allowed to use stages can make this node build them.
+
 - The cloud container cannot send UDP (HTTPS proxy only), so real-server checks run on the owner's PC.
-- Inference stages (`SWM-11`): a stage peer sees the residuals of the prompt and answer, from which text can be inferred; keep scope `trusted` unless every authenticated peer may see prompts. Each remote stage costs one round trip per step, so over the internet it is slower than a local run unless the model does not fit locally. The OpenAI-style chat route does not split across peers yet (no streaming, tools or stop sequences there); split runs go through `POST /v1/nexus/swarm/generate` or `StagedGeneration`. A stage peer holds a full-size KV state for its sequence.
+- Inference stages (`SWM-11`): a stage peer sees the residuals of the prompt and answer, from which text can be inferred; keep scope `trusted` unless every authenticated peer may see prompts. Each remote stage costs one round trip per step, so over the internet it is slower than a local run unless the model does not fit locally. The OpenAI-style chat route does not split across peers yet (no streaming, tools or stop sequences there); split runs go through `POST /v1/nexus/swarm/generate` or `StagedGeneration`. A stage peer holds a full-size KV state for its sequence. Failover replays every input the failed stage had seen, so a late failure in a long answer costs one prefill on the new peer; slices do not move between peers by load yet (rest of `SWM-16`).
 - Two nodes on one PC (Windows host and its WSL/Podman VM) cannot hole-punch to each other through the home router (no hairpin path found on 2026-12-07); they meet through the relay, which caps each node at about 2 MiB/s by default. A rendezvous/relay server on a private address needs `NEXUS_SWARM_PRIVATE_SERVERS=1` on the nodes (INSECURE — DEV ONLY) and `--lab` on the server, whose public mode refuses private sources.
 - `stun.l.google.com` and `stun1.l.google.com` can resolve to one IP; then the mapping class rests on Cloudflare vs Google.
 - Only the first RFC 5780 test (mapping) is done; filtering behaviour is learned by trying to punch (`SWM-6`).
@@ -652,6 +663,8 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 
 ## 8. Test evidence
 
+- `2026-12-07_082451Z_swarm_3c96576`: SWM-16 stage failover (peer failing mid-prompt, after the prompt, mid-answer; greedy + injection and sampled give the uninterrupted tokens), 116 passed.
+- [`2026-12-07_080717Z_swarm_0b9d1c2`](../../HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md): `SWM-17` gated stages: 173 passed, 1 skipped; gated split equals one gated node (synthetic `sffn`/`sdown`/`keep`, real Qwen3-0.6B `sffn=0.75`, `pred=0.5`) and differs from dense; refused gates; NNS gate tests unchanged. Timings in this run overlap (tests ran concurrently).
 - [`2026-12-07_075503Z_swarm_35e957e`](../../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md): `SWM-11` desktop split-generation form in the real Tauri window (3 of 3; an earlier run with the same checks, [`2026-12-07_075420Z_swarm_caed411`](../../HistoryTest/runs/2026-12-07_075420Z_swarm_caed411/RUN.md), passed too but its screenshot showed the top of the card).
 - [`2026-12-07_073902Z_swarm_17cae8d`](../../HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d/RUN.md): `SWM-11` chat and sampling: 15 of 15; sampled split equals a local session for two seeds (synthetic); real Qwen3-0.6B chat messages sampled with a seed give the local tokens; greedy, three-way and long-prompt checks repeated with batching on and off.
 - [`2026-12-07_072240Z_swarm_726be87`](../../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md): `SWM-11` batched stage rows: 14 of 14; batched rows equal single rows bit for bit; real Qwen3-0.6B same tokens split 14/14, 9/9/10 and with a 225-token prompt; that prompt's split prefill + 4 tokens 2.66 s batched vs 6.88 s one row at a time.

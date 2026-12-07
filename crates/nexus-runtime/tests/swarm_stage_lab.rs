@@ -408,3 +408,183 @@ async fn sampled_generation_split_across_two_nodes_matches_local() {
     assert_ne!(runs[0], runs[1], "different seeds should sample different tokens");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// SWM-17: a split run with an activation gate (local layers through `StagedGeneration::set_gate`, peer layers
+/// through `RemoteStage::open_gated`) gives the tokens of one node running that gate engine-wide, while the shared
+/// engine's own gate stays off; gates a stage must not run are refused before any model is touched.
+async fn gated_split_matches_one_gated_node(path: &Path, cut: usize, gate: &str, max: usize) -> Vec<u32> {
+    let engine = Arc::new(NexusEngine::load(path, None).unwrap());
+    // One node with the gate on for the whole engine (the NNSR reference).
+    let one = NexusEngine::load(path, None).unwrap();
+    let g = nexus_runtime::swarm_stage::stage_gate(gate).unwrap();
+    one.set_activation_gate(g);
+    let ids = engine.tokenizer().encode("The capital of France is", true);
+    let want = reference(&one, &ids, max, None);
+    let dense = reference(&engine, &ids, max, None);
+    let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
+    let me = endpoint(Arc::clone(&me_id));
+    let (p, _) = peer(Arc::clone(&engine), PeerScope::Trusted, [me_id.public_key()].into_iter().collect());
+    let total = engine.manifest().layers.len();
+    let key: [u8; 32] = hex::decode(p.node_id()).unwrap().try_into().unwrap();
+    let dim = engine.embedding_dim() as u32;
+    let s = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+    let remote = RemoteStage::open_gated(s, &SWARM, cut as u32..total as u32, dim, Some(gate)).await.unwrap();
+    let mut g2 = StagedGeneration::new(&engine, vec![Segment::Local(0..cut), Segment::Remote(remote)]).unwrap();
+    g2.set_gate(Some(g));
+    let got = g2.generate_greedy(&ids, max, None).await.unwrap();
+    g2.close().await;
+    assert_eq!(got, want, "gated split differs from one node with the gate on");
+    assert_eq!(engine.activation_gate(), nexus_runtime::neuro_gate::ActivationGate::default(), "the shared engine's gate changed");
+    // Refused gates: profile (needs the requester's .nxn), research and measurement modes, out of range.
+    for bad in ["profile", "lpred=0.5", "ekeep=0.5", "sffn=2"] {
+        let s = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+        assert_eq!(RemoteStage::open_gated(s, &SWARM, cut as u32..total as u32, dim, Some(bad)).await.err(), Some(Status::BadRequest), "{bad}");
+    }
+    eprintln!("RESULT gate={gate} cut={cut}/{total} tokens={} same_as_one_gated_node=true differs_from_dense={}", got.len(), got != dense);
+    got
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn gated_split_across_two_nodes_matches_one_gated_node() {
+    let dir = tmp("gated");
+    let path = synthetic(&dir);
+    for gate in ["sffn=0.6", "sdown=0.5", "keep=0.5"] {
+        gated_split_matches_one_gated_node(&path, 1, gate, 12).await;
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn real_gguf_gated_split_matches_one_gated_node() {
+    let Some(src) = std::env::var_os("NEXUS_SWARM_REAL_GGUF").map(PathBuf::from).filter(|p| p.is_file() && p.extension().is_some_and(|e| e == "gguf")) else {
+        eprintln!("skipped: set NEXUS_SWARM_REAL_GGUF to a .gguf file");
+        return;
+    };
+    for gate in ["sffn=0.75", "pred=0.5"] {
+        gated_split_matches_one_gated_node(&src, 14, gate, 12).await;
+    }
+}
+
+/// SWM-16: a stage backend whose stages stop answering after `ok_runs` calls (a peer leaving mid-answer).
+struct Flaky {
+    inner: Arc<EngineStageBackend>,
+    ok_runs: usize,
+}
+struct FlakyRun {
+    inner: Box<dyn nexus_swarm::stage::StageRun>,
+    left: usize,
+}
+impl nexus_swarm::stage::StageRun for FlakyRun {
+    fn run(&mut self, p: &[u32], h: &mut [f32]) -> Result<(), Status> {
+        if self.left == 0 {
+            return Err(Status::Busy);
+        }
+        self.left -= 1;
+        self.inner.run(p, h)
+    }
+}
+impl nexus_swarm::stage::StageBackend for Flaky {
+    fn open(&self, swarm: &[u8; 32], layers: std::ops::Range<u32>, dim: u32) -> Result<Box<dyn nexus_swarm::stage::StageRun>, Status> {
+        let inner = nexus_swarm::stage::StageBackend::open(&*self.inner, swarm, layers, dim)?;
+        Ok(Box::new(FlakyRun { inner, left: self.ok_runs }))
+    }
+}
+
+/// A peer serving stages through `backend` (trusted scope).
+fn peer_with(backend: Arc<dyn nexus_swarm::stage::StageBackend>, trusted: HashSet<[u8; 32]>) -> Arc<SwarmEndpoint> {
+    let ep = endpoint(Arc::new(NodeIdentity::ephemeral().unwrap()));
+    let mut sw = CapabilitySwitches { enabled: true, ..Default::default() };
+    sw.inference = Some(PeerScope::Trusted);
+    let server = Arc::new(StageServer::new(backend, sw, trusted, None));
+    let ep2 = Arc::clone(&ep);
+    tokio::spawn(async move {
+        while let Some(s) = ep2.accept().await {
+            tokio::spawn(discovery::serve_node_session_full(s, None, None, None, Some(Arc::clone(&server))));
+        }
+    });
+    ep
+}
+
+/// SWM-16 failover: the peer running the upper layers fails after a few calls (mid-prompt and mid-answer cases);
+/// the stage moves to a second peer, which replays the inputs and rebuilds its KV cache, and the tokens equal an
+/// uninterrupted local run (greedy with an injection, and sampled). The failed peer is never asked again; without
+/// any other peer the run fails cleanly; without `set_reopen` the old fail-fast behaviour stays.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change() {
+    let dir = tmp("failover");
+    let path = synthetic(&dir);
+    let engine = Arc::new(NexusEngine::load(&path, Some(512)).unwrap());
+    let total = engine.manifest().layers.len();
+    let cut = total / 2;
+    let dim = engine.embedding_dim() as u32;
+    let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
+    let me = endpoint(Arc::clone(&me_id));
+    let trusted: HashSet<[u8; 32]> = [me_id.public_key()].into_iter().collect();
+    let good_backend = Arc::new(EngineStageBackend::new());
+    good_backend.insert(SWARM, Arc::clone(&engine));
+    let good = peer_with(good_backend.clone(), trusted.clone());
+    let key = |p: &SwarmEndpoint| -> [u8; 32] { hex::decode(p.node_id()).unwrap().try_into().unwrap() };
+    let prompt = vec![4, 9, 3, 7, 5, 2, 6];
+    let delta = vec![6, 2, 8];
+    let want = reference(&engine, &prompt, 12, Some((4, delta.clone())));
+    let sampled = GenParams { max_tokens: 12, temperature: 0.9, top_k: 20, top_p: 0.95, seed: 7, ..GenParams::default() };
+    let mut want_sampled: Option<Vec<u32>> = None;
+    eprintln!("reference: {} tokens", want.len());
+    // ok_runs = 0: fails on the first prompt chunk; 1: after the prompt; 2: mid-answer (the sampled answer is short).
+    for ok_runs in [0usize, 1, 2] {
+        let flaky = peer_with(Arc::new(Flaky { inner: good_backend.clone(), ok_runs }), trusted.clone());
+        for sample in [false, true] {
+            let s = me.connect(flaky.local_addr().unwrap(), key(&flaky)).await.unwrap();
+            let remote = RemoteStage::open(s, &SWARM, cut as u32..total as u32, dim).await.unwrap();
+            let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..cut), Segment::Remote(remote)]).unwrap();
+            let asked: Arc<Mutex<Vec<Vec<[u8; 32]>>>> = Arc::new(Mutex::new(Vec::new()));
+            let (me2, good2, asked2) = (Arc::clone(&me), Arc::clone(&good), Arc::clone(&asked));
+            g.set_reopen(Box::new(move |layers, exclude| {
+                let (me2, good2, asked2) = (Arc::clone(&me2), Arc::clone(&good2), Arc::clone(&asked2));
+                Box::pin(async move {
+                    asked2.lock().unwrap().push(exclude);
+                    let k: [u8; 32] = hex::decode(good2.node_id()).unwrap().try_into().unwrap();
+                    let s = me2.connect(good2.local_addr().unwrap(), k).await.map_err(|_| Status::Busy)?;
+                    RemoteStage::open(s, &SWARM, layers, dim).await
+                })
+            }));
+            let got = if sample { g.generate(&prompt, &sampled, None).await.unwrap() } else { g.generate_greedy(&prompt, 12, Some((4, delta.clone()))).await.unwrap() };
+            assert_eq!(g.failovers(), 1, "ok_runs {ok_runs} sample {sample}: one failover expected ({} tokens)", got.len());
+            g.close().await;
+            let asked = asked.lock().unwrap().clone();
+            assert_eq!(asked.len(), 1);
+            assert!(asked[0].contains(&key(&flaky)), "the failed peer must be left out");
+            if sample {
+                // Sampled: equal to a run that never failed (same seed, same logits).
+                match &want_sampled {
+                    None => {
+                        let s = me.connect(good.local_addr().unwrap(), key(&good)).await.unwrap();
+                        let remote = RemoteStage::open(s, &SWARM, cut as u32..total as u32, dim).await.unwrap();
+                        let mut g2 = StagedGeneration::new(&engine, vec![Segment::Local(0..cut), Segment::Remote(remote)]).unwrap();
+                        let w = g2.generate(&prompt, &sampled, None).await.unwrap();
+                        g2.close().await;
+                        assert_eq!(got, w, "ok_runs {ok_runs}: sampled tokens changed after failover");
+                        want_sampled = Some(w);
+                    }
+                    Some(w) => assert_eq!(&got, w, "ok_runs {ok_runs}: sampled tokens changed after failover"),
+                }
+            } else {
+                assert_eq!(got, want, "ok_runs {ok_runs}: tokens changed after failover");
+            }
+        }
+    }
+    // No other peer: the factory has nothing to open, the run fails cleanly.
+    let flaky = peer_with(Arc::new(Flaky { inner: good_backend.clone(), ok_runs: 2 }), trusted.clone());
+    let s = me.connect(flaky.local_addr().unwrap(), key(&flaky)).await.unwrap();
+    let remote = RemoteStage::open(s, &SWARM, cut as u32..total as u32, dim).await.unwrap();
+    let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..cut), Segment::Remote(remote)]).unwrap();
+    g.set_reopen(Box::new(|_, _| Box::pin(async { Err(Status::Busy) })));
+    assert!(g.generate_greedy(&prompt, 12, None).await.is_err());
+    // Without failover turned on, a failing peer still ends the run (old behaviour).
+    let s = me.connect(flaky.local_addr().unwrap(), key(&flaky)).await.unwrap();
+    let remote = RemoteStage::open(s, &SWARM, cut as u32..total as u32, dim).await.unwrap();
+    let mut g = StagedGeneration::new(&engine, vec![Segment::Local(0..cut), Segment::Remote(remote)]).unwrap();
+    assert!(g.generate_greedy(&prompt, 12, None).await.is_err());
+    assert_eq!(g.failovers(), 0);
+    let _ = std::fs::remove_dir_all(dir);
+}

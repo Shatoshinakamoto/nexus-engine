@@ -2554,6 +2554,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             }
             // Backend idea 13: the P2P-AI profile, fixed for the life of the process.
             if profile.as_deref() == Some(nexus_p2p_profile::PROFILE_NAME) {
+                // LC-40 SECURITY: requests from different people share this runtime, so the prompt-prefix cache
+                // stays off unless NEXUS_PREFIX_CACHE asks for it: a hit shows in the time to first token and would
+                // reveal another user's prompt prefix (timing side channel, CWE-208).
+                nexus_runtime::set_prefix_cache_default(false);
                 let path = p2p_token_file.as_deref().ok_or_else(|| {
                     nexus_runtime::RuntimeError::InvalidInput(
                         "--profile p2p-ai needs --p2p-token-file (or NEXUS_P2P_TOKEN_FILE)".into(),

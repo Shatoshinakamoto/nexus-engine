@@ -13,6 +13,75 @@ This log records every security control, hardening change, vulnerability check, 
   prefixes, so answers do not change and no other client can reach the conversation (MPX-10 controls).
 - **Why it is secure now:** input validation of server-provided ids (CWE-20); no cross-client reuse (CWE-639).
 - **Verification:** `cargo test work_loop` and `scripts/work_loop_e2e.py` 9/9: HistoryTest/runs/2026-12-07_082842Z_work-loop_fb09590.
+## 2026-12-07 — SWM-16: bounded stage failover
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-400, CWE-664
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`, `swarm_node.rs`, `crates/nexus-swarm/src/manager.rs`, `stage.rs`
+- **What changed:** a failed peer stage can be re-opened on another peer. Kept inputs are capped at 256 MiB per generation (past it, failover is off for that run); at most 2 replacement peers per failure and 4 failovers per generation; a replacement must run exactly the failed layer range; peers that failed are excluded before dialing. Accepted risk: the replacement peer sees all residuals of the sequence so far (same exposure as the first peer, owner decision SWM-D7; scope and gate checks unchanged).
+- **Why it is secure now:** memory and retries are bounded (CWE-400); each layer still runs once, in order (CWE-664); the replacement is picked under the same scope rules as any stage (NIST AC-3).
+- **Verification:** `cargo test -p nexus-runtime --test swarm_stage_lab`; see the HistoryTest run linked in the changelog.
+
+## 2026-12-07 — DRV-10: integrity watch for model files
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-354 (improper validation of integrity check value), CWE-367, CWE-59, CWE-400, CWE-200
+- **Severity:** n/a (integrity: silently damaged model files could give wrong answers)
+- **Affected:** `crates/nexus-ollama/src/integrity_watch.rs` (new), `src/main.rs` (`integrity-check`), `crates/nexus-runtime/src/fourth_mode_safeguards.rs` (switch), `server/desktop_task_routes.rs` (gate), `storage_reports.rs`; `claude-ui/src/lib/driveHealth.ts`, `src/views/RuntimeDriveHealth.tsx`
+- **What changed:** SHA-256 baselines in a bounded local ledger (atomic writes, 4 MiB / 4,096 entries); a mismatch is confirmed by a second read before a file is called damaged; size/time are read before and after hashing so a concurrent rewrite is never reported as damage; canonical paths and regular files only; the run stops before the model is used; the route and card show file names only. Off by default (it reads every byte once).
+- **Why it is secure now:** NIST SP 800-53 SI-7 integrity verification of the model files before use, fail-closed on a confirmed change.
+- **Verification:** nexus-ollama lib 152, runtime lib 969, integrity_watch_task 1, storage_reports_route 1, CLI smoke, claude-ui 353 passed: `HistoryTest/runs/2026-12-07_083114Z_drive-safeguards_956790c`.
+
+## 2026-12-07 — Prompt-prefix cache on for local serving, off for shared serving (LC-40)
+- **Type:** hardening (accepted risk recorded)
+- **CVE / CWE / advisory:** none; CWE-208, CWE-400, CWE-770
+- **Severity:** n/a (no known vulnerability); KEV no
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`PrefixCache`, `server_prefix_cache_default`, `set_kv_store`), `crates/nexus-runtime/src/server.rs` (model load), `crates/nexus-runtime/src/main.rs` (`--profile p2p-ai`)
+- **What changed:** the HTTP server turns the prompt-prefix cache on for the models it serves when `NEXUS_PREFIX_CACHE` is unset and batching is off. The `p2p-ai` profile, the only mode that serves other people, turns that default off before serving. The cache gained a byte cap (`NEXUS_PREFIX_CACHE_MIB`, default 512) on top of the entry and token caps, and a KV page-format switch drops cached pages.
+- **Why it is secure now:** a cache hit is visible in the time to first token; where one person uses the runtime (loopback default) that reveals nothing new, and where several people share it the cache stays off unless the operator sets it (accepted-risk note in `docs/features/serving-runtime.md` section 8; CWE-208). Held memory is bounded by entries, tokens and bytes (NIST SC-5, CWE-400/770). Answers are unchanged (exact page reuse, tested).
+- **Verification:** `tests/lc40_prefix_cache_default.rs`; full runtime suite 1,330 passed, 2 known old failures ([`2026-12-07_081318Z_runtime-latency_f2a6568`](../HistoryTest/runs/2026-12-07_081318Z_runtime-latency_f2a6568/RUN.md)); speed and byte cap on a real model ([`2026-12-07_082137Z_runtime-latency_f2a6568`](../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)).
+
+## 2026-12-07 — Shortest-first admission without starvation (R9)
+- **Type:** hardening (scheduling policy change, default on)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20
+- **Severity:** n/a; KEV no
+- **Affected:** `crates/nexus-runtime/src/batch.rs` (`next_admit`, `skips`, `ADMIT_MAX_SKIPS`, `NEXUS_BATCH_ADMIT`); `scripts/bench_archive.py` (`--provenance`)
+- **What changed:** the batching scheduler admits the shortest waiting prompt first. A request passed over 8 times, or a preempted one, is admitted first in queue order, so a stream of short requests cannot starve a long one and a preemption victim cannot loop until it is failed. The benchmark archive gained an allow-listed provenance label.
+- **Why it is secure now:** bounded delay per request (NIST SC-5, CWE-400); `NEXUS_BATCH_ADMIT` is matched against a fixed value and `--provenance` against an allow-list (CWE-20). The bypass counters are bounded by the queue cap and removed on admission.
+- **Verification:** `shortest_first_admission_is_bounded`, `serving_batching::tight_kv_budget_preempts_and_still_matches_serial` (it caught the preemption loop before the fix) and the whole suite: [`2026-12-07_081245Z_runtime-admission_777042b`](../HistoryTest/runs/2026-12-07_081245Z_runtime-admission_777042b/RUN.md) (82 passed, 0 failed); `bench_archive.py verify` 93 entries, 0 problems.
+## 2026-12-07 — BENCH-4: standard benchmark metrics file
+- **Type:** hardening (new result file format and readers)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-117, CWE-400, CWE-73, CWE-200
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/bench_metrics.rs` (new), `src/main.rs` (`slice-run --metrics-out`), `crates/nexus-runtime/examples/serve_bench.rs`, `cube_bench.rs`, `scripts/bench_metrics.py` (new), `scripts/benchmark-native.py`, `tests/real/runtime/sweep_bench.py`, `scripts/bench_archive.py`
+- **What changed:** rows are allow-listed (labels `[A-Za-z0-9_./%-]{1,48}`, printable context up to 160 chars, finite numbers, 500 rows) on write and again on read, so a results file cannot forge report lines; files are created new (`create_new` / `O_EXCL`); the native benchmark puts only the model's file name in context, never its folder. Writing is opt-in per harness.
+- **Why it is secure now:** input validation at the archive boundary (NIST SP 800-53 SI-10), append-only results (AU-9), no user paths in archived data (CWE-200).
+- **Verification:** nexus-ollama lib 149, bench_archive 21, Python writer smoke passed: `HistoryTest/runs/2026-12-07_081952Z_benchmarks_18b33fa`.
+
+## 2026-12-07 — DIAG-2/3: CPU energy sensor and energy-measure CLI
+- **Type:** hardening (new opt-in sensor and CLI command)
+- **CVE / CWE / advisory:** CVE-2020-8694 (PLATYPUS, Intel RAPL power side channel; the reason Linux 5.10+ makes `energy_uj` root-only — respected, not worked around); CWE-250, CWE-78, CWE-73, CWE-400, CWE-703
+- **Severity:** n/a for NEXUS (no vulnerable code added; the CVE is a platform issue the design avoids re-opening)
+- **Affected:** `crates/nexus-ollama/src/energy.rs` (new), `src/main.rs` (`energy-measure`), `scripts/bench_archive.py`
+- **What changed:** the sensor reads only top-level RAPL zones with bounded reads (64 bytes, 64 zones), reports a refused read as `not_permitted` and never requests elevation; docs tell people not to loosen the counter's permissions. The CLI runs the measured command without a shell, writes its report only to a new file (`create_new`) and passes the command's failure on. Nothing runs unless the person calls the command.
+- **Why it is secure now:** least privilege (NIST SP 800-53 AC-6), no command injection surface (CWE-78), no overwrite (CWE-73), bounded input (CWE-400).
+- **Verification:** nexus-ollama lib 146, CLI smoke, bench_archive 19 passed; Windows type-check clean: `HistoryTest/runs/2026-12-07_081254Z_diagnostics_a37aedc`.
+## 2026-12-07 — SWM-17: gate settings on stage open
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/stage.rs`, `manager.rs`; `crates/nexus-runtime/src/swarm_stage.rs`, `engine.rs` (per-state gate), `swarm_node.rs`
+- **What changed:** a peer may ask a stage to run an activation gate.
+- **Why it is secure now:** exact-length wire format and an ASCII allow-list of at most 32 bytes, then the runtime's range-checked parser and a stage allow-list (CWE-20); the gate applies to that stage's own state only, never to the shared engine or other sessions; the per-state setter is crate-internal so no prefix-cache state can carry one. **Accepted risk:** the read-saving gates build input-major weight copies on the stage peer, bounded by the engine's existing cap (CWE-400); only peers allowed to use stages (`swarm.inference.enabled`, scope) can cause it.
+- **Verification:** [`2026-12-07_080717Z_swarm_0b9d1c2`](../HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md).
+
+## 2026-12-07 — DRV-11: drive-health card and storage reports route
+- **Type:** hardening (new management read route and desktop view)
+- **CVE / CWE / advisory:** none; controls for CWE-306, CWE-200, CWE-20, CWE-79, CWE-22
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/storage_reports.rs` (new), `server.rs` (route + `MANAGEMENT_READ_EXACT`), `server/desktop_task_routes.rs`; `claude-ui/src/lib/driveHealth.ts`, `src/views/RuntimeDriveHealth.tsx`, bridge allow-lists; `claude-rust/core` methods/endpoints
+- **What changed:** `GET /v1/nexus/storage/reports` needs the management token and a local origin; it takes no parameters and reads only the configured models folder's drive, and only while the person turned `storage_drive_health` on (opt-in sensor). The desktop shape-checks every field, caps texts at 200 characters and renders text only; the bridge action sends no body.
+- **Why it is secure now:** NIST SP 800-53 AC-3 (management read), SI-10 (input checks on the runtime's answer), privacy by default (no drive query unless opted in).
+- **Verification:** claude-ui 351, desktop core 337, runtime route + unit 2 passed: `HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f`.
 
 ## 2026-12-07 — Settings shares on the home network (opt-in listener)
 - **Type:** hardening (new opt-in network listener) + accepted risk

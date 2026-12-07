@@ -35,7 +35,13 @@
 //     ring and the sequence ceiling inherited from `PagedKvConfig`.
 //   - CWE-190: no arithmetic on token counts beyond comparisons; page math is
 //     the audited code of `PagedKvCache`.
-//   - Determinism: the running set is kept in arrival order, the queue is FIFO,
+//   - R9 (default since 2026-12-07; `NEXUS_BATCH_ADMIT=fifo` restores FIFO):
+//     admission takes the queued request with the shortest prompt instead of
+//     the front; a request bypassed `ADMIT_MAX_SKIPS` times is admitted next,
+//     so no request starves (CWE-400). Measured: short requests queued behind
+//     long prompts finish 6.5x sooner, long ones and total time unchanged.
+//   - Determinism: the running set is kept in arrival order, the queue is FIFO
+//     (or shortest-first with the bounded bypass above),
 //     and victim choice is a deterministic max over `(priority, arrival)`, so
 //     the same request stream always produces the same schedule.
 // Dependencies: crate::paged_kv (PKV-01), serde (already pinned).
@@ -70,6 +76,14 @@ pub enum VictimPolicy {
     Fifo,
     /// Largest priority value, then latest arrival.
     Priority,
+}
+
+/// R9: a queued request bypassed this many times by shortest-first admission is admitted next (no starvation).
+pub const ADMIT_MAX_SKIPS: u32 = 8;
+
+/// R9: shortest-prompt-first admission is the default; `NEXUS_BATCH_ADMIT=fifo` selects plain FIFO.
+fn admit_shortest_from_env() -> bool {
+    !std::env::var("NEXUS_BATCH_ADMIT").is_ok_and(|v| v.trim().eq_ignore_ascii_case("fifo"))
 }
 
 /// Scheduler configuration. Validated fail closed.
@@ -184,6 +198,9 @@ pub struct BatchScheduler {
     running: Vec<Running>,
     finished: VecDeque<FinishedRecord>,
     preempt_counts: BTreeMap<String, u32>,
+    /// R9: shortest-prompt-first admission (opt-in) and how often each queued request was bypassed.
+    admit_shortest: bool,
+    skips: BTreeMap<String, u32>,
     arrival_counter: u64,
     admitted_total: u64,
     preempted_total: u64,
@@ -205,11 +222,44 @@ impl BatchScheduler {
             running: Vec::new(),
             finished: VecDeque::new(),
             preempt_counts: BTreeMap::new(),
+            admit_shortest: admit_shortest_from_env(),
+            skips: BTreeMap::new(),
             arrival_counter: 0,
             admitted_total: 0,
             preempted_total: 0,
             finished_total: 0,
         })
+    }
+
+    /// R9 (arena `07-research-portfolio` R9, NX-14): turns shortest-prompt-first admission on or off for this
+    /// scheduler (default on; `NEXUS_BATCH_ADMIT=fifo` at creation turns it off).
+    pub fn set_admit_shortest(&mut self, on: bool) {
+        self.admit_shortest = on;
+    }
+
+    /// Index of the queued request to admit next: the front in FIFO mode. In shortest-first mode, the earliest
+    /// preempted request or request already bypassed [`ADMIT_MAX_SKIPS`] times, else the one with the shortest
+    /// prompt (earliest on ties).
+    fn next_admit(&self) -> Option<usize> {
+        if self.queue.is_empty() {
+            return None;
+        }
+        if !self.admit_shortest {
+            return Some(0);
+        }
+        // A preempted request (put back at the front for recompute) or one bypassed too often goes first, in queue
+        // order: otherwise shorter arrivals could keep a victim out until it hits MAX_PREEMPTIONS.
+        if let Some(i) = self.queue.iter().position(|r| {
+            self.preempt_counts.get(&r.id).copied().unwrap_or(0) > 0
+                || self.skips.get(&r.id).copied().unwrap_or(0) >= ADMIT_MAX_SKIPS
+        }) {
+            return Some(i);
+        }
+        self.queue
+            .iter()
+            .enumerate()
+            .min_by_key(|(i, r)| (r.prompt_tokens, *i))
+            .map(|(i, _)| i)
     }
 
     fn check_id(&self, id: &str) -> Result<(), String> {
@@ -307,9 +357,10 @@ impl BatchScheduler {
         // page count and the watermark. A request that does not fit stops
         // admission (no reordering, no partial state).
         while self.running.len() < self.cfg.max_running {
-            let Some(front) = self.queue.front().cloned() else {
+            let Some(at) = self.next_admit() else {
                 break;
             };
+            let front = self.queue[at].clone();
             let stats = self.cache.stats();
             let pages_needed = front.prompt_tokens.div_ceil(self.cache.page_size());
             // SECURITY: admit only with one decode-token page of headroom, so a
@@ -323,7 +374,12 @@ impl BatchScheduler {
             }
             self.cache.allocate_sequence(&front.id)?;
             self.cache.append(&front.id, front.prompt_tokens)?;
-            self.queue.pop_front();
+            // R9: every request ahead of the admitted one was bypassed once (bounded by ADMIT_MAX_SKIPS).
+            for r in self.queue.iter().take(at) {
+                *self.skips.entry(r.id.clone()).or_insert(0) += 1;
+            }
+            self.skips.remove(&front.id);
+            self.queue.remove(at);
             self.arrival_counter += 1;
             self.running.push(Running {
                 id: front.id.clone(),
@@ -512,6 +568,56 @@ mod tests {
             max_new,
             priority: 0,
         }
+    }
+
+    /// R9: shortest-first admission takes short prompts ahead of a long front request, and a request bypassed
+    /// ADMIT_MAX_SKIPS times is admitted next even while shorter ones keep arriving (no starvation).
+    #[test]
+    fn shortest_first_admission_is_bounded() {
+        let mut s = sched(256, 1, VictimPolicy::Fifo);
+        assert!(s.admit_shortest || std::env::var("NEXUS_BATCH_ADMIT").is_ok(), "shortest-first by default");
+        s.enqueue(req("long", 100, 1)).unwrap();
+        s.enqueue(req("s1", 5, 1)).unwrap();
+        s.enqueue(req("s2", 3, 1)).unwrap();
+        // max_running 4: all fit; admitted order is shortest first.
+        let rep = s.service().unwrap();
+        assert_eq!(rep.admitted, vec!["s2".to_string(), "s1".to_string(), "long".to_string()]);
+        for id in ["s2", "s1", "long"] {
+            s.retire(id).unwrap();
+        }
+        // Starvation bound: one slot free at a time, shorter requests keep arriving.
+        s.enqueue(req("big", 100, 1)).unwrap();
+        for k in 0..3 {
+            s.enqueue(req(&format!("fill{k}"), 4, 1)).unwrap();
+        }
+        let first = s.service().unwrap().admitted; // 3 fills + big (4 slots)
+        assert_eq!(first.last().map(String::as_str), Some("big"));
+        for id in &first {
+            s.retire(id).unwrap();
+        }
+        let mut s = sched(256, 1, VictimPolicy::Fifo);
+        s.set_admit_shortest(true);
+        s.enqueue(req("big", 100, 1)).unwrap();
+        let mut admitted_big_after = None;
+        for round in 0..20u32 {
+            s.enqueue(req(&format!("x{round}"), 4, 1)).unwrap();
+            // Keep exactly one slot free: fill the other three with long-lived requests first time only.
+            if round == 0 {
+                for k in 0..3 {
+                    s.enqueue(req(&format!("hold{k}"), 2, 1)).unwrap();
+                }
+            }
+            let got = s.service().unwrap().admitted;
+            if got.iter().any(|g| g == "big") {
+                admitted_big_after = Some(round);
+                break;
+            }
+            for g in got.iter().filter(|g| g.starts_with('x')) {
+                s.retire(g).unwrap();
+            }
+        }
+        let round = admitted_big_after.expect("big must not starve");
+        assert!(round <= ADMIT_MAX_SKIPS, "big admitted after {round} rounds");
     }
 
     #[allow(clippy::field_reassign_with_default)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass

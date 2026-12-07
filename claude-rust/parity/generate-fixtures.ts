@@ -484,6 +484,7 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "diagnosticsGet",
   "diagnosticsExport",
   "diagnosticsDelete",
+  "storageReports",
   "swarmStatus",
   "swarmSettingsGet",
   "swarmSettingsSet",

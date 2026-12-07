@@ -94,6 +94,27 @@ def correct(report: dict, expected: str) -> bool:
     return expected.lower() in a.lower()
 
 
+def write_standard_metrics(path: Path, rows: list, configs: list) -> None:
+    """BENCH-4: per configuration, the standard metrics file (scripts/bench_metrics.py), next to results.json."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "bench_metrics", Path(__file__).resolve().parents[3] / "scripts" / "bench_metrics.py")
+    bm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bm)
+    m = bm.BenchMetrics("sweep-bench")
+    for name in configs:
+        rs = [x for x in rows if x["config"] == name]
+        if not rs:
+            continue
+        ctx = f"{name}, {len(rs)} questions"
+        m.push("correct_ratio", sum(x["correct"] for x in rs) / len(rs), "", ctx)
+        m.push("tokens_in", sum(x["prompt_tokens"] for x in rs) / len(rs), "tokens", ctx + ", mean")
+        m.push("tokens_out", sum(x["generated_tokens"] for x in rs) / len(rs), "tokens", ctx + ", mean")
+        m.push("cycles", sum(x["cycles"] for x in rs) / len(rs), "", ctx + ", mean")
+        m.push("wall_s", sum(x["wall_s"] for x in rs) / len(rs), "s", ctx + ", mean per question")
+    m.write_new(str(path))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     ap.add_argument("binary")
@@ -157,6 +178,7 @@ def main() -> int:
                      f"{sum(x['cycles'] for x in rs)/len(rs):.1f} | {sum(x['prompt_tokens'] for x in rs)/len(rs):.0f} | "
                      f"{sum(x['model_ms'] for x in rs)/len(rs)/1000:.0f} |")
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_standard_metrics(out / "metrics.json", rows, a.configs.split(","))
     print("\n".join(lines))
     return 0
 

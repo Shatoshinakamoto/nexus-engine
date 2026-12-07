@@ -1,0 +1,50 @@
+{
+ "energy_measured": false,
+ "entry": {
+  "area": "runtime-admission",
+  "bench_id": "2026-12-07_080500Z_runtime-admission_6d02d02",
+  "branch_or_pr": "",
+  "category": "prefill-latency",
+  "commit": "6d02d023",
+  "date_utc": "2026-12-07T08:05:00Z",
+  "machine": "cloud container",
+  "made_by": "add",
+  "made_utc": "2026-12-07T08:22:31Z",
+  "provenance": "measured",
+  "source_run": "2026-12-07_080500Z_runtime-admission_6d02d02",
+  "title": "R9 A/B: FIFO vs shortest-prompt-first admission, 4 long + 8 short requests (Qwen2.5-0.5B)",
+  "verdict": "pass"
+ },
+ "headline": "see report",
+ "metrics": [
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/adm1/admit.jsonl",
+   "unit": "",
+   "value": 74.69
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/adm1/admit.jsonl",
+   "unit": "",
+   "value": 73.78
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/adm1/admit.jsonl",
+   "unit": "",
+   "value": 79.18
+  },
+  {
+   "context": "wall_s",
+   "name": "wall_s",
+   "source": "results/adm1/admit.jsonl",
+   "unit": "",
+   "value": 75.36
+  }
+ ],
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1dd9a769ad80522041e7d3ebcbb2a5b6e2e1d6bc115dab087eaa628bb5e90107",
+   "size": 2026
+  },
+  "artifacts/drv10_cli_smoke.sh": {
+   "sha256": "80b1e620a976c8eb2c17ccf4cf13b990a429dfc95091e2c3e30ab8274dbb4123",
+   "size": 1050
+  },
+  "command.txt": {
+   "sha256": "954cb11f7ed1c86e552be37d18fc3878dfef871fa137ee4c7bac38d64f12db52",
+   "size": 584
+  },
+  "environment.md": {
+   "sha256": "b694d10240158e68b6d697e703defdbeddec41d33c21a035e8a9efd0068d670a",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "154f644d84b9dbc810528a7ae1ed15597b37d2caa15077ac897fbc9b5811e802",
+   "size": 644
+  },
+  "results/summary.txt": {
+   "sha256": "d26b612fecc29200f3da875a3f4423260730afdb198d9cfbb3949a1a88d1b88e",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06ee63ec3164f4712bbf437f4feb23f1ffb301dda1322209693f944622e1fcf0",
+  "run_id": "2026-12-07_081952Z_benchmarks_18b33fa"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "956790c2f4f9e326df4570b1a05f970f546063ed",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:28:45Z",
+  "dirty": true,
+  "duration_s": 135.8,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082845Z_drive-safeguards_956790c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1120,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-10 integrity watch: ledger, desktop slice-run gate, CLI, drive-health card",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

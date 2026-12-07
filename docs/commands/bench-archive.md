@@ -9,6 +9,7 @@ feature page: [features/benchmark-archive.md](../features/benchmark-archive.md).
 python3 scripts/bench_archive.py candidates
 python3 scripts/bench_archive.py add --from-run <run id> --category <category> [--metrics FILE] [--raw PATH ...]
                                      [--analysis TEXT] [--energy TEXT] [--redact WORD ...] [--no-run-files] [--force]
+                                     [--provenance measured|simulated|imported]
 python3 scripts/bench_archive.py backfill [--sources CSV]
 python3 scripts/bench_archive.py index
 python3 scripts/bench_archive.py verify [<entry id> ...] [--quiet]
@@ -28,6 +29,31 @@ Privileges: an ordinary user. It reads `HistoryTest/runs/` and the files you nam
 | `index` | Regenerates `INDEX.md` and `INDEX.csv` from the entry folders (newest first). |
 | `verify` | Checks every entry (or the ids given): manifest SHA-256 of every file, no missing or extra files, the source run's manifest unchanged, `raw.zip` CRCs, member names, symlink members, inflate cap and a secret scan of every report and ZIP member; then that the index files match. Exit 1 on any problem. |
 
+## Standard metrics file (BENCH-4)
+
+Harnesses write one machine-readable file the archive reads directly (no `--metrics` needed). Writers:
+`crates/nexus-ollama/src/bench_metrics.rs` and its Python twin `scripts/bench_metrics.py`.
+
+```json
+{"schema": "nexus-bench-metrics/1", "harness": "serve_bench",
+ "metrics": [{"name": "total_tokens_per_s", "value": 41.2, "unit": "tok/s", "context": "served, 4 sessions x 64 tokens"}]}
+```
+
+| Harness | How to get the file |
+|---|---|
+| `nexus-ollama slice-run` | `--metrics-out FILE` |
+| `serve_bench`, `cube_bench` (nexus-runtime examples) | `NEXUS_BENCH_METRICS=FILE cargo run --release -p nexus-runtime --example serve_bench -- ...` |
+| `scripts/benchmark-native.py` | `--metrics-out FILE` |
+| `tests/real/runtime/sweep_bench.py` | always writes `metrics.json` in its `--out` folder |
+| `nexus-ollama energy-measure` | `--out FILE` (its own report; the archive reads `energy_j`, `avg_power_w`, `joules_per_token`) |
+
+Standard names (use them when the harness measures the thing): `tokens_in`, `tokens_out`, `ttft_ms`,
+`decode_tokens_per_s`, `total_tokens_per_s`, `itl_ms_p50`, `itl_ms_p95`, `peak_ram_bytes`, `bytes_read`,
+`read_gib_per_s`, `wall_s`, `energy_j`, `joules_per_token`. Rules: names and units are 1-48 characters of
+`[A-Za-z0-9_./%-]`, context is printable text up to 160 characters, at most 500 rows, finite numbers only; the file is
+always created new. The archive re-checks every row when it reads one (CWE-20, CWE-117). Put the file in the run's
+`results/` folder (record the harness with `history_test.py run --results FILE`) so `add --from-run` finds it.
+
 ## Options of `add`
 
 | Option | Type / values | Default | What it does |
@@ -41,6 +67,7 @@ Privileges: an ordinary user. It reads `HistoryTest/runs/` and the files you nam
 | `--redact` | word, repeatable | none | Extra word to blank everywhere (for example a machine name) |
 | `--no-run-files` | switch | off | Do not copy the source run's own files into `raw.zip` (they stay in the run folder) |
 | `--force` | switch | off | Replace an existing entry. **Breaks the append-only rule**; use only to repair an entry made in the same change, never an older one |
+| `--provenance` | `measured`, `simulated`, `imported` | `measured` | AR-11 label shown in REPORT.md, metrics.json and the index, so a number from a model, replay or another tool is never read as a measurement of this engine. Entries made before 2026-12-07 show `unlabelled`. Allow-listed (CWE-20) |
 
 `backfill --sources` takes another CSV (default `HistoryTest/benchmarks/sources.csv`): `run_id,category,reason`,
 `#` comment lines allowed.

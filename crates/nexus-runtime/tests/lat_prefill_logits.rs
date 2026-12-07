@@ -15,7 +15,11 @@ const IDS: [u32; 20] = [1, 17, 42, 5, 99, 3, 64, 8, 120, 33, 71, 12, 7, 88, 101,
 
 /// The synthetic DeepSeek-V3-shaped model (batched path supported), compiled to F16.
 fn engine() -> NexusEngine {
-    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("lat_prefill_{}", std::process::id()));
+    // One folder per call: the tests in this file run in parallel, and a shared folder let one test delete the
+    // other's half-written model ("GGUF file too short: 0 bytes", seen 2026-12-07).
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("lat_prefill_{}_{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     let src = d.join("s.gguf");

@@ -439,6 +439,10 @@ pub struct StageGenerateRequest {
     /// Sampler seed (default 42), so a sampled run can be repeated.
     #[serde(default)]
     pub seed: Option<u64>,
+    /// Activation gate for every layer of the run, here and on the stage peers (`SWM-17`): `off`, `keep=`, `tau=`,
+    /// `sdown=`, `sffn=` or `pred=` (default: this node's engine gate here, the peers' own engine gates there).
+    #[serde(default)]
+    pub gate: Option<String>,
     /// Tokens to generate (1..=256).
     #[serde(default = "default_stage_tokens")]
     pub max_tokens: usize,
@@ -504,6 +508,12 @@ pub fn parse_stage_generate(r: &StageGenerateRequest) -> Result<(), String> {
     }
     if r.top_k.is_some_and(|k| k > 1000) {
         return Err("top_k must be 0 to 1000".into());
+    }
+    // SECURITY: wire allow-list, then the stage allow-list (CWE-20).
+    if let Some(g) = &r.gate {
+        if !nexus_swarm::stage::gate_setting_ok(g) || crate::swarm_stage::stage_gate(g).is_err() {
+            return Err("gate must be off, keep=, tau=, sdown=, sffn= or pred= with a value in range".into());
+        }
     }
     if r.max_tokens == 0 || r.max_tokens > MAX_STAGE_TOKENS {
         return Err(format!("max_tokens must be 1 to {MAX_STAGE_TOKENS}"));
@@ -588,7 +598,7 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
         shown.push(json!({"layers": [0, local], "where": "here"}));
     }
     for r in ranges {
-        let st = handle.open_stage(swarm, r.start as u32..r.end as u32, dim, Duration::from_secs(10)).await.map_err(|e| format!("no stage peer for layers {}..{}: {e}", r.start, r.end))?;
+        let st = handle.open_stage_gated(swarm, r.start as u32..r.end as u32, dim, Duration::from_secs(10), req.gate.as_deref()).await.map_err(|e| format!("no stage peer for layers {}..{}: {e}", r.start, r.end))?;
         shown.push(json!({"layers": [r.start, r.end], "where": "peer"}));
         plan.push(crate::swarm_stage::Segment::Remote(st));
     }
@@ -608,7 +618,27 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
         ..d
     };
     let mut g = crate::swarm_stage::StagedGeneration::new(&engine, plan).map_err(|_| "bad plan".to_string())?;
+    // SWM-17: the same gate for the local layers as the peers run (checked in `parse_stage_generate`).
+    if let Some(gs) = &req.gate {
+        g.set_gate(Some(crate::swarm_stage::stage_gate(gs).map_err(|_| "bad gate".to_string())?));
+    }
+    // SWM-16: a peer that leaves mid-answer is replaced by another peer offering the same layers (same gate),
+    // never one that already failed; the replacement replays the inputs so the tokens do not change.
+    {
+        let h = handle.clone();
+        let gate = req.gate.clone();
+        g.set_reopen(Box::new(move |layers, exclude| {
+            let h = h.clone();
+            let gate = gate.clone();
+            Box::pin(async move {
+                h.open_stage_excluding(swarm, layers, dim, Duration::from_secs(10), gate.as_deref(), &exclude)
+                    .await
+                    .map_err(|_| nexus_swarm::exchange::Status::Busy)
+            })
+        }));
+    }
     let toks = g.generate(&ids, &params, None).await;
+    let failovers = g.failovers();
     g.close().await;
     let toks = toks.map_err(|_| "a stage peer failed".to_string())?;
     let finish = if toks.len() >= req.max_tokens { "length" } else { "stop" };
@@ -618,6 +648,7 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
         "finish_reason": finish,
         "token_ids": toks,
         "plan": shown,
+        "failovers": failovers,
         "seconds": t.elapsed().as_secs_f64(),
     }))
 }
@@ -636,6 +667,7 @@ mod tests {
             top_p: None,
             top_k: None,
             seed: None,
+            gate: None,
             max_tokens: t,
             stages: st,
             local_layers: None,
@@ -643,6 +675,7 @@ mod tests {
         let msg = |role: &str, content: &str| crate::tokenizer::ChatMessageInput { role: role.into(), content: content.into() };
         let chat = |m: Vec<crate::tokenizer::ChatMessageInput>| StageGenerateRequest { messages: Some(m), ..ok("m.gguf", "", 8, 1) };
         assert!(parse_stage_generate(&chat(vec![msg("system", "be brief"), msg("user", "hi")])).is_ok());
+        assert!(parse_stage_generate(&StageGenerateRequest { gate: Some("sffn=0.75".into()), ..ok("m.gguf", "hi", 8, 1) }).is_ok());
         for bad in [
             chat(vec![]),
             chat(vec![msg("tool", "x")]),
@@ -653,6 +686,10 @@ mod tests {
             StageGenerateRequest { temperature: Some(2.5), ..ok("m.gguf", "hi", 8, 1) },
             StageGenerateRequest { top_p: Some(0.0), ..ok("m.gguf", "hi", 8, 1) },
             StageGenerateRequest { top_k: Some(1001), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest { gate: Some("profile".into()), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest { gate: Some("sffn=2".into()), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest { gate: Some("SFFN=0.7".into()), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest { gate: Some("lpred=0.5".into()), ..ok("m.gguf", "hi", 8, 1) },
         ] {
             assert!(parse_stage_generate(&bad).is_err());
         }

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "62e16e06511155628955279c7416d15d8a925718a528d6c956145d4fd3ef8611",
+   "size": 2263
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "cc020e6e2fbcf25b5e999d76c75b70dfad1875a3e19a5d3ac0f00c6c081808a0",
+   "size": 134
+  },
+  "logs/lc2122.log": {
+   "sha256": "0d77e159612205e5dbd73a4f5aa768e956eceacdbfdfd73218b6ab69e7fd56bd",
+   "size": 984
+  },
+  "results/summary.txt": {
+   "sha256": "f90c45831041248aea3e6e37b72418a80885c4114877385b9c8acb44afb4b34e",
+   "size": 389
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3814c2c582a4167581e16ee2c218e3e12412314d13dcde9a7a7a831bf7ef6716",
+  "run_id": "2026-12-07_082800Z_runtime-admission_777042b"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T08:33:02Z",
+  "commit": "8115f2441d117221f27d54b1801c79920a1c7d86",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:33:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_083302Z_runtime-latency_8115f24",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LC-21, LC-22)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LC-21 huge pages and LC-22 load prefetch: cloud check (no change)",
+  "verdict": "pass",
+  "verdict_reason": "No change: LC-21 dropped (no gain); LC-22 moved to the PC pass (needs a real drive, and must respect the drive-safety read guards)."
+ },
+ "schema": 1
+}
