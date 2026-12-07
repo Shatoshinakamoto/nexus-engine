@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5afb079a8c7312cc6bc85a11e891f93eecc05a6d335d001068a9c4ed2c1235a8",
+   "size": 1431
+  },
+  "command.txt": {
+   "sha256": "a0730b36b25c70b6b4e32d311128322d1c8bcb1ece15575f8651d3c3ba127096",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "d5cc8d0803f5021f593e11723451bfae2f7d0a03fdb7f5d4329cdd3a21a099b9",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "10325870e9096d01027564b66cf6f8e0be2e63a369cb36092776504ff3125338",
+   "size": 2412
+  },
+  "results/summary.txt": {
+   "sha256": "55deb09c599fde0a3346f0bbb7f13df19a68d56bf53f6eed0013939c07addaf5",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bbee6173942f5fdb67b1328c773764d9d911fd1edfc983497d071d677e043b60",
+  "run_id": "2026-12-07_213603Z_runtime-ogec_dc818f6"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dc818f6dcbe9ec394da8eae9d7004c24a439ce0e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:37:27Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_213727Z_runtime-ogec_dc818f6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "fetch_models.py tests after adding the mimi lock entry",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

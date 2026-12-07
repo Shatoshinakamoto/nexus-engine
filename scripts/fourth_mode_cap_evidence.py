@@ -40,6 +40,10 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs",
     ROOT / "crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs",
     ROOT / "crates/nexus-airlock/tests/fourth_mode_cap_contracts.rs",
+    # Domain VII SQLite-NX (feature `sqlite-nx`); run with --features sqlite-nx.
+    ROOT / "crates/nexus-store/tests/fourth_mode_cap_contracts.rs",
+    # Domains I-II + sweep/slice routes + grid rows (thread "Build fourth-mode slice swarms and sweeps", 2026-12-07).
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"

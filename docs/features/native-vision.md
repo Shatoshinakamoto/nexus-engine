@@ -106,11 +106,11 @@ curl -s localhost:11434/api/chat -d '{"model": "gemma3-4b", "stream": false,
 |---|---|---|---|
 | candle-core, candle-nn | 0.11.1 (already pinned in the workspace) | CPU matmul (gemm), LayerNorm, softmax | no new crate added; see the security log entry of 2026-11-30 |
 
-No new crates. JPEG is not decoded yet (a pinned decoder needs a CVE check first).
+JPEG (2026-12-07): `zune-jpeg` =0.5.15 (pure Rust, MIT/Apache-2.0/Zlib), pinned in the workspace; OSV.dev lists no advisories for `zune-jpeg` or `zune-core` (checked 2026-12-07). Pictures are size-capped (8192 px a side, 40 MP) from the header before any pixel buffer is allocated, and a decoder panic is caught and returned as a refusal (CWE-400, CWE-248).
 
 ## 6. Limitations and known risks
 
-- Projectors `gemma3`, `idefics3` and `qwen2vl_merger` only; PNG only (JPEG is refused by name). Qwen2.5-VL
+- Projectors `gemma3`, `idefics3` and `qwen2vl_merger` only; PNG and JPEG (baseline and progressive; EXIF orientation is not applied, other formats are refused by name). Qwen2.5-VL
   (window attention, SwiGLU tower) and Pixtral / LLaVA are not supported yet.
 - SmolVLM: no image splitting (only the global 512x512 view), so fine detail is lost on large pictures.
 - Resizing is bilinear for every family; Hugging Face uses bicubic (Qwen2-VL) or Lanczos (SmolVLM), so soft tokens
@@ -133,7 +133,8 @@ No new crates. JPEG is not decoded yet (a pinned decoder needs a CVE check first
 | `this model has no vision encoder; it cannot read images` | The `.nexus` was converted without the projector. Re-convert from the Ollama tag (projector found automatically) or pass `--mmproj`. |
 | `note: the model's vision projector is not converted (...)` at convert | The projector is not a gemma3 `clip` file or its layout differs; the text model is still converted. |
 | `note: the model's vision projector is not converted` for `qwen2.5vl_merger` or `pixtral` | Not supported yet (NRT-5 continues). |
-| `JPEG pictures are not supported yet` | Convert the picture to PNG. |
+| `jpeg-too-large` / `jpeg-size-invalid` | The JPEG is over 40 MP or 8192 px a side; resize it. |
+| `jpeg-colour-unsupported` | A CMYK or other unusual JPEG; convert it to RGB JPEG or PNG. |
 | `remote image URLs are not fetched` | Send the picture inline as a data URL. |
 
 ## 8. Test evidence
@@ -154,3 +155,5 @@ No new crates. JPEG is not decoded yet (a pinned decoder needs a CVE check first
   kittens photo "Two tabby kittens are sprawled out on a bright pink sofa, playfully interacting with television
   remote controls..."; bee photo "A bumblebee."; red disc "Circle, red color."; two pictures "Picture 1: Red,
   Picture 2: Blue"; with no picture the model asks for one. Times: 116 s for one picture end to end, 337 s for two.
+
+- JPEG input (2026-12-07): Gemma 3 4B names the bee in a full camera-size JPEG (5184 x 3456) through a `data:image/jpeg` URL and Ollama `images`; the six earlier checks still pass, 7/7 ([`2026-12-07_214024Z_runtime-vision_d5f8010`](../../HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010/RUN.md)).

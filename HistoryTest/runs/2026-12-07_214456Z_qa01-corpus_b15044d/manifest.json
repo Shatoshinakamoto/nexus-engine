@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a9f3aaa22341ffb67ebd27ed40ac617602014bf0a4e53fceaed9194840452ced",
+   "size": 1424
+  },
+  "command.txt": {
+   "sha256": "d9de905228fd937c737c3aeec6d75c266a48c58ff3f37cf75c396951ae371c07",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "1438f4275f1b10ed8260a7a7d474f31516440c59c9456c8f39b8992e32d83afb",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "be19bdf2dd8457fd3c27f59e3ea6d1aea90f3788bf08995116a6c91626801ab9",
+   "size": 42
+  },
+  "results/summary.txt": {
+   "sha256": "2f1b1f74e353be7a59af18fff0681d6def0cbeca0b003c7463cbc2e76b0f1af2",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a022c8f717518547cf9de20919c8d1fa77edc2c349af717c6042e9e691c29f8f",
+  "run_id": "2026-12-07_214318Z_nxllm-n3-decode_b15044d"
+ },
+ "run": {
+  "area": "qa01-corpus",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b15044d98b9527add108c3c2a4bbb88d2c149574",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:44:56Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_214456Z_qa01-corpus_b15044d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-QA-01 corpus check with per-file digests filled",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

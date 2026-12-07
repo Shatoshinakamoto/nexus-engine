@@ -53,6 +53,8 @@ nexus-detect.workspace = true
 memmap2.workspace = true
 # Compressed `.nxu` transport (roadmap NT-13); see the workspace pin.
 miniz_oxide.workspace = true
+# NRT-1 JPEG pictures for vision models; see the workspace pin.
+zune-jpeg.workspace = true
 bytemuck.workspace = true
 axum.workspace = true
 tokio.workspace = true
@@ -62,6 +64,13 @@ regex.workspace = true
 thiserror.workspace = true
 clap.workspace = true
 sha2.workspace = true
+# f16 anchors on the latent thought bus (CAP-543); same version the lock already carries.
+half = "2.7.1"
+# SECURITY: rusqlite 0.43 (bundled SQLite, already pinned in the workspace for nexus-store; RUSTSEC-2026-0459 fixed)
+# with its `serialize` feature for the fourth mode cognitive workspace database snapshots (cognitive_workspace.rs,
+# CAP-401/527) and the fourth-mode sweep cursor + audit ledger (fourth_mode_sweep_engine.rs, CAP-041/051);
+# parameterized statements only (CWE-89). No new crate is downloaded.
+rusqlite = { workspace = true, features = ["serialize"] }
 hex.workspace = true
 futures-util = "0.3"
 # Opt-in live Hub transport (UNX-DET-10, NEXUS_HUB_TRANSPORT=https): already a

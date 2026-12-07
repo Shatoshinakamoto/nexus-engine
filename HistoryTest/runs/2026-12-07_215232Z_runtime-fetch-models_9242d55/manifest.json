@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c0b8cc4ce40a07cca6ab01e88108511fb5f1110c6b090ae67c2e500315791084",
+   "size": 1537
+  },
+  "command.txt": {
+   "sha256": "77c369a545a7f052eb87b7a86e74b39f497cbab60681fc15eab29f0328df0af3",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "1779fe9e6dfa7eeab448a5377bebb98f1d20c03972a9f51735fedf334a03491d",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "093b569b6e439393c6ec918de45ff149769564e8e3d876342585c7809841f7bc",
+   "size": 906
+  },
+  "results/summary.txt": {
+   "sha256": "eb8efb31dc67fae00cff31a180a2b4c349b4377c5eee0ea4224fcbd71db8b5c2",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8a69a753260091e6e76ab5479cd73f732792e8264b397079abb250946e1a273",
+  "run_id": "2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2"
+ },
+ "run": {
+  "area": "runtime-fetch-models",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9242d559e2aa208397c37da8ed061f55a58dcf7a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:52:32Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_215232Z_runtime-fetch-models_9242d55",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime-fetch-models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

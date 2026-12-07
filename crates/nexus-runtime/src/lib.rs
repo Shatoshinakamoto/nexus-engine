@@ -66,7 +66,18 @@ pub mod engine;
 pub mod error;
 pub mod fidelity_gate;
 pub mod fourth_mode;
+/// Fourth mode cognitive git with a branchable SQLite database and KV anchors (opt-in, CAP-401..404, 527..529).
+pub mod cognitive_workspace;
+/// Binary latent thought bus (CAP-543, opt-in).
+pub mod latent_bus;
+/// Per-request `sla_contract` envelope middleware (CAP-545).
+pub mod sla_envelope;
 pub mod fourth_mode_domains;
+// Fourth-mode Domains I-II opt-in builds (2026-12-07): core tiles, sweep engine, combinatorial grid, API.
+pub mod fourth_mode_core;
+pub mod fourth_mode_sweep_engine;
+pub mod fourth_mode_grid;
+pub mod fourth_mode_api;
 pub mod fourth_mode_safeguards;
 pub mod fuse_native;
 pub mod generation_record;
@@ -88,6 +99,11 @@ pub mod cpu_topology;
 // RTM-1 measured memory bandwidth (opt-in NEXUS_BANDWIDTH_PROBE=1). Remove with the file and the
 // `mem_bandwidth` field in hardware.rs.
 pub mod mem_bandwidth;
+// RTM-14 read-only energy counters + NEXUS_ECO (threads at the bandwidth knee). Remove with src/energy.rs.
+pub mod energy;
+// RTM-9 one memory budget across loaded models (opt-in NEXUS_RESIDENCY_BUDGET_MB). Remove with src/residency.rs
+// and its calls in server.rs.
+pub mod residency;
 pub mod helper_lifetime;
 pub mod hub_lookup;
 pub mod image_backend;
@@ -392,7 +408,8 @@ pub fn matvec_parallel_min_elems() -> usize {
 }
 
 /// Row-shard thread count for one matvec: `NEXUS_MATVEC_THREADS` (1..=64, or `topology` = physical cores minus one on
-/// machines with more than 4, from [`cpu_topology`], MDC-2), else the CPU count capped at 8.
+/// machines with more than 4, from [`cpu_topology`], MDC-2), else with `NEXUS_ECO=1` the bandwidth knee (RTM-14),
+/// else the CPU count capped at 8.
 /// `1` disables sharding. Read once per process; an invalid value falls back to the default (fail safe).
 ///
 /// Security: bounded by [`MATVEC_MAX_THREADS`] (`CWE-400`); the value only chooses how many threads share one
@@ -417,6 +434,8 @@ pub fn matvec_threads() -> usize {
                 .ok()
                 .filter(|n| (1..=MATVEC_MAX_THREADS).contains(n))
                 .unwrap_or(default),
+            // RTM-14 Eco: no explicit count -> threads at the measured bandwidth knee.
+            None if energy::eco_enabled() => energy::eco_threads().clamp(1, MATVEC_MAX_THREADS),
             None => default,
         }
     })

@@ -166,10 +166,39 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 22:23:48 | swarm | `049a478` | pass | [SWM-19 split LoRA training on real Qwen2.5-0.5B + synthetic (two lab nodes)](runs/2026-12-07_222348Z_swarm_049a478/RUN.md) |
+| 2026-12-07 22:22:24 | claude-ui | `816982b` | pass | [claude-ui suite + CLI-9 cli-programs tests after num_predict/Think/CLI-9 change](runs/2026-12-07_222224Z_claude-ui_816982b/RUN.md) |
+| 2026-12-07 22:21:51 | develop-native-clickthrough | `816982b` | partial | [DEV-2/14/16 real-window checks after num_predict fix](runs/2026-12-07_222151Z_develop-native-clickthrough_816982b-2/RUN.md) |
+| 2026-12-07 22:21:51 | develop-native-clickthrough | `816982b` | fail | [DEV-2/14/16 real-window checks, first run (found 32-token reply cap)](runs/2026-12-07_222151Z_develop-native-clickthrough_816982b/RUN.md) |
+| 2026-12-07 22:20:48 | fourth-mode-caps | `dc259db` | pass | [FM-V contract tests in five crates (CAP-543, CAP-545 added)](runs/2026-12-07_222048Z_fourth-mode-caps_dc259db/RUN.md) |
+| 2026-12-07 22:17:11 | fourth-mode-caps | `0ee4382` | pass | [FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests incl. SQLite-NX)](runs/2026-12-07_221711Z_fourth-mode-caps_0ee4382/RUN.md) |
+| 2026-12-07 22:15:19 | fourth-mode-caps | `e26b244` | fail | [FM-V contract tests: CAP-543 latent bus, CAP-545 SLA envelope (+ all earlier CAP tests)](runs/2026-12-07_221519Z_fourth-mode-caps_e26b244/RUN.md) |
+| 2026-12-07 22:13:22 | runtime-prefix-attn | `6021057` | pass | [RTM-10 shared-prefix attention lab: sessions 2/8/16 x prefix 1k/4k/8k](runs/2026-12-07_221322Z_runtime-prefix-attn_6021057/RUN.md) |
+| 2026-12-07 22:11:43 | fourth-mode-swarm-sweeps | `3b7fbf2` | pass | [Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)](runs/2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2/RUN.md) |
+| 2026-12-07 22:11:27 | fourth-mode-swarm-sweeps | `4fd803b` | fail | [Fourth mode Domains I-II + sweep routes + grid rows: 65 contract tests (evidence run)](runs/2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b/RUN.md) |
+| 2026-12-07 22:07:32 | runtime-residency | `e24cdee` | pass | [RTM-9 residency budget: planner unit tests + server cache integration tests](runs/2026-12-07_220732Z_runtime-residency_e24cdee/RUN.md) |
+| 2026-12-07 22:06:22 | nexus-cli-agent | `ce38533` | pass | [CLI-5 real: nexus image/voice/music/video on the native runtime with provenance verification](runs/2026-12-07_220622Z_nexus-cli-agent_ce38533-2/RUN.md) |
+| 2026-12-07 22:06:22 | nexus-cli-agent | `ce38533` | pass | [CLI-5 agent_* unit tests](runs/2026-12-07_220622Z_nexus-cli-agent_ce38533/RUN.md) |
+| 2026-12-07 22:05:01 | fourth-mode-caps | `dcf920d` | pass | [Fourth mode contract tests: + Domain VII SQLite-NX (CAP-242..268, 539, 540) (evidence run)](runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d/RUN.md) |
+| 2026-12-07 22:03:25 | runtime-sweep-bench | `772f8d4` | partial | [SWP-B4: paraphrased and two-hop questions, sweep extras (Qwen2.5 1.5B q4_0, cloud CPU)](runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4/RUN.md) |
+| 2026-12-07 22:01:00 | runtime-eco | `4b9792b` | pass | [RTM-14 energy counters + Eco thread choice: unit tests and cloud smoke](runs/2026-12-07_220100Z_runtime-eco_4b9792b/RUN.md) |
+| 2026-12-07 21:54:34 | fourth-mode-caps | `23d808b` | pass | [Fourth mode contract tests: + cognitive workspace (evidence run)](runs/2026-12-07_215434Z_fourth-mode-caps_23d808b/RUN.md) |
+| 2026-12-07 21:52:32 | runtime-fetch-models | `9242d55` | pass | [runtime-fetch-models](runs/2026-12-07_215232Z_runtime-fetch-models_9242d55/RUN.md) |
+| 2026-12-07 21:49:41 | nexus-cli-agent | `8b0f7b1` | pass | [CLI-6 real: nexus --tools with Qwen2.5-Coder 7B, nexus-proxy and MCP gateway (filesystem server)](runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2/RUN.md) |
+| 2026-12-07 21:49:41 | nexus-cli-agent | `8b0f7b1` | pass | [CLI-6 tool client + DEV-18 think budget unit tests](runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1/RUN.md) |
+| 2026-12-07 21:45:41 | runtime-dedup | `a9de22c` | pass | [RTM-12 identical tensor bytes across the cloud model files (9 GGUF)](runs/2026-12-07_214541Z_runtime-dedup_a9de22c/RUN.md) |
+| 2026-12-07 21:44:56 | qa01-corpus | `b15044d` | pass | [UNX-QA-01 corpus check with per-file digests filled](runs/2026-12-07_214456Z_qa01-corpus_b15044d/RUN.md) |
+| 2026-12-07 21:44:09 | claude-rust | `7c5bd96` | pass | [Desktop core tests after merging main (RUNTIME_ACTIONS 107, parity fixtures regenerated)](runs/2026-12-07_214409Z_claude-rust_7c5bd96/RUN.md) |
+| 2026-12-07 21:43:18 | nxllm-n3-decode | `b15044d` | pass | [NXLLM N3: NEXUS vs llama.cpp b13055 decode tok/s on the same GGUF](runs/2026-12-07_214318Z_nxllm-n3-decode_b15044d/RUN.md) |
+| 2026-12-07 21:42:30 | qa05-sd-reference | `b15044d` | partial | [UNX-QA-05 NEXUS SD 2.1 DDIM vs diffusers reference from identical noise](runs/2026-12-07_214230Z_qa05-sd-reference_b15044d/RUN.md) |
+| 2026-12-07 21:40:24 | runtime-vision | `d5f8010` | pass | [runtime-vision](runs/2026-12-07_214024Z_runtime-vision_d5f8010/RUN.md) |
 | 2026-12-07 21:37:51 | fourth-mode-caps | `1e4cf3b` | pass | [Fourth mode contract tests: + CAP-441, CAP-323 (evidence run)](runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b/RUN.md) |
+| 2026-12-07 21:37:27 | runtime-ogec | `dc818f6` | fail | [fetch_models.py tests after adding the mimi lock entry](runs/2026-12-07_213727Z_runtime-ogec_dc818f6/RUN.md) |
+| 2026-12-07 21:36:03 | runtime-ogec | `dc818f6` | pass | [OGEC-11 step 1: Mimi speech codec natively on CPU (whole and 80 ms streaming)](runs/2026-12-07_213603Z_runtime-ogec_dc818f6/RUN.md) |
 | 2026-12-07 21:36:03 | runtime-fitcards | `f90dde7` | pass | [RTM-4 fit cards: unit tests (sign/verify/tamper/hostile/fixtures)](runs/2026-12-07_213603Z_runtime-fitcards_f90dde7/RUN.md) |
+| 2026-12-07 21:35:28 | runtime-ogec | `dc818f6` | pass | [OGEC-9b video loop with the numpy clip backend (no ffmpeg): banded vs tiny decode, trail score](runs/2026-12-07_213528Z_runtime-ogec_dc818f6/RUN.md) |
 | 2026-12-07 21:34:12 | swarm | `84b9f77` | pass | [SWM-17 profile gates on peer stages](runs/2026-12-07_213412Z_swarm_84b9f77/RUN.md) |
 | 2026-12-07 21:33:24 | runtime-nns-tpred-real | `5f10da1` | fail | [NNS-5 trained neuron predictor (tpred) on Qwen2.5 0.5B Q8_0: negative](runs/2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1/RUN.md) |
+| 2026-12-07 21:32:53 | runtime-jobs-unit | `f41765d` | pass | [RUN-08 job record unit tests (output_id, old records load)](runs/2026-12-07_213253Z_runtime-jobs-unit_f41765d/RUN.md) |
 | 2026-12-07 21:30:51 | fourth-mode-caps | `7c235bd` | pass | [Fourth mode contract tests: CAP-028, CAP-541, state API (evidence run)](runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd/RUN.md) |
 | 2026-12-07 21:28:55 | fourth-mode-caps | `422028f` | pass | [Fourth mode contract tests: CAP-028, CAP-541, state API](runs/2026-12-07_212855Z_fourth-mode-caps_422028f/RUN.md) |
 | 2026-12-07 21:28:49 | p2p-desktop | `bed7bea` | pass | [Batch 2 re-run: Share compute card, bridge actions, --p2p sidecar staging](runs/2026-12-07_212849Z_p2p-desktop_bed7bea/RUN.md) |
@@ -180,12 +209,15 @@ runs.
 | 2026-12-07 21:24:51 | kernels-kquant | `3ea4556` | pass | [kernels-kquant](runs/2026-12-07_212451Z_kernels-kquant_3ea4556/RUN.md) |
 | 2026-12-07 21:24:10 | swarm | `de73b27` | pass | [SWM-16 slow-peer re-placement and several sessions per stage peer](runs/2026-12-07_212410Z_swarm_de73b27/RUN.md) |
 | 2026-12-07 21:21:51 | claude-rust | `772f8d4` | pass | [claude-rust core tests after retrievalModelDefaultsSet and sweepRun key changes](runs/2026-12-07_212151Z_claude-rust_772f8d4/RUN.md) |
+| 2026-12-07 21:21:44 | claude-rust | `dc818f6` | pass | [OGEC-14 imageStart action: desktop core tests incl. parity fixtures](runs/2026-12-07_212144Z_claude-rust_dc818f6/RUN.md) |
+| 2026-12-07 21:21:41 | claude-ui | `dc818f6` | pass | [OGEC-14 Studio Image card: UI unit tests + typecheck](runs/2026-12-07_212141Z_claude-ui_dc818f6/RUN.md) |
 | 2026-12-07 21:21:29 | claude-ui | `772f8d4` | pass | [Desktop UI tests after sweep extras, model defaults card and Answer from a document](runs/2026-12-07_212129Z_claude-ui_772f8d4/RUN.md) |
 | 2026-12-07 21:21:14 | runtime-sweep | `772f8d4` | pass | [Sweep roadmap 2026-12-07: sweep_exec/sweep_plus/sweep_sources unit tests + sweep route test](runs/2026-12-07_212114Z_runtime-sweep_772f8d4/RUN.md) |
 | 2026-12-07 21:20:06 | release | `bda41c2` | invalid | [README Option A quick start, verbatim, fresh clone (cloud Docker)](runs/2026-12-07_212006Z_release_bda41c2/RUN.md) |
 | 2026-12-07 21:19:26 | runtime-threads | `4d154e7` | pass | [MDC-2 matvec thread curve (1,2,4,8,topology) on Qwen 0.5B and SmolLM2 Q8_0](runs/2026-12-07_211926Z_runtime-threads_4d154e7/RUN.md) |
 | 2026-12-07 21:17:59 | claude-ui | `bed7bea` | pass | [claude-ui unit tests for the desktop plan review](runs/2026-12-07_211759Z_claude-ui_bed7bea/RUN.md) |
 | 2026-12-07 21:17:23 | nexus-cli-agent | `8be56f9` | pass | [agent_ + work_loop unit tests after CLI-4/7/8](runs/2026-12-07_211723Z_nexus-cli-agent_8be56f9/RUN.md) |
+| 2026-12-07 21:16:43 | runtime-ogec | `dc818f6` | pass | [OGEC-14 quick-preview image decode: HTTP field + Studio task route](runs/2026-12-07_211643Z_runtime-ogec_dc818f6/RUN.md) |
 | 2026-12-07 21:12:11 | runtime | `d794d28` | pass | [Runtime lib, small crates and claude-rust-core after serde_json 1.0.157](runs/2026-12-07_211211Z_runtime_d794d28/RUN.md) |
 | 2026-12-07 21:12:05 | security-scan | `d794d28` | pass | [cargo-audit on all four lockfiles after the 2026-12-07 updates](runs/2026-12-07_211205Z_security-scan_d794d28/RUN.md) |
 | 2026-12-07 21:12:04 | swarm | `d4791e0` | pass | [SWM-14 training updates through the relay; SWM-11 chat parser and text stream](runs/2026-12-07_211204Z_swarm_d4791e0/RUN.md) |
@@ -195,7 +227,9 @@ runs.
 | 2026-12-07 21:09:33 | p2p-core | `d794d28` | pass | [nexus-p2p-core copy + P2P control routes + supervisor + runtime lib](runs/2026-12-07_210933Z_p2p-core_d794d28/RUN.md) |
 | 2026-12-07 21:09:13 | ternary-kernels | `bd51ab3` | pass | [ARM NEON twin for block-sparse Q8_0: all-blocks-active bit-identical under qemu-aarch64](runs/2026-12-07_210913Z_ternary-kernels_bd51ab3/RUN.md) |
 | 2026-12-07 21:06:52 | runtime-topology | `8a315ea` | pass | [MDC-1/RTM-1 CPU topology + measured bandwidth unit tests and cloud values](runs/2026-12-07_210652Z_runtime-topology_8a315ea/RUN.md) |
+| 2026-12-07 21:06:00 | runtime-image-jobs | `f41765d` | pass | [UNX-API-08 / UNX-RUN-08: real SD 2.1 image jobs, image preview and the fixed-seed DDIM picture](runs/2026-12-07_210600Z_runtime-image-jobs_f41765d/RUN.md) |
 | 2026-12-07 21:05:31 | fourth-mode-caps | `babe4c3` | pass | [Fourth mode FM-V contract tests, evidence run](runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3/RUN.md) |
+| 2026-12-07 21:05:22 | runtime-ogec | `dc818f6` | pass | [OGEC-14 quick-preview image decode over HTTP (decode: preview\|full)](runs/2026-12-07_210522Z_runtime-ogec_dc818f6/RUN.md) |
 | 2026-12-07 21:03:09 | fourth-mode-caps | `5882677` | pass | [Fourth mode FM-V contract tests (SafeTensors-NX, Cell-Major, .nxm v2, domains, safeguards)](runs/2026-12-07_210309Z_fourth-mode-caps_5882677/RUN.md) |
 | 2026-12-07 21:01:56 | ternary-kernels | `d4791e0` | partial | [LAT-15 NEON twin of the exact attention fast path: bit-identical under qemu-aarch64 (opt-in)](runs/2026-12-07_210156Z_ternary-kernels_d4791e0/RUN.md) |
 | 2026-12-07 21:01:00 | nexus-cli-agent | `8be56f9` | pass | [CLI-8 resume after restart (Qwen2.5-Coder 7B)](runs/2026-12-07_210100Z_nexus-cli-agent_8be56f9/RUN.md) |
@@ -203,6 +237,7 @@ runs.
 | 2026-12-07 20:59:35 | runtime-adapter-export | `d763703` | pass | [runtime-adapter-export](runs/2026-12-07_205935Z_runtime-adapter-export_d763703/RUN.md) |
 | 2026-12-07 20:59:31 | nt08-nt10-relay-pow | `d4791e0` | pass | [NT-08 relay exchange + NT-10 proof-of-work on adverts](runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0/RUN.md) |
 | 2026-12-07 20:59:29 | runtime-gemma4-batched | `d763703` | pass | [runtime-gemma4-batched](runs/2026-12-07_205929Z_runtime-gemma4-batched_d763703/RUN.md) |
+| 2026-12-07 20:56:14 | claude-ui | `3967d2c` | pass | [UNX-DET-09 / UNX-API-13 desktop halves and UNX-QA-01 digests](runs/2026-12-07_205614Z_claude-ui_3967d2c/RUN.md) |
 | 2026-12-07 20:55:22 | claude-ui | `4614edb` | pass | [claude-ui suite after CWF-9 export button](runs/2026-12-07_205522Z_claude-ui_4614edb/RUN.md) |
 | 2026-12-07 20:54:45 | runtime-latency | `d4791e0` | pass | [LAT-13 cost of scalar exp in attention softmax (not built: gain too small for a lossy switch)](runs/2026-12-07_205445Z_runtime-latency_d4791e0-2/RUN.md) |
 | 2026-12-07 20:54:45 | runtime-latency | `d4791e0` | pass | [LAT-12 two concurrent chat requests on nexus-runtime serve: same greedy answers, no stall](runs/2026-12-07_205445Z_runtime-latency_d4791e0/RUN.md) |

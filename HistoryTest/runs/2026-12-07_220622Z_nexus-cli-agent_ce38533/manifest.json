@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e3248231f21246c01f2822b2c7a050e2cdb047b90237c6f9342a78a76a8571ec",
+   "size": 1611
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9bb482b81555842ade3e9c414c9df18a632b1cfda661c8e27ad0da6b9a95a9cd",
+   "size": 134
+  },
+  "logs/cargo-media.log": {
+   "sha256": "5261b1cc813f54527ae5536c69a6795e50d311ce1e69e9232074ef1e23b83267",
+   "size": 1962
+  },
+  "results/summary.txt": {
+   "sha256": "baca15b72adf0182ee9b186432de56dca5b7049064930136e03869a852cdd871",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8a69a753260091e6e76ab5479cd73f732792e8264b397079abb250946e1a273",
+  "run_id": "2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2"
+ },
+ "run": {
+  "area": "nexus-cli-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:06:22Z",
+  "commit": "ce385332699763532fe865b5433175df55550fc0",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:06:22Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_220622Z_nexus-cli-agent_ce38533",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build Develop tab and NEXUS CLI (CLI-5)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CLI-5 agent_* unit tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

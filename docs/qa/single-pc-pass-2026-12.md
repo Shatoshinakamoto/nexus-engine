@@ -48,6 +48,31 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       (release build) and record pages per second. No GPU.
 - [ ] FM-PC-3: CAP-541 slice latency in a release build on the PC (the test prints debug-build medians; record the
       release medians in the run's NOTES).
+- [ ] FM-PC-10: CAP-545 `max_ram_mb` on Windows reads private bytes through `K32GetProcessMemoryInfo`: the
+      `cap545_sla_contract_envelope` test (part of FM-PC-1) must see the 16 MiB cap refused (503) there too. CAP-543:
+      record the latent exchange median the same test prints in a release build (`--nocapture` in a separate pass).
+
+## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+
+- [ ] FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
+  `cargo test -p nexus-proxy --test fourth_mode_cap_contracts -- --test-threads=1`; archive the run. Checks WAL
+  snapshot isolation, temp-file cleanup and the page codec on NTFS / x86-64 Windows.
+- [ ] FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
+  record the printed on-save median (cloud debug median 2026-12-07: about 4.8 ms); then index this repository's
+  `crates/` through `POST /v1/nexus/db/twin/index` and record the time for one saved file.
+- [ ] FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
+  until then only note whether a TPM is present. No GPU work in any of these checks.
+
+## Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+
+- [ ] FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
+  archive the run. Checks atomic checkpoint rename over an existing file on NTFS, SQLite WAL cursor/ledger files,
+  RAID-0 striping across two real drives (set the member paths to A: and another drive), and the SSE heatmap.
+- [ ] FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
+  (`/v1/nexus/sweeps/start`), step 75 times, export, set `NEXUS_SWEEP_TRUSTED_KEYS` on the second runtime to the
+  first's key, import, finish; the certificate must equal a single-runtime run. Record bundle size (expect < 16 MB).
+- [ ] FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
+  `.nxm` tensor list on A: (read-only) and record pinned bytes vs the 140-280 MB band; no GPU work.
 
 ## Not part of this pass
 

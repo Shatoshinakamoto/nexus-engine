@@ -688,6 +688,37 @@ export function createMockBridge(): Bridge {
         });
       case "modelLabelSet":
         return ok({ ok: true, source_badge: "You said", user_label: body ?? {} });
+      case "generationSchemaGet":
+        // Demo copy of the registry's shape (registry/unx-generation-params.json), trimmed to two tasks.
+        return ok({
+          task_id: "UNX-API-13",
+          tasks: {
+            "text-generation": {
+              params: [
+                { id: "max_tokens", type: "integer", range: { min: 1, max: 4096 }, meaning: "most tokens to generate" },
+                { id: "temperature", type: "number", range: { min: 0, max: 2 }, meaning: "sampling temperature" },
+                { id: "top_p", type: "number", range: { min: 0, max: 1 }, meaning: "nucleus cut-off" },
+                { id: "stop_sequences", type: "string[]", range: { max_items: 16 }, meaning: "texts that end the answer" },
+              ],
+              samplers: ["greedy", "top_k", "top_p"],
+              schedulers: [],
+            },
+            "text-to-image": {
+              params: [
+                { id: "steps", type: "integer", range: { min: 1, max: 150 }, meaning: "denoising steps" },
+                { id: "scheduler", type: "name", range: { registry: "schedulers" }, meaning: "a scheduler id" },
+                { id: "negative_prompt", type: "string", range: { max_bytes: 4096 }, meaning: "what to avoid" },
+              ],
+              samplers: [],
+              schedulers: ["ddim", "euler"],
+            },
+          },
+          samplers: [{ id: "greedy" }, { id: "top_k" }, { id: "top_p" }],
+          schedulers: [{ id: "ddim" }, { id: "euler" }],
+          backend_support: [
+            { backend_id: "nexus-native-nxm", mapped_params: ["max_tokens", "temperature", "top_p", "stop_sequences", "steps", "scheduler", "negative_prompt"], notes: "demo" },
+          ],
+        });
       case "taxonomyGet":
         return ok({
           nx_taxonomy_version: 1,
@@ -828,6 +859,7 @@ export function createMockBridge(): Bridge {
       case "nxuUnpack":
       case "musicStart":
       case "speechStart":
+      case "imageStart":
       case "taskGet":
       case "taskCancel":
         return { ok: false, error: "This runs in the NEXUS runtime on your computer; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };

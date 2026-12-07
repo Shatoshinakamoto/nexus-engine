@@ -1,0 +1,11 @@
+id: 2026-12-07_222224Z_claude-ui_816982b
+verdict: pass
+verdict_reason: not recorded
+passed: 376
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 816982b46cdaeeb4d090209ee70281b510cf59ae
+machine: cloud

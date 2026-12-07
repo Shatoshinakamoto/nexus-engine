@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "01a1aec2b03e4d2a9f54e223042a3dd653dd43a1ed98ac46917e0722231a5231",
+   "size": 1611
+  },
+  "command.txt": {
+   "sha256": "fa58418f7d5edb97d5c683a1d42fedaadbd80cc22c80c3b9401146dbb99d2a3b",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "45be9f9bcfafa8222f2295113e55ad9caf12334a8f40525077eacb7ec2d04726",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "bb24dac8b899009111e1d66cc39292b64109d2fd6b0c200b2cdce960796ec58f",
+   "size": 2479
+  },
+  "results/summary.txt": {
+   "sha256": "ec5226419d9db89408eb79421547c0364e1db031a3efe683a0d65a549b6c86ee",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "040d615413210e22949a4b65a7e5cdd2b368e605e8653fddbd38b7fa1b126c40",
+  "run_id": "2026-12-07_213603Z_runtime-fitcards_f90dde7"
+ },
+ "run": {
+  "area": "runtime-dedup",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a9de22cece63ffd3a889b7b3a8ebc308d8dda39c",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:45:41Z",
+  "dirty": false,
+  "duration_s": 9.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_214541Z_runtime-dedup_a9de22c",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-12 identical tensor bytes across the cloud model files (9 GGUF)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

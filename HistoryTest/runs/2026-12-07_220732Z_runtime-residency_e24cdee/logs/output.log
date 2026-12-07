@@ -1,0 +1,32 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 51s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-b392a80bd8b85194)
+
+running 6 tests
+test residency::tests::evicts_least_recently_used_idle_first ... ok
+test residency::tests::fits_together_keeps_both ... ok
+test residency::tests::no_budget_never_evicts ... ok
+test residency::tests::reloading_the_same_name_does_not_count_twice ... ok
+test residency::tests::in_use_and_pinned_are_kept_or_refused ... ok
+test residency::tests::pins_are_allow_listed_and_bounded ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1032 filtered out; finished in 0.00s
+
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running tests/load_singleflight.rs (target/release/deps/load_singleflight-56b5654e5526d09a)
+
+running 2 tests
+test failing_loads_release_every_waiter ... ok
+test concurrent_first_requests_share_one_load ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/residency_budget.rs (target/release/deps/residency_budget-01dc74948f0d1e76)
+
+running 3 tests
+test models_that_fit_stay_loaded_and_alternate_without_reload ... ok
+test over_budget_unloads_least_recently_used_idle_model ... ok
+test a_model_in_use_or_pinned_is_never_unloaded ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

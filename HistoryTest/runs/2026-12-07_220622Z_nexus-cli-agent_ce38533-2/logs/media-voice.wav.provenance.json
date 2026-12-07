@@ -1,0 +1,20 @@
+{
+  "schema": "nexus-cli-media/1",
+  "media": "voice",
+  "sha256": "1d5ff76cfaacc7debd651732d9461e8986006240e08fc7285df2a7356f36c620",
+  "output": null,
+  "verify": {
+    "ai_generated": true,
+    "created_utc": "2026-12-07T22:02:54Z",
+    "key_id": "02595029314284c0",
+    "made_by_this_installation": true,
+    "mark_present": true,
+    "mark_source": "embedded",
+    "media": "speech",
+    "model": "vits-ljs",
+    "ok": true,
+    "payload_sha256": "ade18bb3f8ed23f6e45ec3346c3a66f344eccb6d60b72ab90c7cf4ce7d6e8374",
+    "sidecar_matches_file": null,
+    "signature": "valid"
+  }
+}

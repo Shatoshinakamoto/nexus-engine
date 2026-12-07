@@ -1,0 +1,11 @@
+id: 2026-12-07_221143Z_fourth-mode-swarm-sweeps_3b7fbf2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 133
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 219.0
+commit: 3b7fbf24a1c32b6888ffc56e42f2eb01df579af2
+machine: cloud

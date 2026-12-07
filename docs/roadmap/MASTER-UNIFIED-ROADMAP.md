@@ -217,6 +217,9 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Answer confidence (top-1 probability signal)](../features/answer-confidence.md)
 - [CPU topology and measured memory bandwidth in the hardware profile](../features/cpu-topology-and-bandwidth.md)
 - [Fourth mode capability verification (FM-V)](../features/fourth-mode-verification.md)
+- [Fourth mode slice swarms, sweeps and grid rows (Domains I-II, 2026-12-07)](../features/fourth-mode-swarm-sweeps.md)
+- [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
+- [SQLite-NX fourth-mode embedded database engine (Domain VII)](../features/sqlite-nx.md)
 - [Compressed KV pages: FP16 and int8 with centered keys (opt-in, `RTM-8` / `AR-21`)](../features/kv-store.md)
 - [Local diagnostics log (DIAG-1, DIAG-4, DIAG-5)](../features/local-diagnostics.md)
 - [Model-load singleflight (`AR-01`)](../features/model-load-singleflight.md)
@@ -233,6 +236,10 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [NXWP exact weight packing (`nexus-weightpack`, opt-in)](../features/weightpack.md)
 - [Native K-quant and BF16 kernels (`NFL-2`, opt-in)](../features/native-kquant-kernels.md)
 - [Shared P2P-AI desktop core and owner-local P2P control routes](../features/nexus-p2p-core.md)
+- [Cognitive workspace: branchable database and KV anchors (fourth mode)](../features/cognitive-workspace.md)
+- [Latent thought bus (fourth mode CAP-543)](../features/latent-thought-bus.md)
+- [Per-request SLA contract envelope (fourth mode CAP-545)](../features/sla-contract-envelope.md)
+- [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
 
 ## Command reference
 
@@ -598,6 +605,9 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Decentralized public diagnostics: design, threat model and user notice (DIAG-6)](../roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md)
 - [PC pass list: desktop, P2P porting, remediation and release rows](../qa/pc-pass-desktop-p2p-release.md)
 - [Single full PC pass: index of every thread's PC checks (December 2026)](../qa/single-pc-pass-2026-12.md)
+- [Real measurement scripts (2026-12-07)](../commands/real-measurement-scripts.md)
+- [tensor_dedup example tool (RTM-12)](../commands/tensor-dedup.md)
+- [Universal NXM parity map status (generated)](./universal-nxm/07-parity-status.md)
 
 ## How this index is kept true
 

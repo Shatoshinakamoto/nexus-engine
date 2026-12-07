@@ -1,0 +1,11 @@
+id: 2026-12-07_220325Z_runtime-sweep-bench_772f8d4
+verdict: partial
+verdict_reason: No extra showed a real improvement over the baseline on this small model, so none becomes a default. Larger-model check stays PC check P-SWP-1.
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 772f8d40
+machine: cloud

@@ -181,6 +181,28 @@ export function setConversationModel(id: string, model: string): void {
 }
 
 /**
+ * Longest reply the app asks for (`num_predict`, 2026-12-07). Without it the native runtime used its server default of
+ * 32 tokens, so Develop and Chat answers were cut short (found by the DEV-2 real-window run). Ollama's own default is
+ * unlimited; 2,048 keeps a runaway answer bounded (CWE-400). The person can still press Stop.
+ */
+export const DEFAULT_REPLY_TOKENS = 2048;
+
+/** DEV-18: least thinking tokens when Think is on for a NEXUS runtime model (MPX-7; the runtime caps it at 16,384). */
+export const THINK_BUDGET_TOKENS = 1024;
+
+/** One entry of the proxy's model list (only the fields read here). */
+export type TagModel = { name?: string; details?: { format?: string; nexus_direct_label?: string } };
+
+/**
+ * DEV-18: true for a model the NEXUS runtime serves (direct loads carry `nexus_direct_label`; `.nexus` and gguf-direct
+ * formats), the only models that take a runtime thinking budget. Ollama models get the Think prompt only.
+ */
+export function isRuntimeModel(m: TagModel): boolean {
+  const f = m.details?.format ?? "";
+  return Boolean(m.details?.nexus_direct_label) || f.startsWith("gguf-direct") || f.startsWith("nexus");
+}
+
+/**
  * SWP-C7 "Answer from a document": adds the question and a finished sweep answer to a conversation as one user
  * turn and one assistant turn (no model call here; the sweep already ran in the runtime).
  * @param convId conversation to add to (a missing id does nothing).
@@ -208,7 +230,7 @@ export async function sendMessage(
   bridge: Bridge,
   convId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[] } = {},
+  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number } = {},
 ): Promise<string | null> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return null;
@@ -237,11 +259,18 @@ export async function sendMessage(
     trimNotified.add(convId);
     toast("info", "Long chat", `The ${dropped} oldest messages were left out of this request so it fits what the app sends at once.`);
   }
-  const reqOpts: { temperature?: number; top_p?: number } = {};
+  const reqOpts: { temperature?: number; top_p?: number; num_predict?: number } = { num_predict: DEFAULT_REPLY_TOKENS };
   if (options.temperature !== undefined) reqOpts.temperature = options.temperature;
   if (options.top_p !== undefined) reqOpts.top_p = options.top_p;
   // MPI-12: every reply is opened for mid-prompt injection; it costs nothing unless a message is added.
-  const r = await bridge.chat.start({ model: conv.model, messages: history, options: Object.keys(reqOpts).length ? reqOpts : undefined, inject: true });
+  const r = await bridge.chat.start({
+    model: conv.model,
+    messages: history,
+    options: Object.keys(reqOpts).length ? reqOpts : undefined,
+    inject: true,
+    // DEV-18: Think's runtime thinking budget, only when the caller says the model is a NEXUS runtime model.
+    ...(options.thinkTokens ? { thinkTokens: options.thinkTokens } : {}),
+  });
   if (!r.ok) {
     patchTurn(convId, assistantTurn.id, { streaming: false, error: r.error });
     return null;

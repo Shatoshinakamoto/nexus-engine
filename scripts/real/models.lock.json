@@ -894,8 +894,8 @@
     "deepseek-v2-lite-chat-gguf": {
       "repo": "second-state/DeepSeek-V2-Lite-Chat-GGUF",
       "revision": "fbba16c9ee1ba016b0ab083938acb7be061f970f",
-      "licence": "other",
-      "licence_note": "",
+      "licence": "deepseek",
+      "licence_note": "DeepSeek Model License (LICENSE-MODEL of deepseek-ai/DeepSeek-V2-Lite-Chat): use-based restrictions; the second-state card says other; fetched only with --accept-licence",
       "role": "DeepSeek-V2-Lite-Chat 15.7B (deepseek2 family: MLA attention, 64 routed + 2 shared experts) as GGUF Q4_0 (runs zero-copy); 8.3 GiB, --allow-large only",
       "files": [
         {
@@ -1083,7 +1083,7 @@
       "repo": "LiquidAI/LFM2-350M-GGUF",
       "revision": "8fdc9d526b7ed346b19257551b05816c7912ecc2",
       "licence": "lfm1.0",
-      "licence_note": "",
+      "licence_note": "LFM Open License v1.0 (LICENSE in the repository, pinned with the weights); owner accepted it for testing only 2026-12-05; fetched only with --accept-licence",
       "role": "LFM2-350M (Liquid AI hybrid: gated short-conv blocks + GQA attention) as GGUF Q8_0 for the native short-conv graph (NRT-3); fetched only with --accept-licence lfm2-350m-gguf (owner decision 2026-12-05)",
       "files": [
         {
@@ -1215,6 +1215,35 @@
         }
       ],
       "large": true
+    },
+    "mimi": {
+      "repo": "kyutai/mimi",
+      "revision": "89091b3e466eb6a9d11e537bf26b144f194978f7",
+      "licence": "cc-by-4.0",
+      "licence_note": "",
+      "role": "streaming speech codec (Kyutai Mimi, CC-BY-4.0) for the native full-duplex speech research (OGEC-11)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 1117,
+          "git_blob": "907c57dc64c983785bfc68572e4e8ab8eddd64b8"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 384649828,
+          "sha256": "bac7e85083dcded655d24eaadde7e6eea34c0da1b35fa2d284e641bd2b942a5e"
+        },
+        {
+          "path": "preprocessor_config.json",
+          "size": 234,
+          "git_blob": "ba40914f4f49ab98a8ca545d4892ef7291a39592"
+        },
+        {
+          "path": "README.md",
+          "size": 4357,
+          "git_blob": "d1e30734ef1f02f47b5d4ade90707fbe5412151c"
+        }
+      ]
     }
   }
 }

@@ -1351,3 +1351,583 @@ async fn domain_xiv_state_and_dataset_routes_over_http() {
     server.abort();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// ------------------------------------------------------- Domain XI: cognitive workspace
+
+/// CAP-401 CAP-402 CAP-403 CAP-404: cognitive git with a real database side and KV anchor. Fork saves the
+/// working SQLite image and the context tokens (anchor id = SHA-256 of the tokens, recomputed
+/// here independently) in the commit; checkout restores the exact rows and tokens of any commit,
+/// and revert with a lesson does so in a new child commit; diff reports rows added, removed and
+/// changed per table plus the shared KV prefix; merge is three-way against the common ancestor,
+/// applies one-sided row changes from B, keeps A on rows both changed and reports them, and
+/// refuses differing schemas; forking a 1,000-row database takes under 1 ms (median of 101).
+#[test]
+fn cap527_528_529_cognitive_workspace_db_and_kv_anchor() {
+    use nexus_runtime::cognitive_workspace::*;
+    use rusqlite::types::Value;
+    use sha2::{Digest, Sha256};
+    let rows_of = |ws: &CognitiveWorkspace| -> Vec<(i64, String)> {
+        ws.query("SELECT id, v FROM facts ORDER BY id", &[])
+            .unwrap()
+            .into_iter()
+            .map(|r| match (&r[0], &r[1]) {
+                (Value::Integer(i), Value::Text(t)) => (*i, t.clone()),
+                other => panic!("{other:?}"),
+            })
+            .collect()
+    };
+    let mut ws = CognitiveWorkspace::new().unwrap();
+    ws.execute(
+        "CREATE TABLE facts (id INTEGER PRIMARY KEY, v TEXT NOT NULL)",
+        &[],
+    )
+    .unwrap();
+    for i in 1..=3 {
+        ws.execute(
+            "INSERT INTO facts (id, v) VALUES (?1, ?2)",
+            &[Value::Integer(i), Value::Text(format!("base{i}"))],
+        )
+        .unwrap();
+    }
+    ws.set_context(&[1, 2, 3, 4]).unwrap();
+    let base = ws.fork("base", &[], BTreeMap::new()).unwrap();
+    // Independent anchor id.
+    let mut h = Sha256::new();
+    h.update(b"NXKV_ANCHOR_V1:");
+    h.update(4u64.to_le_bytes());
+    for t in [1u32, 2, 3, 4] {
+        h.update(t.to_le_bytes());
+    }
+    let want = format!("nxkv_{}", &hex::encode(h.finalize())[..24]);
+    assert_eq!(ws.kv_anchor(&base).unwrap().anchor_id, want);
+    assert_eq!(
+        ws.git.commits[&base].kv_anchor_id.as_deref(),
+        Some(want.as_str())
+    );
+
+    // Branch A: change row 1, add row 4; context grows.
+    ws.execute("UPDATE facts SET v = 'a1' WHERE id = 1", &[])
+        .unwrap();
+    ws.execute("INSERT INTO facts (id, v) VALUES (4, 'a4')", &[])
+        .unwrap();
+    ws.execute("UPDATE facts SET v = 'a3' WHERE id = 3", &[])
+        .unwrap();
+    ws.set_context(&[1, 2, 3, 4, 10, 11]).unwrap();
+    let a = ws.fork("a", &[1.0], BTreeMap::new()).unwrap();
+    // Branch B from base: change row 2, delete... change row 3 differently, add row 5.
+    ws.revert(&base, None).unwrap();
+    assert_eq!(
+        rows_of(&ws),
+        vec![
+            (1, "base1".into()),
+            (2, "base2".into()),
+            (3, "base3".into())
+        ]
+    );
+    assert_eq!(ws.context(), &[1, 2, 3, 4]);
+    ws.execute("UPDATE facts SET v = 'b2' WHERE id = 2", &[])
+        .unwrap();
+    ws.execute("UPDATE facts SET v = 'b3' WHERE id = 3", &[])
+        .unwrap();
+    ws.execute("INSERT INTO facts (id, v) VALUES (5, 'b5')", &[])
+        .unwrap();
+    ws.set_context(&[1, 2, 3, 4, 20]).unwrap();
+    let b = ws.fork("b", &[2.0], BTreeMap::new()).unwrap();
+
+    // Checkout A restores A's exact rows and tokens.
+    ws.revert(&a, None).unwrap();
+    assert_eq!(
+        rows_of(&ws),
+        vec![
+            (1, "a1".into()),
+            (2, "base2".into()),
+            (3, "a3".into()),
+            (4, "a4".into())
+        ]
+    );
+    assert_eq!(ws.context(), &[1, 2, 3, 4, 10, 11]);
+
+    // Diff A -> B.
+    let d = ws.diff(&a, &b).unwrap();
+    let t = &d.tables["facts"];
+    assert_eq!(
+        (t.added.clone(), t.removed.clone(), t.changed.clone()),
+        (vec![5], vec![4], vec![1, 2, 3])
+    );
+    assert!(!d.schema_differs);
+    assert_eq!(d.shared_kv_prefix_tokens, 4);
+
+    // Three-way merge.
+    assert_eq!(ws.common_ancestor(&a, &b).unwrap(), base);
+    let m = ws.merge(&a, &b, 0.5).unwrap();
+    assert_eq!(m.base_commit_id, base);
+    assert_eq!(m.conflicting_rows, vec!["facts#3".to_string()]);
+    assert_eq!(
+        rows_of(&ws),
+        vec![
+            (1, "a1".into()),
+            (2, "b2".into()),
+            (3, "a3".into()),
+            (4, "a4".into()),
+            (5, "b5".into())
+        ]
+    );
+    // The merged commit's snapshot is what checkout restores.
+    ws.revert(&base, None).unwrap();
+    ws.revert(&m.merged_commit_id, None).unwrap();
+    assert_eq!(rows_of(&ws).len(), 5);
+
+    // Revert with a lesson: child commit, same rows as the target.
+    let child = ws.revert(&b, Some("b3 was wrong".into())).unwrap();
+    assert_eq!(child.parent_commit_id.as_deref(), Some(b.as_str()));
+    assert_eq!(
+        rows_of(&ws),
+        vec![
+            (1, "base1".into()),
+            (2, "b2".into()),
+            (3, "b3".into()),
+            (5, "b5".into())
+        ]
+    );
+
+    // Differing schemas are refused.
+    ws.execute("CREATE TABLE extra (x INTEGER)", &[]).unwrap();
+    let c = ws.fork("c", &[], BTreeMap::new()).unwrap();
+    assert!(ws.merge(&a, &c, 0.5).is_err());
+
+    // SQL guard and read-only query.
+    for bad in [
+        "ATTACH DATABASE 'x.db' AS x",
+        "PRAGMA writable_schema = 1",
+        "SELECT load_extension('x')",
+    ] {
+        assert!(ws.execute(bad, &[]).is_err(), "{bad}");
+    }
+    assert!(ws.query("DELETE FROM facts", &[]).is_err());
+
+    // Fork latency with 1,000 rows.
+    let mut ws = CognitiveWorkspace::new().unwrap();
+    ws.execute(
+        "CREATE TABLE facts (id INTEGER PRIMARY KEY, v TEXT NOT NULL)",
+        &[],
+    )
+    .unwrap();
+    for i in 0..1000 {
+        ws.execute(
+            "INSERT INTO facts (id, v) VALUES (?1, ?2)",
+            &[Value::Integer(i), Value::Text(format!("row {i}"))],
+        )
+        .unwrap();
+    }
+    let mut times: Vec<f64> = (0..101)
+        .map(|i| {
+            ws.execute(
+                "UPDATE facts SET v = ?1 WHERE id = 0",
+                &[Value::Text(format!("v{i}"))],
+            )
+            .unwrap();
+            let s = std::time::Instant::now();
+            ws.fork("t", &[], BTreeMap::new()).unwrap();
+            s.elapsed().as_secs_f64() * 1e3
+        })
+        .collect();
+    times.sort_by(|x, y| x.partial_cmp(y).unwrap());
+    assert!(times[50] < 1.0, "fork median {:.3} ms", times[50]);
+}
+
+/// CAP-527 CAP-528 CAP-529: the state API over HTTP with the cognitive workspace on. Fork saves the
+/// database rows and context tokens, checkout restores them exactly, revert with a lesson makes a
+/// child commit, diff returns the per-table row changes and the shared KV prefix, merge is
+/// three-way and reports the conflicting row; every route needs the management token, and the
+/// SQL routes refuse ATTACH. (Fork latency under 1 ms is measured in the library test above.)
+#[tokio::test]
+async fn cap527_528_529_state_routes_with_workspace_http() {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use serde_json::{json, Value};
+    use std::sync::Arc;
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_ws_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some("ws-token".into());
+    let app = build_router(Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let post = |path: &str, body: Value| {
+        let r = client
+            .post(format!("{base}{path}"))
+            .bearer_auth("ws-token")
+            .json(&body);
+        async move {
+            let r = r.send().await.unwrap();
+            let s = r.status().as_u16();
+            (s, r.json::<Value>().await.unwrap_or(Value::Null))
+        }
+    };
+    for path in [
+        "/v1/nexus/state/workspace/enable",
+        "/v1/nexus/state/db/execute",
+        "/v1/nexus/state/db/query",
+        "/v1/nexus/state/context",
+    ] {
+        let s = client
+            .post(format!("{base}{path}"))
+            .json(&json!({}))
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16();
+        assert_eq!(s, 401, "{path}");
+    }
+    // Off until enabled.
+    assert!((400..500).contains(
+        &post("/v1/nexus/state/db/execute", json!({"sql": "SELECT 1"}))
+            .await
+            .0
+    ));
+    assert_eq!(
+        post("/v1/nexus/state/workspace/enable", json!({})).await.0,
+        200
+    );
+    let exec = |sql: &str, params: Value| {
+        post(
+            "/v1/nexus/state/db/execute",
+            json!({"sql": sql, "params": params}),
+        )
+    };
+    assert_eq!(
+        exec(
+            "CREATE TABLE facts (id INTEGER PRIMARY KEY, v TEXT)",
+            json!([])
+        )
+        .await
+        .0,
+        200
+    );
+    for i in 1..=3 {
+        exec(
+            "INSERT INTO facts (id, v) VALUES (?1, ?2)",
+            json!([i, format!("base{i}")]),
+        )
+        .await;
+    }
+    let (_, c) = post("/v1/nexus/state/context", json!({"tokens": [1, 2, 3]})).await;
+    assert!(c["anchor_id"].as_str().unwrap().starts_with("nxkv_"));
+    let fork = |name: &str| {
+        post(
+            "/v1/nexus/state/fork",
+            json!({"branch_name": name, "ssm_delta": [], "new_bindings": {}}),
+        )
+    };
+    let (s, b0) = fork("base").await;
+    assert_eq!(s, 200, "{b0}");
+    let b0 = b0["commit_id"].as_str().unwrap().to_string();
+    exec("UPDATE facts SET v = 'a1' WHERE id = 1", json!([])).await;
+    exec("UPDATE facts SET v = 'a3' WHERE id = 3", json!([])).await;
+    post("/v1/nexus/state/context", json!({"tokens": [1, 2, 3, 9]})).await;
+    let a = fork("a").await.1["commit_id"].as_str().unwrap().to_string();
+    let (_, co) = post("/v1/nexus/state/checkout", json!({"target_commit_id": b0})).await;
+    assert_eq!(co["commit_id"].as_str(), Some(b0.as_str()));
+    let q = || {
+        post(
+            "/v1/nexus/state/db/query",
+            json!({"sql": "SELECT id, v FROM facts ORDER BY id"}),
+        )
+    };
+    assert_eq!(
+        q().await.1["rows"],
+        json!([[1, "base1"], [2, "base2"], [3, "base3"]])
+    );
+    exec("UPDATE facts SET v = 'b2' WHERE id = 2", json!([])).await;
+    exec("UPDATE facts SET v = 'b3' WHERE id = 3", json!([])).await;
+    let b = fork("b").await.1["commit_id"].as_str().unwrap().to_string();
+    let (_, d) = post(
+        "/v1/nexus/state/diff",
+        json!({"commit_a": a, "commit_b": b}),
+    )
+    .await;
+    assert_eq!(d["database_tables"]["facts"]["changed"], json!([1, 2, 3]));
+    assert_eq!(d["shared_kv_prefix_tokens"], 3);
+    let (s, m) = post(
+        "/v1/nexus/state/merge",
+        json!({"commit_a": a, "commit_b": b, "fisher_weight_a": 0.5}),
+    )
+    .await;
+    assert_eq!(s, 200, "{m}");
+    assert_eq!(m["conflicting_rows"], json!(["facts#3"]));
+    assert_eq!(
+        q().await.1["rows"],
+        json!([[1, "a1"], [2, "b2"], [3, "a3"]])
+    );
+    let (_, r) = post(
+        "/v1/nexus/state/revert",
+        json!({"target_commit_id": a, "failure_lesson": "x"}),
+    )
+    .await;
+    assert_eq!(r["parent_commit_id"].as_str(), Some(a.as_str()));
+    assert_eq!(
+        q().await.1["rows"],
+        json!([[1, "a1"], [2, "base2"], [3, "a3"]])
+    );
+    assert!((400..500).contains(&exec("ATTACH DATABASE 'x' AS x", json!([])).await.0));
+    server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-543: binary latent thought bus endpoint.
+/// (Related, NOT verified by this test: CAP-405 calibrated anchor subspace, CAP-406 v1 packet.)
+/// `POST /v1/nexus/latent/exchange` over real HTTP: binary `application/x-nexus-latent-v1` packets
+/// (512-D f16 anchors + epistemic covariance + provenance and task ids, SHA-256 trailer) go from one
+/// agent's mailbox to another byte-for-byte, with no tokenizer on the path. Speed contract: text
+/// carrying the same 512 values needs at least 512 generated tokens, 12.8 s at 40 tok/s; "100x faster"
+/// therefore means a median exchange under 128 ms, which this test checks over 200 round trips.
+#[tokio::test]
+async fn cap543_latent_thought_bus_exchange_http() {
+    use nexus_runtime::latent_bus::*;
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use std::sync::Arc;
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_latent_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some("lt-token".into());
+    let app = build_router(Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/v1/nexus/latent/exchange", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let send = |bytes: Vec<u8>, auth: bool, ct: &'static str| {
+        let mut r = client.post(&url).header("content-type", ct).body(bytes);
+        if auth {
+            r = r.bearer_auth("lt-token");
+        }
+        async move {
+            let r = r.send().await.unwrap();
+            let s = r.status().as_u16();
+            let ct = r.headers().get("content-type").map(|v| v.to_str().unwrap().to_string());
+            (s, ct, r.bytes().await.unwrap().to_vec())
+        }
+    };
+
+    let anchors: Vec<f32> = (0..DEFAULT_ANCHOR_DIM).map(|i| ((i as f32) * 0.37).sin()).collect();
+    let mut a = LatentPacket::new("1b:parser", "1b:cwe-auditor", &anchors);
+    a.sigma_aleatoric = 0.1;
+    a.sigma_epistemic = 0.2;
+    a.p_supported = 0.9;
+    a.p_contradicted = 0.05;
+    a.provenance_ids = vec!["art_0123456789ab".into()];
+    a.task_node_ids = vec!["task-1".into(), "task-2".into()];
+    let a_bytes = a.encode().unwrap();
+    // 6 magic + 2 flags + ids + 2 + 512*2 + 16 + ids + 32 trailer: about 1.1 KiB for 512 values.
+    assert!(a_bytes.len() < 1200, "packet {} bytes", a_bytes.len());
+
+    // Deny by default, wrong media type, corrupted packet.
+    assert_eq!(send(a_bytes.clone(), false, LATENT_MIME).await.0, 401);
+    assert_eq!(send(a_bytes.clone(), true, "application/json").await.0, 415);
+    let mut bad = a_bytes.clone();
+    bad[40] ^= 0x55;
+    assert_eq!(send(bad, true, LATENT_MIME).await.0, 400);
+
+    // A -> B: nothing waits for A yet.
+    let (s, _, body) = send(a_bytes.clone(), true, LATENT_MIME).await;
+    assert_eq!((s, body.len()), (204, 0));
+    // B -> A: B receives A's exact bytes.
+    let b = LatentPacket::new("1b:cwe-auditor", "1b:parser", &anchors[..64]);
+    let (s, ct, body) = send(b.encode().unwrap(), true, LATENT_MIME).await;
+    assert_eq!(s, 200);
+    assert_eq!(ct.as_deref(), Some(LATENT_MIME));
+    assert_eq!(body, a_bytes, "byte-for-byte delivery");
+    let got = LatentPacket::decode(&body).unwrap();
+    assert_eq!(got, a);
+    for (x, y) in got.anchors_f32().iter().zip(&anchors) {
+        assert!((x - y).abs() <= 1e-3, "f16 anchor error {x} vs {y}");
+    }
+    // A polls: gets B's packet; then nothing.
+    let (s, _, body) = send(LatentPacket::poll("1b:parser").encode().unwrap(), true, LATENT_MIME).await;
+    assert_eq!(s, 200);
+    assert_eq!(LatentPacket::decode(&body).unwrap().sender, "1b:cwe-auditor");
+    assert_eq!(send(LatentPacket::poll("1b:parser").encode().unwrap(), true, LATENT_MIME).await.0, 204);
+
+    // Speed contract: 200 exchanges (deliver + receive), median under 128 ms.
+    let ping = LatentPacket::new("agent-x", "agent-y", &anchors).encode().unwrap();
+    let pong = LatentPacket::new("agent-y", "agent-x", &anchors).encode().unwrap();
+    let mut times = Vec::new();
+    for i in 0..200 {
+        let p = if i % 2 == 0 { ping.clone() } else { pong.clone() };
+        let t = std::time::Instant::now();
+        let (s, _, _) = send(p, true, LATENT_MIME).await;
+        times.push(t.elapsed().as_secs_f64() * 1000.0);
+        assert!(s == 200 || s == 204);
+    }
+    times.sort_by(|x, y| x.partial_cmp(y).unwrap());
+    let median = times[times.len() / 2];
+    println!("CAP-543 median exchange {median:.3} ms over 200 round trips");
+    assert!(median < 128.0, "median {median} ms");
+    server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-545: per-request sla_contract envelope.
+/// (Related, NOT verified by this test: CAP-407 live proprioception embedding inside the model.)
+/// Per-request `sla_contract` envelope across every JSON POST route: one middleware strips the
+/// contract, enforces max_latency_ms (504), max_ram_mb (503, battery_saver halves the cap),
+/// min_epistemic_confidence (422 abstain or unavailable), measures target_tok_per_sec, and binds
+/// request + answer + report into an `nxsla_` SHA-256 receipt. Checked on a stub router (shapes of
+/// chat answers) and on the real runtime router (fourth mode route, auth still enforced first).
+#[tokio::test]
+async fn cap545_sla_contract_envelope() {
+    use axum::routing::post;
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use nexus_runtime::sla_envelope::*;
+    use serde_json::{json, Value};
+    use std::sync::Arc;
+
+    // --- stub router with chat-shaped answers ---
+    let stub = axum::Router::new()
+        .route(
+            "/fast",
+            post(|body: axum::Json<Value>| async move {
+                assert!(body.get("sla_contract").is_none(), "contract must be stripped");
+                axum::Json(json!({"usage": {"completion_tokens": 10}, "nexus_telemetry": {"confidence": {"mean_top1": 0.9}}}))
+            }),
+        )
+        .route(
+            "/slow",
+            post(|| async {
+                tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+                axum::Json(json!({"ok": true}))
+            }),
+        )
+        .route(
+            "/paced",
+            post(|| async {
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                axum::Json(json!({"usage": {"completion_tokens": 10}}))
+            }),
+        )
+        .route("/lowconf", post(|| async { axum::Json(json!({"confidence": {"mean_top1": 0.3}})) }))
+        .route("/noconf", post(|| async { axum::Json(json!({"text": "hi"})) }))
+        .layer(axum::middleware::from_fn(sla_contract_middleware));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, stub).await.unwrap() });
+    let client = reqwest::Client::new();
+    let call = |path: &str, body: Value| {
+        let r = client.post(format!("{base}{path}")).json(&body);
+        async move {
+            let r = r.send().await.unwrap();
+            let s = r.status().as_u16();
+            let h = r.headers().clone();
+            (s, h, r.bytes().await.unwrap().to_vec())
+        }
+    };
+    let hdr = |h: &reqwest::header::HeaderMap, k: &str| h.get(k).map(|v| v.to_str().unwrap().to_string());
+
+    // Met contract with a receipt that verifies independently.
+    let req = json!({"model": "m", "sla_contract": {"max_latency_ms": 5000, "target_tok_per_sec": 1.0,
+        "min_epistemic_confidence": 0.85, "require_proof_receipt": true, "power_profile": "balanced"}});
+    let (s, h, body) = call("/fast", req.clone()).await;
+    assert_eq!(s, 200);
+    assert_eq!(hdr(&h, "x-nexus-sla-verdict").as_deref(), Some("met"));
+    let report_json = hdr(&h, "x-nexus-sla-report").unwrap();
+    let report: SlaReport = serde_json::from_str(&report_json).unwrap();
+    assert_eq!(report.confidence, Some(0.9));
+    assert!(report.tok_per_sec.unwrap() >= 1.0);
+    let mut stripped = req.clone();
+    stripped.as_object_mut().unwrap().remove("sla_contract");
+    let expect = receipt(&serde_json::to_vec(&stripped).unwrap(), &body, report_json.as_bytes());
+    assert_eq!(hdr(&h, "x-nexus-sla-receipt"), Some(expect));
+    // Tampering with the answer changes the receipt.
+    let mut tampered = body.clone();
+    tampered[0] = b' ';
+    assert_ne!(receipt(&serde_json::to_vec(&stripped).unwrap(), &tampered, report_json.as_bytes()), hdr(&h, "x-nexus-sla-receipt").unwrap());
+
+    // Unreachable speed target: answer kept, verdict violated.
+    // `/paced` emits 10 tokens in at least 50 ms, so it can never reach 1,000 tok/s.
+    let (s, h, _) = call("/paced", json!({"sla_contract": {"target_tok_per_sec": 1000.0}})).await;
+    assert_eq!(s, 200);
+    assert_eq!(hdr(&h, "x-nexus-sla-verdict").as_deref(), Some("violated"));
+    assert!(hdr(&h, "x-nexus-sla-report").unwrap().contains("target_tok_per_sec"));
+
+    // Deadline: handler cancelled at ~100 ms.
+    let t = std::time::Instant::now();
+    let (s, _, body) = call("/slow", json!({"sla_contract": {"max_latency_ms": 100}})).await;
+    assert_eq!(s, 504);
+    assert!(t.elapsed() < std::time::Duration::from_millis(500));
+    assert!(String::from_utf8_lossy(&body).contains("sla_latency_exceeded"));
+    // Without a contract the slow route completes normally.
+    assert_eq!(call("/slow", json!({})).await.0, 200);
+
+    // Confidence floor: abstain on low confidence, refuse when unmeasurable.
+    let (s, _, body) = call("/lowconf", json!({"sla_contract": {"min_epistemic_confidence": 0.85}})).await;
+    assert_eq!(s, 422);
+    let text = String::from_utf8_lossy(&body);
+    assert!(text.contains("sla_confidence_below_minimum") && !text.contains("mean_top1\":0.3}}"));
+    let (s, _, body) = call("/noconf", json!({"sla_contract": {"min_epistemic_confidence": 0.5}})).await;
+    assert_eq!(s, 422);
+    assert!(String::from_utf8_lossy(&body).contains("sla_confidence_unavailable"));
+
+    // Bad contracts and streaming + receipt are refused.
+    for bad in [
+        json!({"sla_contract": {"max_latency_ms": 0}}),
+        json!({"sla_contract": {"unknown": 1}}),
+        json!({"sla_contract": {"power_profile": "turbo"}}),
+        json!({"stream": true, "sla_contract": {"require_proof_receipt": true}}),
+    ] {
+        assert_eq!(call("/fast", bad).await.0, 400);
+    }
+    server.abort();
+
+    // --- real runtime router ---
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_sla_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some("sla-token".into());
+    let app = build_router(Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let ports = json!({"hidden_state": [0.1, 0.2, 0.3, 0.4], "candidate_text": "2 + 2 = 4",
+        "sla_contract": {"max_latency_ms": 5000, "require_proof_receipt": true}});
+    let r = client.post(format!("{base}/v1/nexus/ports/evaluate")).json(&ports).send().await.unwrap();
+    assert_eq!(r.status().as_u16(), 200);
+    assert_eq!(r.headers().get("x-nexus-sla-verdict").unwrap(), "met");
+    assert!(r.headers().get("x-nexus-sla-receipt").unwrap().to_str().unwrap().starts_with("nxsla_"));
+    // The process already uses more than 16 MiB, so a 16 MiB cap is refused before any work
+    // (Linux /proc and Windows K32GetProcessMemoryInfo both measure it).
+    let mut tight = ports.clone();
+    tight["sla_contract"] = json!({"max_ram_mb": 16});
+    let r = client.post(format!("{base}/v1/nexus/ports/evaluate")).json(&tight).send().await.unwrap();
+    assert_eq!(r.status().as_u16(), 503);
+    assert!(r.text().await.unwrap().contains("sla_ram_exceeded"));
+    // A generous cap is met, and battery_saver is echoed.
+    tight["sla_contract"] = json!({"max_ram_mb": 1048576, "power_profile": "battery_saver"});
+    let r = client.post(format!("{base}/v1/nexus/ports/evaluate")).json(&tight).send().await.unwrap();
+    assert_eq!(r.status().as_u16(), 200);
+    assert_eq!(r.headers().get("x-nexus-sla-power-profile").unwrap(), "battery_saver");
+    // Management routes still need the token first: the contract does not bypass auth.
+    let r = client
+        .post(format!("{base}/v1/nexus/state/fork"))
+        .json(&json!({"branch": "x", "sla_contract": {"max_latency_ms": 10}}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status().as_u16(), 401);
+    // The tuner keeps its own `sla_contract` field (exempt path).
+    let r = client
+        .post(format!("{base}/v1/nexus/tuner/sla"))
+        .json(&json!({"total_model_b": 8.0, "sla_contract": {"max_ram_mb": 4096.0, "target_tok_per_sec": 20.0,
+            "min_epistemic_confidence": 0.8, "thermal_celsius": 50.0}}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status().as_u16(), 200);
+    server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
+}

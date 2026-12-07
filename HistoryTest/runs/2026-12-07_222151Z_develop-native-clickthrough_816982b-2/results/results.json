@@ -1,0 +1,102 @@
+{
+  "model": "qwen2.5-coder-1.5b-instruct-q8_0.gguf",
+  "ports": {
+    "proxy": 37197,
+    "runtime": 41871,
+    "gateway": 44261,
+    "ollama": 33307
+  },
+  "results": [
+    {
+      "n": 1,
+      "name": "the app starts its real proxy and native runtime (no mock upstream, no Ollama)",
+      "ok": true,
+      "ms": 2776,
+      "detail": [
+        "proxy:running",
+        "runtime:running",
+        "gateway:stopped",
+        "ollama:stopped"
+      ]
+    },
+    {
+      "n": 2,
+      "name": "Develop: a new chat in a project answers with the local model (native runtime, direct GGUF)",
+      "ok": true,
+      "ms": 26374,
+      "detail": {
+        "model": "qwen2.5-coder-1.5b-instruct-q8_0",
+        "reply": "qwen2.5-coder-1.5b-instruct-q8_0\n\n\n\n\n👍\n👎\nThe capital of France is Paris.\n\n753 in · 7 out · 25.2 s",
+        "thread": "th_5641c67a2acfaf73"
+      }
+    },
+    {
+      "n": 3,
+      "name": "Develop: a reply with a nexus-develop block adds the goal to the board (DEV-2, real model)",
+      "ok": true,
+      "ms": 17160,
+      "detail": {
+        "goal": "it_56b68b9cb23e85cd",
+        "kind": "goal",
+        "state": "queued"
+      }
+    },
+    {
+      "n": 4,
+      "name": "Develop: a line added while the reply streams reaches it on the native runtime (DEV-16)",
+      "ok": true,
+      "ms": 5865,
+      "detail": {
+        "tail": "qwen2.5-coder-1.5b-instruct-q8_0\n\n\n\n\n👍\n👎\nBANANA\n\n919 in · 3 out · 5.7 s"
+      }
+    },
+    {
+      "n": 5,
+      "name": "Develop: Compact continues the chat from a summary with the real model (DEV-14)",
+      "ok": true,
+      "ms": 31410,
+      "detail": {
+        "summaryChars": 332,
+        "reply": "qwen2.5-coder-1.5b-instruct-q8_0\n\n\n\n\n👍\n👎\nShip the NEXUS CLI\n\n866 in · 6 out · 9.5 s"
+      }
+    },
+    {
+      "n": 6,
+      "name": "Develop: Read aloud speaks the last answer when the runtime has a speech model",
+      "ok": false,
+      "ms": 46,
+      "error": "no speech: Read aloud failed: no speech backend is installed; the text-to-speech worker is [REDACTED:hostname]-installed and isolated (UNX-D6); the request was validated but no audio was synthesized (install a Piper or VITS voice in the runtime to test this)"
+    },
+    {
+      "n": 7,
+      "name": "every main view opens without page errors",
+      "ok": true,
+      "ms": 16520,
+      "detail": {
+        "views": [
+          "Home",
+          "Chat",
+          "Models",
+          "Develop",
+          "Studio",
+          "IDE / ADE",
+          "Tools",
+          "Workflows",
+          "Memory",
+          "Runtime",
+          "API",
+          "Connections",
+          "Router",
+          "9router",
+          "Swarm & Graph",
+          "Fourth mode",
+          "Research",
+          "Activity",
+          "Help",
+          "Settings",
+          "Collapse"
+        ]
+      }
+    }
+  ]
+}

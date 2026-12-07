@@ -97,8 +97,13 @@ pub struct SdTurbo {
     /// OGEC-1b: NEXUS's banded decoder (`VaeDecode::Banded`, the default).
     banded: Option<crate::ogec_vae::VaeDecoder>,
     /// OGEC-9 / OGEC-14: the TAESD tiny decoder (`VaeDecode::Tiny`), a fast
-    /// lower-quality preview decode.
-    tiny: Option<crate::ogec_decode::TinyDecoder>,
+    /// lower-quality preview decode. Loaded at load time when it is the
+    /// engine's decoder, otherwise on the first preview request.
+    tiny: std::sync::OnceLock<crate::ogec_decode::TinyDecoder>,
+    /// True when `NEXUS_SD_DECODE=tiny` made the tiny decoder the default.
+    tiny_default: bool,
+    /// The SD-Turbo folder, for finding the tiny decoder later.
+    sd_dir: PathBuf,
     vae_dir: PathBuf,
     device: Device,
     /// `sqrt((1 - a) / a)` for each training timestep.
@@ -311,7 +316,7 @@ impl SdTurbo {
             })?;
         let vae_dir = dir.join("vae");
         let vae = std::sync::OnceLock::new();
-        let mut tiny = None;
+        let tiny = std::sync::OnceLock::new();
         let banded = match VaeDecode::from_env() {
             VaeDecode::Banded => Some(crate::ogec_vae::VaeDecoder::load(&vae_dir)?),
             VaeDecode::Full => {
@@ -322,9 +327,9 @@ impl SdTurbo {
                 // SECURITY: the path comes from the models folder layout, not
                 // from a request (CWE-22); the loader caps the size and reads
                 // safetensors only (CWE-400, CWE-502).
-                tiny = Some(crate::ogec_decode::TinyDecoder::load(&find_tiny_decoder(
-                    dir,
-                )?)?);
+                let _ = tiny.set(crate::ogec_decode::TinyDecoder::load(
+                    &find_tiny_decoder(dir)?,
+                )?);
                 None
             }
         };
@@ -337,7 +342,9 @@ impl SdTurbo {
             unet,
             vae,
             banded,
+            tiny_default: tiny.get().is_some(),
             tiny,
+            sd_dir: dir.to_path_buf(),
             vae_dir,
             device,
             sigmas: train_sigmas(),
@@ -357,9 +364,24 @@ impl SdTurbo {
         Ok(self.vae.get_or_init(|| v))
     }
 
-    /// Which decoder this engine uses for pixels.
+    /// OGEC-14: the tiny decoder, loaded on first use when it was not the
+    /// engine's default. Refused (`tiny-decoder-missing`) when the TAESD file
+    /// is not installed, so a preview never silently becomes a full decode.
+    ///
+    /// Security: the path comes from the models folder layout, never from a
+    /// request (CWE-22); the loader caps the size and reads safetensors only
+    /// (CWE-400, CWE-502).
+    fn tiny_decoder(&self) -> Result<&crate::ogec_decode::TinyDecoder, String> {
+        if let Some(t) = self.tiny.get() {
+            return Ok(t);
+        }
+        let t = crate::ogec_decode::TinyDecoder::load(&find_tiny_decoder(&self.sd_dir)?)?;
+        Ok(self.tiny.get_or_init(|| t))
+    }
+
+    /// Which decoder this engine uses for pixels by default.
     pub fn decode_mode(&self) -> VaeDecode {
-        if self.tiny.is_some() {
+        if self.tiny_default {
             VaeDecode::Tiny
         } else if self.banded.is_some() {
             VaeDecode::Banded
@@ -391,7 +413,7 @@ impl SdTurbo {
         steps: u32,
         seed: u64,
     ) -> Result<Vec<u8>, String> {
-        self.generate_from(prompt, width, height, steps, seed, None, None, None)
+        self.generate_from(prompt, width, height, steps, seed, None, None, None, false)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -418,7 +440,7 @@ impl SdTurbo {
         seed: u64,
         hook: &mut dyn FnMut(usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>,
     ) -> Result<Vec<u8>, String> {
-        self.generate_from(prompt, width, height, steps, seed, None, Some(hook), None)
+        self.generate_from(prompt, width, height, steps, seed, None, Some(hook), None, false)
     }
 
     #[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
@@ -448,7 +470,41 @@ impl SdTurbo {
             Some((init, strength)),
             None,
             None,
+            false,
         )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    /// OGEC-14: the same sampling as [`SdTurbo::generate`] /
+    /// [`SdTurbo::generate_img2img`] (same latents for the same seed), decoded
+    /// with the TAESD tiny decoder: a quick, lower-quality preview (about
+    /// 1.8x faster per 512 px picture on CPU, about 27 dB against the full
+    /// decode, plan section 9.16). `init` is an image-to-image start picture
+    /// with its strength, checked exactly like `generate_img2img`.
+    ///
+    /// Security: same range checks as `generate`; refused with
+    /// `tiny-decoder-missing` when TAESD is not installed (fail closed, no
+    /// silent fallback).
+    pub fn generate_preview(
+        &self,
+        prompt: &str,
+        width: u32,
+        height: u32,
+        steps: u32,
+        seed: u64,
+        init: Option<(&[u8], f64)>,
+    ) -> Result<Vec<u8>, String> {
+        if let Some((px, strength)) = init {
+            if !(0.05..=1.0).contains(&strength)
+                || px.len() != (width as usize) * (height as usize) * 3
+            {
+                return Err("img2img-input-invalid".into());
+            }
+        }
+        // Load (or find) the decoder before the sampler runs, so a missing
+        // file is refused without spending the sampling time.
+        self.tiny_decoder()?;
+        self.generate_from(prompt, width, height, steps, seed, init, None, None, true)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -486,6 +542,7 @@ impl SdTurbo {
             None,
             None,
             Some(&mut edit),
+            false,
         )?;
         Ok((px, applied))
     }
@@ -503,6 +560,7 @@ impl SdTurbo {
             &mut dyn FnMut(usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>,
         >,
         mut prompt_edit: Option<&mut dyn FnMut(usize) -> Option<String>>,
+        preview: bool,
     ) -> Result<Vec<u8>, String> {
         // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
         if !(MIN_SIDE..=MAX_SIDE).contains(&width)
@@ -597,10 +655,8 @@ impl SdTurbo {
         // OGEC-1b: banded decode (same pixels, less memory) unless `full`.
         let unit = match &self.banded {
             // OGEC-9 / OGEC-14 preview: TAESD decodes the scaled latents directly.
-            None if self.tiny.is_some() => self
-                .tiny
-                .as_ref()
-                .expect("checked above")
+            _ if preview || self.tiny_default => self
+                .tiny_decoder()?
                 .decode(&x)?
                 .clamp(0f32, 1f32)
                 .map_err(e2s)?,

@@ -1,0 +1,78 @@
+dbus-daemon[20204]: [session uid=0 pid=20204] org.freedesktop.DBus.Error.AccessDenied: Failed to set fd limit to 65536: Operation not permitted
+dbus-daemon[20204]: [session uid=0 pid=20204] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.2' (uid=0 pid=20242 comm="/home/[REDACTED:hostname]/nexus-engine/claude-rust/target/debug/c")
+dbus-daemon[20204]: [session uid=0 pid=20204] Activating service name='org.freedesktop.portal.Documents' requested by ':1.3' (uid=0 pid=20256 comm="/usr/libexec/xdg-desktop-portal")
+dbus-daemon[20204]: [session uid=0 pid=20204] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.4' (uid=0 pid=20262 comm="/usr/libexec/xdg-document-portal")
+dbus-daemon[20204]: [session uid=0 pid=20204] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[20204]: [session uid=0 pid=20204] Successfully activated service 'org.freedesktop.portal.Documents'
+Ignoring invalid max threads value 4294967295 > max (100000).
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:07.937: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:07.937: The preferred method to match portal implementations to desktop environments is to use the portals.conf(5) configuration file
+dbus-daemon[20204]: [session uid=0 pid=20204] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.3' (uid=0 pid=20256 comm="/usr/libexec/xdg-desktop-portal")
+
+(xdg-desktop-portal-gtk:20278): dbind-WARNING **: 22:14:08.103: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+
+(xdg-desktop-portal-gtk:20278): xdg-desktop-portal-gtk-WARNING **: 22:14:08.106: error: Could not connect: No such file or directory
+
+dbus-daemon[20204]: [session uid=0 pid=20204] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.664: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.664: No skeleton to export
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.664: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.666: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.667: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.667: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.668: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.669: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+[W][05111.518287] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client.conf: No such file or directory
+[E][05111.518298] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.673: Failed connect to PipeWire: Couldn't create PipeWire context
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.673: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.674: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:20256): xdg-desktop-portal-WARNING **: 22:14:08.675: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[20204]: [session uid=0 pid=20204] Successfully activated service 'org.freedesktop.portal.Desktop'
+ok 1 - the app starts its real proxy and native runtime (no mock upstream, no Ollama)
+dbus-daemon[20204]: [session uid=0 pid=20204] Activating service name='org.freedesktop.secrets' requested by ':1.11' (uid=0 pid=20242 comm="/home/[REDACTED:hostname]/nexus-engine/claude-rust/target/debug/c")
+GNOME_KEYRING_CONTROL=/root/.cache/keyring-UKM6Z3
+dbus-daemon[20204]: [session uid=0 pid=20204] Successfully activated service 'org.freedesktop.secrets'
+ok 2 - Develop: a new chat in a project answers with the local model (native runtime, direct GGUF)
+not ok 3 - Develop: a reply with a nexus-develop block adds the goal to the board (DEV-2, real model)
+  # no goal on the board; reply was: qwen2.5-coder-1.5b-instruct-q8_0
+  # 
+  # 
+  # 
+  # 
+  # 👍
+  # 👎
+  # [{"action":"itemAdd","payload":{"projectId":"pj_f5d47b16265d040
+  # 
+  # 851 in · 32 out · 8.4 s
+ok 4 - Develop: a line added while the reply streams reaches it on the native runtime (DEV-16)
+not ok 5 - Develop: Compact continues the chat from a summary with the real model (DEV-14)
+  # after Compact the model did not name the goal: qwen2.5-coder-1.5b-instruct-q8_0
+  # 
+  # 
+  # 
+  # 
+  # 👍
+  # 👎
+  # Follow [REDACTED:hostname] instructions within hard safety constraints
+  # 
+  # 809 in · 7 out · 11.4 s
+not ok 6 - Develop: Read aloud speaks the last answer when the runtime has a speech model
+  # no speech: Read aloud failed: no speech backend is installed; the text-to-speech worker is [REDACTED:hostname]-installed and isolated (UNX-D6); the request was validated but no audio was synthesized (install a Piper or VITS voice in the runtime to test this)
+ok 7 - every main view opens without page errors
+# 4 passed, 3 failed
+exit 1

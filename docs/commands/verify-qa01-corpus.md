@@ -41,9 +41,11 @@ emit, and the licence review is a check, not a claim:
   gained the `flag_definitions` vocabulary (11 flags with meanings), which the
   corpus review flags and the verifier now share.
 
-## What stays open
+## Per-file digests (filled 2026-12-07)
 
-The per-file `sha256` fields are still `null`: the recorded fetch kept the
-revision digest and file sizes but no per-file LFS digests. They are filled by
-the next online fetch of `source_api`; the schema and verifier already enforce
-their hex64 form when present. The row on page 09 therefore stays **Partial**.
+All 57 per-file `sha256` fields are filled. `python3 -I scripts/fill-qa01-digests.py`
+reads each file's LFS digest at the pinned revision from the Hugging Face API, or
+downloads and hashes a small non-LFS file (at most 8 MiB), and cross-checks the
+recorded size; it never writes weights to the repository. Since then the verifier
+fails on any `null` digest (154 checks). Evidence: run
+`HistoryTest/runs/2026-12-07_214456Z_qa01-corpus_b15044d`.
