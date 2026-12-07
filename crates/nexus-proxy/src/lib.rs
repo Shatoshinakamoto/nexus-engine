@@ -24,6 +24,7 @@ pub mod p2p_profile;
 pub mod routes;
 pub mod server;
 pub mod session_roots;
+pub mod stagnation;
 pub mod upstream;
 pub mod verifier;
 pub mod workflows;

@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Stagnation escape for tool agents (CAP-430)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-835, CWE-400, CWE-532, CWE-209 (no CVE)
+- **Severity:** none assigned (new opt-in control)
+- **Affected:** `crates/nexus-proxy/src/stagnation.rs`, `crates/nexus-proxy/src/executor.rs`
+- **What changed:** with `NEXUS_STAGNATION_ESCAPE=1`, a tool call that added no new session state twice in a
+  row is refused until another call makes progress (agent loop control). All state is size-capped; output is
+  only hashed.
+- **Why it is secure now:** runaway agent loops against the same tool are cut off (CWE-835), memory is bounded
+  (CWE-400), nothing is logged (CWE-532), refusal text is fixed (CWE-209).
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_cap_contracts` (cap430) and the lib unit
+  tests; run folder in `docs/features/fourth-mode-verification.md`.
 ## 2026-12-07 — Fourth mode Domains XII-XIII world-state and software-agent modules
 - **Type:** hardening (new opt-in code)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-78, CWE-94, CWE-125, CWE-190, CWE-200, CWE-345,

@@ -87,7 +87,77 @@ pub fn execute_tool_pipeline(
 }
 
 /// Executes a tool request through the complete NEXUS pipeline honoring live [`crate::ProxyRuntimeTuning`].
+///
+/// Wraps the pipeline core with the opt-in stagnation escape (CAP-430, `stagnation.rs`): a call
+/// that made no progress twice in a row is refused until the agent changes strategy, and a
+/// successful step that completes a zero-progress streak carries the pivot in
+/// `next_capabilities` (`pivot:blocked:<tool>`, `pivot:slice:<id>`) and a note in `summary`.
+/// When the escape is off (default) this is exactly the core pipeline.
+///
+/// Security: the escape only ever refuses (fail closed for the stagnant call, CWE-835); it
+/// hashes tool output and never echoes it (CWE-532).
 pub fn execute_tool_pipeline_tuned(
+    req: ToolExecuteRequest,
+    store: &Arc<NexusStore>,
+    airlock: &Arc<Airlock>,
+    cache: &Arc<ToolCache>,
+    failure_memory: &Arc<FailureMemory>,
+    verifier: &Arc<Verifier>,
+    tuning: &crate::ProxyRuntimeTuning,
+) -> ToolExecuteResponse {
+    if !crate::stagnation::enabled() {
+        return execute_tool_pipeline_core(req, store, airlock, cache, failure_memory, verifier, tuning);
+    }
+    let session_id = req
+        .session_id
+        .clone()
+        .unwrap_or_else(|| "default-session".to_string());
+    let tool_name = req.tool_name.trim().to_string();
+    let args_hash = compute_canonical_args_hash(&req.args);
+    // SECURITY: refuse a call that is blocked by an active pivot before anything runs (CWE-835).
+    if let Some(msg) = crate::stagnation::before_call(&session_id, &tool_name, &args_hash) {
+        let now_ms = now_epoch_ms();
+        return ToolExecuteResponse {
+            tool_call_id: req.tool_call_id.clone().unwrap_or_else(|| format!("call_{now_ms}")),
+            success: false,
+            summary: msg.clone(),
+            extracted_facts: vec![],
+            error: Some(msg),
+            raw_artifact_id: None,
+            next_capabilities: vec![],
+            cache_hit: false,
+            deduplicated: None,
+        };
+    }
+    let mut resp =
+        execute_tool_pipeline_core(req, store, airlock, cache, failure_memory, verifier, tuning);
+    if resp.success {
+        let units = crate::stagnation::step_units(
+            &resp.summary,
+            &resp.extracted_facts,
+            resp.raw_artifact_id.as_deref(),
+        );
+        if let Some(progress) =
+            crate::stagnation::after_call(&session_id, &tool_name, &args_hash, &units)
+        {
+            if let Some(p) = progress.pivot {
+                for (tool, _) in &p.blocked_calls {
+                    resp.next_capabilities.push(format!("pivot:blocked:{tool}"));
+                }
+                if let Some(to) = &p.to_slice {
+                    resp.next_capabilities.push(format!("pivot:slice:{to}"));
+                }
+                resp.summary.push_str(
+                    "\n[stagnation escape] two steps in a row added no new state; the repeated call is now refused until progress resumes. Change strategy.",
+                );
+            }
+        }
+    }
+    resp
+}
+
+/// The pipeline itself (verifier, failure memory, cache, execution, airlock).
+fn execute_tool_pipeline_core(
     req: ToolExecuteRequest,
     store: &Arc<NexusStore>,
     airlock: &Arc<Airlock>,

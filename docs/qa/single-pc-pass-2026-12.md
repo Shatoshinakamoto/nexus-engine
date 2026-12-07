@@ -74,6 +74,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       while another program holds most of the RAM and confirm no out-of-memory crash.
 - [ ] FM-PC-XI-8: CAP-411 wiring: once the desktop Stop button / CLI Ctrl+C call `interrupt::run_until_interrupt`,
       stop an answer mid-way, add a correction and check the answer continues without re-reading the prompt.
+- [ ] FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 

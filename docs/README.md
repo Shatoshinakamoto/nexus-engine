@@ -102,6 +102,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/qos-lanes.md`](./features/qos-lanes.md) | Fourth mode priority QoS lanes (CAP-424, 2026-12-07): chat preempts background sweeps at layer boundaries. |
 | [`docs/features/idle-suspension.md`](./features/idle-suspension.md) | Fourth mode idle suspension (CAP-421, 2026-12-07): idle models hand their weight pages back to the OS. |
 | [`docs/features/ram-ceiling.md`](./features/ram-ceiling.md) | Fourth mode RAM ceiling (CAP-423, 2026-12-07): slice plans kept under 70% of available RAM, scaled down or refused. |
+| [`docs/features/stagnation-escape.md`](./features/stagnation-escape.md) | Fourth mode stagnation escape (CAP-430, 2026-12-07, opt-in): refuse a tool call that made no progress twice, rotate to the most orthogonal slice. |
 | [`docs/features/user-interrupt.md`](./features/user-interrupt.md) | Fourth mode user interrupt (CAP-411, 2026-12-07): stop at token granularity, roll back tool savepoints, resume with a correction. |
 | [`docs/features/fourth-mode-domain-xi-profiles.md`](./features/fourth-mode-domain-xi-profiles.md) | Fourth mode Domain XI profile rows (CAP-1554..1617, 2026-12-07): which topic x quality rows are verified. |
 | [`docs/features/fourth-mode-verification.md`](./features/fourth-mode-verification.md) | Fourth mode capability verification (FM-V, 2026-12-07): contract tests, evidence file and script, 907 / 16,860 CAP ids verified. |

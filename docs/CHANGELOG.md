@@ -1,3 +1,10 @@
+## 2026-12-07 - Stagnation escape for tool agents (fourth mode CAP-430)
+
+### Added
+- `nexus_proxy::stagnation` (opt-in, `NEXUS_STAGNATION_ESCAPE=1`): counts new distinct content per tool step;
+  after two zero-progress steps the stagnant call is refused until progress resumes and the active specialist
+  slice rotates to the most orthogonal registered slice. Page: `docs/features/stagnation-escape.md`.
+
 ## 2026-12-07 - Fourth mode Domains XII-XIII: world state and software agents (opt-in)
 
 ### Added
