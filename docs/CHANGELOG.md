@@ -1,3 +1,13 @@
+## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
+
+### Added
+- `coord.rs` setting `replyBudget` (0..20, default 2, 0 = off) and `send` field `reason` (progress | result | blocker |
+  question) for messages to the person: past the budget a progress message is refused until the person writes to that
+  thread; each thread's context shows what is left. Develop › Coordinator "Reply budget" switch. Owner habit O10.
+- Evidence: `HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d` (18 coord unit tests, e2e 20/20),
+  `HistoryTest/runs/2026-12-07_064400Z_claude-ui_4d9966d` (UI suite). Run `2026-12-07_064245Z` marked invalid (harness
+  started without the binary path).
+
 ## 2026-12-07 - Coordinator workflows: CWF-11 queues on the P2P-AI gateway
 
 ### Changed

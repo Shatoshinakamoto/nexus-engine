@@ -100,7 +100,7 @@ function seed(): CoordView {
       },
     ],
     memory: [{ projectId: PJ, name: "pc-run-queue", description: "order of PC runs and who goes next", body: "One heavy run at a time.", updatedAt: now - 60_000, updatedBy: CO }],
-    settings: [{ projectId: PJ, autoDecide: false, copyCoordinator: false }],
+    settings: [{ projectId: PJ, autoDecide: false, copyCoordinator: false, replyBudget: 2 }],
     log: [],
   };
 }
@@ -183,11 +183,12 @@ export function mockCoordAct(action: CoordAction, p: Record<string, unknown>): C
     case "settingsSet": {
       let st = x.settings.find((y) => y.projectId === p.projectId);
       if (!st) {
-        st = { projectId: str(p.projectId), autoDecide: false, copyCoordinator: false };
+        st = { projectId: str(p.projectId), autoDecide: false, copyCoordinator: false, replyBudget: 2 };
         x.settings.push(st);
       }
       if (typeof p.autoDecide === "boolean") st.autoDecide = p.autoDecide;
       if (typeof p.copyCoordinator === "boolean") st.copyCoordinator = p.copyCoordinator;
+      if (typeof p.replyBudget === "number" && Number.isInteger(p.replyBudget) && p.replyBudget >= 0 && p.replyBudget <= 20) st.replyBudget = p.replyBudget;
       return { ok: true, value: st };
     }
     case "queueOrder": {

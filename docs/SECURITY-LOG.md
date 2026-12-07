@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Coordinator reply budget: bounded setting, person-only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-770
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/coord.rs`, `claude-ui/src/components/develop/DevelopCoordinator.tsx`
+- **What changed:** `replyBudget` (0..20) limits progress messages a model thread sends the person; `reason` is an
+  allow-listed word. Only the person changes the setting (`settingsSet` is person-only); `validate` refuses a stored
+  budget above 20.
+- **Why it is secure now:** bounded, allow-listed input (CWE-20); limits model-driven message volume to the person
+  (CWE-770, NIST SC-5 spirit); results, blockers and questions are never suppressed, so safety-relevant asks still arrive.
+- **Verification:** `HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d` (unit + e2e 20/20).
+
 ## 2026-12-07 — Auditor reads tool reports as untrusted data (QAH-9, QAH-10)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-400, CWE-502, CWE-117 addressed by design

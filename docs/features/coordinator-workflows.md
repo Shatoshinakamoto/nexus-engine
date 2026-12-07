@@ -86,7 +86,9 @@ there except picking the coordinator thread and exporting (terminal for now).
 5. Say standing rules once: `coord act ruleAdd '{"projectId":…,"text":"…","quote":"your words"}'`; change everyone's
    focus: `coord act directivePost '{"projectId":…,"text":"…","saveAsRule":true}'`.
 6. Optional: `coord act settingsSet '{"projectId":…,"autoDecide":true}'` to auto-pick recommended options of
-   reversible decisions; `copyCoordinator: true` to copy worker-to-worker messages to the coordinator.
+   reversible decisions; `copyCoordinator: true` to copy worker-to-worker messages to the coordinator;
+   `replyBudget` (default 2, 0 = off): progress replies a thread may send you before you write again. Results,
+   blockers and questions (`send` with `reason`) always reach you; each thread's context shows what is left.
 7. Answer open decisions: `coord show --json` lists them; `coord act decisionAnswer '{"id":"dc_…","chosen":1}'`.
 8. Learn from another project: `coord import --project pj_… --from /abs/other-repo/docs/project-memory` (verified
    first; notes arrive as `imp-<name>`, marked as imported).
