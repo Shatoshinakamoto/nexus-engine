@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 23:06:06 | runtime-nns-profile | `970bb21` | pass | [NNS-10 decode profile on Qwen2.5 0.5B Q8_0: where fused hot-layer kernels could help](runs/2026-12-07_230606Z_runtime-nns-profile_970bb21/RUN.md) |
+| 2026-12-07 23:05:45 | fourth-mode-caps | `dcb6566` | pass | [Fourth mode CAP contracts incl. CAP-421 idle suspension and CAP-424 QoS lanes](runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566/RUN.md) |
 | 2026-12-07 22:59:29 | fourth-mode-caps | `9f8b4e7` | pass | [Fourth mode CAP contracts incl. CAP-424 QoS lanes](runs/2026-12-07_225929Z_fourth-mode-caps_9f8b4e7/RUN.md) |
 | 2026-12-07 22:53:55 | develop-native-clickthrough | `88a9b50` | invalid | [run 5: all 6 pass, but the model copied usedIn src/kquant.rs from the prompt example](runs/2026-12-07_225355Z_develop-native-clickthrough_88a9b50/RUN.md) |
 | 2026-12-07 22:53:49 | develop-native-clickthrough | `88a9b50` | pass | [run 6: all 6 pass; the model suggested ggml, url https://github.com/ggml-org/ggml, usedIn src/main.rs from the finding;](runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2/RUN.md) |

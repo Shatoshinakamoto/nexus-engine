@@ -46,7 +46,7 @@ None new (`futures-util` 0.3 was already a dependency of `nexus-runtime`).
 
 ## 6. Limitations & known risks
 - Preemption is at layer boundaries: the latency is one layer plus the work between tokens (LM head,
-  sampling). Measured in the cloud debug build: 30 to 870 us over six runs (target < 2 ms).
+  sampling). Measured with `--nocapture` in six development runs of the contract test (debug build): 30 to 870 us; the archived run asserts < 2 ms (target < 2 ms).
 - The fourth-mode `/v1/nexus/sweeps/*` cursor routes and the swarm routes do not enter a background lane yet.
 - If a background thread holds a lock the chat path needs while it parks, chat waits up to `MAX_PARK`; no
   such lock exists in the generation path today (the contract test runs both on one engine).
@@ -56,5 +56,4 @@ None new (`futures-util` 0.3 was already a dependency of `nexus-runtime`).
 
 ## 8. Test evidence
 `cap424_interactive_chat_preempts_background_sweep` in
-`crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs`; run folder listed in
-[fourth-mode-verification.md](fourth-mode-verification.md).
+`crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs`; run [`2026-12-07_230545Z_fourth-mode-caps_dcb6566`](../../HistoryTest/runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566/RUN.md).

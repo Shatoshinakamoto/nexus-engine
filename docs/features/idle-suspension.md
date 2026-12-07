@@ -18,7 +18,7 @@ the file on the next request. Other programs get the RAM back; the model still a
   OS page cache rather than this process.
 - The next request faults the pages back in from the file (from the page cache when it is still warm).
 
-Measured in the cloud contract test (debug build, small F16 model): 266,240 bytes of weight pages mapped
+Measured in a development run of the contract test with `--nocapture` (debug build, small F16 model; the archived run asserts the bounds but does not print the figures): 266,240 bytes of weight pages mapped
 before, 151,552 after (the rest are partial pages at the edges of 21 small tensors, which are never
 released), wake to first token 3.95 ms, same tokens as before suspension.
 
@@ -50,4 +50,4 @@ None new (`libc` =0.2.191 was already pinned in `nexus-runtime`).
 
 ## 8. Test evidence
 `cap421_idle_suspension_releases_weight_pages` in `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs`;
-run folder listed in [fourth-mode-verification.md](fourth-mode-verification.md).
+run [`2026-12-07_230545Z_fourth-mode-caps_dcb6566`](../../HistoryTest/runs/2026-12-07_230545Z_fourth-mode-caps_dcb6566/RUN.md).

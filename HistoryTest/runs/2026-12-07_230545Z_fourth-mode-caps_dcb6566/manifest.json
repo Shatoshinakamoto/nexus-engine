@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cd4acd6e9fcc812356fbf23cb150ecf65b3e718f47e91631e82114dfbc7f0faa",
+   "size": 1393
+  },
+  "command.txt": {
+   "sha256": "d792eb26906c5fc0f6ffba2b7f8d49a4f38aad66d0b7f2cfa109daa3bf1ceac6",
+   "size": 860
+  },
+  "environment.md": {
+   "sha256": "f06358052496b1c60635c894cc4bbcd54597d11274dae0e4fd0f0c1761d408bb",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "eeccca4f71a8805fb20a42ab93b68b5043ff519a8687133083b6bb9312b87631",
+   "size": 17663
+  },
+  "results/summary.txt": {
+   "sha256": "86f3ef58b16679911afcdb011cd4443cde4072de29d39990872df2c45f5c35fc",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8288bd4d52576020d1b3ac5ad5bd16562ce21653ed72829edc9936f79af14294",
+  "run_id": "2026-12-07_225929Z_fourth-mode-caps_9f8b4e7"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dcb65661e747174a0c678e0b319425b337dd3b80",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T23:05:45Z",
+  "dirty": false,
+  "duration_s": 89.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_230545Z_fourth-mode-caps_dcb6566",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 266,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode CAP contracts incl. CAP-421 idle suspension and CAP-424 QoS lanes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

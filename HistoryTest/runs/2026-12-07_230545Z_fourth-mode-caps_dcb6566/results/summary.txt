@@ -1,0 +1,11 @@
+id: 2026-12-07_230545Z_fourth-mode-caps_dcb6566
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 266
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 89.2
+commit: dcb65661e747174a0c678e0b319425b337dd3b80
+machine: cloud
