@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 ## 2026-12-07 - Swarm: shared `.nxn` profiles (SWM-17 part 1)
 
 ### Added
@@ -13,7 +12,6 @@
 ### Evidence
 - [`HistoryTest/runs/2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
 
-=======
 ## 2026-12-07 - DRV-6: one ordered reader for models larger than RAM (opt-in)
 
 ### Added
@@ -32,7 +30,6 @@
 - `crates/nexus-runtime/tests/coord_wake_real.rs` (`NEXUS_REAL_WAKE_MODELS`): a counting model gets a "your turn"
   message mid-answer. Qwen2.5 0.5B changed course as a user turn; as an MPX-3 context update it ended empty, so the
   desktop uses the user turn. Evidence `HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140`, `HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140` (unit, e2e 20/20, UI 330 passed).
->>>>>>> origin/main
 ## 2026-12-07 - Swarm: staged generation route (SWM-11 part 2)
 
 ### Added
