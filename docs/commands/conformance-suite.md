@@ -11,6 +11,14 @@ python3 scripts/conformance-suite.py --base-url http://127.0.0.1:8080 \
 Exit code 0 when every selected suite passes, 1 on any failure, 2 on an
 unknown task name. Standard library only (`urllib`).
 
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `--base-url` | URL | required | The runtime to test (loopback in every documented run). |
+| `--tasks` | comma list | every suite | Suites to run; an unknown name exits 2. |
+| `--report` | path | none | Also write a Markdown report. |
+| `--model` | model name | none | Run the live checks of the model-dependent suites against this model instead of reporting them blocked. |
+| `--embed-model` | model name | `--model` | Encoder for the `embeddings` and `rerank` live checks (added 2026-12-07), so a chat model and an embedding model can be tested in one run. |
+
 ## What it does
 
 `scripts/conformance-suite.py` runs one suite per task the bundled backend

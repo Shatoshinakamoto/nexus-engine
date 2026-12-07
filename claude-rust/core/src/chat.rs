@@ -158,6 +158,9 @@ pub fn validate_chat_request(input: &Value) -> Result<Value, BridgeError> {
         num("temperature", 0.0, 2.0, false)?;
         num("top_p", 0.0, 1.0, false)?;
         num("num_ctx", 128.0, 1_048_576.0, true)?;
+        // Reply length (Ollama's `num_predict`; the native runtime reads it too). Without it the native runtime
+        // used its server default (32 tokens), which cut desktop replies short (DEV-2 real run, 2026-12-07).
+        num("num_predict", 1.0, 65_536.0, true)?;
     }
     let mut body = json!({ "model": model, "messages": messages, "stream": true });
     // MPI-12: ask the proxy to keep the stream open for mid-prompt injection (strict boolean, CWE-20).
@@ -785,6 +788,12 @@ mod tests {
         assert_eq!(validate_chat_request(&req(json!(1024))).unwrap()["nexus_min_think_tokens"], json!(1024));
         assert!(validate_chat_request(&req(json!(0))).unwrap().get("nexus_min_think_tokens").is_none());
         assert!(validate_chat_request(&req(Value::Null)).unwrap().get("nexus_min_think_tokens").is_none());
+        let np = json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "options": {"num_predict": 2048}});
+        assert_eq!(validate_chat_request(&np).unwrap()["options"]["num_predict"], json!(2048));
+        for bad in [json!(0), json!(65537), json!(2.5)] {
+            let r = json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "options": {"num_predict": bad}});
+            assert!(validate_chat_request(&r).is_err());
+        }
         for bad in [json!(16385), json!(-1), json!(1.5), json!("1024"), json!(true)] {
             assert_eq!(validate_chat_request(&req(bad)).unwrap_err().message, "The thinking budget is out of range.");
         }

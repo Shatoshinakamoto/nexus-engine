@@ -1,0 +1,11 @@
+id: 2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 194.9
+commit: a8cfb94003acba6efe31428941ca37a6649d4a72
+machine: cloud

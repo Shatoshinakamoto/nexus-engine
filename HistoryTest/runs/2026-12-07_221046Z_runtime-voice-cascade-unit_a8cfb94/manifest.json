@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fccc8c0722cbcdddac00b0946e5d11bd7245f198a6cdbfd37f8c85ddcebba50e",
+   "size": 1464
+  },
+  "command.txt": {
+   "sha256": "2e2ab6b71fadc4c97385a5a51309e486f1857cfda7abeedd07c4df44711ed326",
+   "size": 136
+  },
+  "environment.md": {
+   "sha256": "eeb21fcecf3bc250670368e7d715b817c0f29daddb66dbd5e7d625daa07c4640",
+   "size": 216
+  },
+  "logs/output.log": {
+   "sha256": "e5137d195eb97a8442499187654adb62a067cd0e4866ecc26c1e27c21050fca1",
+   "size": 1433
+  },
+  "results/summary.txt": {
+   "sha256": "7644c67e762b06516c2b639293d5daaf72e29aa89d29ce5658d2be24d3f113a3",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "392aa7d9253458fdefa327b021882f161b63b5d68cd61610c96fcae735de25d9",
+  "run_id": "2026-12-07_221005Z_runtime-voice-cascade-unit_a8cfb94"
+ },
+ "run": {
+  "area": "runtime-voice-cascade-unit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a8cfb94003acba6efe31428941ca37a6649d4a72",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:10:46Z",
+  "dirty": true,
+  "duration_s": 170.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_221046Z_runtime-voice-cascade-unit_a8cfb94",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-07 cascade executor + API surface unit tests (rerun)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

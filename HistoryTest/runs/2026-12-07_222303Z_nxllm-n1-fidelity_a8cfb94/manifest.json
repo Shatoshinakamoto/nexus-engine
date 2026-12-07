@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "289489269d51f081c4b4de780ec2cdaad69d7f0d4742b0456f72fd84cbef4aff",
+   "size": 1661
+  },
+  "command.txt": {
+   "sha256": "fc57626985f3f09b0e75fe4ca1fb8332664be8a4b16cc6d42ef7800c372c708d",
+   "size": 404
+  },
+  "environment.md": {
+   "sha256": "9f0009e8cbdacac021136eb13ced2bc5c831f7a624dbdbfe84094d433bc678d0",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "4782dafa18659e76f6d09f7cfbc24382dbcd66ea21016301ddf8cb4bf0412990",
+   "size": 2121
+  },
+  "results/fid.json": {
+   "sha256": "61388dff197851c7724cb3c0f5873612bc1b5d9b0b315fad980b70a7324e80f3",
+   "size": 2044
+  },
+  "results/fid.md": {
+   "sha256": "48cb11bddcf3ba5ad2e9a742b6e638bf21d1cbdd0a9dc5c230d47a871960c266",
+   "size": 657
+  },
+  "results/summary.txt": {
+   "sha256": "0782aac4eeb9e025f76149095926069ba0e18b100de7943f56a255eb8ab1bf2d",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0aca3cd48075dc9e63792eff1ee4bcd0c8a350c0b03950063adb6565b79afa92",
+  "run_id": "2026-12-07_222006Z_runtime-voice-cascade-unit_a8cfb94"
+ },
+ "run": {
+  "area": "nxllm-n1-fidelity",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a8cfb94003acba6efe31428941ca37a6649d4a72",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:23:03Z",
+  "dirty": true,
+  "duration_s": 194.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXLLM N1 fidelity report: Qwen2.5-0.5B Q8_0 GGUF -> Q8_0 / Q4_0 / ternary-hybrid / ternary-all",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

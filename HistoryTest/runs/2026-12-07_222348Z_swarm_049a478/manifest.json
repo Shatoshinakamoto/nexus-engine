@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fb9ef278173687625613723f0501bb456d30e62406cfd082e055f4231d5462a4",
+   "size": 1982
+  },
+  "command.txt": {
+   "sha256": "2fb0b2f3c8d9f92f58eb7009bc50af3abf2619a87bb50e99a0842a6fa1152026",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "69a1616e11f7821ab7308b7e9c1d7c265b3f88f1b094d4e3d265fcbe626339c9",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "ba3215008546ace8cc592e1d67f63a2b3634216b74e21e1b1ccb835f9150c1a5",
+   "size": 783
+  },
+  "logs/swm19.log": {
+   "sha256": "a32c97bd423379056fb7c4c8d41dbdfcec1c3212a4ba7083070744477afa52ce",
+   "size": 16196
+  },
+  "results/summary.txt": {
+   "sha256": "fa054c866c78085a312fa822269f12c338ab58e97366bf72066f8cbc6e322f91",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7429b91230dd258aa313144d1e1511025209a74ac597f83d0e7615cfc60a7da0",
+  "run_id": "2026-12-07_213751Z_fourth-mode-caps_1e4cf3b"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "049a478ef9d1417469eeb0a0554ae6e0bc12aad5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:23:48Z",
+  "dirty": false,
+  "duration_s": 21.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_222348Z_swarm_049a478",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-19 split LoRA training on real Qwen2.5-0.5B + synthetic (two lab nodes)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

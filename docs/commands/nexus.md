@@ -70,6 +70,7 @@ is printed when the run starts and is also in the JSON report.
 | `--warm` | flag | off | — | Asks `nexus-runtime` to keep the conversation's KV cache between steps. The answers are the same, with less prefill. | It uses single-use ids issued by the runtime. |
 | `--show-answers` | flag | off | — | Prints each model answer to stderr. | Control characters are removed first (CWE-150). |
 | `--nexus-data-dir=PATH` | path | this user's NEXUS Desktop data folder | absolute | Where the Develop board lives. It is only used with `--project`. | — |
+| `--version` | flag | — | — | Prints `nexus <version>` and exits 0. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
 | `-h`, `--help` | flag | — | — | Prints the usage. | — |
 
 ### Environment
@@ -190,4 +191,20 @@ See [features/nexus-agent-cli.md](../features/nexus-agent-cli.md#how-it-is-secur
 
 ## Test evidence
 
-See [features/nexus-agent-cli.md](../features/nexus-agent-cli.md#test-evidence).
+One run (or more) per CLI piece (CLI-10). Feature-level notes are in
+[features/nexus-agent-cli.md](../features/nexus-agent-cli.md#test-evidence).
+
+| Piece | What the run shows | Run | Verdict |
+|---|---|---|---|
+| CLI-1 `nexus-develop` | The board over MCP (DEV-6) | `HistoryTest/runs/2026-12-05_143439Z_nexus-develop-mcp_721c61d` | pass |
+| CLI-2 agent loop | Qwen2.5-Coder 7B fixes a bug in ask, auto-edit and plan modes | `HistoryTest/runs/2026-12-07_122936Z_nexus-cli-agent_2de97f9` (1.5B attempts: `..._122000Z_..._2de97f9`, fail) | pass |
+| CLI-3 sandbox | Real bubblewrap: writes outside the folder, into `.git` and network refused | `HistoryTest/runs/2026-12-07_205241Z_nexus-cli-agent_6c67b3b` | pass |
+| CLI-4 `--live` and CLI-7 `--auto` | A typed line changes the file the model writes; auto pick + cache | `HistoryTest/runs/2026-12-07_211000Z_nexus-cli-agent_8be56f9` | pass |
+| CLI-8 sessions | Stopped after 2 steps, runtime restarted, `--resume` to DONE | `HistoryTest/runs/2026-12-07_210100Z_nexus-cli-agent_8be56f9` | pass |
+| CLI-2..8 unit tests | agent_* and work_loop tests | `HistoryTest/runs/2026-12-07_211723Z_nexus-cli-agent_8be56f9` | pass |
+| CLI-6 `--tools` | Unit tests; real read + held write through nexus-proxy and the MCP gateway | `HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1`, `..._8b0f7b1-2` | pass |
+| CLI-5 media | Unit tests; real SD 2.1 image and VITS voice with valid provenance | `HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533`, `..._ce38533-2` | pass |
+| CLI-9 packaging | deb installs `/usr/bin/nexus` + `/usr/bin/nexus-develop`, `--version` from PATH, removed on uninstall | `HistoryTest/runs/2026-12-07_223020Z_claude-rust-package_6a3c510` | pass |
+
+Still for the PC pass: NSIS/MSI install of the programs, CLI-3 Windows Job and macOS Seatbelt, CLI-5 music (MusicGen
+licence must be accepted by the owner), CLI-7 pick from the owner's model list.

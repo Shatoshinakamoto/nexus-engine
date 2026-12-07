@@ -1,0 +1,11 @@
+id: 2026-12-07_223020Z_claude-rust-package_6a3c510
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6a3c5109ac853df65122d7f250f54aa8eccdc4e2
+machine: cloud

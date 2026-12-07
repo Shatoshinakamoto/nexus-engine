@@ -334,8 +334,12 @@ impl Airlock {
         if let Some(text) = utf8_text {
             let token_count = estimate_tokens(text);
             if token_count <= self.threshold_tokens {
+                // SECURITY: fourth mode CAP-381 (2026-12-07): text that goes straight into the
+                // model's context loses invisible Unicode tag characters and Trojan Source bidi
+                // controls (CVE-2021-42574 class, CWE-1007), which a poisoned MCP server can use
+                // to hide instructions. Intercepted payloads stay byte-exact in the store.
                 return Ok(AirlockOutcome::PassThrough {
-                    text: text.to_string(),
+                    text: strip_invisible_controls(text),
                     token_count,
                 });
             }
@@ -2114,6 +2118,31 @@ fn decode_base64_prefix(input: &str, max_clean_chars: usize) -> Vec<u8> {
         }
     }
     out
+}
+
+/// Removes invisible Unicode tag characters (U+E0000..=U+E007F), bidirectional embedding,
+/// override and isolate controls (U+202A..=U+202E, U+2066..=U+2069), the Arabic letter mark
+/// (U+061C), the zero-width space (U+200B), the LRM / RLM marks (U+200E, U+200F) and the BOM
+/// (U+FEFF) from text bound for a model's context (fourth mode CAP-381). The zero-width
+/// joiner / non-joiner (U+200C, U+200D) are kept: emoji sequences and several scripts need them.
+///
+/// # Security
+/// Defends against hidden-instruction and Trojan Source attacks in tool output
+/// (CVE-2021-42574 class, CWE-1007, OWASP LLM01). Visible text is unchanged.
+pub fn strip_invisible_controls(text: &str) -> String {
+    text.chars()
+        .filter(|c| {
+            let u = *c as u32;
+            !((0xE0000..=0xE007F).contains(&u)
+                || (0x202A..=0x202E).contains(&u)
+                || (0x2066..=0x2069).contains(&u)
+                || u == 0x200B
+                || u == 0x200E
+                || u == 0x200F
+                || u == 0x061C
+                || u == 0xFEFF)
+        })
+        .collect()
 }
 
 #[cfg(test)]

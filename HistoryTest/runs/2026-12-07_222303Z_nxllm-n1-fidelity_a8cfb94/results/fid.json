@@ -1,0 +1,98 @@
+{
+ "source": "qwen2.5-0.5b-instruct-q8_0.gguf",
+ "eval_text": "eval-ljspeech-lj001.txt",
+ "ppl_tokens": 512,
+ "decode_tokens": 128,
+ "reps": 3,
+ "rows": [
+  {
+   "variant": "source GGUF",
+   "file": "qwen2.5-0.5b-instruct-q8_0.gguf",
+   "bytes": 675710816,
+   "cosine": null,
+   "mse": null,
+   "perplexity": 22.427403293868995,
+   "ppl_tokens": 512,
+   "decode_tok_s": 33.89,
+   "runs": [
+    33.89,
+    35.06,
+    33.27
+   ],
+   "ttft_ms_median": 166.2,
+   "ppl_delta_pct": 0.0
+  },
+  {
+   "variant": "q8_0",
+   "file": "qwen2.5-0.5b-instruct-q8_0.q8_0.nexus",
+   "bytes": 673672256,
+   "cosine": 1.0,
+   "mse": 0.0,
+   "ternary_tensors": 0,
+   "perplexity": 22.427403293868995,
+   "ppl_tokens": 512,
+   "decode_tok_s": 34.9,
+   "runs": [
+    34.95,
+    33.35,
+    34.9
+   ],
+   "ttft_ms_median": 146.6,
+   "ppl_delta_pct": 0.0
+  },
+  {
+   "variant": "q4_0",
+   "file": "qwen2.5-0.5b-instruct-q8_0.q4_0.nexus",
+   "bytes": 750016320,
+   "cosine": 0.9972461129733162,
+   "mse": 2.7635630764262884e-06,
+   "ternary_tensors": 0,
+   "perplexity": 25.033135813384163,
+   "ppl_tokens": 512,
+   "decode_tok_s": 32.16,
+   "runs": [
+    30.93,
+    32.16,
+    33.17
+   ],
+   "ttft_ms_median": 222.5,
+   "ppl_delta_pct": 11.62
+  },
+  {
+   "variant": "ternary-hybrid",
+   "file": "qwen2.5-0.5b-instruct-q8_0.ternary-hybrid.nexus",
+   "bytes": 649389440,
+   "cosine": 0.9128065570831304,
+   "mse": 9.285806936541341e-05,
+   "ternary_tensors": 168,
+   "perplexity": 1085088.0963914774,
+   "ppl_tokens": 512,
+   "decode_tok_s": 35.84,
+   "runs": [
+    35.84,
+    36.45,
+    35.06
+   ],
+   "ttft_ms_median": 279.1,
+   "ppl_delta_pct": 4838124.39
+  },
+  {
+   "variant": "ternary-all",
+   "file": "qwen2.5-0.5b-instruct-q8_0.ternary-all.nexus",
+   "bytes": 181426624,
+   "cosine": 0.9120029053428088,
+   "mse": 9.32899039087945e-05,
+   "ternary_tensors": 170,
+   "perplexity": 22567.149867696633,
+   "ppl_tokens": 512,
+   "decode_tok_s": 40.3,
+   "runs": [
+    40.3,
+    41.04,
+    39.36
+   ],
+   "ttft_ms_median": 285.8,
+   "ppl_delta_pct": 100523.11
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd162ccb67e5852d43cd6b8a0ba0a24e06c7b3cac2e3d2ae0e16f91709691641",
+   "size": 1612
+  },
+  "command.txt": {
+   "sha256": "7bb494229b55ea0b8aabab3ca00102a7308639cc4e1e421937ba822e5c3566e2",
+   "size": 213
+  },
+  "environment.md": {
+   "sha256": "a4aca9095bc17f216f76f5d351d4eb37d2a9e40127f2c22330d9666772a2e54c",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "9e530536e66e0abd4bde726931d774663a039ab95ebc92d8474eafaf2138c31f",
+   "size": 3778
+  },
+  "results/summary.txt": {
+   "sha256": "48d9dd11ae8267574472d209370a7011659b8d14e874446c5ed2b85de8cd73e1",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a4b81fe1c44020be604fa40eb0864dd13a115cc1e8d52da843679ff7356a6ee2",
+  "run_id": "2026-12-07_220622Z_nexus-cli-agent_ce38533-2"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5464f7d2d823ea9774223c20e1d852e82652581d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:16:03Z",
+  "dirty": false,
+  "duration_s": 9.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_221603Z_fourth-mode-caps_5464f7d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 64,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode Domain VI knowledge mesh + mesh/skills API contract tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

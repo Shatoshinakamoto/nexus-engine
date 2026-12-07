@@ -1677,3 +1677,475 @@ async fn cap527_528_529_state_routes_with_workspace_http() {
     server.abort();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// CAP-543: binary latent thought bus endpoint.
+/// (Related, NOT verified by this test: CAP-405 calibrated anchor subspace, CAP-406 v1 packet.)
+/// `POST /v1/nexus/latent/exchange` over real HTTP: binary `application/x-nexus-latent-v1` packets
+/// (512-D f16 anchors + epistemic covariance + provenance and task ids, SHA-256 trailer) go from one
+/// agent's mailbox to another byte-for-byte, with no tokenizer on the path. Speed contract: text
+/// carrying the same 512 values needs at least 512 generated tokens, 12.8 s at 40 tok/s; "100x faster"
+/// therefore means a median exchange under 128 ms, which this test checks over 200 round trips.
+#[tokio::test]
+async fn cap543_latent_thought_bus_exchange_http() {
+    use nexus_runtime::latent_bus::*;
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use std::sync::Arc;
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_latent_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some("lt-token".into());
+    let app = build_router(Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/v1/nexus/latent/exchange", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let send = |bytes: Vec<u8>, auth: bool, ct: &'static str| {
+        let mut r = client.post(&url).header("content-type", ct).body(bytes);
+        if auth {
+            r = r.bearer_auth("lt-token");
+        }
+        async move {
+            let r = r.send().await.unwrap();
+            let s = r.status().as_u16();
+            let ct = r.headers().get("content-type").map(|v| v.to_str().unwrap().to_string());
+            (s, ct, r.bytes().await.unwrap().to_vec())
+        }
+    };
+
+    let anchors: Vec<f32> = (0..DEFAULT_ANCHOR_DIM).map(|i| ((i as f32) * 0.37).sin()).collect();
+    let mut a = LatentPacket::new("1b:parser", "1b:cwe-auditor", &anchors);
+    a.sigma_aleatoric = 0.1;
+    a.sigma_epistemic = 0.2;
+    a.p_supported = 0.9;
+    a.p_contradicted = 0.05;
+    a.provenance_ids = vec!["art_0123456789ab".into()];
+    a.task_node_ids = vec!["task-1".into(), "task-2".into()];
+    let a_bytes = a.encode().unwrap();
+    // 6 magic + 2 flags + ids + 2 + 512*2 + 16 + ids + 32 trailer: about 1.1 KiB for 512 values.
+    assert!(a_bytes.len() < 1200, "packet {} bytes", a_bytes.len());
+
+    // Deny by default, wrong media type, corrupted packet.
+    assert_eq!(send(a_bytes.clone(), false, LATENT_MIME).await.0, 401);
+    assert_eq!(send(a_bytes.clone(), true, "application/json").await.0, 415);
+    let mut bad = a_bytes.clone();
+    bad[40] ^= 0x55;
+    assert_eq!(send(bad, true, LATENT_MIME).await.0, 400);
+
+    // A -> B: nothing waits for A yet.
+    let (s, _, body) = send(a_bytes.clone(), true, LATENT_MIME).await;
+    assert_eq!((s, body.len()), (204, 0));
+    // B -> A: B receives A's exact bytes.
+    let b = LatentPacket::new("1b:cwe-auditor", "1b:parser", &anchors[..64]);
+    let (s, ct, body) = send(b.encode().unwrap(), true, LATENT_MIME).await;
+    assert_eq!(s, 200);
+    assert_eq!(ct.as_deref(), Some(LATENT_MIME));
+    assert_eq!(body, a_bytes, "byte-for-byte delivery");
+    let got = LatentPacket::decode(&body).unwrap();
+    assert_eq!(got, a);
+    for (x, y) in got.anchors_f32().iter().zip(&anchors) {
+        assert!((x - y).abs() <= 1e-3, "f16 anchor error {x} vs {y}");
+    }
+    // A polls: gets B's packet; then nothing.
+    let (s, _, body) = send(LatentPacket::poll("1b:parser").encode().unwrap(), true, LATENT_MIME).await;
+    assert_eq!(s, 200);
+    assert_eq!(LatentPacket::decode(&body).unwrap().sender, "1b:cwe-auditor");
+    assert_eq!(send(LatentPacket::poll("1b:parser").encode().unwrap(), true, LATENT_MIME).await.0, 204);
+
+    // Speed contract: 200 exchanges (deliver + receive), median under 128 ms.
+    let ping = LatentPacket::new("agent-x", "agent-y", &anchors).encode().unwrap();
+    let pong = LatentPacket::new("agent-y", "agent-x", &anchors).encode().unwrap();
+    let mut times = Vec::new();
+    for i in 0..200 {
+        let p = if i % 2 == 0 { ping.clone() } else { pong.clone() };
+        let t = std::time::Instant::now();
+        let (s, _, _) = send(p, true, LATENT_MIME).await;
+        times.push(t.elapsed().as_secs_f64() * 1000.0);
+        assert!(s == 200 || s == 204);
+    }
+    times.sort_by(|x, y| x.partial_cmp(y).unwrap());
+    let median = times[times.len() / 2];
+    println!("CAP-543 median exchange {median:.3} ms over 200 round trips");
+    assert!(median < 128.0, "median {median} ms");
+    server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-545: per-request sla_contract envelope.
+/// (Related, NOT verified by this test: CAP-407 live proprioception embedding inside the model.)
+/// Per-request `sla_contract` envelope across every JSON POST route: one middleware strips the
+/// contract, enforces max_latency_ms (504), max_ram_mb (503, battery_saver halves the cap),
+/// min_epistemic_confidence (422 abstain or unavailable), measures target_tok_per_sec, and binds
+/// request + answer + report into an `nxsla_` SHA-256 receipt. Checked on a stub router (shapes of
+/// chat answers) and on the real runtime router (fourth mode route, auth still enforced first).
+#[tokio::test]
+async fn cap545_sla_contract_envelope() {
+    use axum::routing::post;
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use nexus_runtime::sla_envelope::*;
+    use serde_json::{json, Value};
+    use std::sync::Arc;
+
+    // --- stub router with chat-shaped answers ---
+    let stub = axum::Router::new()
+        .route(
+            "/fast",
+            post(|body: axum::Json<Value>| async move {
+                assert!(body.get("sla_contract").is_none(), "contract must be stripped");
+                axum::Json(json!({"usage": {"completion_tokens": 10}, "nexus_telemetry": {"confidence": {"mean_top1": 0.9}}}))
+            }),
+        )
+        .route(
+            "/slow",
+            post(|| async {
+                tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+                axum::Json(json!({"ok": true}))
+            }),
+        )
+        .route(
+            "/paced",
+            post(|| async {
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                axum::Json(json!({"usage": {"completion_tokens": 10}}))
+            }),
+        )
+        .route("/lowconf", post(|| async { axum::Json(json!({"confidence": {"mean_top1": 0.3}})) }))
+        .route("/noconf", post(|| async { axum::Json(json!({"text": "hi"})) }))
+        .layer(axum::middleware::from_fn(sla_contract_middleware));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, stub).await.unwrap() });
+    let client = reqwest::Client::new();
+    let call = |path: &str, body: Value| {
+        let r = client.post(format!("{base}{path}")).json(&body);
+        async move {
+            let r = r.send().await.unwrap();
+            let s = r.status().as_u16();
+            let h = r.headers().clone();
+            (s, h, r.bytes().await.unwrap().to_vec())
+        }
+    };
+    let hdr = |h: &reqwest::header::HeaderMap, k: &str| h.get(k).map(|v| v.to_str().unwrap().to_string());
+
+    // Met contract with a receipt that verifies independently.
+    let req = json!({"model": "m", "sla_contract": {"max_latency_ms": 5000, "target_tok_per_sec": 1.0,
+        "min_epistemic_confidence": 0.85, "require_proof_receipt": true, "power_profile": "balanced"}});
+    let (s, h, body) = call("/fast", req.clone()).await;
+    assert_eq!(s, 200);
+    assert_eq!(hdr(&h, "x-nexus-sla-verdict").as_deref(), Some("met"));
+    let report_json = hdr(&h, "x-nexus-sla-report").unwrap();
+    let report: SlaReport = serde_json::from_str(&report_json).unwrap();
+    assert_eq!(report.confidence, Some(0.9));
+    assert!(report.tok_per_sec.unwrap() >= 1.0);
+    let mut stripped = req.clone();
+    stripped.as_object_mut().unwrap().remove("sla_contract");
+    let expect = receipt(&serde_json::to_vec(&stripped).unwrap(), &body, report_json.as_bytes());
+    assert_eq!(hdr(&h, "x-nexus-sla-receipt"), Some(expect));
+    // Tampering with the answer changes the receipt.
+    let mut tampered = body.clone();
+    tampered[0] = b' ';
+    assert_ne!(receipt(&serde_json::to_vec(&stripped).unwrap(), &tampered, report_json.as_bytes()), hdr(&h, "x-nexus-sla-receipt").unwrap());
+
+    // Unreachable speed target: answer kept, verdict violated.
+    // `/paced` emits 10 tokens in at least 50 ms, so it can never reach 1,000 tok/s.
+    let (s, h, _) = call("/paced", json!({"sla_contract": {"target_tok_per_sec": 1000.0}})).await;
+    assert_eq!(s, 200);
+    assert_eq!(hdr(&h, "x-nexus-sla-verdict").as_deref(), Some("violated"));
+    assert!(hdr(&h, "x-nexus-sla-report").unwrap().contains("target_tok_per_sec"));
+
+    // Deadline: handler cancelled at ~100 ms.
+    let t = std::time::Instant::now();
+    let (s, _, body) = call("/slow", json!({"sla_contract": {"max_latency_ms": 100}})).await;
+    assert_eq!(s, 504);
+    assert!(t.elapsed() < std::time::Duration::from_millis(500));
+    assert!(String::from_utf8_lossy(&body).contains("sla_latency_exceeded"));
+    // Without a contract the slow route completes normally.
+    assert_eq!(call("/slow", json!({})).await.0, 200);
+
+    // Confidence floor: abstain on low confidence, refuse when unmeasurable.
+    let (s, _, body) = call("/lowconf", json!({"sla_contract": {"min_epistemic_confidence": 0.85}})).await;
+    assert_eq!(s, 422);
+    let text = String::from_utf8_lossy(&body);
+    assert!(text.contains("sla_confidence_below_minimum") && !text.contains("mean_top1\":0.3}}"));
+    let (s, _, body) = call("/noconf", json!({"sla_contract": {"min_epistemic_confidence": 0.5}})).await;
+    assert_eq!(s, 422);
+    assert!(String::from_utf8_lossy(&body).contains("sla_confidence_unavailable"));
+
+    // Bad contracts and streaming + receipt are refused.
+    for bad in [
+        json!({"sla_contract": {"max_latency_ms": 0}}),
+        json!({"sla_contract": {"unknown": 1}}),
+        json!({"sla_contract": {"power_profile": "turbo"}}),
+        json!({"stream": true, "sla_contract": {"require_proof_receipt": true}}),
+    ] {
+        assert_eq!(call("/fast", bad).await.0, 400);
+    }
+    server.abort();
+
+    // --- real runtime router ---
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_sla_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some("sla-token".into());
+    let app = build_router(Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let ports = json!({"hidden_state": [0.1, 0.2, 0.3, 0.4], "candidate_text": "2 + 2 = 4",
+        "sla_contract": {"max_latency_ms": 5000, "require_proof_receipt": true}});
+    let r = client.post(format!("{base}/v1/nexus/ports/evaluate")).json(&ports).send().await.unwrap();
+    assert_eq!(r.status().as_u16(), 200);
+    assert_eq!(r.headers().get("x-nexus-sla-verdict").unwrap(), "met");
+    assert!(r.headers().get("x-nexus-sla-receipt").unwrap().to_str().unwrap().starts_with("nxsla_"));
+    // The process already uses more than 16 MiB, so a 16 MiB cap is refused before any work
+    // (Linux /proc and Windows K32GetProcessMemoryInfo both measure it).
+    let mut tight = ports.clone();
+    tight["sla_contract"] = json!({"max_ram_mb": 16});
+    let r = client.post(format!("{base}/v1/nexus/ports/evaluate")).json(&tight).send().await.unwrap();
+    assert_eq!(r.status().as_u16(), 503);
+    assert!(r.text().await.unwrap().contains("sla_ram_exceeded"));
+    // A generous cap is met, and battery_saver is echoed.
+    tight["sla_contract"] = json!({"max_ram_mb": 1048576, "power_profile": "battery_saver"});
+    let r = client.post(format!("{base}/v1/nexus/ports/evaluate")).json(&tight).send().await.unwrap();
+    assert_eq!(r.status().as_u16(), 200);
+    assert_eq!(r.headers().get("x-nexus-sla-power-profile").unwrap(), "battery_saver");
+    // Management routes still need the token first: the contract does not bypass auth.
+    let r = client
+        .post(format!("{base}/v1/nexus/state/fork"))
+        .json(&json!({"branch": "x", "sla_contract": {"max_latency_ms": 10}}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status().as_u16(), 401);
+    // The tuner keeps its own `sla_contract` field (exempt path).
+    let r = client
+        .post(format!("{base}/v1/nexus/tuner/sla"))
+        .json(&json!({"total_model_b": 8.0, "sla_contract": {"max_ram_mb": 4096.0, "target_tok_per_sec": 20.0,
+            "min_epistemic_confidence": 0.8, "thermal_celsius": 50.0}}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status().as_u16(), 200);
+    server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// ---------------------------------------------------------------------------- Domain VI API
+
+/// CAP-537 CAP-538: over a loopback server with a management token, the knowledge mesh API
+/// (Related, NOT verified by this test: CAP-1209 CAP-1212 - no desktop UI panel yet.)
+/// answers GET/POST on /v1/nexus/mesh/{config,peers,sync,audit} and POST on
+/// /v1/nexus/skills/{export,import,inspect}: every route refuses a call without the token; config
+/// is validated and written; Merkle digests, deltas, item imports and signed bundles move rows
+/// between this node and a peer; revoking a peer tombstones its items; the audit chain verifies;
+/// a skill capsule is exported after scrubbing, inspected, and imported through quarantine
+/// (no measured bench = stays in quarantine); a disabled mesh answers 409.
+#[tokio::test]
+async fn cap537_538_mesh_and_skills_api_over_http() {
+    use nexus_mesh::config::MeshConfig;
+    use nexus_mesh::identity::MeshIdentity;
+    use nexus_mesh::namespace::Keyring;
+    use nexus_mesh::scrubber::GeneralizedRecord;
+    use nexus_mesh::skill::Builder;
+    use nexus_mesh::store::Store;
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use serde_json::{json, Value};
+    use std::sync::Arc;
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_mesh_api_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join(".nexus-mesh")).unwrap();
+    // The node's keys: identity + master key files, as a real install would create them.
+    let me = MeshIdentity::generate().unwrap();
+    std::fs::write(dir.join(".nexus-mesh/identity.pk8"), me.pkcs8()).unwrap();
+    let master = [3u8; 32];
+    std::fs::write(dir.join(".nexus-mesh/master.key"), master).unwrap();
+    let (ca, b, c) = (MeshIdentity::generate().unwrap(), MeshIdentity::generate().unwrap(), MeshIdentity::generate().unwrap());
+    let cfg_for = |enabled: bool, peers: &[&MeshIdentity]| {
+        let mut s = format!("enabled = {enabled}\n[node]\ntrusted_cluster_ca_pubkey = \"{}\"\n", ca.public_hex());
+        for p in peers {
+            s += &format!("[[peers]]\nnode_pubkey = \"{}\"\n", p.public_hex());
+        }
+        let l: Vec<String> = peers.iter().map(|p| format!("\"{}\"", p.public_hex())).collect();
+        s + &format!("[namespaces.team]\npeers = [{}]\nallow_export = true\n", l.join(","))
+    };
+    let toml = cfg_for(true, &[&me, &b, &c]).replacen(&format!("[[peers]]\nnode_pubkey = \"{}\"\n", me.public_hex()), "", 1);
+    let toml = toml.replace(&format!("\"{}\",", me.public_hex()), "");
+
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some("mesh-test-token".into());
+    let app = build_router(Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let call = |m: &str, path: &str, body: Option<Value>, auth: bool| {
+        let mut r = if m == "GET" { client.get(format!("{base}{path}")) } else { client.post(format!("{base}{path}")).json(&body.unwrap_or(json!({}))) };
+        if auth {
+            r = r.bearer_auth("mesh-test-token");
+        }
+        async move {
+            let r = r.send().await.unwrap();
+            let s = r.status().as_u16();
+            (s, r.json::<Value>().await.unwrap_or(Value::Null))
+        }
+    };
+
+    for (m, p) in [
+        ("GET", "/v1/nexus/mesh/config"), ("POST", "/v1/nexus/mesh/config"), ("GET", "/v1/nexus/mesh/peers"),
+        ("POST", "/v1/nexus/mesh/peers"), ("POST", "/v1/nexus/mesh/sync"), ("GET", "/v1/nexus/mesh/audit"),
+        ("POST", "/v1/nexus/mesh/audit"), ("POST", "/v1/nexus/skills/export"), ("POST", "/v1/nexus/skills/import"),
+        ("POST", "/v1/nexus/skills/inspect"),
+    ] {
+        assert_eq!(call(m, p, None, false).await.0, 401, "{m} {p}");
+    }
+    // Config.
+    assert_eq!(call("GET", "/v1/nexus/mesh/config", None, true).await.1["configured"], false);
+    let (s, v) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": "bogus = 1"})), true).await;
+    assert_eq!((s, v["error"].as_str()), (400, Some("config_parse")));
+    let (s, v) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": toml})), true).await;
+    assert_eq!(s, 200, "{v}");
+    let digest = MeshConfig::parse(&toml).unwrap().digest_hex();
+    assert_eq!(v["digest"], digest);
+    let (_, v) = call("GET", "/v1/nexus/mesh/config", None, true).await;
+    assert_eq!((v["configured"].as_bool(), v["digest"].as_str()), (Some(true), Some(digest.as_str())));
+    assert!(!v.to_string().contains("master"), "no secrets in the config view");
+
+    // Sync with peer b.
+    let bcfg = MeshConfig::parse(&cfg_for(true, &[&me])).unwrap();
+    let mut sb = Store::open(std::path::Path::new(":memory:"), Keyring::new(master), bcfg.clone(), MeshIdentity::from_pkcs8(b.pkcs8()).unwrap()).unwrap();
+    for i in 0..5 {
+        sb.append_row("team", &GeneralizedRecord { problem: format!("finding {i}"), solution_pattern: "fix".into(), verifier_receipt: "ab".repeat(16), tags: vec![] }, None).unwrap();
+    }
+    let (s, d) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "digest", "namespace": "team"})), true).await;
+    assert_eq!((s, d["buckets"].as_array().unwrap().len()), (200, 256));
+    let items = sb.export_items("team", None, None, None).unwrap();
+    let (s, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "import", "sender": b.public_hex(), "items": items})), true).await;
+    assert_eq!((s, v["report"]["accepted"].as_u64()), (200, Some(5)), "{v}");
+    let (_, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "delta", "namespace": "team", "peer": b.public_hex(), "buckets": sb.bucket_hashes("team").unwrap()})), true).await;
+    assert_eq!(v["items"].as_array().unwrap().len(), 0, "b already has everything");
+    let (_, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "export_bundle", "namespace": "team"})), true).await;
+    let bundle = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, v["bundle_b64"].as_str().unwrap()).unwrap();
+    let mut sb2 = Store::open(std::path::Path::new(":memory:"), Keyring::new(master), bcfg.clone(), MeshIdentity::from_pkcs8(b.pkcs8()).unwrap()).unwrap();
+    assert_eq!(nexus_mesh::bundle::import(&mut sb2, &bundle, &|_| true).unwrap().0.accepted, 5);
+    let (s, v) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "delta", "namespace": "team", "peer": ca.public_hex(), "buckets": sb.bucket_hashes("team").unwrap()})), true).await;
+    assert_eq!((s, v["error"].as_str()), (403, Some("peer_not_allowed")));
+
+    // Skills.
+    let (s, v) = call("POST", "/v1/nexus/skills/export", Some(json!({"namespace": "team", "name": "team-findings", "version": "1",
+        "tags": ["cwe"], "heldout": [{"input": "q", "expected": "a"}], "claims": [{"subject": "svc", "predicate": "owner", "object": "mail ops@example.com"}]})), true).await;
+    assert_eq!(s, 200, "{v}");
+    assert_eq!((v["rows"].as_u64(), v["redactions"]["email"].as_u64()), (Some(5), Some(1)));
+    let cap = v["capsule_b64"].as_str().unwrap().to_string();
+    let (_, v) = call("POST", "/v1/nexus/skills/inspect", Some(json!({"capsule_b64": cap})), true).await;
+    assert_eq!(v["manifest"]["name"], "team-findings");
+    assert!(!v.to_string().contains("ops@example.com"));
+    let ccfg = MeshConfig::parse(&cfg_for(true, &[&me])).unwrap();
+    let (cb, _) = Builder::new("c-skill", "1", "team", &[]).build(&MeshIdentity::from_pkcs8(c.pkcs8()).unwrap(), &ccfg, 1).unwrap();
+    let cb64 = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &cb);
+    let (_, v) = call("POST", "/v1/nexus/skills/import", Some(json!({"capsule_b64": cb64})), true).await;
+    assert_eq!((v["verdict"]["mounted"].as_bool(), v["verdict"]["reason"].as_str()), (Some(false), Some("not_measured")), "{v}");
+    let (_, v) = call("POST", "/v1/nexus/skills/import", Some(json!({"capsule_b64": cb64, "bench": {"heldout_delta": 0.02, "perplexity_regression": 0.0}})), true).await;
+    assert_eq!(v["verdict"]["mounted"].as_bool(), Some(true), "{v}");
+
+    // Peers and revocation.
+    let (_, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
+    assert_eq!(v["peers"].as_array().unwrap().len(), 2);
+    let (s, v) = call("POST", "/v1/nexus/mesh/peers", Some(json!({"action": "revoke", "peer": b.public_hex(), "reason": "left"})), true).await;
+    assert_eq!((s, v["items_tombstoned"].as_u64()), (200, Some(5)), "{v}");
+    let (_, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
+    let pb = v["peers"].as_array().unwrap().iter().find(|p| p["node_pubkey"] == b.public_hex()).unwrap().clone();
+    assert_eq!(pb["revoked"], true);
+    let (s, _) = call("POST", "/v1/nexus/mesh/sync", Some(json!({"op": "import", "sender": b.public_hex(), "items": items})), true).await;
+    assert_eq!(s, 403);
+
+    // Audit.
+    let (s, v) = call("GET", "/v1/nexus/mesh/audit", None, true).await;
+    assert_eq!((s, v["chain_ok"].as_bool()), (200, Some(true)), "{v}");
+    let events: Vec<&str> = v["tail"].as_array().unwrap().iter().map(|e| e["event"].as_str().unwrap()).collect();
+    for e in ["import", "export_bundle", "export_skill", "import_skill", "tombstone"] {
+        assert!(events.contains(&e), "{e} missing from {events:?}");
+    }
+    assert_eq!(call("POST", "/v1/nexus/mesh/audit", None, true).await.1["chain_ok"], true);
+
+    // Disabled mesh.
+    let (s, _) = call("POST", "/v1/nexus/mesh/config", Some(json!({"toml": toml.replace("enabled = true", "enabled = false")})), true).await;
+    assert_eq!(s, 200);
+    let (s, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
+    assert_eq!((s, v["error"].as_str()), (409, Some("mesh_disabled")));
+    server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-426: deterministic seed and trajectory replay capsule (`.nxrepro`).
+/// (Related, NOT verified by this test: cross-machine replay, which is PC check FM-PC-XI-2.)
+/// A sampled (temperature 0.9, seed 1234) step on a real compiled `.nexus` model is recorded with its
+/// prompt envelope, seed, slice ids, a state checkpoint and an Airlock artifact; the capsule survives a
+/// round trip through bytes and replays token-for-token. A different seed diverges (the seed is what
+/// the capsule pins), and tampered capsules, a different model and corrupted artifacts are refused.
+#[test]
+fn cap426_nxrepro_capsule_replays_exactly() {
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::repro_capsule::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_repro_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    let params = GenParams { max_tokens: 24, temperature: 0.9, top_k: 0, top_p: 1.0, seed: 1234, ..GenParams::default() };
+
+    let ckpt = CapsuleBlob::new("ssm_state_layer0", &[7u8; 256]).unwrap();
+    let art = CapsuleBlob::new("art_0123456789ab", b"cargo test output: 1 failed").unwrap();
+    let (res, cap) = ReproCapsule::record(
+        &engine,
+        &model,
+        "w3 x3 page boundary bug",
+        &params,
+        vec!["1b:parser".into(), "1b:cwe-auditor".into()],
+        Some(ckpt),
+        vec![art],
+    )
+    .unwrap();
+    assert!(res.token_ids.len() >= 8, "the step must produce tokens");
+    let bytes = cap.to_bytes().unwrap();
+    let loaded = ReproCapsule::from_bytes(&bytes).unwrap();
+    assert_eq!(loaded, cap);
+    assert_eq!(loaded.body.slice_ids, vec!["1b:parser", "1b:cwe-auditor"]);
+    assert_eq!(loaded.body.artifacts[0].bytes().unwrap(), b"cargo test output: 1 failed");
+
+    // Replay on a fresh engine instance: identical trajectory.
+    let engine2 = NexusEngine::load(&model, Some(512)).unwrap();
+    let rep = loaded.replay(&engine2, &model).unwrap();
+    assert!(rep.identical, "diverged at {:?}", rep.first_divergence);
+    assert_eq!(rep.replay_token_ids, res.token_ids);
+
+    // The seed is what pins the trajectory: a different seed diverges.
+    let mut other = loaded.clone();
+    other.body.params.seed = 99;
+    let rep = other.replay(&engine2, &model).unwrap();
+    assert!(!rep.identical && rep.first_divergence.is_some(), "seed 99 reproduced seed 1234 exactly");
+
+    // Tampering, wrong model, corrupted artifact.
+    let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    v["body"]["params"]["seed"] = serde_json::json!(99);
+    assert!(ReproCapsule::from_bytes(&serde_json::to_vec(&v).unwrap()).is_err(), "edited body accepted");
+    let mut v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    v["body"]["artifacts"][0]["base64"] = serde_json::json!("AAAA");
+    assert!(ReproCapsule::from_bytes(&serde_json::to_vec(&v).unwrap()).is_err(), "corrupted artifact accepted");
+    assert!(ReproCapsule::from_bytes(b"{\"format\":\"other\"}").is_err());
+    let other_model = dir.join("m2.nexus");
+    let mut mb = std::fs::read(&model).unwrap();
+    let last = mb.len() - 1;
+    mb[last] ^= 1;
+    std::fs::write(&other_model, mb).unwrap();
+    assert!(loaded.replay(&engine2, &other_model).is_err(), "different model accepted");
+    assert!(CapsuleBlob::new("../x", b"").is_err());
+    let _ = std::fs::remove_dir_all(&dir);
+}

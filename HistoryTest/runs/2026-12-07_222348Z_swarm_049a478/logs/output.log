@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running tests/swarm_stage_lab.rs (/home/user/nexus-engine/target/release/deps/swarm_stage_lab-584b1d0ce1154a5a)
+
+running 2 tests
+RESULT split_train cut=1/2 steps=4 loss_first=4.8842 loss_last=4.0401 one_node_last=4.0401 max_adapter_diff=0.00e0 time=0.08s
+RESULT split_train cut=0/2 steps=3 loss_first=4.8842 loss_last=4.3901 one_node_last=4.3901 max_adapter_diff=0.00e0 time=0.06s
+test split_lora_training_matches_one_node ... ok
+RESULT split_train cut=12/24 steps=3 loss_first=1.3330 loss_last=0.4471 one_node_last=0.4471 max_adapter_diff=0.00e0 time=4.01s
+test real_model_split_lora_training_matches_one_node ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 21.00s
+

@@ -1,0 +1,11 @@
+id: 2026-12-07_223103Z_fourth-mode-caps_efada2b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 188
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 34.0
+commit: efada2bf9a1317a03e9af51ccb80bc0fd61b06b9
+machine: cloud

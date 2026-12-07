@@ -1126,6 +1126,19 @@ enum NxnAction {
         #[arg(long)]
         key: Option<PathBuf>,
     },
+    /// NXLLM N1 fidelity report: perplexity and ms per token of a model (`.nexus`, `.nxm` or GGUF) over a text
+    /// file, gate off, token by token on a fresh state. Prints JSON; writes nothing.
+    Perplexity {
+        /// The model file.
+        #[arg(long)]
+        model: PathBuf,
+        /// Evaluation text (regular UTF-8 file, at most 64 KiB).
+        #[arg(long)]
+        text: PathBuf,
+        /// Score at most this many tokens of the text (2..=4096).
+        #[arg(long, default_value_t = 512)]
+        max_tokens: usize,
+    },
     /// Verify a `.nxn` profile against a model and print it as JSON. Exit code 1 when it is refused.
     Inspect {
         /// The `.nexus` model the profile is for.
@@ -1364,6 +1377,27 @@ fn run_nxn(action: NxnAction) -> Result<bool, String> {
                 "ok": true, "written": out.display().to_string(), "key_id": signing.key_id(),
                 "suggested_gate": report.suggestion.gate_setting(), "report": report,
             })).unwrap_or_default());
+            Ok(true)
+        }
+        NxnAction::Perplexity { model, text, max_tokens } => {
+            // SECURITY: bounded token count and a size-capped regular text file (CWE-20, CWE-400).
+            if !(2..=4096).contains(&max_tokens) {
+                return Err("--max-tokens must be 2..=4096".into());
+            }
+            let body = read_small_text(&text)?;
+            let engine = NexusEngine::load(&model, None).map_err(|e| e.to_string())?;
+            let mut ids = engine.prompt_token_ids(&body).map_err(|e| e.to_string())?;
+            ids.truncate(max_tokens);
+            // The gate stays off: this measures the weights as converted, nothing else.
+            engine.set_activation_gate(nexus_runtime::neuro_gate::ActivationGate::default());
+            let t = std::time::Instant::now();
+            let ppl = nxn::perplexity(&engine, &ids).map_err(|e| e.to_string())?;
+            let ms = t.elapsed().as_secs_f64() * 1000.0 / ids.len() as f64;
+            // Only the file name is printed, never the full path (CWE-200).
+            let name = model.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            println!("{}", serde_json::to_string_pretty(&serde_json::json!({
+                "model": name, "tokens": ids.len(), "perplexity": ppl, "ms_per_token": ms,
+            })).map_err(|e| e.to_string())?);
             Ok(true)
         }
         NxnAction::Inspect { model, file, trust, key } => {

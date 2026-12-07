@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11f65cbed12e7e08e87812c229b78f7c2b1119bfb7c8020d09cb88390d7c0eb7",
+   "size": 2243
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0b4423ebe4ecfb30a53824051c7084f2e0ddc682746155a30e026d91d07c0227",
+   "size": 138
+  },
+  "logs/install.log": {
+   "sha256": "c6030c2b3cc6f140961378169557812308ba49ee1315d9fd515fddec23da9b80",
+   "size": 657
+  },
+  "logs/package-filtered.log": {
+   "sha256": "a7fdc468323fc6c1c71bec81541b73617dfa540a23551a32b321f5d4497be06e",
+   "size": 6916
+  },
+  "results/SHA256SUMS": {
+   "sha256": "724d25d404733a5348164b64a9a9b8bd87e0e28d59bffd4ae0d3c13de1f4bfe0",
+   "size": 279
+  },
+  "results/deb-bin-list.txt": {
+   "sha256": "b71a142e7820fd0536ae0e02bab61b6a832ece2f45eff9ff18f0f9e0c8a1bf30",
+   "size": 258
+  },
+  "results/package-manifest.json": {
+   "sha256": "c10767980dc1d45d28bdf4e0f1d693e9be6ae5c4a274412bb5fe5d8e51b49e24",
+   "size": 2285
+  },
+  "results/summary.txt": {
+   "sha256": "6248caf5f751c69ad4a84f2283ef70a6fd8af2ce677977479790da6141e68f56",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6310e359a6ec6277787b2d803db37ba1f3119c7d4ead58dcdcfffe07330deb64",
+  "run_id": "2026-12-07_222224Z_claude-ui_816982b"
+ },
+ "run": {
+  "area": "claude-rust-package",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:30:20Z",
+  "commit": "6a3c5109ac853df65122d7f250f54aa8eccdc4e2",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:30:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_223020Z_claude-rust-package_6a3c510",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/package-filtered.log": {
+    "hostname": 6
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CLI-9 real deb: nexus and nexus-desktop installer puts nexus + nexus-develop on PATH",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

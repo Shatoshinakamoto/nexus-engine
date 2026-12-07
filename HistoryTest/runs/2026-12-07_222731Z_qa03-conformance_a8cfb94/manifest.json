@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "709714ecf2df365af0d26ff45430a866e5244f319ff38daf5f0de485e437f6ff",
+   "size": 1583
+  },
+  "command.txt": {
+   "sha256": "7d2ab99cc5d926c25d7666ae99c1c1e36212b1fe6cfcebcb76faf9f3e8a14313",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "57e378f7070084979cc7014b5890c57ea43fe1a35f22a72185693642248c55d4",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "0e9a9553eaffcd35ae87236794e9b1cf974509a233c0c4b47d8e262832855bea",
+   "size": 3317
+  },
+  "results/summary.txt": {
+   "sha256": "f45f65b8edad676500e2485af30c991dc5383729825acaaf2705201af04c7efa",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "63053ae8334bde2c8d9c90ef79f213ac381f7ea648c26e3d305cf04dfd1337a2",
+  "run_id": "2026-12-07_222653Z_qa03-conformance_a8cfb94"
+ },
+ "run": {
+  "area": "qa03-conformance",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a8cfb94003acba6efe31428941ca37a6649d4a72",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:27:31Z",
+  "dirty": true,
+  "duration_s": 2.3,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_222731Z_qa03-conformance_a8cfb94",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-QA-03 conformance suites with real models (live reasoning/code/FIM checks added)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

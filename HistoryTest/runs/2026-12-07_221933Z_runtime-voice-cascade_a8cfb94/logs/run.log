@@ -1,0 +1,10 @@
+{"id": "VC-001", "pass": true, "detail": {"status": 200, "transcript": "What is the capital city of France? Answer in one short sentence.", "transcript_wer": 0.0, "reply": "The capital city of France is Paris.", "audio_bytes": 113926, "stages": [{"ms": 1473, "stage": "transcribe", "status": 200}, {"ms": 1120, "stage": "respond", "status": 200}, {"ms": 1041, "stage": "speak", "status": 200}], "error": null}}
+{"id": "VC-002", "pass": true, "detail": {"reply": "The capital city of France is Paris.", "heard_back": "The capital city of Francis Paris.", "wer": 0.2857142857142857}}
+{"id": "VC-003", "pass": true, "detail": {"status": 200, "transcript": "Stuff it into you, his belly, countlled him.", "wer": 0.125, "reply": "He was a large, muscular man.", "error": null}}
+{"id": "VC-010", "pass": true, "detail": {"status": 400, "answer": {"error": "audio-base64-invalid", "ok": false, "stage": "request"}}}
+{"id": "VC-011", "pass": true, "detail": {"status": 400, "answer": {"error": "max-tokens-out-of-range:1..=256", "ok": false, "stage": "request"}}}
+{"id": "VC-012", "pass": true, "detail": {"status": 400, "answer": {"error": "model-name-invalid", "ok": false, "stage": "request"}}}
+{"id": "VC-013", "pass": true, "detail": {"status": 422, "answer": {"raw": "Failed to deserialize the JSON body into the target type: extra: unknown field `extra`, expected one of `audio_base64`, `model`, `asr_model`, `language`, `system`, `voice`, `max_tokens` at line 1 column 281658"}}}
+{"id": "VC-014", "pass": true, "detail": {"status": 400, "answer": {"error": "language-invalid:use an ISO 639-1 code", "ok": false, "stage": "request"}}}
+{"id": "VC-015", "pass": true, "detail": {"status": 404, "answer": {"error": "Model not found: model 'no-such-model' not found in models directory", "ok": false, "stage": "respond"}}}
+{"summary": "live_voice_cascade", "checks": 9, "failed": 0, "findings": 0}

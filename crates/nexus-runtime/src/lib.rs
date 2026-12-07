@@ -68,8 +68,25 @@ pub mod fidelity_gate;
 pub mod fourth_mode;
 /// Fourth mode cognitive git with a branchable SQLite database and KV anchors (opt-in, CAP-401..404, 527..529).
 pub mod cognitive_workspace;
+/// Binary latent thought bus (CAP-543, opt-in).
+pub mod latent_bus;
+/// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
+pub mod repro_capsule;
+/// Per-request `sla_contract` envelope middleware (CAP-545).
+pub mod sla_envelope;
 pub mod fourth_mode_domains;
+// Fourth-mode Domains I-II opt-in builds (2026-12-07): core tiles, sweep engine, combinatorial grid, API.
+pub mod fourth_mode_core;
+pub mod fourth_mode_sweep_engine;
+pub mod fourth_mode_grid;
+pub mod fourth_mode_api;
 pub mod fourth_mode_safeguards;
+// Fourth mode Domains IX-X (2026-12-07, opt-in; nothing in the default generate path calls these).
+pub mod fourth_mode_typed_output;
+pub mod fourth_mode_traps;
+pub mod fourth_mode_provenance;
+pub mod fourth_mode_routes;
+pub mod fourth_mode_profiles;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
@@ -164,6 +181,7 @@ pub mod neuro_token_reuse;
 pub mod neuro_trained_predictor;
 pub mod neuro_thalamus;
 pub mod nxn;
+pub mod mesh_egress;
 pub mod nxu;
 pub mod nxu_wire;
 pub mod replay_receipt;
@@ -245,6 +263,8 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 pub mod swarm_api;
+// Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
+pub mod mesh_routes;
 pub mod swarm_grants;
 pub mod swarm_node;
 pub mod swarm_chat;
@@ -256,6 +276,8 @@ pub mod vision_gemma3;
 pub mod vision_qwen2vl;
 pub mod vision_input;
 pub mod voice_cascade;
+/// `UNX-RUN-07`: runs the voice cascade (speech in -> language model -> speech out) with the served backends.
+pub mod voice_cascade_run;
 pub mod voice_clone_worker;
 
 pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};

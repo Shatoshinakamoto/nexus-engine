@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "31a9853a1904af16ca448c75852ec106f898ada44092e9b7fc11e8a32b258af0",
+   "size": 2305
+  },
+  "artifacts/answer.wav": {
+   "sha256": "9d296997c1b4755458e14184c04e9aecb8c72c1dc027ff932ed5f1d7df9f8e3f",
+   "size": 113926
+  },
+  "command.txt": {
+   "sha256": "132d438968611df0d170002f13b1d33b864a758223e69259aa17d89ad5e75bc9",
+   "size": 137
+  },
+  "environment.md": {
+   "sha256": "5ad9e6fe5d8a2804721b90285c809f3ca888c612fdf3f8adcf420713bd0e514e",
+   "size": 140
+  },
+  "logs/run.log": {
+   "sha256": "d0f4966051d865b317df9eca0c42924b7d3f11ee4766594790f0c11402488600",
+   "size": 1893
+  },
+  "results/summary.txt": {
+   "sha256": "39c2d7838505cfcad01b66525b2a55bd1a4d771f073ede3478a25f4aa3aaeafc",
+   "size": 276
+  }
+ },
+ "previous": {
+  "manifest_sha256": "36db564ef040cd73caf3a79b2b7df44bb5befc90dd1d8a67463d1f69aa3ca5d5",
+  "run_id": "2026-12-07_221046Z_runtime-voice-cascade-unit_a8cfb94"
+ },
+ "run": {
+  "area": "runtime-voice-cascade",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:20:02Z",
+  "commit": "a8cfb94003acba6efe31428941ca37a6649d4a72",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:19:33Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_221933Z_runtime-voice-cascade_a8cfb94",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-07 voice cascade live: Whisper-tiny -> Qwen2.5-0.5B Q8_0 -> VITS",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

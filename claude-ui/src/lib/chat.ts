@@ -180,6 +180,13 @@ export function setConversationModel(id: string, model: string): void {
   update(id, (c) => ({ ...c, model }));
 }
 
+/**
+ * Longest reply the app asks for (`num_predict`, 2026-12-07). Without it the native runtime used its server default of
+ * 32 tokens, so Develop and Chat answers were cut short (found by the DEV-2 real-window run). Ollama's own default is
+ * unlimited; 2,048 keeps a runaway answer bounded (CWE-400). The person can still press Stop.
+ */
+export const DEFAULT_REPLY_TOKENS = 2048;
+
 /** DEV-18: least thinking tokens when Think is on for a NEXUS runtime model (MPX-7; the runtime caps it at 16,384). */
 export const THINK_BUDGET_TOKENS = 1024;
 
@@ -252,7 +259,7 @@ export async function sendMessage(
     trimNotified.add(convId);
     toast("info", "Long chat", `The ${dropped} oldest messages were left out of this request so it fits what the app sends at once.`);
   }
-  const reqOpts: { temperature?: number; top_p?: number } = {};
+  const reqOpts: { temperature?: number; top_p?: number; num_predict?: number } = { num_predict: DEFAULT_REPLY_TOKENS };
   if (options.temperature !== undefined) reqOpts.temperature = options.temperature;
   if (options.top_p !== undefined) reqOpts.top_p = options.top_p;
   // MPI-12: every reply is opened for mid-prompt injection; it costs nothing unless a message is added.
