@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Swarm: inference stages across peers (SWM-11)
+
+### Added
+- `nexus_swarm::stage`: stage protocol (open / run / close), `StageServer`, `RemoteStage`, `StageHooks`; `discovery::serve_node_session_full`; `SwarmManager::open_stage`; managers advertise `run.cube.stage` for shared models when `swarm.inference.enabled` is on and a backend is given.
+- `nexus_runtime::swarm_stage`: `EngineStageBackend` (runs a layer range of a shared model for a peer) and `StagedGeneration` (local ranges + peer stages, greedy, mid-answer injection as a delta prefill through the same stages). The swarm node serves stages when inference sharing is on.
+- Test `crates/nexus-runtime/tests/swarm_stage_lab.rs`: same tokens as a local run, with an injection, scopes trusted/all, via the manager; real-model case with `NEXUS_SWARM_REAL_GGUF`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed; Qwen3-0.6B split 14/28 across two nodes gives the local tokens (0.78 s vs 0.64 s for 12 tokens on loopback).
+
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 
 ### Added

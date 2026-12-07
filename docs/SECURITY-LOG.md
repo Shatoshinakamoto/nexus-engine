@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-11: inference stages across peers
+- **Type:** hardening (new network-facing feature, off by default)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-190, CWE-330, CWE-400, CWE-639, CWE-664, CWE-770
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/stage.rs` (new), `discovery.rs` (`serve_node_session_full`), `manager.rs` (`ManagerConfig::stages`, `open_stage`, `run.cube.stage` advert), `crates/nexus-runtime/src/swarm_stage.rs` (new), `swarm_node.rs`
+- **What changed:** peers can run a layer range of a shared model for another node (residuals in, residuals out over the encrypted, compressed swarm session).
+- **Why it is secure now:** served only with `swarm.inference.enabled`, and every request is authorized against `run.cube.stage` with the current switches and peer scope (`trusted` by default; `all` writes one `stage-served-untrusted-peer` security event per peer, NIST AC-3 / AU-2, `SWM-D7`); the kill switch denies; stage ids come from the CSPRNG and are bound to the peer that opened them (CWE-330, CWE-639); positions must grow so cache rows cannot be rewritten (CWE-664); lengths are checked with checked arithmetic and values must be finite in both directions (CWE-20, CWE-190, CWE-125); stages per peer (4) and in total (32), items per call (512), width (16,384) and idle time are capped (CWE-400, CWE-770); models are loaded only from files the node already shares, one at a time, on the blocking pool. **Accepted risk:** a stage peer sees residuals from which prompt text can be inferred; this is the owner's decision for scope `all` (`SWM-D7`).
+- **Verification:** [`2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed (incl. `stage` unit tests for scope, refusals, caps and audit; `swarm_stage_lab` same tokens with injection in both scopes and via the manager).
+
 ## 2026-12-07 — Auditor runs nothing itself; fixed commands only (QAH-1..8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new feature); CWE-78, CWE-88, CWE-22, CWE-59, CWE-117, CWE-1007, CWE-400, CWE-601, CWE-862, CWE-20, OWASP LLM01 addressed by design
