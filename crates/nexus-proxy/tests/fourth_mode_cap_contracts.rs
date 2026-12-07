@@ -452,3 +452,53 @@ async fn cap539_540_sqlite_nx_db_routes_over_http() {
     std::env::remove_var("NEXUS_MANAGEMENT_TOKEN");
     std::env::remove_var("NEXUS_SQLITE_NX");
 }
+
+/// CAP-363: EC-05 provenance enforcement. `task.update(status="completed")` is refused without a
+/// provenance_id, with an empty or unknown one, or with an artifact whose TTL has expired; it is
+/// accepted with a live content-addressed artifact; other statuses need no provenance.
+#[test]
+fn cap363_ec05_completion_requires_live_provenance() {
+    let store = NexusStore::open_in_memory().unwrap();
+    let v = Verifier::new();
+    let live = archive(
+        &store,
+        "cargo.test",
+        &"test result: ok. 12 passed\n".repeat(20),
+    );
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    // An artifact created an hour ago with a one-minute TTL (expired).
+    store
+        .insert_artifact(&nexus_store::Artifact {
+            id: "art_expired00000".into(),
+            tool_name: "cargo.test".into(),
+            args_hash: "0".repeat(64),
+            raw_payload: b"old".to_vec(),
+            byte_size: 3,
+            structure_map: "{}".into(),
+            created_at: now_ms - 3_600_000,
+            ttl: Some(60_000),
+        })
+        .unwrap();
+    let upd = |status: &str, prov: Option<&str>| {
+        let mut a = json!({"subgoal_id": "sg-1", "status": status});
+        if let Some(p) = prov {
+            a["provenance_id"] = json!(p);
+        }
+        v.verify_task_update_for_session(Some("s1"), &a, &store)
+    };
+    assert!(upd("completed", None).is_err());
+    assert!(upd("completed", Some("  ")).is_err());
+    assert!(upd("completed", Some("art_doesnotexist")).is_err());
+    assert!(
+        upd("completed", Some("art_expired00000")).is_err(),
+        "expired provenance must be refused"
+    );
+    assert!(upd("completed", Some(&live)).is_ok());
+    for s in ["active", "pruned", "failed"] {
+        assert!(upd(s, None).is_ok(), "{s}");
+    }
+    assert!(upd("done", Some(&live)).is_err());
+}

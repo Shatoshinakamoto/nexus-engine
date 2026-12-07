@@ -336,6 +336,11 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/safeguards/evaluate` | v1 nexus safeguards evaluate |
 | `POST` | `/v1/nexus/capabilities/execute` | v1 nexus capabilities execute |
 | `GET` | `/v1/nexus/capabilities/checklist` | v1 nexus capabilities checklist |
+| `GET` | `/v1/nexus/contracts/trap` | fourth mode CAP-542: list registered custom compute traps |
+| `POST` | `/v1/nexus/contracts/trap` | fourth mode CAP-542: register a custom compute trap (management token) |
+| `POST` | `/v1/nexus/contracts/trap/invoke` | fourth mode CAP-542: run a registered trap, signed receipt (management token) |
+| `POST` | `/v1/nexus/verify/proof` | fourth mode CAP-548: standalone verification oracle with signed receipt (management token) |
+| `GET` | `/v1/nexus/verify/key` | fourth mode CAP-548: public key that signs oracle receipts |
 | `GET` | `/v1/nexus/speech/contract` | v1 nexus speech contract |
 | `POST` | `/v1/nexus/speech/score` | v1 nexus speech score |
 | `GET` | `/v1/nexus/speech/protocol` | v1 nexus speech protocol |

@@ -1124,6 +1124,10 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: registering or invoking custom compute traps and running the verification oracle (fourth mode
+    // CAP-542 / CAP-548, 2026-12-07) change server state or spend CPU on caller input (CWE-306, CWE-400).
+    "/v1/nexus/contracts/",
+    "/v1/nexus/verify/",
     // SECURITY: knowledge mesh config, revocation, sync and skill capsules change what this machine shares and
     // mounts (CAP-537/538, CWE-306).
     "/v1/nexus/mesh/",
@@ -2419,6 +2423,25 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/capabilities/checklist",
             get(handle_v1_nexus_capabilities_checklist),
+        )
+        // Fourth mode Domain IX developer API (2026-12-07, CAP-542 / CAP-548): custom compute traps and the
+        // standalone verification oracle. POSTs are management routes (see MANAGEMENT_PREFIXES).
+        .route(
+            "/v1/nexus/contracts/trap",
+            get(crate::fourth_mode_routes::handle_list_traps)
+                .post(crate::fourth_mode_routes::handle_register_trap),
+        )
+        .route(
+            "/v1/nexus/contracts/trap/invoke",
+            post(crate::fourth_mode_routes::handle_invoke_trap),
+        )
+        .route(
+            "/v1/nexus/verify/proof",
+            post(crate::fourth_mode_routes::handle_verify_proof),
+        )
+        .route(
+            "/v1/nexus/verify/key",
+            get(crate::fourth_mode_routes::handle_verify_key),
         )
         .route("/v1/nexus/dispatch", post(handle_v1_nexus_dispatch))
         .route(

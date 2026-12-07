@@ -93,6 +93,13 @@ candle-transformers.workspace = true
 tokenizers.workspace = true
 ring.workspace = true
 getrandom = "0.2"
+# Fourth mode CAP-331 hash trap (2026-12-07): the BLAKE3 reference crate, pure-Rust build (no C/asm), exact pin.
+# OSV query 2026-12-07: no advisories for blake3.
+blake3 = { version = "=1.8.9", default-features = false, features = ["std", "pure"] }
+# Fourth mode CAP-344 SQL trap also uses the rusqlite dependency declared above (in-memory EXPLAIN QUERY PLAN).
+# Fourth mode P1 binary frames (extended CAPs): CBOR payload codec, exact pin of the version already in Cargo.lock.
+# OSV query 2026-12-07: no advisories for ciborium 0.2.2. Decoding is bounded by the 64-byte header length check first.
+ciborium = "=0.2.2"
 
 [dev-dependencies]
 reqwest.workspace = true
