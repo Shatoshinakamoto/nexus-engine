@@ -1,0 +1,10 @@
+test train_native::tests::splitmix_is_deterministic_and_in_range ... ok
+test train_native::tests::dp_sgd_still_learns_and_reports_the_accountant_epsilon ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 965 filtered out; finished in 0.13s
+
+test passive_train::tests::auto_tune_sweeps_rates_records_every_run_and_keeps_improving ... ok
+test passive_train::tests::dp_runs_report_the_accountant_epsilon_and_sign_it_into_kept_generations ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 957 filtered out; finished in 0.47s
+

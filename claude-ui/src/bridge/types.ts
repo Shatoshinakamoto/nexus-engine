@@ -13,7 +13,7 @@
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
-import type { AuditFail, AuditFindings, AuditPlan } from "./audit-types";
+import type { AuditFail, AuditFindings, AuditPlan, AuditGitignore, AuditHead } from "./audit-types";
 
 /** Services the desktop app can supervise or detect. */
 export type ServiceId = "proxy" | "runtime" | "gateway" | "ollama";
@@ -189,6 +189,10 @@ export const RUNTIME_ACTIONS = [
   // Neuro-Synaptic settings (NNS-13): show and change a loaded model's activation gate and expert mass.
   "neuroGet",
   "neuroSet",
+  // DIAG-5: read, export and delete the local diagnostics log (off by default; numbers only).
+  "diagnosticsGet",
+  "diagnosticsExport",
+  "diagnosticsDelete",
   // Desktop parity part 2 (owner 2026-12-01): peer swarm, big-model slices, GPU offload, `.nxu` sign/pack/unpack,
   // music and speech streams, and the runtime tasks the window polls.
   "swarmStatus",
@@ -277,6 +281,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "aggregateStart",
   // Changing a gate or expert mass changes every later answer of that model.
   "neuroSet",
+  // Deleting the diagnostics log cannot be undone.
+  "diagnosticsDelete",
   // Turning the swarm on widens exposure; a fetch downloads into the models folder; slice runs, fuses, GPU benchmarks
   // and signing are long, heavy or use this computer's key.
   "swarmSettingsSet",
@@ -948,6 +954,10 @@ export interface Bridge {
     plan(id: string): Promise<AuditPlan | AuditFail>;
     /** SARIF reports written by the catalog tools in the folder, as findings (plan QAH-9). Read-only. */
     findings(id: string): Promise<AuditFindings | AuditFail>;
+    /** Current commit and whether .gitignore ignores the audit reports (QAH-15/16). Read-only; git is not run. */
+    head(id: string): Promise<AuditHead | AuditFail>;
+    /** Person-only: append `nexus-audit-*.sarif` to the folder's .gitignore (QAH-16). Only appends. */
+    gitignore(id: string): Promise<AuditGitignore | AuditFail>;
   };
   events: { on(handler: (event: BridgeEvent) => void): Unsubscribe };
 }

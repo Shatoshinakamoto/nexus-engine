@@ -10,7 +10,7 @@
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
-import { markDemoRun, mockAuditFindings, mockAuditPlan } from "./mockAudit";
+import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
@@ -762,6 +762,12 @@ export function createMockBridge(): Bridge {
         return ok({ models: [] });
       case "neuroSet":
         return { ok: false, error: "Neuro-Synaptic settings apply to a model loaded by the NEXUS runtime; start the desktop app with the runtime to change them.", status: 503, code: "E_UPSTREAM" };
+      case "diagnosticsGet":
+        // Honest preview (mock audit rule): the browser preview records nothing, so the log is off and empty.
+        return ok({ enabled: false, switch: "diagnostics_local_log", max_records: 2000, records: [] });
+      case "diagnosticsExport":
+      case "diagnosticsDelete":
+        return { ok: false, error: "The diagnostics log is kept by the NEXUS runtime; start the desktop app with the runtime to export or delete it.", status: 503, code: "E_UPSTREAM" };
       // Desktop parity part 2 (owner 2026-12-01). Honest preview (mock audit rule): the swarm, big-model tools, GPU
       // checks, update signing and music/speech all need the real runtime; the preview shows the swarm as off and no
       // tasks, and refuses the rest with a clear reason instead of inventing results.
@@ -1776,6 +1782,12 @@ export function createMockBridge(): Bridge {
       async findings(id) {
         return delay(mockAuditFindings(id));
       },
+      async head(id) {
+        return delay(mockAuditHead(id));
+      },
+      async gitignore(id) {
+        return delay(mockAuditGitignore(id));
+      },
     },
     events: {
       on(handler) {
@@ -1790,6 +1802,8 @@ export function createMockBridge(): Bridge {
       emit({ type: "drag", over: false });
       emit({ type: "drop", result: demoIntake("folder") });
     };
+    // Preview only: pretend a new commit landed in the demo folder (Develop › Quality after-commit re-audit).
+    (window as unknown as { __nexusMockCommit?: () => void }).__nexusMockCommit = advanceDemoHead;
   }
   return bridge;
 }

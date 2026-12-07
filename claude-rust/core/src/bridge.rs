@@ -616,6 +616,8 @@ impl Bridge {
             "docs.act" => self.docs_act(&p).await,
             "quality.plan" => self.audit_plan(&p).await,
             "quality.findings" => self.audit_findings(&p).await,
+            "quality.head" => self.audit_head(&p).await,
+            "quality.gitignore" => self.audit_gitignore(&p).await,
             // GitHub repositories in Develop (plan DEV-25): read-only, behind the Connections switch.
             "github.repo" => self.github_repo(&p).await,
             "github.tree" => self.github_tree(&p).await,
@@ -3680,6 +3682,14 @@ mod tests {
         assert_eq!(f["ok"], true, "{f}");
         assert_eq!(f["total"], 1);
         assert_eq!(code(&s.ok("quality.findings", json!({"id": "ws_0123456789abcdef"})).await), "E_BAD_REQUEST");
+        // QAH-15/16: head + gitignore on the attached folder only.
+        let h = s.ok("quality.head", json!({"id": ws})).await;
+        assert_eq!(h["ok"], true, "{h}");
+        assert_eq!(h["gitignored"], false, "{h}");
+        let g = s.ok("quality.gitignore", json!({"id": ws})).await;
+        assert_eq!(g["added"], true, "{g}");
+        assert_eq!(s.ok("quality.head", json!({"id": ws})).await["gitignored"], true);
+        assert_eq!(code(&s.ok("quality.gitignore", json!({"id": "/etc"})).await), "E_BAD_REQUEST");
     }
 
     #[tokio::test]

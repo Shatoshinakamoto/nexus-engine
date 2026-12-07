@@ -1,0 +1,8 @@
+{"head": "nexus", "tail": "nexus", "format": "raw", "exit": 0, "text": " Paris. It is the largest city in Europe and the second largest in the world. It is located in the center of the French Alps, in the south of", "seconds": 1.97}
+{"head": "nexus", "tail": "cpp", "format": "raw", "exit": 0, "text": " Paris. It is the largest city in Europe and the second largest in the world. It is located in the south of France, on the Mediterranean Sea. It", "seconds": 2.42}
+{"head": "cpp", "tail": "nexus", "format": "raw", "exit": 0, "text": " Paris. It is the largest city in Europe and the second largest city in the world. It is located in the center of the French Alps, in the south", "seconds": 4.83}
+{"head": "cpp", "tail": "cpp", "format": "raw", "exit": 0, "text": " Paris. It is the largest city in Europe and the second largest city in the world. It is located in the center of the French Alps, in the south", "seconds": 4.02}
+{"head": "nexus", "tail": "nexus", "format": "chatml", "exit": 0, "text": "Three primary colors are red, blue, and yellow.", "seconds": 1.48}
+{"head": "nexus", "tail": "cpp", "format": "chatml", "exit": 0, "text": "Three primary colors are red, blue, and yellow.", "seconds": 1.56}
+{"head": "cpp", "tail": "nexus", "format": "chatml", "exit": 0, "text": "Three primary colors are red, blue, and yellow.", "seconds": 4.08}
+{"head": "cpp", "tail": "cpp", "format": "chatml", "exit": 0, "text": "Three primary colors are red, blue, and yellow.", "seconds": 3.05}

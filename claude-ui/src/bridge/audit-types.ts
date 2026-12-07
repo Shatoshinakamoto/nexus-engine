@@ -85,6 +85,19 @@ export interface AuditPlan {
   kinds: Record<AuditKind, AuditKindPlan>;
 }
 
+/** `quality.head` (plan QAH-15/16): current commit (null when not a plain git checkout) and the .gitignore state. */
+export interface AuditHead {
+  ok: true;
+  head: string | null;
+  gitignored: boolean;
+}
+
+/** `quality.gitignore` (plan QAH-16): `added` false means the line was already there. */
+export interface AuditGitignore {
+  ok: true;
+  added: boolean;
+}
+
 export interface AuditFail {
   ok: false;
   error: string;
