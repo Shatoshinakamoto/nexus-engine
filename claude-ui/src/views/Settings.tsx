@@ -28,6 +28,7 @@ import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { setAppearanceExtras, useAppearanceExtras, type AccentId, type UiScale } from "../lib/layoutPrefs";
 import { getState, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { SERVICE_NAME, servicesToRestart } from "./Setup";
+import { SettingsShare } from "../components/SettingsShare";
 import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
 import { t } from "../strings/en";
@@ -890,6 +891,7 @@ function Backup() {
           </div>
         </div>
       </Card>
+      <SettingsShare />
       <Card title="Reset" subtitle="Puts every setting back to its default. Keys, chats and the activity log are kept.">
         <Button variant="danger" icon="refresh" onClick={() => setConfirmReset(true)}>
           Reset settings

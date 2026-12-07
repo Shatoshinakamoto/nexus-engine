@@ -2,6 +2,33 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Settings export and share codes: encryption, redaction, import as the person
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-312, CWE-522, CWE-200, CWE-359, CWE-345, CWE-916, CWE-409, CWE-400, CWE-22, CWE-918, CWE-214, CWE-862; OWASP LLM01
+- **Severity:** n/a; KEV no
+- **Affected:** `claude-rust/core/src/settings_bundle.rs`, `settings_pack.rs`, `settings_cm.rs`, `settings_share.rs`, `settings_bridge.rs`, `bin/nexus-settings.rs`, `claude-ui/src/components/SettingsShare.tsx`
+- **What changed:** secret values leave only on request, inside a PBKDF2-SHA256 (600k) + AES-256-GCM envelope with a passphrase of at least 12 characters, after a native confirmation; the redacted profile applies R01-R10; share stores hold only ciphertext under a SHA-256-derived id; revoke token stored as a hash and compared in constant time; envelope header bound as AAD with a rounds floor; every decode size-capped and hash-checked; imports show a plan, act as the person, keep checks unapproved and Connections off, validate documenter folders and memory paths; relays https-only, no redirects, key only to that relay; passphrase and relay key never on argv.
+- **Why it is secure now:** SP 800-132, SP 800-38D, RFC 5869 / SP 800-56C (SC-13), end-to-end confidentiality (SC-8, SC-28), least privilege and explicit approval (AC-3, AC-6), input validation (SI-10).
+- **Verification:** 30 unit tests (tamper, bombs, wrong passphrase, redaction parity with the Python tool, documenter traversal refused); bridge test; e2e 20/20 (use limits, revoke with wrong/right token, passphrase, keys-mode relay) — [e2e run](../HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4/RUN.md), [core suite](../HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md).
+
+## 2026-12-07 — Accepted risks: 64-bit share codes, advisory folder limits
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-330 (entropy), CWE-284
+- **Severity:** low (short-lived, revocable shares)
+- **Affected:** `settings_pack.rs` (ShareToken), `settings_share.rs` (FolderStore), P2P-AI relay
+- **What changed:** default share codes carry 64 random bits (owner wanted 16 characters). Mitigations: default expiry 7 days (max 30), use limits, revoke, rate limit on the P2P-AI relay, secrets always need a passphrase too, `--bits 128` offered. Post-quantum: ~32-bit strength against Grover, so not for long-term secrets. Folder-store expiry and use limits are advisory (anyone who can write the folder can copy files); confidentiality does not depend on them. Relay shares live in memory and are lost on restart.
+- **Why it is secure now:** risk bounded by time, uses and encryption; documented in the feature page.
+- **Verification:** [e2e run](../HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4/RUN.md), [core suite](../HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md).
+
+## 2026-12-07 — New crypto/compression dependencies
+- **Type:** hardening (supply chain)
+- **CVE / CWE / advisory:** none found (OSV.dev queried 2026-12-07 for pbkdf2 0.13.0, hkdf 0.13.0, hmac 0.13.0, miniz_oxide 0.9.1, aes-gcm 0.11.1)
+- **Severity:** n/a
+- **Affected:** `claude-rust/Cargo.toml`, `Cargo.lock`
+- **What changed:** exact pins `=0.13.0` (pbkdf2, hkdf) and `=0.9.1` (miniz_oxide, no default features, pure Rust); lockfile checksums.
+- **Why it is secure now:** vetted RustCrypto primitives instead of hand-written KDFs (SA-12, SSDF PW.4).
+- **Verification:** OSV queries; `cargo test -p claude-rust-core` 304 passed ([run](../HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md)).
+
 ## 2026-12-07 — Docs panel: attached folders only, opt-in writes (DOC-10)
 - **Type:** hardening (new opt-in panel)
 - **CVE / CWE / advisory:** none; CWE-862, CWE-79, CWE-22

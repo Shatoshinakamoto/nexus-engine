@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+claude-rust/target/release/nexus-settings bench /tmp/hin/S0.json /tmp/hin/S1.json /tmp/hin/S2v.json /tmp/hin/S3.json

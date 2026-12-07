@@ -1,0 +1,12 @@
+S0 474 B | arena hybrid max search (depth 4, beam 8, 64 passes) -> 353 B (706 hex chars), .104296028 s, exact
+   target 8 B (16 hex): below_format_floor
+   target 512 B (1024 hex): None None
+S1 1703 B | arena hybrid max search (depth 4, beam 8, 64 passes) -> 932 B (1864 hex chars), .123740071 s, exact
+   target 8 B (16 hex): below_format_floor
+   target 512 B (1024 hex): not_reached_with_current_search 932
+S2v 18092 B | arena hybrid max search (depth 4, beam 8, 64 passes) -> 7937 B (15874 hex chars), .263698915 s, exact
+   target 8 B (16 hex): below_format_floor
+   target 512 B (1024 hex): not_reached_with_current_search 7937
+S3 26068 B | arena hybrid max search (depth 4, beam 8, 64 passes) -> 11246 B (22492 hex chars), .295356822 s, exact
+   target 8 B (16 hex): below_format_floor
+   target 512 B (1024 hex): not_reached_with_current_search 11246

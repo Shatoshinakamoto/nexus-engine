@@ -20,6 +20,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Core suite with the folding test: [`2026-12-07_051849Z_claude-rust-docs-kit_514d698`](../HistoryTest/runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md)
+## 2026-12-07 - Settings export, import and share codes
+
+### Added
+- **Settings › Backup › Export & share settings / Import settings** in NEXUS Desktop and the `nexus-settings` CLI
+  ([`features/settings-export-and-share.md`](features/settings-export-and-share.md),
+  [`commands/nexus-settings.md`](commands/nexus-settings.md)): desktop settings, routing, Develop projects,
+  coordinator rules, documenter settings, connections, local connectors and project memory as a plain
+  `nexus-settings/1` file (full or redacted), an `NXS:` offline code, or a 16/32-character share code.
+- Codecs: frozen settings dictionary v1 ([`files/settings-dictionary.md`](files/settings-dictionary.md)) and a
+  dictionary-primed context-mixing codec (`settings_cm.rs`); typical redacted settings fit 1,024 characters
+  (S1 1,703 B -> 596 chars). Experimental `code --layers N` shows extra layers only grow.
+- Share stores: folder store (`<data>/shares`) and relay protocol v1
+  ([`files/settings-bundle-format.md`](files/settings-bundle-format.md)); the P2P-AI gateway serves it when
+  `GATEWAY_SETTINGS_SHARES` is `open` or `keys`. Relay key from `NEXUS_SHARE_RELAY_KEY` or the saved P2P-AI
+  connection.
+- Bridge `settings.bundleExport`, `settings.bundleShare`, `settings.bundlePreview`, `settings.bundleApply`,
+  `settings.shareRevoke` (80 methods); parity fixtures regenerated.
+- `scripts/real/settings_share_e2e.sh` (development check through a real relay).
+- Dependencies: pbkdf2 0.13.0, hkdf 0.13.0, miniz_oxide 0.9.1.
+
+### Evidence
+- Codec bench [`2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5`](../HistoryTest/runs/2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5/RUN.md);
+  compression lab [`2026-12-07_053102Z_settings-compression-lab_e9565f4`](../HistoryTest/runs/2026-12-07_053102Z_settings-compression-lab_e9565f4/RUN.md);
+  e2e 20/20 [`2026-12-07_053048Z_settings-share-e2e_e9565f4`](../HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4/RUN.md);
+  core 304 passed [`2026-12-07_052414Z_claude-rust_6b7d4a5`](../HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md);
+  UI 319 passed [`2026-12-07_052511Z_claude-ui_6b7d4a5`](../HistoryTest/runs/2026-12-07_052511Z_claude-ui_6b7d4a5/RUN.md).
 
 ## 2026-12-07 - Develop › Docs & summaries panel (DOC-10, DOC-11)
 

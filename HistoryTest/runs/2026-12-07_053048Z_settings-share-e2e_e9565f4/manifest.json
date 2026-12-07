@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a7df95699ca0dbc50a39f3d0e9be7bde21d4e51f53035b8b38f123aa27d00f9f",
+   "size": 2170
+  },
+  "artifacts/settings_share_e2e.sh": {
+   "sha256": "193f4e74c235a6226a5a2884fbed20adcaa5f3463c8ee994c19757713a201637",
+   "size": 5519
+  },
+  "command.txt": {
+   "sha256": "7cb9d04b59e3f77472032f6c9ec956de6ef9a534a870f15b61be923af8c06b7b",
+   "size": 198
+  },
+  "environment.md": {
+   "sha256": "583befaee3d0ae8faa78f0dd4bb79e73e39a756b6d3db4417ee300c558718574",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "160ce9f9bb9537e1c44d0bba7b28b45745c2d87cfd5b55b8e9720be651888c71",
+   "size": 594
+  },
+  "results/summary.txt": {
+   "sha256": "f373523881a6b58fcfce86d296a86c2eaa55858ddd3ed0a922e830f31689a9f8",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "77042a4844b2244bb8487e08eb395c3c6d64393c3431d0e87749c8247200792c",
+  "run_id": "2026-12-07_052511Z_claude-ui_6b7d4a5"
+ },
+ "run": {
+  "area": "settings-share-e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e9565f4f11d9b4657ccc2a413447ae3592eba89e",
+  "count_unit": "",
+  "date_utc": "2026-12-07T05:30:48Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_053048Z_settings-share-e2e_e9565f4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add project settings export and share codes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Share codes end to end through a real P2P-AI gateway relay",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

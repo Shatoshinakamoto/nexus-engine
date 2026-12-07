@@ -1,0 +1,11 @@
+id: 2026-12-07_053048Z_settings-share-e2e_e9565f4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.4
+commit: e9565f4f11d9b4657ccc2a413447ae3592eba89e
+machine: cloud

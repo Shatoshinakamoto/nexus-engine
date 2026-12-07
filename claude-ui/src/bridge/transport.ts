@@ -142,6 +142,13 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       search: (query, connectionId) => c("web.search", connectionId ? { query, connectionId } : { query }),
       fetch: (url) => c("web.fetch", { url }),
     },
+    settingsBundle: {
+      exportBundle: (req) => c("settings.bundleExport", req),
+      share: (req) => c("settings.bundleShare", req),
+      preview: (input, passphrase) => c("settings.bundlePreview", passphrase ? { input, passphrase } : { input }),
+      apply: (handle, passphrase) => c("settings.bundleApply", passphrase ? { handle, passphrase } : { handle }),
+      revoke: (code, revokeToken) => c("settings.shareRevoke", { code, revokeToken }),
+    },
     develop: {
       get: (projectId) => c("develop.get", projectId ? { projectId } : {}),
       act: (action, payload, as) => c("develop.act", as ? { action, payload, as } : { action, payload }),
