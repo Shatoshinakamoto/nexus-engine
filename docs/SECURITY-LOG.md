@@ -2,6 +2,25 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — P2P-AI stage worker: signed plans, mutual TLS, sealed frames, replay ledger (ADR-038 E4)
+- **Type:** hardening (new network-facing command)
+- **CVE / CWE / advisory:** none; CWE-295, CWE-287, CWE-294 (replay), CWE-345, CWE-20, CWE-400, CWE-74, CWE-532
+- **Severity:** n/a; KEV no
+- **Affected:** `crates/nexus-p2pg/*`, `crates/nexus-runtime/src/p2pg_stage.rs`, `crates/nexus-runtime/src/p2pg_tls.rs`
+- **What changed:** `nexus-runtime stage worker|head` serve P2P-AI pipeline stages. Peers authenticate with mutual
+  TLS 1.3 only (rustls, CA + optional CRL, one SPIFFE URI SAN); the TLS peer id must equal the plan's peer for the
+  other stage. Plans must be canonical, Ed25519-signed by a trusted gateway, inside their TTL and clock skew, assign
+  this node and device, and are recorded in an owner-only (0600) replay ledger that survives restarts, compacts by
+  temp file + rename and fails closed. Every stage frame after Open is Ed25519-sealed over the plan hash and a strict
+  sequence number; frames are size-capped and the header is checked before the payload is read. Models are hashed
+  (SHA-256) before loading. ChatML markers are inserted by token id, so marker text in a prompt stays text. Log lines
+  are sanitized. Non-Unix key-file permission checks fail closed (TODO(security): Windows DACL check).
+- **Accepted risk:** the test PKI under `crates/nexus-runtime/tests/fixtures/p2pg/` (private keys included) is
+  committed on purpose; it protects nothing, is loopback-only and is documented as TEST ONLY.
+- **Why it is secure now:** NIST IA-3 / SC-8 / SC-23 (mutual device authentication, protected sessions), SI-7 / SI-10
+  (signed and validated inputs), AU-9 (no secrets in logs), ASVS V9 (TLS), CWE controls above.
+- **Verification:** unit, vector and mutual-TLS tests plus the real-model run with every NEXUS/C++ pairing:
+  `HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954`, `HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954`.
 ## 2026-12-07 — DIAG-5: desktop Diagnostics tab
 - **Type:** hardening (new desktop view over a privacy-sensitive log)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-79, CWE-915

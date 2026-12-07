@@ -1,0 +1,87 @@
+{
+  "model_sha256": "ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e",
+  "split": 12,
+  "layer_count": 24,
+  "tokens": 32,
+  "runs": [
+    {
+      "head": "nexus",
+      "tail": "nexus",
+      "format": "raw",
+      "exit": 0,
+      "text": " Paris. It is the largest city in Europe and the second largest in the world. It is located in the center of the French Alps, in the south of",
+      "seconds": 1.97
+    },
+    {
+      "head": "nexus",
+      "tail": "cpp",
+      "format": "raw",
+      "exit": 0,
+      "text": " Paris. It is the largest city in Europe and the second largest in the world. It is located in the south of France, on the Mediterranean Sea. It",
+      "seconds": 2.42
+    },
+    {
+      "head": "cpp",
+      "tail": "nexus",
+      "format": "raw",
+      "exit": 0,
+      "text": " Paris. It is the largest city in Europe and the second largest city in the world. It is located in the center of the French Alps, in the south",
+      "seconds": 4.83
+    },
+    {
+      "head": "cpp",
+      "tail": "cpp",
+      "format": "raw",
+      "exit": 0,
+      "text": " Paris. It is the largest city in Europe and the second largest city in the world. It is located in the center of the French Alps, in the south",
+      "seconds": 4.02
+    },
+    {
+      "head": "nexus",
+      "tail": "nexus",
+      "format": "chatml",
+      "exit": 0,
+      "text": "Three primary colors are red, blue, and yellow.",
+      "seconds": 1.48
+    },
+    {
+      "head": "nexus",
+      "tail": "cpp",
+      "format": "chatml",
+      "exit": 0,
+      "text": "Three primary colors are red, blue, and yellow.",
+      "seconds": 1.56
+    },
+    {
+      "head": "cpp",
+      "tail": "nexus",
+      "format": "chatml",
+      "exit": 0,
+      "text": "Three primary colors are red, blue, and yellow.",
+      "seconds": 4.08
+    },
+    {
+      "head": "cpp",
+      "tail": "cpp",
+      "format": "chatml",
+      "exit": 0,
+      "text": "Three primary colors are red, blue, and yellow.",
+      "seconds": 3.05
+    }
+  ],
+  "replay": {
+    "first_exit": 0,
+    "second_exit": 1,
+    "second_log": "[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM\n[1796629090] nexus stage: head failed: session: PlanReplay: tail refused\n"
+  },
+  "references": {
+    "nexus_run_raw": {
+      "exit": 0,
+      "stdout": " Paris. It is the largest city in Europe and the second largest in the world. It is located in the center of the French Alps, in the south of\n"
+    },
+    "llama_cpp_infer_cli_raw": {
+      "exit": 0,
+      "stdout": "backend=cpu device=cpu arch=qwen2 prompt_tokens=5 generated=32 eos=0\n---\n Paris. It is the largest city in Europe and the second largest city in the world. It is located in the center of the French Alps, in the south\n"
+    }
+  }
+}

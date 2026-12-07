@@ -190,6 +190,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - P2P-AI split-model stage worker (ADR-038 E4)
+
+### Added
+- New crate `crates/nexus-p2pg`: P2P-AI's P2PG v0.1 frames, gateway-signed P2PGPU-PLAN-V1 plans (Ed25519, canonical
+  bytes only), P2PGPU-STAGE-V1 sealed stage messages, error codes, a persistent replay ledger and SPIFFE peer-id
+  parsing. Byte-identical to the Go and C++ shared vectors (`crates/nexus-p2pg/tests/vectors/`).
+- `nexus-runtime stage worker` (tail stage) and `nexus-runtime stage head` (head stage, one-shot or `--serve` with the
+  `P2PHEAD1` line protocol), `stage print-public-key`. Same flags as the C++ `p2p_stage_worker` / `p2p_stage_head`, so
+  P2P-AI's `p2pshard` / `p2psplit` can start either engine. Mutual TLS 1.3 (rustls), CRLs, pinned model SHA-256.
+- Tests: `crates/nexus-runtime/tests/p2pg_stage.rs` (mutual TLS session, replay after restart, wrong peer, foreign CA,
+  expired plan, wrong layers, forged Open) with a throw-away test PKI; fuzz targets `fuzz_p2pg_frame`,
+  `fuzz_p2pg_plan`; real-model script `scripts/p2pg_stage_e2e.py`.
+- Docs: `docs/features/p2pg-stage-worker.md`, `docs/commands/stage.md`.
+
+### Evidence
+- [`2026-12-07_073333Z_p2pg-stage_9198954`](../HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954/RUN.md): 19 tests passed (13 `nexus-p2pg` incl. shared vectors, 6 mutual-TLS stage tests).
+- [`2026-12-07_073727Z_p2pg-stage-e2e_9198954`](../HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954/RUN.md): qwen2.5 0.5B q8_0, split 12/24, all four NEXUS/C++ head-tail pairings
+  exit 0 on raw and ChatML prompts; ChatML answers identical in all four; NEXUS+NEXUS equals `nexus-runtime run` and
+  C++ + C++ equals llama.cpp `infer_cli`; mixed pairs match for the first ~15-20 greedy tokens, then drift (different
+  kernels); a replayed plan is refused (`PlanReplay`). C++ side built against a non-pinned llama.cpp (see run notes).
+
 ## 2026-12-07 - Shared-prefix attention tiles (arena NX-15)
 
 ### Added
