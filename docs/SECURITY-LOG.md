@@ -10,6 +10,32 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** `tensor_bytes` may now return an identical RAM copy of a hot expert tensor.
 - **Why it is secure now:** code that hands pages back to the OS (NNS-9 elastic, Q2A sidecar build) now reads `tensor_file_bytes`, which never returns a heap copy, so `MADV_DONTNEED` can never zero weights (CWE-119); copies sit in `OnceLock`s owned by the file and are never replaced or freed while it is loaded, so every borrowed slice stays valid (CWE-416); the byte budget is reserved by compare-and-swap before any allocation and clamped to half the RAM (CWE-400, NIST SC-5); entry indexes are found by address and confirmed with `ptr::eq` (CWE-125); the env value is digits only and the feature is off by default (CWE-20); DRV-5 and NNS-9 refuse to run together.
 - **Verification:** [`2026-12-07_071150Z_drive-safeguards_2c71a1f`](../HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f/RUN.md): 1,105 passed, 0 failed.
+## 2026-12-07 — Model-written overview prompt treats the project summary as data (DOC-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-117, CWE-400, OWASP LLM01 (prompt injection), LLM09 (misinformation)
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** `claude-rust/core/src/docs_kit.rs` (`model_summary_prompt`), `docs_cli.rs`, `docs_bridge.rs`, `claude-ui/src/components/develop/DevelopDocs.tsx`
+- **What changed:** the summary of an untrusted repository is placed in one fenced block (inner fences neutralised so it cannot close the block), named as data with an instruction to ignore requests inside it, each line cleaned of control/bidi/tag characters and the digest capped at 24,000 characters. Nothing is sent until the person presses the button; the reply lives in a chat titled "model-written" and is never written to the project.
+- **Why it is secure now:** untrusted text cannot steer writes (the model has no write path here, NIST AC-6) and the reader is told the text is model output (LLM09). Prompt fencing reduces but does not remove prompt-injection risk.
+- **Verification:** `cargo test -p claude-rust-core --lib docs_` (fence count, U+202E dropped, size cap) — [`2026-12-07_070215Z_claude-rust-docs-kit_01fb43b`](../HistoryTest/runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md); real model run [`2026-12-07_071305Z_docs-model-overview_01fb43b`](../HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md).
+
+## 2026-12-07 — SWM-17: shared `.nxn` profiles
+- **Type:** hardening (new peer data path)
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-200, CWE-400
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/topic.rs`, `manager.rs`; `crates/nexus-runtime/src/swarm_profile.rs`
+- **What changed:** peers can share signed `.nxn` profiles on a per-base profile topic.
+- **Why it is secure now:** own switch `share.nxn` (off by default) checked on every request with scope, consent and kill (NIST AC-3, SWM-SR-7); separate id domain and 4 MiB cap checked before allocation (CWE-400); SHA-256 of the whole blob before delivery; full signature, trusted-key and base-digest check before any use, strike on refusal (CWE-345, CWE-347, SWM-SR-6); profiles only suggest (NNS-D3); peers allowed no topic kind cannot learn which topics exist (CWE-200).
+- **Verification:** [`2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
+
+## 2026-12-07 — Shared-prefix attention tiles keep queries isolated
+- **Type:** hardening (new kernel path reviewed)
+- **CVE / CWE / advisory:** none; CWE-200, CWE-125, CWE-787, CWE-362 controls
+- **Severity:** n/a (performance change, no vulnerability fixed)
+- **Affected:** `crates/nexus-ternary-kernels/src/ops.rs` (`gqa_attention_multi_shared`), `attention_fast.rs` (`weighted_values_accumulate`), `crates/nexus-runtime/src/engine.rs` (`attn_attend_items`)
+- **What changed:** queries that share KV pages are attended together in tiles.
+- **Why it is secure now:** before tiling, every declared shared page is checked to be the very same slice (pointer and length) for every query, otherwise the call is refused, so one request can never be attended over another's private tokens (CWE-200). Each query is validated like the single-query kernel; anything unusual falls back to the per-query kernel, which reports the precise error (CWE-20/125/787). Output head chunks are split before workers start (CWE-362). Scratch is bounded by the queries' own lengths (CWE-400).
+- **Verification:** `cargo test -p nexus-ternary-kernels --lib shared_prefix` 2 passed; `tests/lat11_prefill_attention.rs` 2 passed (tiled decode of three sequences sharing a cached prompt equals the token path bit for bit); runtime_integration 63, cube_moe_batch, cube_slices, swa_reclaim passed. Run [`HistoryTest/runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082`](../HistoryTest/runs/2026-12-07_070005Z_shared-prefix-tiles_e79f082/RUN.md).
 
 ## 2026-12-07 — DRV-6: ordered background reader over the weight mapping
 - **Type:** hardening (new opt-in feature with `unsafe` reads)

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "139438ee300cee9e0c7f2c8eda0ab4997b1817b8753b0d66d0dcdbfcb4636eed",
+   "size": 1753
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1d7781fb15e6f2e05d7fb55d84c258aff21baa004ee8e286eed88b7ede7a29ff",
+   "size": 142
+  },
+  "logs/det-report.log": {
+   "sha256": "f8b9f39482404af5b70536d32087bb3c572e36d8109e2067208b38c96faf31e6",
+   "size": 1599
+  },
+  "results/summary.txt": {
+   "sha256": "fe99750ceddac0e4a8b374d17c91d07be631bc29e7384bd3c6319d43cc61f293",
+   "size": 365
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0a17702b38c88d5ff459c2e0a904267439654c29f4037007ffb584a43412574c",
+  "run_id": "2026-12-07_065628Z_swarm_c6b1f56"
+ },
+ "run": {
+  "area": "nt12-replay-determinism",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-07T07:08:29Z",
+  "commit": "821f9be239d3076182e0903012a6dc1da444b6df",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:08:29Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070829Z_nt12-replay-determinism_821f9be",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-12 research: native LoRA training is bit-reproducible (runs, thread counts, resident vs swept)",
+  "verdict": "pass",
+  "verdict_reason": "Roadmap NT-12 verifiable training: can a verifier replay a peer's training and get the same bytes?"
+ },
+ "schema": 1
+}

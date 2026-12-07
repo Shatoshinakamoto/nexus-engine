@@ -1,0 +1,119 @@
+{
+  "schema": "nexus-audit-findings/1",
+  "total": 7,
+  "reports": [
+    {
+      "checkName": "Audit · Security · Secret scan (gitleaks)",
+      "tool": "Secret scan (gitleaks)",
+      "report": "nexus-audit-gitleaks.sarif",
+      "present": true,
+      "modifiedMs": 1796625113018.0,
+      "findings": [
+        {
+          "level": "warning",
+          "rule": "github-pat",
+          "cwe": [
+            "CWE-798"
+          ],
+          "file": "settings.py",
+          "line": 1,
+          "message": "github-pat has detected secret for file settings.py."
+        }
+      ],
+      "truncated": false,
+      "error": ""
+    },
+    {
+      "checkName": "Audit · Security · Static analysis (Semgrep)",
+      "tool": "Static analysis (Semgrep)",
+      "report": "nexus-audit-semgrep.sarif",
+      "present": true,
+      "modifiedMs": 1796625116327.0,
+      "findings": [
+        {
+          "level": "error",
+          "rule": "python.lang.security.audit.subprocess-shell-true.subprocess-shell-true",
+          "cwe": [
+            "CWE-78"
+          ],
+          "file": "app.py",
+          "line": 4,
+          "message": "Found 'subprocess' function 'call' with 'shell=True'. This is dangerous because this call will spawn the command using a shell process. Doing so propagates current shell settings and variables, which makes it much easier for a malicious actor to execute commands. Use 'shell=False' instead."
+        },
+        {
+          "level": "warning",
+          "rule": "python.lang.security.deserialization.pickle.avoid-pickle",
+          "cwe": [
+            "CWE-502"
+          ],
+          "file": "app.py",
+          "line": 7,
+          "message": "Avoid using `pickle`, which is known to lead to code execution vulnerabilities. When unpickling, the serialized data could be manipulated to run arbitrary code. Instead, consider serializing the relevant data as JSON or a similar text-based serialization format."
+        }
+      ],
+      "truncated": false,
+      "error": ""
+    },
+    {
+      "checkName": "Audit · Security · Vulnerabilities, secrets, misconfig (Trivy)",
+      "tool": "Vulnerabilities, secrets, misconfig (Trivy)",
+      "report": "nexus-audit-trivy-fs.sarif",
+      "present": false,
+      "modifiedMs": 0.0,
+      "findings": [],
+      "truncated": false,
+      "error": ""
+    },
+    {
+      "checkName": "Audit · Security · Python code scan (Bandit)",
+      "tool": "Python code scan (Bandit)",
+      "report": "nexus-audit-bandit.sarif",
+      "present": true,
+      "modifiedMs": 1796625116812.0,
+      "findings": [
+        {
+          "level": "note",
+          "rule": "B403",
+          "cwe": [
+            "CWE-502"
+          ],
+          "file": "app.py",
+          "line": 1,
+          "message": "Consider possible security implications associated with pickle module."
+        },
+        {
+          "level": "error",
+          "rule": "B602",
+          "cwe": [
+            "CWE-78"
+          ],
+          "file": "app.py",
+          "line": 4,
+          "message": "subprocess call with shell=True identified, security issue."
+        },
+        {
+          "level": "warning",
+          "rule": "B301",
+          "cwe": [
+            "CWE-502"
+          ],
+          "file": "app.py",
+          "line": 7,
+          "message": "Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue."
+        },
+        {
+          "level": "note",
+          "rule": "B105",
+          "cwe": [
+            "CWE-259"
+          ],
+          "file": "settings.py",
+          "line": 1,
+          "message": "Possible hardcoded password: '[REDACTED:secret]'"
+        }
+      ],
+      "truncated": false,
+      "error": ""
+    }
+  ]
+}

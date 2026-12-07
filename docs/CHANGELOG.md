@@ -10,6 +10,41 @@
 - `NexusFile::tensor_file_bytes` returns the mapped bytes only; NNS-9 page release and the Q2A sidecar builder use it, so
   RAM copies are never advised away.
 - Evidence: `HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f` (1,105 passed).
+## 2026-12-07 - Model-written project overview (DOC-12) and AI review on a real model (QAH-13)
+
+### Added
+- `docs_kit::model_summary_prompt`, `nexus-develop docs summary --model-prompt`, bridge `docs.get` field `modelPrompt` and
+  the Develop › Docs button "Ask a model for an overview": opt-in, opens a chat titled "Docs · Project summary
+  (model-written)"; the extractive summary stays the checked one. Docs: [documenter](features/documenter.md),
+  [nexus-develop](commands/nexus-develop.md).
+- "PC checks for the later full pass" sections in the documenter and quality-hub plans (owner paused PC runs).
+
+### Evidence
+- Real native-model runs (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU): overview
+  [`2026-12-07_071305Z_docs-model-overview_01fb43b`](../HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md),
+  security review [`2026-12-07_070850Z_quality-ai-review-model_01fb43b`](../HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md).
+- Tests: [`2026-12-07_070215Z_claude-rust-docs-kit_01fb43b`](../HistoryTest/runs/2026-12-07_070215Z_claude-rust-docs-kit_01fb43b/RUN.md),
+  [`2026-12-07_070219Z_claude-ui_01fb43b`](../HistoryTest/runs/2026-12-07_070219Z_claude-ui_01fb43b/RUN.md).
+## 2026-12-07 - Swarm: shared `.nxn` profiles (SWM-17 part 1)
+
+### Added
+- Profile topics in `nexus-swarm`: `topic::TopicKind` (`Nxu` updates, `Nxn` profiles), `profile_topic_id`, `MAX_PROFILE_BYTES` (4 MiB), `TopicServer::publish_kind`, `get_blob_capped`; `SwarmManager::publish_profile` and `subscribe_profiles` (switch `share.nxn`).
+- `nexus_runtime::swarm_profile::{verify_received, accept_profile}`: a received profile is used only after `nxn::parse_and_verify` with the loaded base digest and trusted keys; refusals strike the sender.
+- Tests: `crates/nexus-runtime/tests/swarm_profile_lab.rs` (3 nodes; trusted profile accepted, untrusted signer and wrong base refused and struck; switches), topic unit test.
+
+### Changed
+- `TopicServer::topics()` returns each topic with its kind; adverts list each topic with its own capability.
+- A peer allowed neither `share.nxu` nor `share.nxn` now gets "denied" for unknown topics too (no existence oracle).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_070607Z_swarm_8827081`](../HistoryTest/runs/2026-12-07_070607Z_swarm_8827081/RUN.md).
+## 2026-12-07 - NT-12 research complete: verifiable training by replay
+
+### Added
+- `docs/research/nt12-verifiable-training.md`: native LoRA training gives identical adapter bytes across runs, thread counts and resident/swept modes (SmolVLM 256M, Qwen 2.5 0.5B). Roadmap NT-12 `[x]`; proposed NT-16 replay receipts.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_070829Z_nt12-replay-determinism_821f9be`](../HistoryTest/runs/2026-12-07_070829Z_nt12-replay-determinism_821f9be/RUN.md)
 
 ## 2026-12-07 - DRV-6: one ordered reader for models larger than RAM (opt-in)
 
@@ -44,6 +79,24 @@ All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+
+## 2026-12-07 - Shared-prefix attention tiles (arena NX-15)
+
+### Added
+- `nexus_ternary_kernels::gqa_attention_multi_shared` (+ `SharedPrefixQuery`, `SHARED_TILE_TOKENS`): several queries
+  over the same KV pages read them in 64-token tiles; bit-identical to one call per query.
+- The batched all-items attention path groups items that share pages (prompt tokens of one sequence, or requests on
+  one cached system prompt) and uses it. On by default; `NEXUS_ATTN_SHARED_TILES=0` turns it off.
+- `examples/tile_attn_lab.rs`, `examples/shared_prefix_attn_bench.rs`, `scripts/real/shared_tiles_ab.sh`;
+  `scripts/real/ar06_budget_probe.py` reads `AR06_MAX_TOKENS`.
+
+### Measured
+- Prompt processing 2-6% faster (Qwen2.5-0.5B, SmolLM2-135M, ~1.8K tokens); 8-request shared-prompt batch about 7%
+  faster. Kernel lab: 1.4-1.5x at 1.4K, 2.1-2.2x at 4K tokens.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_065105Z_shared-prefix-tiles_c4b598c`, `2026-12-07_070005Z_shared-prefix-tiles_e79f082`.
+
 
 ## 2026-12-07 - NT-12 vision/audio adapters measured; train-lora memory and key fixes
 

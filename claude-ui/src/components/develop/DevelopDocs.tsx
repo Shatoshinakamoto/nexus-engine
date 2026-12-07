@@ -23,6 +23,8 @@ import type { DevPanelProps } from "../../views/Develop";
 const STATE_TONE = { done: "ok", partial: "warn", open: "info", deferred: "neutral", unmarked: "neutral" } as const;
 const SEV_TONE = { error: "danger", warn: "warn", info: "neutral" } as const;
 type StateFilter = "notDone" | "all";
+/** Title of the chat that holds a model-written overview (DOC-12), so it is always labelled as model text. */
+export const MODEL_SUMMARY_TITLE = "Docs · Project summary (model-written)";
 
 export default function DevelopDocs(props: DevPanelProps) {
   const bridge = useBridge();
@@ -209,6 +211,20 @@ export default function DevelopDocs(props: DevPanelProps) {
                 </p>
               ) : null}
               <CodeBlock label="Summary (Markdown)" code={view.summaryMarkdown} />
+              {view.modelPrompt ? (
+                <div className="row" aria-label="Model-written overview">
+                  {/* DOC-12: opt-in. Starts a Develop chat with the fenced summary; the reply is model text, labelled by
+                      the chat title, never written into the project. SECURITY: the prompt names the summary as data
+                      (OWASP LLM01); nothing is sent until the person presses the button. */}
+                  <Button
+                    disabled={busy}
+                    onClick={() => void props.startThread("chat", MODEL_SUMMARY_TITLE, null, view.modelPrompt)}
+                  >
+                    Ask a model for an overview
+                  </Button>
+                  <span className="muted">Opens a chat. The answer is model-written and may be wrong; the summary above is the checked one.</span>
+                </div>
+              ) : null}
             </div>
           </Card>
 

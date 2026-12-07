@@ -100,8 +100,8 @@ without names, archive with `history_test.py add --machine pc`.
 
 | Check | Command | Pass when |
 |---|---|---|
-| `LAT-9` MLA heads on the pool, real DeepSeek-V2-Lite Q4_0 | `NEXUS_MLA_POOL=1` / `0`, `LAT_ONLY=decode latency_lab MODEL 2`, 3 interleaved rounds | Same `ids_fnv1a`; pool not slower on 12 cores |
-| `LAT-11` + current exact kernels, prefill at 1,536 tokens | `LAT_ONLY=prefill`, `NEXUS_PREFILL_ATTN_ITEMS=1` / `0` on SmolLM2 and Qwen 0.5B | Same tokens; `1` not slower |
-| `LAT-8` size-based default for grouped projections | `NEXUS_GROUP_PROJECTIONS=1` / unset, decode short and long, SmolLM2 and Qwen | Decide default from the numbers |
-| `LAT-D1` chat render on Windows | `node claude-ui/tests/chat-render-bench.mjs --turns 50 --replies 5` | Script time per reply stays near the cloud figure |
+| MLA heads on the pool (`LAT-9`), real DeepSeek-V2-Lite Q4_0 | `NEXUS_MLA_POOL=1` / `0`, `LAT_ONLY=decode latency_lab MODEL 2`, 3 interleaved rounds | Same `ids_fnv1a`; pool not slower on 12 cores |
+| Prefill attention items (`LAT-11`) + current exact kernels, prefill at 1,536 tokens | `LAT_ONLY=prefill`, `NEXUS_PREFILL_ATTN_ITEMS=1` / `0` on SmolLM2 and Qwen 0.5B | Same tokens; `1` not slower |
+| Size-based default (`LAT-8`) for grouped projections | `NEXUS_GROUP_PROJECTIONS=1` / unset, decode short and long, SmolLM2 and Qwen | Decide default from the numbers |
+| Chat render on Windows (`LAT-D1`) | `node claude-ui/tests/chat-render-bench.mjs --turns 50 --replies 5` | Script time per reply stays near the cloud figure |
 | Runtime regression | `cargo test --release -p nexus-runtime --lib` plus `lat11_prefill_attention`, `batched_mla_moe` | Same pass count as cloud, known failures only |

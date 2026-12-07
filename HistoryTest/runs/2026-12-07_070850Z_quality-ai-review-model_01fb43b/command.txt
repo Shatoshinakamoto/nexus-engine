@@ -1,0 +1,1 @@
+/tmp/rm/run_model.sh gemma-4-E2B-it-Q4_0.gguf qah13_prompt.txt 900
