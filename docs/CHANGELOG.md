@@ -12,7 +12,7 @@
 - `crates/nexus-runtime/src/fourth_mode_world_swe_profiles.rs`: extended rows (NXWS 64-byte binary frames,
   re-deriving pre-execution gate, provenance, SLA, savepoints, canary) for 10 built topics (60 CAP ids).
 - Tests `tests/fourth_mode_xii_xiii_contracts.rs` (56) and `tests/fourth_mode_xii_xiii_profiles.rs` (6), both in the
-  FM-V evidence TEST_FILES. FM-V total 825 / 16,860. Page: `docs/features/fourth-mode-world-state-and-software-agents.md`.
+  FM-V evidence TEST_FILES. FM-V total 907 / 16,860 (run 2026-12-07_233430Z_fourth-mode-caps_77e891f). Page: `docs/features/fourth-mode-world-state-and-software-agents.md`.
 ## 2026-12-07 - Matvec shard sweep range raised
 
 ### Changed

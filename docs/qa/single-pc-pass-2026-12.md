@@ -142,7 +142,7 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
 
 - [ ] FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
   fourth_mode_xii_xiii_profiles -- --test-threads=1`; archive the run and compare with
-  `HistoryTest/runs/2026-12-07_233021Z_fourth-mode-caps_b106261` (61 of 62 expected: CAP-499 is Linux-only and is
+  `HistoryTest/runs/2026-12-07_233430Z_fourth-mode-caps_77e891f` (61 of 62 expected: CAP-499 is Linux-only and is
   compiled out on Windows). Checks DPI rounding (CAP-471), float canonicalisation and savepoint rename on NTFS.
 - [ ] FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
   two-crate refactor with `cargo check --offline`) pass with Git for Windows; note the time each takes.

@@ -119,6 +119,8 @@ advisories), `libc =0.2.191` (tests only, Linux leak audit). External tools at r
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-07_233430Z_fourth-mode-caps_77e891f`](../../HistoryTest/runs/2026-12-07_233430Z_fourth-mode-caps_77e891f)
+  (after merging main: every FM-V TEST_FILES file, 471 passed, 0 failed; all 907 ids in one run).
 - [`HistoryTest/runs/2026-12-07_233021Z_fourth-mode-caps_b106261`](../../HistoryTest/runs/2026-12-07_233021Z_fourth-mode-caps_b106261)
   (every FM-V TEST_FILES file, 0 failed; 56 base + 6 extended tests from this work).
 - [`HistoryTest/runs/2026-12-07_232558Z_fourth-mode-caps_392836c`](../../HistoryTest/runs/2026-12-07_232558Z_fourth-mode-caps_392836c)

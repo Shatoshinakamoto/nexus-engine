@@ -16,7 +16,7 @@ This log records every security control, hardening change, vulnerability check, 
   redacted; savepoints are written temp + fsync + rename. No dependency added or updated.
 - **Why it is secure now:** input validation and resource limits (NIST SI-10, SC-5, OWASP ASVS V5), integrity checks
   before use (NIST SI-7, AU-10), no shell (CWE-78), fail closed on any check.
-- **Verification:** `HistoryTest/runs/2026-12-07_233021Z_fourth-mode-caps_b106261` (pass, every FM-V test file);
+- **Verification:** `HistoryTest/runs/2026-12-07_233021Z_fourth-mode-caps_b106261` and, after merging main, `HistoryTest/runs/2026-12-07_233430Z_fourth-mode-caps_77e891f` (both pass, every FM-V test file);
   hostile-input cases in `crates/nexus-runtime/tests/fourth_mode_xii_xiii_{contracts,profiles}.rs` (forged records,
   bit flips, oversize inputs, cross-artifact ROI, entity/script SVG, regressed canaries).
 
