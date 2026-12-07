@@ -39,6 +39,7 @@ TEST_FILES = [
     ROOT / "crates/nexus-ollama/tests/fourth_mode_cap_contracts.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs",
     ROOT / "crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs",
+    ROOT / "crates/nexus-airlock/tests/fourth_mode_cap_contracts.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"
