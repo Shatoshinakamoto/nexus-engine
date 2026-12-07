@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Agent coordination: atomic CAS, deadlock-free leases, fix gate (CAP-418..420)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-362, CWE-367, CWE-833, CWE-89, CWE-22, CWE-400, CWE-532
+- **Severity:** n/a (new opt-in API hardened at introduction)
+- **Affected:** `crates/nexus-store/src/coordination.rs`
+- **What changed:** version checks and lease checks run inside one `BEGIN IMMEDIATE` transaction; leases are granted
+  all-or-nothing (no hold-and-wait) and expire; resource names are allow-listed with traversal segments refused;
+  counts, TTLs and text are capped; reproduction output is stored only as SHA-256.
+- **Why it is secure now:** concurrent agents cannot lose updates, deadlock, or obtain write leases for a fix
+  without a confirmed hypothesis (NIST SC-5, SI-10, SA-11; ASVS V5).
+- **Verification:** `cargo test -p nexus-store --test fourth_mode_coordination_caps` (3 passed); evidence run in `docs/features/fourth-mode-verification.md`.
 ## 2026-12-07 — One wire-side secret check for every outbound peer text path
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-798, CWE-200, CWE-532 (none filed)

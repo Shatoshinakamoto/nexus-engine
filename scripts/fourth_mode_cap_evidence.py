@@ -47,6 +47,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-store/tests/fourth_mode_cap_contracts.rs",
     # Domains I-II + sweep/slice routes + grid rows (thread "Build fourth-mode slice swarms and sweeps", 2026-12-07).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
+    # Domain XI multi-agent coordination on the task graph (CAP-418..420).
+    ROOT / "crates/nexus-store/tests/fourth_mode_coordination_caps.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"

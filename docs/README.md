@@ -96,6 +96,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/cognitive-workspace.md`](./features/cognitive-workspace.md) | Fourth mode cognitive workspace (2026-12-07): branchable SQLite database and KV anchors per commit, three-way merge, opt-in state routes. |
 | [`docs/features/latent-thought-bus.md`](./features/latent-thought-bus.md) | Fourth mode latent thought bus (CAP-543, 2026-12-07): binary agent-to-agent packets over `/v1/nexus/latent/exchange`. |
 | [`docs/features/sla-contract-envelope.md`](./features/sla-contract-envelope.md) | Fourth mode per-request `sla_contract` envelope (CAP-545, 2026-12-07): latency, RAM, speed, confidence and receipt on every JSON route. |
+| [`docs/features/agent-coordination.md`](./features/agent-coordination.md) | Fourth mode multi-agent coordination (CAP-418..420, 2026-12-07): CAS on task nodes, deadlock-free leases, hypothesis gate before fixes. |
+| [`docs/features/nxrepro-capsule.md`](./features/nxrepro-capsule.md) | Fourth mode `.nxrepro` replay capsule (CAP-426, 2026-12-07): record a generation step and replay it token-for-token. |
 | [`docs/features/fourth-mode-verification.md`](./features/fourth-mode-verification.md) | Fourth mode capability verification (FM-V, 2026-12-07): contract tests, evidence file and script, 381 / 16,860 CAP ids verified. |
 | [`docs/features/fourth-mode-swarm-sweeps.md`](./features/fourth-mode-swarm-sweeps.md) | Fourth mode Domains I-II (2026-12-07): slice core, sweep engine, sweep/carve routes, grid rows CAP-561..977; what a grid tick means; 285 CAP ids. |
 | [`docs/features/mesh-egress.md`](./features/mesh-egress.md) | One wire-side secret check for every outbound peer text path (mesh rows, ledger exports, public diagnostics). |

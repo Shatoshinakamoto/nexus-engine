@@ -1,3 +1,13 @@
+## 2026-12-07 - Fourth mode: multi-agent coordination (CAP-418, CAP-419, CAP-420) and .nxrepro replay (CAP-426)
+
+### Added
+- `crates/nexus-store/src/coordination.rs`: compare-and-swap on task nodes (`node_version`), a hierarchical
+  read/write lease broker with all-or-nothing acquisition and TTL expiry, and a hypothesis -> repro -> confirm gate
+  that must pass before `permit_mutation` / `acquire_mutation_leases`.
+- `crates/nexus-runtime/src/repro_capsule.rs` (CAP-426): `.nxrepro` capsule (model SHA-256, prompt envelope, seed
+  and params, slice ids, checkpoint, Airlock artifacts, output ids) with exact replay; `docs/features/nxrepro-capsule.md`.
+- Contract tests `crates/nexus-store/tests/fourth_mode_coordination_caps.rs` (added to the evidence script's
+  TEST_FILES); feature page `docs/features/agent-coordination.md`.
 ## 2026-12-07 - One wire-side secret check for outbound peer text (p2p porting plan C2)
 
 ### Added

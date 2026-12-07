@@ -70,6 +70,8 @@ pub mod fourth_mode;
 pub mod cognitive_workspace;
 /// Binary latent thought bus (CAP-543, opt-in).
 pub mod latent_bus;
+/// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
+pub mod repro_capsule;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;
 pub mod fourth_mode_domains;
