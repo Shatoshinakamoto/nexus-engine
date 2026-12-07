@@ -1,3 +1,20 @@
+## 2026-12-07 - Fourth mode Domain VIII: MCP-NX tool layer
+
+### Added
+- `crates/nexus-proxy/src/mcp_nx/` (opt-in library, not on the default request path): `nexus-binary-v1` frames,
+  `art_<hash12>` `$ref` pipes, DATA_UNTRUSTED quarantine + taint guard, MCP/OpenAI/Ollama/native tool adapters with
+  `server:tool` namespacing, two-phase lazy schema expansion, fail-closed allow-list, atomic paginated discovery,
+  SHA-256 schema pins, token buckets, circuit breaker, stdio supervisor, `x-nexus-unit` checks, output-schema
+  inference, elicitation cards, sagas, copy-on-write overlay with dry-run diff, sanitized child env, process-group
+  kill, streaming output with sentinel abort, SSE byte caps, HTTP admission middleware, output diffs, redaction,
+  SQLite cost ledger, record/replay bundles, HMAC approval cards, deterministic pre-execution gate, Ed25519
+  receipts and savepoints. Page: `docs/features/mcp-nx.md`.
+- `crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs` (35 FM-V contract tests), added to the evidence
+  `TEST_FILES`; PC checks FM-PC-VIII-1..3.
+
+### Changed
+- `nexus-proxy` names `ring`, `rusqlite` and (Unix) `libc` directly; all were already workspace pins in Cargo.lock.
+
 ## 2026-12-07 - Fourth mode CAP-423: RAM ceiling for slice plans
 
 ### Added

@@ -132,6 +132,20 @@ Run in the P2P-AI repository (Go gateway, Go node, directory); source of truth: 
 | NR-15 | Fit routing with real speeds | `nexus-fit --eta 0.2 --json` on the PC's models into node `fit_report`; gateway `GATEWAY_FIT_ROUTING=on`; check `GET /v1/admin/fit` moves to `measured` after 3 jobs. Then a signed card: `nexus-runtime bench ... --json` x3, `nexus-fit --card measured ... --sign`, node `fit_signed_cards`, gateway `GATEWAY_FIT_CARD_KEYS=<signer key>`; the view shows `source: signed` |
 | NR-18 | Operator sign-in with a passkey | desktop sign-in with Windows Hello, consent to `operate`; gateway `GATEWAY_DISCOVERY_OPERATOR=on` publishing to a local directory with `DIRECTORY_OPERATOR=on`; a second gateway beyond the cap gets `operator_limit` |
 | NR-19 | Not on the PC | first real Cloudflare failover run is on the owner's Linux server (P2P-AI-Private `docs/master-failsafe.md` section 4 step 6) |
+## Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+
+Ids carry the domain number (FM-PC-VIII-n) so parallel fourth mode threads do not collide.
+
+- [ ] FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
+  archive the run. The Unix-only tests (CAP-300 streaming, CAP-304 supervisor, the `env` child in CAP-287, the
+  symlink case in CAP-301) are skipped there by `cfg(unix)`; everything else (frames, pins, gate, Ed25519 receipts,
+  HMAC approvals, SQLite ledger, overlay commit with NTFS renames, admission over loopback) must pass. No GPU.
+- [ ] FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
+  `mcp_nx::proc::run_with_timeout` with a 1 s timeout (small Rust test or `cargo test` scratch), then check with
+  `tasklist` that no `ping.exe` is left. Today Windows uses `taskkill /T`; if a grandchild survives, a Job Object is
+  needed before CAP-314 can be ticked.
+- [ ] FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
+  abort on line 10, supervisor respawn of a crashing worker). Record timings; no tick change unless they pass.
 
 ## Not part of this pass
 
