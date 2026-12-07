@@ -166,7 +166,7 @@ pub const PROXY_ACTIONS: [&str; 45] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 95] = [
+pub const RUNTIME_ACTIONS: [&str; 98] = [
     "health",
     "models",
     "safeguardsGet",
@@ -243,6 +243,10 @@ pub const RUNTIME_ACTIONS: [&str; 95] = [
     // Neuro-Synaptic settings (NNS-13): show and change a loaded model's activation gate and expert mass.
     "neuroGet",
     "neuroSet",
+    // DIAG-5: read, export and delete the local diagnostics log (off by default; numbers only).
+    "diagnosticsGet",
+    "diagnosticsExport",
+    "diagnosticsDelete",
     // Desktop parity part 2 (owner 2026-12-01): peer swarm settings, consent, kill switch and fetch (SWM-5/SWM-9).
     "swarmStatus",
     "swarmSettingsGet",
@@ -293,7 +297,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 34] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 35] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -320,6 +324,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 34] = [
     "aggregateStart",
     // Changing a gate or expert mass changes every later answer of that model.
     "neuroSet",
+    // Deleting the diagnostics log cannot be undone.
+    "diagnosticsDelete",
     // Turning the peer swarm on (or widening who may use this machine) changes what it exposes to the internet;
     // a fetch downloads a model from peers into the models folder. Turning it off (swarmKill) needs no dialog.
     "swarmSettingsSet",

@@ -106,7 +106,7 @@ The runtime server offers the same controls. POST routes need the management tok
 | `POST /v1/nexus/swarm/settings` | yes | any of `enabled`, `accept_consent`, `lan_listen`, `seed`, `share_nxn`, `share_nxu`, `inference_enabled`, `inference_peers`, `training_enabled`, `training_peers` | 200 with the new view; 422 for missing consent or a bad value; unknown keys refused |
 | `POST /v1/nexus/swarm/kill` | yes | none | `{"ok": true, "state": "killed"}`; the manager stops at once |
 | `GET /v1/nexus/swarm/peers` | yes (a read, but it shows which nodes are in which swarms) | none | `running`, `peers`: up to 200 of `{node_id, lan, models: [{swarm, caps}], expires_in_s}`, newest advert first. No addresses (CWE-200). Empty while the swarm is off (`SWM-10`) |
-| `POST /v1/nexus/swarm/generate` | yes | `model` (plain `.gguf` name in the models folder, shared by this node), `prompt` (1 to 16 KiB), `max_tokens` (1 to 256, default 32, greedy), `stages` (1 to 4 peer stages, default 1), `local_layers` (optional; default an equal share, 0 = all layers on peers) | 200 with `text`, `token_ids`, `plan` (layer ranges, `here` or `peer`, no peer addresses) and `seconds`; 409 when the swarm is not running; 422 for a bad body; 429 while another runs; 502 when no stage peer was found or one failed. Peers see the prompt's residuals (`SWM-11`, `SWM-D7`) |
+| `POST /v1/nexus/swarm/generate` | yes | `model` (plain `.gguf` name in the models folder, shared by this node), `prompt` (1 to 16 KiB) or `messages` (1 to 64 of role `system`/`user`/`assistant` + `content`, at most 16 KiB of text, rendered with the model's chat template), `temperature` (0 to 2, default 0 = greedy), `top_p` ((0, 1], default 0.9), `top_k` (0 to 1000, default 40), `seed` (default 42), `max_tokens` (1 to 256, default 32), `stages` (1 to 4 peer stages, default 1), `local_layers` (optional; default an equal share, 0 = all layers on peers) | 200 with `text`, `finish_reason` (`stop` or `length`), `token_ids`, `plan` (layer ranges, `here` or `peer`, no peer addresses) and `seconds`; 409 when the swarm is not running; 422 for a bad body; 429 while another runs; 502 when no stage peer was found or one failed. Peers see the prompt's residuals (`SWM-11`, `SWM-D7`) |
 | `POST /v1/nexus/swarm/fetch` | yes | `swarm` (64 lowercase hex), `names` (1 to 16 plain file names, one per file of the model) | 202 and the download runs in the background into the models folder; 409 when the swarm is not running; 422 for a bad id or name; 429 while another fetch runs. The result shows in `last_event` (`swarm-fetch-complete`, `swarm-fetch-failed: swarm-no-peers`, `...exchange-too-large`) |
 
 Trusted peers, the STUN and rendezvous lists cannot be changed over HTTP. A fetch never overwrites a file and never
@@ -137,6 +137,11 @@ curl -s http://127.0.0.1:8080/v1/nexus/swarm/status
 curl -s -X POST http://127.0.0.1:8080/v1/nexus/swarm/generate \
   -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'Content-Type: application/json' \
   -d '{"model": "model.gguf", "prompt": "The capital of France is", "max_tokens": 16, "stages": 1}'
+
+# Chat messages, sampled with a seed (repeatable), split over two peer stages.
+curl -s -X POST http://127.0.0.1:8080/v1/nexus/swarm/generate \
+  -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"model": "model.gguf", "messages": [{"role": "user", "content": "Name a planet."}], "temperature": 0.8, "seed": 7, "stages": 2}'
 
 # Over HTTP (token from your environment, never typed into scripts):
 curl -s -X POST http://127.0.0.1:8080/v1/nexus/swarm/settings \

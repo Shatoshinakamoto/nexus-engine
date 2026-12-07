@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f22d1010e5345f64aea28fe85e32c448d20cab0a7a9479c37152fafeb2645554",
+   "size": 1523
+  },
+  "command.txt": {
+   "sha256": "09c23b3d78c528689bd07905e91d252ee0bfb09d5d963b9951f925716892afa3",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "09245da0c800fd3d44224cc0e131fdd6b5a0419c125863d3ab5e39c99e83e6d6",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "f47d6448b32b0261ca89e463e4593da888298726eff936f52247bed773959b94",
+   "size": 70796
+  },
+  "results/summary.txt": {
+   "sha256": "e767faae0af1ae035b6ea3421905795638f92589d993754851482d8a43954112",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3853ed0a67c407806589ca6ae6a9b8231a525390a3b7b544de8c9d8eacd96dd3",
+  "run_id": "2026-12-07_073904Z_claude-ui_9e11457"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9e114576ea2157e2fe40d23a58596eea305712a3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:39:04Z",
+  "dirty": true,
+  "duration_s": 16.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073904Z_claude-ui_9e11457-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 342,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LC-64)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui unit tests with LC-64 deferred stream updates",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

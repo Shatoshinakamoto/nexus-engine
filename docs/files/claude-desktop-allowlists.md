@@ -442,6 +442,30 @@ added 2026-12-06 by the Develop thread (owner request: open source GitHub altern
 Any other host is refused before a request is made. Adding a public host here needs a code change and review; a
 self-hosted server is added by the person under Connections (the save asks in a native dialog).
 
+### 11h. Credit comparison sources (`develop.act creditCompare`)
+
+`SOURCE_HOSTS`, `raw_source_url` and `robots_allows` in
+[`claude-rust/core/src/credit_match.rs`](../../claude-rust/core/src/credit_match.rs), added 2026-12-07 by the Develop
+thread (plan DEV-12, owner's Develop plan: "fetch candidate upstream files (allow-listed hosts, robots-aware, size
+caps)").
+
+| Entry | Paths accepted | Why it is there |
+|---|---|---|
+| `raw.githubusercontent.com` | `/{owner}/{repo}/{ref}/{path}`; `github.com/…/blob/…` links are rewritten here | GitHub raw files, the most common upstream. |
+| `gist.githubusercontent.com` | raw gist files | Snippets are often copied from gists. |
+| `gitlab.com` | `/-/raw/` (rewritten from `/-/blob/`) | Same hosts as 11f. |
+| `codeberg.org`, `gitea.com` | `/raw/` (rewritten from `/src/`) | Same hosts as 11f. Codeberg's robots.txt disallows `/*/*/raw/` today, so it is refused there. |
+
+| Rule | Why |
+|---|---|
+| Person only (the model actor is refused), Connections must be on, a click per fetch | The person decides when the app reaches the internet (NIST AC-6, SC-7). |
+| https, no user info, port or query; host re-checked after rewriting | CWE-918, CWE-522. |
+| `robots.txt` read first (64 KiB cap); 4xx = no rules, 5xx or no answer = do not fetch; groups for `nexus-desktop` or `*`, longest rule wins (RFC 9309) | Robots-aware, as the plan asks. |
+| No redirects followed; 512 KiB file cap, 15 s timeout; 24 MiB of local source compared | CWE-601, CWE-400. |
+| The activity log keeps the host only | AU-2 without recording which project file was compared. |
+
+Adding a host needs a code change and review.
+
 ### 11g. Local connectors (`localMcp.*`, `mcp.*` with `stdio-` ids)
 
 `mcp_stdio.rs` and `local_mcp_bridge.rs` in [`claude-rust/core/src/`](../../claude-rust/core/src/), added 2026-12-06 by

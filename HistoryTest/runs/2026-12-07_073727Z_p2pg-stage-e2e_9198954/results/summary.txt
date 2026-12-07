@@ -1,0 +1,11 @@
+id: 2026-12-07_073727Z_p2pg-stage-e2e_9198954
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 48.2
+commit: 919895429d6d0d65b637b2f9c09d5639d0f7d919
+machine: cloud

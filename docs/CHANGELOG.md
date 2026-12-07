@@ -16,6 +16,88 @@
   [`2026-12-07_074008Z_claude-ui_c8e809d`](../HistoryTest/runs/2026-12-07_074008Z_claude-ui_c8e809d/RUN.md),
   [`2026-12-07_074039Z_claude-ui-develop-preview_c8e809d`](../HistoryTest/runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md) (10/10),
   [`2026-12-07_075139Z_quality-ai-review-model_c8e809d`](../HistoryTest/runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) (QAH-17 real model).
+## 2026-12-07 - Coordinator workflows: background thread runner (CWF-14)
+
+### Added
+- `nexus-develop runner` (`claude-rust/core/src/coord_runner.rs`): keeps 1-16 coordinator threads alive without a
+  window; wakes on changes of the coordinator file and runs a thread's turn on a local model only when it has unread
+  mail. Actions through allow-listed `nexus-coord` blocks, including runner-only `reply {to, text, status?}`.
+  Options `--max-turns`, `--once`, `--max-tokens`, `--show-answer`.
+- `scripts/coord_runner_e2e.py` (scripted, 7 checks) and `scripts/coord_runner_real.py` (real model).
+- Plan rows CWF-14..17 and PC check PC-CWF-5 in `docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md`.
+
+### Evidence
+- [`2026-12-07_074446Z_coord-runner_f776a54`](../HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md) pass;
+  [`2026-12-07_074455Z_coord-runner-real_f776a54`](../HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md) partial (small models).
+## 2026-12-07 - DIAG-5: Runtime › Diagnostics tab
+
+### Added
+- NEXUS Desktop **Runtime › Diagnostics** (`claude-ui/src/views/RuntimeDiagnostics.tsx`, `src/lib/diagnostics.ts`): what the
+  local log collects, its on/off switch, the latest 50 records with medians, an export preview, Save to file and
+  Delete all. New bridge actions `diagnosticsGet`, `diagnosticsExport`, `diagnosticsDelete` (sensitive, native
+  confirm) in claude-ui and the desktop core; parity fixtures regenerated; honest browser preview.
+- Evidence: `HistoryTest/runs/2026-12-07_074609Z_claude-ui_bb6e3b9` (343 UI tests, desktop core 333).
+## 2026-12-07 - Passive training: steps-per-round cap
+
+### Added
+- `TrainParams.max_steps` (1-1,000,000) stops native MLP training after N optimizer steps; `TrainReport.steps` reports
+  the steps actually taken. Passive models gain `max_steps_per_run` and `passive enable --max-steps-per-run N`, for
+  short federated rounds (see docs/research/nt12-diloco.md).
+
+### Security
+- With DP-SGD the privacy accountant composes only the steps actually taken, so a capped run spends less budget; the
+  value is bounded (CWE-400) and the norm cap and growth limits still apply.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_073931Z_passive-max-steps_5ecfc13`.
+## 2026-12-07 - Swarm: chat messages and seeded sampling on split models (SWM-11 part 4)
+
+### Added
+- `StagedGeneration::generate(prompt, &GenParams, inject)`: the runtime sampler (temperature, top-k, top-p, repetition penalty, seed) over split models; same tokens as a local session with the same settings. `generate_greedy` now calls it.
+- `POST /v1/nexus/swarm/generate`: `messages` (rendered with the model's chat template), `temperature`, `top_p`, `top_k`, `seed`; answer carries `finish_reason`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d`](../HistoryTest/runs/2026-12-07_073902Z_swarm_17cae8d/RUN.md).
+
+## 2026-12-07 - DIAG-1 / DIAG-4: local diagnostics log (opt-in)
+
+### Added
+- `crates/nexus-runtime/src/diagnostics_store.rs`: while the new Safeguards switch `diagnostics_local_log` (off by
+  default; registry now 23 entries) is on, each non-streamed generation adds one numbers-only record (tokens, TTFT,
+  tok/s, cache sizes, peak RAM; model as a hash pseudonym) to a 2,000-record log kept in memory and in
+  `diagnostics.jsonl` next to the runtime state file.
+- Management routes `GET /v1/nexus/diagnostics`, `POST /v1/nexus/diagnostics/export` (redacted bundle with medians and
+  coarse hardware facts) and `POST /v1/nexus/diagnostics/delete`. Docs: `docs/features/local-diagnostics.md`.
+- Evidence: `HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958` (964 passed).
+
+## 2026-12-07 - Desktop chat: streamed text redraws at most once per frame (LC-64)
+
+### Changed
+- `claude-ui/src/lib/store.ts` `setStateDeferred` and `claude-ui/src/lib/chat.ts`: streamed reply pieces update the
+  conversation at once but tell the views at most once per 16 ms. On a fast stream (5 ms per piece) in a 50-turn
+  chat, script time per reply fell about 30 % and layout about 40 %; slow streams are unchanged.
+- `claude-ui/tests/chat-render-bench.mjs --delta-ms` (demo bridge piece gap) and `claude-ui/tests/store-deferred.test.ts`.
+- Evidence: `HistoryTest/runs/2026-12-07_073904Z_claude-ui_9e11457` (A/B), `..._9e11457-2` (342 UI tests pass).
+
+## 2026-12-07 - Proxy: long streamed chats are no longer cut at 30 s (LC-59)
+
+### Fixed
+- `crates/nexus-proxy/src/routes/chat.rs`: plain streamed chats (no `nexus_inject`) stopped mid-answer when the
+  reply took longer than `NEXUS_UPSTREAM_TIMEOUT_SECS` (default 30 s). Streamed requests now get a 4 h cap with a
+  300 s idle limit per chunk, as injectable streams already did. Non-streamed requests are unchanged.
+- Evidence: `HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556` (82 passed, 0 failed; 2 new tests).
+
+## 2026-12-07 - Credits: compare with an upstream file (DEV-12)
+
+### Added
+- Develop › Quality › Credits: **Compare with an upstream file**. The app reads the host's robots.txt, fetches one
+  file from GitHub, GitLab, Codeberg or Gitea (512 KiB cap, no redirects) and finds copied code in the attached
+  folder with winnowing fingerprints (k=30, w=20), with lines, share and **Suggest credit**. **Read the page into a
+  Credits thread** (AI scraper mode) gives a local model a public page's text to summarise. Person only, Connections
+  on. Code `claude-rust/core/src/credit_match.rs`, bridge action `develop.act creditCompare`.
+
+### Evidence
+- Core lib 319/319 [`HistoryTest/runs/2026-12-07_073656Z_claude-rust_9e11457`](../HistoryTest/runs/2026-12-07_073656Z_claude-rust_9e11457/RUN.md); UI 340/340 [`HistoryTest/runs/2026-12-07_073727Z_claude-ui_9e11457`](../HistoryTest/runs/2026-12-07_073727Z_claude-ui_9e11457/RUN.md); preview click-through 8/8 [`HistoryTest/runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457`](../HistoryTest/runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457/RUN.md).
 
 ## 2026-12-07 - DRV-8: drive temperature and health readings (opt-in)
 
@@ -138,6 +220,27 @@ All notable changes to the **NEXUS Engine (`nexus-engine`)** project are documen
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+
+## 2026-12-07 - P2P-AI split-model stage worker (ADR-038 E4)
+
+### Added
+- New crate `crates/nexus-p2pg`: P2P-AI's P2PG v0.1 frames, gateway-signed P2PGPU-PLAN-V1 plans (Ed25519, canonical
+  bytes only), P2PGPU-STAGE-V1 sealed stage messages, error codes, a persistent replay ledger and SPIFFE peer-id
+  parsing. Byte-identical to the Go and C++ shared vectors (`crates/nexus-p2pg/tests/vectors/`).
+- `nexus-runtime stage worker` (tail stage) and `nexus-runtime stage head` (head stage, one-shot or `--serve` with the
+  `P2PHEAD1` line protocol), `stage print-public-key`. Same flags as the C++ `p2p_stage_worker` / `p2p_stage_head`, so
+  P2P-AI's `p2pshard` / `p2psplit` can start either engine. Mutual TLS 1.3 (rustls), CRLs, pinned model SHA-256.
+- Tests: `crates/nexus-runtime/tests/p2pg_stage.rs` (mutual TLS session, replay after restart, wrong peer, foreign CA,
+  expired plan, wrong layers, forged Open) with a throw-away test PKI; fuzz targets `fuzz_p2pg_frame`,
+  `fuzz_p2pg_plan`; real-model script `scripts/p2pg_stage_e2e.py`.
+- Docs: `docs/features/p2pg-stage-worker.md`, `docs/commands/stage.md`.
+
+### Evidence
+- [`2026-12-07_073333Z_p2pg-stage_9198954`](../HistoryTest/runs/2026-12-07_073333Z_p2pg-stage_9198954/RUN.md): 19 tests passed (13 `nexus-p2pg` incl. shared vectors, 6 mutual-TLS stage tests).
+- [`2026-12-07_073727Z_p2pg-stage-e2e_9198954`](../HistoryTest/runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954/RUN.md): qwen2.5 0.5B q8_0, split 12/24, all four NEXUS/C++ head-tail pairings
+  exit 0 on raw and ChatML prompts; ChatML answers identical in all four; NEXUS+NEXUS equals `nexus-runtime run` and
+  C++ + C++ equals llama.cpp `infer_cli`; mixed pairs match for the first ~15-20 greedy tokens, then drift (different
+  kernels); a replayed plan is refused (`PlanReplay`). C++ side built against a non-pinned llama.cpp (see run notes).
 
 ## 2026-12-07 - Shared-prefix attention tiles (arena NX-15)
 

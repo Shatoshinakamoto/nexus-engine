@@ -166,9 +166,23 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 07:51:39 | quality-ai-review-model | `c8e809d` | pass | [Optimization and latency review prompts on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)](runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) |
+| 2026-12-07 07:46:09 | claude-ui | `bb6e3b9` | pass | [DIAG-5 Runtime Diagnostics tab: claude-ui suite, typecheck, i18n, desktop core](runs/2026-12-07_074609Z_claude-ui_bb6e3b9/RUN.md) |
+| 2026-12-07 07:44:55 | coord-runner-real | `f776a54` | partial | [CWF-14 runner on real local models (Qwen2.5 0.5B, Coder 1.5B)](runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md) |
+| 2026-12-07 07:44:46 | coord-runner | `f776a54` | pass | [CWF-14 runner: unit tests + scripted e2e](runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md) |
 | 2026-12-07 07:40:39 | claude-ui-develop-preview | `c8e809d` | pass | [Develop › Quality after-commit re-audit and .gitignore notice, browser preview click-through (10/10)](runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md) |
 | 2026-12-07 07:40:08 | claude-ui | `c8e809d` | pass | [claude-ui type check + unit tests with quality.head / quality.gitignore](runs/2026-12-07_074008Z_claude-ui_c8e809d/RUN.md) |
+| 2026-12-07 07:39:31 | passive-max-steps | `5ecfc13` | pass | [Steps-per-round cap for passive training (train_native + passive)](runs/2026-12-07_073931Z_passive-max-steps_5ecfc13/RUN.md) |
 | 2026-12-07 07:39:14 | claude-rust | `c8e809d` | pass | [claude-rust-core lib + parity tests after script families, changelog areas, quality.head and quality.gitignore](runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md) |
+| 2026-12-07 07:39:04 | claude-ui | `9e11457` | pass | [claude-ui unit tests with LC-64 deferred stream updates](runs/2026-12-07_073904Z_claude-ui_9e11457-2/RUN.md) |
+| 2026-12-07 07:39:04 | claude-ui | `9e11457` | pass | [LC-64 chat: streamed text re-rendered at most once per frame, A/B](runs/2026-12-07_073904Z_claude-ui_9e11457/RUN.md) |
+| 2026-12-07 07:39:02 | swarm | `17cae8d` | pass | [SWM-11: chat messages and seeded sampling on split generation](runs/2026-12-07_073902Z_swarm_17cae8d/RUN.md) |
+| 2026-12-07 07:37:46 | claude-ui-develop-preview | `9e11457` | pass | [DEV-12 Credits compare click-through (browser preview)](runs/2026-12-07_073746Z_claude-ui-develop-preview_9e11457/RUN.md) |
+| 2026-12-07 07:37:27 | p2pg-stage-e2e | `9198954` | pass | [ADR-038 E4: real-model NEXUS/C++ stage pairings (qwen2.5 0.5B q8_0)](runs/2026-12-07_073727Z_p2pg-stage-e2e_9198954/RUN.md) |
+| 2026-12-07 07:37:27 | claude-ui | `9e11457` | pass | [DEV-12 credit comparison: UI tests](runs/2026-12-07_073727Z_claude-ui_9e11457/RUN.md) |
+| 2026-12-07 07:36:56 | claude-rust | `9e11457` | pass | [DEV-12 credit comparison: core lib tests](runs/2026-12-07_073656Z_claude-rust_9e11457/RUN.md) |
+| 2026-12-07 07:36:07 | diagnostics | `e64a958` | pass | [DIAG-1/DIAG-4 local diagnostics log and routes: unit, route and regression tests](runs/2026-12-07_073607Z_diagnostics_e64a958/RUN.md) |
+| 2026-12-07 07:33:33 | p2pg-stage | `9198954` | pass | [ADR-038 E4: nexus-p2pg vectors + nexus-runtime stage mTLS tests](runs/2026-12-07_073333Z_p2pg-stage_9198954/RUN.md) |
+| 2026-12-07 07:32:10 | proxy | `02dc556` | pass | [LC-59: plain streamed chats no longer cut at the 30 s client timeout; nexus-proxy suite](runs/2026-12-07_073210Z_proxy_02dc556/RUN.md) |
 | 2026-12-07 07:23:32 | work-loop-real | `b1f13d3` | pass | [CWF-10 real: local models run the 3-thread work loop (Qwen2.5-Coder 1.5B Q8_0, Qwen2.5 0.5B Q8_0), re-run](runs/2026-12-07_072332Z_work-loop-real_b1f13d3/RUN.md) |
 | 2026-12-07 07:23:32 | drive-safeguards | `ed7bb10` | pass | [DRV-8 drive temperature and health readings: unit, guard, registry and route tests](runs/2026-12-07_072332Z_drive-safeguards_ed7bb10/RUN.md) |
 | 2026-12-07 07:22:40 | swarm | `726be87` | pass | [SWM-11: batched compute inside swarm stages](runs/2026-12-07_072240Z_swarm_726be87/RUN.md) |

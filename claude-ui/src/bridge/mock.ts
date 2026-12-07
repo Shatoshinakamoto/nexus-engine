@@ -37,6 +37,17 @@ import type {
   ServiceStatus,
 } from "./types";
 
+/**
+ * Gap between streamed demo pieces in ms (default 45). The chat render benchmark (`tests/chat-render-bench.mjs
+ * --delta-ms`) sets `globalThis.__nexusDemoDeltaMs` before the page loads to imitate a fast local model.
+ * SECURITY: demo bridge only; the value is clamped to 1..1000 so a bad value cannot spin or stall (CWE-20, CWE-400).
+ */
+function demoDeltaMs(): number {
+  const v = (globalThis as { __nexusDemoDeltaMs?: unknown }).__nexusDemoDeltaMs;
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(1000, Math.max(1, Math.round(v))) : 45;
+}
+
+
 const NOW = Date.now();
 const LABELS: Record<ServiceId, string> = { proxy: "NEXUS Proxy", runtime: "NEXUS Runtime", gateway: "MCP Gateway", ollama: "Ollama" };
 
@@ -751,6 +762,12 @@ export function createMockBridge(): Bridge {
         return ok({ models: [] });
       case "neuroSet":
         return { ok: false, error: "Neuro-Synaptic settings apply to a model loaded by the NEXUS runtime; start the desktop app with the runtime to change them.", status: 503, code: "E_UPSTREAM" };
+      case "diagnosticsGet":
+        // Honest preview (mock audit rule): the browser preview records nothing, so the log is off and empty.
+        return ok({ enabled: false, switch: "diagnostics_local_log", max_records: 2000, records: [] });
+      case "diagnosticsExport":
+      case "diagnosticsDelete":
+        return { ok: false, error: "The diagnostics log is kept by the NEXUS runtime; start the desktop app with the runtime to export or delete it.", status: 503, code: "E_UPSTREAM" };
       // Desktop parity part 2 (owner 2026-12-01). Honest preview (mock audit rule): the swarm, big-model tools, GPU
       // checks, update signing and music/speech all need the real runtime; the preview shows the swarm as off and no
       // tasks, and refuses the rest with a clear reason instead of inventing results.
@@ -1272,7 +1289,7 @@ export function createMockBridge(): Bridge {
           }
           emit({ type: "chat", event: { streamId, type: "delta", content: words.slice(i, i + 3).join("") } });
           i += 3;
-        }, 45);
+        }, demoDeltaMs());
         streams.set(streamId, timer);
         return { ok: true, streamId };
       },

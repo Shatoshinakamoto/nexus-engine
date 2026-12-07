@@ -57,6 +57,11 @@ sequenceDiagram
   coordinator model plans board items, worker threads (registered as coordinator threads) each get the
   coordinator's message, their item and only its files in a fresh context, plus the check's files read-only; the
   person-approved check decides; failures go back for more rounds. See [nexus-develop work](../commands/nexus-develop.md).
+- **Background runner (CWF-14)**: `nexus-develop runner` keeps threads nobody has open alive. It watches the
+  coordinator file's modification time (a local `stat` every 250 ms) and calls the model only when one of its threads
+  has unread mail. The model gets that thread's context and its trust-labelled new messages, and acts through
+  ```` ```nexus-coord ```` blocks, each applied as that thread (`reply` = a message plus a status change in one block,
+  because small models write one block per answer). See [nexus-develop runner](../commands/nexus-develop.md).
 - **Context**: `coord_read` (default `context`) returns, in about 1-2 KB: the board's project instructions, the
   thread's role, the procedure (never poll, keep working while waiting, notify the thread that waits on you, only the
   person's own words approve irreversible steps), active standing rules, its queue positions, open decisions, the
@@ -75,6 +80,7 @@ sequenceDiagram
 | A looping model floods others or the file | 30 sends per thread per minute; caps on every list; delivered messages older than 7 days pruned when full; 8 MiB file cap | CWE-400, CWE-770, CWE-799 |
 | Log/terminal injection, Trojan Source | All texts go through the board's text check (no control or bidi characters, length caps); messages escape `<` when rendered | CWE-117, CWE-150, CWE-1007 |
 | Two processes write at once | Shared `O_EXCL` lock scheme with the board, re-read under the lock, atomic owner-only writes, revision counter | CWE-362, CWE-367 |
+| A runner-driven model is talked into acting for others or running things | Blocks are checked against an allow-list, then applied as `Who::Model{thread}` (same store checks as MCP); 8 blocks per answer, 6 turns per thread per minute; the runner runs no commands and writes nothing but the store | OWASP LLM01, LLM06, LLM08; CWE-20, CWE-400; NIST AC-6 |
 | Export writes outside its folder | Absolute existing directory only, not a link; file names generated from slugs and an allow-list; links in place of files refused; manifest with SHA-256 | CWE-22, CWE-59, CWE-73; NIST SI-7 |
 
 Formal compliance needs an assessment; these controls do not by themselves make the feature certified.
@@ -117,8 +123,10 @@ lookup was needed on 2026-12-07.
   is terminal-only for now.
 - Desktop wake (`CWF-8`) works for the Develop thread that is open in the window: its new coordinator messages go into
   its running answer as a user turn, or, with "Wake on messages" on, start its next turn. Threads not open in the
-  window wait for their next turn (or an MCP tool call). The open thread reads the local coordinator file every 4 s
+  window wait for their next turn (or an MCP tool call), unless a background runner (`CWF-14`) serves them. The open thread reads the local coordinator file every 4 s
   only while it has a coordinator role; the model is called only when there is mail.
+- The background runner needs a capable model: on 2026-12-07, 0.5B-1.5B models woke and replied but carried out only
+  part of a two-step ask (wrong addressee, echoed text). A 7B+ check is PC-CWF-5 in the plan.
 - The store is per data folder (one machine). For queues across machines, turn on P2P-AI gateway coordinator queues (`CWF-11`, `GATEWAY_COORD_QUEUES=on`, P2P-AI `docs/features/coordinator-queues.md`); the desktop store does not sync with them yet.
 - Memory notes written by models can be wrong or injected; they are shown as data, and the person should read them
   before exporting with `--privacy public`. The export does not redact; redaction is the "copy project memory" sync
@@ -144,3 +152,4 @@ lookup was needed on 2026-12-07.
 - Desktop panel (CWF-9), browser preview with the demo bridge: [`2026-12-07_044527Z_claude-ui-develop-preview_eeabca5`](../../HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md), 15 of 15 checks (reorder, free the PC and the next thread told, decision answered as your words, directive to 4 threads kept as a rule, suggested rule accepted, auto-decide switch, no page errors). Core + parity: [`2026-12-07_044251Z_claude-rust_2ec35a1`](../../HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md), 262 passed. Final-commit re-runs: [`2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5`](../../HistoryTest/runs/2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5/RUN.md) 17/17, [`2026-12-07_044535Z_claude-rust_eeabca5`](../../HistoryTest/runs/2026-12-07_044535Z_claude-rust_eeabca5/RUN.md) 16 passed, [`2026-12-07_044536Z_claude-ui_eeabca5`](../../HistoryTest/runs/2026-12-07_044536Z_claude-ui_eeabca5/RUN.md) 23 passed.
 - CWF-8 desktop wake on a real model (Qwen2.5 0.5B q8_0; q4_k_m refused the prompt and was skipped): [`2026-12-07_065848Z_coord-wake-real_f5e5140`](../../HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140/RUN.md), changed course as a user turn, control kept counting; the context-update comparison ended empty. Unit, e2e 20/20 and UI 330 passed: [`2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140`](../../HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140/RUN.md).
 - CWF-10 work loop: scripted three-thread e2e 9/9 [`2026-12-07_071936Z_work-loop_5e82751`](../../HistoryTest/runs/2026-12-07_071936Z_work-loop_5e82751/RUN.md); real local models [`2026-12-07_072332Z_work-loop-real_b1f13d3`](../../HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3/RUN.md): Qwen2.5-Coder 1.5B passed a two-file task in round 1 (3 calls), Qwen2.5 0.5B failed (no usable plan; it tried to plan and rewrite the check file, which the loop refused).
+- CWF-14 background runner: unit tests + scripted e2e 7/7 [`2026-12-07_074446Z_coord-runner_f776a54`](../../HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md) (closed thread woke in 0.02 s, no model call without mail, forged sender and person-only actions refused); real models **partial** [`2026-12-07_074455Z_coord-runner-real_f776a54`](../../HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md): Coder 1.5B replied and set its status 3/3 but addressed the person (and echoed the message 2/3); Qwen2.5 0.5B sent its prompt back as a note.
