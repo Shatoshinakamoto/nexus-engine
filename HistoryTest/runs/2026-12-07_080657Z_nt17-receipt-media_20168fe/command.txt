@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --lib replay_receipt 2>&1 | tail -6; cargo test --release -p nexus-runtime --lib media_tests 2>&1 | tail -8; cargo test --release -p nexus-runtime --test lora_native 2>&1 | tail -20

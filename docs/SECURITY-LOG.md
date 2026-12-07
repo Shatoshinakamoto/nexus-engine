@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Signed replay receipts and media training rows (NT-17)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-345, CWE-347, CWE-400, CWE-754
+- **Severity:** none (new feature, built fail-closed)
+- **Affected:** crates/nexus-runtime/src/{replay_receipt,lora_train,main}.rs
+- **What changed:** new signed `.nxr` receipt (own signature domain, bound to the update's key and body hash, exact
+  canonical form, size cap); training rows may name one picture or audio file, resolved only inside the data folder
+  with no links, size-capped and decoded by the bounded in-crate decoders; encoder output checked for shape and
+  finiteness; DP runs cannot get a receipt.
+- **Why it is secure now:** a receipt cannot be moved to another update or edited without breaking its signature
+  (NIST SC-13); a shared data file cannot read files outside its folder (OWASP ASVS V12.3).
+- **Verification:** HistoryTest/runs/2026-12-07_080657Z_nt17-receipt-media_20168fe (replay_receipt 2, media_tests 3,
+  lora_native 10 passed).
+
 ## 2026-12-07 — Passive training steps cap counts DP steps actually taken
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400 (bounded input)

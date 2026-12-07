@@ -6,7 +6,7 @@ Feature page: [`features/nxu-updates.md`](../features/nxu-updates.md). Format: [
 nexus-runtime update sign    --adapter A.safetensors --base B.safetensors --out X.nxu --arch FAMILY --alpha N [options]
 nexus-runtime update verify  X.nxu --base B.safetensors|B.nexus [--arch FAMILY] [--max-rel-norm R] [--max-mib N]
 nexus-runtime update inspect X.nxu [--max-mib N]
-nexus-runtime update replay  X.nxu --model M --data D.jsonl [--lr R] [--batch N] [--seed N] [--role ROLE]... [--sweep] [--max-resident-mb MB] [--max-mib N]
+nexus-runtime update replay  X.nxu --model M --data D.jsonl [--lr R] [--batch N] [--seed N] [--role ROLE]... [--sweep] [--max-resident-mb MB] [--max-mib N] [--receipt X.nxr]
 nexus-runtime update aggregate --inbox DIR --base B.safetensors --arch FAMILY --out Y.nxu [options]
 nexus-runtime update pack   X.nxu --out X.nxz [--stride 1|2|4] [--against PREV.nxu] [--max-mib N]
 nexus-runtime update unpack X.nxz --out Y.nxu [--against PREV.nxu] [--max-mib N]
@@ -76,6 +76,11 @@ Rank, alpha, step count and number format are read from the update; the rest mus
 | `--sweep` | flag | off | | Replay slice-swept (same bytes, less memory). |
 | `--max-resident-mb` | integer | none | MiB | Memory budget, as for `train-lora`. |
 | `--max-mib` | integer | 256 | 1 to 4096 | Largest update file read. |
+| `--receipt` | path | none | file, at most 16 KiB | Signed replay receipt from `train-lora --receipt` ([format](../files/replay-receipt.md)). Its lr, batch, seed and roles replace the flags above; the data must have the SHA-256 it names. |
+
+With a receipt (roadmap NT-17), only the data is needed: the receipt is signed by the update's own key and names the
+update's body hash, steps, rank and alpha, so it cannot be moved to another update or edited. A receipt is a claim;
+only a replay that gives the same bytes proves anything.
 
 Output: the trainer's own report line, then `{"replay": {"ok": true|false, "claimed_body_sha256": ..., "replayed_body_sha256": ...}}`.
 Exit code 0 on a match, 1 otherwise. Refused before training: a forged or expired file, a different base, an update
@@ -88,6 +93,8 @@ sets, operating systems) give the same bytes; check that before relying on repla
 
 ```bash
 nexus-runtime update replay round.nxu --model base.nexus --data public-rows.jsonl --lr 5e-4 --batch 2
+# With a receipt written by train-lora --receipt round.nxr
+nexus-runtime update replay round.nxu --model base.nexus --data public-rows.jsonl --receipt round.nxr
 ```
 
 Evidence: [`HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12`](../../HistoryTest/runs/2026-12-07_071511Z_nt16-update-replay_024bf12/RUN.md).

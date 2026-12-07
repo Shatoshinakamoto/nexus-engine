@@ -1508,3 +1508,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_073904Z_claude-ui_9e11457,2026-12-07T07:39:04Z,claude-ui,9e11457,,cloud container,pass,8,0,,"LC-64 chat: streamed text re-rendered at most once per frame, A/B"
 2026-12-07_073904Z_claude-ui_9e11457-2,2026-12-07T07:39:04Z,claude-ui,9e11457,,cloud container,pass,342,0,0,claude-ui unit tests with LC-64 deferred stream updates
 2026-12-07_073931Z_passive-max-steps_5ecfc13,2026-12-07T07:39:31Z,passive-max-steps,5ecfc13,,cloud container,pass,14,0,0,Steps-per-round cap for passive training (train_native + passive)
+2026-12-07_080657Z_nt17-receipt-media_20168fe,2026-12-07T08:06:57Z,nt17-receipt-media,20168fe,,cloud container,pass,15,0,0,"NT-17 b/c/d: replay receipts, DP replay refusal, media training rows"
