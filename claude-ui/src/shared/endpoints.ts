@@ -203,6 +203,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   modelStores: () => ({ method: "GET", path: "/nexus/models/stores" }),
   modelLabelSet: (b) => ({ method: "POST", path: "/nexus/models/label", body: obj(b) }),
   taxonomyGet: () => ({ method: "GET", path: "/v1/nexus/taxonomy" }),
+  // UNX-API-13 (desktop half): the neutral generation-parameter schema the settings form is built from. Read only.
+  generationSchemaGet: () => ({ method: "GET", path: "/nexus/generation/schema" }),
   offlineGet: () => ({ method: "GET", path: "/v1/nexus/offline" }),
   offlineSet: (b) => ({
     method: "POST",

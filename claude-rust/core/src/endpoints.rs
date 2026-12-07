@@ -346,6 +346,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "modelStores" => EndpointCall::get("/nexus/models/stores"),
         "modelLabelSet" => EndpointCall::post("/nexus/models/label", Value::Object(o)),
         "taxonomyGet" => EndpointCall::get("/v1/nexus/taxonomy"),
+        // UNX-API-13 (desktop half): read-only generation-parameter schema for the settings form.
+        "generationSchemaGet" => EndpointCall::get("/nexus/generation/schema"),
         "offlineGet" => EndpointCall::get("/v1/nexus/offline"),
         "offlineSet" => {
             let mut picked = Map::new();

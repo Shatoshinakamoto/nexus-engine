@@ -194,6 +194,7 @@ pub const RUNTIME_ACTIONS: [&str; 100] = [
     "modelStores",
     "modelLabelSet",
     "taxonomyGet",
+    "generationSchemaGet",
     "offlineGet",
     "offlineSet",
     "backendsGet",
