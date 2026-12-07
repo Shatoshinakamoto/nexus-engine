@@ -200,7 +200,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST`, `GET` | `/v1/nexus/sessions/{id}/authors` | the stream's owner adds an author or context feed (`label`, `feed`) and gets its own revocable id, or lists labels (MPX-12) |
 | `DELETE` | `/v1/nexus/sessions/{id}/authors/{author}` | the owner revokes an author (MPX-12) |
 | `POST` | `/v1/nexus/authors/{author}/inject` | an author adds a `[label]` turn or a feed a labelled context chunk; rate limited, 429 on a flood (MPX-12) |
-| `POST` | `/v1/completions` | v1 completions |
+| `POST` | `/v1/completions` | v1 completions; optional OpenAI `suffix` = fill-in-the-middle with the model's own FIM tokens (Qwen2.5, StarCoder/SmolLM, DeepSeek-Coder), 400 `fim-unsupported` otherwise (2026-12-07) |
 | `POST` | `/v1/embeddings` | v1 embeddings |
 | `POST` | `/v1/rerank` | v1 rerank |
 | `POST` | `/v1/messages` | v1 dialect anthropic messages |

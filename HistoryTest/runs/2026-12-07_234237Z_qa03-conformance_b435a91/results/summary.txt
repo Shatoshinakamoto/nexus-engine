@@ -1,0 +1,11 @@
+id: 2026-12-07_234237Z_qa03-conformance_b435a91
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 5.0
+commit: b435a9169f9c32883bb3c49aec549de3a089aacd
+machine: cloud

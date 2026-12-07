@@ -1,3 +1,17 @@
+## 2026-12-07 - Fill-in-the-middle on /v1/completions (UNX-QA-03, UNX-RUN-05)
+
+### Added
+- OpenAI `suffix` on `POST /v1/completions`: `prompt` is the prefix; the runtime builds
+  `<prefix-token> prefix <suffix-token> suffix <middle-token>` from the model's own vocabulary
+  (`NexusEngine::fim_prompt_ids`, `generate_maybe_fim`). Families: Qwen2.5 / Qwen2.5-Coder, StarCoder / SmolLM,
+  DeepSeek-Coder. Models without FIM tokens get 400 `fim-unsupported`.
+- `scripts/conformance-suite.py --fim-model`; the fill-in-middle check now sends `suffix` and checks the infill itself.
+- `registry/unx-generation-params.json`: `suffix` under `openai_dialect.mapped`.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_234237Z_qa03-conformance_b435a91`: 13 suites pass, 0 fail, 2 declared. Same 19 prompt
+  tokens and same greedy output as llama.cpp b13055 on Qwen2.5-Coder-0.5B-Instruct Q8_0.
+
 ## 2026-12-07 - One wire-side secret check for outbound peer text (p2p porting plan C2)
 
 ### Added

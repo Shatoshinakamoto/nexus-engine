@@ -2,6 +2,19 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Fill-in-the-middle `suffix` on /v1/completions
+- **Type:** hardening (new input field)
+- **CVE / CWE / advisory:** CWE-74, CWE-400 (none filed)
+- **Severity:** no CVSS; new feature reviewed before merge
+- **Affected:** `crates/nexus-runtime/src/{engine,server}.rs`
+- **What changed:** the new `suffix` field is prompt text: it passes the same content gate as `prompt` (UNX-D10),
+  prefix plus suffix are capped at the prompt byte limit, and the FIM control tokens come only from the model's
+  vocabulary by exact match. User text is encoded as plain text, so typed `<|fim_...|>` markers stay text and cannot
+  inject control tokens.
+- **Why it is secure now:** injection-safe prompt assembly (CWE-74), bounded input (CWE-400), content gate parity
+  (NIST SI-10). Unsupported models fail closed with `fim-unsupported`.
+- **Verification:** `HistoryTest/runs/2026-12-07_234237Z_qa03-conformance_b435a91` (13 pass, 0 fail).
+
 ## 2026-12-07 — One wire-side secret check for every outbound peer text path
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-798, CWE-200, CWE-532 (none filed)
