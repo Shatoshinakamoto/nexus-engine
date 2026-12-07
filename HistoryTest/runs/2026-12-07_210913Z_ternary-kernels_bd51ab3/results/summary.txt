@@ -1,0 +1,11 @@
+id: 2026-12-07_210913Z_ternary-kernels_bd51ab3
+verdict: pass
+verdict_reason: not recorded
+passed: 108
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: bd51ab3de0c8ec2da93ad2dadc547f6aaf1ad343
+machine: cloud

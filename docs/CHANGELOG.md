@@ -1,3 +1,17 @@
+## 2026-12-07 - Block-sparse Q8_0 kernel bit-identical on ARM; NNS-5 trained predictor (opt-in, being measured)
+
+### Fixed
+- `nexus-ternary-kernels` `matvec_q8_0_active_blocks`: on aarch64 it now uses a NEON body with the same arithmetic as
+  the dense NEON `matvec_q8_0`, so the all-blocks-active result is bit-identical on ARM as on x86 (it used a scalar
+  loop that rounds differently). The x86-only `fast_kernels` test module is gated so the crate's tests build on
+  aarch64. Evidence: `HistoryTest/runs/2026-12-07_210913Z_ternary-kernels_bd51ab3` (qemu-aarch64 before 1 failure,
+  after 49/49; x86 59/59).
+
+### Added
+- `neuro_trained_predictor.rs` and gate setting `tpred=<keep>` (NNS-5, off by default): a small two-layer network per
+  dense FFN layer, trained in-process on recorded FFN inputs (`NexusEngine::set_ffn_capture`, `take_ffn_capture`,
+  `train_ffn_predictors`), picks which FFN neurons run. Layers without a trained predictor run dense.
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed
