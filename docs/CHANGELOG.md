@@ -51,6 +51,16 @@
   production routes (SD-Turbo / SD 2.1, MusicGen, Piper / VITS / Parler; video shows the runtime's refusal). The
   runtime's AI-generated mark and signature on the received bytes are verified (`verify-file`) and
   `FILE.provenance.json` is written beside the file. Files are PNG/WAV only, created new, never overwritten.
+- CLI-9: `package.mjs --cli <folder>` bundles `nexus` and `nexus-develop` into the installers' `bin/` (checked with
+  their new `--version`, hashed in the manifest); deb/rpm install them as `/usr/bin/nexus*` (`scripts/cli-programs.mjs`).
+- Real-window checks DEV-2 (board goal from a reply's block), DEV-16 (line added while a reply streams) and DEV-14
+  (Compact) in `claude-rust/tests/e2e/develop-checks.mjs`.
+
+### Fixed
+- Desktop chats (Chat and Develop) on the native runtime were cut at 32 tokens, the runtime's server default, because
+  the app sent no reply length. The app now sends `options.num_predict` 2,048 (`lib/chat.ts` `DEFAULT_REPLY_TOKENS`);
+  the shell accepts `num_predict` 1..65,536. Found by the DEV-2 real-window run.
+
 ## 2026-12-07 - Fourth mode Domain VII: SQLite-NX embedded database engine
 
 ### Added
