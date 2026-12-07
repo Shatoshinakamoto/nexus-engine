@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; cargo test -p nexus-runtime --lib -- mesh_egress dataset_ledger_export diagnostics_public fourth_mode; cargo test -p nexus-runtime --test fourth_mode_cap_contracts

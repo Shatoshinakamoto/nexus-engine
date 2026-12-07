@@ -137,6 +137,7 @@ export const RUNTIME_ACTIONS = [
   "modelStores",
   "modelLabelSet",
   "taxonomyGet",
+  "generationSchemaGet",
   "offlineGet",
   "offlineSet",
   "backendsGet",
@@ -212,6 +213,10 @@ export const RUNTIME_ACTIONS = [
   "p2pControlOptions",
   "p2pControlArgs",
   "p2pControlJoin",
+  "p2pNodeStatus",
+  "p2pNodePrepare",
+  "p2pNodeStart",
+  "p2pNodeStop",
   "slicesPlan",
   "sliceRunStart",
   "sliceFuseStart",
@@ -224,6 +229,7 @@ export const RUNTIME_ACTIONS = [
   "nxuUnpack",
   "musicStart",
   "speechStart",
+  "imageStart",
   "tasksList",
   "taskGet",
   "taskCancel",
@@ -264,6 +270,10 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",
   "safeguardsProfile",
   "governorSet",
+  // P2P porting B2: writing a node setup and starting or stopping a node that serves other people.
+  "p2pNodePrepare",
+  "p2pNodeStart",
+  "p2pNodeStop",
   "sweepPeersAdd",
   "sweepPeersRemove",
   "tuneForDeviceApply",
@@ -355,12 +365,17 @@ export interface ChatRequest {
   model: string;
   messages: ChatMessage[];
   /** Optional sampling options passed through to the proxy (`options` in the Ollama API). */
-  options?: { temperature?: number; num_ctx?: number; top_p?: number };
+  options?: { temperature?: number; num_ctx?: number; top_p?: number; num_predict?: number };
   /**
    * Keep the reply open for mid-prompt injection (MPI-12): the proxy then accepts added user turns while it streams,
    * natively on the NEXUS runtime or by cancel-and-resume on other upstreams. The shell keeps the proxy's session id.
    */
   inject?: boolean;
+  /**
+   * DEV-18 Think: the least number of tokens the model thinks before it may answer (MPX-7 `nexus_min_think_tokens`,
+   * 1..16384). Only for models the NEXUS runtime serves; the proxy refuses it for Ollama models.
+   */
+  thinkTokens?: number;
 }
 
 /** How a streaming reply takes an added message: the runtime continues it, or the proxy re-prompts the upstream. */

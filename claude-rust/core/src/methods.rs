@@ -170,7 +170,7 @@ pub const PROXY_ACTIONS: [&str; 46] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 105] = [
+pub const RUNTIME_ACTIONS: [&str; 111] = [
     "health",
     "models",
     "safeguardsGet",
@@ -195,6 +195,7 @@ pub const RUNTIME_ACTIONS: [&str; 105] = [
     "modelStores",
     "modelLabelSet",
     "taxonomyGet",
+    "generationSchemaGet",
     "offlineGet",
     "offlineSet",
     "backendsGet",
@@ -269,6 +270,10 @@ pub const RUNTIME_ACTIONS: [&str; 105] = [
     "p2pControlOptions",
     "p2pControlArgs",
     "p2pControlJoin",
+    "p2pNodeStatus",
+    "p2pNodePrepare",
+    "p2pNodeStart",
+    "p2pNodeStop",
     // Big-model slices (plan, run, fuse), GPU single-tensor offload, `.nxu` sign/pack/unpack, music and speech
     // streams; long work runs as runtime tasks the window polls and can cancel.
     "slicesPlan",
@@ -283,6 +288,7 @@ pub const RUNTIME_ACTIONS: [&str; 105] = [
     "nxuUnpack",
     "musicStart",
     "speechStart",
+    "imageStart",
     "tasksList",
     "taskGet",
     "taskCancel",
@@ -311,10 +317,14 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 37] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 40] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
+    // P2P porting B2: a node setup and a node that serves other people.
+    "p2pNodePrepare",
+    "p2pNodeStart",
+    "p2pNodeStop",
     "sweepPeersAdd",
     "sweepPeersRemove",
     "tuneForDeviceApply",

@@ -240,6 +240,8 @@ pub struct AgentReport {
     pub seconds: f64,
     /// CLI-8: times older steps were replaced by a summary.
     pub compactions: usize,
+    /// CLI-6: MCP tool calls sent (after the person's yes).
+    pub tool_calls: u32,
 }
 
 impl AgentReport {
@@ -267,6 +269,7 @@ impl AgentReport {
             completion_tokens: n("/receipt/completionTokens"),
             seconds: v.pointer("/receipt/seconds").and_then(Value::as_f64).unwrap_or(0.0),
             compactions: n("/receipt/compactions") as usize,
+            tool_calls: n("/toolCalls") as u32,
         }
     }
 
@@ -276,7 +279,7 @@ impl AgentReport {
             "finished": self.finished, "summary": self.summary, "steps": self.steps,
             "filesWritten": self.files_written, "editsApplied": self.edits_applied,
             "commandsRun": self.commands_run, "commandsPassed": self.commands_passed,
-            "refused": self.refused, "todos": self.todos, "checksRun": self.checks_run,
+            "refused": self.refused, "todos": self.todos, "checksRun": self.checks_run, "toolCalls": self.tool_calls,
             "receipt": {"modelCalls": self.model_calls, "promptChars": self.prompt_chars, "answerChars": self.answer_chars,
                 "promptTokens": self.prompt_tokens, "completionTokens": self.completion_tokens,
                 "seconds": (self.seconds * 10.0).round() / 10.0, "compactions": self.compactions},
@@ -305,6 +308,10 @@ pub enum Action {
     Run { argv: Vec<String> },
     Todo { title: String },
     Done { summary: String },
+    /// CLI-6: `TOOL: <id> {args}` (raw text after the colon; checked by agent_tools::parse_tool_call).
+    Tool { call: String },
+    /// CLI-6: `TOOLS: <words>` asks the tool router for other tools.
+    Tools { query: String },
 }
 
 /// Finds the first action line outside fenced blocks. Returns None when the answer has none.
@@ -345,6 +352,8 @@ pub fn parse_action(answer: &str) -> Option<Action> {
             }
             "TODO" if !rest.is_empty() => return Some(Action::Todo { title: rest.to_string() }),
             "DONE" => return Some(Action::Done { summary: rest.to_string() }),
+            "TOOL" if !rest.is_empty() => return Some(Action::Tool { call: rest.to_string() }),
+            "TOOLS" if !rest.is_empty() => return Some(Action::Tools { query: rest.to_string() }),
             _ => {}
         }
     }
@@ -919,6 +928,22 @@ pub fn run_state(
     state: &mut AgentState,
     save: &mut dyn FnMut(&AgentState),
 ) -> Result<(), String> {
+    run_state_tools(spec, model, approver, store, log, state, save, None)
+}
+
+/// [`run_state`] with CLI-6 MCP tools (`nexus --tools URL`): the task is routed once at the start, the routed tools
+/// are listed in the system prompt, and `TOOL:` / `TOOLS:` lines go through [`crate::agent_tools::ToolBox`].
+#[allow(clippy::too_many_arguments)]
+pub fn run_state_tools(
+    spec: &AgentSpec,
+    model: &mut dyn Model,
+    approver: &mut dyn Approver,
+    store: Option<&DevelopStore>,
+    log: &mut dyn Write,
+    state: &mut AgentState,
+    save: &mut dyn FnMut(&AgentState),
+    tools: Option<&mut dyn crate::agent_tools::ToolGateway>,
+) -> Result<(), String> {
     if spec.task.trim().is_empty() || spec.task.len() > 16_000 {
         return Err("Give a task (at most 16,000 bytes).".into());
     }
@@ -929,7 +954,16 @@ pub fn run_state(
     if !root.is_dir() {
         return Err("The project folder is not a folder.".into());
     }
-    let system = if spec.mode == Mode::Plan { format!("{SYSTEM}{PLAN_NOTE}") } else { SYSTEM.to_string() };
+    let mut system = if spec.mode == Mode::Plan { format!("{SYSTEM}{PLAN_NOTE}") } else { SYSTEM.to_string() };
+    let mut toolbox = match tools {
+        Some(g) => {
+            let tb = crate::agent_tools::ToolBox::start(g, &spec.task)?;
+            let _ = writeln!(log, "tools: {} routed for the task", tb.cards.len());
+            system.push_str(&crate::agent_tools::tools_note(&tb.cards));
+            Some(tb)
+        }
+        None => None,
+    };
     // Approvals are never carried over from an earlier run (deny by default after a restart).
     let mut approved: Vec<String> = Vec::new();
     let attached = mentions(&root, &spec.task);
@@ -985,6 +1019,20 @@ pub fn run_state(
             Some(Action::Run { argv }) => do_run(&root, argv, spec, approver, &mut approved, rep),
             // TODO is offered in plan mode only (small models otherwise note the task instead of doing it).
             Some(Action::Todo { title }) if spec.mode == Mode::Plan => do_todo(title, spec, store, rep),
+            Some(Action::Tool { call }) => match (&mut toolbox, crate::agent_tools::parse_tool_call(call)) {
+                (None, _) => Err("no tools are connected in this run".into()),
+                (Some(_), Err(e)) => Err(e),
+                (Some(tb), Ok((id, args))) => {
+                    let before = tb.calls;
+                    let r = tb.call(&id, &args, spec.mode, approver);
+                    rep.tool_calls += tb.calls - before;
+                    r
+                }
+            },
+            Some(Action::Tools { query }) => match &mut toolbox {
+                None => Err("no tools are connected in this run".into()),
+                Some(tb) => tb.reroute(query),
+            },
             Some(Action::Todo { .. }) => Err("TODO is for plan mode; do the work now: READ, change with FILE or EDIT, RUN".into()),
             Some(Action::Done { .. }) if !spec.check.is_empty() && !check_passes(&root, spec, rep, &mut results) => {
                 Err("DONE refused: the person's check failed (output above); fix it and try again".into())
@@ -1002,6 +1050,13 @@ pub fn run_state(
             None if !results.is_empty() => Ok("(no action line; the changes above were handled)".into()),
             None if answer.contains("```") => Err("a code block without a `FILE: <path>` or `EDIT: <path>` line right before it changes nothing; put that line before the block, then an action line".into()),
             None => Err("no action line found; answer with one of READ, LIST, SEARCH, RUN or DONE".into()),
+        };
+        // CLI-6: small models try READ/LIST on paths outside the folder that only a tool can reach; say so.
+        let r = match (r, &toolbox, &action) {
+            (Err(e), Some(tb), Some(Action::Read { path, .. } | Action::List { path })) if !tb.cards.is_empty() && e.contains("not a safe relative path") => {
+                Err(format!("{e}. READ and LIST see only the project folder; for other places call a tool from your TOOLS list, e.g. `TOOL: {} {{\"path\": \"{}\"}}`", tb.cards.iter().find(|c| c.side_effect == "readonly").unwrap_or(&tb.cards[0]).id, path.chars().take(200).collect::<String>()))
+            }
+            (r, _, _) => r,
         };
         results.push(match r {
             Ok(s) => s,

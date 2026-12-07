@@ -82,7 +82,7 @@ import {
   type ThreadFocus,
 } from "../../lib/develop";
 import { wakeThread } from "../../lib/coordWake";
-import { activeStream, conversationMarkdown, injectMessage, persist, sendMessage, sendRemote, setConversationModel, type AddKind } from "../../lib/chat";
+import { activeStream, conversationMarkdown, injectMessage, isRuntimeModel, persist, sendMessage, sendRemote, setConversationModel, THINK_BUDGET_TOKENS, type AddKind, type TagModel } from "../../lib/chat";
 import { Markdown } from "../../lib/markdown";
 import { getState, navigate, setState, toast, useApp, useAsync, type ChatTurn } from "../../lib/store";
 import { useBridge } from "../../lib/bridge-context";
@@ -109,6 +109,8 @@ const modeOf = new Map<string, ChatMode>();
 const tempOf = new Map<string, number>();
 const styleOf = new Map<string, ResponseStyle>();
 const thinkOf = new Map<string, boolean>();
+/** DEV-18: names of models the NEXUS runtime serves, from the proxy's model list. */
+const runtimeModels = new Set<string>();
 /** CWF-8: threads whose idle state may be woken by coordinator messages (the person's switch, per thread). */
 const wakeOf = new Map<string, boolean>();
 /** CWF-8: how often an open thread that has a coordinator role checks the local coordinator file for mail. */
@@ -170,6 +172,16 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const proxyState = useApp((s) => s.services.find((x) => x.id === "proxy")?.state);
   const thread = board.threads.find((t) => t.id === selectedThread) ?? null;
   const project = board.projects.find((p) => p.id === projectId) ?? null;
+  // DEV-7 real run 2026-12-07: a thread made by a button (Credits "AI review") fell back to the app default model
+  // (llama3.2, not installed) although the person had picked a runtime model in this project. A thread without
+  // its own model now starts on the model of the project's most recently used thread, then the app default.
+  const fallbackModel = useMemo(
+    () =>
+      board.threads
+        .filter((t) => t.projectId === projectId && t.model && t.id !== selectedThread)
+        .sort((a, b) => b.updatedAt - a.updatedAt)[0]?.model || defaultModel,
+    [board.threads, projectId, selectedThread, defaultModel],
+  );
   const [text, setText] = useState("");
   // Dictation (plan DEV-29): the running recording, and whether its text is being made.
   const recording = useRef<Recording | null>(null);
@@ -329,11 +341,13 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
 
   // Models the proxy serves, for the picker (same source as the Chat view).
   const models = useAsync(async () => {
-    const r = await bridge.proxy.call<{ models?: { name?: string }[] }>("tags");
+    const r = await bridge.proxy.call<{ models?: TagModel[] }>("tags");
     if (!r.ok) return { ok: false as const, error: r.error };
+    // DEV-18: remember which models the NEXUS runtime serves (only those take a runtime thinking budget).
+    for (const m of r.data.models ?? []) if (m.name && isRuntimeModel(m)) runtimeModels.add(String(m.name));
     return { ok: true as const, data: (r.data.models ?? []).map((m) => String(m.name ?? "")).filter(Boolean) };
   }, [proxyState]);
-  const currentModel = conv?.model || thread?.model || defaultModel;
+  const currentModel = conv?.model || thread?.model || fallbackModel;
   const modelOptions = useMemo(() => {
     const names = new Set(models.data ?? []);
     const remoteIds = new Set(conns.remote.map((r) => r.value));
@@ -346,7 +360,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const sys = useMemo(
     () => {
       if (!thread) return null;
-      const base = chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research, tools: toolsPrompt(ctools.connectors) });
+      const base = chatSystemPrompt(focusOf(thread.kind), effMode, board, projectId, thread.summary, { style, thinking, research, tools: toolsPrompt(ctools.connectors), threadId: thread.id });
       // DEV-19: with a folder attached the model may propose whole files for review (nothing is written until kept).
       return workspaces.length ? { ...base, prompt: `${base.prompt}\n\n${FILE_PROMPT}` } : base;
     },
@@ -406,7 +420,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
           return;
         }
         const summary = [thread.summary ? `Earlier: ${thread.summary.slice(0, 800)}` : "", last.content.trim()].filter(Boolean).join("\n\n").slice(0, 16000);
-        const fresh = ensureConversation(conv.model || defaultModel);
+        const fresh = ensureConversation(conv.model || fallbackModel);
         await act("threadUpdate", { id: thread.id, summary, conversationId: fresh, contextTokens: estimateTokens(summary) });
         toast("ok", "Context compacted", "The chat continues from a summary; the full history stays in Chat.");
         return;
@@ -542,6 +556,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     const id = await sendMessage(bridge, convId, full, {
       systemPrompt: sys.prompt,
       temperature: temp,
+      // DEV-18: Think on a NEXUS runtime model also sets the runtime's thinking budget (MPX-7), so the model cannot
+      // close its thinking early; other models get the Think prompt only.
+      ...(thinking && runtimeModels.has(currentModel) ? { thinkTokens: THINK_BUDGET_TOKENS } : {}),
       ...(imgs.length ? { images: imgs.map((x) => x.png) } : {}),
     });
     if (!id) {
@@ -1355,7 +1372,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
               ))}
             </div>
             <Select aria-label="Style" className="dev-env-style" value={style} options={RESPONSE_STYLES.map((v) => ({ value: v, label: STYLE_LABEL[v] }))} onChange={(e) => setStyle(e.target.value as ResponseStyle)} />
-            <button type="button" className={`dev-env-chip toggle${thinking ? " on" : ""}`} aria-pressed={thinking} title="Extended thinking: the model reasons first, shown folded" onClick={() => setThinking(!thinking)}>
+            <button type="button" className={`dev-env-chip toggle${thinking ? " on" : ""}`} aria-pressed={thinking} title={runtimeModels.has(currentModel) ? `Extended thinking: the model reasons first (at least ${THINK_BUDGET_TOKENS} tokens on the NEXUS runtime), shown folded` : "Extended thinking: the model reasons first, shown folded"} onClick={() => setThinking(!thinking)}>
               <Icon name="sparkles" size={13} /> Think
             </button>
             {web ? (

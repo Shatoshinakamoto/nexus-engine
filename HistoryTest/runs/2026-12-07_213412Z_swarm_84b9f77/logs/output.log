@@ -1,0 +1,136 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 58s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/release/deps/nexus_runtime-0cc1e6b1fd8beed4)
+
+running 11 tests
+test swarm_chat::tests::openai_bodies_map_onto_staged_runs ... ok
+test swarm_chat::tests::features_that_would_not_run_are_refused ... ok
+test swarm_chat::tests::text_streams_hold_back_possible_stops_and_cut_at_the_first ... ok
+test swarm_api::tests::change_rules ... ok
+test swarm_node::tests::fetch_requests_are_checked ... ok
+test swarm_grants::tests::grants_need_pinned_issuer_membership_and_the_model ... ok
+test swarm_node::tests::only_first_files_of_split_sets_are_listed ... ok
+test swarm_node::tests::stage_requests_and_plans_are_checked ... ok
+test fourth_mode::tests::test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth ... ok
+test swarm_node::tests::gguf_models_get_a_manifest_covering_every_byte ... ok
+test swarm_manifest::tests::same_model_same_swarm_and_one_byte_changes_it ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 991 filtered out; finished in 0.01s
+
+    Finished `release` profile [optimized] target(s) in 0.29s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/release/deps/nexus_runtime-0cc1e6b1fd8beed4)
+
+running 37 tests
+test neuro_elastic::bench::bench_q2a_vs_q4_0 ... ignored
+test neuro_elastic::tests::cold_first_experts_wait_for_a_rebalance ... ok
+test neuro_elastic::tests::copies_are_capped_with_lru_eviction ... ok
+test neuro_elastic::tests::hot_set_follows_use_within_the_budget ... ok
+test neuro_elastic::tests::copies_pick_their_encoding_from_the_source_and_bits ... ok
+test neuro_elastic::tests::settings_parse_strictly ... ok
+test neuro_elastic::tests::q2a_round_trip_and_matvec_match_a_float_reference ... ok
+test neuro_elastic::tests::requant_matches_the_reference_rounding_and_stays_close ... ok
+test neuro_frame_reuse::tests::parse_accepts_range_and_refuses_the_rest ... ok
+test neuro_frame_reuse::tests::off_stores_nothing_and_turning_off_forgets ... ok
+test neuro_gate::tests::element_mode_keeps_the_largest_magnitudes ... ok
+test neuro_frame_reuse::tests::reuses_near_duplicates_only ... ok
+test neuro_gate::tests::expert_mass_parsing_is_strict ... ok
+test neuro_gate::tests::keep_selects_the_strongest_blocks_in_ascending_order ... ok
+test neuro_gate::tests::parse_accepts_the_grammar_and_refuses_everything_else ... ok
+test neuro_gate::tests::sparse_modes_parse_and_report_their_keep_fractions ... ok
+test neuro_gate::tests::threshold_keeps_at_least_one_block_and_reports_dense_when_nothing_is_skipped ... ok
+test neuro_gate::tests::profile_counts_every_block ... ok
+test neuro_gate::tests::trim_experts_keeps_the_strongest_until_the_mass_is_reached ... ok
+test neuro_gate::tests::needed_keep_and_profile_validation ... ok
+test neuro_predictor::tests::low_rank_is_exact_for_a_low_rank_matrix_and_checks_lengths ... ok
+test neuro_predictor::tests::select_top_keeps_the_strongest_sorted ... ok
+test neuro_step_cache::tests::every_protects_warmup_and_last_step ... ok
+test neuro_step_cache::tests::adaptive_skips_only_slow_changes_and_caps_runs ... ok
+test neuro_step_cache::tests::parse_accepts_the_grammar_and_refuses_the_rest ... ok
+test neuro_thalamus::tests::config_limits_are_checked ... ok
+test neuro_predictor::tests::q8_rows_match_the_full_kernel_and_refuse_bad_indices ... ok
+test neuro_thalamus::tests::interrupt_is_immediate_and_close_drops_queued_packets ... ok
+test neuro_thalamus::tests::packets_reach_only_their_receptors_in_order ... ok
+test neuro_token_reuse:[REDACTED:secret] ... ok
+test neuro_token_reuse:[REDACTED:secret] ... ok
+test neuro_token_reuse:[REDACTED:secret] ... ok
+test neuro_thalamus::tests::limits_refuse_instead_of_growing ... ok
+test neuro_trained_predictor::tests::options_are_range_checked ... ok
+test neuro_thalamus::tests::a_panicking_handler_is_contained ... ok
+test neuro_trained_predictor::tests::learns_a_synthetic_ffn ... ok
+test neuro_thalamus::tests::idle_receptor_threads_use_no_cpu ... ok
+
+test result: ok. 36 passed; 0 failed; 1 ignored; 0 measured; 965 filtered out; finished in 1.11s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 39s
+     Running tests/nns_gate.rs (/home/user/nexus-engine/target/release/deps/nns_gate-766c4c3cd06151ef)
+
+running 7 tests
+test predicted_neurons_stay_close_at_full_keep_and_off_restores_dense ... ok
+test real_model_calibrated_profile ... ok
+test real_model_gate_quality_and_speed ... ok
+test real_model_projection_microbench ... ok
+test gate_is_off_by_default_and_turning_it_off_restores_dense_logits_exactly ... ok
+test input_major_modes_stay_close_to_dense_when_nothing_is_dropped ... ok
+test calibrated_profile_runs_and_off_restores_dense ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1.67s
+     Running tests/nns_nxn.rs (/home/user/nexus-engine/target/release/deps/nns_nxn-5d4ec3f66f9be1bf)
+
+running 4 tests
+test sidecar_autoload_installs_a_trusted_profile_and_skips_a_tampered_one ... ok
+test profile_model_restores_the_gate_and_suggests_a_valid_level ... ok
+test signed_profile_round_trips_binds_to_its_model_and_leaves_the_gate_off ... ok
+test nxn_fuzz_corpus_and_random_inputs_never_panic ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.79s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 5.17s
+     Running tests/swarm_stage_lab.rs (/home/user/nexus-engine/target/release/deps/swarm_stage_lab-12680f7bc8e24417)
+
+running 14 tests
+test batched_stage_rows_equal_rows_one_at_a_time ... ok
+reference: 12 tokens
+[nexus-runtime] loaded 'dense.gguf' directly (gguf-direct): 21 of 21 tensors used in place, 0 MiB transcoded into RAM
+RESULT gate=sffn=0.6 cut=1/2 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+RESULT gate=sdown=0.5 cut=1/2 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+RESULT gate=keep=0.5 cut=1/2 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+test gated_split_across_two_nodes_matches_one_gated_node ... ok
+[nexus-runtime] loaded 'dense.gguf' directly (gguf-direct): 21 of 21 tensors used in place, 0 MiB transcoded into RAM
+test grant_fixes_the_stage_peer_and_refuses_outsiders ... ok
+test manager_finds_a_stage_peer_by_swarm_id ... ok
+test a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+RESULT gate=profile cut=1/2 tokens=12 same_as_one_profiled_node=true differs_from_dense=false
+test profile_gated_split_matches_one_profiled_node ... ok
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+RESULT slow-peer other=true migrations=1 seconds=0.64
+RESULT slow-peer other=false migrations=0 seconds=1.98
+test a_slow_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+test sampled_generation_split_across_two_nodes_matches_local ... ok
+RESULT sessions: 1 session 537.4 tok/s; 3 sessions 2327.7 tok/s total
+test several_sessions_share_a_stage_peer ... ok
+test split_across_two_peers_gives_the_local_tokens ... ok
+test split_layers_across_two_nodes_give_the_local_tokens_in_both_scopes ... ok
+RESULT layers=28 cut=14 tokens=12 local_s=2.00 split_s=2.12
+RESULT three_way=9/9/10 split3_s=2.03
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+RESULT gate=sffn=0.75 cut=14/28 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+RESULT prefill_tokens=225 split_prefill_plus_4_s=5.73
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+RESULT gate=profile cut=14/28 tokens=12 same_as_one_profiled_node=true differs_from_dense=true
+test real_gguf_profile_gated_split_matches_one_profiled_node ... ok
+RESULT gate=pred=0.5 cut=14/28 tokens=12 same_as_one_gated_node=true differs_from_dense=true
+test real_gguf_gated_split_matches_one_gated_node ... ok
+RESULT chat_sampled_tokens=12 text="<think>\nOkay, the user is asking me to name a"
+test real_gguf_split_across_two_nodes_matches_local ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.52s
+

@@ -522,7 +522,7 @@ pub async fn serve_node_session_full(
                     Some(t) => t.handle(&peer, &req),
                     None => vec![Status::BadRequest as u8],
                 },
-                (crate::stage::TYPE_STAGE_OPEN..=crate::stage::TYPE_STAGE_CLOSE, _, _) => match &stages {
+                (crate::stage::TYPE_STAGE_OPEN..=crate::stage::TYPE_STAGE_TRAIN, _, _) => match &stages {
                     Some(st) => st.handle(&peer, &req).await,
                     None => vec![Status::BadRequest as u8],
                 },

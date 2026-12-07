@@ -110,7 +110,15 @@ flowchart LR
 ```
 
 A node advertises only what its switches allow, and every request is checked again on arrival, so a stale advert
-grants nothing. `All` scope lets any authenticated peer use the node for inference or training (owner decision
+grants nothing.
+
+**Fit facts (`RTM-19`, opt-in).** `advert::build_full(..., fit)` adds an optional `fit` key: the SHA-256 of the node's
+signed machine fit card ([fit cards](../files/fit-cards.md)), its measured bandwidth (MB/s), RAM (GiB) and its
+measured median decode speed per listed swarm (milli tok/s). `fit_route::rank(adverts, swarm, Heavy|Light, floor)`
+orders the nodes offering a swarm: heavy jobs to the fastest measured node, light jobs to the node whose speed costs
+the least bandwidth (big nodes stay free); measured nodes below the floor next; nodes without fit facts last, never
+dropped. Older readers refuse unknown keys, so like `work` it is only sent when turned on; `manager.rs` does not
+send it yet (wiring waits for the settings switch and the P2P-AI gateway side). `All` scope lets any authenticated peer use the node for inference or training (owner decision
 2026-12-01, `SWM-D7`); they can see the prompts or data they compute on.
 
 ### Sessions (`SWM-6`)
@@ -341,10 +349,80 @@ sequenceDiagram
   `tau=` or `off`; `RemoteStage::open_gated`, `SwarmManager::open_stage_gated`, route field `gate`). The peer runs it
   on that stage's own state only (the shared engine's gate is unchanged) and the requesting node runs it on its local
   layers (`StagedGeneration::set_gate`), so a split run gives the tokens of one node with that gate on (checked on
-  real Qwen3-0.6B with `sffn=0.75` and `pred=0.5`). `profile` is refused for now (the peer would need the requester's
-  `.nxn`), as are the measurement and research modes.
+  real Qwen3-0.6B with `sffn=0.75` and `pred=0.5`). Measurement and research modes are refused.
+- Profile gates on peers: `profile=<first 16 hex of the profile id>` names a calibrated `.nxn` gate profile, where the
+  id is the SHA-256 of the `.nxn` bytes. A stage peer runs it only when it holds that verified profile for the
+  model, either the model's own `.nxn` that the operator turned on with `NEXUS_NNS_NXN` (`install_autoloaded_profile`)
+  or one received on a `share.nxn` topic and verified (`swarm_profile::offer_to_stages`). It is kept per stage
+  state (`InferenceState` gate profile), so other users of the engine are not affected. A peer without it refuses
+  with `slice-not-held` before loading anything; a bare `profile` is refused because it would mean whatever profile the
+  peer happens to have. On real Qwen3-0.6B a profile-gated split gives the tokens of one node running the same
+  profile, which differ from the dense answer.
 - Not done: asking only the peers whose slices the gate picks. With layer-range stages every token needs every stage;
   that saving needs expert-sharded stages for MoE models (a later step).
+
+### LoRA training split across peers (`SWM-19`)
+
+A training stage is a stage opened with the gate setting `train` (request type 43, `TYPE_STAGE_TRAIN`). The requesting
+node keeps the embedding, the output head, the loss and layers `0..k`; the peer trains the LoRA adapters of its own
+layer range `k..L` on the residuals it is sent and sends back the gradient at its input.
+
+```mermaid
+sequenceDiagram
+  participant A as Requesting node (embedding, head, loss, layers 0..k)
+  participant B as Training stage peer (layers k..L)
+  A->>B: open(swarm id, k..L, width, "train")  [training switch + scope checked]
+  A->>B: config(rank, alpha, lr, weight decay, seed, roles)
+  loop each step
+    loop each example
+      A->>A: embed + layers 0..k
+      A->>B: forward(example, rows)
+      B-->>A: residuals after layer L-1
+      A->>A: head, loss, gradient at the top
+      A->>B: backward(example, gradient)
+      B-->>A: gradient at layer k
+      A->>A: backward through layers 0..k
+    end
+    A->>B: apply  (AdamW on the peer's adapters)
+    A->>A: apply  (AdamW on the local adapters)
+  end
+  A->>B: save  (peer keeps its slice's adapters for its owner to sign as .nxu)
+```
+
+- Wire format (`nexus_swarm::stage::TrainOp`): `config` (rank 1..64, alpha, learning rate, weight decay, seed, role
+  bits), `forward` / `backward` (example index below 64, positions, `positions x width` finite f32), `apply`, `save`.
+  Every field is range-checked by the swarm layer before the runtime sees it.
+- Runtime: `LoraTrainer::split_embed`, `split_forward`, `split_head`, `split_backward`, `split_apply` and
+  `adapter_tensors_for` cut the trainer's swept backward pass at range boundaries; each training stage runs its own
+  `LoraTrainer` on a worker thread (resident when the model fits the RAM budget, else swept one layer at a time).
+  `EngineStageBackend::trained_adapters(swarm)` hands the saved slice to the node owner, who signs it as a `.nxu`
+  (`nxu::build_update`) and shares it on the update topic (`SWM-14`).
+- Same math as one node: with the same seed and settings the split loss equals `LoraTrainer::step` on one node and
+  the peer's adapters equal the one-node adapters of its layers (difference 0 on the synthetic lab model at cut 1 of 2
+  and at cut 0, the peer training every layer; on real Qwen2.5-0.5B split 12/24 the loss fell from 1.333 to 0.447 in
+  three steps, the same as one node, with adapter difference 0). On Qwen3-0.6B the one-node trainer itself gives a
+  non-finite loss after its first step, so that model is not a training reference yet.
+- Served only while `swarm.training.enabled` is on (capability `train.lora.slice`, scope `trusted` or `all`), checked
+  separately from inference: a peer with only inference sharing refuses a training stage with `denied`. A training
+  stage takes only training requests and an inference stage none (`CWE-664`).
+- Not done yet: robust aggregation of slice updates from several trainers per target (the aggregation of `NT-*`
+  applies once the slices are signed), training expert slices of MoE models, and data-parallel batches spread
+  over several requesting nodes.
+
+### Content gate on the requesting node (`SWM-18` first step)
+
+The split routes (`/v1/nexus/swarm/generate` and `/v1/nexus/swarm/chat/completions`) now run the same content gate as
+the local chat routes, on the requesting node:
+
+- The prompt (or every chat message) is checked before any peer is dialed, so a refused prompt never leaves the node
+  as residuals; the answer is `403` with the rule name (`ms-child-safety-block` for the locked rule).
+- The whole answer is checked before it is returned. Streaming chat releases only text its stream gate has checked
+  (in windows, `media_stream_gate`), sends the held-back rest only after the final check, and ends with
+  `finish_reason: content_filter` on a block.
+- The locked child-safety rule cannot be switched off by the node or by any peer, and a missing or failing classifier
+  is a refusal (fail closed).
+- Not done yet: generator stages for large media models (pictures, audio, video) across peers, and mid-run media
+  edits (`media_inject.rs`) applied through stages.
 
 ## 3. How it is secure
 
@@ -368,6 +446,7 @@ responder may be used for reflection attacks.
 | Canonical JSON (sorted keys, integers only, ASCII, depth / item caps), verified over the parsed value | `envelope` | CWE-347, CWE-436, CWE-400 |
 | Exact key sets, closed capability names, count caps, network must be `nexus-swarm/1` | `envelope`, `advert`, `capability` | CWE-20; `SWM-D1` |
 | Validity ≤ 600 s, 60 s skew, increasing counter per key, capped book | `advert` | CWE-294, CWE-400 |
+| Fit facts: exact keys, 64-hex ids, ranges (bandwidth <= 10 TB/s, RAM <= 1 PiB, decode <= 1M tok/s), rows only for listed swarms, no duplicates; checked before sending too; ranking only prefers, never excludes | `fit_route`, `advert` | CWE-20, CWE-400, CWE-345 |
 | Content addressing: slice SHA-256 from the user's own files, checked before a slice leaves quarantine; swarm id bound to model identity and manifest | `manifest`, `swarm_manifest` | CWE-345, CWE-494; `SWM-SR-6`, `SWM-D4` |
 | Manifest decode: caps checked against remaining bytes before allocation, ranges in bounds, ranges tile every file (no gap, no overlap), exact length, one encoding | `manifest::decode` | CWE-20, CWE-400, CWE-789, CWE-190 |
 | Deny by default; re-check on each request; `Trusted` / `All` scope; OGEC needs the local gate | `capability` | NIST AC-3; `SWM-D7`, `SWM-SR-7` |
@@ -410,6 +489,8 @@ responder may be used for reflection attacks.
 | Topic ids domain-separated from model swarm ids | `topic::topic_id` | CWE-347 (domain separation) |
 | Profile topics: own domain, `share.nxn` switch per request, 4 MiB cap before allocation; no topic-existence answer to a peer allowed neither kind | `topic::TopicKind`, `TopicServer::handle`, `get_blob_capped` | NIST AC-3, CWE-200, CWE-400; `SWM-D3`, `SWM-SR-7` |
 | Stage positions bounded by the model's context length and RoPE limit before compute; batched calls capped at 128 rows | `swarm_stage::run_rows` | CWE-400, CWE-20 |
+| Split routes gate prompts before any peer is dialed and answers before they are shown (locked child-safety rule, fail closed; streamed text only after a window check) | `swarm_node::stage_generate_checked`, `swarm_chat::handle_chat`, `media_produce::gate_text`, `media_stream_gate::StreamGate` | UNX-D10, NIST SI-10, SC-24; CWE-636 |
+| Training stages: `train.lora.slice` needs the training switch and scope (separate from inference); a training stage takes only training requests and an inference stage none; config ranges (rank 1..64, alpha (0, 1024], lr (0, 1], weight decay [0, 1], known role bits only), example index below 64, exact row lengths with checked arithmetic, finite values both ways; non-finite losses and gradients stop the step; one trainer per stage on its own thread, no shared mutable state | `stage::TrainOp::parse`, `StageServer::authorize`, `swarm_stage::train_worker`, `LoraTrainer::split_*` | NIST AC-3; CWE-664, CWE-20, CWE-190, CWE-754, CWE-400 |
 | Gate settings on stage open: wire allow-list `[a-z0-9=.]{1,32}`, then the runtime parser and a stage allow-list (no `profile`, `ekeep`, `lpred`, calibration); applied to the stage's own state, never to the shared engine | `stage::gate_setting_ok`, `swarm_stage::stage_gate`, `InferenceState::set_gate` | CWE-20, NIST AC-3 |
 | A received profile is used only after signature, trusted key and base digest pass; a refusal strikes the sender | `swarm_profile::verify_received` | CWE-345, CWE-347, NIST SI-7; `SWM-SR-6` |
 | `nexus-stuns`: public mode by default (`--lab` is dev only), rate limits, bounded answers, counters-only logs, unknown flags refused, clean SIGTERM stop | `bin/nexus-stuns.rs`, `responder` | CWE-406, CWE-770, CWE-117, CWE-20; `SWM-SR-2` |
@@ -565,8 +646,12 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 
 ## 6. Limitations and known risks
 
+- Training stages (`SWM-19`): a training peer sees the residuals of the training examples (text can be inferred from them) and the requesting node sees the peer's output residuals; keep `swarm.training` on scope `trusted` unless every authenticated peer may see the data. A peer's adapters are trained on whatever the requester sends, so a slice update must pass the `.nxu` signature, held-out and aggregation checks (`NT-*`) like any other update before anyone merges it. Each training stage holds one trainer (one model copy in resident mode) while it is open; the 4-per-peer stage cap and the idle timeout bound that.
 - Gated stages (`SWM-17`): the read-saving gates (`sffn=`, `sdown=`, `pred=`) build input-major weight copies on the stage peer the first time they run, bounded by the engine's cap; a peer allowed to use stages can make this node build them.
 
+- Fit facts (`RTM-19`) are the node's own signed claim: a node can overstate its speed and attract heavy jobs it
+  then serves slowly. The routing score only orders nodes; the gateway should still watch real latencies
+  (`SWM-16` re-placement) and can fetch and verify the full card by its hash.
 - The cloud container cannot send UDP (HTTPS proxy only), so real-server checks run on the owner's PC.
 - Inference stages (`SWM-11`): a stage peer sees the residuals of the prompt and answer, from which text can be inferred; keep scope `trusted` unless every authenticated peer may see prompts. Each remote stage costs one round trip per step, so over the internet it is slower than a local run unless the model does not fit locally. Split runs have no tool calls, response formats or logprobs (`/v1/nexus/swarm/chat/completions` refuses them); the main `/v1/chat/completions` route stays local. A stage peer holds a full-size KV state for its sequence. Failover replays every input the failed stage had seen, so a late failure in a long answer costs one prefill on the new peer; re-placement looks only at one-token decode steps of the running generation, not at a peer's load before a run starts; there is no ring scheduler that interleaves the tiles of many sessions on one peer (each session is served separately).
 - Two nodes on one PC (Windows host and its WSL/Podman VM) cannot hole-punch to each other through the home router (no hairpin path found on 2026-12-07); they meet through the relay, which caps each node at about 2 MiB/s by default. A rendezvous/relay server on a private address needs `NEXUS_SWARM_PRIVATE_SERVERS=1` on the nodes (INSECURE — DEV ONLY) and `--lab` on the server, whose public mode refuses private sources.
@@ -668,6 +753,9 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 
 ## 8. Test evidence
 
+- `2026-12-07_224927Z_swarm-fitroute_c37cad1`: `RTM-19` fit facts round-trip through a signed advert, bad fit facts refused on build and read, heavy/light ranking; whole nexus-swarm suite passes.
+
+- `2026-12-07_213412Z_swarm_84b9f77`: SWM-17 profile gates on peer stages (real Qwen3-0.6B split equals one node running the profile; missing profile refused); NNS gate tests; 72 passed.
 - `2026-12-07_212410Z_swarm_de73b27`: SWM-16 slow-peer re-placement and three sessions on one stage peer; whole stage lab incl. real Qwen3-0.6B, 23 passed.
 - `2026-12-07_211038Z_swarm_d4791e0`: SWM-11 chat route end to end (two real serve nodes, lab rendezvous + relay, real Qwen3-0.6B): JSON, SSE and stop strings equal the local chat route; tools 422, no token 401.
 - `2026-12-07_211204Z_swarm_d4791e0`: SWM-14 training updates through the relay; chat parser and text stream; 123 passed.

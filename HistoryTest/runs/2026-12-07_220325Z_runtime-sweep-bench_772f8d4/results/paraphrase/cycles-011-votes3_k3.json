@@ -1,0 +1,55 @@
+[
+ {
+  "answer": "copper-otter-nine",
+  "cycle": 0,
+  "generated_tokens": 73,
+  "ms": 38134.454705000004,
+  "outcome": "ungrounded",
+  "prompt_tokens": 828,
+  "raw": "ANSWER: copper-otter-nine",
+  "slice_ids": [
+   "s07",
+   "s09",
+   "s00"
+  ]
+ },
+ {
+  "cycle": 1,
+  "generated_tokens": 6,
+  "ms": 32987.464451,
+  "outcome": "not_found",
+  "prompt_tokens": 828,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s04",
+   "s01",
+   "s05"
+  ]
+ },
+ {
+  "cycle": 2,
+  "generated_tokens": 9,
+  "ms": 31584.528266,
+  "outcome": "not_found",
+  "prompt_tokens": 906,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s10",
+   "s02",
+   "s03"
+  ]
+ },
+ {
+  "cycle": 3,
+  "generated_tokens": 9,
+  "ms": 27735.863284,
+  "outcome": "not_found",
+  "prompt_tokens": 789,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s08",
+   "s06",
+   "s11"
+  ]
+ }
+]

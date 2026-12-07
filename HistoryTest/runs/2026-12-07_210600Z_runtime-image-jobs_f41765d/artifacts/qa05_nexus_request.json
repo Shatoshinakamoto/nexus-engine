@@ -1,0 +1,18 @@
+{
+ "request": {
+  "task": "text-to-image",
+  "prompt": "a lighthouse on a rocky coast at sunset, oil painting",
+  "negative_prompt": "blurry",
+  "width": 512,
+  "height": 512,
+  "steps": 25,
+  "cfg_scale": 7.5,
+  "seed": 42,
+  "sampler_name": "DDIM"
+ },
+ "seconds": [
+  467.5,
+  426.0
+ ],
+ "backend": "candle-sd2-multistep"
+}

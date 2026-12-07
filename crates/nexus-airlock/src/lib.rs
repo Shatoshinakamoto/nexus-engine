@@ -334,8 +334,12 @@ impl Airlock {
         if let Some(text) = utf8_text {
             let token_count = estimate_tokens(text);
             if token_count <= self.threshold_tokens {
+                // SECURITY: fourth mode CAP-381 (2026-12-07): text that goes straight into the
+                // model's context loses invisible Unicode tag characters and Trojan Source bidi
+                // controls (CVE-2021-42574 class, CWE-1007), which a poisoned MCP server can use
+                // to hide instructions. Intercepted payloads stay byte-exact in the store.
                 return Ok(AirlockOutcome::PassThrough {
-                    text: text.to_string(),
+                    text: strip_invisible_controls(text),
                     token_count,
                 });
             }
@@ -1899,6 +1903,10 @@ fn inspect_binary_magic_headers(raw_payload: &[u8]) -> Vec<String> {
         }
     } else if raw_payload.starts_with(&[0xFF, 0xD8, 0xFF]) {
         headers.push("mime:image/jpeg".to_string());
+        // Fourth mode CAP-441 (2026-12-07): JPEG dimensions from the first SOFn frame header.
+        if let Some((w, h)) = jpeg_dimensions(raw_payload) {
+            headers.push(format!("dimensions:{w}x{h}"));
+        }
     } else if raw_payload.starts_with(b"GIF87a") || raw_payload.starts_with(b"GIF89a") {
         headers.push("mime:image/gif".to_string());
         if raw_payload.len() >= 10 {
@@ -1913,6 +1921,10 @@ fn inspect_binary_magic_headers(raw_payload: &[u8]) -> Vec<String> {
         && &raw_payload[8..12] == b"WEBP"
     {
         headers.push("mime:image/webp".to_string());
+        // Fourth mode CAP-441 (2026-12-07): WEBP dimensions from the VP8 / VP8L / VP8X chunk.
+        if let Some((w, h)) = webp_dimensions(raw_payload) {
+            headers.push(format!("dimensions:{w}x{h}"));
+        }
     } else if raw_payload.starts_with(b"BM") && raw_payload.len() >= 26 {
         headers.push("mime:image/bmp".to_string());
         let w = i32::from_le_bytes([
@@ -1935,6 +1947,82 @@ fn inspect_binary_magic_headers(raw_payload: &[u8]) -> Vec<String> {
         headers.push("mime:application/pdf".to_string());
     }
     headers
+}
+
+/// Reads JPEG pixel dimensions from the first start-of-frame (`SOF0`..`SOF15`, except `DHT`
+/// `0xC4`, `JPG` `0xC8` and `DAC` `0xCC`) marker segment, walking marker lengths from the start.
+///
+/// # Security
+/// Untrusted bytes: every read is bounds checked with `get`, the walk is capped at 1,024 segments
+/// and must make progress, so a crafted file cannot loop or read out of bounds (`CWE-125`,
+/// `CWE-835`, `CWE-400`). Returns `None` when no valid frame header is found.
+fn jpeg_dimensions(b: &[u8]) -> Option<(u16, u16)> {
+    let mut i = 2usize;
+    for _ in 0..1024 {
+        // Skip fill bytes before a marker.
+        while b.get(i) == Some(&0xFF) && b.get(i + 1) == Some(&0xFF) {
+            i += 1;
+        }
+        if *b.get(i)? != 0xFF {
+            return None;
+        }
+        let m = *b.get(i + 1)?;
+        // Standalone markers carry no length.
+        if (0xD0..=0xD9).contains(&m) || m == 0x01 {
+            i += 2;
+            continue;
+        }
+        let len = u16::from_be_bytes([*b.get(i + 2)?, *b.get(i + 3)?]) as usize;
+        if len < 2 {
+            return None;
+        }
+        if (0xC0..=0xCF).contains(&m) && !matches!(m, 0xC4 | 0xC8 | 0xCC) {
+            let h = u16::from_be_bytes([*b.get(i + 5)?, *b.get(i + 6)?]);
+            let w = u16::from_be_bytes([*b.get(i + 7)?, *b.get(i + 8)?]);
+            return (w > 0 && h > 0).then_some((w, h));
+        }
+        if m == 0xDA {
+            // Start of scan before any frame header: malformed.
+            return None;
+        }
+        i = i.checked_add(2 + len)?;
+    }
+    None
+}
+
+/// Reads WEBP canvas dimensions from the first chunk: `VP8 ` (lossy key frame), `VP8L`
+/// (lossless, 14-bit sizes) or `VP8X` (extended, 24-bit sizes).
+///
+/// # Security
+/// Fixed offsets only, each read bounds checked; signatures are verified before sizes are
+/// trusted (`CWE-125`, `CWE-20`).
+fn webp_dimensions(b: &[u8]) -> Option<(u32, u32)> {
+    let fourcc = b.get(12..16)?;
+    let (w, h) = match fourcc {
+        b"VP8 " => {
+            // Frame tag (3 bytes) then the key-frame start code 9d 01 2a.
+            if b.get(23..26)? != [0x9d, 0x01, 0x2a] {
+                return None;
+            }
+            let w = u16::from_le_bytes([*b.get(26)?, *b.get(27)?]) & 0x3fff;
+            let h = u16::from_le_bytes([*b.get(28)?, *b.get(29)?]) & 0x3fff;
+            (w as u32, h as u32)
+        }
+        b"VP8L" => {
+            if *b.get(20)? != 0x2f {
+                return None;
+            }
+            let bits = u32::from_le_bytes([*b.get(21)?, *b.get(22)?, *b.get(23)?, *b.get(24)?]);
+            ((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1)
+        }
+        b"VP8X" => {
+            let w = u32::from_le_bytes([*b.get(24)?, *b.get(25)?, *b.get(26)?, 0]) + 1;
+            let h = u32::from_le_bytes([*b.get(27)?, *b.get(28)?, *b.get(29)?, 0]) + 1;
+            (w, h)
+        }
+        _ => return None,
+    };
+    (w > 0 && h > 0).then_some((w, h))
 }
 
 /// Inspects `data:image/<subtype>;base64,...` URIs without decoding the full payload (`F-24`, `CWE-125`).
@@ -2030,6 +2118,31 @@ fn decode_base64_prefix(input: &str, max_clean_chars: usize) -> Vec<u8> {
         }
     }
     out
+}
+
+/// Removes invisible Unicode tag characters (U+E0000..=U+E007F), bidirectional embedding,
+/// override and isolate controls (U+202A..=U+202E, U+2066..=U+2069), the Arabic letter mark
+/// (U+061C), the zero-width space (U+200B), the LRM / RLM marks (U+200E, U+200F) and the BOM
+/// (U+FEFF) from text bound for a model's context (fourth mode CAP-381). The zero-width
+/// joiner / non-joiner (U+200C, U+200D) are kept: emoji sequences and several scripts need them.
+///
+/// # Security
+/// Defends against hidden-instruction and Trojan Source attacks in tool output
+/// (CVE-2021-42574 class, CWE-1007, OWASP LLM01). Visible text is unchanged.
+pub fn strip_invisible_controls(text: &str) -> String {
+    text.chars()
+        .filter(|c| {
+            let u = *c as u32;
+            !((0xE0000..=0xE007F).contains(&u)
+                || (0x202A..=0x202E).contains(&u)
+                || (0x2066..=0x2069).contains(&u)
+                || u == 0x200B
+                || u == 0x200E
+                || u == 0x200F
+                || u == 0x061C
+                || u == 0xFEFF)
+        })
+        .collect()
 }
 
 #[cfg(test)]

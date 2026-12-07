@@ -77,13 +77,13 @@ pub fn dot_f32_dispatch(a: &[f32], b: &[f32]) -> f32 {
     debug_assert_eq!(a.len(), b.len());
     #[cfg(target_arch = "x86_64")]
     {
-        if std::arch::is_x86_feature_detected!("avx2") {
+        if crate::mount_probe::avx2_trusted() {
             // SAFETY: Runtime check verified AVX2 support and slices have equal length.
             return unsafe { dot_f32_avx2(a, b) };
         }
     }
     #[cfg(target_arch = "aarch64")]
-    {
+    if crate::mount_probe::simd_trusted() {
         // SAFETY: NEON is mandatory on aarch64 and slices have equal length.
         return unsafe { dot_f32_neon(a, b) };
     }
@@ -273,7 +273,7 @@ pub fn matmul_grouped_ternary_dispatch(
 
     #[cfg(target_arch = "x86_64")]
     {
-        if std::arch::is_x86_feature_detected!("avx2") {
+        if crate::mount_probe::avx2_trusted() {
             // SAFETY: Upfront validate_grouped_args guaranteed all slice bounds and AVX2 was detected.
             unsafe {
                 matmul_grouped_ternary_avx2(
@@ -293,7 +293,7 @@ pub fn matmul_grouped_ternary_dispatch(
     }
 
     #[cfg(target_arch = "aarch64")]
-    {
+    if crate::mount_probe::simd_trusted() {
         // SAFETY: Upfront validate_grouped_args guaranteed all slice bounds and NEON is baseline on aarch64.
         unsafe {
             matmul_grouped_ternary_neon(
@@ -585,7 +585,7 @@ pub fn matvec_q8_0_dispatch(
 
     #[cfg(target_arch = "x86_64")]
     {
-        if std::arch::is_x86_feature_detected!("avx2") {
+        if crate::mount_probe::avx2_trusted() {
             // SAFETY: validate_q8_0_args guaranteed exact buffer sizes and AVX2 was detected.
             unsafe {
                 matvec_q8_0_avx2(rows, blocks_per_row, row_bytes, data, x, out);
@@ -595,7 +595,7 @@ pub fn matvec_q8_0_dispatch(
     }
 
     #[cfg(target_arch = "aarch64")]
-    {
+    if crate::mount_probe::simd_trusted() {
         // SAFETY: validate_q8_0_args guaranteed exact buffer sizes and NEON is baseline on aarch64.
         unsafe {
             matvec_q8_0_neon(rows, blocks_per_row, row_bytes, data, x, out);
@@ -857,7 +857,7 @@ pub fn matvec_f16_dispatch(
 
     #[cfg(target_arch = "x86_64")]
     {
-        if std::arch::is_x86_feature_detected!("avx2") {
+        if crate::mount_probe::avx2_trusted() {
             // SAFETY: validate_f16_args verified all bounds and AVX2 was detected.
             unsafe {
                 matvec_f16_avx2(rows, cols, row_bytes, data, x, out);
@@ -867,7 +867,7 @@ pub fn matvec_f16_dispatch(
     }
 
     #[cfg(target_arch = "aarch64")]
-    {
+    if crate::mount_probe::simd_trusted() {
         // SAFETY: validate_f16_args verified all bounds and NEON is baseline on aarch64.
         unsafe {
             matvec_f16_neon(rows, cols, row_bytes, data, x, out);

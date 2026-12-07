@@ -29,6 +29,7 @@ use axum::Json;
 use serde_json::{json, Value};
 
 use crate::server::RuntimeAppState;
+use crate::media_stream_gate::Step;
 use crate::swarm_node::{StageGenerateRequest, TokenSink};
 
 /// Most stop strings per request (as OpenAI).
@@ -249,18 +250,34 @@ pub async fn handle_chat(State(state): State<Arc<RuntimeAppState>>, Json(body): 
     let _ = tx.send(chunk(json!({"role": "assistant", "content": ""}), Value::Null));
     // One text stream shared by the per-token sink and the final step, so nothing is sent twice.
     let ts = Arc::new(std::sync::Mutex::new(TextStream::new(req.stops.clone())));
-    let (tx2, chunk2, ts2) = (tx.clone(), chunk.clone(), Arc::clone(&ts));
+    // SWM-18 / W5-F6: SECURITY: streamed text goes out only after the content gate checked it in windows (locked
+    // child-safety rule, fail closed); a block ends the run with `content_filter` and nothing more is sent.
+    let sg = Arc::new(std::sync::Mutex::new(crate::media_stream_gate::StreamGate::new(&state, "swarm-chat-stream").await));
+    let blocked = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let (tx2, chunk2, ts2, sg2, blocked2) = (tx.clone(), chunk.clone(), Arc::clone(&ts), Arc::clone(&sg), Arc::clone(&blocked));
     let sink: TokenSink = Box::new(move |tk, out| {
         let mut t = ts2.lock().unwrap_or_else(|p| p.into_inner());
         let d = t.push(&tk.decode(out, true));
         if !d.is_empty() {
-            let _ = tx2.send(chunk2(json!({"content": d}), Value::Null));
+            match sg2.lock().unwrap_or_else(|p| p.into_inner()).push(&d) {
+                Step::Release(r) if !r.is_empty() => {
+                    let _ = tx2.send(chunk2(json!({"content": r}), Value::Null));
+                }
+                Step::Release(_) => {}
+                Step::Block(_) => {
+                    blocked2.store(true, std::sync::atomic::Ordering::SeqCst);
+                    return false;
+                }
+            }
         }
         // A client that went away ends the run (CWE-400).
         !t.stopped() && !tx2.is_closed()
     });
     tokio::spawn(async move {
         match crate::swarm_node::stage_generate_checked(&state, req.gen, false, Some(sink)).await {
+            Ok(_) if blocked.load(std::sync::atomic::Ordering::SeqCst) => {
+                let _ = tx.send(chunk(json!({}), json!("content_filter")));
+            }
             Ok(v) => {
                 // The text held back for stop matching is decided now, from the final answer.
                 let (rest, stopped) = {
@@ -268,11 +285,26 @@ pub async fn handle_chat(State(state): State<Arc<RuntimeAppState>>, Json(body): 
                     let rest = t.finish(v["text"].as_str().unwrap_or_default());
                     (rest, t.stopped())
                 };
+                // Then the stream gate's final check over everything, and its held-back text.
+                let mut g = sg.lock().unwrap_or_else(|p| p.into_inner());
                 if !rest.is_empty() {
-                    let _ = tx.send(chunk(json!({"content": rest}), Value::Null));
+                    let _ = g.push(&rest);
                 }
-                let finish = if stopped { "stop" } else { v["finish_reason"].as_str().unwrap_or("stop") };
-                let _ = tx.send(chunk(json!({}), json!(finish)));
+                match g.finish() {
+                    Step::Release(r) => {
+                        if !r.is_empty() {
+                            let _ = tx.send(chunk(json!({"content": r}), Value::Null));
+                        }
+                        let finish = if stopped { "stop" } else { v["finish_reason"].as_str().unwrap_or("stop") };
+                        let _ = tx.send(chunk(json!({}), json!(finish)));
+                    }
+                    Step::Block(_) => {
+                        let _ = tx.send(chunk(json!({}), json!("content_filter")));
+                    }
+                }
+            }
+            Err((StatusCode::FORBIDDEN, _)) => {
+                let _ = tx.send(chunk(json!({}), json!("content_filter")));
             }
             Err((_, e)) => {
                 let _ = tx.send(json!({"error": {"message": e, "type": "swarm_error"}}).to_string());

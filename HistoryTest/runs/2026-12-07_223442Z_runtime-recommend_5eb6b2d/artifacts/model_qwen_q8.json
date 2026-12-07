@@ -1,0 +1,28 @@
+{
+  "format": "nexus-fit-card-v1",
+  "created_at": 1796682554,
+  "card": {
+    "kind": "model",
+    "body": {
+      "model_sha256": "ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e",
+      "hash_scope": "file",
+      "file_bytes": 675710816,
+      "architecture": "qwen2",
+      "params": 630167424,
+      "dtype_bytes": {
+        "F32": 286208,
+        "Q8_0": 669476864
+      },
+      "resident_bytes": 669763072,
+      "active_bytes_per_token": 525120952,
+      "kv_bytes_per_token": 24576,
+      "moe_experts": null
+    }
+  },
+  "sig": {
+    "alg": "ed25519",
+    "key_id": "a0673324be400451",
+    "public_key": "1a04d7719ca6ebad5c9569d795d6c127c12657a0f54ebdb0b945f7d425794d9d",
+    "sig": "2b202b2c15295189d327f8c035f7bc60dfe16a236453f33f075f75bf7b995ca331a585bcef3c46200686bd0757d0cd51fe3e3b436a03ac629cd5db1b2712aa0f"
+  }
+}

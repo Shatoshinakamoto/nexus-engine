@@ -1,0 +1,299 @@
+[
+ {
+  "set": "twohop",
+  "question": "Which event is the birthplace of the lighthouse keeper famous for?",
+  "expected": "kite regatta",
+  "config": "until_ranked_k3",
+  "status": "exhausted",
+  "answer": null,
+  "grounded_slice": null,
+  "correct": false,
+  "unverified_candidate": "Mara Lind was born in the village of Kestrel Bay.",
+  "cycles": 4,
+  "coverage": 1.0,
+  "prompt_tokens": 1194,
+  "generated_tokens": 22,
+  "wall_s": 44.9,
+  "model_ms": 43264,
+  "outcomes": [
+   "ungrounded",
+   "not_found",
+   "not_found",
+   "not_found"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "Which event is the birthplace of the lighthouse keeper famous for?",
+  "expected": "kite regatta",
+  "config": "auto_ranked",
+  "status": "answered",
+  "answer": "Mara Lind",
+  "grounded_slice": "s01",
+  "correct": false,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.08333333333333333,
+  "prompt_tokens": 214,
+  "generated_tokens": 30,
+  "wall_s": 12.0,
+  "model_ms": 10390,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "Which event is the birthplace of the lighthouse keeper famous for?",
+  "expected": "kite regatta",
+  "config": "hyde_k3",
+  "status": "exhausted",
+  "answer": null,
+  "grounded_slice": null,
+  "correct": false,
+  "unverified_candidate": "Mara Lind was born in the village of Kestrel Bay.",
+  "cycles": 4,
+  "coverage": 1.0,
+  "prompt_tokens": 1194,
+  "generated_tokens": 22,
+  "wall_s": 44.4,
+  "model_ms": 38196,
+  "outcomes": [
+   "ungrounded",
+   "not_found",
+   "not_found",
+   "not_found"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "Which event is the birthplace of the lighthouse keeper famous for?",
+  "expected": "kite regatta",
+  "config": "two_level_k3",
+  "status": "answered",
+  "answer": "Mara Lind",
+  "grounded_slice": "s01",
+  "correct": false,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 302,
+  "generated_tokens": 49,
+  "wall_s": 62.3,
+  "model_ms": 13199,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "Which event is the birthplace of the lighthouse keeper famous for?",
+  "expected": "kite regatta",
+  "config": "votes3_k3",
+  "status": "exhausted",
+  "answer": null,
+  "grounded_slice": null,
+  "correct": false,
+  "unverified_candidate": "Mara Lind was born in the village of Kestrel Bay.",
+  "cycles": 4,
+  "coverage": 1.0,
+  "prompt_tokens": 3582,
+  "generated_tokens": 180,
+  "wall_s": 127.7,
+  "model_ms": 126056,
+  "outcomes": [
+   "ungrounded",
+   "not_found",
+   "not_found",
+   "not_found"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "Which event is the birthplace of the lighthouse keeper famous for?",
+  "expected": "kite regatta",
+  "config": "floor06_k3",
+  "status": "exhausted",
+  "answer": null,
+  "grounded_slice": null,
+  "correct": false,
+  "unverified_candidate": "Mara Lind was born in the village of Kestrel Bay.",
+  "cycles": 4,
+  "coverage": 1.0,
+  "prompt_tokens": 1194,
+  "generated_tokens": 22,
+  "wall_s": 40.0,
+  "model_ms": 38292,
+  "outcomes": [
+   "ungrounded",
+   "not_found",
+   "not_found",
+   "not_found"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "Which event is the birthplace of the lighthouse keeper famous for?",
+  "expected": "kite regatta",
+  "config": "map_merge2_k3",
+  "status": "answered",
+  "answer": "Mara Lind",
+  "grounded_slice": "s01",
+  "correct": false,
+  "unverified_candidate": null,
+  "cycles": 3,
+  "coverage": 0.75,
+  "prompt_tokens": 915,
+  "generated_tokens": 53,
+  "wall_s": 35.6,
+  "model_ms": 64792,
+  "outcomes": [
+   "grounded",
+   "not_found",
+   "not_found"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "What is the name of the cat kept by the archive room's manager?",
+  "expected": "Pepper",
+  "config": "until_ranked_k3",
+  "status": "answered",
+  "answer": "Pepper",
+  "grounded_slice": "s11",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 310,
+  "generated_tokens": 24,
+  "wall_s": 12.9,
+  "model_ms": 11182,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "What is the name of the cat kept by the archive room's manager?",
+  "expected": "Pepper",
+  "config": "auto_ranked",
+  "status": "answered",
+  "answer": "Pepper",
+  "grounded_slice": "s11",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 2,
+  "coverage": 0.25,
+  "prompt_tokens": 471,
+  "generated_tokens": 29,
+  "wall_s": 17.8,
+  "model_ms": 16087,
+  "outcomes": [
+   "not_found",
+   "grounded"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "What is the name of the cat kept by the archive room's manager?",
+  "expected": "Pepper",
+  "config": "hyde_k3",
+  "status": "answered",
+  "answer": "Pepper",
+  "grounded_slice": "s11",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 310,
+  "generated_tokens": 24,
+  "wall_s": 15.7,
+  "model_ms": 10905,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "What is the name of the cat kept by the archive room's manager?",
+  "expected": "Pepper",
+  "config": "two_level_k3",
+  "status": "answered",
+  "answer": "Pepper",
+  "grounded_slice": "s11",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 2,
+  "coverage": 0.5,
+  "prompt_tokens": 615,
+  "generated_tokens": 29,
+  "wall_s": 82.7,
+  "model_ms": 27382,
+  "outcomes": [
+   "not_found",
+   "grounded"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "What is the name of the cat kept by the archive room's manager?",
+  "expected": "Pepper",
+  "config": "votes3_k3",
+  "status": "answered",
+  "answer": "Pepper",
+  "grounded_slice": "s11",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 930,
+  "generated_tokens": 52,
+  "wall_s": 45.6,
+  "model_ms": 43904,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "What is the name of the cat kept by the archive room's manager?",
+  "expected": "Pepper",
+  "config": "floor06_k3",
+  "status": "answered",
+  "answer": "Pepper",
+  "grounded_slice": "s11",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 310,
+  "generated_tokens": 24,
+  "wall_s": 16.1,
+  "model_ms": 14283,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "What is the name of the cat kept by the archive room's manager?",
+  "expected": "Pepper",
+  "config": "map_merge2_k3",
+  "status": "answered",
+  "answer": "Pepper",
+  "grounded_slice": "s11",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 2,
+  "coverage": 0.5,
+  "prompt_tokens": 629,
+  "generated_tokens": 52,
+  "wall_s": 30.0,
+  "model_ms": 55918,
+  "outcomes": [
+   "grounded",
+   "grounded"
+  ]
+ }
+]

@@ -203,6 +203,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   modelStores: () => ({ method: "GET", path: "/nexus/models/stores" }),
   modelLabelSet: (b) => ({ method: "POST", path: "/nexus/models/label", body: obj(b) }),
   taxonomyGet: () => ({ method: "GET", path: "/v1/nexus/taxonomy" }),
+  // UNX-API-13 (desktop half): the neutral generation-parameter schema the settings form is built from. Read only.
+  generationSchemaGet: () => ({ method: "GET", path: "/nexus/generation/schema" }),
   offlineGet: () => ({ method: "GET", path: "/v1/nexus/offline" }),
   offlineSet: (b) => ({
     method: "POST",
@@ -281,7 +283,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   directLoadSet: (b) => ({
     method: "POST",
     path: "/v1/nexus/direct-load",
-    body: pick(obj(b), ["enabled", "transcode", "max_transcoded_mb", "ollama", "lmstudio", "verify_ollama_digest"]),
+    body: pick(obj(b), ["enabled", "transcode", "max_transcoded_mb", "ollama", "lmstudio", "verify_ollama_digest", "identity"]),
   }),
   directLoadModels: () => ({ method: "GET", path: "/v1/nexus/direct-load/models" }),
   // Desktop parity (owner 2026-11-30). SECURITY: only the documented keys are forwarded (CWE-20, CWE-915); the
@@ -359,6 +361,11 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   p2pControlArgs: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/args", body: pick(obj(b), ["role", "values", "confirmed", "force"]) }),
   // The join file's text goes to the runtime's checker; the answer never contains its token.
   p2pControlJoin: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/join", body: pick(obj(b), ["text"]) }),
+  // P2P porting B2: the bundled Go node under the runtime supervisor; only the listed keys pass (CWE-915).
+  p2pNodeStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control/node" }),
+  p2pNodePrepare: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/node/prepare", body: pick(obj(b), ["join_text", "node_name", "models", "role", "serve_public_network", "status_port"]) }),
+  p2pNodeStart: () => ({ method: "POST", path: "/v1/nexus/p2p/control/node/start", body: {} }),
+  p2pNodeStop: () => ({ method: "POST", path: "/v1/nexus/p2p/control/node/stop", body: {} }),
   slicesPlan: (b) => ({ method: "POST", path: "/v1/nexus/slices/plan", body: pick(obj(b), ["model", "max_slice_mib"]) }),
   sliceRunStart: (b) => ({
     method: "POST",
@@ -396,6 +403,12 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/tasks/speech",
     // OGEC-14: `engine` (auto | vits | parler) and `speed` (VITS, 0.5..=2); the runtime checks both again.
     body: pick(obj(b), ["input", "description", "seed", "temperature", "max_seconds", "engine", "speed"]),
+  }),
+  // OGEC-14: one SD-Turbo picture as a task; `decode` is "preview" (quick TAESD decode) or "full", checked again by the runtime.
+  imageStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/tasks/image",
+    body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode"]),
   }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {

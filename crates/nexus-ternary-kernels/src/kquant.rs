@@ -368,7 +368,7 @@ mod avx2 {
 fn use_avx2() -> bool {
     #[cfg(target_arch = "x86_64")]
     {
-        std::env::var("NEXUS_KQUANT_PORTABLE").map_or(true, |v| v != "1") && is_x86_feature_detected!("avx2")
+        std::env::var("NEXUS_KQUANT_PORTABLE").map_or(true, |v| v != "1") && crate::mount_probe::avx2_trusted()
     }
     #[cfg(not(target_arch = "x86_64"))]
     {

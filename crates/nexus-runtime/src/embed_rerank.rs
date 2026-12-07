@@ -52,10 +52,32 @@ pub const MAX_IMAGE_PART_BYTES: usize = 10 * 1024 * 1024;
 /// One chat message at the API boundary: `content` is either a plain string
 /// (every existing client) or an array of typed parts (OpenAI multimodal
 /// shape).
+///
+/// NRT-6: an assistant message may carry OpenAI `tool_calls` with `content: null` (or no content); the calls are
+/// rendered into the message text by [`crate::tool_calls::render_history_tool_calls`] so a multi-turn tool loop keeps
+/// the model's earlier calls. Extra OpenAI fields (`tool_call_id`, `name`) are accepted and ignored.
 #[derive(Debug, Deserialize)]
 pub struct ChatMessageCompatInput {
     pub role: String,
+    #[serde(default, deserialize_with = "null_content_is_empty")]
     pub content: ChatContentValue,
+    /// OpenAI assistant `tool_calls` from the request history (NRT-6).
+    #[serde(default)]
+    pub tool_calls: Option<Vec<serde_json::Value>>,
+}
+
+impl Default for ChatContentValue {
+    fn default() -> Self {
+        ChatContentValue::Text(String::new())
+    }
+}
+
+/// `content: null` (OpenAI assistant turns that only call tools) reads as empty text (NRT-6).
+fn null_content_is_empty<'de, D>(d: D) -> Result<ChatContentValue, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<ChatContentValue>::deserialize(d)?.unwrap_or_default())
 }
 
 #[derive(Debug, Deserialize)]
@@ -174,6 +196,11 @@ pub fn flatten_chat_messages_with_media(
     };
     let mut out = Vec::with_capacity(msgs.len());
     for m in msgs {
+        // SECURITY: `nexus.` roles are internal (the tool-definition carrier, NRT-6); a client may not send them,
+        // so it cannot place text where the renderer writes control tokens (CWE-74).
+        if m.role.get(..6).is_some_and(|p| p.eq_ignore_ascii_case("nexus.")) {
+            return Err(RuntimeError::InvalidInput("unsupported message role".into()));
+        }
         let content = match m.content {
             ChatContentValue::Text(s) => s,
             ChatContentValue::Parts(parts) => {
@@ -254,6 +281,23 @@ pub fn flatten_chat_messages_with_media(
                 }
                 texts.join("\n")
             }
+        };
+        // NRT-6: an assistant turn's tool calls are written after its text in the form the tool prompt asks for.
+        // SECURITY: only assistant turns may carry calls; the renderer validates names, sizes and JSON (CWE-20).
+        let content = match m.tool_calls {
+            Some(calls) if !calls.is_empty() => {
+                if !m.role.eq_ignore_ascii_case("assistant") {
+                    return Err(RuntimeError::InvalidInput("only assistant messages may carry tool_calls".into()));
+                }
+                let rendered =
+                    crate::tool_calls::render_history_tool_calls(&calls).map_err(RuntimeError::InvalidInput)?;
+                if content.trim().is_empty() {
+                    rendered
+                } else {
+                    format!("{content}\n{rendered}")
+                }
+            }
+            _ => content,
         };
         out.push(ChatMessageInput {
             role: m.role,
@@ -449,10 +493,12 @@ mod tests {
         let msgs = vec![
             ChatMessageCompatInput {
                 role: "system".to_string(),
+                tool_calls: None,
                 content: ChatContentValue::Text("be brief".to_string()),
             },
             ChatMessageCompatInput {
                 role: "user".to_string(),
+                tool_calls: None,
                 content: ChatContentValue::Text("hello".to_string()),
             },
         ];
@@ -469,6 +515,7 @@ mod tests {
         // Multimodal: text parts join in order, image parts are recorded.
         let msgs = vec![ChatMessageCompatInput {
             role: "user".to_string(),
+            tool_calls: None,
             content: ChatContentValue::Parts(vec![
                 ChatPart {
                     kind: "text".to_string(),
@@ -503,6 +550,7 @@ mod tests {
         // A bare-string image URL and a remote reference are accepted.
         let msgs = vec![ChatMessageCompatInput {
             role: "user".to_string(),
+            tool_calls: None,
             content: ChatContentValue::Parts(vec![
                 ChatPart {
                     kind: "text".to_string(),
@@ -529,6 +577,7 @@ mod tests {
         // Unknown part type.
         let msgs = vec![ChatMessageCompatInput {
             role: "user".to_string(),
+            tool_calls: None,
             content: ChatContentValue::Parts(vec![ChatPart {
                 kind: "audio".to_string(),
                 text: None,
@@ -541,6 +590,7 @@ mod tests {
         // A text part without text.
         let msgs = vec![ChatMessageCompatInput {
             role: "user".to_string(),
+            tool_calls: None,
             content: ChatContentValue::Parts(vec![ChatPart {
                 kind: "text".to_string(),
                 text: None,
@@ -553,6 +603,7 @@ mod tests {
         // An image part without a URL.
         let msgs = vec![ChatMessageCompatInput {
             role: "user".to_string(),
+            tool_calls: None,
             content: ChatContentValue::Parts(vec![ChatPart {
                 kind: "image_url".to_string(),
                 text: None,
@@ -565,6 +616,7 @@ mod tests {
         // A foreign URL scheme.
         let msgs = vec![ChatMessageCompatInput {
             role: "user".to_string(),
+            tool_calls: None,
             content: ChatContentValue::Parts(vec![ChatPart {
                 kind: "image_url".to_string(),
                 text: None,
@@ -588,6 +640,7 @@ mod tests {
         }
         let msgs = vec![ChatMessageCompatInput {
             role: "user".to_string(),
+            tool_calls: None,
             content: ChatContentValue::Parts(parts),
         }];
         let err = flatten_chat_messages(msgs).unwrap_err();
@@ -599,6 +652,7 @@ mod tests {
         );
         let msgs = vec![ChatMessageCompatInput {
             role: "user".to_string(),
+            tool_calls: None,
             content: ChatContentValue::Parts(vec![ChatPart {
                 kind: "image_url".to_string(),
                 text: None,
@@ -619,5 +673,33 @@ mod tests {
         assert_eq!(cosine(&a, &[0.0, 0.0]).unwrap(), 0.0);
         let err = cosine(&a, &[1.0]).unwrap_err();
         assert!(err.to_string().contains("dimensions differ"));
+    }
+
+    /// NRT-6: OpenAI multi-turn tool loops send `content: null` with `tool_calls`; the calls become the turn's text.
+    #[test]
+    fn assistant_tool_calls_with_null_content_are_rendered() {
+        let msgs: Vec<ChatMessageCompatInput> = serde_json::from_value(serde_json::json!([
+            {"role": "user", "content": "weather in Paris?"},
+            {"role": "assistant", "content": null, "tool_calls": [
+                {"id": "call_1", "type": "function", "function": {"name": "get_weather", "arguments": "{\"city\":\"Paris\"}"}}
+            ]},
+            {"role": "tool", "tool_call_id": "call_1", "content": "21 C"},
+            {"role": "assistant", "content": "Checking.", "tool_calls": [
+                {"id": "call_2", "type": "function", "function": {"name": "get_weather", "arguments": {"city": "Rome"}}}
+            ]}
+        ]))
+        .unwrap();
+        let (flat, _) = flatten_chat_messages(msgs).unwrap();
+        assert_eq!(flat[1].content, "<tool_call>\n{\"name\": \"get_weather\", \"arguments\": {\"city\": \"Paris\"}}\n</tool_call>");
+        assert_eq!(flat[2].content, "21 C");
+        assert!(flat[3].content.starts_with("Checking.\n<tool_call>\n"));
+        // Only assistant turns may carry calls, and malformed calls are refused.
+        for bad in [
+            serde_json::json!([{"role": "user", "content": "x", "tool_calls": [{"function": {"name": "f", "arguments": "{}"}}]}]),
+            serde_json::json!([{"role": "assistant", "content": null, "tool_calls": [{"function": {"name": "f", "arguments": "[]"}}]}]),
+        ] {
+            let msgs: Vec<ChatMessageCompatInput> = serde_json::from_value(bad).unwrap();
+            assert!(flatten_chat_messages(msgs).is_err());
+        }
     }
 }

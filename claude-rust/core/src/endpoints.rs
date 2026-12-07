@@ -346,6 +346,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "modelStores" => EndpointCall::get("/nexus/models/stores"),
         "modelLabelSet" => EndpointCall::post("/nexus/models/label", Value::Object(o)),
         "taxonomyGet" => EndpointCall::get("/v1/nexus/taxonomy"),
+        // UNX-API-13 (desktop half): read-only generation-parameter schema for the settings form.
+        "generationSchemaGet" => EndpointCall::get("/nexus/generation/schema"),
         "offlineGet" => EndpointCall::get("/v1/nexus/offline"),
         "offlineSet" => {
             let mut picked = Map::new();
@@ -379,7 +381,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "retrievalModelDefaultsSet" => EndpointCall::post("/v1/nexus/retrieval/model-defaults", Value::Object(pick_keys(&o, &["model", "retrieval", "out"]))),
         // Direct model loading (NFL-1). SECURITY: documented keys only (CWE-20, CWE-915); a sensitive action.
         "directLoadGet" => EndpointCall::get("/v1/nexus/direct-load"),
-        "directLoadSet" => EndpointCall::post("/v1/nexus/direct-load", Value::Object(pick_keys(&o, &["enabled", "transcode", "max_transcoded_mb", "ollama", "lmstudio", "verify_ollama_digest"]))),
+        "directLoadSet" => EndpointCall::post("/v1/nexus/direct-load", Value::Object(pick_keys(&o, &["enabled", "transcode", "max_transcoded_mb", "ollama", "lmstudio", "verify_ollama_digest", "identity"]))),
         "directLoadModels" => EndpointCall::get("/v1/nexus/direct-load/models"),
         "compositeCreate" => EndpointCall::post("/v1/nexus/composites/create", Value::Object(o)),
         "compositeVerify" => EndpointCall::post("/v1/nexus/composites/verify", Value::Object(o)),
@@ -510,6 +512,15 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         ),
         // SECURITY: the join text goes only to the local runtime; its answer never carries the token (CWE-532).
         "p2pControlJoin" => EndpointCall::post("/v1/nexus/p2p/control/join", Value::Object(pick_keys(&o, &["text"]))),
+        // P2P porting B2: the bundled Go node under the runtime supervisor. SECURITY: only the listed keys pass
+        // (CWE-915; no backend address can be chosen here), the join text goes only to the local runtime.
+        "p2pNodeStatus" => EndpointCall::get("/v1/nexus/p2p/control/node"),
+        "p2pNodePrepare" => EndpointCall::post(
+            "/v1/nexus/p2p/control/node/prepare",
+            Value::Object(pick_keys(&o, &["join_text", "node_name", "models", "role", "serve_public_network", "status_port"])),
+        ),
+        "p2pNodeStart" => EndpointCall::post("/v1/nexus/p2p/control/node/start", Value::Object(Map::new())),
+        "p2pNodeStop" => EndpointCall::post("/v1/nexus/p2p/control/node/stop", Value::Object(Map::new())),
         "slicesPlan" => EndpointCall::post("/v1/nexus/slices/plan", Value::Object(pick_keys(&o, &["model", "max_slice_mib"]))),
         "sliceRunStart" => EndpointCall::post(
             "/v1/nexus/tasks/slice-run",
@@ -547,6 +558,11 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             "/v1/nexus/tasks/speech",
             // OGEC-14: `engine` (auto | vits | parler) and `speed` (VITS, 0.5..=2) are checked again by the runtime.
             Value::Object(pick_keys(&o, &["input", "description", "seed", "temperature", "max_seconds", "engine", "speed"])),
+        ),
+        // OGEC-14: one SD-Turbo picture as a task; `decode` (preview | full) is checked again by the runtime.
+        "imageStart" => EndpointCall::post(
+            "/v1/nexus/tasks/image",
+            Value::Object(pick_keys(&o, &["prompt", "width", "height", "steps", "seed", "decode"])),
         ),
         "tasksList" => EndpointCall::get("/v1/nexus/tasks"),
         // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both

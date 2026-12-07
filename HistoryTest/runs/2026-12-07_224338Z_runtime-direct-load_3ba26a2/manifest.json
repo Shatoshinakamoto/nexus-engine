@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "254528e3c421e62d7d8c2155c9a9aa3e893f6187da9ea1fba298a49f83f930ee",
+   "size": 1635
+  },
+  "command.txt": {
+   "sha256": "797233b7d81eb749bcbe2fea21f2f31a3b7ef1e49c6097bf5c2e61a162e354ac",
+   "size": 171
+  },
+  "environment.md": {
+   "sha256": "fd8aacd0d50ccbdb7fda78975f72eb0e1aac60666058ce1f6fae86bf5738933c",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "b5d3f4304a34c15fd4f8117f12a552973657d0dca4d2fe1ef108cc4717946d9c",
+   "size": 1657
+  },
+  "results/summary.txt": {
+   "sha256": "56bed285fecbad559b0c89bf59c26d5c394f7148700fa44061db0d3701d1dc77",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d46d785d2ca30ece82ea5c3834170814139e60d83d420711c65e6800c0254d55",
+  "run_id": "2026-12-07_224123Z_runtime-direct-identity_3ba26a2"
+ },
+ "run": {
+  "area": "runtime-direct-load",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3ba26a2a68b14c607b581a9c204fb8655b336b93",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:43:38Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_224338Z_runtime-direct-load_3ba26a2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime-direct-load",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

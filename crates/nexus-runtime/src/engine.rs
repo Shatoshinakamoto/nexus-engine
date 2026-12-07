@@ -1002,6 +1002,9 @@ pub struct InferenceState {
     /// a peer stage can run the gate the requesting node chose without changing the engine for anyone else. Set
     /// only by crate code for states that never use the prefix cache (cached KV pages assume the engine gate).
     pub(crate) gate: Option<crate::neuro_gate::ActivationGate>,
+    /// SWM-17: this state's own calibrated gate profile for `GateMode::Profile` (`None` = the engine's profile),
+    /// so a peer stage can run a profile the requesting node chose. Same rules as `gate`.
+    pub(crate) gate_profile: Option<std::sync::Arc<crate::neuro_gate::GateProfile>>,
 }
 
 impl InferenceState {
@@ -1013,6 +1016,11 @@ impl InferenceState {
     /// reused by sessions running the engine gate), and only `swarm_stage` states, which never do, set it.
     pub(crate) fn set_gate(&mut self, gate: Option<crate::neuro_gate::ActivationGate>) {
         self.gate = gate;
+    }
+
+    /// SWM-17: use `profile` for `GateMode::Profile` on this state only (`None` = the engine's profile).
+    pub(crate) fn set_gate_profile(&mut self, profile: Option<std::sync::Arc<crate::neuro_gate::GateProfile>>) {
+        self.gate_profile = profile;
     }
 
     /// AR-07: frees the out-of-window pages of the sliding-window caches of layers `layers` (only caches that
@@ -1212,6 +1220,10 @@ pub struct NexusEngine {
     /// LFM2 short-conv kernels per layer position: `(weights [hidden * L], L)` (NRT-3).
     shortconv_weights: HashMap<usize, (Vec<f32>, usize)>,
     gpu_q8: Option<GpuQ8Offload>,
+    /// CAP-436: the known-answer kernel probe that ran when this model was mounted.
+    mount_probe: nexus_ternary_kernels::mount_probe::MountProbeReport,
+    /// CAP-436: why the GPU Q8 tensor was kept on the CPU (its known-answer probe failed), if it was.
+    gpu_q8_probe_failure: Option<String>,
     /// Continuous-batching front end, when enabled (`serving.rs`).
     pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
     prefix_cache: std::sync::Mutex<PrefixCache>,
@@ -1488,6 +1500,16 @@ impl NexusEngine {
     }
 
     fn from_nexus_file(file: NexusFile, ram_budget_mb: Option<u64>) -> Result<Self> {
+        // CAP-436: known-answer micro-probe of the kernels this process will use, on every mount.
+        // SECURITY (NIST SI-6, SC-24): a SIMD mismatch switches the process to the verified scalar
+        // kernels; a scalar mismatch refuses the mount instead of serving wrong numbers.
+        let mount_probe = nexus_ternary_kernels::mount_probe::probe_on_mount();
+        if !mount_probe.mount_allowed() {
+            return Err(RuntimeError::InvalidInput(format!(
+                "kernel self-test failed on this machine (CAP-436 known-answer probe: {:?}); refusing to mount the model",
+                mount_probe.mismatches
+            )));
+        }
         nexus_ollama::nexus_format::validate_stop_sequences(
             &file.manifest().tokenizer.stop_sequences,
         )
@@ -1846,6 +1868,8 @@ impl NexusEngine {
             gdn_weights,
             shortconv_weights,
             gpu_q8: None,
+            mount_probe,
+            gpu_q8_probe_failure: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
             kv_store: std::sync::atomic::AtomicU8::new(crate::kv_store::KvStore::from_env().as_u8()),
@@ -1903,8 +1927,36 @@ impl NexusEngine {
     /// tensor is uploaded lazily on its first use and reused thereafter; all
     /// other matvecs remain CPU. GPU errors are returned without CPU fallback.
     pub fn with_gpu_q8(mut self, options: GpuQ8Options) -> Result<Self> {
-        self.gpu_q8 = Some(GpuQ8Offload::new(&self.file, options)?);
+        let offload = GpuQ8Offload::new(&self.file, options)?;
+        // CAP-436: known-answer probe of the GPU Q8 kernel on this adapter before any model tensor
+        // uses it. The operator already enabled GPU offload for this adapter (GPU rule); the probe is
+        // one tiny bounded job (8 x 64). SECURITY (NIST SI-6): on a wrong answer the tensor stays on
+        // the verified CPU kernels and the reason is kept for status and logged once (AU-3).
+        match offload.known_answer_probe() {
+            Ok(()) => {
+                self.gpu_q8 = Some(offload);
+                self.gpu_q8_probe_failure = None;
+            }
+            Err(reason) => {
+                eprintln!(
+                    "[nexus-runtime] CAP-436: GPU Q8 known-answer probe failed ({reason}); tensor '{}' stays on the verified CPU kernels",
+                    offload.device().tensor
+                );
+                self.gpu_q8 = None;
+                self.gpu_q8_probe_failure = Some(reason);
+            }
+        }
         Ok(self)
+    }
+
+    /// CAP-436: the known-answer kernel probe report from this model's mount.
+    pub fn mount_probe(&self) -> &nexus_ternary_kernels::mount_probe::MountProbeReport {
+        &self.mount_probe
+    }
+
+    /// CAP-436: why GPU Q8 offload was refused at enable time (wrong known answers), if it was.
+    pub fn gpu_q8_probe_failure(&self) -> Option<&str> {
+        self.gpu_q8_probe_failure.as_deref()
     }
 
     /// Release this engine's prepared GPU tensor, if present. A later use
@@ -2024,12 +2076,13 @@ impl NexusEngine {
 
     /// Keep fractions `(ffn input, ffn intermediate)` for one layer under the current gate: the fixed `sdown` /
     /// `sffn` fractions, or the calibrated profile's row (NNS-1c). `None` means dense for that site.
-    fn nns_keeps(&self, nns: &crate::neuro_gate::ActivationGate, index: usize) -> (Option<f32>, Option<f32>) {
+    fn nns_keeps(&self, nns: &crate::neuro_gate::ActivationGate, index: usize, own: Option<&crate::neuro_gate::GateProfile>) -> (Option<f32>, Option<f32>) {
         use crate::neuro_gate::GateMode;
         match nns.mode {
             GateMode::Profile => {
                 let guard = self.nns_profile.read().unwrap_or_else(|e| e.into_inner());
-                match guard.as_ref().and_then(|p| p.keeps(index)) {
+                // SWM-17: a state's own profile wins over the engine's.
+                match own.or(guard.as_deref()).and_then(|p| p.keeps(index)) {
                     // A keep of (almost) 1 gains nothing and only adds re-quantisation error: run dense.
                     Some(k) => (
                         (k.in_keep < 0.999).then_some(k.in_keep),
@@ -2707,6 +2760,7 @@ impl NexusEngine {
             mrope_block: None,
             ple: None,
             gate: None,
+            gate_profile: None,
         })
     }
 
@@ -6018,7 +6072,8 @@ impl NexusEngine {
 
         let nns = self.gate_for(state);
         // NNS-1b / NNS-1c: keep fractions for this layer (fixed modes or the calibrated profile).
-        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index);
+        let own_profile = state.gate_profile.clone();
+        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index, own_profile.as_deref());
         if let crate::neuro_gate::GateMode::Calibrate(eps) = nns.mode {
             let k = self.needed_keep_output(gate_name, norm_buf, eps)?;
             self.nns_calib_record(layer.index, true, k);
@@ -6375,7 +6430,8 @@ impl NexusEngine {
         // sparsified input is computed once and shared by every selected expert and the shared expert. Block modes
         // (`keep=` / `tau=`) stay dense-layer only: they lost too much quality there (plan section 7.1).
         let nns = self.gate_for(state);
-        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index);
+        let own_profile = state.gate_profile.clone();
+        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index, own_profile.as_deref());
         let sparse_in = in_keep.map(|keep| {
             let mut xs = norm_buf.to_vec();
             let mut idx = Vec::new();
@@ -10180,6 +10236,7 @@ mod mrope_tests {
             mrope_block: Some((10, vec![[10, 10, 10], [10, 10, 11]])),
             ple: None,
             gate: None,
+            gate_profile: None,
         };
         assert_eq!(st.rope_pos(12).unwrap(), 7);
         assert!(st.rope_pos(4).is_err());

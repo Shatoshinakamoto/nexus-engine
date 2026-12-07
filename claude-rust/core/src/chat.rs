@@ -158,6 +158,9 @@ pub fn validate_chat_request(input: &Value) -> Result<Value, BridgeError> {
         num("temperature", 0.0, 2.0, false)?;
         num("top_p", 0.0, 1.0, false)?;
         num("num_ctx", 128.0, 1_048_576.0, true)?;
+        // Reply length (Ollama's `num_predict`; the native runtime reads it too). Without it the native runtime
+        // used its server default (32 tokens), which cut desktop replies short (DEV-2 real run, 2026-12-07).
+        num("num_predict", 1.0, 65_536.0, true)?;
     }
     let mut body = json!({ "model": model, "messages": messages, "stream": true });
     // MPI-12: ask the proxy to keep the stream open for mid-prompt injection (strict boolean, CWE-20).
@@ -166,12 +169,25 @@ pub fn validate_chat_request(input: &Value) -> Result<Value, BridgeError> {
         Some(Value::Bool(true)) => body["nexus_inject"] = Value::Bool(true),
         Some(_) => return Err(bad("The chat request is malformed.".into())),
     }
+    // DEV-18: Think's thinking budget (MPX-7 `nexus_min_think_tokens`, native runtime models only; the proxy refuses
+    // it for Ollama models instead of ignoring it). Whole number 0..=16384, the runtime's cap (CWE-20, CWE-400).
+    match r.get("thinkTokens") {
+        None | Some(Value::Null) => {}
+        Some(v) => match v.as_u64().filter(|&n| n <= MAX_THINK_TOKENS) {
+            Some(0) => {}
+            Some(n) => body["nexus_min_think_tokens"] = json!(n),
+            None => return Err(bad("The thinking budget is out of range.".into())),
+        },
+    }
     if !options.is_empty() {
         body["options"] = Value::Object(options);
     }
     encode_body(&body, MAX_CHAT_REQUEST_BYTES + image_bytes)?;
     Ok(body)
 }
+
+/// DEV-18: largest thinking budget a chat asks for (the runtime's and proxy's `MAX_MIN_THINK_TOKENS`).
+pub const MAX_THINK_TOKENS: u64 = 16384;
 
 /// Most pictures one chat request carries (the runtime reads at most 8, `engine::MAX_CHAT_IMAGES`).
 pub const MAX_CHAT_IMAGES: usize = 8;
@@ -764,6 +780,23 @@ mod tests {
         // Without pictures nothing changes: no `images` key is added.
         let plain = validate_chat_request(&json!({"model": "m", "messages": [{"role": "user", "content": "x", "images": []}]})).unwrap();
         assert!(plain["messages"][0].get("images").is_none());
+    }
+
+    #[test]
+    fn think_budget_is_passed_as_the_runtime_field_and_bounded() {
+        let req = |t: Value| json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "thinkTokens": t});
+        assert_eq!(validate_chat_request(&req(json!(1024))).unwrap()["nexus_min_think_tokens"], json!(1024));
+        assert!(validate_chat_request(&req(json!(0))).unwrap().get("nexus_min_think_tokens").is_none());
+        assert!(validate_chat_request(&req(Value::Null)).unwrap().get("nexus_min_think_tokens").is_none());
+        let np = json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "options": {"num_predict": 2048}});
+        assert_eq!(validate_chat_request(&np).unwrap()["options"]["num_predict"], json!(2048));
+        for bad in [json!(0), json!(65537), json!(2.5)] {
+            let r = json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "options": {"num_predict": bad}});
+            assert!(validate_chat_request(&r).is_err());
+        }
+        for bad in [json!(16385), json!(-1), json!(1.5), json!("1024"), json!(true)] {
+            assert_eq!(validate_chat_request(&req(bad)).unwrap_err().message, "The thinking budget is out of range.");
+        }
     }
 
     #[test]

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "85f8cce4064e7949bd4b78783b3731d3dd4ac6005fc34c6c9ddc3849f53b1d03",
+   "size": 1568
+  },
+  "command.txt": {
+   "sha256": "d24a848acf97e28b19a3f63e6e69b5ac8729dff0bbaae5719d2b0795e0faa833",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "52d47222cd82fa35e926bb9bcb0876b2e3a2ff5e1082cec960091d81fe465d06",
+   "size": 261
+  },
+  "logs/output.log": {
+   "sha256": "a81598a32f77b672ee1820520cf60c14cb43b90e23bcce3166bb2242bd0a3446",
+   "size": 2686
+  },
+  "results/summary.txt": {
+   "sha256": "4894fdbd9ad72fd4e45eace9fcb68222ee87f9ab9d40ff2f55bdc1be56f0a227",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7f68b2ed7fc7073aac5cfd31f36fbe4541d809d06562ac5aae5d530a87aa97b2",
+  "run_id": "2026-12-07_212849Z_p2p-desktop_bed7bea"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d5f8010fe46ff373ec8bab5a0bf513b49c349f0c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:40:24Z",
+  "dirty": false,
+  "duration_s": 583.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_214024Z_runtime-vision_d5f8010",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime-vision",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

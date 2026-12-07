@@ -110,6 +110,29 @@ pub fn open_direct(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFile> {
     }
 }
 
+/// NFL-6: every file a direct load of `path` reads, in a fixed order: the model file (or each shard of a split
+/// GGUF set / sharded safetensors checkpoint, in shard order), then the sibling `mmproj*.gguf` projector when one
+/// is picked up. Used to give the model a content identity; opens headers only.
+///
+/// # Errors
+/// The same refusals as opening the source (not a model, incomplete split set, bad safetensors index).
+pub fn direct_source_files(path: &Path) -> Result<Vec<PathBuf>> {
+    match sniff_direct_source(path) {
+        Some(DirectSourceKind::Gguf) => {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            let mut files = if crate::big_model::parse_split_name(name).is_some() {
+                crate::big_model::ShardSet::open(path)?.into_parts().0
+            } else {
+                vec![path.to_path_buf()]
+            };
+            files.extend(sibling_mmproj(path));
+            Ok(files)
+        }
+        Some(DirectSourceKind::Safetensors) => SafetensorsModel::resolve_shards(path),
+        None => fmt_err(format!("'{}' is not a GGUF or safetensors model", file_label(path))),
+    }
+}
+
 /// Opens a GGUF model (optionally with its llama.cpp vision projector) directly.
 pub fn open_gguf_direct(path: &Path, mmproj: Option<&Path>, opts: &DirectLoadOptions) -> Result<NexusFile> {
     let source = NexusSourceInfo {

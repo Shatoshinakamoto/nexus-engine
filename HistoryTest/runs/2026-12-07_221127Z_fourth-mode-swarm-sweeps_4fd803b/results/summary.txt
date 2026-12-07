@@ -1,0 +1,11 @@
+id: 2026-12-07_221127Z_fourth-mode-swarm-sweeps_4fd803b
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 101
+duration_s: 0.1
+commit: 4fd803b604b4fa69d399b530c4722b895e117118
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-12-07_220622Z_nexus-cli-agent_ce38533
+verdict: pass
+verdict_reason: not recorded
+passed: 22
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ce385332699763532fe865b5433175df55550fc0
+machine: cloud

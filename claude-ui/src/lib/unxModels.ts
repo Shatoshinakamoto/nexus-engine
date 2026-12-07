@@ -345,13 +345,38 @@ export function validateProductionDraft(opts: {
 // Model Card adapter (mock audit 2026-11-29, MA-17)
 // =============================================================================
 
+/**
+ * One line of "Why this tag" (UNX-DET-09, desktop half): the rule that fired, the header key or tensor name it read,
+ * and what it saw. Built from the Tag Record's `evidence` entries; every field is display text only.
+ */
+export interface TagWhy {
+  rule?: string;
+  key?: string;
+  saw: string;
+}
+
+/**
+ * Maps a Tag Record `evidence` array to "Why this tag" lines (UNX-DET-09).
+ * Security: only string fields are kept and each is cut to 256 characters (the record's own display bound), so a
+ * crafted header cannot grow the card or inject markup - the view renders them as text (CWE-20, CWE-79, CWE-400).
+ * At most 16 lines are kept per tag.
+ */
+export function adaptEvidence(raw: unknown): TagWhy[] {
+  const cut = (v: unknown): string | undefined => (typeof v === "string" ? v.slice(0, 256) : undefined);
+  return asArr(raw)
+    .map(asObj)
+    .filter((e): e is Obj => Boolean(e && typeof e.saw === "string"))
+    .slice(0, 16)
+    .map((e) => ({ rule: cut(e.rule), key: cut(e.key), saw: cut(e.saw) ?? "" }));
+}
+
 /** What the Model Card shows. Built from the runtime's real `GET /nexus/models/explain` answer by `adaptExplained`. */
 export interface ModelCardData {
   record?: {
     primary_kind?: string;
     format?: { primary?: string; trust?: string; safety_class?: string };
-    capabilities?: { id: string; status?: string; confidence?: string }[];
-    features?: { id: string; status?: string; confidence?: string }[];
+    capabilities?: { id: string; status?: string; confidence?: string; why?: TagWhy[] }[];
+    features?: { id: string; status?: string; confidence?: string; why?: TagWhy[] }[];
     safety?: { class?: string; flags?: string[] };
     unknowns?: string[];
     license?: string;
@@ -430,8 +455,8 @@ export function adaptExplained(raw: unknown): ModelCardData | undefined {
       primary_kind: asStr(roles[0]?.role),
       format: { primary: asStr(fmt.container), trust: asStr(roles[0]?.trust), safety_class: asStr(fmt.safety_class) },
       // Derived tasks are what the header evidence supports; they are shown as "derived", never as verified.
-      capabilities: asArr(rec.tasks).map(asObj).filter((t): t is Obj => Boolean(t && asStr(t.id))).map((t) => ({ id: String(t.id), status: "derived", confidence: conf(t.confidence) })),
-      features: asArr(rec.features).map(asObj).filter((t): t is Obj => Boolean(t && asStr(t.id))).map((t) => ({ id: String(t.id), status: asStr(t.status), confidence: conf(t.confidence) })),
+      capabilities: asArr(rec.tasks).map(asObj).filter((t): t is Obj => Boolean(t && asStr(t.id))).map((t) => ({ id: String(t.id), status: "derived", confidence: conf(t.confidence), why: adaptEvidence(t.evidence) })),
+      features: asArr(rec.features).map(asObj).filter((t): t is Obj => Boolean(t && asStr(t.id))).map((t) => ({ id: String(t.id), status: asStr(t.status), confidence: conf(t.confidence), why: adaptEvidence(t.evidence) })),
       unknowns: asArr(rec.unknowns).filter((x): x is string => typeof x === "string"),
       license: asStr(gov.license),
     },

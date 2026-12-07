@@ -4,11 +4,13 @@
 //! id is not the plan's head, a certificate from another CA, an expired plan, a plan for other layers, a forged
 //! Open, and a tail refusal the head reads as an authenticated code.
 //!
-//! SECURITY-WARNING: the fixtures under tests/fixtures/p2pg and the seeds below are TEST ONLY.
+//! The mutual-TLS test PKI (a cluster CA, node-a/b/c, and a foreign CA with node-x) is generated at test time with
+//! rcgen into a fresh 0700 folder under CARGO_TARGET_TMPDIR, so no private key is committed (docs test T2-F20-03).
+//! SECURITY-WARNING: those keys and the seeds below are TEST ONLY; they live only in the build folder.
 
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpListener};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use nexus_p2pg::frame::MsgType;
 use nexus_p2pg::keys::{Identity, Verifier};
@@ -79,10 +81,71 @@ impl StageCompute for Mock {
     }
 }
 
+/// Makes the TEST-ONLY PKI once per test process and returns its folder. Same shape as the old committed fixtures
+/// (scripts/gen-p2pg-test-pki.sh): EC P-256, leaves with SAN IP 127.0.0.1 + URI spiffe://p2p.test/peer/<id>,
+/// serverAuth + clientAuth, CA basicConstraints + keyCertSign/cRLSign.
+/// SECURITY: a new random key pair per run (rcgen with ring's CSPRNG), a folder created fresh (never reused, CWE-377)
+/// and owner-only on Unix (CWE-732), so nothing secret-looking is committed and nothing is shared between runs.
+fn pki_dir() -> &'static Path {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| make_pki().expect("generate the p2pg test PKI"))
+}
+
+fn make_pki() -> Result<PathBuf, Box<dyn std::error::Error>> {
+    use rcgen::{
+        BasicConstraints, CertificateParams, CertifiedIssuer, DnType, ExtendedKeyUsagePurpose, IsCa,
+        KeyPair, KeyUsagePurpose, SanType,
+    };
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_nanos();
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("p2pg-pki-{}-{stamp}", std::process::id()));
+    // SECURITY: create_dir (not create_dir_all) fails if the folder already exists, so a planted folder is not used.
+    std::fs::create_dir_all(dir.parent().unwrap())?;
+    std::fs::create_dir(&dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+    }
+    let write = |name: &str, text: &str| std::fs::write(dir.join(name), text);
+    let ca = |name: &str| -> Result<CertifiedIssuer<'static, KeyPair>, Box<dyn std::error::Error>> {
+        let mut p = CertificateParams::new(Vec::<String>::new())?;
+        p.distinguished_name.push(DnType::CommonName, format!("p2pg test {name}"));
+        p.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+        p.key_usages = vec![KeyUsagePurpose::KeyCertSign, KeyUsagePurpose::CrlSign];
+        let c = CertifiedIssuer::self_signed(p, KeyPair::generate()?)?;
+        write(&format!("{name}.pem"), &c.pem())?;
+        Ok(c)
+    };
+    let leaf = |issuer: &CertifiedIssuer<'static, KeyPair>, id: &str| -> Result<(), Box<dyn std::error::Error>> {
+        let key = KeyPair::generate()?;
+        let mut p = CertificateParams::new(Vec::<String>::new())?;
+        p.distinguished_name.push(DnType::CommonName, id);
+        p.is_ca = IsCa::ExplicitNoCa;
+        p.key_usages = vec![KeyUsagePurpose::DigitalSignature];
+        p.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth, ExtendedKeyUsagePurpose::ClientAuth];
+        p.subject_alt_names = vec![
+            SanType::IpAddress(std::net::IpAddr::V4(Ipv4Addr::LOCALHOST)),
+            SanType::URI(format!("spiffe://p2p.test/peer/{id}").try_into()?),
+        ];
+        let cert = p.signed_by(&key, issuer)?;
+        write(&format!("{id}.pem"), &cert.pem())?;
+        write(&format!("{id}.key"), &key.serialize_pem())?;
+        Ok(())
+    };
+    let main_ca = ca("ca")?;
+    let other_ca = ca("otherca")?;
+    for id in ["node-a", "node-b", "node-c"] {
+        leaf(&main_ca, id)?;
+    }
+    leaf(&other_ca, "node-x")?;
+    Ok(dir)
+}
+
 fn fx(name: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/p2pg")
-        .join(name)
+    pki_dir().join(name)
 }
 
 fn tls(id: &str, ca: &str) -> TlsFiles {

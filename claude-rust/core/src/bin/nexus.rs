@@ -42,6 +42,9 @@ fn usage() -> &'static str {
      usage:\n  nexus --endpoint URL --model NAME [options] \"TASK\"\n\
      \x20 nexus --resume ID [options] [\"MORE INSTRUCTIONS\"]   continue a saved session\n\
      \x20 nexus sessions [list | show ID | compact ID | rm ID]\n\
+     \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
+     \x20       [--seed N] [--voice NAME] [--consent ID]   make one file on the native runtime (default\n\
+     \x20       http://127.0.0.1:11436); its AI-generated mark and signature are verified; FILE.provenance.json is written\n\
      \n\
      options:\n\
      \x20 --endpoint URL          OpenAI-compatible server: https, or http on this computer (e.g. http://127.0.0.1:PORT)\n\
@@ -63,13 +66,17 @@ fn usage() -> &'static str {
      \x20 --show-answers          print each model answer (control characters removed)\n\
      \x20 --live                  stream answers and type into them: text = add context, !text = interrupt now,\n\
      \x20                         >text = after this answer (mid-prompt injection; nexus-runtime or the NEXUS proxy)\n\
+     \x20 --tools URL             MCP tools through a NEXUS proxy (https, or http on this computer): the task is routed to\n\
+     \x20                         the fitting tools; the model calls them with TOOL lines and you approve every call\n\
      \x20 --warm                  keep the model's KV between steps (nexus-runtime only; same answers, less prefill)\n\
      \x20 --resume ID             continue session ID (task, folder, endpoint, model, mode and check come from it unless given)\n\
      \x20 --no-save               do not save this run as a session\n\
      \x20 --nexus-data-dir=PATH   NEXUS Desktop data folder (absolute; default: this user's)\n\
      \x20 -h, --help              this text\n\
      \n\
-     environment: NEXUS_API_KEY  bearer key for the endpoint, if it needs one\n"
+     environment: NEXUS_API_KEY  bearer key for the endpoint, if it needs one\n\
+     \x20            NEXUS_TOOLS_KEY  bearer key for the --tools proxy, if it needs one\n\
+     \x20            NEXUS_MANAGEMENT_TOKEN  the runtime's management token for image/music/voice/video, if it has one\n"
 }
 
 fn sessions_cmd(store: &SessionStore, rest: &[String]) -> ExitCode {
@@ -122,8 +129,82 @@ fn sessions_cmd(store: &SessionStore, rest: &[String]) -> ExitCode {
     }
 }
 
+/// CLI-5 `nexus image|music|voice|video "PROMPT" [options]`: one file from a prompt on the native runtime, with its
+/// provenance mark verified. Prints one JSON line; exit 0 made, 1 refused by the runtime, 2 usage.
+fn media_cmd(kind: claude_rust_core::agent_media::MediaKind, rest: &[String]) -> ExitCode {
+    use claude_rust_core::agent_media::{make, parse_size, MediaOptions};
+    let fail = |m: &str| {
+        eprintln!("nexus: {m}");
+        ExitCode::from(2)
+    };
+    let mut o = MediaOptions::default();
+    let (mut endpoint, mut out, mut prompt) = ("http://127.0.0.1:11436".to_string(), None::<PathBuf>, None::<String>);
+    let mut i = 0;
+    while i < rest.len() {
+        let a = rest[i].as_str();
+        let val = rest.get(i + 1).cloned();
+        let needs = ["--endpoint", "--out", "--size", "--steps", "--seconds", "--seed", "--voice", "--consent"];
+        if needs.contains(&a) {
+            let Some(v) = val else { return fail(&format!("{a} needs a value")) };
+            let bad = |what: &str| fail(&format!("{a}: {what}"));
+            match a {
+                "--endpoint" => endpoint = v,
+                "--out" => out = Some(PathBuf::from(v)),
+                "--size" => match parse_size(&v) {
+                    Some(s) => o.size = Some(s),
+                    None => return bad("WxH, multiples of 64, 64..768"),
+                },
+                "--steps" => match v.parse() {
+                    Ok(n) => o.steps = Some(n),
+                    Err(_) => return bad("a whole number"),
+                },
+                "--seconds" => match v.parse() {
+                    Ok(n) => o.seconds = Some(n),
+                    Err(_) => return bad("a number"),
+                },
+                "--seed" => match v.parse() {
+                    Ok(n) => o.seed = Some(n),
+                    Err(_) => return bad("a whole number"),
+                },
+                "--voice" => o.voice = Some(v),
+                _ => o.consent_id = Some(v),
+            }
+            i += 2;
+            continue;
+        }
+        if a.starts_with("--") {
+            return fail(&format!("unknown option {a} (see --help)"));
+        }
+        if prompt.is_some() {
+            return fail("give the prompt as one quoted argument");
+        }
+        prompt = Some(a.to_string());
+        i += 1;
+    }
+    let Some(prompt) = prompt else { return fail("give a prompt") };
+    let token = std::env::var("NEXUS_MANAGEMENT_TOKEN").ok().filter(|t| !t.is_empty());
+    match make(&endpoint, token.as_deref(), kind, &prompt, &o, out.as_deref()) {
+        Ok(r) => {
+            if r.signature != "valid" {
+                eprintln!("nexus: note: the provenance signature is {} (expected valid)", r.signature);
+            }
+            println!("{}", r.to_json());
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("nexus: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
+    if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
+        println!("nexus {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{}", usage());
         return if args.is_empty() { ExitCode::from(2) } else { ExitCode::SUCCESS };
@@ -132,6 +213,10 @@ fn main() -> ExitCode {
         eprintln!("nexus: {m}");
         ExitCode::from(2)
     };
+    // CLI-5: media commands on the native runtime.
+    if let Some(kind) = args.first().and_then(|a| claude_rust_core::agent_media::MediaKind::parse(a)) {
+        return media_cmd(kind, &args[1..]);
+    }
     let data_dir = args.iter().rev().find_map(|a| a.strip_prefix("--nexus-data-dir=")).map(PathBuf::from).or_else(default_data_dir);
     if data_dir.as_ref().is_some_and(|d| !d.is_absolute()) {
         return fail("--nexus-data-dir must be an absolute folder");
@@ -144,7 +229,7 @@ fn main() -> ExitCode {
         return sessions_cmd(st, &rest);
     }
     // Flags with a value; the one argument left over is the task.
-    let valued = ["--resume", "--sandbox", "--check", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout"];
+    let valued = ["--resume", "--sandbox", "--check", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools"];
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
     let (mut warm, mut show, mut net, mut no_save, mut auto, mut auto_refresh, mut live) = (false, false, false, false, false, false, false);
@@ -313,6 +398,15 @@ fn main() -> ExitCode {
     };
     // CLI-4 --live: the answer streams and typed lines go into it; one stdin reader serves both the typed lines and
     // the yes/no questions. Needs a terminal (piped input would be sent to the model unseen).
+    // CLI-6 --tools: MCP tools through the NEXUS proxy (its router, policy and gateway).
+    let mut tools = match opts.get("--tools") {
+        None => None,
+        Some(u) => match claude_rust_core::agent_tools::HttpTools::new(u, std::env::var("NEXUS_TOOLS_KEY").ok().filter(|k| !k.is_empty())) {
+            Ok(t) => Some(t),
+            Err(e) => return fail(&e),
+        },
+    };
+    let tools_ref = tools.as_mut().map(|t| t as &mut dyn claude_rust_core::agent_tools::ToolGateway);
     let outcome = if live {
         use std::io::IsTerminal;
         if !std::io::stdin().is_terminal() {
@@ -325,9 +419,9 @@ fn main() -> ExitCode {
             Err(e) => return fail(&e),
         };
         let mut ap = claude_rust_core::agent_stream::LineApprover { lines: &lines };
-        agent_cli::run_state(&spec, &mut sm, &mut ap, store.as_ref(), &mut io::stderr(), &mut state, &mut save)
+        agent_cli::run_state_tools(&spec, &mut sm, &mut ap, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref)
     } else {
-        agent_cli::run_state(&spec, &mut m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save)
+        agent_cli::run_state_tools(&spec, &mut m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref)
     };
     match outcome {
         Ok(()) => {

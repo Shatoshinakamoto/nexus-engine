@@ -1,0 +1,25 @@
+{
+  "threads": [
+    "default",
+    "eco"
+  ],
+  "cpus": 4,
+  "tokens": 48,
+  "reps": 3,
+  "long_words": 400,
+  "models": [
+    {
+      "model": "SmolLM2-135M-Instruct-Q8_0.gguf",
+      "decode_tps_default": 81.59,
+      "decode_tps_eco": 90.82,
+      "same_tokens": true
+    },
+    {
+      "model": "qwen2.5-0.5b-instruct-q8_0.gguf",
+      "decode_tps_default": 26.88,
+      "decode_tps_eco": 27.02,
+      "same_tokens": true
+    }
+  ],
+  "failures": []
+}

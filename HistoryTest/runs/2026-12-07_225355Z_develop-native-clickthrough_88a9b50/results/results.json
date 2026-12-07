@@ -1,0 +1,109 @@
+{
+  "model": "qwen2.5-coder-1.5b-instruct-q8_0.gguf",
+  "ports": {
+    "proxy": 36425,
+    "runtime": 40985,
+    "gateway": 39119,
+    "ollama": 37079
+  },
+  "results": [
+    {
+      "n": 1,
+      "name": "the app starts its real proxy and native runtime (no mock upstream, no Ollama)",
+      "ok": true,
+      "ms": 2280,
+      "detail": [
+        "proxy:running",
+        "runtime:running",
+        "gateway:stopped",
+        "ollama:stopped"
+      ]
+    },
+    {
+      "n": 2,
+      "name": "Develop: a new chat in a project answers with the local model (native runtime, direct GGUF)",
+      "ok": true,
+      "ms": 21703,
+      "detail": {
+        "model": "qwen2.5-coder-1.5b-instruct-q8_0",
+        "reply": "qwen2.5-coder-1.5b-instruct-q8_0\n\n\n\n\n👍\n👎\nThe capital of France is Paris.\n\n753 in · 7 out · 20.4 s",
+        "thread": "th_74ba28fbe7376705"
+      }
+    },
+    {
+      "n": 3,
+      "name": "Develop › Quality: attach the folder, import a GitHub Actions step, approve and run it green; Credits scan; Docs & summaries; AI review",
+      "ok": true,
+      "ms": 23058,
+      "detail": {
+        "git": true,
+        "scan": [
+          "1",
+          "5"
+        ],
+        "documenterSwitch": "no dialog",
+        "startedReview": false,
+        "beside": "Security"
+      }
+    },
+    {
+      "n": 4,
+      "name": "Develop › Brainstorm & Research: Save to folder writes the note into the attached folder after the native confirmation (DEV-3)",
+      "ok": true,
+      "ms": 1583,
+      "detail": {
+        "file": "docs/develop/brainstorm/window-save-check.md",
+        "bytes": 101
+      }
+    },
+    {
+      "n": 5,
+      "name": "Develop › Credits: AI review sends the scan findings to a Credits thread and the real model proposes the ggml credit (DEV-7)",
+      "ok": true,
+      "ms": 34885,
+      "detail": {
+        "threadId": "th_f8099be9a47e093a",
+        "findings": 1,
+        "credit": {
+          "name": "ggml",
+          "url": "https://github.com/ggml-org/ggml",
+          "status": "suggested",
+          "usedIn": [
+            "src/kquant.rs"
+          ]
+        }
+      }
+    },
+    {
+      "n": 6,
+      "name": "every main view opens without page errors",
+      "ok": true,
+      "ms": 16156,
+      "detail": {
+        "views": [
+          "Home",
+          "Chat",
+          "Models",
+          "Develop",
+          "Studio",
+          "IDE / ADE",
+          "Tools",
+          "Workflows",
+          "Memory",
+          "Runtime",
+          "API",
+          "Connections",
+          "Router",
+          "9router",
+          "Swarm & Graph",
+          "Fourth mode",
+          "Research",
+          "Activity",
+          "Help",
+          "Settings",
+          "Collapse"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9830ebb7ac480b6919dd307b15bea027e306a61f279c3b435348ca7e5a92e5db",
+   "size": 1544
+  },
+  "command.txt": {
+   "sha256": "ac780c6e7d83e0ec4ef6b758184c560d981615bbad351e49fd0bd33c2a202c18",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "d30066e3b7d3c1d861ee55fe01a62ada27dc7c0c5e900c8d62fa1c1353ed81eb",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "4f15a2bc21bced231a2a05fd93076455f6d5804584c9c43e7d8770fa13ad244c",
+   "size": 9812
+  },
+  "results/summary.txt": {
+   "sha256": "05d484a6fa1c3d84d58415f35fd4eb28af526c45243bbf2c781200486607bb5e",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5601c39c92811bd6124e0fac8a32677970d04c55298b65da776f4c9bfc982960",
+  "run_id": "2026-12-07_224448Z_docs-tests_5b303da"
+ },
+ "run": {
+  "area": "swarm-fitroute",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c37cad194de4a6e711ff4799965246a3685a7c92",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:49:27Z",
+  "dirty": false,
+  "duration_s": 21.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_224927Z_swarm-fitroute_c37cad1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 119,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-19 fit facts in swarm adverts + routing score; whole nexus-swarm suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

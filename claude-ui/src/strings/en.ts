@@ -27,6 +27,20 @@ export const EN_STRINGS = {
     'The TagRecord found no task tags for this file — the machine could not tell what it is. A short note from you is stored only on this computer, shown with a "You said" badge, and never replaces a derived tag or marks the model Verified.',
   "models.helpClassify.noteLabel": "What is this model for?",
   "models.helpClassify.save": "Save local label",
+  // UNX-DET-09: "Why this tag" panel on the Model Card (evidence from the Tag Record).
+  "models.why.title": "Why these tags",
+  "models.why.confidence": "confidence",
+  "models.why.saw": "saw:",
+  // UNX-API-13 (desktop half): generation settings form built from the runtime's parameter schema.
+  "models.genForm.title": "Generation settings",
+  "models.genForm.subtitle": "Built from the runtime's parameter schema; empty fields use the runtime default",
+  "models.genForm.unavailable": "The runtime did not return a parameter schema.",
+  "models.genForm.task": "Task",
+  "models.genForm.backend": "Backend",
+  "models.genForm.anyBackend": "Any backend",
+  "models.genForm.default": "Runtime default",
+  "models.genForm.notMapped": "Not used by this backend",
+  "models.genForm.preview": "Request fields",
 
   "settings.privacy.offlineTitle": "Runtime Offline Mode",
   "settings.privacy.offlineDescription":

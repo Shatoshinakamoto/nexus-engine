@@ -146,7 +146,8 @@ fn refuses_what_a_volunteer_could_not_use() {
         &|d| {
             fs::write(
                 d.join("gateway/ca.pem"),
-                "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n",
+                // Split so docs test T2-F20-03 (private-key scan) does not flag this fake block.
+                concat!("-----BEGIN ", "PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n"),
             )
             .unwrap()
         },

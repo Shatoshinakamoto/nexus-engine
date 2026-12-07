@@ -1354,7 +1354,7 @@ pub fn matvec_q4_0(
     // precondition of the unsafe AVX2 kernel; AVX2 presence is checked at run time (CWE-125).
     #[cfg(target_arch = "x86_64")]
     {
-        if std::arch::is_x86_feature_detected!("avx2") {
+        if crate::mount_probe::avx2_trusted() {
             unsafe {
                 crate::simd::matvec_q4_0_avx2(rows, blocks_per_row, row_bytes, data, x, out);
             }
@@ -1402,7 +1402,7 @@ pub fn try_matmul_q4_0_multi(
 ) -> Option<Result<(), TernaryError>> {
     #[cfg(target_arch = "x86_64")]
     {
-        if !std::arch::is_x86_feature_detected!("avx2") {
+        if !crate::mount_probe::avx2_trusted() {
             return None;
         }
         let check = || -> Result<usize, TernaryError> {

@@ -1,0 +1,33 @@
+{
+  "schema": "nexus-cli-media/1",
+  "media": "image",
+  "sha256": "5994e81c9560cab8bd983ff202b9543a52983340b3868675802b7e04811ace60",
+  "output": {
+    "backend": "candle-sd2-multistep",
+    "consent_id": null,
+    "created_utc": "2026-12-07T22:04:10Z",
+    "file_name": "output.png",
+    "id": "out_a0d47c1171884971",
+    "mark_embedded": true,
+    "media": "image",
+    "model": "sd2-multistep",
+    "output_sha256": "5994e81c9560cab8bd983ff202b9543a52983340b3868675802b7e04811ace60",
+    "provenance": "marked",
+    "quarantined_date": "",
+    "signed": true
+  },
+  "verify": {
+    "ai_generated": true,
+    "created_utc": "2026-12-07T22:04:10Z",
+    "key_id": "02595029314284c0",
+    "made_by_this_installation": true,
+    "mark_present": true,
+    "mark_source": "embedded",
+    "media": "image",
+    "model": "sd2-multistep",
+    "ok": true,
+    "payload_sha256": "e5f9c9811f0d015768aa0abbcee051cad202f9ab7227e9e9ad727c4464aa5425",
+    "sidecar_matches_file": null,
+    "signature": "valid"
+  }
+}

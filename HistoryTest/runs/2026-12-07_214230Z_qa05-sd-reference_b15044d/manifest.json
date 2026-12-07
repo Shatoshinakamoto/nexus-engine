@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c8bb5524c8425e6eade3e8f64c7976c3b753157b3a02886ccd91f341c7413b2",
+   "size": 2310
+  },
+  "artifacts/diff_x4.png": {
+   "sha256": "bec83d1753c803b84b80571f586b443a3ee900c3529eb2c4067facb2b31d19ba",
+   "size": 78967
+  },
+  "artifacts/qa05_nexus_seed42.png": {
+   "sha256": "fd91f8cb6e65ef985a2e2d78f7b3c65bcb99ed5cf07e6c9557fca539a50a4db3",
+   "size": 787767
+  },
+  "artifacts/reference_seed42.png": {
+   "sha256": "2c05c56007d8263b9ab898a224ba01833371300adf5d180cb2d07eba2f2cb7f4",
+   "size": 472335
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ccdc0117cf5429e81269df23edae122ce5d7a97c93b2062356033a3349b0d53f",
+   "size": 136
+  },
+  "logs/run.log": {
+   "sha256": "270aae1fa73e774133b36949d3e9a24ca16bba2bdaa1d0dc3ca7653bd20bf499",
+   "size": 1362
+  },
+  "results/report.json": {
+   "sha256": "3a3803a1cde7aa5f6151ac245bfa6be47ff0515a68a9d5b1ff78877fc91fcec3",
+   "size": 971
+  },
+  "results/summary.txt": {
+   "sha256": "a512e507a6cc20c1aa9450e5205d3bd0faa91b3a11d2d1dc44b226744c26fa98",
+   "size": 275
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7429b91230dd258aa313144d1e1511025209a74ac597f83d0e7615cfc60a7da0",
+  "run_id": "2026-12-07_213751Z_fourth-mode-caps_1e4cf3b"
+ },
+ "run": {
+  "area": "qa05-sd-reference",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T21:42:30Z",
+  "commit": "b15044d98b9527add108c3c2a4bbb88d2c149574",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:42:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_214230Z_qa05-sd-reference_b15044d",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-QA-05 NEXUS SD 2.1 DDIM vs diffusers reference from identical noise",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

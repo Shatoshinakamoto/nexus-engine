@@ -1,0 +1,11 @@
+id: 2026-12-07_214318Z_nxllm-n3-decode_b15044d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 52.5
+commit: b15044d98b9527add108c3c2a4bbb88d2c149574
+machine: cloud

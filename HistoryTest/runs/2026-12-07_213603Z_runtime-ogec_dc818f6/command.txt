@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+target/release/examples/ogec_mimi_codec /home/user/ogecmodels/mimi /home/user/ogecmodels/vits-ljs /home/user/ogecmodels/whisper-tiny /tmp/claude-0/-home-user/a6487f6b-0539-56f8-b791-d030c87f422b/scratchpad/mimi2 8,32 -- Hello, my dog is cute. The quick brown fox jumps over the lazy dog. Please call me back when you get this message. The weather today is sunny with a light breeze.

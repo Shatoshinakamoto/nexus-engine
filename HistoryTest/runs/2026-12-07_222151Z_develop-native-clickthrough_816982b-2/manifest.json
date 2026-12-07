@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7783907b6a20ea801c77730904f4e1db5f86ce8f1a0aaf46245827c6a4ebd14a",
+   "size": 1947
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "49550936e62eae419424de2afeeb9ca4efa10c040b6f76a566e7ea040852f864",
+   "size": 148
+  },
+  "logs/driver.log": {
+   "sha256": "c6cd8202edea9d7d66c76532a2070b270c8af594fcb15837e2c0dda795c209fe",
+   "size": 459
+  },
+  "results/results.json": {
+   "sha256": "faefd0ddc871f29d0d1e3dd4de0de72048a90809034157e23d5cda2aef68be11",
+   "size": 2870
+  },
+  "results/summary.txt": {
+   "sha256": "7874deeeebce00a3b37a99af5b1c7faad53bc0f0162ddad69b8ace60301451e6",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fe29494492fea61892e0103a8ad4786dedb0be4f5ba9fcde1f19982cb0cb5b5b",
+  "run_id": "2026-12-07_222151Z_develop-native-clickthrough_816982b"
+ },
+ "run": {
+  "area": "develop-native-clickthrough",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T22:21:51Z",
+  "commit": "816982b46cdaeeb4d090209ee70281b510cf59ae",
+  "count_unit": "",
+  "date_utc": "2026-12-07T22:21:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_222151Z_develop-native-clickthrough_816982b-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {
+   "results/results.json": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DEV-2/14/16 real-window checks after num_predict fix",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

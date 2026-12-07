@@ -4,7 +4,9 @@
  *          docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md §3b). Loaded by tauri-native-clickthrough.mjs with
  *          `--develop`; drives the real NEXUS Desktop window (WebKitWebDriver on Linux, WebView2 over CDP on
  *          Windows) and answers its native dialogs with the harness's own helpers. Checks, in order:
- *            1. Develop: a new chat in a project answers with the local model (native runtime, GGUF loaded directly).
+ *            1. Develop: a new chat in a project answers with the local model (native runtime, GGUF loaded directly);
+ *               then (2026-12-07) DEV-2 a reply's nexus-develop block adds a goal to the board, DEV-16 a line added
+ *               while the reply streams reaches it, DEV-14 Compact continues the chat from a summary.
  *            2. Develop › Quality: the project folder is attached (native confirmation), a GitHub Actions step is
  *               imported, approved (native dialog) and run green; Credits local scan; Docs & summaries opens and the
  *               documenter switch turns on; the Overview "Start AI review" opens a review chat; "Show beside" works.
@@ -217,6 +219,115 @@ export async function developChecks(h) {
     return { model: picked, reply: lastReply.slice(0, 200), thread: threadId };
   });
 
+  // DEV-2 / DEV-16 / DEV-14 (2026-12-07): the same chat with the real model drives the board, takes a line added while
+  // it streams (native mid-prompt injection), and keeps working after Compact.
+  const turnsNow = () => wd.exec(`return document.querySelectorAll('.dev-turn.assistant').length;`);
+  const typeAndSend = (text) =>
+    wd.exec(
+      `const box = document.querySelector('textarea[aria-label="Message"]');
+       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, arguments[0]);
+       box.dispatchEvent(new Event("input", { bubbles: true }));
+       box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true })); return true;`,
+      [text],
+    );
+  /** Waits for assistant turn number `n` (1-based) to finish and returns its text. */
+  const replyNo = (n, ms = 1_200_000) =>
+    waitFor(
+      () =>
+        wd.exec(
+          `const all = document.querySelectorAll('.dev-turn.assistant'); if (all.length < arguments[0]) return null;
+           const a = all[all.length - 1];
+           if (!a.querySelector('button[aria-label="Copy"], button[title="Copy"]')) return null;
+           // A code block in a streaming reply has its own Copy button (DEV-7 run 2026-12-07): the reply is only
+           // done when the composer no longer offers "Add to the answer".
+           if ([...document.querySelectorAll('textarea')].some((t) => /^Add to the answer/.test(t.placeholder || ''))) return null;
+           const t = a.innerText.trim(); return t.length > 0 ? t : null;`,
+          [n],
+        ),
+      ms,
+      `assistant reply ${n} did not finish`,
+    );
+
+  await check("Develop: a reply with a nexus-develop block adds the goal to the board (DEV-2, real model)", async () => {
+    expect(projectId, "no project from the first check");
+    // Ask mode (the default) never changes the board; Plan proposes and the person presses Apply all.
+    await click(`//div[@aria-label='Mode']//button[@role='radio'][normalize-space()='Plan']`);
+    await waitFor(() => wd.exec(`const b = document.evaluate("//div[@aria-label='Mode']//button[@role='radio'][normalize-space()='Plan']", document, null, 9, null).singleNodeValue; return b && b.getAttribute('aria-checked') === 'true';`), 10_000, "Plan mode did not turn on");
+    const n = (await turnsNow()) + 1;
+    await typeAndSend(
+      "Copy this block exactly as your whole reply, with nothing before or after it:\n```nexus-develop\n" +
+        JSON.stringify([{ action: "itemAdd", payload: { projectId, kind: "goal", title: "Ship the NEXUS CLI", priority: 2 } }]) +
+        "\n```",
+    );
+    const reply = await replyNo(n);
+    // Plan mode shows the proposals with "Apply all"; Auto mode applies them by itself.
+    await sleep(1_500);
+    await click(`//button[normalize-space()='Apply all']`, 30_000);
+    const goal = await waitFor(
+      async () => {
+        const b = await value("develop.get", {});
+        return (b?.board?.items ?? []).find((i) => i.projectId === projectId && /Ship the NEXUS CLI/i.test(i.title ?? "")) ?? null;
+      },
+      30_000,
+      () => `no goal on the board; reply was: ${reply.slice(0, 300)}`,
+    );
+    await wd.screenshot("dev-02-board-goal.png");
+    return { goal: goal.id, kind: goal.kind, state: goal.state };
+  });
+
+  await check("Develop: a line added while the reply streams reaches it on the native runtime (DEV-16)", async () => {
+    const n = (await turnsNow()) + 1;
+    await typeAndSend("Count from 1 to 200, one number per line, and nothing else.");
+    // Wait until the reply is streaming and the composer offers Add.
+    await waitFor(() => wd.exec(`return !!document.querySelector('select[aria-label="How to add"]');`), 600_000, "the composer never offered Add while streaming");
+    await wd.exec(
+      `const sel = document.querySelector('select[aria-label="How to add"]');
+       Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(sel, "now");
+       sel.dispatchEvent(new Event("change", { bubbles: true }));
+       const box = document.querySelector('textarea[aria-label="Message"]');
+       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, arguments[0]);
+       box.dispatchEvent(new Event("input", { bubbles: true })); return true;`,
+      ["Stop counting now. Reply with only the word BANANA."],
+    );
+    await click(`//button[@type='submit'][normalize-space()='Add']`);
+    const added = await waitFor(
+      () => wd.exec(`const b = document.querySelector('textarea[aria-label="Message"]'); return b && b.value === "" ? true : null;`),
+      30_000,
+      () => "the added line was not accepted (composer not cleared)",
+    );
+    const reply = await replyNo(n);
+    const notAdded = /Not added/.test(await bodyText());
+    await wd.screenshot("dev-03-add-to-answer.png");
+    expect(added && !notAdded, "the app said Not added");
+    expect(/banana/i.test(reply), `the reply did not take the added line: ${reply.slice(-300)}`);
+    return { tail: reply.slice(-160) };
+  });
+
+  await check("Develop: Compact continues the chat from a summary with the real model (DEV-14)", async () => {
+    const n = (await turnsNow()) + 1;
+    await typeAndSend("/compact");
+    // The summary reply finishes in the old conversation and the chat then switches to a fresh one, so wait on
+    // the board's thread summary instead of the turn list.
+    void n;
+    const compacted = await waitFor(
+      async () => {
+        const b = await value("develop.get", {});
+        const th = (b?.board?.threads ?? []).find((t) => t.id === threadId);
+        return th?.summary ? th : null;
+      },
+      1_200_000,
+      "the thread has no summary after Compact",
+    );
+    // A fresh conversation: the next answer must still know the goal (board + summary are resent).
+    await sleep(1_000);
+    const m = (await turnsNow()) + 1;
+    await typeAndSend("Which goal is on the board for this project? Answer with its title only.");
+    const reply = await replyNo(m);
+    await wd.screenshot("dev-04-after-compact.png");
+    expect(/ship the nexus cli/i.test(reply), `after Compact the model did not name the goal: ${reply.slice(0, 300)}`);
+    return { summaryChars: compacted.summary.length, reply: reply.slice(0, 160) };
+  });
+
   await check("Develop › Quality: attach the folder, import a GitHub Actions step, approve and run it green; Credits scan; Docs & summaries; AI review", async () => {
     await openDevelop();
     await click(tab("Quality · Security · Speed"));
@@ -263,6 +374,69 @@ export async function developChecks(h) {
     await sleep(800);
     await wd.screenshot("dev-05-quality.png");
     return { git: hasGit, scan, documenterSwitch: docOn ? "asked and approved" : "no dialog", startedReview, beside };
+  });
+
+  await check("Develop › Brainstorm & Research: Save to folder writes the note into the attached folder after the native confirmation (DEV-3)", async () => {
+    expect(projectId, "no project from the first check");
+    const title = "Window save check";
+    const n = await value("develop.act", { action: "noteAdd", payload: { projectId, kind: "brainstorm", title, body: "Saved from the click-through.", sources: ["https://github.com/ggml-org/ggml"] } });
+    expect(n?.ok, `noteAdd: ${JSON.stringify(n)}`);
+    // The note was added through the bridge, not the view: reopen Develop so it reads the board again.
+    await nav("Chat");
+    await openDevelop();
+    await click(tab("Work · Plan"));
+    await click(tab("Brainstorm & Research"));
+    const save = `(//*[normalize-space()='${title}']/ancestor::*[.//button[normalize-space()='Save to folder']][1]//button[normalize-space()='Save to folder'])[1]`;
+    await waitFor(() => wd.exec(`const b = document.evaluate(arguments[0], document, null, 9, null).singleNodeValue; return !!b && !b.disabled;`, [save]), 20_000, "Save to folder is missing or disabled (no folder attached?)");
+    await approveClick(save);
+    const file = join(fixture, "docs", "develop", "brainstorm", "window-save-check.md");
+    const text = await waitFor(() => {
+      try {
+        return readFileSync(file, "utf8");
+      } catch {
+        return null;
+      }
+    }, 20_000, `no file at docs/develop/brainstorm/window-save-check.md`);
+    expect(text.startsWith(`# ${title}`) && text.includes("Saved from the click-through.") && text.includes("## Sources"), `file text: ${text.slice(0, 200)}`);
+    await wd.screenshot("dev-03-note-saved.png");
+    return { file: "docs/develop/brainstorm/window-save-check.md", bytes: text.length };
+  });
+
+  await check("Develop › Credits: AI review sends the scan findings to a Credits thread and the real model proposes the ggml credit (DEV-7)", async () => {
+    expect(projectId, "no project from the first check");
+    await openDevelop();
+    await click(tab("Quality · Security · Speed"));
+    await click(tab("Credits"));
+    await click(`//*[@role='radio' or self::button][normalize-space()='AI review (local model)']`);
+    await click(`//button[normalize-space()='Scan']`);
+    // AI review makes a Credits thread with a "Credit scan findings" note and opens it.
+    const review = await waitFor(async () => {
+      const b = (await value("develop.get", {}))?.board;
+      const t = (b?.threads ?? []).find((x) => x.projectId === projectId && x.kind === "credits" && /^Credits review/.test(x.title ?? ""));
+      const note = t && (b?.notes ?? []).find((x) => x.threadId === t.id && x.title === "Credit scan findings");
+      return t && note ? { threadId: t.id, findings: note.body.split("\n").length } : null;
+    }, 60_000, "no Credits review thread with the findings note");
+    await waitFor(() => wd.exec(`return !!document.querySelector('textarea[aria-label="Message"]');`), 30_000, "the Credits thread did not open");
+    await click(`//div[@aria-label='Mode']//button[@role='radio'][normalize-space()='Plan']`);
+    const n = (await turnsNow()) + 1;
+    await typeAndSend(
+      `Review the credit scan findings in this thread's notes. For the finding that names ggml, propose one creditAdd in a nexus-develop block with projectId "${projectId}", name "ggml", the url from that finding, kind "code" and usedIn the file path from that finding. Reply with only the block.`,
+    );
+    const reply = await replyNo(n);
+    await sleep(1_500);
+    await wd.screenshot("dev-07-reply.png");
+    await click(`//button[normalize-space()='Apply all']`, 30_000).catch(() => {
+      throw new Error(`no Apply all; reply was: ${reply.slice(0, 400)}`);
+    });
+    const credit = await waitFor(
+      async () => ((await value("develop.get", {}))?.board?.credits ?? []).find((c) => c.projectId === projectId && /ggml/i.test(`${c.name} ${c.url}`)) ?? null,
+      30_000,
+      () => `no ggml credit; reply was: ${reply.slice(0, 300)}`,
+    );
+    await wd.screenshot("dev-07-credit.png");
+    // The file must come from the finding (src/main.rs in the fixture), not from an example in the prompt.
+    expect((credit.usedIn ?? []).some((u) => /src\/main\.rs/.test(u)), `usedIn does not name the finding's file: ${JSON.stringify(credit.usedIn)}`);
+    return { ...review, credit: { name: credit.name, url: credit.url, status: credit.status, usedIn: credit.usedIn } };
   });
 
   await check("Develop › Quality hub (QAH-14) and Docs & summaries (DOC-10/12): the window steps of the documenter thread", async () => {

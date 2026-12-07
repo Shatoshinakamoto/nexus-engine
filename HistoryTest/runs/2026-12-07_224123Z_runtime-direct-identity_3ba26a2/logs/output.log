@@ -1,0 +1,9 @@
+test_digest_mode_records_and_caches_the_sha256 (__main__.DirectIdentityReal.test_digest_mode_records_and_caches_the_sha256) ... ok
+test_verify_mode_needs_a_matching_pin (__main__.DirectIdentityReal.test_verify_mode_needs_a_matching_pin) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 12.275s
+
+OK
+
+first load+chat 3.58 s (hashing), cached load+chat 3.11 s

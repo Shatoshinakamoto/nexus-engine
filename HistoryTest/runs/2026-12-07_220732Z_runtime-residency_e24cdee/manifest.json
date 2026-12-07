@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9e1a77fdcf64115a4022e750db7fb40221e5d2127025b9c583dd453b02d5bf53",
+   "size": 1634
+  },
+  "command.txt": {
+   "sha256": "f2029c1b401093ed4037051c331bacf5c118048f6eb621e291fe42600bdf4005",
+   "size": 213
+  },
+  "environment.md": {
+   "sha256": "4264f8ebf2907600f8c41dc0f37d0b1809f6f3b9ecc442d56480e29f7e95dfaa",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "b5d1543378b584285f3120f09f72b92b13421bf9cc63d92d8657715bb0ff6f77",
+   "size": 1497
+  },
+  "results/summary.txt": {
+   "sha256": "d0f0c6a49a05ba7c9f7dc7608c3a6014dea221a97cf425e32d26e7628d35b0bf",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce93bf71cfaebb4ecc1dc80ac83fd0a34896667396c6e44ea39cf3941f17738e",
+  "run_id": "2026-12-07_220100Z_runtime-eco_4b9792b"
+ },
+ "run": {
+  "area": "runtime-residency",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e24cdeece4bf53de5b14958af86a18ffc0e03025",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T22:07:32Z",
+  "dirty": false,
+  "duration_s": 171.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_220732Z_runtime-residency_e24cdee",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-9 residency budget: planner unit tests + server cache integration tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

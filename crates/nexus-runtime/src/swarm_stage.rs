@@ -30,7 +30,7 @@ use std::ops::Range;
 use std::sync::{Arc, Mutex};
 
 use nexus_swarm::exchange::Status;
-use nexus_swarm::stage::{RemoteStage, StageBackend, StageRun};
+use nexus_swarm::stage::{RemoteStage, StageBackend, StageRun, TrainOp};
 
 use crate::engine::{batched_forward_enabled, BatchToken, InferenceState, NexusEngine};
 use crate::error::{Result, RuntimeError};
@@ -91,6 +91,29 @@ pub struct EngineStageBackend {
     models: Mutex<HashMap<[u8; 32], Arc<NexusEngine>>>,
     paths: Mutex<HashMap<[u8; 32], std::path::PathBuf>>,
     lazy: Mutex<Option<([u8; 32], Arc<NexusEngine>)>>,
+    /// SWM-17: verified gate profiles a requester may name, per swarm: (profile id = SHA-256 of the `.nxn`, profile).
+    profiles: Mutex<HashMap<[u8; 32], Vec<([u8; 32], Arc<crate::neuro_gate::GateProfile>)>>>,
+    /// SWM-19: adapters trained here by training stages (op save), per swarm: (layer range, tensors).
+    trained: Arc<Mutex<HashMap<[u8; 32], (Range<usize>, Vec<crate::nxu::AdapterTensor>)>>>,
+}
+
+/// Most gate profiles kept per swarm (CWE-400); the oldest goes first.
+pub const MAX_STAGE_PROFILES: usize = 16;
+
+/// Hex digits of the profile id carried in a `profile=` gate setting (8 bytes: `profile=` + 16 = 24 of the 32 bytes
+/// the wire allows).
+pub const PROFILE_REF_HEX: usize = 16;
+
+/// The wire setting that asks stages to run gate profile `id` (`profile=<first 16 hex of the id>`).
+pub fn profile_gate_setting(id: &[u8; 32]) -> String {
+    format!("profile={}", &hex::encode(id)[..PROFILE_REF_HEX])
+}
+
+/// The profile reference in a `profile=<16 hex>` setting, or `None` for any other setting.
+fn profile_ref(setting: &str) -> Option<&str> {
+    let r = setting.strip_prefix("profile=")?;
+    // SECURITY: exact length, lowercase hex only (CWE-20).
+    (r.len() == PROFILE_REF_HEX && r.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))).then_some(r)
 }
 
 impl EngineStageBackend {
@@ -113,10 +136,42 @@ impl EngineStageBackend {
         self.paths.lock().unwrap_or_else(|p| p.into_inner()).insert(swarm, path);
     }
 
+    /// Make gate profile `profile` (id `id`, the SHA-256 of its `.nxn`) available to stages of `swarm` (`SWM-17`).
+    ///
+    /// # Security
+    /// The caller must have verified the profile (`swarm_profile::verify_received` / `nxn::parse_and_verify`: trusted
+    /// signer, base digest of this model; CWE-345). At most [`MAX_STAGE_PROFILES`] per swarm (CWE-400).
+    pub fn add_profile(&self, swarm: [u8; 32], id: [u8; 32], profile: crate::neuro_gate::GateProfile) {
+        let mut g = self.profiles.lock().unwrap_or_else(|p| p.into_inner());
+        let list = g.entry(swarm).or_default();
+        list.retain(|(i, _)| i != &id);
+        if list.len() >= MAX_STAGE_PROFILES {
+            list.remove(0);
+        }
+        list.push((id, Arc::new(profile)));
+    }
+
+    /// The profile of `swarm` that a `profile=<16 hex>` setting names, if held. Two held profiles sharing the
+    /// reference are refused as ambiguous.
+    pub fn profile_for(&self, swarm: &[u8; 32], setting: &str) -> Option<Arc<crate::neuro_gate::GateProfile>> {
+        let r = profile_ref(setting)?;
+        let g = self.profiles.lock().unwrap_or_else(|p| p.into_inner());
+        let mut hits = g.get(swarm)?.iter().filter(|(i, _)| hex::encode(i).starts_with(r));
+        let first = hits.next()?;
+        hits.next().is_none().then(|| Arc::clone(&first.1))
+    }
+
+    /// The adapters a training stage of `swarm` last saved here (`SWM-19`): its layer range and tensors, for the node
+    /// owner to sign as a `.nxu` (`crate::nxu::build_update`) and share.
+    pub fn trained_adapters(&self, swarm: &[u8; 32]) -> Option<(Range<usize>, Vec<crate::nxu::AdapterTensor>)> {
+        self.trained.lock().unwrap_or_else(|p| p.into_inner()).get(swarm).cloned()
+    }
+
     /// Stop offering `swarm`. Stages already open keep their engine until they close.
     pub fn remove(&self, swarm: &[u8; 32]) {
         self.models.lock().unwrap_or_else(|p| p.into_inner()).remove(swarm);
         self.paths.lock().unwrap_or_else(|p| p.into_inner()).remove(swarm);
+        self.profiles.lock().unwrap_or_else(|p| p.into_inner()).remove(swarm);
         let mut l = self.lazy.lock().unwrap_or_else(|p| p.into_inner());
         if l.as_ref().is_some_and(|(s, _)| s == swarm) {
             *l = None;
@@ -139,9 +194,30 @@ impl EngineStageBackend {
         // Drop the previous model before loading the next one, so two never sit in memory together.
         *lazy = None;
         let e = Arc::new(NexusEngine::load(&path, None).map_err(|_| Status::Busy)?);
+        // SWM-17: the model's own verified `.nxn` (operator opt-in `NEXUS_NNS_NXN`) can be named by peers.
+        install_autoloaded_profile(self, *swarm, &e, &path);
         *lazy = Some((*swarm, Arc::clone(&e)));
         Ok(e)
     }
+}
+
+/// Offer the `.nxn` profile next to `model` to stages of `swarm` (`SWM-17`), when the operator turned profile
+/// loading on (`NEXUS_NNS_NXN`, as for the engine's own profile). Its id is the SHA-256 of the exact bytes verified
+/// here. Returns the id when one was added. Never fails: a missing or refused profile is simply not offered.
+///
+/// # Security
+/// The bytes are read once with a size cap and verified (trusted signer, this model's base digest) before they are
+/// hashed and offered, so the id always names verified content (CWE-345, CWE-367). Never turns a gate on (NNS-D3).
+pub fn install_autoloaded_profile(backend: &EngineStageBackend, swarm: [u8; 32], engine: &NexusEngine, model: &std::path::Path) -> Option<[u8; 32]> {
+    use sha2::Digest;
+    let path = crate::nxn::autoload_path(std::env::var(crate::nxn::ENV_NXN).ok().as_deref(), model)?;
+    let trusted = crate::nxn::autoload_trusted_keys().ok()?;
+    let bytes = crate::nxn::read_capped(&path).ok()?;
+    let base = engine.base_payload_sha256()?;
+    let p = crate::nxn::parse_and_verify(&bytes, &base, &trusted).ok()?;
+    let id: [u8; 32] = sha2::Sha256::digest(&bytes).into();
+    backend.add_profile(swarm, id, p.gate);
+    Some(id)
 }
 
 /// The process-wide backend the swarm node hands its manager when `swarm.inference.enabled` is on.
@@ -153,9 +229,10 @@ pub fn shared_backend() -> Arc<EngineStageBackend> {
 /// The activation gate a peer may ask a stage to run (`SWM-17`), parsed from its wire setting.
 ///
 /// Accepted: `off`, the block gates `keep=` / `tau=`, and the read-saving gates `sdown=` / `sffn=` / `pred=`, so a
-/// split run computes what one node with that gate computes. Refused: `profile` (needs the requesting node's own
-/// `.nxn` here; profiles travel separately on `share.nxn` topics), `ekeep=` (a measurement mode with no speed-up)
-/// and `lpred=` (a research mode that builds a predictor copy of the weights).
+/// split run computes what one node with that gate computes; and `profile=<16 hex>`, a calibrated gate profile the
+/// stage peer holds (verified `.nxn` received on a `share.nxn` topic, [`EngineStageBackend::add_profile`]). Refused:
+/// bare `profile` (it would use whatever profile the peer happens to have), `ekeep=` (a measurement mode with no
+/// speed-up) and `lpred=` (a research mode that builds a predictor copy of the weights).
 ///
 /// # Errors
 /// [`Status::BadRequest`] for anything else.
@@ -165,6 +242,9 @@ pub fn shared_backend() -> Arc<EngineStageBackend> {
 /// copies on first use, which the engine caps (CWE-400; documented as an accepted cost of serving stages).
 pub fn stage_gate(setting: &str) -> std::result::Result<crate::neuro_gate::ActivationGate, Status> {
     use crate::neuro_gate::GateMode;
+    if profile_ref(setting).is_some() {
+        return Ok(crate::neuro_gate::ActivationGate { mode: GateMode::Profile, profile: false });
+    }
     let mode = crate::neuro_gate::ActivationGate::parse_mode(setting).map_err(|_| Status::BadRequest)?;
     match mode {
         GateMode::Off | GateMode::Keep(_) | GateMode::Threshold(_) | GateMode::SparseDown(_) | GateMode::SparseFfn(_) | GateMode::Predict(_) => {
@@ -180,8 +260,17 @@ impl StageBackend for EngineStageBackend {
     }
 
     fn open_gated(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32, gate: Option<&str>) -> std::result::Result<Box<dyn StageRun>, Status> {
+        if gate == Some(nexus_swarm::stage::TRAIN_SETTING) {
+            return self.open_train(swarm, layers, dim);
+        }
         // SECURITY: the gate is checked before a model is loaded (CWE-20, CWE-400).
+        let gate_setting = gate;
         let gate = gate.map(stage_gate).transpose()?;
+        // SWM-17: a profile gate needs the named profile here, held for this swarm; otherwise refused before loading.
+        let own_profile = match gate_setting.filter(|g| profile_ref(g).is_some()) {
+            Some(g) => Some(self.profile_for(swarm, g).ok_or(Status::NotHave)?),
+            None => None,
+        };
         let engine = self.engine(swarm)?;
         let total = engine.manifest().layers.len();
         // SECURITY: range and width against the loaded model before any state is built (CWE-20, CWE-125).
@@ -192,6 +281,7 @@ impl StageBackend for EngineStageBackend {
         // SWM-17: this stage's own gate; the engine-wide gate (and every other user of the engine) is unchanged.
         // `None` keeps following the engine gate, exactly as before.
         state.set_gate(gate);
+        state.set_gate_profile(own_profile);
         Ok(Box::new(EngineStage { engine, state, layers: layers.start as usize..layers.end as usize }))
     }
 }
@@ -448,6 +538,12 @@ impl<'e> StagedGeneration<'e> {
         self.state.set_gate(gate);
     }
 
+    /// The calibrated profile this node's local layers use with a `profile=` gate (`SWM-17`); the stage peers must
+    /// hold the same profile ([`EngineStageBackend::add_profile`]).
+    pub fn set_gate_profile(&mut self, profile: Option<Arc<crate::neuro_gate::GateProfile>>) {
+        self.state.set_gate_profile(profile);
+    }
+
     /// Run `tokens` at the next positions through every segment; keeps the logits of the last one.
     ///
     /// # Errors
@@ -568,6 +664,119 @@ impl<'e> StagedGeneration<'e> {
                 s.close().await;
             }
         }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// SWM-19: LoRA training stages. A peer trains the adapters of its own layer range on the activations the requesting
+// node sends, and sends back the gradient at the range's input (`LoraTrainer::split_*`). The trainer borrows its
+// engine, so each training stage runs on its own thread that owns the engine handle and the trainer; requests reach
+// it over a channel (no shared mutable state, no unsafe lifetime tricks).
+// -----------------------------------------------------------------------------
+
+type TrainReply = std::sync::mpsc::Sender<std::result::Result<Vec<f32>, Status>>;
+
+/// An open training stage: the channel to its worker thread.
+struct TrainStage {
+    tx: std::sync::mpsc::Sender<(TrainOp, TrainReply)>,
+}
+
+impl StageRun for TrainStage {
+    fn run(&mut self, _positions: &[u32], _hidden: &mut [f32]) -> std::result::Result<(), Status> {
+        Err(Status::BadRequest)
+    }
+
+    fn train(&mut self, op: TrainOp) -> std::result::Result<Vec<f32>, Status> {
+        let (rtx, rrx) = std::sync::mpsc::channel();
+        self.tx.send((op, rtx)).map_err(|_| Status::Busy)?;
+        rrx.recv().map_err(|_| Status::Busy)?
+    }
+}
+
+impl EngineStageBackend {
+    fn open_train(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> std::result::Result<Box<dyn StageRun>, Status> {
+        let engine = self.engine(swarm)?;
+        let total = engine.manifest().layers.len();
+        // SECURITY: range and width against the loaded model, and a model the trainer supports, before any thread
+        // starts (CWE-20).
+        if layers.start >= layers.end || layers.end as usize > total || dim as usize != engine.embedding_dim() {
+            return Err(Status::BadRequest);
+        }
+        crate::lora_train::check_trainable(&engine).map_err(|_| Status::BadRequest)?;
+        let (tx, rx) = std::sync::mpsc::channel::<(TrainOp, TrainReply)>();
+        let range = layers.start as usize..layers.end as usize;
+        let trained = Arc::clone(&self.trained);
+        let swarm = *swarm;
+        std::thread::Builder::new()
+            .name("nexus-swarm-train".into())
+            .spawn(move || train_worker(engine, range, swarm, trained, rx))
+            .map_err(|_| Status::Busy)?;
+        Ok(Box::new(TrainStage { tx }))
+    }
+}
+
+/// The worker of one training stage; ends when the stage is closed or dropped (its channel closes).
+fn train_worker(
+    engine: Arc<NexusEngine>,
+    range: Range<usize>,
+    swarm: [u8; 32],
+    trained: Arc<Mutex<HashMap<[u8; 32], (Range<usize>, Vec<crate::nxu::AdapterTensor>)>>>,
+    rx: std::sync::mpsc::Receiver<(TrainOp, TrainReply)>,
+) {
+    use crate::lora_train::{LoraConfig, LoraTrainer, SplitGrads, TrainMode, LORA_ROLES};
+    let mut tr: Option<LoraTrainer<'_>> = None;
+    let mut kept: HashMap<u16, (usize, Vec<f32>)> = HashMap::new();
+    let mut acc = SplitGrads::default();
+    while let Ok((op, reply)) = rx.recv() {
+        let out: std::result::Result<Vec<f32>, Status> = match (op, tr.as_mut()) {
+            (TrainOp::Config(c), None) => {
+                let roles: Vec<String> = LORA_ROLES.iter().enumerate().filter(|(i, _)| c.roles & (1 << i) != 0).map(|(_, r)| r.to_string()).collect();
+                // SECURITY: no bits beyond the known roles (CWE-20).
+                if roles.is_empty() || c.roles >> LORA_ROLES.len() != 0 {
+                    Err(Status::BadRequest)
+                } else {
+                    let cfg = LoraConfig { rank: c.rank as usize, alpha: c.alpha, roles, lr: c.lr, weight_decay: c.weight_decay, seed: c.seed, dtype: candle_core::DType::F32 };
+                    // Resident when the whole model fits the RAM budget, else swept (one layer in memory at a time).
+                    let fits = crate::lora_train::auto_resident_budget_bytes().is_some_and(|b| crate::lora_train::resident_bytes_estimate(&engine) <= b);
+                    let mode = if fits { TrainMode::Resident } else { TrainMode::Swept };
+                    match LoraTrainer::with_mode(&engine, cfg, mode) {
+                        Ok(t) => {
+                            tr = Some(t);
+                            Ok(Vec::new())
+                        }
+                        Err(_) => Err(Status::BadRequest),
+                    }
+                }
+            }
+            // Configured once, before anything else.
+            (TrainOp::Config(_), Some(_)) | (_, None) => Err(Status::BadRequest),
+            (TrainOp::Forward { example, t, rows }, Some(tr)) => {
+                let out = tr.split_forward(range.clone(), t, &rows).map_err(|_| Status::BadRequest);
+                if out.is_ok() {
+                    // SECURITY: bounded by MAX_TRAIN_EXAMPLES (the parser caps the index) (CWE-400).
+                    kept.insert(example, (t, rows));
+                }
+                out
+            }
+            (TrainOp::Backward { example, t, grad }, Some(tr)) => match kept.get(&example) {
+                Some((kt, x)) if *kt == t => tr.split_backward(range.clone(), t, x, &grad, &mut acc).map_err(|_| Status::BadRequest),
+                _ => Err(Status::BadRequest),
+            },
+            (TrainOp::Apply, Some(tr)) => {
+                let r = tr.split_apply(&acc).map(|_| Vec::new()).map_err(|_| Status::BadRequest);
+                acc = SplitGrads::default();
+                kept.clear();
+                r
+            }
+            (TrainOp::Save, Some(tr)) => match tr.adapter_tensors_for(range.clone()) {
+                Ok(t) => {
+                    trained.lock().unwrap_or_else(|p| p.into_inner()).insert(swarm, (range.clone(), t));
+                    Ok(Vec::new())
+                }
+                Err(_) => Err(Status::Busy),
+            },
+        };
+        let _ = reply.send(out);
     }
 }
 

@@ -14,6 +14,14 @@
 //! - run:   `[VERSION, TYPE_STAGE_RUN, id u64, n u16, n x pos u32, n x dim x f32]` (little endian)
 //!   answer `ok + n x dim x f32`
 //! - close: `[VERSION, TYPE_STAGE_CLOSE, id u64]` answer `ok`
+//! - training (`SWM-19`): a stage opened with the setting `train` is a LoRA training stage, authorized against
+//!   `train.lora.slice` (the user's training switch and scope) instead of `run.cube.stage`. Its requests are
+//!   `[VERSION, TYPE_STAGE_TRAIN, id u64, op u8, body]`: op 0 config (`rank u32, alpha f32, lr f64, weight_decay
+//!   f64, seed u64, roles u16 bitmask`), op 1 forward (`example u16, t u32, t x dim x f32`; answer the range's
+//!   output rows), op 2 backward (`example u16, t u32, t x dim x f32` gradient at the range's output; answer the
+//!   gradient at its input), op 3 apply (no body; the optimiser steps on the summed gradients), op 4 save (no
+//!   body; the serving node keeps its range's trained adapters for its owner, who may sign and share them). Activations and
+//!   gradients travel compressed and encrypted like residuals (`SWM-D11`).
 //!
 //! Inputs/outputs: requests from authenticated peers (untrusted content), the user's switches and trusted set, a
 //! [`StageBackend`] supplied by the runtime (which owns the engine). Output: residuals.
@@ -55,6 +63,119 @@ pub const TYPE_STAGE_OPEN: u8 = 40;
 pub const TYPE_STAGE_RUN: u8 = 41;
 /// Close a stage.
 pub const TYPE_STAGE_CLOSE: u8 = 42;
+/// A training operation on a training stage (`SWM-19`).
+pub const TYPE_STAGE_TRAIN: u8 = 43;
+/// The open setting that asks for a LoRA training stage.
+pub const TRAIN_SETTING: &str = "train";
+/// Most examples kept between forward and backward in one training step.
+pub const MAX_TRAIN_EXAMPLES: usize = 64;
+/// Largest LoRA rank a training stage accepts.
+pub const MAX_TRAIN_RANK: u32 = 64;
+
+/// LoRA settings for a training stage (op 0).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrainConfig {
+    pub rank: u32,
+    pub alpha: f32,
+    pub lr: f64,
+    pub weight_decay: f64,
+    pub seed: u64,
+    /// Bit `i` set = adapt role `i` of the runtime's role list.
+    pub roles: u16,
+}
+
+/// One training operation, parsed and bounds-checked by the swarm layer before the runtime sees it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TrainOp {
+    Config(TrainConfig),
+    /// Run the range's layers on `rows` (`t` rows) of example `example`; keep the input for its backward.
+    Forward { example: u16, t: usize, rows: Vec<f32> },
+    /// Gradient `grad` at the range's output for `example`; answer the gradient at its input.
+    Backward { example: u16, t: usize, grad: Vec<f32> },
+    /// Step the optimiser on the summed gradients and forget the kept inputs.
+    Apply,
+    /// Keep the trained adapters of this range on the serving node (its owner may sign and share them as `.nxu`).
+    Save,
+}
+
+impl TrainOp {
+    /// Encode for the wire (requesting side).
+    fn encode(&self) -> Vec<u8> {
+        match self {
+            TrainOp::Config(c) => {
+                let mut b = vec![0u8];
+                b.extend_from_slice(&c.rank.to_le_bytes());
+                b.extend_from_slice(&c.alpha.to_le_bytes());
+                b.extend_from_slice(&c.lr.to_le_bytes());
+                b.extend_from_slice(&c.weight_decay.to_le_bytes());
+                b.extend_from_slice(&c.seed.to_le_bytes());
+                b.extend_from_slice(&c.roles.to_le_bytes());
+                b
+            }
+            TrainOp::Forward { example, t, rows: v } | TrainOp::Backward { example, t, grad: v } => {
+                let mut b = vec![if matches!(self, TrainOp::Forward { .. }) { 1u8 } else { 2 }];
+                b.extend_from_slice(&example.to_le_bytes());
+                b.extend_from_slice(&(*t as u32).to_le_bytes());
+                b.extend_from_slice(&encode_f32s(v));
+                b
+            }
+            TrainOp::Apply => vec![3u8],
+            TrainOp::Save => vec![4u8],
+        }
+    }
+
+    /// Parse a body for a stage of width `dim`.
+    ///
+    /// # Security
+    /// Exact lengths with checked arithmetic, finite values, bounded rank / rows / example index and sane
+    /// hyper-parameters before anything is used (CWE-20, CWE-190, CWE-400).
+    pub fn parse(b: &[u8], dim: usize) -> Result<Self, Status> {
+        let op = *b.first().ok_or(Status::BadRequest)?;
+        match op {
+            0 => {
+                if b.len() != 1 + 4 + 4 + 8 + 8 + 8 + 2 {
+                    return Err(Status::BadRequest);
+                }
+                let rank = read_u32(b, 1).ok_or(Status::BadRequest)?;
+                let alpha = f32::from_le_bytes(b[5..9].try_into().map_err(|_| Status::BadRequest)?);
+                let lr = f64::from_le_bytes(b[9..17].try_into().map_err(|_| Status::BadRequest)?);
+                let weight_decay = f64::from_le_bytes(b[17..25].try_into().map_err(|_| Status::BadRequest)?);
+                let seed = read_u64(b, 25).ok_or(Status::BadRequest)?;
+                let roles = read_u16(b, 33).ok_or(Status::BadRequest)?;
+                let ok = (1..=MAX_TRAIN_RANK).contains(&rank)
+                    && alpha.is_finite()
+                    && alpha > 0.0
+                    && alpha <= 1024.0
+                    && lr.is_finite()
+                    && lr > 0.0
+                    && lr <= 1.0
+                    && weight_decay.is_finite()
+                    && (0.0..=1.0).contains(&weight_decay)
+                    && roles != 0;
+                if !ok {
+                    return Err(Status::BadRequest);
+                }
+                Ok(TrainOp::Config(TrainConfig { rank, alpha, lr, weight_decay, seed, roles }))
+            }
+            1 | 2 => {
+                let example = read_u16(b, 1).ok_or(Status::BadRequest)?;
+                let t = read_u32(b, 3).ok_or(Status::BadRequest)? as usize;
+                if example as usize >= MAX_TRAIN_EXAMPLES || t == 0 || t > MAX_STAGE_ITEMS {
+                    return Err(Status::TooLarge);
+                }
+                let want = t.checked_mul(dim).and_then(|v| v.checked_mul(4)).and_then(|v| v.checked_add(7)).ok_or(Status::TooLarge)?;
+                if b.len() != want {
+                    return Err(Status::BadRequest);
+                }
+                let v = decode_f32s(&b[7..]).ok_or(Status::BadRequest)?;
+                Ok(if op == 1 { TrainOp::Forward { example, t, rows: v } } else { TrainOp::Backward { example, t, grad: v } })
+            }
+            3 if b.len() == 1 => Ok(TrainOp::Apply),
+            4 if b.len() == 1 => Ok(TrainOp::Save),
+            _ => Err(Status::BadRequest),
+        }
+    }
+}
 /// Most positions in one run call.
 pub const MAX_STAGE_ITEMS: usize = 512;
 /// Largest residual width accepted.
@@ -71,6 +192,13 @@ pub trait StageRun: Send {
     /// Run `hidden` (`positions.len()` rows of the opened width, row-major) through this stage's layers in place.
     /// Positions are already checked to grow strictly.
     fn run(&mut self, positions: &[u32], hidden: &mut [f32]) -> Result<(), Status>;
+
+    /// A training operation (`SWM-19`) on a stage opened with [`TRAIN_SETTING`]. Answers the rows for forward and
+    /// backward, nothing for config and apply. The default refuses (an inference-only stage).
+    fn train(&mut self, op: TrainOp) -> Result<Vec<f32>, Status> {
+        let _ = op;
+        Err(Status::BadRequest)
+    }
 }
 
 /// What the runtime provides: opens stages of models it can run.
@@ -130,6 +258,8 @@ struct OpenStage {
     last_pos: Option<u32>,
     used: Instant,
     run: Arc<Mutex<Box<dyn StageRun>>>,
+    /// A LoRA training stage (`SWM-19`): authorized against `train.lora.slice`, takes only training requests.
+    train: bool,
 }
 
 /// Serves `run.cube.stage` requests.
@@ -189,7 +319,7 @@ impl StageServer {
         }
     }
 
-    fn authorize(&self, peer: &[u8; 32], swarm: Option<&[u8; 32]>) -> Result<(), Status> {
+    fn authorize(&self, peer: &[u8; 32], swarm: Option<&[u8; 32]>, cap: &Capability) -> Result<(), Status> {
         if crate::settings::kill::is_engaged() {
             return Err(Status::Denied);
         }
@@ -204,12 +334,14 @@ impl StageServer {
         match rule {
             crate::grant::Rule::Deny => return Err(Status::Denied),
             crate::grant::Rule::Allow => {
-                if !sw.advertisable(&Capability::RunCubeStage) {
+                if !sw.advertisable(cap) {
                     return Err(Status::Denied);
                 }
             }
             crate::grant::Rule::NoGrant => {
-                sw.authorize(&Capability::RunCubeStage, peer, &trusted).map_err(|_| Status::Denied)?;
+                // SECURITY: training stages need the user's training switch and scope, inference stages the
+                // inference ones (SWM-19, NIST AC-3).
+                sw.authorize(cap, peer, &trusted).map_err(|_| Status::Denied)?;
             }
         }
         // SECURITY: audit trail when a peer outside the trusted list sees prompt residuals (scope `all` or a grant;
@@ -231,18 +363,23 @@ impl StageServer {
         }
         self.expire();
         // The swarm this request is about: named in an open, or the swarm of the stage it runs or closes.
-        let swarm: Option<[u8; 32]> = match req[1] {
-            TYPE_STAGE_OPEN => req.get(2..34).and_then(|b| b.try_into().ok()),
-            TYPE_STAGE_RUN | TYPE_STAGE_CLOSE => read_u64(&req[2..], 0).and_then(|id| {
-                let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
-                st.get(&id).filter(|s| s.peer == *peer).map(|s| s.swarm)
-            }),
-            _ => None,
+        let (swarm, train): (Option<[u8; 32]>, bool) = match req[1] {
+            TYPE_STAGE_OPEN => (req.get(2..34).and_then(|b| b.try_into().ok()), req.get(47..) == Some(TRAIN_SETTING.as_bytes()) && req.get(46) == Some(&(TRAIN_SETTING.len() as u8))),
+            TYPE_STAGE_RUN | TYPE_STAGE_CLOSE | TYPE_STAGE_TRAIN => read_u64(&req[2..], 0)
+                .and_then(|id| {
+                    let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
+                    st.get(&id).filter(|s| s.peer == *peer).map(|s| (Some(s.swarm), s.train))
+                })
+                .unwrap_or((None, false)),
+            _ => (None, false),
         };
-        self.authorize(peer, swarm.as_ref())?;
+        let cap = if train { Capability::TrainLoraSlice } else { Capability::RunCubeStage };
+        self.authorize(peer, swarm.as_ref(), &cap)?;
         match req[1] {
-            TYPE_STAGE_OPEN => self.open(peer, &req[2..]).await,
-            TYPE_STAGE_RUN => self.run(peer, &req[2..]).await,
+            TYPE_STAGE_OPEN => self.open(peer, &req[2..], train).await,
+            // SECURITY: a training stage takes only training requests, an inference stage only runs (CWE-664).
+            TYPE_STAGE_RUN if !train => self.run(peer, &req[2..]).await,
+            TYPE_STAGE_TRAIN if train => self.train(peer, &req[2..]).await,
             TYPE_STAGE_CLOSE => {
                 let id = read_u64(&req[2..], 0).ok_or(Status::BadRequest)?;
                 if req.len() != 10 {
@@ -272,7 +409,7 @@ impl StageServer {
         self.stages.lock().unwrap_or_else(|p| p.into_inner()).retain(|_, s| now.duration_since(s.used) < STAGE_IDLE);
     }
 
-    async fn open(&self, peer: &[u8; 32], b: &[u8]) -> Result<Vec<u8>, Status> {
+    async fn open(&self, peer: &[u8; 32], b: &[u8], train: bool) -> Result<Vec<u8>, Status> {
         // SECURITY: exact lengths: the fixed part, or the fixed part plus one length-prefixed gate setting (CWE-20).
         let gate: Option<String> = match b.len() {
             44 => None,
@@ -307,7 +444,7 @@ impl StageServer {
         if st.len() >= MAX_STAGES || st.contains_key(&id) {
             return Err(Status::Busy);
         }
-        st.insert(id, OpenStage { peer: *peer, swarm, dim: dim as usize, last_pos: None, used: Instant::now(), run: Arc::new(Mutex::new(run)) });
+        st.insert(id, OpenStage { peer: *peer, swarm, dim: dim as usize, last_pos: None, used: Instant::now(), run: Arc::new(Mutex::new(run)), train });
         Ok(id.to_le_bytes().to_vec())
     }
 
@@ -358,6 +495,27 @@ impl StageServer {
             s.used = Instant::now();
         }
         Ok(encode_f32s(&hidden))
+    }
+}
+
+impl StageServer {
+    async fn train(&self, peer: &[u8; 32], b: &[u8]) -> Result<Vec<u8>, Status> {
+        let id = read_u64(b, 0).ok_or(Status::BadRequest)?;
+        let (dim, run) = {
+            let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
+            match st.get(&id) {
+                // SECURITY: only the opener drives its training stage (CWE-639).
+                Some(s) if s.peer == *peer && s.train => (s.dim, Arc::clone(&s.run)),
+                _ => return Err(Status::NotHave),
+            }
+        };
+        let op = TrainOp::parse(&b[8..], dim)?;
+        // Training is CPU-bound: blocking pool.
+        let out = tokio::task::spawn_blocking(move || run.lock().unwrap_or_else(|p| p.into_inner()).train(op)).await.map_err(|_| Status::Busy)??;
+        if let Some(s) = self.stages.lock().unwrap_or_else(|p| p.into_inner()).get_mut(&id) {
+            s.used = Instant::now();
+        }
+        Ok(encode_f32s(&out))
     }
 }
 
@@ -463,6 +621,40 @@ impl RemoteStage {
     /// opened again elsewhere).
     pub fn peer_key(&self) -> [u8; 32] {
         self.session.peer_key()
+    }
+
+    /// Open a LoRA training stage for layers `layers` (`SWM-19`; the peer checks its training switch and scope).
+    ///
+    /// # Errors
+    /// The peer's [`Status`].
+    pub async fn open_train(session: Session, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> Result<Self, Status> {
+        Self::open_gated(session, swarm, layers, dim, Some(TRAIN_SETTING)).await
+    }
+
+    /// Send one training operation; answers the rows for forward / backward, nothing otherwise.
+    ///
+    /// # Errors
+    /// The peer's [`Status`], or [`Status::BadRequest`] for an answer of the wrong length.
+    pub async fn train(&self, op: &TrainOp) -> Result<Vec<f32>, Status> {
+        let want = match op {
+            TrainOp::Forward { t, rows, .. } | TrainOp::Backward { t, grad: rows, .. } => {
+                if *t == 0 || *t > MAX_STAGE_ITEMS || rows.len() != t * self.dim {
+                    return Err(Status::BadRequest);
+                }
+                rows.len()
+            }
+            _ => 0,
+        };
+        let mut req = vec![VERSION, TYPE_STAGE_TRAIN];
+        req.extend_from_slice(&self.id.to_le_bytes());
+        req.extend_from_slice(&op.encode());
+        let ans = self.session.request(&req).await.map_err(|_| Status::Busy)?;
+        let out = decode_f32s(decode_answer(&ans)?).ok_or(Status::BadRequest)?;
+        // SECURITY: the peer's answer is untrusted: exact length, finite values (CWE-20).
+        if out.len() != want {
+            return Err(Status::BadRequest);
+        }
+        Ok(out)
     }
 
     /// Close the stage on the peer (best effort; idle stages expire anyway).

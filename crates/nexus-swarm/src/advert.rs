@@ -10,6 +10,7 @@
 //! `addrs` = up to 8 `ip:port` strings; `models` = up to 64 `{ "swarm": <64 hex>, "caps": [names] }`.
 //! Optional (NT-10, 2026-12-07): `work` = proof-of-work nonce for the node key ([`crate::work`]); adverts without it
 //! carry 0 bits. Older readers refuse adverts that carry `work`, so it is only sent when the user turns it on.
+//! Optional (RTM-19, 2026-12-07): `fit` = the node's signed fit facts ([`crate::fit_route`]); same opt-in rule.
 //!
 //! Security controls:
 //! - CWE-347 / CWE-294 (`SWM-SR-5`): signature checked by [`crate::envelope::open`]; the body's `node` must equal the
@@ -66,6 +67,8 @@ pub struct Advert {
     pub models: Vec<ModelEntry>,
     /// Proof-of-work bits of the node key's stamp (0 without one, NT-10).
     pub work_bits: u32,
+    /// Fit facts (bandwidth, RAM, measured decode per swarm), when the node sent them (RTM-19).
+    pub fit: Option<crate::fit_route::FitSummary>,
 }
 
 /// Why an advert was refused (fixed codes, CWE-209).
@@ -128,6 +131,26 @@ pub fn build_with_work(
     switches: &CapabilitySwitches,
     work: Option<u64>,
 ) -> Result<Vec<u8>, AdvertError> {
+    build_full(id, seq, now, validity_secs, addrs, models, switches, work, None)
+}
+
+/// [`build_with_work`] with optional fit facts (RTM-19). Rows of `fit` must name swarms that stay in the advert
+/// after the capability filter.
+///
+/// # Errors
+/// As [`build`], plus [`AdvertError::BadShape`] / [`AdvertError::TooMany`] for fit facts readers would refuse.
+#[allow(clippy::too_many_arguments)]
+pub fn build_full(
+    id: &NodeIdentity,
+    seq: u64,
+    now: u64,
+    validity_secs: u64,
+    addrs: &[SocketAddr],
+    models: &[ModelEntry],
+    switches: &CapabilitySwitches,
+    work: Option<u64>,
+    fit: Option<&crate::fit_route::FitSummary>,
+) -> Result<Vec<u8>, AdvertError> {
     if validity_secs == 0 || validity_secs > MAX_VALIDITY_SECS {
         return Err(AdvertError::BadTime);
     }
@@ -135,6 +158,7 @@ pub fn build_with_work(
         return Err(AdvertError::TooMany);
     }
     let mut ms = Vec::new();
+    let mut listed = Vec::new();
     for m in models {
         // SECURITY: advertise only what the switches would allow (SWM-15).
         let caps: Vec<String> = m.caps.iter().filter(|c| switches.advertisable(c)).map(|c| c.name()).collect();
@@ -142,6 +166,7 @@ pub fn build_with_work(
             return Err(AdvertError::TooMany);
         }
         if !caps.is_empty() {
+            listed.push(m.swarm);
             ms.push(json!({"swarm": hex::encode(m.swarm), "caps": caps}));
         }
     }
@@ -156,6 +181,11 @@ pub fn build_with_work(
     });
     if let Some(n) = work {
         body["work"] = json!(n);
+    }
+    if let Some(f) = fit {
+        // SECURITY: never send fit facts that readers would refuse (CWE-20).
+        f.check(&listed)?;
+        body["fit"] = f.to_json();
     }
     Ok(envelope::seal(id, MessageType::Advert, &body)?)
 }
@@ -180,11 +210,18 @@ fn exact_keys<'a>(v: &'a Value, keys: &[&str]) -> Result<&'a serde_json::Map<Str
 /// Verify an advert's envelope and body at time `now` (Unix seconds). Replay is checked by [`AdvertBook`].
 pub fn verify(wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
     let opened = envelope::open(wire, MessageType::Advert)?;
-    // `work` is the one optional key (NT-10); every other key is required and nothing else is allowed.
-    const KEYS: [&str; 7] = ["network", "node", "seq", "issued", "expires", "addrs", "models"];
-    const KEYS_WORK: [&str; 8] = ["network", "node", "seq", "issued", "expires", "addrs", "models", "work"];
+    // `work` (NT-10) and `fit` (RTM-19) are the optional keys; every other key is required and nothing else is
+    // allowed.
     let has_work = opened.body.get("work").is_some();
-    let m = if has_work { exact_keys(&opened.body, &KEYS_WORK)? } else { exact_keys(&opened.body, &KEYS)? };
+    let has_fit = opened.body.get("fit").is_some();
+    let mut keys = vec!["network", "node", "seq", "issued", "expires", "addrs", "models"];
+    if has_work {
+        keys.push("work");
+    }
+    if has_fit {
+        keys.push("fit");
+    }
+    let m = exact_keys(&opened.body, &keys)?;
     let work_bits = if has_work {
         // SECURITY: one hash per advert, bound to the signer's key (CWE-345).
         crate::work::stamp_bits(&opened.node, m["work"].as_u64().ok_or(AdvertError::BadShape)?)
@@ -240,7 +277,13 @@ pub fn verify(wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
         }
         models.push(ModelEntry { swarm, caps });
     }
-    Ok(Advert { node: opened.node, seq, issued, expires, addrs, models, work_bits })
+    let fit = if has_fit {
+        let listed: Vec<[u8; 32]> = models.iter().map(|m| m.swarm).collect();
+        Some(crate::fit_route::parse(&m["fit"], &listed)?)
+    } else {
+        None
+    };
+    Ok(Advert { node: opened.node, seq, issued, expires, addrs, models, work_bits, fit })
 }
 
 /// The adverts a node currently knows, one per peer key, with replay protection.

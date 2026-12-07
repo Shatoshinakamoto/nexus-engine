@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NEXUS_TOOLS_MODEL_FILE=/home/user/models/qwen/qwen2.5-0.5b.gguf python3 -I tests/real/runtime/test_tools_real.py

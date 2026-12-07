@@ -1,0 +1,35 @@
+    Finished `test` profile [unoptimized] target(s) in 0.18s
+     Running unittests src/lib.rs (target/debug/deps/claude_rust_core-79af03caaaf02803)
+
+running 28 tests
+test agent_auto::tests::ranks_fitting_coder_models_first_then_largest ... ok
+test agent_auto::tests::memory_is_read_and_endpoints_follow_the_rule ... ok
+test agent_cli::tests::edit_without_markers_becomes_a_whole_file ... ok
+test agent_cli::tests::ask_mode_no_means_no_change_and_plan_mode_is_read_only ... ok
+test agent_cli::tests::long_files_must_be_edited_and_transcript_is_bounded ... ok
+test agent_cli::tests::parses_actions_outside_fences ... ok
+test agent_cli::tests::paths_stay_inside_and_secrets_are_refused ... ok
+test agent_cli::tests::agent_writes_keep_the_file_mode ... ok
+test agent_cli::tests::plan_mode_todo_goes_on_the_board_as_the_model ... ok
+test agent_cli::tests::shells_and_escapes_are_refused_without_asking ... ok
+test agent_cli::tests::sessions_save_resume_and_compact ... ok
+test agent_stream::tests::typed_lines_map_to_inject_bodies ... ok
+test agent_tools::tests::endpoint_rule ... ok
+test agent_tools::tests::held_calls_are_sent_again_with_the_approval_id_only_after_a_yes ... ok
+test agent_tools::tests::only_routed_tools_run_after_a_yes_and_plan_mode_is_readonly ... ok
+test agent_tools::tests::parses_tool_lines ... ok
+test agent_cli::tests::auto_edit_fixes_a_file_and_runs_an_approved_test ... ok
+test agent_stream::tests::approver_drops_lines_typed_before_the_question ... ok
+test chat::tests::injections_are_announced_once_and_capped ... ok
+test agent_cli::tests::sandboxed_commands_cannot_write_outside_or_into_git_or_reach_the_network ... ok
+test chat::tests::reports_proxy_errors_and_limits ... ok
+test chat::tests::streams_deltas_and_done ... ok
+test chat::tests::think_budget_is_passed_as_the_runtime_field_and_bounded ... ok
+test chat::tests::pictures_must_be_png_base64_on_user_messages_within_the_caps ... ok
+test chat::tests::validates_like_the_typescript_code ... ok
+test chat::tests::inject_options_follow_up_event_and_dropped_count ... ok
+test chat::tests::inject_adds_a_user_turn_through_the_proxy_and_hides_its_id ... ok
+test chat::tests::undo_goes_through_the_proxy_and_rollback_reaches_the_window ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 325 filtered out; finished in 0.65s
+
