@@ -54,6 +54,10 @@ TEST_FILES = [
     # Domains III-V backbones, self-growth, assimilation + their grid rows (2026-12-07):
     # docs/features/fourth-mode-backbones-growth-assimilation.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs",
+    # Domains XII-XIII world state + software agents, base rows and extended profile rows
+    # (2026-12-07): docs/features/fourth-mode-world-state-and-software-agents.md
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_contracts.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_profiles.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"

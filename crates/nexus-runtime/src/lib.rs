@@ -97,6 +97,12 @@ pub mod fourth_mode_profiles;
 pub mod fourth_mode_backbones;
 pub mod fourth_mode_growth;
 pub mod fourth_mode_assimilation;
+// Fourth mode Domains XII-XIII (2026-12-07, opt-in; nothing in the default runtime path calls these).
+pub mod fourth_mode_world_state;
+pub mod fourth_mode_world_parsers;
+pub mod fourth_mode_swe_audit;
+pub mod fourth_mode_swe_harness;
+pub mod fourth_mode_world_swe_profiles;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
