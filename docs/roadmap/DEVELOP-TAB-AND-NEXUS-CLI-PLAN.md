@@ -129,12 +129,12 @@ result to the thread that asked for it.
 
 | Check | What to do | Ask from |
 |---|---|---|
-| DEV-11 base | Develop opens; project, chat with a real local model, board actions from chat, Plan apply, artifacts, side panels | this plan |
-| DEV-29 / 29b | Dictate (needs a Whisper model in the runtime; first use asks once) and Read aloud (Piper or native VITS voice) | this plan |
-| DEV-17 | Compare two installed local models on one prompt; Use this one | this plan |
-| DEV-19 | With a repo attached, ask for a file change; Keep (native dialog shows the diff), Undo, Run checks | this plan |
-| DEV-36 / 36b / 36c | Local connectors (npx/uvx presets) in Job mode, then with `NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1` (writes outside its folder refused) | this plan |
-| DEV-25..35 | GitHub repo picker, web search, a real connection (LM Studio), one MCP connector sign-in | this plan |
+| PC check DEV-11 base | Develop opens; project, chat with a real local model, board actions from chat, Plan apply, artifacts, side panels | this plan |
+| PC check DEV-29 / 29b | Dictate (needs a Whisper model in the runtime; first use asks once) and Read aloud (Piper or native VITS voice) | this plan |
+| PC check DEV-17 | Compare two installed local models on one prompt; Use this one | this plan |
+| PC check DEV-19 | With a repo attached, ask for a file change; Keep (native dialog shows the diff), Undo, Run checks | this plan |
+| PC check DEV-36 / 36b / 36c | Local connectors (npx/uvx presets) in Job mode, then with `NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1` (writes outside its folder refused) | this plan |
+| PC check DEV-25..35 | GitHub repo picker, web search, a real connection (LM Studio), one MCP connector sign-in | this plan |
 | Coordinator tab | Seed with `nexus-develop coord act roleSet` + `resourceCreate`; tab, resource, rules, Send to all, Add rule | thread "Build coordinator workflows into NEXUS" |
 | DOC-10 | Docs & summaries: attach a repo, switch the documenter on, use it | thread "Build native documenter and project summaries" |
 | QAH-14 | Quality · Security · Speed: attach, add/approve/run an audit check, Start AI review, Show beside, Runtime hub strip | same documenter thread |
