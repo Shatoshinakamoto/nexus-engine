@@ -821,6 +821,7 @@ await check("Peer swarm: shows the opt-in consent, turns on through the native c
   await setField('textarea[aria-label="Split message"]', "Name a planet.");
   const why = await waitFor(async () => (/no folders/.test(await bodyText()) ? true : null), 10_000, "no reason shown for a model path with a folder");
   expect(why && ((await isDisabled(splitBtn)) === true), "the split run button is enabled for a bad model path");
+  await wd.exec(`document.querySelector('[aria-label="Run a model split across peers"]')?.scrollIntoView({ block: "center" }); return true;`, []);
   await wd.screenshot("21b-swarm-split-form.png");
   await wd.click(`//button[normalize-space()='Kill switch']`);
   const killed = await waitFor(async () => {
