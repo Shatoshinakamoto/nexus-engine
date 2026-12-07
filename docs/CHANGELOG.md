@@ -1,3 +1,13 @@
+## 2026-12-07 - Desktop: run a shared model split across peers (SWM-11 part 5)
+
+### Added
+- Swarm & Graph › Peer swarm: **Run a model split across peers** (model file, message, 1-4 peer stages, longest answer, temperature, seed); the answer shows as text with the layer plan (no addresses).
+- Runtime action `swarmGenerate` (`POST /v1/nexus/swarm/generate`) in both endpoint tables (TypeScript and Rust), marked sensitive (native confirmation) and long (120 s); parity fixtures regenerated; `claude-ui/src/lib/desktopTasks.ts` `swarmGenerateProblem` / `swarmGenerateBody` / `swarmGenerateResult` with tests.
+- Click-through: the Peer swarm check also checks the split form (disabled when empty, a model path with a folder refused before sending).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e`](../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md).
+
 ## 2026-12-07 - Swarm: chat messages and seeded sampling on split models (SWM-11 part 4)
 
 ### Added
