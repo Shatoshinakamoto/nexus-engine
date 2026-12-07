@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Airlock JPEG/WEBP header parsing (CAP-441)
+- **Type:** hardening (new parser of untrusted bytes, reviewed and fuzzed)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-835, CWE-20 considered
+- **Severity:** none known
+- **Affected:** `crates/nexus-airlock/src/lib.rs` (`jpeg_dimensions`, `webp_dimensions`)
+- **What changed:** new dimension readers for JPEG and WEBP tool outputs. All reads go through bounds-checked `get`; the JPEG marker walk is capped at 1,024 segments and advances with checked addition; WEBP chunk signatures are verified before sizes are read.
+- **Why it is secure now:** no out-of-bounds read or endless loop on hostile files (CWE-125, CWE-835); malformed headers give no dimensions instead of an error path (fail safe).
+- **Verification:** `HistoryTest/runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b`: every prefix (up to 400 bytes) and 192 single-byte corruptions of each of 8 real image/PDF fixtures, no panic; sizes match the encoder's.
 ## 2026-12-07 — Signed fit cards (RTM-4)
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-20, CWE-200, CWE-338, CWE-400, CWE-532, CWE-1286
