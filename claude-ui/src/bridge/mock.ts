@@ -802,6 +802,7 @@ export function createMockBridge(): Bridge {
       case "swarmSettingsSet":
       case "swarmKill":
       case "swarmFetch":
+      case "swarmGenerate":
       case "slicesPlan":
       case "sliceRunStart":
       case "sliceFuseStart":

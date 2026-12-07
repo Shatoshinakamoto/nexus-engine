@@ -98,7 +98,9 @@ use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 6] = [
+const LONG_ACTIONS: [&str; 7] = [
+    // SWM-11: a split generation waits for peer stages (up to 256 tokens).
+    "runtime.swarmGenerate",
     "proxy.toolsExecute",
     "proxy.workflowsExecute",
     "runtime.formatVerify",

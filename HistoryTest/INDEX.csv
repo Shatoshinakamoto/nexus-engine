@@ -1522,3 +1522,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_075139Z_quality-ai-review-model_c8e809d,2026-12-07T07:51:39Z,quality-ai-review-model,c8e809d,,cloud container,pass,,,,"Optimization and latency review prompts on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
 2026-12-07_075221Z_runtime-prefix-flights_e2383b9,2026-12-07T07:52:21Z,runtime-prefix-flights,e2383b9,,cloud container,pass,65,0,3,AR-20 prefix flights + counters: runtime_integration suite
 2026-12-07_075359Z_drive-safeguards_9f0ba74,2026-12-07T07:53:59Z,drive-safeguards,9f0ba74,,cloud container,pass,1122,0,4,"DRV-9 paging guard: nexus-ollama lib + nexus-runtime lib, nns_moe, hot_expert_cache"
+2026-12-07_075420Z_swarm_caed411,2026-12-07T07:54:20Z,swarm,caed411,main,cloud container,pass,3,0,0,Cloud real-window click-through: split-generation form on the Peer swarm screen (SWM-11)
+2026-12-07_075503Z_swarm_35e957e,2026-12-07T07:55:03Z,swarm,35e957e,main,cloud container,pass,3,0,0,"Cloud real-window click-through: split-generation form, screenshot in view (SWM-11)"

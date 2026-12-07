@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-11: desktop split runs are a confirmed action
+- **Type:** hardening (new desktop action)
+- **CVE / CWE / advisory:** none; CWE-22, CWE-79, CWE-200, CWE-915
+- **Severity:** n/a
+- **Affected:** `claude-ui` Peer swarm card, `claude-rust/core` endpoints, methods, bridge
+- **What changed:** new runtime action `swarmGenerate` for split generation from the window.
+- **Why it is secure now:** listed in `SENSITIVE_RUNTIME_ACTIONS` on both sides, so the shell asks the person (native dialog) and audits it before a prompt's residuals leave the computer (`SWM-D7`); only documented body keys pass (CWE-915); the model name is allow-listed in the page and again in the runtime (CWE-22); the answer is rendered as React text (CWE-79); the layer plan carries no peer addresses (CWE-200).
+- **Verification:** [`2026-12-07_075503Z_swarm_35e957e`](../HistoryTest/runs/2026-12-07_075503Z_swarm_35e957e/RUN.md); `claude-ui` desktop-tasks tests; `claude-rust/core` tests (parity).
 ## 2026-12-07 — DRV-9: paging guard for optional weight copies
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; control for CWE-400 (uncontrolled resource consumption) and CWE-770
