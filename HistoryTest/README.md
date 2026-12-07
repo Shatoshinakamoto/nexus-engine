@@ -169,9 +169,11 @@ runs.
 | 2026-12-07 07:02:20 | claude-rust | `821f9be` | pass | [DEV-20 channels: core lib + channel CLI tests](runs/2026-12-07_070220Z_claude-rust_821f9be/RUN.md) |
 | 2026-12-07 07:01:50 | runtime-gemma4-template | `e158430` | pass | [Real Gemma 4 E2B native test after the template-following chat prompt](runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md) |
 | 2026-12-07 07:01:36 | runtime-gemma4-template | `e158430` | pass | [Gemma 4: tokenizer unit tests + real E2B native test after the template-following chat prompt](runs/2026-12-07_070136Z_runtime-gemma4-template_e158430/RUN.md) |
+| 2026-12-07 06:59:45 | runtime-latency | `c2f1690` | pass | [Per-token heap allocations in greedy decode (SmolLM2 135M, Qwen2.5 0.5B Q8_0)](runs/2026-12-07_065945Z_runtime-latency_c2f1690/RUN.md) |
 | 2026-12-07 06:59:24 | claude-rust-coord-e2e | `f5e5140` | pass | [CWF-8: coord unit tests (inbox rendered, unread view) + MCP e2e + UI suite](runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140/RUN.md) |
 | 2026-12-07 06:58:48 | coord-wake-real | `f5e5140` | pass | [CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B), re-run](runs/2026-12-07_065848Z_coord-wake-real_f5e5140/RUN.md) |
 | 2026-12-07 06:57:36 | coord-wake-real | `f5e5140` | fail | [CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B q8_0 + q4_k_m)](runs/2026-12-07_065736Z_coord-wake-real_f5e5140/RUN.md) |
+| 2026-12-07 06:57:15 | runtime-latency | `2d744ab` | pass | [LAT-14 server hop per streamed token: JSON chunk build and channel hop](runs/2026-12-07_065715Z_runtime-latency_2d744ab/RUN.md) |
 | 2026-12-07 06:56:28 | swarm | `c6b1f56` | pass | [SWM-11: generate route, two-peer splits, real Qwen3-0.6B three-way](runs/2026-12-07_065628Z_swarm_c6b1f56/RUN.md) |
 | 2026-12-07 06:56:15 | train-fixes | `5957343` | pass | [media_signing + lora_train unit tests and lora_native after auto swept mode and key-folder fixes](runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md) |
 | 2026-12-07 06:56:11 | nt12-vision-audio-adapters | `5957343` | pass | [NT-12 research: LoRA adapters on vision (SmolVLM 256M) and audio (Voxtral Mini 3B) models](runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md) |
