@@ -71,7 +71,8 @@ PLAN_SECTIONS = {
  'docs/track2/nexus-native-model-research.md': ('## 6. A practical first experiment', '## 7.', 'lists'),
  'docs/architecture/claude-desktop-redesign-plan.md': ('## 11. Delivery plan', '### 11.3 ', 'desktop'),
  'docs/track2/unified-nxm-format-consolidation-plan.md': ('## 3. Debugging', None, 'lists'),
- 'docs/roadmap/universal-nxm/10-handoff-and-next-steps.md': ('## 5. What to do next', None, 'lists'),
+ # 2026-12-07: section 6 is the merge procedure, not roadmap work, so the section ends there.
+ 'docs/roadmap/universal-nxm/10-handoff-and-next-steps.md': ('## 5. What to do next', '## 6. How to get work merged', 'lists'),
 }
 
 # Feature plans added after the universal .nxm backlog keep their tasks in

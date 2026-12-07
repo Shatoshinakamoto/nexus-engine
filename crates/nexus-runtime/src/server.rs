@@ -7966,7 +7966,7 @@ async fn handle_jobs_image_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "the image job reports progress per stage and can be cancelled (UNX-API-08); the render refuses honestly until a backend serves it (UNX-D6)",
+            "note": "the image job reports progress per stage and can be cancelled (UNX-API-08); a text-to-image job renders through the installed native image backend and the finished record names the stored output (output_id); with no backend the render refuses honestly (UNX-D6)",
         })),
     ))
 }
