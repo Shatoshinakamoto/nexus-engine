@@ -643,11 +643,11 @@ The owner will run one full local PC pass of everything later (2026-12-07). OGEC
 
 | Check | How | Pass when |
 |---|---|---|
-| `OGEC-6c` VITS voice | `live_ogec_vits_speech.py` against the PC runtime; `ogec_vits_stream` timing | 16/16; RTF < 1, first audio under 1 s |
-| `OGEC-9` / `9b` video loop | `ogec_video_measure.py` (still, pan, action; default box strength 0.2), trail score | runs finish; trail score close to the cloud's 17.6 dB |
+| VITS voice (`OGEC-6c`) | `live_ogec_vits_speech.py` against the PC runtime; `ogec_vits_stream` timing | 16/16; RTF < 1, first audio under 1 s |
+| Video loop (`OGEC-9`, `9b`) | `ogec_video_measure.py` (still, pan, action; default box strength 0.2), trail score | runs finish; trail score close to the cloud's 17.6 dB |
 | Tiny-preview decode | same loop with `NEXUS_SD_DECODE=tiny` | about 1.6x faster than banded |
-| `OGEC-14` Studio speech | click-through: Fast voice, speed 1.5, Parler with a description, Stop mid-sentence, barge-in with and without headphones | audio plays while streaming; Stop silences at once; speaking stops playback; mic indicator turns off |
-| `OGEC-7` idle release with VITS | leave the runtime idle past `NEXUS_GEN_IDLE_SECS` after speech | VITS slot released, memory drops |
+| Studio speech (`OGEC-14`) | click-through: Fast voice, speed 1.5, Parler with a description, Stop mid-sentence, barge-in with and without headphones | audio plays while streaming; Stop silences at once; speaking stops playback; mic indicator turns off |
+| Idle release with VITS (`OGEC-7`) | leave the runtime idle past `NEXUS_GEN_IDLE_SECS` after speech | VITS slot released, memory drops |
 
 ---
 
