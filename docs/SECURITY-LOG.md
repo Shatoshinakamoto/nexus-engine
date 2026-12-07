@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Adaptive draft length is bounded and output-neutral (RTM-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-129, CWE-400
+- **Severity:** n/a (new opt-in code, no known vulnerability); KEV no
+- **Affected:** `crates/nexus-runtime/src/spec_adaptive.rs`, `GenSession` in `crates/nexus-runtime/src/engine.rs`
+- **What changed:** an opt-in tuner shortens prompt-lookup proposals. Widths are clamped to a fixed 64-entry table, no allocation per round, the switch is matched against an allow-list, and it can only shorten a proposal; greedy verification still decides every token, so answers cannot change.
+- **Why it is secure now:** bounded indexing and work per round (NIST SI-10, SC-6); correctness preserved by construction (NIST SSDF PW.8).
+- **Verification:** 5 unit tests in `spec_adaptive.rs` (formula, choice, decay, clamping); real models [`2026-12-07_071159Z_runtime-spec_3c8c7fb`](../HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md) (same tokens in all cases).
+
 ## 2026-12-07 — SWM-11: inference stages across peers
 - **Type:** hardening (new network-facing feature, off by default)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-190, CWE-330, CWE-400, CWE-639, CWE-664, CWE-770

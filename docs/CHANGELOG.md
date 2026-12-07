@@ -8,6 +8,14 @@
   `HistoryTest/runs/2026-12-07_064400Z_claude-ui_4d9966d` (UI suite). Run `2026-12-07_064245Z` marked invalid (harness
   started without the binary path).
 
+## 2026-12-07 - Adaptive prompt-lookup draft length (RTM-6, opt-in)
+
+### Added
+- `crates/nexus-runtime/src/spec_adaptive.rs` and `NEXUS_SPEC_ADAPTIVE=1`: draft length chosen per round from the session's acceptance and measured pass time per width; output unchanged. Harness mode `lookup-adaptive` in `tests/real/runtime/spec_remeasure.py`.
+
+### Evidence
+- [`071159Z`](../HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md): SmolLM2 1.28-1.36x, matching or beating the best fixed k; same tokens. [`065857Z`](../HistoryTest/runs/2026-12-07_065857Z_runtime-spec_d6352ea/RUN.md): first version stuck at zero drafts (fixed).
+
 ## 2026-12-07 - Reference links open with one click (QAH-11)
 
 ### Changed

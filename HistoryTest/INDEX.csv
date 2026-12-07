@@ -1462,3 +1462,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_064400Z_claude-ui_4d9966d,2026-12-07T06:44:00Z,claude-ui,4d9966d,,cloud container,pass,326,0,0,claude-ui full unit suite after CWF-12 reply-budget switch
 2026-12-07_064739Z_claude-rust-links_a80489d,2026-12-07T06:47:39Z,claude-rust-links,a80489d,,cloud container,pass,318,0,0,claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)
 2026-12-07_064815Z_claude-ui_a80489d,2026-12-07T06:48:15Z,claude-ui,a80489d,,cloud container,pass,326,0,0,claude-ui tests after the allow-list change (QAH-11)
+2026-12-07_065857Z_runtime-spec_d6352ea,2026-12-07T06:58:57Z,runtime-spec,d6352ea,,cloud container,pass,,,,Adaptive prompt-lookup draft length vs fixed k=4 and k=8
+2026-12-07_071159Z_runtime-spec_3c8c7fb,2026-12-07T07:11:59Z,runtime-spec,3c8c7fb,,cloud container,pass,,,,Adaptive draft length (min 1 draft on a match) vs fixed k=4 and k=8
+2026-12-07_072234Z_runtime_3c8c7fb,2026-12-07T07:22:34Z,runtime,3c8c7fb,,cloud container,pass,956,0,4,nexus-runtime library tests after adaptive draft length
