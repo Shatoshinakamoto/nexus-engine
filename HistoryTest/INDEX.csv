@@ -1442,3 +1442,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_054600Z_claude-ui-develop-preview_9aae12d,2026-12-07T05:46:00Z,claude-ui-develop-preview,9aae12d,,cloud container,pass,,,,Develop > Quality and app-wide hubs click-through in the browser preview (QAH-5..8)
 2026-12-07_054627Z_audit-kit-six-repos_9aae12d,2026-12-07T05:46:27Z,audit-kit-six-repos,9aae12d,,cloud container,pass,,,,nexus-develop audit plan on the six attached repositories (QAH-2)
 2026-12-07_054638Z_audit-kit-links_9aae12d,2026-12-07T05:46:38Z,audit-kit-links,9aae12d,,cloud container,partial,,,,Reachability of the 81 auditor reference and tool-guide URLs (QAH-3)
+2026-12-07_062810Z_ar12-dispatch_50a51ca,2026-12-07T06:28:10Z,ar12-dispatch,50a51ca,,cloud container,pass,,,,AR-12: matvec_pool dispatch cost vs its per-call allocations

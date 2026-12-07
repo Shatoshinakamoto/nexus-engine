@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - AR-12 measured (not built); AR-04 marked done
+
+### Added
+- `crates/nexus-runtime/examples/ar12_dispatch_bench.rs`: cost of one `matvec_pool::run_shards` dispatch and of its
+  per-call allocations.
+
+### Not built (owner rule: build only measured winners)
+- AR-12 allocation-light dispatch: allocations are about 50 ns of a 1.0-1.7 us dispatch, about 0.1% of a decode step.
+
+### Changed
+- Arena audit: AR-04 (KV-group/head sharding) is covered by LAT-1, LAT-11 and the compressed-KV head split.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_062810Z_ar12-dispatch_50a51ca`.
+
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 
 ### Added
