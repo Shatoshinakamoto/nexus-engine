@@ -81,5 +81,6 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
-- [`HistoryTest/runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3`](../../HistoryTest/runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3) (evidence run, 47 tests passed)
+- [`HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac`](../../HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac) (current evidence run: 47 contract tests + runtime capability tests passed)
+- [`HistoryTest/runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3`](../../HistoryTest/runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3) (earlier evidence run, 47 passed)
 - [`HistoryTest/runs/2026-12-07_210309Z_fourth-mode-caps_5882677`](../../HistoryTest/runs/2026-12-07_210309Z_fourth-mode-caps_5882677) (first run, 47 passed)

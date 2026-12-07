@@ -1625,3 +1625,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_210531Z_fourth-mode-caps_babe4c3,2026-12-07T21:05:31Z,fourth-mode-caps,babe4c3,,cloud container,pass,47,0,0,"Fourth mode FM-V contract tests, evidence run"
 2026-12-07_210652Z_runtime-topology_8a315ea,2026-12-07T21:06:52Z,runtime-topology,8a315ea,,cloud container,pass,22,0,0,MDC-1/RTM-1 CPU topology + measured bandwidth unit tests and cloud values
 2026-12-07_210913Z_ternary-kernels_bd51ab3,2026-12-07T21:09:13Z,ternary-kernels,bd51ab3,,cloud container,pass,108,0,,ARM NEON twin for block-sparse Q8_0: all-blocks-active bit-identical under qemu-aarch64
+2026-12-07_211202Z_fourth-mode-caps_593c4ac,2026-12-07T21:12:02Z,fourth-mode-caps,593c4ac,,cloud container,pass,66,0,0,Fourth mode contract tests (evidence run)

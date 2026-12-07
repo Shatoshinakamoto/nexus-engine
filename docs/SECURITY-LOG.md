@@ -9,7 +9,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `crates/nexus-ollama/src/safetensors_nx.rs`, `crates/nexus-runtime/src/fourth_mode_domains.rs`, `crates/nexus-runtime/src/fourth_mode.rs`
 - **What changed:** `.nxm` v2 containers get a SHA-256 global Merkle root over all segments that is sealed and checked on load (was never checked); bitemporal row MAC uses a domain tag and length-prefixed fields (V2) so "|" in a field can no longer forge another row; `BigRat64::new` works in i128 and refuses overflow; the SAT solver validates literals and caps variables, clauses and decisions, returning an error instead of hanging or answering "unsat"; "MZ" files are only PE when `PE\0\0` is at a bounds-checked `e_lfanew`; the Trojan Source filter also strips U+061C; the PTY grid consumes escape sequences (64-char cap) instead of printing them; the secret scrubber matches markers at word boundaries.
 - **Why it is secure now:** integrity is verified before use (NIST SI-7), arithmetic is checked (CWE-190), work is bounded (CWE-400), input is validated before parsing (ASVS V5.1).
-- **Verification:** 47 contract tests passed, `HistoryTest/runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3`; `nexus-runtime --lib` capability tests passed after the evidence wiring.
+- **Verification:** 47 contract tests passed, `HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac`; `nexus-runtime --lib` capability tests passed after the evidence wiring.
 
 ## 2026-12-07 — CPU topology and bandwidth probes (MDC-1, RTM-1)
 - **Type:** hardening (new feature, secure by default)

@@ -14,7 +14,7 @@
   Trojan Source filter; secret scrubber word boundary; mesh cycler no longer mounts a model twice when M > N.
 
 ### Evidence
-- `HistoryTest/runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3` (47 passed).
+- `HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac` (47 passed).
 
 ## 2026-12-07 - CPU topology and measured bandwidth in the hardware profile (MDC-1, RTM-1)
 
