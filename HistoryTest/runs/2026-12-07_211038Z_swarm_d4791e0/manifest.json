@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a664b0a944c2d70d072a8f1967e1a751f93733df8cad0e5d87afd1983aef567f",
+   "size": 1763
+  },
+  "command.txt": {
+   "sha256": "d28b2c72fb22ce5b79befd918f69b42ced73da1af5c9e3b10da2278b8dcb7c96",
+   "size": 237
+  },
+  "environment.md": {
+   "sha256": "5aea1d8dd249b09569f3010a108d92db792f357b52270dd264cc7b276bff9231",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "05e1f48281832dc8218809cc3a53082ec5703ef58407dffb9903dea40c77fca1",
+   "size": 1075
+  },
+  "results/summary.txt": {
+   "sha256": "5cc3bcd1d2cb488072bac4cecd9a4f238a2aa8af4d2fa26b9f13c47266b1d4df",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06188a3334126900de006c39773041b38b038efe4762c2a29093d24de6f860b0",
+  "run_id": "2026-12-07_203000Z_runtime-latency_badffeb"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d4791e0d1bed6334f26d3c1ca7ab930f8ab71322",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:10:38Z",
+  "dirty": true,
+  "duration_s": 70.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_211038Z_swarm_d4791e0",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-11 OpenAI-style chat route on a peer split, two real serve nodes through the relay",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -2,6 +2,111 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-16: concurrent staged runs and slow-peer moves
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-770, CWE-400, CWE-664
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`, `swarm_node.rs`, `swarm_chat.rs`
+- **What changed:** the one-run lock became a counter capped at 4 runs, released by a drop guard even when a client disconnects mid-run; slow-peer moves share the 4-per-generation cap with failovers and must cover the same layer range. Accepted risk: up to 4 runs each load the model (memory-mapped GGUF, shared pages) and hold their own KV state; a moved stage's new peer sees the run's residuals so far, as the first peer did (SWM-D7).
+- **Why it is secure now:** bounded concurrency and moves (CWE-770, CWE-400); each layer still once, in order (CWE-664).
+- **Verification:** `swarm_stage_lab` slow-peer and sessions tests; run linked in the changelog.
+## 2026-12-07 — Matvec thread cap raised to 64 (MDC-2)
+- **Type:** hardening (bounded limit change)
+- **CVE / CWE / advisory:** CWE-20, CWE-400
+- **Severity:** none
+- **Affected:** crates/nexus-runtime/src/lib.rs (`MATVEC_MAX_THREADS`, `matvec_threads`)
+- **What changed:** the hard cap on row-shard threads rose from 16 to 64; `NEXUS_MATVEC_THREADS` is parsed against an
+  allow-list (number in 1..=64 or `topology`), anything else falls back to the default. The default is unchanged.
+- **Why it is secure now:** still a fixed upper bound on threads per process pool (NIST SC-5); only the operator's
+  environment can raise it.
+- **Verification:** thread curve on two real models, tokens equal for 1/2/4/8/topology
+  (`HistoryTest/runs/2026-12-07_211926Z_runtime-threads_4d154e7`).
+## 2026-12-07 — `nexus` sessions, live typing and auto pick (CLI-8, CLI-4, CLI-7)
+- **Type:** hardening (new features)
+- **CVE / CWE / advisory:** CWE-22, CWE-150, CWE-312, CWE-400, CWE-502, CWE-639, CWE-732; NIST AC-3
+- **Severity:** none (new code)
+- **Affected:** claude-rust/core/src/agent_cli.rs, agent_stream.rs, agent_auto.rs, bin/nexus.rs
+- **What changed:**
+  - Sessions are kept only in the owner-only data folder. Ids are checked before they become file names, files are
+    read with a size cap, and keys and approvals are never saved, so a resumed run asks again.
+  - Live mode uses one terminal reader for typed lines and questions, and drops early lines before a question.
+    Stream lines are capped at 1 MiB and control characters are stripped. The stream id is checked before it goes
+    into a URL and is never printed.
+  - The auto pick reads a bounded model list and keeps its cache owner-only.
+  - Agent writes keep file modes and never add permissions.
+- **Why it is secure now:** deny by default on resume and on questions (AC-3), least exposure of private session
+  data (SC-28), and bounded untrusted input (SI-10).
+- **Verification:** `cargo test -p claude-rust-core --lib -- agent_` (15 tests); real runs archived (resume
+  across a runtime restart, live context injection, auto pick plus cache).
+
+## 2026-12-07 — SWM-11: OpenAI-style chat route on peer splits
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-306, CWE-400, CWE-209
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_chat.rs`, `swarm_node.rs`, `swarm_stage.rs`, `server.rs`
+- **What changed:** new route under the management prefix `/v1/nexus/swarm/` (token required). Field allow-list; features that would not run (tools, response formats, logprobs, `n` > 1) are refused, never silently ignored; at most 4 stop strings of 1..=64 bytes; all other bounds from `parse_stage_generate`; one staged run at a time; a streaming client that disconnects ends the run; fixed error texts. The e2e script's `--lab` / `NEXUS_SWARM_PRIVATE_SERVERS=1` are marked INSECURE — DEV ONLY.
+- **Why it is secure now:** NIST AC-3 (management token), CWE-20 allow-lists, CWE-400 bounds.
+- **Verification:** unit tests `swarm_chat::tests`, end-to-end `tests/real/runtime/swarm_chat_e2e.sh` (no token 401, tools 422); runs linked in the changelog.
+## 2026-12-07 — Fourth mode FM-V: integrity and parser defects found by contract tests
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-345, CWE-190, CWE-400, CWE-125, CWE-150, CWE-1007 (Trojan Source class, CVE-2021-42574)
+- **Severity:** not scored; fourth mode is experimental and opt-in
+- **Affected:** `crates/nexus-ollama/src/safetensors_nx.rs`, `crates/nexus-runtime/src/fourth_mode_domains.rs`, `crates/nexus-runtime/src/fourth_mode.rs`
+- **What changed:** `.nxm` v2 containers get a SHA-256 global Merkle root over all segments that is sealed and checked on load (was never checked); bitemporal row MAC uses a domain tag and length-prefixed fields (V2) so "|" in a field can no longer forge another row; `BigRat64::new` works in i128 and refuses overflow; the SAT solver validates literals and caps variables, clauses and decisions, returning an error instead of hanging or answering "unsat"; "MZ" files are only PE when `PE\0\0` is at a bounds-checked `e_lfanew`; the Trojan Source filter also strips U+061C; the PTY grid consumes escape sequences (64-char cap) instead of printing them; the secret scrubber matches markers at word boundaries.
+- **Why it is secure now:** integrity is verified before use (NIST SI-7), arithmetic is checked (CWE-190), work is bounded (CWE-400), input is validated before parsing (ASVS V5.1).
+- **Verification:** 47 contract tests passed, `HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac`; `nexus-runtime --lib` capability tests passed after the evidence wiring.
+
+## 2026-12-07 — CPU topology and bandwidth probes (MDC-1, RTM-1)
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-78, CWE-125, CWE-362, CWE-400, CWE-755, CWE-770
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/{cpu_topology.rs, mem_bandwidth.rs, hardware.rs, bin/nexus-fit.rs}
+- **What changed:** new read-only OS probes. Every sysfs file read is capped at 64 KiB and CPU ids at 4096;
+  sysctl runs from a fixed path with fixed arguments and no shell; the Windows buffer is capped at 16 MiB, kept
+  aligned, and each record's length is checked before its body is copied into a zeroed local. The bandwidth probe
+  clamps its buffer (16-256 MiB) and threads (1-64), uses scoped threads over disjoint chunks, and is opt-in.
+- **Why it is secure now:** bounded input and resource use (NIST SI-10, SC-5), no command interpreter, every
+  failure falls back to the logical CPU count.
+- **Verification:** `cargo test --release -p nexus-runtime --lib -- cpu_topology mem_bandwidth hardware` (22 pass);
+  Windows and macOS targets compile-checked with clippy (no warnings). `HistoryTest/runs/2026-12-07_210652Z_runtime-topology_8a315ea`.
+## 2026-12-07 — NEON attention bodies (LAT-15): new unsafe SIMD code, opt-in
+- **Type:** hardening (review of new unsafe code)
+- **CVE / CWE / advisory:** none; CWE-125, CWE-787 considered
+- **Severity:** none known
+- **Affected:** `crates/nexus-ternary-kernels/src/attention_fast.rs` (aarch64 builds only)
+- **What changed:** NEON loads and stores read only rows taken with checked slicing (`HeadRows::next_cols`) of exactly the widths used; the switch `NEXUS_NEON_ATTENTION` accepts only `1` and otherwise keeps the scalar path (fail closed).
+- **Why it is secure now:** bounds are checked in safe code before every unsafe body (CWE-125/787); results are bit-identical, so no numeric drift.
+- **Verification:** aarch64 unit tests under qemu-aarch64 with the switch on and off (`HistoryTest/runs/2026-12-07_210156Z_ternary-kernels_d4791e0`).
+
+## 2026-12-07 — Drive safeguards: macOS drive type, guarded LoRA outputs
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-400, CWE-20, CWE-459
+- **Severity:** n/a (new defensive code)
+- **Affected:** `crates/nexus-ollama/src/storage_guard.rs`, `crates/nexus-runtime/src/passive_scheduler.rs`,
+  `crates/nexus-runtime/src/main.rs` (train-lora), `crates/nexus-runtime/src/diagnostics_store.rs`
+- **What changed:**
+  - macOS `drive_kind` runs `/usr/sbin/diskutil` by its fixed path with an argument vector (no shell). It has a 5 s
+    deadline and is killed on timeout. Output is capped at 1 MiB, and only the `SolidState` key is read.
+  - Passive training and `train-lora` now write under the drive write guard: free-space floor, slowdown pause and
+    throttle. A guard config that fails validation skips the passive tick (fail closed). Settings come from the
+    Safeguards page or the registry defaults, never from a data or request file.
+  - The diagnostics export adds only the already-redacted slice-run facts.
+- **Why it is secure now:** no command injection (CWE-78, STIG APSC-DV-002510). Resource exhaustion of the output
+  drive is bounded (CWE-400, NIST SC-5). Input comes only from trusted settings (CWE-20, NIST SI-10).
+- **Verification:** `HistoryTest/runs/2026-12-07_210050Z_drive-safeguards_d4791e0` (pass). The macOS branch was
+  type-checked for `x86_64-apple-darwin` but has not run on a Mac.
+## 2026-12-07 — Optional proof-of-work on swarm adverts (NT-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-770 (Sybil flooding of peer tables), CWE-345, CWE-400
+- **Severity:** none (new opt-in control)
+- **Affected:** crates/nexus-swarm/src/{work,advert,discovery,settings,manager}.rs; nexus-runtime `swarm set`
+- **What changed:** a node can mint a stamp bound to its key (domain-separated SHA-256, at most 28 bits, bounded
+  tries) and carry it in its signed adverts; peers can require a minimum and drop adverts below it before they enter
+  the peer table.
+- **Why it is secure now:** every new identity costs work when the swarm asks for it; the stamp is inside the signed
+  body (cannot be moved to another key); both settings are range-checked. Accepted risk: older NEXUS versions refuse
+  adverts that carry a stamp, so it is off by default.
+- **Verification:** HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0.
 ## 2026-12-07 — Native K-quant / BF16 kernels read untrusted GGUF blocks in place (NFL-2)
 - **Type:** hardening (new opt-in code path)
 - **CVE / CWE / advisory:** CWE-20, CWE-125, CWE-190, CWE-369, CWE-704, CWE-787
@@ -45,6 +150,46 @@ This log records every security control, hardening change, vulnerability check, 
   same bytes; this is harmless because the decoded `.nxu` is SHA-256 checked and then signature-verified.
 - **Why it is secure now:** input validation and bounded resources (NIST SI-10, SC-5); integrity of updates (SI-7).
 - **Verification:** `HistoryTest/runs/2026-12-07_205929Z_runtime-gemma4-batched_d763703` (pass), `HistoryTest/runs/2026-12-07_205935Z_runtime-adapter-export_d763703` (pass, real Qwen 2.5 0.5B).
+## 2026-12-07 — serde_json, cookie and pin-project-lite advisories fixed (AUD-NEX-02)
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** RUSTSEC-2026-0650 (serde_json: stack overflow parsing `Value` through a RawValue key,
+  CWE-674), RUSTSEC-2026-0649 (serde_json: RawValue from a Map skips validation, CWE-20), RUSTSEC-2026-0594 (cookie:
+  private-cookie nonces can repeat after fork, deprecated apps only), yanked pin-project-lite 0.2.17/0.2.18
+- **Severity:** no CVSS published in RustSec/OSV at check time (2026-12-07); KEV: not listed. Impact for NEXUS:
+  denial of service from untrusted JSON bodies (runtime, proxy, desktop bridge).
+- **Affected:** `Cargo.lock`, `claude-rust/Cargo.toml` + `Cargo.lock`, `deprecated/desktop-rust/Cargo.lock`,
+  `deprecated/nexus-desktop/src-tauri/Cargo.lock`
+- **What changed:** serde_json 1.0.157 (exact pin raised in `claude-rust`), cookie 0.18.3, pin-project-lite 0.2.19.
+- **Why it is secure now:** fixed versions per the advisories (NIST SI-2, SSDF PW.4). Accepted risks kept: `paste`
+  (unmaintained build-time proc macro via candle → gemm, no runtime code) and Tauri's Linux GTK3 stack warnings
+  (`glib`, `proc-macro-error`, `zbus_names`, `zvariant`, `chrono`), which move with Tauri.
+- **Verification:** cargo-audit 0.22.0 on all four lockfiles: 0 vulnerabilities; tests in the run folder named in
+  the CHANGELOG entry of the same day.
+
+## 2026-12-07 — Supervisor refuses hard-linked programs on Windows (AUD-NEX-06)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-59, CWE-62, CWE-367
+- **Severity:** Medium (same as AUD-NEX-04 on Unix)
+- **Affected:** `crates/nexus-runtime/src/supervised_service.rs` (`resolve_program`, new `windows_link_count`)
+- **What changed:** on Windows the opened program's `nNumberOfLinks` (GetFileInformationByHandle) must be 1;
+  unreadable link state is refused (fail closed).
+- **Why it is secure now:** a hard link in the trusted folder can no longer run a file that also lives (and can be
+  rewritten) elsewhere (STIG APSC-DV-002010 class, NIST CM-7).
+- **Verification:** type-checked for `x86_64-pc-windows-msvc`; Unix rule 6/6 supervisor tests; the Windows unit test
+  `windows_link_tests` runs in the owner's PC pass (listed in the plan).
+
+## 2026-12-07 — Owner-local P2P control routes (p2p porting plan, Phase A)
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-78, CWE-88, CWE-200, CWE-209, CWE-346, CWE-400, CWE-532
+- **Severity:** none (new code)
+- **Affected:** `crates/nexus-p2p-core/` (copy of P2P-AI desktop core), `crates/nexus-runtime/src/p2p_control.rs`,
+  `server.rs` (routes, management prefixes), `main.rs` (`--enable-p2p-control`)
+- **What changed:** off-by-default routes that list the volunteer options, build the setup argument array and check a
+  join file with P2P-AI's own code; never active on the volunteer profile; token never returned.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), management guard, allow-listed arguments (no shell),
+  64 KiB cap, SHA-256 provenance of the copied code (NIST SI-7, SP 800-161).
+- **Verification:** `cargo test -p nexus-p2p-core` (88), `--test p2p_control_routes` (off/on, refusals, token not
+  echoed, foreign Origin 403, 413), `--lib p2p_control` (options hash = recorded hash).
 
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)

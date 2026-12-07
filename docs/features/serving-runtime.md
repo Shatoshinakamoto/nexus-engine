@@ -30,7 +30,7 @@ planner refuses, or a misaligned F32 mapping, falls back to the serial path.
 
 ### How it is secure
 - Plan lengths are checked against the real tensor byte length before any slicing (`CWE-125`, `CWE-190`; ASVS V5).
-- Thread count is bounded: `NEXUS_MATVEC_THREADS` 1..=16, default CPU count capped at 8 (`CWE-400`, NIST SC-5).
+- Thread count is bounded: `NEXUS_MATVEC_THREADS` 1..=64 or `topology` (physical cores minus one above 4 cores, MDC-2), default CPU count capped at 8 (`CWE-400`, NIST SC-5). Before 2026-12-07 the cap was 16 and larger values silently fell back to the default.
   An invalid value falls back to the default.
 - Shards write disjoint `&mut [f32]` chunks obtained with `split_at_mut`; no shared mutable state (`CWE-362`).
 - A panicking shard thread is turned into an error, never into a partial answer.

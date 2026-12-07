@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6555217fe56aacc484e18c2fa525a89ea9a69a1e32fa32f3f03e03b324e36bde",
+   "size": 2036
+  },
+  "artifacts/exp_cost.rs": {
+   "sha256": "754ff8abfef8bd824ca6f90b0ab0df7c660e72ea583dccf798261b413ddb7ed6",
+   "size": 410
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "929645f2d4fc48c5254763470b08d14f00073f4f822680a5a0a800322367621a",
+   "size": 136
+  },
+  "logs/exp.log": {
+   "sha256": "edb8fa21aff7e502fabae967baef9d5ebee730afa6ef9cf01e9fd71e89e30a40",
+   "size": 96
+  },
+  "results/summary.txt": {
+   "sha256": "a4911e84c8062a5ccde343aad78ac80869e8d0f75b039583e4a3ed02f9fe600d",
+   "size": 335
+  }
+ },
+ "previous": {
+  "manifest_sha256": "03f8630525387bc2d8759f80db79f9d921634c1356e42d23b0c3f8dd6339c198",
+  "run_id": "2026-12-07_205445Z_runtime-latency_d4791e0"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T20:54:45Z",
+  "commit": "d4791e0d",
+  "count_unit": "",
+  "date_utc": "2026-12-07T20:54:45Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_205445Z_runtime-latency_d4791e0-2",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "latency audit LAT-13",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-13 cost of scalar exp in attention softmax (not built: gain too small for a lossy switch)",
+  "verdict": "pass",
+  "verdict_reason": "Below the bar for a lossy opt-in switch (owner rule: ship measured winners; lossy stays opt-in). Not built."
+ },
+ "schema": 1
+}

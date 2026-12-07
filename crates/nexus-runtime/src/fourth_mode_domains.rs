@@ -594,12 +594,14 @@ pub struct BitemporalClaim {
 impl BitemporalClaim {
     pub fn compute_mac(subject: &str, predicate: &str, object: &str, valid_from: u64) -> String {
         let mut h = Sha256::new();
-        h.update(b"NX_BITEMPORAL_ROW_MAC_V1:");
-        h.update(subject.as_bytes());
-        h.update(b"|");
-        h.update(predicate.as_bytes());
-        h.update(b"|");
-        h.update(object.as_bytes());
+        // FM-V 2026-12-07 (V2): each field is length-prefixed. V1 joined fields with "|", so
+        // ("a|b", "c") and ("a", "b|c") hashed the same and one claim could pose as another
+        // (canonicalisation flaw, CWE-345). No V1 MACs were persisted anywhere in the tree.
+        h.update(b"NX_BITEMPORAL_ROW_MAC_V2:");
+        for field in [subject, predicate, object] {
+            h.update((field.len() as u64).to_le_bytes());
+            h.update(field.as_bytes());
+        }
         h.update(valid_from.to_le_bytes());
         hex::encode(h.finalize())
     }
@@ -724,12 +726,19 @@ impl BigRat64 {
                 "BigRat64 division by zero".into(),
             ));
         }
-        let g = Self::gcd(num.unsigned_abs(), den.unsigned_abs()) as i64;
-        let sign = if den < 0 { -1 } else { 1 };
-        Ok(Self {
-            num: (num / g) * sign,
-            den: (den / g).abs(),
-        })
+        // FM-V 2026-12-07: work in i128 so i64::MIN numerators/denominators cannot overflow
+        // on negation or gcd division (CWE-190); refuse results that do not fit back in i64.
+        let g = Self::gcd(num.unsigned_abs(), den.unsigned_abs()) as i128;
+        let (mut n, mut d) = (num as i128 / g, den as i128 / g);
+        if d < 0 {
+            n = -n;
+            d = -d;
+        }
+        let num =
+            i64::try_from(n).map_err(|_| RuntimeError::InvalidInput("BigRat64 overflow".into()))?;
+        let den =
+            i64::try_from(d).map_err(|_| RuntimeError::InvalidInput("BigRat64 overflow".into()))?;
+        Ok(Self { num, den })
     }
 
     fn gcd(mut a: u64, mut b: u64) -> u64 {
@@ -777,55 +786,148 @@ impl DimensionalUnitVector {
 /// Embedded DPLL Boolean SAT Solver for `<COMPUTE_TRAP>` Constraint Verification (`CAP-326`).
 /// Clauses are represented as signed literal integers (`+var` or `-var`, 1-indexed).
 pub fn solve_sat_cnf(num_vars: usize, clauses: &[Vec<i32>]) -> Option<Vec<bool>> {
-    fn eval_dpll(
-        var_idx: usize,
-        num_vars: usize,
-        assign: &mut Vec<bool>,
-        clauses: &[Vec<i32>],
-    ) -> bool {
-        // Check if any clause is already falsified under prefix assignment
-        for clause in clauses {
-            let mut clause_sat = false;
-            let mut has_unassigned = false;
-            for &lit in clause {
-                let v = lit.unsigned_abs() as usize;
-                if v == 0 || v > num_vars {
+    solve_sat_cnf_checked(num_vars, clauses).ok().flatten()
+}
+
+/// Largest variable count `solve_sat_cnf_checked` accepts (`CWE-400` bound on search work).
+pub const SAT_MAX_VARS: usize = 256;
+/// Largest clause count `solve_sat_cnf_checked` accepts.
+pub const SAT_MAX_CLAUSES: usize = 8192;
+/// Decision budget: the search gives up (error, not "unsatisfiable") after this many branches.
+pub const SAT_MAX_DECISIONS: u64 = 2_000_000;
+
+/// DPLL SAT solver with unit propagation and pure-free chronological backtracking (`CAP-326`).
+///
+/// Returns `Ok(Some(assignment))` when satisfiable (the assignment is checked against every
+/// clause before it is returned), `Ok(None)` when proven unsatisfiable, and `Err` when the
+/// input is out of bounds or the decision budget runs out. FM-V 2026-12-07: the older
+/// `solve_sat_cnf` answered `None` both for "unsatisfiable" and for "more than 24 variables",
+/// so a caller could read a too-large problem as proof of unsatisfiability.
+///
+/// # Errors
+/// `RuntimeError::InvalidInput` for more than `SAT_MAX_VARS` variables or `SAT_MAX_CLAUSES`
+/// clauses, a literal of 0 or above `num_vars`, or an exhausted decision budget.
+///
+/// # Security
+/// Bounded input and work (CWE-400, CWE-834); literals validated (CWE-20).
+pub fn solve_sat_cnf_checked(num_vars: usize, clauses: &[Vec<i32>]) -> Result<Option<Vec<bool>>> {
+    if num_vars > SAT_MAX_VARS || clauses.len() > SAT_MAX_CLAUSES {
+        return Err(RuntimeError::InvalidInput(format!(
+            "SAT problem too large (max {SAT_MAX_VARS} variables, {SAT_MAX_CLAUSES} clauses)"
+        )));
+    }
+    for clause in clauses {
+        for &lit in clause {
+            let v = lit.unsigned_abs() as usize;
+            if v == 0 || v > num_vars {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "SAT literal {lit} outside 1..={num_vars}"
+                )));
+            }
+        }
+    }
+    // assignment: 0 = unassigned, 1 = true, -1 = false
+    fn lit_value(assign: &[i8], lit: i32) -> i8 {
+        let v = assign[lit.unsigned_abs() as usize - 1];
+        if lit > 0 {
+            v
+        } else {
+            -v
+        }
+    }
+    // Unit propagation to a fixpoint. Returns false on a conflict.
+    fn propagate(assign: &mut [i8], clauses: &[Vec<i32>], trail: &mut Vec<usize>) -> bool {
+        loop {
+            let mut changed = false;
+            for clause in clauses {
+                let mut unassigned = None;
+                let mut n_unassigned = 0;
+                let mut sat = false;
+                for &lit in clause {
+                    match lit_value(assign, lit) {
+                        1 => {
+                            sat = true;
+                            break;
+                        }
+                        0 => {
+                            n_unassigned += 1;
+                            unassigned = Some(lit);
+                        }
+                        _ => {}
+                    }
+                }
+                if sat {
                     continue;
                 }
-                if v <= var_idx {
-                    let val = assign[v - 1];
-                    if (lit > 0 && val) || (lit < 0 && !val) {
-                        clause_sat = true;
-                        break;
+                match (n_unassigned, unassigned) {
+                    (0, _) => return false,
+                    (1, Some(lit)) => {
+                        let idx = lit.unsigned_abs() as usize - 1;
+                        assign[idx] = if lit > 0 { 1 } else { -1 };
+                        trail.push(idx);
+                        changed = true;
                     }
-                } else {
-                    has_unassigned = true;
+                    _ => {}
                 }
             }
-            if !clause_sat && !has_unassigned {
-                return false;
-            }
-        }
-        if var_idx == num_vars {
-            return true;
-        }
-        for candidate in [true, false] {
-            assign[var_idx] = candidate;
-            if eval_dpll(var_idx + 1, num_vars, assign, clauses) {
+            if !changed {
                 return true;
             }
         }
-        false
     }
-
-    if num_vars > 24 {
-        return None;
+    fn dpll(
+        assign: &mut Vec<i8>,
+        clauses: &[Vec<i32>],
+        budget: &mut u64,
+    ) -> std::result::Result<bool, ()> {
+        let mut trail = Vec::new();
+        if !propagate(assign, clauses, &mut trail) {
+            for i in trail {
+                assign[i] = 0;
+            }
+            return Ok(false);
+        }
+        let Some(var) = assign.iter().position(|&v| v == 0) else {
+            return Ok(true);
+        };
+        for choice in [1i8, -1] {
+            if *budget == 0 {
+                return Err(());
+            }
+            *budget -= 1;
+            assign[var] = choice;
+            if dpll(assign, clauses, budget)? {
+                return Ok(true);
+            }
+            assign[var] = 0;
+        }
+        for i in trail {
+            assign[i] = 0;
+        }
+        Ok(false)
     }
-    let mut assign = vec![false; num_vars];
-    if eval_dpll(0, num_vars, &mut assign, clauses) {
-        Some(assign)
-    } else {
-        None
+    let mut assign = vec![0i8; num_vars];
+    let mut budget = SAT_MAX_DECISIONS;
+    match dpll(&mut assign, clauses, &mut budget) {
+        Err(()) => Err(RuntimeError::InvalidInput(
+            "SAT decision budget exhausted (result unknown)".into(),
+        )),
+        Ok(false) => Ok(None),
+        Ok(true) => {
+            let model: Vec<bool> = assign.iter().map(|&v| v == 1).collect();
+            // SECURITY: never return an unchecked model (CWE-345).
+            let ok = clauses.iter().all(|c| {
+                c.iter()
+                    .any(|&lit| model[lit.unsigned_abs() as usize - 1] == (lit > 0))
+            });
+            if ok {
+                Ok(Some(model))
+            } else {
+                Err(RuntimeError::InvalidInput(
+                    "SAT internal check failed".into(),
+                ))
+            }
+        }
     }
 }
 
@@ -865,7 +967,7 @@ pub fn sanitize_trojan_unicode(input: &str) -> (String, usize) {
             let code = c as u32;
             let is_trojan_bidi = matches!(
                 code,
-                0x202A..=0x202E | 0x2066..=0x2069 | 0x200B..=0x200F | 0xFEFF
+                0x202A..=0x202E | 0x2066..=0x2069 | 0x200B..=0x200F | 0xFEFF | 0x061C
             ) || (0xE0000..=0xE007F).contains(&code);
             if is_trojan_bidi {
                 stripped += 1;
@@ -936,6 +1038,10 @@ pub struct VirtualAnsiPtyGrid {
     pub cursor_col: usize,
     pub cursor_row: usize,
     pub cells: Vec<char>,
+    /// Bytes of an escape sequence that has started but not finished (an escape sequence may
+    /// be split across `write_str` calls). Bounded to 64 chars (CWE-400).
+    #[serde(default)]
+    pub pending_escape: String,
 }
 
 impl VirtualAnsiPtyGrid {
@@ -948,19 +1054,43 @@ impl VirtualAnsiPtyGrid {
             cursor_col: 0,
             cursor_row: 0,
             cells: vec![' '; c * r],
+            pending_escape: String::new(),
         }
     }
 
+    /// Writes terminal output into the grid (`CAP-456`).
+    ///
+    /// FM-V 2026-12-07: escape sequences used to leak into the grid (ESC was dropped but
+    /// `[31m` was printed as text). Now CSI sequences are parsed: cursor position (`H`/`f`),
+    /// cursor moves (`A`/`B`/`C`/`D`), erase in display (`J`, modes 0/1/2) and erase in line
+    /// (`K`, modes 0/1/2) act on the grid; colours (`m`) and other CSI finals are consumed
+    /// without printing. OSC sequences (`ESC ]` ... BEL or `ESC \`) are skipped. Backspace
+    /// and tab move the cursor.
+    ///
+    /// # Security
+    /// Untrusted program output: parameters are clamped to the grid and a pending sequence is
+    /// capped at 64 chars, so hostile output cannot index out of bounds or grow memory
+    /// (CWE-125, CWE-400).
     pub fn write_str(&mut self, text: &str) {
         for ch in text.chars() {
+            if !self.pending_escape.is_empty() {
+                self.pending_escape.push(ch);
+                if self.pending_escape.chars().count() > 64 {
+                    self.pending_escape.clear(); // SECURITY: drop runaway sequences (CWE-400)
+                    continue;
+                }
+                self.step_escape();
+                continue;
+            }
             match ch {
+                '\u{1b}' => self.pending_escape.push(ch),
                 '\n' => {
                     self.cursor_col = 0;
                     self.cursor_row = (self.cursor_row + 1) % self.rows;
                 }
-                '\r' => {
-                    self.cursor_col = 0;
-                }
+                '\r' => self.cursor_col = 0,
+                '\u{8}' => self.cursor_col = self.cursor_col.saturating_sub(1),
+                '\t' => self.cursor_col = ((self.cursor_col / 8 + 1) * 8).min(self.cols - 1),
                 c if !c.is_control() => {
                     let idx = self.cursor_row * self.cols + self.cursor_col;
                     if idx < self.cells.len() {
@@ -974,6 +1104,94 @@ impl VirtualAnsiPtyGrid {
                 }
                 _ => {}
             }
+        }
+    }
+
+    /// Returns row `r` of the grid as a string with trailing spaces removed.
+    pub fn row_text(&self, r: usize) -> String {
+        if r >= self.rows {
+            return String::new();
+        }
+        let row: String = self.cells[r * self.cols..(r + 1) * self.cols]
+            .iter()
+            .collect();
+        row.trim_end().to_string()
+    }
+
+    /// Advances the escape-sequence parser after a char was appended to `pending_escape`.
+    fn step_escape(&mut self) {
+        let seq: Vec<char> = self.pending_escape.chars().collect();
+        match seq.get(1) {
+            None => {}
+            Some('[') => {
+                let Some(&last) = seq.last() else { return };
+                if seq.len() >= 3 && ('\u{40}'..='\u{7e}').contains(&last) {
+                    let params: String = seq[2..seq.len() - 1].iter().collect();
+                    self.pending_escape.clear();
+                    self.apply_csi(&params, last);
+                }
+            }
+            Some(']') => {
+                let n = seq.len();
+                let bel = seq[n - 1] == '\u{7}';
+                let st = n >= 2 && seq[n - 2] == '\u{1b}' && seq[n - 1] == '\\';
+                if n > 2 && (bel || st) {
+                    self.pending_escape.clear();
+                }
+            }
+            // Two-char escapes (ESC 7, ESC 8, ESC c, ...) are consumed.
+            Some(_) => self.pending_escape.clear(),
+        }
+    }
+
+    fn apply_csi(&mut self, params: &str, final_char: char) {
+        let nums: Vec<usize> = params
+            .trim_start_matches('?')
+            .split(';')
+            .map(|p| p.parse::<usize>().unwrap_or(0).min(10_000))
+            .collect();
+        let arg = |i: usize, default: usize| -> usize {
+            match nums.get(i) {
+                Some(&0) | None => default,
+                Some(&v) => v,
+            }
+        };
+        let mode = nums.first().copied().unwrap_or(0);
+        match final_char {
+            'H' | 'f' => {
+                // SECURITY: 1-based parameters clamped into the grid (CWE-125).
+                self.cursor_row = (arg(0, 1) - 1).min(self.rows - 1);
+                self.cursor_col = (arg(1, 1) - 1).min(self.cols - 1);
+            }
+            'A' => self.cursor_row = self.cursor_row.saturating_sub(arg(0, 1)),
+            'B' => self.cursor_row = (self.cursor_row + arg(0, 1)).min(self.rows - 1),
+            'C' => self.cursor_col = (self.cursor_col + arg(0, 1)).min(self.cols - 1),
+            'D' => self.cursor_col = self.cursor_col.saturating_sub(arg(0, 1)),
+            'J' => {
+                let here = self.cursor_row * self.cols + self.cursor_col;
+                let range = match mode {
+                    0 => here..self.cells.len(),
+                    1 => 0..(here + 1).min(self.cells.len()),
+                    _ => 0..self.cells.len(),
+                };
+                for c in &mut self.cells[range] {
+                    *c = ' ';
+                }
+            }
+            'K' => {
+                let start = self.cursor_row * self.cols;
+                let here = start + self.cursor_col;
+                let end = start + self.cols;
+                let range = match mode {
+                    0 => here..end,
+                    1 => start..(here + 1).min(end),
+                    _ => start..end,
+                };
+                for c in &mut self.cells[range] {
+                    *c = ' ';
+                }
+            }
+            _ => {} // SGR colours and other finals: consumed, nothing printed
         }
     }
 }
@@ -995,7 +1213,19 @@ pub fn dissect_binary_executable_headers(bytes: &[u8]) -> &'static str {
         }
     }
     if bytes.len() >= 2 && &bytes[0..2] == b"MZ" {
-        return "PE/COFF";
+        // FM-V 2026-12-07: "MZ" alone is also a plain DOS executable (and two easy bytes for
+        // any text file). A PE image has a `PE\0\0` signature at the offset stored at 0x3C.
+        if bytes.len() >= 0x40 {
+            let e_lfanew =
+                u32::from_le_bytes([bytes[0x3C], bytes[0x3D], bytes[0x3E], bytes[0x3F]]) as usize;
+            // SECURITY: checked bounds before reading the signature (CWE-125).
+            if let Some(end) = e_lfanew.checked_add(4) {
+                if end <= bytes.len() && &bytes[e_lfanew..end] == b"PE\0\0" {
+                    return "PE/COFF";
+                }
+            }
+        }
+        return "MZ-DOS";
     }
     "UNKNOWN_BINARY"
 }
@@ -1011,14 +1241,32 @@ pub fn dissect_binary_executable_headers(bytes: &[u8]) -> &'static str {
 pub fn detect_lock_order_deadlock(
     lock_acquisition_pairs: &[(String, String)],
 ) -> Option<(String, String)> {
-    let mut edges: BTreeSet<(String, String)> = BTreeSet::new();
+    // FM-V 2026-12-07: the old version only caught two-lock AB-BA inversions; a three-lock
+    // cycle A->B, B->C, C->A (a real deadlock) passed. Now every new edge first->second is
+    // checked for an existing path second ->* first in the lock-order graph; the edge that
+    // closes any cycle is returned. Breadth-first search, bounded by the edge count.
+    let mut graph: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     for (first, second) in lock_acquisition_pairs {
-        if first != second {
-            if edges.contains(&(second.clone(), first.clone())) {
+        if first == second {
+            continue; // re-entrant acquisition of one lock is not an ordering edge
+        }
+        let mut seen: BTreeSet<&str> = BTreeSet::new();
+        let mut queue: VecDeque<&str> = VecDeque::new();
+        queue.push_back(second.as_str());
+        while let Some(node) = queue.pop_front() {
+            if node == first.as_str() {
                 return Some((first.clone(), second.clone()));
             }
-            edges.insert((first.clone(), second.clone()));
+            if seen.insert(node) {
+                if let Some(next) = graph.get(node) {
+                    queue.extend(next.iter().copied());
+                }
+            }
         }
+        graph
+            .entry(first.as_str())
+            .or_default()
+            .insert(second.as_str());
     }
     None
 }
@@ -1099,7 +1347,44 @@ pub struct CapabilityExecutionReceipt {
     pub status: &'static str,
     /// What `verified` covers. W5-F14: it is the domain's one shared self-test, NOT a check of this capability.
     pub scope: &'static str,
+    /// FM-V 2026-12-07: true only when this exact CAP id has archived contract-test evidence
+    /// in `docs/track2/fourth-mode-cap-evidence.json` (embedded at build time).
+    pub contract_verified: bool,
+    /// The HistoryTest run folder that holds that evidence, when there is one.
+    pub evidence_run: Option<String>,
     pub receipt_hash: String,
+}
+
+/// The Fourth Mode evidence map, embedded at build time so the runtime reports exactly what
+/// the repository can prove (FM-V 2026-12-07). Written only by `scripts/fourth_mode_cap_evidence.py`.
+const FOURTH_MODE_CAP_EVIDENCE_JSON: &str =
+    include_str!("../../../docs/track2/fourth-mode-cap-evidence.json");
+
+/// CAP id -> HistoryTest run folder for every capability with archived contract-test evidence.
+///
+/// # Security
+/// Parsed from a build-time constant, never from request data; a malformed file yields an
+/// empty map (fail closed: nothing is reported verified), CWE-20 / CWE-1059.
+pub fn contract_verified_capabilities() -> &'static BTreeMap<u32, String> {
+    static MAP: std::sync::OnceLock<BTreeMap<u32, String>> = std::sync::OnceLock::new();
+    MAP.get_or_init(|| {
+        let mut out = BTreeMap::new();
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(FOURTH_MODE_CAP_EVIDENCE_JSON) {
+            if let Some(ev) = v.get("evidence").and_then(|e| e.as_object()) {
+                for (k, run) in ev {
+                    if let (Some(id), Some(run)) = (
+                        k.strip_prefix("CAP-").and_then(|n| n.parse::<u32>().ok()),
+                        run.as_str(),
+                    ) {
+                        if (1..=TOTAL_FOURTH_MODE_CAPABILITIES).contains(&id) {
+                            out.insert(id, run.to_string());
+                        }
+                    }
+                }
+            }
+        }
+        out
+    })
 }
 
 const DOMAIN_TITLES: [&str; 14] = [
@@ -1351,6 +1636,8 @@ pub fn verify_and_execute_capability(cap_id: u32) -> Result<CapabilityExecutionR
         // the check does not give. The label now says what ran.
         status: if domain_ok { "DOMAIN_SELF_TEST_PASSED" } else { "FAILED" },
         scope: "domain-wide self-test shared by every capability of this domain; not specific to this capability",
+        contract_verified: contract_verified_capabilities().contains_key(&cap_id),
+        evidence_run: contract_verified_capabilities().get(&cap_id).cloned(),
         receipt_hash,
     })
 }

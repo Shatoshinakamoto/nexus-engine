@@ -1,0 +1,34 @@
+# crates/nexus-p2p-core/Cargo.toml -- the P2P-AI desktop core shared with NEXUS (p2p porting plan, Phase A).
+# The source is a recorded copy of Shatoshinakamoto/P2P-AI P2P-AI-Desktop/core (see UPSTREAM.json); refresh it
+# with `python3 -I scripts/sync-p2p-core.py --p2p-ai <checkout>`, never by hand (the verify step fails on drift).
+# SECURITY: every dependency below is already locked in this workspace's Cargo.lock at the version P2P-AI uses,
+# so this crate adds no new third-party code (NIST SP 800-161, SSDF PW.4). GUI-free; no unsafe code upstream.
+[package]
+name = "nexus-p2p-core"
+version.workspace = true
+edition.workspace = true
+# Upstream P2P-AI licence for this code is Apache-2.0, which the workspace's dual licence includes.
+license = "Apache-2.0"
+rust-version.workspace = true
+publish = false
+description = "P2P-AI desktop core (options list, join files, keys, node approval, federation, master list) shared with NEXUS"
+
+[lib]
+name = "nexus_p2p_core"
+path = "src/lib.rs"
+
+[dependencies]
+# JSON options list, join files and gateway admin API bodies.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Options-list patterns; the regex crate runs in linear time, so patterns cannot cause ReDoS (CWE-1333).
+regex = "1"
+# Join files: SHA-256 TLS certificate pin and the PEM body (base64).
+sha2 = "0.10.9"
+base64 = "0.23.1"
+# Gateway admin API on 127.0.0.1: rustls only (no native TLS, no gzip); roots set in code to the stack's own CA.
+ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
+# OS CSPRNG for the account sign-in PKCE verifier and state (CWE-330).
+getrandom = "0.2.17"
+# Ed25519 verification of the master's signed lists (CWE-347).
+ring = "0.17.14"

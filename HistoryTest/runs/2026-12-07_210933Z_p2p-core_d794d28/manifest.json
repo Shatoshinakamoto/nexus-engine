@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6b0a0e9d2ae08fec0afd71ff8511cc9696039763a0899dc5baf70aa97507b26a",
+   "size": 1914
+  },
+  "command.txt": {
+   "sha256": "55c41ffcf4845012a57c5b93e28cb30d41cbdfd5872f81abb5d7106cacd8396e",
+   "size": 493
+  },
+  "environment.md": {
+   "sha256": "5cbedc7004cd5ddc165b607ae09cc5e58af9ec7c5de85e15f5a7543d95832947",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "2420a03ace3dce78daf15aced2c5fa2ccbf3547bb8ef5d1746e2ccc49902e066",
+   "size": 1954
+  },
+  "results/summary.txt": {
+   "sha256": "5a3b39ea28ed32348b662fd7b5cba997ce79edb8a89a8d97d3c10f53c88b8ef1",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06188a3334126900de006c39773041b38b038efe4762c2a29093d24de6f860b0",
+  "run_id": "2026-12-07_203000Z_runtime-latency_badffeb"
+ },
+ "run": {
+  "area": "p2p-core",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d794d282ff4c12cc9a7787f0dd9c6df22c89c447",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:09:33Z",
+  "dirty": false,
+  "duration_s": 136.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_210933Z_p2p-core_d794d28",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 99,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish desktop redesign and release checklists",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-p2p-core copy + P2P control routes + supervisor + runtime lib",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

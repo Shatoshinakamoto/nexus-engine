@@ -1,0 +1,2159 @@
+{
+  "schema": "p2p-volunteer-options/1",
+  "about": "Every choice a person can make for deploy/volunteer, for the desktop app and setup.sh. Format and rules: docs/files/volunteer-options.md. Checked by scripts/volunteer_options.py check.",
+  "hardware": {
+    "why": "Docker Desktop and Podman run containers in a small Linux VM on Windows and macOS, which needs hardware virtualization and at least 4 GB of memory (Docker's own minimum); the setup's images need about 20 GB of disk.",
+    "cpus": 2,
+    "ram_gib": 4,
+    "disk_gib": 20,
+    "virtualization": [
+      "windows",
+      "macos"
+    ]
+  },
+  "groups": [
+    {
+      "id": "role",
+      "label": "What this computer does"
+    },
+    {
+      "id": "engine",
+      "label": "Container engine"
+    },
+    {
+      "id": "model",
+      "label": "Models and Ollama"
+    },
+    {
+      "id": "gateway",
+      "label": "Your own gateway"
+    },
+    {
+      "id": "extras",
+      "label": "Extra containers"
+    },
+    {
+      "id": "split",
+      "label": "Split a big model across GPUs"
+    },
+    {
+      "id": "join",
+      "label": "Join someone else's gateway"
+    },
+    {
+      "id": "environments",
+      "label": "Work environments"
+    },
+    {
+      "id": "web",
+      "label": "Internet tools"
+    },
+    {
+      "id": "winjobs",
+      "label": "Windows jobs"
+    },
+    {
+      "id": "windows",
+      "label": "Windows VM",
+      "select_all": true
+    },
+    {
+      "id": "connectivity",
+      "label": "Connectivity (master gateway and STUN)"
+    },
+    {
+      "id": "advanced",
+      "label": "Advanced"
+    }
+  ],
+  "patterns": {
+    "name": "^[A-Za-z0-9._-]{1,64}$",
+    "https": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?$",
+    "hex64": "^[0-9a-f]{64}$",
+    "pin_list": "^[0-9a-f]{64}(,[0-9a-f]{64}){0,3}$",
+    "models": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}(,[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}){0,7}$",
+    "gpus": "^((nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\\.[0-9]{1,2})?|none)$",
+    "host": "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$",
+    "https_list": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,3}$",
+    "email": "^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63}){0,8}\\.[A-Za-z]{2,24}$",
+    "stun_list": "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}(,[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}){0,3}$",
+    "accounts_homes": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}){0,7}$",
+    "split_at": "^(auto|[1-9][0-9]{0,3})$",
+    "gpu_pair": "^[0-9]{1,2},[0-9]{1,2}$",
+    "directories": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,7}$",
+    "slots": "^[a-z-]{4,16}=[0-9]{1,3}(,[a-z-]{4,16}=[0-9]{1,3}){0,7}$",
+    "root_keys": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=(,[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=)?$",
+    "issuer": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?$",
+    "audience": "^[a-z0-9][a-z0-9._:-]{2,127}$"
+  },
+  "options": [
+    {
+      "id": "role",
+      "flag": "--role",
+      "type": "choice",
+      "group": "role",
+      "default": "both",
+      "label": "What this computer does",
+      "hint": "Both runs a node with its own gateway on this computer. Node lends this computer to a gateway somewhere else. Gateway runs only a gateway that other computers' nodes join. This is the app's Node and Gateway switch.",
+      "choices": [
+        {
+          "value": "both",
+          "label": "Node and its own gateway"
+        },
+        {
+          "value": "node",
+          "label": "Node for another gateway",
+          "hint": "Fill in the gateway from a join file."
+        },
+        {
+          "value": "gateway",
+          "label": "Gateway only",
+          "hint": "Other computers' nodes join on port 8090, each after your approval. No node, Ollama or work environment runs here."
+        }
+      ],
+      "roles": [
+        "both",
+        "node",
+        "gateway"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [
+        "gateway"
+      ],
+      "needs": []
+    },
+    {
+      "id": "node-role",
+      "flag": "--node-role",
+      "type": "choice",
+      "group": "model",
+      "default": "both",
+      "label": "Work this node takes",
+      "hint": "Both: models and tools. Models: only answers with its models, no sandbox. Tools: only runs the sandbox and project copies, never asks Ollama, so a computer without a GPU can still help.",
+      "choices": [
+        {
+          "value": "both",
+          "label": "Models and tools (recommended)",
+          "hint": "The node answers with its models and runs tools in its sandbox."
+        },
+        {
+          "value": "models",
+          "label": "Models only",
+          "hint": "No sandbox, web or Windows work: the node only answers with its models."
+        },
+        {
+          "value": "tools",
+          "label": "Tools only (experimental)",
+          "hint": "The node runs the sandbox and copies only; no Ollama is set up for it."
+        }
+      ],
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "serve-public-network",
+      "flag": "--serve-public-network",
+      "type": "bool",
+      "group": "model",
+      "default": false,
+      "label": "Run requests from the public network",
+      "hint": "Off (the default): this node refuses requests that reached its gateway from the public network. On: it runs them too; its sandbox, mode and limits still apply.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": "Requests from strangers on the public network can run on this node (inside its sandbox and limits).",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "nexus",
+      "flag": "--nexus",
+      "type": "bool",
+      "group": "model",
+      "default": false,
+      "label": "NEXUS Engine in front of Ollama",
+      "hint": "Runs the NEXUS Engine proxy between this node and its Ollama. The node sends chats, embeddings and eval jobs through it while it answers, and straight to Ollama otherwise. Built once from a pinned NEXUS Engine version (a large build). About 512 MB of memory.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "overlays": [
+        "compose.nexus.yml"
+      ],
+      "needs": [],
+      "requires": [
+        {
+          "option": "node-role",
+          "not": "tools"
+        }
+      ],
+      "cost": "about 512 MB of memory and a one-time build of several minutes",
+      "hardware": {
+        "why": "The NEXUS Engine proxy is built once from source (Rust and Node.js), a large build that needs memory, cores and disk.",
+        "cpus": 4,
+        "ram_gib": 8,
+        "disk_gib": 15
+      }
+    },
+    {
+      "id": "engine",
+      "flag": "--engine",
+      "type": "choice",
+      "group": "engine",
+      "default": "auto",
+      "label": "Container engine",
+      "hint": "Where every container of this setup runs. Automatic uses Docker when it is running, otherwise Podman. Podman runs containers without a root daemon. Compose tests and Windows jobs on this computer need Docker. Also set by P2P_CONTAINER_ENGINE.",
+      "choices": [
+        {
+          "value": "auto",
+          "label": "Automatic (recommended)"
+        },
+        {
+          "value": "docker",
+          "label": "Docker"
+        },
+        {
+          "value": "podman",
+          "label": "Podman (experimental)",
+          "hint": "Needs Podman 5 or newer with Docker Compose 2.24+ as its compose provider."
+        }
+      ],
+      "roles": [
+        "both",
+        "node",
+        "gateway"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "ollama",
+      "flag": "--ollama",
+      "type": "choice",
+      "group": "model",
+      "default": "auto",
+      "label": "Ollama to use",
+      "hint": "Auto uses the Ollama already on this computer when Docker can reach it, so it can use your GPU and your downloaded models. Otherwise a bundled Ollama container starts.",
+      "choices": [
+        {
+          "value": "auto",
+          "label": "Automatic (recommended)"
+        },
+        {
+          "value": "host",
+          "label": "The Ollama on this computer",
+          "hint": "Reached only through the Ollama guard, which allows chat and generate calls and refuses downloads and deletes."
+        },
+        {
+          "value": "bundled",
+          "label": "A bundled Ollama container",
+          "hint": "Downloads its own copy of each model. GPUs: NVIDIA, or AMD on Linux."
+        }
+      ],
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [
+        "host-ollama",
+        "ollama"
+      ],
+      "needs": []
+    },
+    {
+      "id": "hardware",
+      "flag": "--hardware",
+      "type": "choice",
+      "group": "model",
+      "default": "auto",
+      "label": "Hardware profile",
+      "hint": "Picks the coding model, the context each task gets, how many tasks run at once, flash attention, the memory cache type and an embedding model for this computer. Auto picks from your GPU memory.",
+      "choices": [
+        {
+          "value": "auto",
+          "label": "Automatic (recommended)"
+        },
+        {
+          "value": "cpu",
+          "label": "CPU only",
+          "hint": "qwen2.5-coder:7b, 8192 context per task, 2 tasks at once."
+        },
+        {
+          "value": "gpu-small",
+          "label": "GPU with 8 to 15 GB",
+          "hint": "qwen2.5-coder:7b, 16384 context, 2 at once, flash attention, q8_0 cache.",
+          "hardware": {
+            "why": "This profile loads a 7B coding model fully on the GPU, which needs about 8 GB of GPU memory.",
+            "vram_gib": 8
+          }
+        },
+        {
+          "value": "gpu-large",
+          "label": "GPU with 16 GB or more",
+          "hint": "As gpu-small plus the embeddinggemma model for repository search. qwen3-coder:30b can be chosen in Models to serve.",
+          "hardware": {
+            "why": "This profile adds an embedding model beside the 7B coding model, which needs about 16 GB of GPU memory.",
+            "vram_gib": 16
+          }
+        },
+        {
+          "value": "unified-64",
+          "label": "Unified memory, 64 to 127 GB (experimental)",
+          "hint": "qwen3-coder:30b, 32768 context, embeddinggemma.",
+          "hardware": {
+            "why": "This profile loads qwen3-coder:30b (about 18 GB) with long contexts, sized for 64 GB unified-memory machines.",
+            "ram_gib": 64
+          }
+        },
+        {
+          "value": "unified-128",
+          "label": "Unified memory, 128 GB or more (experimental)",
+          "hint": "qwen3-coder-next:q4_K_M (52 GB), or qwen3-coder:30b when memory is short, 32768 context, qwen3-embedding:8b.",
+          "hardware": {
+            "why": "This profile loads the 52 GB qwen3-coder-next model plus context, sized for 128 GB unified-memory machines.",
+            "ram_gib": 128
+          }
+        }
+      ],
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "cost": "qwen2.5-coder:7b is 4.7 GB; qwen3-coder:30b 19 GB; qwen3-coder-next 52 GB"
+    },
+    {
+      "id": "apply-ollama-settings",
+      "flag": "--apply-ollama-settings",
+      "type": "bool",
+      "group": "model",
+      "default": false,
+      "label": "Apply these settings to my Ollama",
+      "hint": "Sets flash attention, KV cache type and parallel tasks on your own Ollama and restarts it. Your current values are saved, and unticking this puts them back.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": false,
+      "opens": "Changes three settings of your own Ollama and restarts it when no model is loaded (Windows and macOS).",
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "ollama",
+          "not": "bundled"
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "flag": "--models",
+      "type": "list",
+      "group": "model",
+      "default": "",
+      "label": "Models to serve",
+      "hint": "Up to 8 Ollama model names. Empty: the hardware profile picks. Only these are offered to the network; other models on this computer stay private (Go node).",
+      "pattern": "models",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "gpu",
+      "flag": "--gpu",
+      "type": "choice",
+      "group": "model",
+      "default": "auto",
+      "label": "GPU",
+      "hint": "Which GPU the bundled Ollama uses. Automatic finds NVIDIA (nvidia-smi) or AMD (Linux). With the Ollama on this computer it only sets what the gateway is told.",
+      "choices": [
+        {
+          "value": "auto",
+          "label": "Automatic"
+        },
+        {
+          "value": "nvidia",
+          "label": "NVIDIA",
+          "hardware": {
+            "why": "The NVIDIA overlay passes an NVIDIA GPU into the bundled Ollama.",
+            "gpu_vendor": "nvidia"
+          }
+        },
+        {
+          "value": "amd",
+          "label": "AMD (Linux only, bundled Ollama)",
+          "hardware": {
+            "why": "The AMD overlay passes an AMD GPU into the bundled Ollama through ROCm, which works on Linux only.",
+            "os": [
+              "linux"
+            ],
+            "gpu_vendor": "amd",
+            "rocm": true
+          }
+        },
+        {
+          "value": "none",
+          "label": "None (CPU)"
+        }
+      ],
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "overlays": [
+        "compose.nvidia.yml",
+        "compose.amd.yml"
+      ],
+      "needs": []
+    },
+    {
+      "id": "gpus",
+      "flag": "--gpus",
+      "type": "text",
+      "group": "advanced",
+      "default": "",
+      "label": "GPU claim",
+      "hint": "What this node tells the gateway about its GPU, as vendor:model:memory_gb (for example amd:RX 7900 XT:20). Filled in by itself for NVIDIA.",
+      "pattern": "gpus",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "name",
+      "flag": "--name",
+      "type": "text",
+      "group": "advanced",
+      "default": "volunteer-node",
+      "label": "Node name",
+      "hint": "The name the gateway shows for this node. Letters, digits, dot, dash and underscore.",
+      "pattern": "name",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "gateway-id",
+      "flag": "--gateway-id",
+      "type": "text",
+      "group": "gateway",
+      "default": "volunteer-gw",
+      "label": "Gateway id",
+      "hint": "Your own gateway's id. When joining someone else's gateway, the id their join file gives.",
+      "pattern": "name",
+      "roles": [
+        "both",
+        "node",
+        "gateway"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
+    },
+    {
+      "id": "dev-tools",
+      "flag": "--dev-tools",
+      "type": "bool",
+      "group": "gateway",
+      "default": false,
+      "label": "Developer tools",
+      "hint": "Lets admin keys of your gateway sync workspaces, use workspace tools, start agent runs and run code in the sandbox (and fetch web pages when internet tools are on).",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "Admin keys can run code in the Linux sandbox, which has no network.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "gateway-sandbox",
+      "flag": "--gateway-sandbox",
+      "type": "choice",
+      "group": "gateway",
+      "default": "off",
+      "label": "Gateway's own sandbox",
+      "hint": "The gateway gets its own tools-only node and Linux sandbox on this computer, so nodes that only have models can still use toolkits. Built in: inside the gateway program. Separate: a second node container.",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off",
+          "hint": "Tools run only on nodes that have a sandbox."
+        },
+        {
+          "value": "local",
+          "label": "Built into the gateway (experimental)",
+          "hint": "The gateway runs a tools node inside itself and a Linux sandbox with no network beside it. One container fewer."
+        },
+        {
+          "value": "tools-node",
+          "label": "Separate tools node (experimental)",
+          "hint": "A tools-only node container and a Linux sandbox beside the gateway, with no network, trusted as private."
+        }
+      ],
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "Adds a sandbox container on this computer (and, for Separate, a second node); jobs are signed by the gateway and the sandbox has no network.",
+      "profiles": [
+        "gateway-sandbox"
+      ],
+      "overlays": [
+        "compose.gateway-sandbox.yml"
+      ],
+      "needs": [
+        "linux-engine"
+      ]
+    },
+    {
+      "id": "tool-host",
+      "flag": "--tool-host",
+      "type": "choice",
+      "group": "gateway",
+      "default": "any",
+      "label": "Where the gateway runs tools",
+      "hint": "Which nodes may hold project copies and run tools, web and tests. Never below a call's trust level.",
+      "choices": [
+        {
+          "value": "any",
+          "label": "Any node with a sandbox (recommended)",
+          "hint": "Every attached node that reports a sandbox."
+        },
+        {
+          "value": "tools-node",
+          "label": "Tools nodes only",
+          "hint": "Only nodes set to Tools only, and the gateway's own tools node."
+        },
+        {
+          "value": "gateway",
+          "label": "Gateway's own tools node only",
+          "hint": "Only the gateway's own tools node. Needs Gateway's own sandbox turned on."
+        }
+      ],
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "warns": [
+        {
+          "is": "gateway",
+          "text": "Needs Gateway's own sandbox set to Built into the gateway or Separate tools node; setup refuses it otherwise."
+        }
+      ]
+    },
+    {
+      "id": "public-host",
+      "flag": "--public-host",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Public host name",
+      "hint": "A DNS name or IPv4 address added to your gateway's certificate, so apps and nodes on other machines can reach it over HTTPS. Required for a gateway-only computer.",
+      "pattern": "host",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "serve-nodes",
+      "flag": "--serve-nodes",
+      "type": "bool",
+      "group": "gateway",
+      "default": false,
+      "label": "Let other computers' nodes join",
+      "hint": "Opens your gateway's node port 8090 on all addresses so other volunteers' nodes can attach. New nodes wait for your approval. Always on for a gateway-only computer.",
+      "roles": [
+        "both"
+      ],
+      "experimental": false,
+      "opens": "Port 8090 on every network this computer is on (TLS, approval required).",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "dev-orchestrator",
+      "flag": "--dev-orchestrator",
+      "type": "bool",
+      "group": "gateway",
+      "default": false,
+      "label": "Dev-Orchestrator mode",
+      "hint": "Make this gateway your private hub for your IDE and agents. Helpers' nodes join with a slot invitation (no token) at trust public, in capped slots by model class, each measured before it gets work. Open enrollment, the master gateway, the website and account services are refused.",
+      "roles": [
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "Nodes with your slot invitation attach on port 8090 without approval, at trust public, up to the slot caps; each is measured first and an over-claim blocks its key.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "slots",
+      "flag": "--slots",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Slot caps",
+      "hint": "Lower the slot caps, comma separated POOL=N: big-nexus (10), big-ollama (5), medium-nexus (20), medium-ollama (10), small-nexus (40), small-ollama (20), tools (12), tools-per-os (3). The defaults are also the most allowed. Empty: the defaults.",
+      "pattern": "slots",
+      "roles": [
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "dev-orchestrator",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "open-enrollment",
+      "flag": "--open-enrollment",
+      "type": "bool",
+      "group": "gateway",
+      "default": false,
+      "label": "Let nodes from the public network join",
+      "hint": "Nodes from anyone can attach without your token, always at trust public, at most 20 at a time and still waiting for your approval. Needs Let other computers' nodes join and a public host name.",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "Strangers' nodes can attach to your gateway (trust public, capped, approval still needed); a signed advert with its address goes to the directories.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "operator-issuer",
+      "flag": "--operator-issuer",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Operator sign-in: account service",
+      "hint": "Name yourself on this gateway's public adverts, so directories can count your gateways. Your account service's https address. Then use Sign this gateway in on the Account page (needs a passkey or authenticator code).",
+      "pattern": "issuer",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "Directories learn that one account (a pairwise id, not your name) runs this gateway.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "operator-audience",
+      "flag": "--operator-audience",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Operator sign-in: directory audience",
+      "hint": "The token audience of the directories you advertise to, for example p2p-ai-directory. Needed with the account service above.",
+      "pattern": "audience",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "advert-directories",
+      "flag": "--advertise-to",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Discovery directories",
+      "hint": "Where your gateway publishes its signed advert so nodes can find it: 1 to 8 public https addresses separated by commas.",
+      "pattern": "directories",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "open-enrollment",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "relay",
+      "flag": "--relay",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Relay (no port forwarding)",
+      "hint": "For a gateway behind a home router with no forwarded port: nodes on other computers reach it through this relay (an https address). Your gateway gets a relay name, and join files carry it. The both role also needs Let other computers' nodes join.",
+      "pattern": "https",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "An outbound connection from this computer to the relay; the relay can reach only your gateway's node port.",
+      "profiles": [],
+      "overlays": [
+        "compose.reach-gateway.yml"
+      ],
+      "needs": []
+    },
+    {
+      "id": "offer-relay",
+      "flag": "--offer-relay",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Offer a relay to other gateways (port)",
+      "hint": "Carry the relay traffic of other gateways behind NAT on this public TCP and UDP port (1024-65535; forward it on your router if this computer is behind NAT). Needs a public host name. Setup prints the pinned relay address to share.",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "A public TCP and UDP port on this computer that other gateways register at; it carries only their encrypted node traffic.",
+      "profiles": [],
+      "overlays": [
+        "compose.reach-relay.yml"
+      ],
+      "needs": [],
+      "requires": [
+        {
+          "option": "public-host",
+          "not": ""
+        }
+      ]
+    },
+    {
+      "id": "rendezvous",
+      "flag": "--rendezvous",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Rendezvous (punch fallback)",
+      "hint": "1 to 4 https rendezvous services, separated by commas, that set up direct connections. With a relay they are a fallback. Without one, nodes reach this gateway only directly through both routers, which fails behind a strict (symmetric) NAT; needs STUN.",
+      "pattern": "https_list",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "An outbound HTTPS connection from this computer to each rendezvous; it only passes signed connection offers.",
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "stun",
+          "not": "off"
+        }
+      ]
+    },
+    {
+      "id": "accounts-homes",
+      "flag": "--accounts-homes",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Account sign-in (universal P2P-AI accounts)",
+      "hint": "People sign in here with a P2P-AI account from these account services: 1 to 8, separated by commas, each its https address, a bar, then its key (the x value of its /v1/keys). Each account gets its own user key here. Needs a gateway id of your own.",
+      "pattern": "accounts_homes",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "Anyone with an account at these services can sign in and use this gateway with their own user key, rate limits and caps. Pin only services you trust.",
+      "profiles": [],
+      "overlays": [
+        "compose.accounts.yml"
+      ],
+      "needs": []
+    },
+    {
+      "id": "website",
+      "flag": "--website",
+      "type": "bool",
+      "group": "extras",
+      "default": false,
+      "label": "Website",
+      "hint": "Also runs the P2P-AI website next to your gateway: people sign in, chat and get results there instead of using API keys. Opens at http://localhost:3000 on this computer only. About 1 GB of memory.",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "overlays": [
+        "compose.website.yml"
+      ],
+      "needs": [],
+      "cost": "about 1 GB of memory",
+      "hardware": {
+        "why": "The website uses about 1 GB of memory beside the gateway.",
+        "ram_gib": 8
+      }
+    },
+    {
+      "id": "website-admin-email",
+      "flag": "--website-admin-email",
+      "type": "text",
+      "group": "extras",
+      "default": "",
+      "label": "Website admin e-mail",
+      "hint": "The website's first admin account. Its password is made for you in secrets/website_admin_password in the setup folder.",
+      "pattern": "email",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "website",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "tracing",
+      "flag": "--tracing",
+      "type": "bool",
+      "group": "extras",
+      "default": false,
+      "label": "Request tracing",
+      "hint": "Shows where each request's time goes: the gateway, every node it tried, and the model's loading, reading and writing. Opens at http://localhost:16686 on this computer only. Never records prompts, answers, keys or tokens. About 512 MB of memory.",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "overlays": [
+        "compose.tracing.yml"
+      ],
+      "needs": [],
+      "cost": "about 512 MB of memory"
+    },
+    {
+      "id": "split-model",
+      "flag": "--split-model",
+      "type": "bool",
+      "group": "split",
+      "default": false,
+      "label": "Split a big model across my GPUs",
+      "hint": "Runs one model too big for one card on two GPUs of this computer: the first layers on one, the rest on the other. Your gateway serves it like any model. The desktop app starts and stops the two parts (the split helper).",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "The split helper listens on this computer only (127.0.0.1:11500, or the Docker bridge on Linux) for your own gateway's signed requests, and uses both GPUs while it runs.",
+      "profiles": [],
+      "overlays": [
+        "compose.split.yml"
+      ],
+      "needs": [],
+      "cost": "the model's size in GPU memory, shared by the two GPUs",
+      "hardware": {
+        "why": "Splitting one model needs at least two GPUs on this computer.",
+        "gpus": 2
+      }
+    },
+    {
+      "id": "split-model-file",
+      "flag": "--split-model-file",
+      "type": "file",
+      "group": "split",
+      "default": "",
+      "label": "Model file to split",
+      "hint": "The GGUF file, for example a 32B model of about 20 GB. It stays where it is; setup reads its layer count and hashes it once.",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "split-model",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "split-at",
+      "flag": "--split-at",
+      "type": "text",
+      "group": "split",
+      "default": "auto",
+      "label": "First layer on the second GPU",
+      "hint": "auto puts about 70 percent of the layers on the first GPU (give the first GPU the card with more memory). Or a layer number, for example 46 of 64.",
+      "pattern": "split_at",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "split-model",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "split-gpus",
+      "flag": "--split-gpus",
+      "type": "text",
+      "group": "split",
+      "default": "0,1",
+      "label": "GPUs (first,second)",
+      "hint": "The GPU indexes of the two parts, first then second, as vulkaninfo or nvidia-smi number them. 0,1 uses the first two cards.",
+      "pattern": "gpu_pair",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "split-model",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "split-backend",
+      "flag": "--split-backend",
+      "type": "choice",
+      "group": "split",
+      "default": "vulkan",
+      "label": "GPU backend",
+      "hint": "Vulkan works with AMD, NVIDIA and Intel cards on Windows and Linux. The others need the matching build of the split helper.",
+      "choices": [
+        {
+          "value": "vulkan",
+          "label": "Vulkan (AMD, NVIDIA, Intel)"
+        },
+        {
+          "value": "cuda",
+          "label": "CUDA (NVIDIA)",
+          "hardware": {
+            "why": "CUDA runs on NVIDIA GPUs only.",
+            "gpu_vendor": "nvidia"
+          }
+        },
+        {
+          "value": "rocm",
+          "label": "ROCm (AMD, Linux)",
+          "hardware": {
+            "why": "ROCm runs on AMD GPUs only.",
+            "gpu_vendor": "amd"
+          }
+        },
+        {
+          "value": "hip",
+          "label": "HIP (AMD)",
+          "hardware": {
+            "why": "HIP runs on AMD GPUs only.",
+            "gpu_vendor": "amd"
+          }
+        },
+        {
+          "value": "metal",
+          "label": "Metal (Apple)",
+          "hardware": {
+            "why": "Metal runs on Apple Silicon Macs only.",
+            "os": [
+              "macos"
+            ],
+            "gpu_vendor": "apple"
+          }
+        },
+        {
+          "value": "cpu",
+          "label": "CPU only (testing)"
+        }
+      ],
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "split-model",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "flag": "--join",
+      "type": "choice",
+      "group": "join",
+      "default": "file",
+      "label": "How to find the gateway",
+      "hint": "From a join file (the default): the gateway's operator gives you its details. Find one for me: setup picks the fastest open gateway once and locks this node to it.",
+      "choices": [
+        {
+          "value": "file",
+          "label": "From a join file (default)",
+          "hint": "The gateway address, key and token from its operator."
+        },
+        {
+          "value": "auto",
+          "label": "Find one for me",
+          "hint": "Setup looks in the directories below once, picks the best open gateway and joins it without a token. Set up again to find another."
+        }
+      ],
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": "This node joins a gateway it found itself, without a token, at trust public; it checks the gateway against its signed advert.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "join-directories",
+      "flag": "--directories",
+      "type": "text",
+      "group": "join",
+      "default": "",
+      "label": "Discovery directories",
+      "hint": "Where gateways publish their signed adverts: 1 to 8 public https addresses separated by commas.",
+      "pattern": "directories",
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "auto"
+        }
+      ]
+    },
+    {
+      "id": "want-sandbox",
+      "flag": "--want-sandbox",
+      "type": "bool",
+      "group": "join",
+      "default": false,
+      "label": "Only gateways that run tools",
+      "hint": "Pick only a gateway whose signed advert says it runs its own sandbox, so people there can still use toolkits when this node only serves models.",
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "auto"
+        }
+      ]
+    },
+    {
+      "id": "gateway-url",
+      "flag": "--gateway-url",
+      "type": "text",
+      "group": "join",
+      "default": "",
+      "label": "Gateway address",
+      "hint": "The https node address of the gateway to work for, for example https://gw.example.org:8090. Filled in from a join file.",
+      "pattern": "https",
+      "roles": [
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "overlays": [
+        "compose.remote-gateway.yml"
+      ],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
+    },
+    {
+      "id": "pubkey",
+      "flag": "--pubkey",
+      "type": "text",
+      "group": "join",
+      "default": "",
+      "label": "Gateway public key",
+      "hint": "The gateway's public signing key, 64 hex characters. The node runs only jobs signed with it.",
+      "pattern": "hex64",
+      "alt_flags": [
+        "--pubkey-file"
+      ],
+      "roles": [
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
+    },
+    {
+      "id": "token",
+      "flag": "--token-stdin",
+      "type": "secret",
+      "group": "join",
+      "default": "",
+      "label": "Enrollment token",
+      "hint": "The secret that lets this node attach. The app passes it on standard input, never on a command line, and stores it in an owner-only file.",
+      "alt_flags": [
+        "--token-file"
+      ],
+      "roles": [
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
+    },
+    {
+      "id": "ca-file",
+      "flag": "--ca-file",
+      "type": "file",
+      "group": "join",
+      "default": "",
+      "label": "Gateway CA certificate",
+      "hint": "Only for a gateway with its own private CA: its public CA certificate (PEM). Comes in the join file.",
+      "roles": [
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "flag": "--pin",
+      "type": "text",
+      "group": "join",
+      "default": "",
+      "label": "Certificate pin",
+      "hint": "SHA-256 of the gateway's certificate, up to four separated by commas (the current one and backups for a change). Comes in the join file.",
+      "pattern": "pin_list",
+      "roles": [
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
+    },
+    {
+      "id": "gateway-on-lan",
+      "flag": "--gateway-on-lan",
+      "type": "bool",
+      "group": "join",
+      "default": false,
+      "label": "The gateway is on my own network",
+      "hint": "For a gateway on your LAN, a VPN or this computer: lets the gateway relay reach that one private address and port. Loopback and cloud metadata stay closed.",
+      "roles": [
+        "node"
+      ],
+      "experimental": false,
+      "opens": "The gateway relay may connect to the gateway's one private address and port.",
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
+    },
+    {
+      "id": "gateway-relays",
+      "flag": "--gateway-relays",
+      "type": "text",
+      "group": "join",
+      "default": "",
+      "label": "Gateway relays",
+      "hint": "For a gateway behind NAT, whose address ends in .reach.p2p-ai.invalid: its relays, 1 to 4 https addresses separated by commas. Comes in the join file.",
+      "pattern": "https_list",
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
+    },
+    {
+      "id": "gateway-rendezvous",
+      "flag": "--gateway-rendezvous",
+      "type": "text",
+      "group": "join",
+      "default": "",
+      "label": "Gateway rendezvous",
+      "hint": "For a gateway behind NAT: its rendezvous services, 1 to 4 https addresses separated by commas, a fallback for setting up a direct connection, or the only way in for a gateway with no relay (needs STUN servers). Comes in the join file.",
+      "pattern": "https_list",
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
+    },
+    {
+      "id": "also-join",
+      "flag": "--also-join",
+      "type": "file",
+      "group": "join",
+      "default": "",
+      "label": "Also serve another gateway",
+      "hint": "A join file from one more gateway's operator (up to 7; setup.sh also takes auto to pick one from the directories). The node keeps one connection per gateway and shares its job slots between them.",
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": "This node also takes work from the gateways in these join files, through the same gateway relay, which reaches only those addresses.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "upstream-mode",
+      "flag": "--upstream-mode",
+      "type": "choice",
+      "group": "join",
+      "default": "main-first",
+      "label": "How gateways share this node",
+      "hint": "Main first (the default): the other gateways only get work while the main gateway leaves the node idle. Parallel: every gateway gets a share of the job slots by its weight.",
+      "choices": [
+        {
+          "value": "main-first",
+          "label": "Main gateway first (default)",
+          "hint": "Others wait while the main gateway has work."
+        },
+        {
+          "value": "parallel",
+          "label": "Share in parallel",
+          "hint": "Each gateway gets a fair share of the slots."
+        }
+      ],
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "also-join",
+          "not": ""
+        }
+      ]
+    },
+    {
+      "id": "help-dev-orchestrators",
+      "flag": "--help-dev-orchestrators",
+      "type": "choice",
+      "group": "join",
+      "default": "off",
+      "label": "Help Dev-Orchestrators",
+      "hint": "Whether this node may also serve a Dev-Orchestrator (a person's own coding orchestrator). Off (the default) never; ask lets the owner approve each one; auto serves those listed.",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off (default)",
+          "hint": "Never serve a Dev-Orchestrator."
+        },
+        {
+          "value": "ask",
+          "label": "Ask me",
+          "hint": "The owner approves each Dev-Orchestrator first."
+        },
+        {
+          "value": "auto",
+          "label": "Automatic",
+          "hint": "Serve the Dev-Orchestrators that are listed, without asking."
+        }
+      ],
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "also-join",
+          "not": ""
+        }
+      ]
+    },
+    {
+      "id": "master-root-keys",
+      "flag": "--master-root-keys",
+      "type": "text",
+      "group": "join",
+      "default": "",
+      "label": "Master root keys",
+      "hint": "The P2P-AI master's root public keys (one, or two during a key change). With them, automatic Dev-Orchestrator picks trust only the master-signed list of account-verified hubs. Take them only from the project.",
+      "pattern": "root_keys",
+      "roles": [
+        "both",
+        "gateway",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "master",
+      "flag": "--master",
+      "type": "choice",
+      "group": "connectivity",
+      "default": "off",
+      "label": "Share with the P2P-AI master gateway",
+      "hint": "Off (the default): nothing is sent to the P2P-AI master gateway; STUN still works through the servers below. On: this gateway registers with the master, which can send work to it and its nodes (sandbox and limits still apply), and you are auto-discoverable.",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off (default)",
+          "hint": "Not auto-discoverable through the master and no P2P-AI-Stuns list; STUN uses the servers below."
+        },
+        {
+          "value": "on",
+          "label": "On (opt in)",
+          "hint": "Registers with the master gateway and lets your nodes run master work. Dormant until the master goes live."
+        }
+      ],
+      "roles": [
+        "both",
+        "gateway",
+        "node"
+      ],
+      "experimental": false,
+      "opens": "This gateway's signed advert (id, key, address) goes to the P2P-AI master gateway, and its work may run on your nodes.",
+      "profiles": [],
+      "needs": [],
+      "warns": [
+        {
+          "is": "off",
+          "text": "Master sharing is off: this computer is not auto-discoverable through the master gateway. STUN uses the servers chosen below; if none works on your network, others can reach it only with port forwarding or a relay."
+        }
+      ]
+    },
+    {
+      "id": "stun",
+      "flag": "--stun",
+      "type": "choice",
+      "group": "connectivity",
+      "default": "public",
+      "label": "STUN servers",
+      "hint": "STUN servers tell the connectivity agent and the NAT check this computer's public address, so other computers can connect without port forwarding. They work with or without the master gateway.",
+      "choices": [
+        {
+          "value": "public",
+          "label": "Public servers (recommended)",
+          "hint": "Google, Cloudflare and Nextcloud, the four TandemForge uses. They see this computer's public address."
+        },
+        {
+          "value": "custom",
+          "label": "Your own",
+          "hint": "The list in Your STUN servers."
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "hint": "No STUN server is asked; connections to other computers use relays only."
+        }
+      ],
+      "roles": [
+        "both",
+        "gateway",
+        "node"
+      ],
+      "experimental": false,
+      "opens": "Outbound UDP requests to each STUN server; its operator sees this computer's public address.",
+      "profiles": [],
+      "needs": [],
+      "warns": [
+        {
+          "is": "off",
+          "text": "STUN is off: this computer finds its public address only through relays. Without a relay, others may need port forwarding to reach it."
+        }
+      ]
+    },
+    {
+      "id": "stun-servers",
+      "flag": "--stun-servers",
+      "type": "text",
+      "group": "connectivity",
+      "default": "",
+      "label": "Your STUN servers",
+      "hint": "Only for STUN servers set to Your own: 1 to 4 STUN servers as host:port, separated by commas. Their operators see this computer's public address. Use TandemForge template fills in the same public servers.",
+      "pattern": "stun_list",
+      "roles": [
+        "both",
+        "gateway",
+        "node"
+      ],
+      "experimental": false,
+      "opens": "Outbound UDP requests from this computer to each STUN server; its operator sees this computer's public address.",
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "stun",
+          "is": "custom"
+        }
+      ],
+      "presets": [
+        {
+          "label": "Use TandemForge template",
+          "value": "stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478",
+          "hint": "Google, Cloudflare and Nextcloud: the four public STUN servers TandemForge uses. They see this computer's public address."
+        }
+      ]
+    },
+    {
+      "id": "linux",
+      "flag": "--linux",
+      "type": "choice",
+      "group": "environments",
+      "default": "base",
+      "label": "Linux environment",
+      "hint": "Where code jobs run: a hardened container with no network, a non-root user and a read-only root. Developer tools add compilers (1 to 3 GB). The other images add data tools, compiled languages, web testing or the Desktop Commander MCP server; Everything puts them all in one image (about 5 GB).",
+      "choices": [
+        {
+          "value": "base",
+          "label": "Base (small)"
+        },
+        {
+          "value": "dev-core-debian12",
+          "label": "Developer tools, Debian 12"
+        },
+        {
+          "value": "dev-core-ubi9",
+          "label": "Developer tools, Red Hat UBI 9"
+        },
+        {
+          "value": "dev-core-ubuntu2604",
+          "label": "Developer tools, Ubuntu 26.04"
+        },
+        {
+          "value": "dev-data-debian12",
+          "label": "Data tools (numpy, pandas, pyarrow), Debian 12"
+        },
+        {
+          "value": "dev-systems-debian12",
+          "label": "Compiled languages (Go, Rust, clang, cmake), Debian 12"
+        },
+        {
+          "value": "dev-web-debian12",
+          "label": "Web testing (Chromium, Playwright), Debian 12"
+        },
+        {
+          "value": "desktop-commander-debian12",
+          "label": "Desktop Commander MCP server, Debian 12"
+        },
+        {
+          "value": "dev-all-debian12",
+          "label": "Everything in one image (about 5 GB), Debian 12",
+          "hardware": {
+            "why": "The everything-in-one image is about 5 GB, on top of the rest of the setup.",
+            "disk_gib": 30
+          }
+        },
+        {
+          "value": "off",
+          "label": "Off (no code jobs)"
+        }
+      ],
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [
+        "linux"
+      ],
+      "needs": [],
+      "cost": "1 to 3 GB of disk for a dev-core image",
+      "recommended": "desktop-commander-debian12"
+    },
+    {
+      "id": "docker-tests",
+      "flag": "--docker-tests",
+      "type": "bool",
+      "group": "environments",
+      "default": false,
+      "label": "Docker compose tests",
+      "hint": "A broker starts tested compose stacks on this computer's Docker with no network and removes them afterwards. It is the one container that holds the Docker socket.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": "A broker container gets this computer's Docker socket (no network, runs only signed tests).",
+      "profiles": [
+        "docker-tests"
+      ],
+      "overlays": [
+        "compose.docker-tests.yml"
+      ],
+      "needs": [
+        "linux-engine",
+        "docker-26"
+      ]
+    },
+    {
+      "id": "universal",
+      "flag": "--universal",
+      "type": "bool",
+      "group": "environments",
+      "default": false,
+      "label": "Universal sandbox",
+      "hint": "A second node whose runner holds projects' universal copies: one image with every Debian 12 toolkit plus language servers (Python, TypeScript, Go), gitleaks and osv-scanner. No network, like the Linux environment. About 6 GB of disk and 2 GB of memory.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": "A second node and runner on this computer; projects' code is copied into it for flows (no network).",
+      "profiles": [
+        "universal"
+      ],
+      "overlays": [
+        "compose.universal.yml"
+      ],
+      "needs": [],
+      "cost": "about 6 GB of disk, 2 GB of memory",
+      "hardware": {
+        "why": "The universal sandbox is a second node with an image of about 6 GB that holds projects' copies.",
+        "ram_gib": 8,
+        "disk_gib": 15
+      }
+    },
+    {
+      "id": "web",
+      "flag": "--web",
+      "type": "choice",
+      "group": "web",
+      "default": "off",
+      "label": "Internet tools",
+      "hint": "Lets jobs fetch web pages through the egress proxy, which reaches public addresses only, never your network. Traffic leaves from your internet address.",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "docs",
+          "label": "Documentation sites only (recommended)"
+        },
+        {
+          "value": "open",
+          "label": "Any public site"
+        }
+      ],
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": false,
+      "opens": "Web requests leave from your internet address, through the egress proxy.",
+      "profiles": [
+        "web"
+      ],
+      "needs": [],
+      "recommended": "docs"
+    },
+    {
+      "id": "browser",
+      "flag": "--browser",
+      "type": "bool",
+      "group": "web",
+      "default": false,
+      "label": "Headless browser",
+      "hint": "Adds a headless Chromium (Playwright MCP) to the web runner so jobs can open pages, click and read them. Behind the same egress proxy. About 1 GB of memory.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "overlays": [
+        "compose.browser.yml"
+      ],
+      "needs": [],
+      "requires": [
+        {
+          "option": "web",
+          "not": "off"
+        }
+      ],
+      "cost": "about 1 GB of memory",
+      "recommended": true,
+      "hardware": {
+        "why": "The headless Chromium browser uses about 1 GB of memory beside the rest of the stack.",
+        "ram_gib": 8
+      }
+    },
+    {
+      "id": "windows-jobs",
+      "flag": "--windows-jobs",
+      "type": "choice",
+      "group": "winjobs",
+      "default": "vm",
+      "label": "Windows jobs run in",
+      "hint": "Where this computer runs the gateway's Windows jobs: the Windows VM, or your own Windows through OpenAI Codex's sandbox (a separate account with no network and no access to your files; one-time administrator setup; Docker Desktop only).",
+      "choices": [
+        {
+          "value": "vm",
+          "label": "Windows VM (recommended)",
+          "hint": "The Windows VM options below; nothing runs on this computer's own Windows."
+        },
+        {
+          "value": "codex-elevated",
+          "label": "This computer, Codex sandbox (experimental)",
+          "hint": "Windows with Docker Desktop only. Jobs run as Codex's offline sandbox account. AppContainer and Codex restricted arrive with the native Windows mode.",
+          "hardware": {
+            "why": "Windows jobs on this computer run in OpenAI Codex's Windows sandbox, which exists only on Windows.",
+            "os": [
+              "windows"
+            ]
+          }
+        }
+      ],
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": "Gateway Windows jobs run on your own Windows as Codex's sandbox account. Its one-time setup adds two local accounts and firewall and WFP rules.",
+      "profiles": [],
+      "needs": [],
+      "warns": [
+        {
+          "is": "codex-elevated",
+          "text": "Jobs can still write in folders that Everyone may write; keep valuable files out of such folders. Set up the Codex sandbox and start the runner below after Set up."
+        }
+      ]
+    },
+    {
+      "id": "windows",
+      "flag": "--windows-auto",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "Windows 11 VM when this computer can run it",
+      "hint": "Adds a Windows VM for Windows jobs when Docker gives containers KVM; otherwise setup skips it and says how to turn virtualization on. The first start downloads and installs Windows (30 to 90 minutes). You need your own Windows licence.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": "One container gets /dev/kvm, /dev/net/tun and NET_ADMIN (accepted risk); the VM itself has no way out after setup.",
+      "profiles": [
+        "windows",
+        "windows-prepare"
+      ],
+      "overlays": [
+        "compose.windows.yml"
+      ],
+      "needs": [
+        "kvm",
+        "linux-engine"
+      ],
+      "cost": "about 64 GB of disk and 4 to 8 GB of memory",
+      "recommended": true,
+      "alt_flags": [
+        "--windows"
+      ],
+      "requires": [
+        {
+          "option": "windows-jobs",
+          "is": "vm"
+        }
+      ],
+      "hardware": {
+        "why": "The Windows VM runs Windows 11 under QEMU with KVM: it needs virtualization, its own memory plus 4 GB for QEMU and the stack, its disk plus room for images, and it cannot run on a Mac.",
+        "os": [
+          "windows",
+          "linux"
+        ],
+        "virtualization": [
+          "windows",
+          "linux"
+        ],
+        "cpus": 4,
+        "ram_gib": 4,
+        "ram_plus_option": "windows-ram",
+        "disk_gib": 10,
+        "disk_plus_option": "windows-disk"
+      }
+    },
+    {
+      "id": "windows-version",
+      "flag": "--windows-version",
+      "type": "choice",
+      "group": "windows",
+      "default": "11",
+      "label": "Windows edition",
+      "hint": "11 is Windows 11 Pro with your licence. The Enterprise and LTSC evaluation editions run for 90 days.",
+      "choices": [
+        {
+          "value": "11",
+          "label": "Windows 11 Pro (your licence)"
+        },
+        {
+          "value": "11e",
+          "label": "Windows 11 Enterprise evaluation"
+        },
+        {
+          "value": "11l",
+          "label": "Windows 11 LTSC evaluation"
+        },
+        {
+          "value": "2025",
+          "label": "Windows Server 2025 evaluation"
+        }
+      ],
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
+        }
+      ]
+    },
+    {
+      "id": "windows-ram",
+      "flag": "--windows-ram",
+      "type": "number",
+      "group": "windows",
+      "default": 8,
+      "label": "VM memory (GB)",
+      "hint": "Memory for the Windows VM.",
+      "range": {
+        "min": 4,
+        "max": 256
+      },
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
+        }
+      ]
+    },
+    {
+      "id": "windows-cpus",
+      "flag": "--windows-cpus",
+      "type": "number",
+      "group": "windows",
+      "default": 4,
+      "label": "VM cores",
+      "hint": "CPU cores for the Windows VM.",
+      "range": {
+        "min": 1,
+        "max": 64
+      },
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
+        }
+      ]
+    },
+    {
+      "id": "windows-disk",
+      "flag": "--windows-disk",
+      "type": "number",
+      "group": "windows",
+      "default": 64,
+      "label": "VM disk (GB)",
+      "hint": "The VM's disk. It grows as Windows writes, up to this size.",
+      "range": {
+        "min": 64,
+        "max": 2048
+      },
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
+        }
+      ]
+    },
+    {
+      "id": "windows-prepare-minutes",
+      "flag": "--windows-prepare-minutes",
+      "type": "number",
+      "group": "windows",
+      "default": 240,
+      "label": "Install time limit (minutes)",
+      "hint": "How long the one-time download and install may take before setup gives up.",
+      "range": {
+        "min": 30,
+        "max": 1440
+      },
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
+        }
+      ]
+    },
+    {
+      "id": "windows-git",
+      "flag": "--windows-git",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "Git in the VM",
+      "hint": "Installs Git for Windows 2.56 in the VM at its first install. Setup downloads it while building the VM image and checks its pinned SHA-256.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "windows-python",
+      "flag": "--windows-python",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "Python in the VM",
+      "hint": "Installs Python 3.14 for all users in the VM at its first install, checked against its pinned SHA-256.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "windows-node",
+      "flag": "--windows-node",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "Node.js in the VM",
+      "hint": "Installs Node.js 26 LTS with npm in the VM at its first install, checked against its pinned SHA-256.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "windows-pwsh",
+      "flag": "--windows-pwsh",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "PowerShell 7 in the VM",
+      "hint": "Installs PowerShell 7.7 in the VM at its first install, checked against its pinned SHA-256. Windows PowerShell 5.1 is always there.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
+        }
+      ],
+      "recommended": true
+    }
+  ],
+  "internal_flags": [
+    {
+      "flag": "--host-ollama",
+      "why": "alias of --ollama host, kept for one release"
+    },
+    {
+      "flag": "--token",
+      "why": "always refused: a token on the command line shows in ps and shell history"
+    },
+    {
+      "flag": "--enroll-token",
+      "why": "always refused, same as --token"
+    },
+    {
+      "flag": "--no-start",
+      "why": "script plumbing: write the files only"
+    },
+    {
+      "flag": "--no-build",
+      "why": "script plumbing: release archives use prebuilt images"
+    },
+    {
+      "flag": "--no-probe",
+      "why": "never offered in the app: the isolation probes always run"
+    },
+    {
+      "flag": "--images",
+      "why": "the app always uses auto: pull each image pinned in images.lock, else build it from the bundled sources"
+    },
+    {
+      "flag": "--force",
+      "why": "the app asks before replacing files and passes this itself"
+    },
+    {
+      "flag": "--mock-ollama",
+      "why": "test only"
+    },
+    {
+      "flag": "-h",
+      "why": "help"
+    },
+    {
+      "flag": "--help",
+      "why": "help"
+    }
+  ]
+}

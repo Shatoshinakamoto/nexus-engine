@@ -1,0 +1,22 @@
+OK: 31 files match P2P-AI 0016d9bbe32b
+     Running unittests src/lib.rs (target/debug/deps/nexus_p2p_core-aea1a722e1395b02)
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/gateway_admin.rs (target/debug/deps/gateway_admin-9f5cfa7090fef499)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gateway_keys.rs (target/debug/deps/gateway_keys-e03522f4cab48636)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/join_file.rs (target/debug/deps/join_file-13add87f775d1e10)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+     Running tests/join_issue.rs (target/debug/deps/join_issue-5b8a8cea2bdb7922)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/master_list_vectors.rs (target/debug/deps/master_list_vectors-6c1210f1ce8edf3f)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/options_list.rs (target/debug/deps/options_list-c42e08b10ff86283)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/p2p_control_routes.rs (target/debug/deps/p2p_control_routes-e9520dd1d53051b4)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running tests/p2p_profile.rs (target/debug/deps/p2p_profile-385f7eeb30b18fde)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 987 filtered out; finished in 0.14s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 2.22s

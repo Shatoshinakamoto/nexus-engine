@@ -467,7 +467,9 @@ impl ProgressiveModelCycler {
     /// the Cortical Coverage Heatmap (`CAP-041`, `CAP-044`).
     pub fn step_turn(&mut self, prompt_signal: f32, finding: Option<SweepFinding>) -> Vec<usize> {
         let n = self.allocation.total_slices_count;
-        let m = self.allocation.config.concurrency_m;
+        // FM-V 2026-12-07: with more parallel slots than slices (M > N) the old loop mounted
+        // the same slice twice in one turn; mount each slice at most once.
+        let m = self.allocation.config.concurrency_m.min(n);
         let mut mounted = Vec::with_capacity(m);
 
         for offset in 0..m {
@@ -1378,6 +1380,18 @@ pub fn scrub_secrets_for_mesh(input: &str) -> String {
         let mut cursor = 0usize;
         while let Some(rel) = out[cursor..].find(marker) {
             let pos = cursor + rel;
+            // FM-V 2026-12-07: a marker only starts a secret at a word boundary. Before this,
+            // "sk-" inside "task-list" or "risk-free" redacted ordinary words and corrupted
+            // dataset rows. Real keys follow a separator (`=`, quote, space, start of text),
+            // so this does not let a key through (CWE-532 still covered).
+            let at_boundary = out[..pos]
+                .chars()
+                .next_back()
+                .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
+            if !at_boundary {
+                cursor = pos + marker.len();
+                continue;
+            }
             let after_marker = pos + marker.len();
             let end = out[after_marker..]
                 .find(|c: char| {

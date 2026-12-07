@@ -1,0 +1,8 @@
+auto: 7 GiB available of 15 GiB; 2 of 2 models fit
+auto: qwen2.5-coder-7b-instruct-q4_k_m (4.4 GiB) 2.4 tokens/s
+auto: using qwen2.5-coder-7b-instruct-q4_k_m ({"model":"qwen2.5-coder-7b-instruct-q4_k_m","bytes":4683073536,"maxTokens":2048,"warm":true,"tokensPerSecond":2.4,"cached":false})
+step 1: List { path: "." }
+  .:
+{"finished":false,"summary":"","steps":1,"filesWritten":[],"editsApplied":0,"commandsRun":0,"commandsPassed":0,"refused":[],"todos":[],"checksRun":0,"receipt":{"modelCalls":1,"promptChars":1449,"answerChars":7,"promptTokens":362,"completionTokens":3,"seconds":54.7,"compactions":0}}
+
+[driver] questions answered yes: 0, exit 1
