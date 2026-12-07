@@ -5994,6 +5994,9 @@ impl NexusEngine {
             step: 0,
             max_gen,
             done: false,
+            // RTM-6: opt-in adaptive draft length, only with the prompt-lookup drafter.
+            draft_tuner: (drafter.is_some() && crate::spec_adaptive::enabled())
+                .then(crate::spec_adaptive::DraftTuner::new),
             drafter,
             early_exit,
             spec_report: SpecReport::default(),
@@ -6542,6 +6545,8 @@ pub struct GenSession<'e> {
     max_gen: usize,
     done: bool,
     drafter: Option<PromptLookupDrafter>,
+    /// RTM-6: adaptive draft length for prompt lookup (`NEXUS_SPEC_ADAPTIVE=1`; `None` = fixed length).
+    draft_tuner: Option<crate::spec_adaptive::DraftTuner>,
     /// RCR-8: `(exit layers, draft length)` when drafts come from the model's own early exit instead of `drafter`.
     early_exit: Option<(usize, usize)>,
     spec_report: SpecReport,
@@ -6979,6 +6984,10 @@ impl<'e> GenSession<'e> {
         } else if let Some(d) = &self.drafter {
             let mut v = d.draft(&self.history);
             v.truncate(remaining);
+            // RTM-6: shorten the proposal to the length with the best expected tokens per pass time.
+            if let Some(t) = &self.draft_tuner {
+                v.truncate(t.choose(v.len()));
+            }
             tokens.extend_from_slice(&v);
         } else if let Some((exit, n)) = self.early_exit {
             // RCR-8 cube folding: the first `exit` layers draft the next tokens; the full model verifies them in
@@ -6987,6 +6996,9 @@ impl<'e> GenSession<'e> {
                 .engine
                 .early_exit_drafts(tok, pos, &mut self.state, exit, n.min(remaining))?;
             tokens.extend_from_slice(&v);
+        }
+        if let Some(t) = &mut self.draft_tuner {
+            t.on_plan(tokens.len());
         }
         Ok(Some(StepPlan { tokens, pos }))
     }
@@ -7710,6 +7722,9 @@ impl<'e> GenSession<'e> {
         }
         let drafts = &plan.tokens[1..];
         if drafts.is_empty() {
+            if let Some(t) = &mut self.draft_tuner {
+                t.on_complete(0, 0);
+            }
             self.last_logits = chain.swap_remove(0);
             return Ok(());
         }
@@ -7718,6 +7733,9 @@ impl<'e> GenSession<'e> {
         let accepted = crate::speculative::verify_greedy_speculative_step(&draft_usize, &chain)
             .map(|o| o.accepted_draft_count)
             .unwrap_or(0);
+        if let Some(t) = &mut self.draft_tuner {
+            t.on_complete(drafts.len(), accepted);
+        }
         self.spec_report.rounds += 1;
         self.spec_report.proposed += drafts.len() as u64;
         self.spec_report.accepted += accepted as u64;
