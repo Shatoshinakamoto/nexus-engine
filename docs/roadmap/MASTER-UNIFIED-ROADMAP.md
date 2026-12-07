@@ -239,6 +239,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Cognitive workspace: branchable database and KV anchors (fourth mode)](../features/cognitive-workspace.md)
 - [Latent thought bus (fourth mode CAP-543)](../features/latent-thought-bus.md)
 - [Per-request SLA contract envelope (fourth mode CAP-545)](../features/sla-contract-envelope.md)
+- [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
 
 ## Command reference
 
