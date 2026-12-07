@@ -9,6 +9,15 @@
 - `HistoryTest/benchmarks/README.md`: "Comparing two benchmarks (matched protocol)" checklist (BENCH-6).
 - Evidence: `HistoryTest/runs/2026-12-07_081254Z_diagnostics_a37aedc`.
 
+## 2026-12-07 - Swarm: activation gate carried to peer stages (SWM-17 part 2)
+
+### Added
+- Stage open may carry an activation-gate setting (`stage::gate_setting_ok`, `RemoteStage::open_gated`, `StageBackend::open_gated`, `SwarmManager::open_stage_gated`); `swarm_stage::stage_gate` (allowed: `off`, `keep=`, `tau=`, `sdown=`, `sffn=`, `pred=`); `StagedGeneration::set_gate`; generate route field `gate`.
+- Engine: a state may carry its own activation gate (crate-internal `InferenceState::set_gate`), used by stage states so the shared engine's gate stays as it is.
+- Tests: gated splits equal one node with the gate on (synthetic and real Qwen3-0.6B), refused gates.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2`](../HistoryTest/runs/2026-12-07_080717Z_swarm_0b9d1c2/RUN.md).
 ## 2026-12-07 - DRV-11: drive-health card on Runtime › Safeguards
 
 ### Added

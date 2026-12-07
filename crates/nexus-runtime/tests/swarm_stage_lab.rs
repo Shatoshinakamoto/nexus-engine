@@ -408,3 +408,59 @@ async fn sampled_generation_split_across_two_nodes_matches_local() {
     assert_ne!(runs[0], runs[1], "different seeds should sample different tokens");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// SWM-17: a split run with an activation gate (local layers through `StagedGeneration::set_gate`, peer layers
+/// through `RemoteStage::open_gated`) gives the tokens of one node running that gate engine-wide, while the shared
+/// engine's own gate stays off; gates a stage must not run are refused before any model is touched.
+async fn gated_split_matches_one_gated_node(path: &Path, cut: usize, gate: &str, max: usize) -> Vec<u32> {
+    let engine = Arc::new(NexusEngine::load(path, None).unwrap());
+    // One node with the gate on for the whole engine (the NNSR reference).
+    let one = NexusEngine::load(path, None).unwrap();
+    let g = nexus_runtime::swarm_stage::stage_gate(gate).unwrap();
+    one.set_activation_gate(g);
+    let ids = engine.tokenizer().encode("The capital of France is", true);
+    let want = reference(&one, &ids, max, None);
+    let dense = reference(&engine, &ids, max, None);
+    let me_id = Arc::new(NodeIdentity::ephemeral().unwrap());
+    let me = endpoint(Arc::clone(&me_id));
+    let (p, _) = peer(Arc::clone(&engine), PeerScope::Trusted, [me_id.public_key()].into_iter().collect());
+    let total = engine.manifest().layers.len();
+    let key: [u8; 32] = hex::decode(p.node_id()).unwrap().try_into().unwrap();
+    let dim = engine.embedding_dim() as u32;
+    let s = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+    let remote = RemoteStage::open_gated(s, &SWARM, cut as u32..total as u32, dim, Some(gate)).await.unwrap();
+    let mut g2 = StagedGeneration::new(&engine, vec![Segment::Local(0..cut), Segment::Remote(remote)]).unwrap();
+    g2.set_gate(Some(g));
+    let got = g2.generate_greedy(&ids, max, None).await.unwrap();
+    g2.close().await;
+    assert_eq!(got, want, "gated split differs from one node with the gate on");
+    assert_eq!(engine.activation_gate(), nexus_runtime::neuro_gate::ActivationGate::default(), "the shared engine's gate changed");
+    // Refused gates: profile (needs the requester's .nxn), research and measurement modes, out of range.
+    for bad in ["profile", "lpred=0.5", "ekeep=0.5", "sffn=2"] {
+        let s = me.connect(p.local_addr().unwrap(), key).await.unwrap();
+        assert_eq!(RemoteStage::open_gated(s, &SWARM, cut as u32..total as u32, dim, Some(bad)).await.err(), Some(Status::BadRequest), "{bad}");
+    }
+    eprintln!("RESULT gate={gate} cut={cut}/{total} tokens={} same_as_one_gated_node=true differs_from_dense={}", got.len(), got != dense);
+    got
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn gated_split_across_two_nodes_matches_one_gated_node() {
+    let dir = tmp("gated");
+    let path = synthetic(&dir);
+    for gate in ["sffn=0.6", "sdown=0.5", "keep=0.5"] {
+        gated_split_matches_one_gated_node(&path, 1, gate, 12).await;
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn real_gguf_gated_split_matches_one_gated_node() {
+    let Some(src) = std::env::var_os("NEXUS_SWARM_REAL_GGUF").map(PathBuf::from).filter(|p| p.is_file() && p.extension().is_some_and(|e| e == "gguf")) else {
+        eprintln!("skipped: set NEXUS_SWARM_REAL_GGUF to a .gguf file");
+        return;
+    };
+    for gate in ["sffn=0.75", "pred=0.5"] {
+        gated_split_matches_one_gated_node(&src, 14, gate, 12).await;
+    }
+}
