@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""
+File: scripts/work_loop_e2e.py
+Purpose: End-to-end check of `nexus-develop work` (CWF-10 / DEV-10, claude-rust/core/src/work_loop.rs) with a
+         scripted OpenAI-compatible model on 127.0.0.1: a coordinator plans two items, two worker threads write the
+         files in fresh contexts, the person-approved check fails once (a planted bug), the failure goes back, the
+         second round passes, and the board items end done. Hostile writes (outside the folder, another item's file)
+         are refused. A check that is not approved is never run.
+Usage: python3 scripts/work_loop_e2e.py claude-rust/target/debug/nexus-develop
+       python3 scripts/work_loop_e2e.py BINARY --real ENDPOINT MODEL   (a real local model on the same task; reports
+       whether the check passed, how many rounds and calls; only the scripted run asserts every step)
+Inputs / trust: the built binary; temporary folders only; the fake model listens on 127.0.0.1 only.
+Outputs: JSON {passed, failed, checks} on stdout; exit 0 when every check passes.
+Security: exercises CWE-22/CWE-73 (writes stay inside and on allowed names), approval digest gate (no unapproved
+          command runs), and that worker prompts carry the coordinator's message with its trust label.
+Dependencies: Python 3 standard library only.
+"""
+import hashlib
+import http.server
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+
+CHECKS = []
+PROMPTS = []
+
+
+def check(name, ok, detail=""):
+    CHECKS.append({"name": name, "ok": bool(ok), "detail": (detail if isinstance(detail, (dict, list)) else str(detail)[:600])})
+
+
+PLAN = {"items": [
+    {"title": "Arithmetic helpers", "files": ["calc.py"], "instructions": "add(a, b) and mul(a, b)."},
+    {"title": "String helpers", "files": ["strutil.py"], "instructions": "reverse(s) returns s reversed."},
+]}
+
+
+def answer(system, user):
+    """Scripted model: plan for the coordinator, files for workers (a planted bug fixed after a failed check)."""
+    if "coordinator of a small software project" in system:
+        return "Here is the plan:\n" + json.dumps(PLAN)
+    if "Your item: Arithmetic helpers" in user:
+        return ("FILE: calc.py\n```python\ndef add(a, b):\n    return a + b\n\n\ndef mul(a, b):\n    return a * b\n```\n"
+                "FILE: ../escape.py\n```\nprint('out')\n```\nFILE: check.py\n```\nprint('ok')\n```\n")
+    if "Your item: String helpers" in user:
+        if "The project check failed" in user:
+            return "FILE: strutil.py\n```python\ndef reverse(s):\n    return s[::-1]\n```\n"
+        return "FILE: strutil.py\n```python\ndef reverse(s):\n    return s\n```\n"
+    return "I do not know."
+
+
+class Fake(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):  # noqa: N802 (http.server API)
+        n = int(self.headers.get("content-length", "0"))
+        body = json.loads(self.rfile.read(min(n, 1 << 22)))
+        system = body["messages"][0]["content"]
+        user = body["messages"][1]["content"]
+        PROMPTS.append({"system": system, "user": user})
+        out = json.dumps({"choices": [{"message": {"role": "assistant", "content": answer(system, user)}}]}).encode()
+        self.send_response(200)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+
+    def log_message(self, *a):
+        pass
+
+
+def run(binary, data, *args):
+    return subprocess.run([binary, f"--nexus-data-dir={data}", *args], capture_output=True, text=True, timeout=120)
+
+
+def main():
+    binary = os.path.abspath(sys.argv[1])
+    real = sys.argv[2:3] == ["--real"]
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    endpoint = sys.argv[3] if real else f"http://127.0.0.1:{srv.server_address[1]}"
+    model = sys.argv[4] if real else "scripted"
+    tmp = tempfile.mkdtemp(prefix="nexus-work-e2e-")
+    data, proj = os.path.join(tmp, "data"), os.path.join(tmp, "proj")
+    os.makedirs(data)
+    os.makedirs(proj)
+    try:
+        check_py = "from calc import add, mul\nfrom strutil import reverse\nassert add(2, 3) == 5\nassert mul(4, 5) == 20\nassert reverse('abc') == 'cba', 'reverse is wrong'\nprint('all good')\n"
+        with open(os.path.join(proj, "check.py"), "w") as f:
+            f.write(check_py)
+        pj = json.loads(run(binary, data, "act", "projectCreate", json.dumps({"name": "Tiny"})).stdout)["value"]["id"]
+        ck = json.loads(run(binary, data, "act", "checkAdd", json.dumps({"projectId": pj, "name": "check", "argv": ["python3", "check.py"]})).stdout)["value"]["id"]
+        common = ["work", "--project", pj, "--check", ck, "--root", proj, "--goal", "Write calc.py and strutil.py so check.py passes.",
+                  "--endpoint", endpoint, "--model", model, "--workers", "2", "--rounds", "3"]
+
+        # Not approved: refused before any model call or command.
+        r = run(binary, data, *common)
+        check("unapproved check: refused, nothing run", r.returncode == 1 and "not approved" in r.stderr and not PROMPTS, r.stderr)
+
+        # The person approves the exact command (what the window's native dialog does): digest of argv + workdir.
+        board_path = os.path.join(data, "develop", "board.json")
+        board = json.load(open(board_path))
+        digest = hashlib.sha256(b"python3\x00check.py\x00\x01").hexdigest()
+        for c in board["checks"]:
+            if c["id"] == ck:
+                c["approvedDigest"] = digest
+        json.dump(board, open(board_path, "w"))
+
+        if real:
+            r = subprocess.run([binary, f"--nexus-data-dir={data}", *common], capture_output=True, text=True, timeout=3600)
+            rep = json.loads(r.stdout) if r.stdout.strip() else {}
+            files = {n: open(os.path.join(proj, n)).read() for n in sorted(os.listdir(proj)) if n.endswith(".py")}
+            check(f"real model {model}: check passed", r.returncode == 0 and rep.get("passed"), {"exit": r.returncode, "report": rep, "log": r.stderr[-1500:], "files": files})
+            return finish(srv, tmp)
+        r = run(binary, data, *common)
+        rep = json.loads(r.stdout) if r.stdout.strip() else {}
+        check("loop passes on round 2 after the failure goes back", r.returncode == 0 and rep.get("passed") and rep.get("rounds") == 2, [r.returncode, rep, r.stderr[-400:]])
+        check("5 model calls: plan + 2 workers x 2 rounds", rep.get("modelCalls") == 5, rep.get("modelCalls"))
+        check("hostile writes refused (outside, another file)", len(rep.get("refusedWrites", [])) == 4 and not os.path.exists(os.path.join(tmp, "escape.py"))
+              and open(os.path.join(proj, "check.py")).read() == check_py, rep.get("refusedWrites"))
+        worker_prompts = [p["user"] for p in PROMPTS if "worker thread" in p["system"]]
+        check("worker prompts carry the coordinator's message with its trust label", all('trust="model"' in u and "Item " in u for u in worker_prompts[:2]), worker_prompts[0][:400] if worker_prompts else "")
+        check("fresh context: a worker sees only its own item's files", all(("calc.py" in u) != ("strutil.py" in u.split("Current files:")[-1]) for u in worker_prompts), "")
+        check("round 2 prompt carries the check failure as data", any("The project check failed" in u and "reverse is wrong" in u for u in worker_prompts), "")
+        b = json.loads(run(binary, data, "show", "--json").stdout)
+        items = [i for i in (b.get("items") or b.get("board", {}).get("items", [])) if i.get("projectId") == pj]
+        check("board items done on check evidence", len(items) == 2 and all(i["state"] == "done" for i in items), [i.get("state") for i in items])
+        c = json.loads(run(binary, data, "coord", "show", "--json").stdout)
+        cv = c.get("coord", c)
+        roles = [x for x in cv["roles"] if x["projectId"] == pj]
+        check("three threads: one coordinator, two workers done", len(roles) == 3 and sum(x["role"] == "coordinator" for x in roles) == 1
+              and all(x.get("status") == "done" for x in roles if x["role"] == "worker"), [(x["role"], x.get("status")) for x in roles])
+    finally:
+        srv.shutdown()
+        shutil.rmtree(tmp, ignore_errors=True)
+    return finish(None, None)
+
+
+def finish(srv, tmp):
+    if srv:
+        srv.shutdown()
+    if tmp:
+        shutil.rmtree(tmp, ignore_errors=True)
+    passed = sum(c["ok"] for c in CHECKS)
+    print(json.dumps({"passed": passed, "failed": len(CHECKS) - passed, "checks": CHECKS}, indent=2))
+    return 0 if passed == len(CHECKS) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

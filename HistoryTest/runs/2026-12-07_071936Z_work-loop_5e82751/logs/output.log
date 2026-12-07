@@ -1,0 +1,12 @@
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 306 filtered out; finished in 0.00s
+
+ok   unapproved check: refused, nothing run
+ok   loop passes on round 2 after the failure goes back
+ok   5 model calls: plan + 2 workers x 2 rounds
+ok   hostile writes refused (outside, another file)
+ok   worker prompts carry the coordinator's message with its trust label
+ok   fresh context: a worker sees only its own item's files
+ok   round 2 prompt carries the check failure as data
+ok   board items done on check evidence
+ok   three threads: one coordinator, two workers done
+e2e passed 9 failed 0

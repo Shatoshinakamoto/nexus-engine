@@ -1,7 +1,7 @@
 # NT-12 research: verifiable training by replay (measured, 2026-12-07)
 
 Roadmap row: `NT-12` in [`roadmap/NETWORK-TRAINING-ROADMAP.md`](../roadmap/NETWORK-TRAINING-ROADMAP.md).
-Status: **research. Nothing ships from this page**; a follow-up row (`NT-16`) is proposed in section 5.
+Status: research. Follow-up `NT-16`: `nexus-runtime update replay` was built the same day ([command](../commands/update.md)).
 
 ## 1. Question
 

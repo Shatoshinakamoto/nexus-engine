@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "602dd2960e005fc3beeaaa66c1438b13962240e680b7913eaa3c324dcaf90cea",
+   "size": 1753
+  },
+  "command.txt": {
+   "sha256": "a644242d1fb2f2e3ccb1255ef425da5c96bbb538454ae7138585c69d43322ce9",
+   "size": 654
+  },
+  "environment.md": {
+   "sha256": "922bcd83d7490ff938bfccb715ecc9398b6b32cb6abe2fb767e45310fc14da13",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "374f582f72f7e8626562400c643b10cdfc35edfc91e134fabac13a3062a0a19a",
+   "size": 1064
+  },
+  "results/summary.txt": {
+   "sha256": "343ae19d9041d20a1a19f1891169867d8401d5529f041fd240aed8b26a586ab8",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "91c226c2f88535f0ec53ad68f287d7a370e5fe263416f565c0a4d38e05a8c723",
+  "run_id": "2026-12-07_071936Z_work-loop_5e82751"
+ },
+ "run": {
+  "area": "work-loop-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5e82751987ed56a8035169a9f6aa46c28823a4bc",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:20:08Z",
+  "dirty": true,
+  "duration_s": 72.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_072008Z_work-loop-real_5e82751",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CWF-10 real: local models run the 3-thread work loop (Qwen2.5-Coder 1.5B Q8_0, Qwen2.5 0.5B Q8_0)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

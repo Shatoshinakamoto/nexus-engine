@@ -1186,6 +1186,20 @@
           "licence": "bsd-2-clause"
         }
       ]
+    },
+    "qwen2.5-coder-1.5b-instruct-gguf": {
+      "repo": "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF",
+      "revision": "f86cb2c1fa58255f8052cc32aeede1b7482d4361",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "small coder chat model (Q8_0) for the CWF-10 work-loop real run",
+      "files": [
+        {
+          "path": "qwen2.5-coder-1.5b-instruct-q8_0.gguf",
+          "size": 1894532160,
+          "sha256": "507de59046601282ba768a9789900e6ccf60ed93ddf346730b7c68eb0715bc47"
+        }
+      ]
     }
   }
 }
