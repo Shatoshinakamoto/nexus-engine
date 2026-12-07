@@ -2,6 +2,26 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Sweep sources, streaming and model-defaults write (SWP-14..18)
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-59, CWE-73, CWE-306, CWE-345, CWE-400
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/{sweep_sources.rs, sweep_plus.rs, sweep_exec.rs, server.rs, main.rs},
+  claude-ui retrieval views, claude-rust core action lists
+- **What changed:** folder sweeps read only under roots the operator lists in `NEXUS_SWEEP_ROOTS`; the request names
+  `root/relative` and `..`, absolute paths and symlinks are refused, with caps on file size (512 KiB), files (2000),
+  entries (50,000) and depth (24). One source per request. Extras are validated with ranges (votes 2-7, temperature
+  0.1-1.5, groups 2-32, shards 2-8) and unknown keys fail. The confidence floor fails closed. Streamed text passes
+  the same output gate as the JSON route before it is sent. The model-defaults route is a management route
+  (token required), writes a new file only, refuses to overwrite and records a security event; it changes metadata
+  only, never weights. The desktop asks for confirmation before it runs.
+- **Why it is secure now:** least privilege and deny by default on file access (NIST AC-3, AC-6), input validation
+  (SI-10), resource limits (SC-5), integrity of model files (SI-7), audit of model writes (AU-2).
+- **Verification:** `cargo test -p nexus-runtime --lib sweep` (44 tests) and `--test sweep_routes_http`
+  (refusals for unapproved folder, `..`, two sources, unknown extras, overwrite); HistoryTest
+  `2026-12-07_212114Z_runtime-sweep_772f8d4`.
+- **Accepted risk:** files under an approved root are shown to the model as is; the operator chooses the roots.
+
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02

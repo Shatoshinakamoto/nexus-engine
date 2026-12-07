@@ -121,6 +121,10 @@ model file; model replies are untrusted output; slices can carry prompt-injectio
 | The stop decision is checked against slice text, not taken from the model; slices are marked as data in the system prompt | OWASP LLM01 (prompt injection), CWE-345 |
 | Question, slices, answer, candidate and every raw reply pass the runtime content gate (prompt and output stages) | W5-F6, D10 |
 | Control characters removed from stored replies and notes; ids with control characters refused | CWE-117 |
+| Folder sources only under roots listed in `NEXUS_SWEEP_ROOTS` (deny by default); `..` and absolute parts refused; links never followed; canonical prefix re-checked before every read; per-file 512 KiB, 2,000 files, 50,000 entries, depth 24 | CWE-22, CWE-59, CWE-400, NIST AC-3 |
+| Extras validated with allow-listed ranges (votes 2..=7, shards 2..=8, groups 2..=32, floor 0..=1); custom orders pass the same permutation check as a client state; voting and the confidence floor can only remove answers; a floor with no confidence figure rejects (fail closed); HyDE passages and group summaries rank only and never ground an answer | CWE-20, CWE-345, CWE-636 |
+| `/sweep/stream` gates every cycle's model text before sending it; a refusal sends `error` and stops the run; bounded channels | W5-F6, CWE-400 |
+| `POST /v1/nexus/retrieval/model-defaults` is a management route and a desktop SENSITIVE action; it writes a new file only (refuses an existing name or a link at the target) through `rewrite_manifest` | CWE-306, CWE-73, CWE-59, NIST SI-7, AU-2 |
 | `POST /v1/nexus/retrieval/settings` is a management route (token + local origin) and a desktop SENSITIVE action (native confirmation + audit); changes are recorded as security events | CWE-306, NIST AC-3, AU-2 |
 | Settings file: links refused, atomic `create_new` + rename; a broken file blocks sweeps instead of silently using defaults (fail closed) | CWE-59, CWE-367, CWE-636 |
 | `rewrite_manifest`: may not change tensors, layers, architecture or the payload digest; payload re-hashed while copying; new header digest; output must be new | CWE-345, CWE-73, FIPS 180-4 |
@@ -334,3 +338,107 @@ model's own template does not write, so it reasoned out loud and ran out of repl
 `ANSWER:` on the same line, so every cycle was `unparsed` (one question, 6 cycles, 28 minutes, no answer). The parser
 now reads only the text after the last `<channel|>` or `</think>`; evidence is still checked word for word in a shown
 slice. Unit test `parser_reads_the_reply_after_a_reasoning_marker`, run [`2026-12-07_041634Z_runtime-sweep-parse_80f9480`](../../HistoryTest/runs/2026-12-07_041634Z_runtime-sweep-parse_80f9480/RUN.md).
+
+## 9. 2026-12-07 additions: extras, sources, streaming, model defaults, chat
+
+### 9.1 What was added
+
+| Roadmap row | What | Where |
+|---|---|---|
+| SWP-14 | `POST /v1/nexus/sweep/stream`: Server-Sent Events, one `cycle` event per finished cycle (the `CycleRecord`), then `done` with the body `/sweep/run` returns, or `error`. Closing the stream stops the sweep after the current cycle; the last state can be resumed | `server.rs`, `sweep_exec::run_sweep_observed` |
+| SWP-15 | `source: {"document": "<doc id>"}` sweeps an ingested document chunk by chunk (ids `name#chunk`); `source: {"dataset": {"domain": "<tag>"}}` sweeps `.nxdataset` ledger rows (id = row id; the known-wrong negative example is left out) | `sweep_sources.rs` |
+| SWP-16 | `source: {"folder": {"path": "<root name>/<relative path>", "max_chars": 1500}}`: one slice per top-level definition (`fn`, `def`, `class`, `function`, Markdown heading, ...), ids `relative/path:line`; CLI `sweep --folder <dir>` | `sweep_sources.rs`, `main.rs` |
+| SWP-17 | `extras.parallel: {"shards": 2..8, "models": [...]}`: map-merge. The BM25-ranked slices are dealt round-robin to the shards (each shard gets some of the best slices), each shard sweeps on its own engine in its own thread, the grounded answers are merged by majority (tie: best-ranked evidence slice) | `sweep_plus::map_merge` |
+| SWP-18 | `extras.policy`: any Fourth Mode governor slice policy runs a real sweep. New seeded orders `random`, `hotspot` (BM25-weighted draw), `antithetic` (0, n-1, 1, n-2, ...) are also plain `order` values | `sweep_plus::policy_profile`, `sweep_exec::visit_order` |
+| SWP-C3 | `.nxm` v2.1 composites: `defaults.composite.retrieval` is read through the verified composite reader and used before the embedded manifest's block; `model_defaults_from` says which | `sweep_plus::composite_retrieval_block` |
+| SWP-C6 | `POST /v1/nexus/retrieval/model-defaults` `{model, retrieval \| null, out}` writes `<out>.nexus` with the block (source unchanged); desktop Model Workshop › Retrieval defaults (also on Runtime › Retrieval) | `server.rs`, `RuntimeRetrieval.tsx` |
+| SWP-C7 | Chat › Answer from a document: paste or open a text file, ask; the runtime sweeps it (rule router on) and the chat gets the answer, the word-for-word quote and the slice id, or "No grounded answer" | `components/DocumentAnswer.tsx`, `lib/documentAnswer.ts` |
+| SWP-C8, R9 | `extras.auto`: rule router (see the table below) | `sweep_plus::auto_profile` |
+| SWP-R2 | `extras.expand: "hyde"`: the model drafts a short passage that would answer; BM25 ranks slices against question + passage | `sweep_plus::hyde_order` |
+| SWP-R3 | `extras.embedding_model: "<model>"`: cosine rank from native embeddings fused with BM25 by reciprocal rank (k = 60) | `sweep_plus::dense_rrf_order` |
+| SWP-R4 | `extras.two_level: {"group": 2..32}`: consecutive groups are summarised (cache by SHA-256 of the group text), groups ranked first, then slices inside each group | `sweep_plus::two_level_order` |
+| SWP-R7 | `extras.votes: {"k": 2..7, "temperature": 0.1..1.5}`: k seeded samples per cycle; only a strict majority answer passes, else `NOT FOUND` | `sweep_plus::ExtrasModel` |
+| SWP-R8 | `extras.min_confidence: 0..1`: an answer whose mean top-1 probability (`GenerationResult.confidence`) is below the floor is withheld | `sweep_plus::ExtrasModel` |
+
+Rule router (`extras.auto`, first match wins; the request's own options always win over it):
+
+| Condition | Options |
+|---|---|
+| at most 4 slices | `full` |
+| aggregation cue ("how many", "list all", "every ", "count ", "summarize", "compare", ...) | `full`, sequential |
+| multi-hop cue (" both ", " before ", " after ", " whose ", " who ", ...) | `until_answered`, ranked, doubling, notes, confirm |
+| anything else | `until_answered`, ranked, doubling (the measured best on the PC, §8) |
+
+### 9.2 Why the stop rule stays sound
+
+Orderers (HyDE, dense, two-level, governor policies) only change which slices come first. Voting and the confidence
+floor only remove answers. A drafted passage or a group summary is never a slice, so a quote from it never matches.
+The executor still accepts an answer only when its evidence is copied word for word from a slice shown in that cycle.
+
+### 9.3 Use
+
+```bash
+# Codebase folder, rule router (CLI; the folder is yours, links are not followed)
+echo '{"auto": true}' > /tmp/extras.json
+nexus-runtime sweep --model qwen.nexus --question "Where is the retry limit set?" --folder ./src --extras /tmp/extras.json
+
+# Server: approve a root first (deny by default), then sweep a folder under it
+export NEXUS_SWEEP_ROOTS=/home/me/projects          # OS path-list; each root's last name is its handle
+curl -s localhost:11436/v1/nexus/sweep/run -H 'content-type: application/json' -d '{
+  "model": "qwen", "question": "Where is the retry limit set?",
+  "source": {"folder": {"path": "projects/app/src"}}, "extras": {"auto": true}}'
+
+# Stream cycles as they finish
+curl -sN localhost:11436/v1/nexus/sweep/stream -H 'content-type: application/json' -d '{
+  "model": "qwen", "question": "What colour is the door?", "text": "...", "options": {"mode": "full"}}'
+
+# Two shards in parallel, HyDE ranking, 3 votes, confidence floor
+curl -s localhost:11436/v1/nexus/sweep/run -H 'content-type: application/json' -d '{
+  "model": "qwen", "question": "...", "text": "...",
+  "extras": {"expand": "hyde", "votes": {"k": 3}, "min_confidence": 0.6, "parallel": {"shards": 2}}}'
+
+# New model file with its own defaults (management token)
+curl -s localhost:11436/v1/nexus/retrieval/model-defaults -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" \
+  -H 'content-type: application/json' -d '{"model": "qwen", "out": "qwen-sweep", "retrieval": {"mode": "until_answered", "schedule": "doubling"}}'
+```
+
+Response additions: `extras` (`order_source`, router `reasons`, HyDE `hypothesis`, preparation tokens, `vote_splits`,
+`low_confidence`), `resolved.router`, `resolved.model_defaults_from`, `resolved.folder` (files read and skipped), and
+`map_merge` instead of `report` for a parallel sweep. Only one orderer (expand, embedding_model, two_level) and one
+of `policy` / `auto` per request.
+
+`NEXUS_SWEEP_ROOTS` (environment, read per request): OS path-list of folders the server may sweep. Unset = folder
+sweeps refused. Each root is canonicalised; a request names it by its last path component. Recommended: only project
+folders, never a home directory or a drive root (an over-broad root exposes everything under it to anyone with access
+to the runtime port).
+
+### 9.4 Limitations
+
+- The extras are **opt-in** and stay off by default until a real-model benchmark shows a gain (owner rule
+  2026-12-06); the cloud B4 run is small (§8) and the decision run is PC check P-SWP-1 in the roadmap §F.
+- HyDE and two-level spend extra model calls before the sweep (`prep_prompt_tokens` in the report); on a corpus that
+  fits a few cycles they cost more than they save.
+- Votes multiply the cycle cost by k. Map-merge on one CPU engine runs shards side by side on the same cores, so the
+  wall time gain needs several engines or spare cores (`serial_ms` vs `total_ms` shows it).
+- Map-merge shards cannot resume a saved state; P2P peers as shards are not wired.
+- The folder splitter is a language-agnostic heuristic: a definition indented inside a block (nested function) stays
+  in its parent's slice; very long units are cut at line ends.
+- The desktop uses `/sweep/run`; it does not show cycles live (the bridge has no streaming call for runtime actions).
+
+### 9.5 Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `folder sweeps are off: no folders are approved (set NEXUS_SWEEP_ROOTS)` | set the variable for the runtime process to the project folder(s) and restart it |
+| `that folder is not under an approved root` | the first path part must be the last name of an approved root; no `..` |
+| `choose at most one of expand, embedding_model and two_level` | pick one orderer |
+| `embedding_model is not an embedding model` | name an embedding model (EmbeddingGemma, Qwen3-Embedding, ...) |
+| `a model with the new name already exists` | choose another `out` name; nothing is overwritten |
+| `two_level would make N groups (max 128)` | raise `group` or use fewer slices |
+
+### 9.6 Test evidence
+
+Unit tests `sweep_plus::tests` (12), `sweep_sources::tests` (6), `sweep_exec` (existing, all pass), route test
+`crates/nexus-runtime/tests/sweep_routes_http.rs` (stream, document, dataset, folder, map-merge, policy, auto,
+model defaults), desktop `claude-ui/tests/retrieval.test.ts` (18) and `claude-rust` core: run
+[`2026-12-07_212114Z_runtime-sweep_772f8d4`](../../HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4/RUN.md). Real-model cloud run of SWP-B4 and the extras: §8, "2026-12-07 cloud run" table.

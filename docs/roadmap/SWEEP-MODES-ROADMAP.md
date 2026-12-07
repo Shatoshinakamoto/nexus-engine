@@ -6,8 +6,16 @@ answered, sweep N cycles, incremental sweeps, more efficient sweep designs), a p
 desktop app. Feature page: [`features/sweep-modes.md`](../features/sweep-modes.md). Research and citations:
 [`research/selective-retrieval-plan.md`](../research/selective-retrieval-plan.md).*
 
-Status words: **Done** (built and tested, run archived), **Partial**, **Planned**, **Research** (needs an experiment
-before it can be planned). A row is Done only with an archived `HistoryTest/` run.
+Status words: **Done** (built and tested, run archived), **Built (opt-in)** (built and tested, run archived, but
+off by default until a real-model benchmark shows it helps, per the owner's benchmark rule of 2026-12-06),
+**Partial**, **Planned**, **Research** (needs an experiment before it can be planned). A row is Done only with an
+archived `HistoryTest/` run.
+
+*2026-12-07 cloud pass (thread "Finish sweep modes roadmap"): rows SWP-14..18, C3, C6..C8, R2..R4, R7..R9, W4 and B4
+moved; the code is in `sweep_plus.rs` (opt-in extras) and `sweep_sources.rs`, with the route test
+`tests/sweep_routes_http.rs` and the desktop changes listed in the rows. Unit and route runs:
+[`2026-12-07_212114Z_runtime-sweep_772f8d4`](../../HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4/RUN.md); real-model cloud run of B4: in progress (archived in the next commit).
+PC checks for the next full pass are in §F.*
 
 ## A. Sweep modes over data slices (native runtime)
 
@@ -26,11 +34,11 @@ before it can be planned). A row is Done only with an archived `HistoryTest/` ru
 | SWP-11 | `POST /v1/nexus/sweep/run` with content gate | Done | |
 | SWP-12 | Fix MA-36: the planning cycler fabricated "Verified invariant" findings | Done | now records none |
 | SWP-13 | Real-model benchmark: one-shot full audit vs full, cycles, until-answered (3 variants), incremental | Done | PC 26/28, no wrong stops (`HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`); cloud 4/4 (`HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a`) |
-| SWP-14 | Stream sweep progress (SSE per cycle) | Planned | |
-| SWP-15 | Sweep a `.nxdataset` / document index directly (slices from the dataset ledger and `documents.rs`) | Planned | today the caller passes text or slices |
-| SWP-16 | Sweep a codebase folder (slices per file / function, ids `path:line`) with path confinement | Planned | CWE-22 checks needed |
-| SWP-17 | Parallel cycles across loaded engines or P2P peers (map step), then a merge step | Planned | builds on the batching scheduler |
-| SWP-18 | Wire the governor's policies (`RandomStratifiedBucket`, `IncrementalRoundRobin`, ...) to real sweeps instead of slice numbers | Planned | the governor still plans only |
+| SWP-14 | Stream sweep progress (SSE per cycle) | Done | `POST /v1/nexus/sweep/stream`: one `cycle` event per cycle (gated before sending), then `done`; closing the stream stops the sweep after the current cycle (`run_sweep_observed`). Desktop still uses `/sweep/run` (the bridge has no SSE call for runtime actions) |
+| SWP-15 | Sweep a `.nxdataset` / document index directly (slices from the dataset ledger and `documents.rs`) | Done | `source: {"document": id}` and `source: {"dataset": {"domain": ...}}` (`sweep_sources.rs`); ids `name#chunk` / row id |
+| SWP-16 | Sweep a codebase folder (slices per file / function, ids `path:line`) with path confinement | Done | `source: {"folder": {"path": "<root>/<rel>"}}` only under `NEXUS_SWEEP_ROOTS` (deny by default), CLI `sweep --folder`; links never followed, `..` refused, size caps (CWE-22/59/400) |
+| SWP-17 | Parallel cycles across loaded engines or P2P peers (map step), then a merge step | Built (opt-in) | `extras.parallel` (2..=8 shards over loaded engines; `sweep_plus::map_merge`): round-robin over the ranked slices, majority merge. P2P peers as shards are not wired (they belong to the swarm thread); PC check P-SWP-3 measures the speed-up |
+| SWP-18 | Wire the governor's policies (`RandomStratifiedBucket`, `IncrementalRoundRobin`, ...) to real sweeps instead of slice numbers | Done | `extras.policy`: every `SliceExecutionPolicy` maps to a real sweep (new seeded orders `random`, `hotspot`, `antithetic`); `adaptive_hybrid` uses the rule router |
 
 ## B. Configurable retrieval (three levels)
 
@@ -38,35 +46,35 @@ before it can be planned). A row is Done only with an archived `HistoryTest/` ru
 |---|---|---|---|
 | SWP-C1 | Runtime level: `retrieval-settings.json`, `GET/POST /v1/nexus/retrieval/settings` (management), CLI `retrieval-settings`, `allow_model_defaults` switch | Done | [`configuration/retrieval-settings.md`](../configuration/retrieval-settings.md) |
 | SWP-C2 | Model level: `retrieval` block in the `.nexus` manifest (and the `.nxm` embedded manifest); `retrieval-defaults` CLI with verified rewrite | Done | [`commands/retrieval-defaults.md`](../commands/retrieval-defaults.md) |
-| SWP-C3 | Model level for `.nxm` v2.1 composites: `defaults.composite.retrieval` read by the runtime | Planned | needs the composite chat path |
+| SWP-C3 | Model level for `.nxm` v2.1 composites: `defaults.composite.retrieval` read by the runtime | Done | read through the verified composite reader before the manifest's block (`model_defaults_from`: `composite` / `manifest`); in `/sweep/run`, `/retrieval/resolve` and the CLI |
 | SWP-C4 | Request level and merge with per-field source report; `POST /v1/nexus/retrieval/resolve` | Done | |
 | SWP-C5 | Desktop: Runtime → Retrieval settings card (sensitive action) and "Try a sweep" card | Done | `RuntimeRetrieval.tsx` |
-| SWP-C6 | Desktop: per-model retrieval defaults editor in Model Workshop (calls `retrieval-defaults`) | Planned | needs a runtime route that writes a new model file under the models folder |
-| SWP-C7 | Chat: "Answer from a document" mode that runs a sweep instead of one-shot chat | Planned | |
-| SWP-C8 | `mode: auto` (Adaptive-RAG-style router choosing the mode per question) | Research | EXP needed |
+| SWP-C6 | Desktop: per-model retrieval defaults editor in Model Workshop (calls `retrieval-defaults`) | Done | `POST /v1/nexus/retrieval/model-defaults` (management) writes a NEW `.nexus`; desktop action `retrievalModelDefaultsSet` (sensitive: confirmation + audit); card in Model Workshop › Retrieval defaults and on Runtime › Retrieval |
+| SWP-C7 | Chat: "Answer from a document" mode that runs a sweep instead of one-shot chat | Done | Chat toolbar › Answer from a document (`components/DocumentAnswer.tsx`): sweeps a pasted or opened text file with a runtime model (rule router on) and adds the grounded answer with its quote to the chat; PC check P-SWP-5 clicks it |
+| SWP-C8 | `mode: auto` (Adaptive-RAG-style router choosing the mode per question) | Built (opt-in) | `extras.auto`: deterministic rule router (tiny corpus → full; aggregation cue → full sequential; multi-hop cue → ranked doubling + notes + confirm; else ranked doubling); reasons shown in `resolved.router`. A learned router stays research (SWP-R9) |
 
 ## C. Smarter selective retrieval (research plan items)
 
 | Id | Task | Status | Depends on |
 |---|---|---|---|
-| SWP-R2 | HyDE query expansion before ranking | Planned | — |
-| SWP-R3 | Dense slice index (native embeddings) fused with BM25 by reciprocal rank | Planned | native embedding forward (native runtime thread) |
-| SWP-R4 | RAPTOR-style two-level sweep (cluster summaries, then descend) | Planned | summary cache by content hash |
-| SWP-R5 | Mamba/SSM state carry for incremental sweeps on hybrid models | Research | SSM state export/import in the engine; EXP-SWP-05 |
-| SWP-R6 | Quest-style query-aware KV page selection | Research | paged KV per-page key bounds |
-| SWP-R7 | Sampled k-way self-consistency vote | Planned | non-greedy sampling per cycle |
-| SWP-R8 | Per-token log-probs in `GenerationResult`, then a confidence floor in the stop rule | Planned | engine change (coordinate with native runtime thread) |
-| SWP-R9 | Automatic mode selection | Research | SWP-C8 |
+| SWP-R2 | HyDE query expansion before ranking | Built (opt-in) | —; `extras.expand: "hyde"`; the drafted passage only ranks, never grounds. Cloud B4 result in §8 of the feature page |
+| SWP-R3 | Dense slice index (native embeddings) fused with BM25 by reciprocal rank | Built (opt-in) | native embedding forward (done); `extras.embedding_model`: `embed_text` per slice, RRF k=60. Needs an embedding model; PC check P-SWP-2 |
+| SWP-R4 | RAPTOR-style two-level sweep (cluster summaries, then descend) | Built (opt-in) | summary cache by content hash (done); `extras.two_level.group`: consecutive groups, model summaries cached by SHA-256 of the group text |
+| SWP-R5 | Mamba/SSM state carry for incremental sweeps on hybrid models | Research | SSM state export/import in the engine; EXP-SWP-05 (design in the research plan §5.1; needs a real hybrid model, PC check P-SWP-6) |
+| SWP-R6 | Quest-style query-aware KV page selection | Research | paged KV per-page key bounds; EXP-SWP-08 (research plan §5.1) |
+| SWP-R7 | Sampled k-way self-consistency vote | Built (opt-in) | non-greedy sampling per cycle (done); `extras.votes {k, temperature}`: seeded samples, strict majority or `NOT FOUND` |
+| SWP-R8 | Per-token log-probs in `GenerationResult`, then a confidence floor in the stop rule | Built (opt-in) | engine confidence report (done, arena L9); uses `GenerationResult.confidence.mean_top1`; `extras.min_confidence` withholds lower answers; fails closed with no figure |
+| SWP-R9 | Automatic mode selection | Partial | SWP-C8; rule router shipped opt-in (SWP-C8); a learned router needs labelled questions from the B4 runs first |
 
 ## D. Weight-slice sweeps (need the native runtime)
 
 | Id | Task | Status |
 |---|---|---|
-| SWP-W1 | CALM-style early exit with calibrated confidence | Research |
-| SWP-W2 | LayerSkip early exit + self-speculative verification (for models trained with it) | Research |
-| SWP-W3 | Mixture-of-Depths routing at inference (for MoD-trained models) | Research |
-| SWP-W4 | MoE expert offloading with LRU cache, joined to `big_model.rs` sliced loading | Planned |
-| SWP-W5 | Next-layer expert prefetch (pre-gating heuristic) | Research |
+| SWP-W1 | CALM-style early exit with calibrated confidence | Research (EXP-SWP-09: per-layer top-1 agreement with the last layer on real prompts; needs the PC pass) |
+| SWP-W2 | LayerSkip early exit + self-speculative verification (for models trained with it) | Research (needs a LayerSkip-trained checkpoint; none is converted yet) |
+| SWP-W3 | Mixture-of-Depths routing at inference (for MoD-trained models) | Research (no public MoD-trained checkpoint to convert; kept as research) |
+| SWP-W4 | MoE expert offloading with LRU cache, joined to `big_model.rs` sliced loading | Partial (2026-12-07 review: RAM copies of hot experts are DRV-5 `NEXUS_HOT_EXPERT_CACHE`, cold experts NNS-9 elastic precision; copies are never evicted while loaded because references are handed out, so LRU eviction needs ref-counted handouts first) |
+| SWP-W5 | Next-layer expert prefetch (pre-gating heuristic) | Research (same-layer prefetch NRT-4 measured a net loss on the 671B PC run, 2026-12-01: 472 s vs 346 s to first token; a next-layer guess ships only if a PC A/B shows a gain, P-SWP-7) |
 
 ## E. Benchmarks and test runs
 
@@ -75,6 +83,21 @@ before it can be planned). A row is Done only with an archived `HistoryTest/` ru
 | SWP-B1 | `tests/real/runtime/sweep_bench.py` (seeded planted-fact corpus, 7 configurations) | Done |
 | SWP-B2 | Cloud run, Phi-4-mini Q4 | Done (1 question × 4 configs, 4/4, `HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a`) |
 | SWP-B3 | PC run on A: with a larger local model (dual verification) | Done (Llama 3.1 8B q4_0, 4 × 7, 26/28, `HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`) |
-| SWP-B4 | Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03) | Planned |
-| SWP-B5 | Desktop end-to-end: Runtime → Retrieval "Try a sweep" against a real runtime (cloud Xvfb + PC) | Planned (queued with the desktop-on-native-runtime work) |
+| SWP-B4 | Paraphrased questions (EXP-SWP-04) and two-hop questions (EXP-SWP-03) | Built (cloud run in progress: `sweep_bench.py --set paraphrase|twohop`, extras configurations; larger model on the PC: P-SWP-1) |
+| SWP-B5 | Desktop end-to-end: Runtime → Retrieval "Try a sweep" against a real runtime (cloud Xvfb + PC) | Done (PC click-through 4/4 incl. "Try a sweep" on Gemma 4 E2B, `HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a`; cloud HTTP route runs in the feature page §8; the 2026-12-07 additions are P-SWP-5) |
 | SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`) | Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image_produce.rs:659-664`; verified `4/4` pass on Windows in `HistoryTest/runs/2026-12-02_205324Z_runtime_4eb55d3`) |
+
+## F. PC checks for the next full pass (added 2026-12-07)
+
+The owner's rule (2026-12-07): no PC runs now; each needed check is listed here for the single full pass. All on the
+A: drive, model files from LM Studio / Ollama as the long-runs note says.
+
+| Id | Check | Rows it verifies |
+|---|---|---|
+| P-SWP-1 | `python3 -I tests/real/runtime/sweep_bench.py <nexus-runtime.exe> <Gemma 4 E2B or Llama 3.1 8B .nexus> --out A:\nexus-tests\sweep-b4-<date> --set paraphrase --configs until_ranked_k3,auto_ranked,hyde_k3,two_level_k3,votes3_k3,floor06_k3`, then the same with `--set twohop` and `--set planted` | SWP-B4, R2, R4, R7, R8, C8 (decide which extras become defaults) |
+| P-SWP-2 | Same as P-SWP-1 with an embedding model and `extras.embedding_model` (HTTP bench `sweep_bench_http.py` through `/sweep/run`) | SWP-R3 |
+| P-SWP-3 | `map_merge2_k3` vs `until_ranked_k3` on the real-document HTTP set; compare `total_ms` vs `serial_ms` | SWP-17 |
+| P-SWP-4 | `curl -N` on `/v1/nexus/sweep/stream` with Gemma 4 E2B: cycle events arrive as cycles end; closing the client stops the run | SWP-14 |
+| P-SWP-5 | Desktop click-through: Chat › Answer from a document (text file), Model Workshop › Retrieval defaults (writes a new model, confirmation shown), Runtime › Retrieval › Smarter retrieval | SWP-C6, C7, B5 |
+| P-SWP-6 | Hybrid Mamba model (when one is converted): EXP-SWP-05 state carry vs notes | SWP-R5 |
+| P-SWP-7 | DeepSeek 671B: next-layer prefetch A/B, only if a design shows promise in the cloud first | SWP-W5 |

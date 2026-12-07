@@ -1,3 +1,23 @@
+## 2026-12-07 - Sweep roadmap: sources, streaming, opt-in extras, model defaults, document chat
+
+### Added
+- Sweep sources: `source` on `POST /v1/nexus/sweep/run` takes a stored document, the `.nxdataset` ledger (by
+  domain) or an approved folder (`NEXUS_SWEEP_ROOTS`, read-only, no links, capped). CLI `sweep --folder`.
+  (`crates/nexus-runtime/src/sweep_sources.rs`; SWP-14, SWP-15, SWP-C3)
+- `POST /v1/nexus/sweep/stream`: server-sent events per cycle, then `done` or `error` (SWP-16).
+- `POST /v1/nexus/retrieval/model-defaults`: writes a NEW model file whose manifest carries sweep defaults; never
+  overwrites. Composite `.nxm` v2.1 retrieval blocks are read before the manifest (SWP-18, SWP-C6, SWP-C7).
+- Opt-in extras (`extras` key, CLI `--extras`, `sweep_plus.rs`): rule-based auto router, governor policies, HyDE
+  expansion, dense + BM25 rank fusion, two-level summaries, sampled votes, confidence floor, map-merge over shards,
+  and `random`/`hotspot`/`antithetic` orders. None is a default (SWP-17, SWP-C8, SWP-R2..R4, R7, R8).
+- Desktop: "Smarter retrieval" section and model defaults card in Runtime > Retrieval, a Retrieval defaults step in
+  Model Workshop, and "Answer from a document" in Chat. Parity fixtures regenerated.
+- `tests/real/runtime/sweep_bench.py --set paraphrase|twohop` and the extras configs (SWP-B4, SWP-B5).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4`, `HistoryTest/runs/2026-12-07_212129Z_claude-ui_772f8d4`,
+  `HistoryTest/runs/2026-12-07_212151Z_claude-rust_772f8d4`; the cloud benchmark run follows in the next commit.
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed
