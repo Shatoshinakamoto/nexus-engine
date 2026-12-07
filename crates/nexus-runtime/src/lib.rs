@@ -66,6 +66,8 @@ pub mod engine;
 pub mod error;
 pub mod fidelity_gate;
 pub mod fourth_mode;
+/// Fourth mode cognitive git with a branchable SQLite database and KV anchors (opt-in, CAP-401..404, 527..529).
+pub mod cognitive_workspace;
 pub mod fourth_mode_domains;
 pub mod fourth_mode_safeguards;
 pub mod fuse_native;

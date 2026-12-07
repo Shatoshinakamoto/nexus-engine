@@ -220,6 +220,10 @@ pub struct RuntimeAppState {
     /// AR-01 counters: loads actually started, and requests that waited for another request's load.
     pub(crate) load_flight_counts: (std::sync::atomic::AtomicU64, std::sync::atomic::AtomicU64),
     pub cognitive_git: RwLock<crate::fourth_mode::CognitiveGitRepo>,
+    /// Fourth mode cognitive workspace (CAP-401/527..529): branchable SQLite database and KV
+    /// anchors per commit. Off (`None`) until `POST /v1/nexus/state/workspace/enable`; while on,
+    /// the state routes go through it and `cognitive_git` mirrors its commit graph.
+    pub cognitive_workspace: tokio::sync::Mutex<Option<crate::cognitive_workspace::CognitiveWorkspace>>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
     /// Exported ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`);
     /// bounded, in memory only, with the withdraw / output registry.
@@ -519,6 +523,7 @@ impl RuntimeAppState {
             ),
             memory_arbiter: RwLock::new(crate::memory_arbiter::MemoryArbiter::new()),
             cognitive_git: RwLock::new(cognitive_git),
+            cognitive_workspace: tokio::sync::Mutex::new(None),
             dataset_ledger: RwLock::new(dataset_ledger),
             ledger_exports: RwLock::new(crate::dataset_ledger_export::LedgerExportRegistry::new()),
             produced_components: RwLock::new(
@@ -2195,6 +2200,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
         // CAP-528: checkout moves HEAD to a commit without recording a lesson.
         .route("/v1/nexus/state/checkout", post(handle_v1_nexus_state_checkout))
+        // Fourth mode cognitive workspace (opt-in): database and context per commit.
+        .route("/v1/nexus/state/workspace/enable", post(handle_v1_nexus_state_workspace_enable))
+        .route("/v1/nexus/state/db/execute", post(handle_v1_nexus_state_db_execute))
+        .route("/v1/nexus/state/db/query", post(handle_v1_nexus_state_db_query))
+        .route("/v1/nexus/state/context", post(handle_v1_nexus_state_context))
         .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
         .route("/v1/nexus/state/merge", post(handle_v1_nexus_state_merge))
         .route(
@@ -8511,9 +8521,16 @@ async fn handle_v1_nexus_state_fork(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StateForkRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
-    let mut git = state.cognitive_git.write().await;
-    let commit_id = git.fork(&req.branch_name, &req.ssm_delta, req.new_bindings)?;
-    drop(git);
+    let mut ws = state.cognitive_workspace.lock().await;
+    let commit_id = if let Some(ws) = ws.as_mut() {
+        let id = ws.fork(&req.branch_name, &req.ssm_delta, req.new_bindings)?;
+        *state.cognitive_git.write().await = ws.git.clone();
+        id
+    } else {
+        let mut git = state.cognitive_git.write().await;
+        git.fork(&req.branch_name, &req.ssm_delta, req.new_bindings)?
+    };
+    drop(ws);
     let _ = state.persist_fourth_mode_state().await;
     Ok(Json(serde_json::json!({
         "commit_id": commit_id,
@@ -8531,11 +8548,124 @@ async fn handle_v1_nexus_state_revert(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StateRevertRequest>,
 ) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateCommit>, ApiError> {
-    let mut git = state.cognitive_git.write().await;
-    let commit = git.revert(&req.target_commit_id, req.failure_lesson)?;
-    drop(git);
+    let commit = workspace_revert(&state, &req.target_commit_id, req.failure_lesson).await?;
     let _ = state.persist_fourth_mode_state().await;
     Ok(Json(commit))
+}
+
+/// Reverts or checks out through the workspace when it is on (restoring the database and the
+/// context), otherwise through the plain commit graph.
+async fn workspace_revert(
+    state: &Arc<RuntimeAppState>,
+    target: &str,
+    lesson: Option<String>,
+) -> std::result::Result<crate::fourth_mode::CognitiveStateCommit, ApiError> {
+    let mut ws = state.cognitive_workspace.lock().await;
+    if let Some(ws) = ws.as_mut() {
+        let c = ws.revert(target, lesson)?;
+        *state.cognitive_git.write().await = ws.git.clone();
+        return Ok(c);
+    }
+    drop(ws);
+    let mut git = state.cognitive_git.write().await;
+    Ok(git.revert(target, lesson)?)
+}
+
+/// `POST /v1/nexus/state/workspace/enable` (opt-in, CAP-401/527): turns on the cognitive
+/// workspace, adopting the current commit graph. Management route (prefix `/v1/nexus/state/`).
+async fn handle_v1_nexus_state_workspace_enable(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut ws = state.cognitive_workspace.lock().await;
+    if ws.is_none() {
+        let git = state.cognitive_git.read().await.clone();
+        *ws = Some(crate::cognitive_workspace::CognitiveWorkspace::with_git(git)?);
+    }
+    let head = ws.as_ref().map(|w| w.git.head_commit_id.clone());
+    Ok(Json(serde_json::json!({ "enabled": true, "head_commit_id": head })))
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkspaceSqlRequest {
+    sql: String,
+    #[serde(default)]
+    params: Vec<serde_json::Value>,
+}
+
+/// JSON parameter -> SQLite value (null, integer, real, text only; CWE-20).
+fn json_to_sql(v: &serde_json::Value) -> std::result::Result<rusqlite::types::Value, ApiError> {
+    use rusqlite::types::Value as V;
+    Ok(match v {
+        serde_json::Value::Null => V::Null,
+        serde_json::Value::Bool(b) => V::Integer(*b as i64),
+        serde_json::Value::Number(n) => match n.as_i64() {
+            Some(i) => V::Integer(i),
+            None => V::Real(n.as_f64().unwrap_or(0.0)),
+        },
+        serde_json::Value::String(t) => V::Text(t.clone()),
+        _ => return Err(RuntimeError::InvalidInput("SQL parameters must be null, bool, number or string".into()).into()),
+    })
+}
+
+fn sql_to_json(v: &rusqlite::types::Value) -> serde_json::Value {
+    use rusqlite::types::Value as V;
+    match v {
+        V::Null => serde_json::Value::Null,
+        V::Integer(i) => (*i).into(),
+        V::Real(r) => serde_json::Number::from_f64(*r).map(Into::into).unwrap_or(serde_json::Value::Null),
+        V::Text(t) => t.clone().into(),
+        V::Blob(b) => hex::encode(b).into(),
+    }
+}
+
+async fn with_workspace<T>(
+    state: &Arc<RuntimeAppState>,
+    f: impl FnOnce(&mut crate::cognitive_workspace::CognitiveWorkspace) -> crate::error::Result<T>,
+) -> std::result::Result<T, ApiError> {
+    let mut ws = state.cognitive_workspace.lock().await;
+    let ws = ws.as_mut().ok_or_else(|| {
+        RuntimeError::InvalidInput("cognitive workspace is off; POST /v1/nexus/state/workspace/enable".into())
+    })?;
+    Ok(f(ws)?)
+}
+
+/// `POST /v1/nexus/state/db/execute`: one parameterized statement on the working database.
+async fn handle_v1_nexus_state_db_execute(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<WorkspaceSqlRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let params = req.params.iter().map(json_to_sql).collect::<std::result::Result<Vec<_>, _>>()?;
+    let n = with_workspace(&state, |ws| ws.execute(&req.sql, &params)).await?;
+    Ok(Json(serde_json::json!({ "rows_changed": n })))
+}
+
+/// `POST /v1/nexus/state/db/query`: one read-only parameterized query on the working database.
+async fn handle_v1_nexus_state_db_query(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<WorkspaceSqlRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let params = req.params.iter().map(json_to_sql).collect::<std::result::Result<Vec<_>, _>>()?;
+    let rows = with_workspace(&state, |ws| ws.query(&req.sql, &params)).await?;
+    let rows: Vec<Vec<serde_json::Value>> = rows.iter().map(|r| r.iter().map(sql_to_json).collect()).collect();
+    Ok(Json(serde_json::json!({ "rows": rows })))
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkspaceContextRequest {
+    tokens: Vec<u32>,
+}
+
+/// `POST /v1/nexus/state/context`: sets the context tokens the next commit anchors (KV anchor).
+async fn handle_v1_nexus_state_context(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<WorkspaceContextRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let anchor = with_workspace(&state, |ws| {
+        ws.set_context(&req.tokens)?;
+        Ok(crate::cognitive_workspace::KvAnchor::of(ws.context()).anchor_id)
+    })
+    .await?;
+    Ok(Json(serde_json::json!({ "tokens": req.tokens.len(), "anchor_id": anchor })))
 }
 
 #[derive(Debug, Deserialize)]
@@ -8549,9 +8679,7 @@ async fn handle_v1_nexus_state_checkout(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StateCheckoutRequest>,
 ) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateCommit>, ApiError> {
-    let mut git = state.cognitive_git.write().await;
-    let commit = git.revert(&req.target_commit_id, None)?;
-    drop(git);
+    let commit = workspace_revert(&state, &req.target_commit_id, None).await?;
     let _ = state.persist_fourth_mode_state().await;
     Ok(Json(commit))
 }
@@ -8565,10 +8693,19 @@ struct StateDiffRequest {
 async fn handle_v1_nexus_state_diff(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StateDiffRequest>,
-) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateDiff>, ApiError> {
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    if let Some(ws) = state.cognitive_workspace.lock().await.as_ref() {
+        // Workspace on: neural diff plus row-level database diff and shared KV prefix.
+        let d = ws.diff(&req.commit_a, &req.commit_b)?;
+        let mut v = serde_json::to_value(&d.neural).map_err(|e| RuntimeError::InvalidInput(e.to_string()))?;
+        v["database_tables"] = serde_json::to_value(&d.tables).unwrap_or_default();
+        v["schema_differs"] = d.schema_differs.into();
+        v["shared_kv_prefix_tokens"] = d.shared_kv_prefix_tokens.into();
+        return Ok(Json(v));
+    }
     let git = state.cognitive_git.read().await;
     let diff = git.diff(&req.commit_a, &req.commit_b)?;
-    Ok(Json(diff))
+    Ok(Json(serde_json::to_value(diff).unwrap_or_default()))
 }
 
 #[derive(Debug, Deserialize)]
@@ -8587,6 +8724,16 @@ async fn handle_v1_nexus_state_merge(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<StateMergeRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let mut guard = state.cognitive_workspace.lock().await;
+    if let Some(w) = guard.as_mut() {
+        // Workspace on: three-way database merge as well (CAP-529).
+        let m = w.merge(&req.commit_a, &req.commit_b, req.fisher_weight_a)?;
+        *state.cognitive_git.write().await = w.git.clone();
+        drop(guard);
+        let _ = state.persist_fourth_mode_state().await;
+        return Ok(Json(serde_json::to_value(m).unwrap_or_default()));
+    }
+    drop(guard);
     let mut git = state.cognitive_git.write().await;
     let (merged_id, conflicting_keys) =
         git.merge_reporting_conflicts(&req.commit_a, &req.commit_b, req.fisher_weight_a)?;
@@ -11131,7 +11278,7 @@ mod tests {
         .await
         .ok()
         .unwrap();
-        assert!(diff.added_or_changed_bindings.contains_key("mode"));
+        assert!(diff["added_or_changed_bindings"].get("mode").is_some());
 
         let Json(merged) = handle_v1_nexus_state_merge(
             State(Arc::clone(&state)),
