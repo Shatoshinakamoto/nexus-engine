@@ -15,7 +15,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** integrity of evidence (NIST SI-7, AU-10) and input validation (ASVS V5); predictions
   stay labelled as predictions (`RTM-D1`).
 - **Verification:** `cargo test --release -p nexus-runtime --lib fit_recommend` 4/4; real check with tamper cases
-  (short pair set, reused discovery card, edited plan, swapped models) all `keep-baseline` (`HistoryTest/runs/RUNID`).
+  (short pair set, reused discovery card, edited plan, swapped models) all `keep-baseline` (`HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d`).
 
 ## 2026-12-07 — Model residency budget (RTM-9)
 - **Type:** hardening

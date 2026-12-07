@@ -5,7 +5,7 @@
   efficiency from signed measured fit cards, predictions with 80 % intervals and P(speed >= floor), knob-distance
   ranking, and a frozen confirmation plan (hash fixed before runs, fresh paired cards, margin + worst-pair limit;
   any refusal keeps the baseline). Real check `tests/real/runtime/fit_recommend_real.py`: 19 of 21 measurements
-  inside the interval on 7 cloud models; all 4 tamper cases kept the baseline (`HistoryTest/runs/RUNID`).
+  inside the interval on 7 cloud models; all 4 tamper cases kept the baseline (`HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d`).
 
 ## 2026-12-07 - Shared-prefix attention lab (RTM-10)
 
