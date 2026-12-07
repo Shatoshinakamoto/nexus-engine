@@ -207,6 +207,12 @@ pub async fn reconcile(models_dir: PathBuf) {
             cfg.private_servers = true;
             record("private-servers-on");
         }
+        // SWM-11: serve inference stages of shared models only when the user turned inference sharing on; the
+        // peer scope (trusted / all) is checked per request by the swarm layer.
+        if settings.inference.enabled {
+            let audit: nexus_swarm::stage::StageAudit = Arc::new(|_peer: &[u8; 32]| record("stage-served-untrusted-peer"));
+            cfg.stages = Some(nexus_swarm::stage::StageHooks { backend: crate::swarm_stage::shared_backend(), audit: Some(audit) });
+        }
         match SwarmManager::start(cfg).await {
             Ok(manager) => {
                 // SECURITY: the kill switch may have been engaged while STUN ran; never keep a manager then (SWM-D3).
@@ -247,7 +253,10 @@ pub async fn reconcile(models_dir: PathBuf) {
         let mut g = slot();
         let Some(node) = g.as_mut() else { return };
         if let Some((m, files)) = built {
-            let _ = node.manager.share(m, files);
+            let swarm = m.swarm_id();
+            if node.manager.share(m, files).is_ok() && settings.inference.enabled {
+                crate::swarm_stage::shared_backend().register_path(swarm, f.clone());
+            }
         }
         // Shared, or not shareable (not a GGUF model, too many slices): either way not retried this run.
         node.shared.insert(f);

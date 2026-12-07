@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a27572360dba9b7303e11815d6ae6edd8f5b20600ca4c490f6c1637623404801",
+   "size": 2207
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ead8f61fa0a8008d23ad4777b80b058af128c43acca400b6f2f3ef9438803b32",
+   "size": 134
+  },
+  "logs/moe_group_ab.log": {
+   "sha256": "84b256e3b15c604d0dc8d086529ca94caa55bcab62d4b4f5a2c4b6b4f7be1853",
+   "size": 840
+  },
+  "results/summary.txt": {
+   "sha256": "1866bc1ffe8957da5f45db269b78090667629003ed541a9de64ddda3efd510de",
+   "size": 407
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b072ce6e4b9579c66c2985c3bd371040ba9892817fb83a84fbe929de12665a6b",
+  "run_id": "2026-12-07_064815Z_claude-ui_a80489d"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T06:51:45Z",
+  "commit": "6688bd948",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:51:45Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065145Z_runtime-latency_6688bd9",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Find latency improvements (LAT-9 MoE)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LAT-9 MoE grouped expert dispatch A/B on DeepSeek-V2-Lite Q4_0 (rejected)",
+  "verdict": "pass",
+  "verdict_reason": "No measurable gain: the routed experts are already sharded across the pool per matvec, so batching dispatches saves only microseconds against ~270 ms per token. Change not shipped."
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/swm13ct/t3.sh /home/user/models/swarm13/Qwen3-0.6B-Q8_0.gguf

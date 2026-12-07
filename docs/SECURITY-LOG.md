@@ -10,6 +10,22 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** optional "Stop when I start talking" listens to the microphone while generated speech plays; `speechStart` forwards `engine` and `speed`.
 - **Why it is secure now:** off by default; the microphone opens only after the shell's `voice.arm` (native consent, audited, time-limited window, NIST AC-3/AU-2); audio is reduced to one level number per frame and dropped, nothing is recorded, stored or sent (CWE-359); all tracks stop when listening ends; `engine` is an allow-list and `speed` is range-checked in the page and again in the runtime, and the shell forwards documented keys only (CWE-20, CWE-915).
 - **Verification:** [`2026-12-07_065300Z_claude-ui_cc629db`](../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md) (onset detector ignores NaN/negative/Infinity levels; speed refusals; endpoint parity).
+## 2026-12-07 — SWM-11: inference stages across peers
+- **Type:** hardening (new network-facing feature, off by default)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-190, CWE-330, CWE-400, CWE-639, CWE-664, CWE-770
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/stage.rs` (new), `discovery.rs` (`serve_node_session_full`), `manager.rs` (`ManagerConfig::stages`, `open_stage`, `run.cube.stage` advert), `crates/nexus-runtime/src/swarm_stage.rs` (new), `swarm_node.rs`
+- **What changed:** peers can run a layer range of a shared model for another node (residuals in, residuals out over the encrypted, compressed swarm session).
+- **Why it is secure now:** served only with `swarm.inference.enabled`, and every request is authorized against `run.cube.stage` with the current switches and peer scope (`trusted` by default; `all` writes one `stage-served-untrusted-peer` security event per peer, NIST AC-3 / AU-2, `SWM-D7`); the kill switch denies; stage ids come from the CSPRNG and are bound to the peer that opened them (CWE-330, CWE-639); positions must grow so cache rows cannot be rewritten (CWE-664); lengths are checked with checked arithmetic and values must be finite in both directions (CWE-20, CWE-190, CWE-125); stages per peer (4) and in total (32), items per call (512), width (16,384) and idle time are capped (CWE-400, CWE-770); models are loaded only from files the node already shares, one at a time, on the blocking pool. **Accepted risk:** a stage peer sees residuals from which prompt text can be inferred; this is the owner's decision for scope `all` (`SWM-D7`).
+- **Verification:** [`2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed (incl. `stage` unit tests for scope, refusals, caps and audit; `swarm_stage_lab` same tokens with injection in both scopes and via the manager).
+## 2026-12-07 — External allow-list widened to 33 reference hosts (QAH-11)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-601 considered
+- **Severity:** low (no CVSS; design change)
+- **Affected:** `claude-ui/src/shared/links.ts`, `claude-rust/core/src/links.rs`, `docs/files/claude-desktop-allowlists.md`
+- **What changed:** the owner chose to let Develop › Quality's reference links open in the browser. 33 exact hosts were added (OWASP, MITRE CWE, NIST, CISA, OSV, FIRST, SLSA, RustSec, language documentation and performance guides).
+- **Why it is acceptable:** the rules stay the same (https only, exact host, no credentials or port, length and control-character checks, rate limit in the shell), so look-alikes and subdomains are refused. The residual risk is that a model reply could open any page on these documentation hosts; three are `*.github.io` project pages owned by their authors. None hosts arbitrary user uploads at the listed host.
+- **Verification:** `cargo test -p claude-rust-core --lib` (test `every_reference_opens_and_look_alikes_do_not`), `--test parity`, `npm test` in claude-ui (`audit-diff-links.test.ts` pins the list and look-alikes); see the HistoryTest runs linked from the changelog.
 
 ## 2026-12-07 — Coordinator reply budget: bounded setting, person-only
 - **Type:** hardening

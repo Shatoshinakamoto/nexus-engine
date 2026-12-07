@@ -6,6 +6,14 @@
 
 ### Evidence
 - [`2026-12-07_065300Z_claude-ui_cc629db`](../HistoryTest/runs/2026-12-07_065300Z_claude-ui_cc629db/RUN.md): typecheck, 23 UI tests (incl. `tests/barge-in.test.ts`), 13 Rust parity tests.
+## 2026-12-07 - Latency: MoE expert grouping measured and rejected; stream gate cadence kept (LAT-9, LAT-17)
+
+### Changed
+- `docs/roadmap/LATENCY-PLAN.md`: `LAT-9` done. Grouping all routed experts of a DeepSeek MoE layer into one pool
+  dispatch gave the same tokens but no measurable gain on DeepSeek-V2-Lite (3.61 vs 3.55 tok/s), so no code shipped.
+  `LAT-17` closed: the media stream gate keeps `CHECK_EVERY` 160 bytes (`LAT-SR-4`: no safety gate is weakened for
+  latency).
+- Evidence: `HistoryTest/runs/2026-12-07_065145Z_runtime-latency_6688bd9`.
 
 ## 2026-12-07 - Coordinator workflows: reply budget (CWF-12 done)
 
@@ -16,6 +24,11 @@
 - Evidence: `HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d` (18 coord unit tests, e2e 20/20),
   `HistoryTest/runs/2026-12-07_064400Z_claude-ui_4d9966d` (UI suite). Run `2026-12-07_064245Z` marked invalid (harness
   started without the binary path).
+
+## 2026-12-07 - Reference links open with one click (QAH-11)
+
+### Changed
+- The external-link allow-list (`claude-ui/src/shared/links.ts`, `claude-rust/core/src/links.rs`) now holds the 33 security, language and performance reference hosts used by Develop › Quality (owner decision 2026-12-07). Exact hosts only; listed with reasons in [`files/claude-desktop-allowlists.md`](files/claude-desktop-allowlists.md). Evidence: [`2026-12-07_064739Z_claude-rust-links_a80489d`](../HistoryTest/runs/2026-12-07_064739Z_claude-rust-links_a80489d/RUN.md), [`2026-12-07_064815Z_claude-ui_a80489d`](../HistoryTest/runs/2026-12-07_064815Z_claude-ui_a80489d/RUN.md).
 
 ## 2026-12-07 - Coordinator workflows: CWF-11 queues on the P2P-AI gateway
 
@@ -32,6 +45,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Speculative decoding re-measured after the faster kernels (RTM-18)
+
+### Added
+- `tests/real/runtime/spec_remeasure.py`: plain vs prompt lookup (k = 2, 4, 8) vs early exit on real GGUF models, alternating repetitions, token-equality check.
+
+### Evidence
+- [`062920Z`](../HistoryTest/runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md), [`063944Z`](../HistoryTest/runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md): same tokens everywhere; prompt lookup 1.04-1.36x and never slower; early exit 0.19-0.22x (stays off). No default changed.
+## 2026-12-07 - Swarm: inference stages across peers (SWM-11)
+
+### Added
+- `nexus_swarm::stage`: stage protocol (open / run / close), `StageServer`, `RemoteStage`, `StageHooks`; `discovery::serve_node_session_full`; `SwarmManager::open_stage`; managers advertise `run.cube.stage` for shared models when `swarm.inference.enabled` is on and a backend is given.
+- `nexus_runtime::swarm_stage`: `EngineStageBackend` (runs a layer range of a shared model for a peer) and `StagedGeneration` (local ranges + peer stages, greedy, mid-answer injection as a delta prefill through the same stages). The swarm node serves stages when inference sharing is on.
+- Test `crates/nexus-runtime/tests/swarm_stage_lab.rs`: same tokens as a local run, with an injection, scopes trusted/all, via the manager; real-model case with `NEXUS_SWARM_REAL_GGUF`.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c`](../HistoryTest/runs/2026-12-07_064044Z_swarm_f203b5c/RUN.md): 108 passed, 0 failed; Qwen3-0.6B split 14/28 across two nodes gives the local tokens (0.78 s vs 0.64 s for 12 tokens on loopback).
 ## 2026-12-07 - Quality hub round 2: SARIF findings, scheduled re-audits, Develop Work hub (QAH-9, QAH-10, QAH-12)
 
 ### Added
@@ -92,6 +121,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Core suite with the folding test: [`2026-12-07_051849Z_claude-rust-docs-kit_514d698`](../HistoryTest/runs/2026-12-07_051849Z_claude-rust-docs-kit_514d698/RUN.md)
+## 2026-12-07 - Settings › Backup: export section switches show their names
+
+### Fixed
+- The section switches in **Export & share project settings** rendered without names; each now sits in a labelled
+  row. Evidence: preview click-through 13/13 [`2026-12-07_065222Z_claude-ui-settings-preview_e787f55`](../HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md).
+
 ## 2026-12-07 - Settings export, import and share codes
 
 ### Added
