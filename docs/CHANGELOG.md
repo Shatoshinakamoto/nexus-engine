@@ -15,7 +15,7 @@
   script reads the new test file. Evidence run
   [2026-12-07_221603Z_fourth-mode-caps_5464f7d](../HistoryTest/runs/2026-12-07_221603Z_fourth-mode-caps_5464f7d/RUN.md)
   (pass): 32 CAP ids ticked, total verified 413 / 16,860 after merging main.
-- PC checks FM-PC-10..12 in `docs/qa/single-pc-pass-2026-12.md`.
+- PC checks FM-PC-11..13 in `docs/qa/single-pc-pass-2026-12.md`.
 
 ## 2026-12-07 - Swarm: LoRA training split across peers (SWM-19) and content gate on split routes (SWM-18 first step)
 

@@ -150,7 +150,7 @@ No new crate was downloaded: every dependency was already in `Cargo.lock`.
   in the config is refused (`transport_not_built`). A live QUIC/TLS 1.3 link through the swarm
   stack is follow-up work.
 - **Master key at rest:** `master.key` sits next to `mesh.db` (0600). It protects against copying the
-  database alone. Sealing it in a TPM / FIDO2 token is `CAP-236`, not built (PC check FM-PC-12).
+  database alone. Sealing it in a TPM / FIDO2 token is `CAP-236`, not built (PC check FM-PC-13).
 - **Row verifier:** the CLI and HTTP `import` accept rows that pass the scrubber and carry a
   well-formed receipt; they do not re-run the solution. Library callers pass a real verifier.
 - **Scrubber:** lexical, not a full AST; pure-hex secrets are not caught by the entropy stage (hex has
