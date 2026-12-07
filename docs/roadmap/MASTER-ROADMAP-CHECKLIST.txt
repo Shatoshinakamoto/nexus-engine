@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-406 reachable local Markdown documents traced recursively from
+407 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -270,6 +270,7 @@ docs/files/coord-store.md | checkbox-only | total=0 | source-claimed complete=0 
 docs/files/credits-and-citations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/develop-board.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/docs-settings-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/fit-cards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/gitattributes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/gitleaks-ignore.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/nexus-ir-manifest.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1430,7 +1431,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] RTM-3 | Predict-then-confirm recommender: Gaussian posterior on `eta` per (machine, architecture, dtype); recommend when P(speed >= floor) >= 0.9; Euclidean distance to the user's three-knob target; confirm top three with a 30 to 60 s real run; store measured profiles; update `eta` from every real run.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:49 | source-partial | independently-verified=no | status=partial: one-`eta` prediction measured (median 16 to 18 % error); no posterior, no confirm step yet; PC 2026-12-07: eta 0.71-0.75 (cloud 0.21), calibrating on o
 [ ] RTM-4 | Shareable fit format: `machine`, `model`, `measured` JSON cards with hashes; schema in `docs/files/`; signed with the `.nxu` key for swarm sharing; optional `model` card in `.nxm` metadata.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:50 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:50 | source-partial | independently-verified=no | status=partial (2026-12-07, cloud): `fit_card.rs` + `nexus-fit --card machine/model/measured --sign` and `--verify-card`; schema `docs/files/fit-card-v1.schema.json`;
 [ ] RTM-5 | Faster Q8_0 matvec: (A) vector accumulation across blocks, one horizontal sum per row (exact to f32 rounding); then f32 scales pre-decoded at load; then AVX-512 VNNI and NEON `sdot` paths; (B) opt-in int8 activation path (`NEXUS_Q8_ACT=1`).
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:51 | source-partial | independently-verified=no | status=partial (2026-12-05): `fast_kernels.rs` landed. `exact` (default, bit-identical) 1.03-1.25x decode; opt-in `fast` 1.55x Qwen2.5 0.5B, 1.59x Phi-4-mini with iden
 [ ] RTM-6 | Width cost `c(W)` measured at load (7 short passes) and stored in the fit profile; the scheduler picks draft depth `k` by maximising `E[A(k)] / c(k+1)` with online acceptance `alpha`, and batch width by Fibonacci search on measured throughput.
