@@ -1,0 +1,26 @@
+PC latency check pass pc6 (Remote Control report, redacted: no user/host names). Raw files on the PC: A:\nexus-tests\lat\out\pc6\ (raw-A..E.txt, raw-H1..H3.txt, run.ps1, summary.txt).
+Commit badffebcaf50f52a087759e6a6bb6cacf9d77e08. CPU AMD Ryzen 9 5900X, 12 physical / 24 logical. CPU only. Built first, tests last.
+Models: SMOL = SmolLM2-135M-Instruct-Q8_0, QWEN = qwen2.5-0.5b-instruct-q8_0. Settings interleaved within every round, 3 rounds.
+
+A. LC-29 ternary_kernel_lab 300 (3 runs): bit_equal true on all 9 rows; prev/shipped 1.18-1.20.
+ run1 4864x896 634.4/761.7  896x4864 631.1/748.4  1000x1003 156.8/186.8
+ run2 4864x896 632.0/759.2  896x4864 632.3/746.3  1000x1003 157.6/187.8
+ run3 4864x896 634.9/762.2  896x4864 631.0/745.5  1000x1003 156.8/187.5
+B. LAT-11 prefill 1536 ttft_ms ITEMS=1 vs 0:
+ SMOL r1 2491.4/3193.4 r2 2460.0/3097.0 r3 2463.6/2968.8 -> median 2464 vs 3097 (-20.4 %)
+ QWEN r1 6961.9/7723.1 r2 6900.1/7539.5 r3 6908.7/7505.9 -> median 6909 vs 7539 (-8.4 %)
+C. LC-39 prefill 1536 ttft_ms SUBCHUNK 16/32/64/128:
+ SMOL r1 2722.1/2569.2/2496.6/2716.9 r2 2947.4/3003.8/2724.7/2686.1 r3 2963.6/2801.6/2767.8/2742.6 -> medians 2947/2802/2725/2717
+ QWEN r1 5171.6/5116.9/6148.0/6300.4 r2 5722.1/5206.5/5908.4/6255.7 r3 5803.4/5758.2/5681.3/5885.9 -> medians 5722/5206/5908/6256
+D. LAT-8 GROUP_PROJECTIONS=1 vs unset: ids_fnv1a identical everywhere (SMOL 6568585860019fda, QWEN e6f69d7cde8572e3); full-mode token_ids identical (12 runs hashed).
+ decode-only tok/s medians: SMOL 184.3 vs 201.0; QWEN 53.7 vs 47.8
+ full decode_long: SMOL 106.3 vs 96.6; QWEN 37.0 vs 41.0. full decode_short: SMOL 211.7 vs 186.9; QWEN 52.6 vs 54.4
+ per round decode-only: SMOL 184.3/202.3, 201.2/201.0, 181.7/170.8; QWEN 58.6/54.7, 53.7/39.3, 40.3/47.8
+ QWEN rounds 2-3 noisy (1579-tok prefill in full mode 5.0 s -> 7.3-9.0 s in both settings: machine busy). Inconclusive.
+E. LC-10 QWEN NEXUS_MATVEC_THREADS unset/6/12/24:
+ decode tok/s r1 52.5/56.3/53.2/56.3 r2 58.1/57.7/44.3/57.2 r3 55.8/58.3/56.2/57.7 -> medians 55.8/57.7/53.2/57.2 (noise)
+ prefill ms r1 5808.7/6485.7/6224.1/5461.7 r2 5230.3/6435.0/6653.3/5203.1 r3 6714.0/6472.0/5753.8/5298.3 -> medians 5809/6472/6224/5298 (24 fastest in r1 and r3 vs unset; r2 24 5203 vs unset 5230)
+F. LAT-9: no DeepSeek-V2-Lite GGUF under A:\nexus-tests -> skipped.
+G. LAT-D1: claude-ui worktree has no node_modules/playwright, no installs allowed -> skipped.
+H. nexus-runtime --lib 972 passed 0 failed 4 ignored; batched_mla_moe 6 passed; lat11_prefill_attention 2 passed; lc40_prefix_cache_default 1 passed; nexus-ternary-kernels lib 59 passed 1 ignored, wgsl_validate 2 passed. No failures.
+LC-22 skipped (needs admin).

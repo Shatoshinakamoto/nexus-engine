@@ -41,7 +41,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-07 | A spin pool that serves two concurrent requests (two job slots) instead of falling back to rayon. | exact | M | deferred: concurrent requests are batched into one forward by the batching scheduler (`NEXUS_BATCHING=1`); without it, one person rarely runs two at once, and the busy pool already runs small matvecs inline (`LAT-21`) |
 | LC-08 | Pin pool workers to physical cores, one per core (skip SMT siblings) on big CPUs. | ops | M | todo (PC) |
 | LC-09 | Raise worker thread priority while a job is queued (Windows `SetThreadPriority`, Linux nice unchanged). | ops | L | todo (PC) |
-| LC-10 | Default thread count: physical cores rather than `min(cpus, 8)` on 12+ core machines. | exact | M | todo (PC) |
+| LC-10 | Default thread count: physical cores rather than `min(cpus, 8)` on 12+ core machines. | exact | M | PC 2026-12-07: decode flat for 6/12/24 threads; prefill 24 threads 5,298 vs 5,809 ms unset (lead, needs a quiet re-run), run `2026-12-07_203000Z_runtime-latency_badffeb` |
 | LC-11 | MoE experts of one token in one dispatch (all selected experts' rows), not one dispatch per expert. | exact | M | kept (`LAT-9` MLA heads on the pool, +23 % DeepSeek-V2-Lite decode) |
 | LC-12 | MLA attention split by head on the pool (DeepSeek path still serial). | exact | M | dropped (`LAT-9` MoE grouping: same tokens, no gain) |
 | LC-13 | Prefill attention split across chunk items x heads (short prompts with few heads). | exact | M | kept (`LAT-11`) |
@@ -65,7 +65,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 | LC-26 | f16 KV cache halves attention reads at long context. | lossy | M | deferred (RTM-8 / AR-21b) |
 | LC-27 | NEON twin of the attention fast path. | exact | M | todo (`LAT-15`) |
 | LC-28 | AVX-512 / VNNI path for the Q8 dot on CPUs that have it (PC is Zen 3: no AVX-512). | exact | M | deferred (RTM) |
-| LC-29 | Ternary kernel: lookup-table dot (T-MAC style) for 2-bit models. | exact | M | done: AVX2 loop decodes 16 weights per 4-byte load, 1.24x on Qwen-0.5B FFN shapes, bit-identical (not T-MAC: the float table form was not needed; int8 tables would be lossy), run `HistoryTest/runs/2026-12-07_092048Z_ternary-kernels_55df329` |
+| LC-29 | Ternary kernel: lookup-table dot (T-MAC style) for 2-bit models. | exact | M | done: AVX2 loop decodes 16 weights per 4-byte load, 1.24x on Qwen-0.5B FFN shapes, bit-identical (not T-MAC: the float table form was not needed; int8 tables would be lossy), run `HistoryTest/runs/2026-12-07_092048Z_ternary-kernels_55df329`; PC 1.18-1.20x, bit-identical |
 | LC-30 | Output-row tiling so x stays in L1 across 4 rows (Q8 row kernel). | exact | L | deferred (RTM) |
 
 ## C. Allocation and copies per token
@@ -85,7 +85,7 @@ rule, licence checks, SHA-256 load verification) is made for speed. Items that t
 
 | Id | Idea (where) | Kind | Est. | Status |
 |---|---|---|---|---|
-| LC-39 | Prefill sub-chunk size tuning, `NEXUS_PREFILL_SUBCHUNK` (8..128, default 64). | exact | M | swept in the cloud: no consistent winner (SmolLM2 prefers 128, Qwen 16, all inside noise), default 64 kept; PC re-check in LATENCY-PLAN section 6. Run `2026-12-07_093906Z_runtime-latency_ce583c6` |
+| LC-39 | Prefill sub-chunk size tuning, `NEXUS_PREFILL_SUBCHUNK` (8..128, default 64). | exact | M | swept in the cloud: no consistent winner (SmolLM2 prefers 128, Qwen 16, all inside noise), default 64 kept; PC re-check in LATENCY-PLAN section 6. Run `2026-12-07_093906Z_runtime-latency_ce583c6`; PC: Qwen 32 best in 2 of 3 rounds, SmolLM2 64/128, default kept |
 | LC-40 | Prefix cache on by default for chat (system prompt reused across turns). | exact | H | kept 2026-12-07: the server turns the prefix cache on for served models (not with batching or `p2p-ai`); turns 2-5 first token 7.4-9.0 s to 0.44-0.56 s ([run](../../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)) |
 | LC-41 | Chunked prefill interleaved with decode of other requests (fairness, lower p99). | exact | M | kept (already so): the batching scheduler prefills in chunks (`prefill_chunk` 32) between decode steps, with an optional global budget (`AR-18`) |
 | LC-42 | Start prefill while the request body is still being parsed for long prompts. | exact | L | no change: parsing a request body takes well under a millisecond against seconds of prefill (estimate) |

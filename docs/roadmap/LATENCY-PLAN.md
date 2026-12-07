@@ -108,3 +108,11 @@ without names, archive with `history_test.py add --machine pc`.
 | Ternary 16-weight decode (`LC-29`) on Zen 3 | `cargo run --release -p nexus-ternary-kernels --example ternary_kernel_lab 300` | `bit_equal` true; speedup at least 1.0 on every shape |
 | Prefill sub-chunk (`LC-39`) on 12 cores | `NEXUS_PREFILL_SUBCHUNK` 16/32/64/128, `LAT_ONLY=prefill LAT_TOKENS=1536`, SmolLM2 and Qwen, 3 interleaved rounds | Change the default only if one size wins on both models |
 | Runtime regression | `cargo test --release -p nexus-runtime --lib` plus `lat11_prefill_attention`, `batched_mla_moe` | Same pass count as cloud, known failures only |
+
+**PC pass 2026-12-07 (Ryzen 9 5900X, commit badffebc,
+[run](../../HistoryTest/runs/2026-12-07_203000Z_runtime-latency_badffeb/RUN.md)):** `LC-29` bit-identical, 1.18-1.20x
+(pass). `LAT-11` prefill at 1,536 tokens -20.4 % SmolLM2, -8.4 % Qwen, faster in every round (pass). `LC-39` no
+change (SmolLM2 best at 64/128, Qwen at 32 in two of three rounds). `LAT-8` same tokens, speed inconclusive (machine
+busy during Qwen rounds). `LC-10` decode flat across 6/12/24 threads; prefill with 24 threads 5,298 vs 5,809 ms.
+Regression: 0 failures. Still open for a quiet re-run: `LAT-8`, Qwen `LC-39` at 32, prefill at 24 threads (5+
+rounds). Not run: `LAT-9` (no DeepSeek-V2-Lite on the PC), `LAT-D1` (needs `npm ci` in a worktree), `LC-22` (admin).

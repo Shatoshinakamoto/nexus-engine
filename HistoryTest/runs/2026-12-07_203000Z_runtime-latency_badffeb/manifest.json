@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d8499ac3ce21b418fc61234d7bd3775ebe79f2edb27dbabb5ac26dd0a1382c4b",
+   "size": 2351
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e324a77fe377fe9025a56c3487e31ea600d8a1eb3632586ca953090028b5a854",
+   "size": 136
+  },
+  "logs/report.txt": {
+   "sha256": "8aac02ab23fe38458224b69fa61a2ccc513aff0aa412a296e05e0cffeabcb9cd",
+   "size": 2664
+  },
+  "results/summary.txt": {
+   "sha256": "a6a10ff9e862238dcf619b4df11ecdae0d5631031e4e0c8355b260953cc32f60",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9ca60f5a1122503112ca8a493549567650610086eecc6f84ea643261fd481a73",
+  "run_id": "2026-12-07_194248Z_drive-safeguards_975f1bb"
+ },
+ "run": {
+  "area": "runtime-latency",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T20:25:15Z",
+  "commit": "badffebc",
+  "count_unit": "",
+  "date_utc": "2026-12-07T20:30:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_203000Z_runtime-latency_badffeb",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 1043,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "latency audit, full PC pass 2026-12-07",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC latency check pass pc6 (LATENCY-PLAN section 6): LC-29, LAT-11, LC-39, LAT-8, LC-10, regression",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1608,3 +1608,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_193220Z_nt-pc-pass_6e29c12,2026-12-07T19:32:20Z,nt-pc-pass,6e29c12,,user PC (Windows),partial,4,1,,"Network-training checks in the full PC pass (nt14 verify, replay, network serve, Qwen2-VL)"
 2026-12-07_193650Z_runtime-pc-pass_975f1bb,2026-12-07T19:36:50Z,runtime-pc-pass,975f1bb,,user PC (Windows),partial,4,1,,"PC pass: kernel modes, auto exact pick, speculation, fit predictor (Ryzen 9 5900X)"
 2026-12-07_194248Z_drive-safeguards_975f1bb,2026-12-07T19:42:48Z,drive-safeguards,975f1bb,,cloud container,pass,158,0,0,"Fix two labelling defects found by the PC pass (integrity baseline, slice recheck)"
+2026-12-07_203000Z_runtime-latency_badffeb,2026-12-07T20:30:00Z,runtime-latency,badffeb,,user PC (Windows),partial,1043,0,,"PC latency check pass pc6 (LATENCY-PLAN section 6): LC-29, LAT-11, LC-39, LAT-8, LC-10, regression"

@@ -1,3 +1,10 @@
+## 2026-12-07 - Latency checks on the PC (full PC pass)
+
+### Changed
+- `docs/roadmap/LATENCY-PLAN.md` section 6 and `docs/research/latency-candidates.md`: PC results for LC-29 (1.18-1.20x,
+  bit-identical), LAT-11 (prefill -20 % / -8 %), LC-39, LAT-8, LC-10; 0 regression failures. No default changed.
+  Evidence: `HistoryTest/runs/2026-12-07_203000Z_runtime-latency_badffeb`.
+
 ## 2026-12-07 - Owner-PC drive pass results; two labelling fixes (DRV-10, DRV-16)
 
 ### Fixed
