@@ -13,6 +13,13 @@
 ### Evidence
 - [`2026-12-07_205418Z_claude-rust_4614edb`](../HistoryTest/runs/2026-12-07_205418Z_claude-rust_4614edb/RUN.md) (core 341, parity 13),
   [`2026-12-07_205522Z_claude-ui_4614edb`](../HistoryTest/runs/2026-12-07_205522Z_claude-ui_4614edb/RUN.md) (UI 357/357).
+## 2026-12-07 - `nexus` command sandbox (CLI-3)
+
+### Added
+- `nexus --sandbox auto|on|off` and `--allow-net`. Commands and the check run in bubblewrap on Linux and Seatbelt
+  on macOS, reusing the local-connector sandbox (`mcp_stdio::spawn_argv`; the project's `.git` is read-only). On
+  Windows they run in a capped Job Object (`work_loop::run_command`). Test: `agent_cli` jail test, which checks that
+  writes outside the folder, writes into `.git` and network access all fail.
 
 ## 2026-12-07 - Arena PC pass results
 

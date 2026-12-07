@@ -167,6 +167,8 @@ runs.
 |---|---|---|---|---|
 | 2026-12-07 20:55:22 | claude-ui | `4614edb` | pass | [claude-ui suite after CWF-9 export button](runs/2026-12-07_205522Z_claude-ui_4614edb/RUN.md) |
 | 2026-12-07 20:54:18 | claude-rust | `4614edb` | pass | [CWF-9 export button: coord.export bridge method](runs/2026-12-07_205418Z_claude-rust_4614edb/RUN.md) |
+| 2026-12-07 20:52:41 | nexus-cli-agent | `6c67b3b` | pass | [CLI-3 sandbox unit tests (real bubblewrap)](runs/2026-12-07_205241Z_nexus-cli-agent_6c67b3b/RUN.md) |
+| 2026-12-07 20:44:00 | runtime-ogec-pc | `d4791e0` | partial | [OGEC PC pass: VITS voice + idle release pass; video loop skipped (no ffmpeg)](runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0/RUN.md) |
 | 2026-12-07 20:30:00 | runtime-latency | `badffeb` | partial | [PC latency check pass pc6 (LATENCY-PLAN section 6): LC-29, LAT-11, LC-39, LAT-8, LC-10, regression](runs/2026-12-07_203000Z_runtime-latency_badffeb/RUN.md) |
 | 2026-12-07 20:28:00 | arena-pc-pass | `59b3b11` | partial | [Arena PC pass: prefix flights, shortest-first admission, compressed KV, shared tiles, AR-C4 disk gate (5900X)](runs/2026-12-07_202800Z_arena-pc-pass_59b3b11/RUN.md) |
 | 2026-12-07 19:42:48 | drive-safeguards | `975f1bb` | pass | [Fix two labelling defects found by the PC pass (integrity baseline, slice recheck)](runs/2026-12-07_194248Z_drive-safeguards_975f1bb/RUN.md) |

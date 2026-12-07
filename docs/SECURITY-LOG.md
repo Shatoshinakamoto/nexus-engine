@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — `nexus` agent commands sandboxed (CLI-3)
+- **Type:** hardening; accepted risk (Windows file access, macOS untested)
+- **CVE / CWE / advisory:** CWE-552, CWE-400; NIST SC-39, SC-7, AC-6
+- **Severity:** none (closes the accepted risk logged for CLI-2 on Linux)
+- **Affected:** claude-rust/core/src/agent_cli.rs (`jail`), work_loop.rs (`run_command`), bin/nexus.rs
+- **What changed:** model commands and the person's check run inside bubblewrap (Linux) or Seatbelt (macOS), with no
+  network unless `--allow-net` and the project's `.git` read-only. On Windows they run in a Job Object that kills
+  the process tree with the run and caps processes and memory. `--sandbox on` refuses commands when no sandbox exists.
+- **Why it is secure now:** an approved command can change only the project folder (Linux/macOS) and cannot plant
+  git hooks or reach the network by default.
+- **Verification:** `cargo test -p claude-rust-core --lib -- agent_cli` (the jail test runs real bubblewrap).
+- **Accepted risk:** Windows has no file isolation for these commands, and the low-integrity start is not used
+  because it needs a labelled data folder (DEV-36c). Children started before the job assignment escape it. macOS
+  needs a check on a real Mac.
+
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02
