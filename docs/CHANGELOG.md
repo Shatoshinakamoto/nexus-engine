@@ -1,3 +1,22 @@
+## 2026-12-07 - Optional extras: after-commit re-audits, .gitignore for audit reports, quieter docs check (QAH-15..17, DOC-14/15)
+
+### Added
+- Develop › Quality Overview: "Also re-run after each new commit" (QAH-15, bridge `quality.head`, `nexus-develop audit
+  head`) and an "Add to .gitignore" notice for the `nexus-audit-*.sarif` reports (QAH-16, bridge `quality.gitignore`,
+  `nexus-develop audit gitignore --write`). Bridge now 84 methods.
+- `docs changes` drafts gain an "Areas" list: files per code area (DOC-15).
+
+### Changed
+- `docs check` (`DK-C09`) reports numbered script families once and accepts a command page that names the pattern
+  (DOC-14): 108 -> 13 reports on nexus-engine.
+- DOC-9 marked done: settings bundles carry the documenter settings (settings thread's round-trip test).
+
+### Evidence
+- [`2026-12-07_073914Z_claude-rust_c8e809d`](../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md) (core 314 + parity),
+  [`2026-12-07_074008Z_claude-ui_c8e809d`](../HistoryTest/runs/2026-12-07_074008Z_claude-ui_c8e809d/RUN.md),
+  [`2026-12-07_074039Z_claude-ui-develop-preview_c8e809d`](../HistoryTest/runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md) (10/10),
+  [`2026-12-07_075139Z_quality-ai-review-model_c8e809d`](../HistoryTest/runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) (QAH-17 real model).
+
 ## 2026-12-07 - DRV-8: drive temperature and health readings (opt-in)
 
 ### Added
