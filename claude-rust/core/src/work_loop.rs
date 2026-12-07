@@ -73,6 +73,14 @@ pub trait Model {
     fn chat_slot(&mut self, _slot: &str, system: &str, user: &str) -> Result<String, String> {
         self.chat(system, user)
     }
+    /// Tokens the endpoint reported so far: (prompt, completion), summed over calls (CLI-8 receipts; 0 when unknown).
+    fn usage(&self) -> (u64, u64) {
+        (0, 0)
+    }
+    /// Lines the person typed into the last answer (CLI-4 live mode), for the agent's record; empty by default.
+    fn take_notes(&mut self) -> Vec<String> {
+        Vec::new()
+    }
     /// A multi-turn conversation (CLI-2 agent): `turns` alternate ("user" | "assistant", text), starting and ending
     /// with "user". The default folds the turns into one user message; [`HttpModel`] sends them as real chat turns.
     fn chat_turns(&mut self, slot: &str, system: &str, turns: &[(String, String)]) -> Result<String, String> {
@@ -1336,6 +1344,9 @@ pub struct HttpModel {
     linger: std::collections::HashMap<String, String>,
     /// Prompt tokens the runtime reported as reused instead of prefilled (`nexus_resumed_tokens`), summed.
     pub resumed_tokens: u64,
+    /// OpenAI `usage` totals over every call (CLI-8 receipts).
+    pub prompt_tokens: u64,
+    pub completion_tokens: u64,
 }
 
 impl HttpModel {
@@ -1381,6 +1392,8 @@ impl HttpModel {
             warm: false,
             linger: std::collections::HashMap::new(),
             resumed_tokens: 0,
+            prompt_tokens: 0,
+            completion_tokens: 0,
         })
     }
 }
@@ -1454,10 +1467,16 @@ impl Model for HttpModel {
                 .and_then(Value::as_u64)
                 .unwrap_or(0);
         }
+        self.prompt_tokens += v.pointer("/usage/prompt_tokens").and_then(Value::as_u64).unwrap_or(0).min(1 << 32);
+        self.completion_tokens += v.pointer("/usage/completion_tokens").and_then(Value::as_u64).unwrap_or(0).min(1 << 32);
         v.pointer("/choices/0/message/content")
             .and_then(Value::as_str)
             .map(str::to_string)
             .ok_or_else(|| "The model endpoint's answer has no message.".into())
+    }
+
+    fn usage(&self) -> (u64, u64) {
+        (self.prompt_tokens, self.completion_tokens)
     }
 }
 

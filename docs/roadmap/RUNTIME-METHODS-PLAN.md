@@ -87,6 +87,7 @@ only, no GPU work). Each must archive a `HistoryTest/runs/...` folder with `--ma
 | Auto exact pick (`RTM-2` part) | `nexus-fit --kernel-pick --json` three times, then `python3 -I tests/real/runtime/exact_hsum_ab.py --models <models> --runtime ... --out r.json --settings 0,1,auto --no-prefill` | pick is stable 3 of 3 and `auto` decode is within 3 % of the fastest fixed setting; if so, make `auto` the default |
 | Speculation (`RTM-18`) | `python3 -I tests/real/runtime/spec_remeasure.py --models <models> --runtime ... --out r.json --reps 3 --modes lookup-k2,lookup-k4,lookup-k8` | same tokens; lookup never slower than plain (decides default-on); also `--modes lookup-k4,lookup-k8,lookup-adaptive` (decides adaptive default) |
 | Topology + bandwidth (`RTM-1`, `MDC-1`) | `nexus-fit --hardware` twice | 1 socket / 12 physical / 24 logical, 1 NUMA node, L3 64 MiB on the 5900X; peak within 10 % across the two runs; record the knee |
+| Matvec thread curve (`MDC-2`) | `python3 -I tests/real/runtime/thread_curve.py --models <models> --runtime ... --out r.json --threads 1,4,8,11,12,16,24,topology --reps 3` | same tokens; if `topology` (11 on the 5900X) beats 8 by more than 5 % on decode and prefill for both models, make it the default |
 | Fit predictor (`RTM-1`..`RTM-3`) | `python3 -I tests/real/runtime/fit_predict_real.py ...` (see `docs/commands/nexus-fit.md`) | prediction error recorded per model |
 
 ## 6. Progress log

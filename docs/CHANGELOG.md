@@ -15,6 +15,49 @@
 - `HistoryTest/runs/2026-12-07_212849Z_p2p-desktop_bed7bea` (3 + 4 passed),
   `HistoryTest/runs/2026-12-07_212842Z_nexus-ollama_bed7bea` (2 passed).
 
+## 2026-12-07 - Swarm: slow-peer re-placement and several sessions per stage peer (SWM-16 step 2)
+
+### Added
+- `StagedGeneration::set_slow_limit` / `migrations` (`SLOW_STRIKES` 3): a stage on a peer whose decode steps are slow moves to another peer with its inputs replayed; tokens do not change.
+- Staged routes run up to 4 generations at once (`MAX_STAGED_RUNS`, was 1) and answer `migrations`; decode steps over 2 s count as slow (`STAGE_SLOW_STEP`).
+- Lab tests: slow peer replaced (and kept when no other peer exists); three sessions sharing one stage peer.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_212410Z_swarm_de73b27`](../HistoryTest/runs/2026-12-07_212410Z_swarm_de73b27/RUN.md) (23 passed, real Qwen3-0.6B included).
+## 2026-12-07 - Matvec thread cap from detected cores (MDC-2)
+
+### Changed
+- `NEXUS_MATVEC_THREADS` accepts 1..64 (was 1..16; larger values used to fall back to the default silently) and
+  `topology` (physical cores, minus one above 4 cores). Default unchanged: min(CPUs, 8).
+
+### Added
+- `tests/real/runtime/thread_curve.py`: decode/prefill speed and token equality per thread count.
+  Cloud curve: `HistoryTest/runs/2026-12-07_211926Z_runtime-threads_4d154e7`.
+## 2026-12-07 - `nexus` sessions, live typing and auto model pick (CLI-8, CLI-4, CLI-7)
+
+### Added
+- CLI-8: sessions saved after every step in `<data>/cli/sessions/` (0700/0600); `nexus --resume ID ["more"]` and
+  `nexus sessions list|show|compact|rm`. Automatic compaction at 3/4 of the window (model-written summary, last 3
+  steps kept). Receipts in the report: model calls, characters, endpoint tokens, seconds and compactions.
+  `AgentState`, `run_state` and `SessionStore` are in `agent_cli.rs`.
+- CLI-4: `nexus --live` streams answers, and typed lines go into them as context, interrupt (`!`) or
+  after-answer (`>`) injections (`agent_stream.rs`).
+- CLI-7: `nexus --auto` / `--auto-refresh` picks a model that fits free memory, coder first, measured once and
+  cached (`agent_auto.rs`; Windows memory via `GlobalMemoryStatusEx`, feature `Win32_System_SystemInformation`).
+
+### Fixed
+- Agent file writes keep the file's permissions (new files 0644) instead of the 0600 used for app data.
+
+## 2026-12-07 - Swarm: OpenAI-style chat on peer splits (SWM-11), training updates through the relay (SWM-14)
+
+### Added
+- `POST /v1/nexus/swarm/chat/completions` (`swarm_chat.rs`): OpenAI Chat Completions body on a peer-split run; JSON or SSE chunks, stop strings, `nexus_swarm` extras (`stages`, `local_layers`, `gate`, `top_k`); tools, response formats, logprobs and unknown fields refused.
+- `StagedGeneration::generate_with` (per-token callback that can end the run); generate answers carry `prompt_tokens`.
+- `tests/real/runtime/swarm_chat_e2e.sh`: two real `serve` nodes and a lab `nexus-stuns`; the split answer equals the local chat answer.
+- Relay lab test: training updates between relay-only nodes found at the rendezvous.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0/RUN.md) (end to end, 7 of 7 checks), [`HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0`](../HistoryTest/runs/2026-12-07_211204Z_swarm_d4791e0/RUN.md) (123 passed).
 ## 2026-12-07 - Fourth mode capability verification (FM-V): 72 CAP ids verified, defects fixed
 
 ### Added
