@@ -1,0 +1,11 @@
+id: 2026-12-07_231416Z_runtime-dbrt-catdb_896112f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 389
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 160.4
+commit: 896112f7c74f540cdd3417b4d4e336f309ae984b
+machine: cloud
