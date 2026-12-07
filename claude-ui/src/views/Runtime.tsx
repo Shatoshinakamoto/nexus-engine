@@ -5,7 +5,7 @@
  *          hardware, current settings, suggested settings per tier, format self-test), Device tuner (dry run, then
  *          apply), Governor (settings and a what-if check), Retrieval (sweep modes and retrieval settings,
  *          RuntimeRetrieval.tsx), Speed (Neuro-Synaptic gate and expert mass per loaded model, RuntimeNeuro.tsx,
- *          NNS-13), Sessions (live request slots and KV cache use per loaded model, RuntimeSessions.tsx, RCR-13), GPU (adapter check and single-tensor offload benchmark, RuntimeGpu.tsx, 2026-12-01), Safeguards (profiles and switches), Quorums
+ *          NNS-13), Sessions (live request slots and KV cache use per loaded model, RuntimeSessions.tsx, RCR-13), GPU (adapter check and single-tensor offload benchmark, RuntimeGpu.tsx, 2026-12-01), Safeguards (profiles and switches), Diagnostics (opt-in local log of run numbers, RuntimeDiagnostics.tsx, DIAG-5), Quorums
  *          (simulated deliberation), P2P peers (add, remove, plan) and State commits (plan §5.4 Runtime, P45).
  * Inputs: runtime `/health`, `/v1/nexus/{runtime/config, tune-for-device, governor/*, safeguards*, quorums*,
  *         distributed/sweep/*, format/verify, state/commits}` through the bridge. Shapes were checked against a
@@ -34,6 +34,8 @@ import { Retrieval } from "./RuntimeRetrieval";
 import { Neuro } from "./RuntimeNeuro";
 import { Sessions } from "./RuntimeSessions";
 import { Gpu } from "./RuntimeGpu";
+import { Diagnostics } from "./RuntimeDiagnostics";
+import { DriveHealthCard } from "./RuntimeDriveHealth";
 import { DirectLoadPanel } from "../components/DirectLoad";
 
 /* ------------------------------------------------------------------ shapes (nexus-runtime 0.1.0) */
@@ -861,6 +863,7 @@ function Safeguards() {
   const [evalAction, setEvalAction] = useState("Verify local test harness on 127.0.0.1:8080");
   const [evalScope, setEvalScope] = useState("127.0.0.1/8");
   const [evalResult, setEvalResult] = useState<Record<string, unknown> | null>(null);
+  const [driveKey, setDriveKey] = useState(0);
 
   const dryRunEval = async () => {
     setBusy("eval");
@@ -879,7 +882,11 @@ function Safeguards() {
     setBusy(s.id);
     const r = await act(bridge.runtime.call("safeguardsToggle", { id: s.id, enabled }), `${s.title} turned ${enabled ? "on" : "off"}`);
     setBusy(null);
-    if (r !== null) sg.refresh();
+    if (r !== null) {
+      sg.refresh();
+      // DRV-11: the drive-health card follows the drive-temperature switch.
+      if (s.id === "storage_drive_health") setDriveKey((k) => k + 1);
+    }
   };
   const applyProfile = async (id: string, name: string) => {
     setBusy(id);
@@ -952,6 +959,8 @@ function Safeguards() {
           })}
         </div>
       </Card>
+
+      <DriveHealthCard reloadKey={driveKey} />
 
       <Card
         title="Safeguards"
@@ -1345,7 +1354,7 @@ function Commits() {
 
 /* ------------------------------------------------------------------ view */
 
-type RuntimeTab = "overview" | "formats" | "tuner" | "governor" | "retrieval" | "speed" | "sessions" | "gpu" | "safeguards" | "quorums" | "peers" | "commits";
+type RuntimeTab = "overview" | "formats" | "tuner" | "governor" | "retrieval" | "speed" | "sessions" | "gpu" | "safeguards" | "diagnostics" | "quorums" | "peers" | "commits";
 
 export function RuntimeView() {
   const bridge = useBridge();
@@ -1364,6 +1373,7 @@ export function RuntimeView() {
       { value: "sessions" as const, label: "Sessions" },
       { value: "gpu" as const, label: "GPU" },
       { value: "safeguards" as const, label: "Safeguards" },
+      { value: "diagnostics" as const, label: "Diagnostics" },
       { value: "quorums" as const, label: "Quorums" },
       { value: "peers" as const, label: "P2P peers" },
       { value: "commits" as const, label: "State commits" },
@@ -1380,6 +1390,7 @@ export function RuntimeView() {
     sessions: () => <Sessions />,
     gpu: () => <Gpu />,
     safeguards: () => <Safeguards />,
+    diagnostics: () => <Diagnostics />,
     quorums: () => <Quorums />,
     peers: () => <Peers />,
     commits: () => <Commits />,

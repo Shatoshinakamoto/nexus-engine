@@ -21,7 +21,7 @@ import { TaskStatus, useRuntimeTask } from "./TaskStatus";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, KeyValues, Segmented, Select, fmtBytes, fmtCompact } from "./ui";
 
 /** What the drive safeguards measured and did in one slice run (runtime `storage_guard::StorageReport`). */
-interface StorageReport {
+export interface StorageReport {
   drive_kind: "solid_state" | "rotational" | "unknown";
   bytes_read: number;
   baseline_bytes_per_s: number;
@@ -69,7 +69,7 @@ export function storageSummary(r: StorageReport | undefined): string {
 }
 
 /** What the write safeguards measured and did in one fuse (runtime `write_guard::WriteReport`, DRV-7). */
-interface WriteReport {
+export interface WriteReport {
   config: { min_free_bytes?: number | null; slowdown_pause: boolean };
   bytes_written: number;
   write_s: number;

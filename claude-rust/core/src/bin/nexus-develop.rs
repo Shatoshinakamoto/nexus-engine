@@ -18,6 +18,14 @@
 //!   nexus-develop coord import --project ID --from DIR     another project's verified export as read-only notes
 //!   nexus-develop docs ...                                 the documenter and summaries (crate::docs_cli, plan DOC)
 //!   nexus-develop audit plan|prompt|links                  security/optimization/latency auditor plans (crate::audit_kit, QAH)
+//!   nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once]
+//!                                                          background thread runner (crate::coord_runner, CWF-14):
+//!                                                          runs a kept thread's next turn when mail arrives
+//!   nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME
+//!                      [--workers N] [--rounds N] [--max-tokens N] [--warm]
+//!                                                          local-model work loop (crate::work_loop, CWF-10/DEV-10);
+//!                                                          runs ONLY the person-approved check; key from
+//!                                                          NEXUS_WORK_API_KEY
 //! Options: --nexus-data-dir=<absolute path> (default: the NEXUS Desktop data folder of this user),
 //!          --thread=<thread id> (mcp: bind the model to that thread for the coordinator tools), --help.
 //! Inputs: arguments, and in `mcp` mode one JSON-RPC message per stdin line (untrusted: a model writes them).
@@ -87,6 +95,8 @@ fn usage() -> &'static str {
        \x20\x20nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n\
        \x20\x20nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']\n\
        \x20\x20nexus-develop audit plan|prompt|links [--root=DIR] [--kind=security|optimize|latency] [--json]\n\
+       \x20\x20nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once] [--max-tokens N] [--show-answer]\n\
+       \x20\x20nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME [--workers N] [--rounds N] [--max-tokens N] [--warm]\n\
      \n\
      options:\n  --nexus-data-dir=PATH   the NEXUS Desktop data folder (absolute; default: this user's)\n  --thread=ID             bind an MCP model (or coord context) to one thread\n  --channel=NAME          serve MCP to a chat bot on an allowed channel (DEV-20)\n  -h, --help              this text\n"
 }
@@ -197,6 +207,8 @@ fn main() -> ExitCode {
         },
         ["channel", more @ ..] => channel_cmd(&chans, more),
         ["coord", more @ ..] => coord_cmd(&store, &cstore, more, thread.as_deref()),
+        ["work", more @ ..] => work_cmd(&store, &cstore, more),
+        ["runner", more @ ..] => runner_cmd(&cstore, &root, more),
         _ => {
             eprint!("{}", usage());
             ExitCode::from(2)
@@ -688,6 +700,64 @@ fn mcp(store: &DevelopStore, cstore: &CoordStore, thread: Option<&str>) -> ExitC
     }
 }
 
+/// `nexus-develop work ...`: the local-model work loop (crate::work_loop). The person runs it, so the coordinator role
+/// is set as the person; the only command it runs is the check the person approved in Develop.
+fn work_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str]) -> ExitCode {
+    let opt = |name: &str| more.iter().position(|a| *a == name).and_then(|i| more.get(i + 1)).map(|s| s.to_string());
+    let num = |name: &str, def: usize| opt(name).map_or(Some(def), |v| v.parse::<usize>().ok());
+    let (Some(project), Some(check), Some(root), Some(goal), Some(endpoint), Some(model)) =
+        (opt("--project"), opt("--check"), opt("--root"), opt("--goal"), opt("--endpoint"), opt("--model"))
+    else {
+        eprintln!("nexus-develop: work needs --project, --check, --root, --goal, --endpoint and --model");
+        return ExitCode::from(2);
+    };
+    let (Some(workers), Some(rounds), Some(max_tokens)) = (num("--workers", 2), num("--rounds", 3), num("--max-tokens", 1024)) else {
+        eprintln!("nexus-develop: --workers, --rounds and --max-tokens take whole numbers");
+        return ExitCode::from(2);
+    };
+    let root = PathBuf::from(&root);
+    if !develop::is_id(&project) || !develop::is_id(&check) || !root.is_absolute() || goal.len() > 8000 {
+        eprintln!("nexus-develop: work needs project/check ids, an absolute --root and a goal under 8000 bytes");
+        return ExitCode::from(2);
+    }
+    // SECURITY: the endpoint key comes from the environment, never a flag (not in shell history or ps, CWE-214).
+    let key = std::env::var("NEXUS_WORK_API_KEY").ok().filter(|k| !k.is_empty());
+    let mut m = match claude_rust_core::work_loop::HttpModel::new(&endpoint, &model, key, max_tokens as u32) {
+        Ok(m) => m,
+        Err(e) => {
+            eprintln!("nexus-develop: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    // CWF-15: `--warm` resumes each worker's previous KV on nexus-runtime (same answers, less prefill).
+    m.warm = more.contains(&"--warm");
+    let spec = claude_rust_core::work_loop::WorkSpec {
+        project_id: project,
+        goal,
+        root,
+        check: claude_rust_core::work_loop::CheckSpec { id: check, argv: Vec::new(), workdir: String::new(), timeout_secs: 0 },
+        workers,
+        max_rounds: rounds,
+    };
+    match claude_rust_core::work_loop::run(&spec, &mut m, store, cstore, &mut io::stderr()) {
+        Ok(rep) => {
+            if m.warm {
+                eprintln!("warm: {} prompt tokens resumed instead of prefilled", m.resumed_tokens);
+            }
+            println!("{}", rep.to_json());
+            if rep.passed {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            }
+        }
+        Err(e) => {
+            eprintln!("nexus-develop: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
 /// `channel allow NAME [--actions=a,b] | revoke NAME | list`: the person's switch for channels (DEV-20).
 fn channel_cmd(chans: &Channels, args: &[&str]) -> ExitCode {
     match args {
@@ -856,6 +926,71 @@ fn mcp_channel(store: &DevelopStore, chans: &Channels, name: &str) -> ExitCode {
             if writeln!(out, "{a}").and_then(|_| out.flush()).is_err() {
                 return ExitCode::from(1);
             }
+        }
+    }
+}
+
+/// `nexus-develop runner ...`: keeps the named threads alive (crate::coord_runner). Threads without a role are
+/// registered as workers of the project (as themselves, like an MCP thread does).
+fn runner_cmd(cstore: &CoordStore, root: &std::path::Path, more: &[&str]) -> ExitCode {
+    use claude_rust_core::coord_runner::Runner;
+    let opt = |name: &str| more.iter().position(|a| *a == name).and_then(|i| more.get(i + 1)).map(|s| s.to_string());
+    let (Some(project), Some(threads), Some(endpoint), Some(model)) = (opt("--project"), opt("--threads"), opt("--endpoint"), opt("--model")) else {
+        eprintln!("nexus-develop: runner needs --project, --threads, --endpoint and --model");
+        return ExitCode::from(2);
+    };
+    let list: Vec<String> = threads.split(',').map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect();
+    if !develop::is_id(&project) || list.is_empty() || list.len() > 16 || list.iter().any(|t| !develop::is_id(t) || !t.starts_with("th_")) {
+        eprintln!("nexus-develop: runner needs a project id and 1-16 thread ids (th_...)");
+        return ExitCode::from(2);
+    }
+    let (Some(max_turns), Some(max_tokens)) = (
+        opt("--max-turns").map_or(Some(0usize), |v| v.parse().ok()),
+        opt("--max-tokens").map_or(Some(1024u32), |v| v.parse().ok()),
+    ) else {
+        eprintln!("nexus-develop: --max-turns and --max-tokens take whole numbers");
+        return ExitCode::from(2);
+    };
+    // SECURITY: the endpoint key comes from the environment, never a flag (CWE-214).
+    let key = std::env::var("NEXUS_WORK_API_KEY").ok().filter(|k| !k.is_empty());
+    let mut m = match claude_rust_core::work_loop::HttpModel::new(&endpoint, &model, key, max_tokens) {
+        Ok(m) => m,
+        Err(e) => {
+            eprintln!("nexus-develop: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let c = match cstore.load() {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("nexus-develop: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    for t in &list {
+        if !c.roles.iter().any(|r| &r.thread_id == t) {
+            let who = Who::Model { thread: t.clone() };
+            if let Err(e) = cstore.act(&who, "roleSet", &json!({"projectId": project, "title": "runner thread"})) {
+                eprintln!("nexus-develop: {t}: {e}");
+                return ExitCode::from(1);
+            }
+        }
+    }
+    let mut r = Runner::new(list);
+    r.show_answer = more.contains(&"--show-answer");
+    let res = if more.contains(&"--once") {
+        r.run_once(cstore, &mut m, &mut io::stderr()).map(|_| ())
+    } else {
+        r.watch(cstore, &root.join("develop").join("coord.json"), &mut m, max_turns, &mut io::stderr())
+    };
+    match res {
+        Ok(()) => {
+            println!("{}", json!({"turns": r.turns, "modelCalls": r.model_calls}));
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("nexus-develop: {e}");
+            ExitCode::from(1)
         }
     }
 }

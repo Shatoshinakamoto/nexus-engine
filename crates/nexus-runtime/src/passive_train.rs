@@ -170,6 +170,12 @@ pub struct PassiveModel {
     /// norm in their signed manifest, which peers can require.
     #[serde(default)]
     pub dp: Option<PassiveDp>,
+    /// Most optimiser steps per passive run (1-1000000), so a new generation (and, with network sharing on, a new
+    /// shared update) follows a short local run. `None` (default) = every step of `epochs`. The NT-12 DiLoCo study
+    /// found a few local steps per share kept most of the quality at a quarter of the uploads
+    /// (`docs/research/nt12-diloco.md`).
+    #[serde(default)]
+    pub max_steps_per_run: Option<usize>,
 }
 
 /// DP-SGD settings of a passive model (`models[].dp`).
@@ -272,6 +278,7 @@ impl PassiveModel {
                 clip_norm: d.clip_norm,
                 delta: d.delta,
             }),
+            max_steps: self.max_steps_per_run,
         }
     }
 }
@@ -861,8 +868,7 @@ pub fn run_once_with_stop(
     }
     // Feed the tuner: every finished run is a trial, whatever is kept.
     if let (Some((mut prof, ch)), Ok(rep)) = (tune.clone(), result.as_ref()) {
-        let steps = (rep.epochs as u64)
-            .saturating_mul((rep.rows_train as u64).div_ceil(m.batch.max(1) as u64));
+        let steps = rep.steps;
         let norm = adapter_max_rel_norm(&adapter, &base, rank, alpha).unwrap_or(f64::NAN);
         let outcome = Trial::classify(rep.val_loss_before, rep.val_loss_after, norm, local_cap);
         prof.record(Trial {
@@ -929,8 +935,8 @@ pub fn run_once_with_stop(
             parent: state.best().map(|g| g.update_id.clone()),
             stats: nxu::Stats {
                 rows: rep.rows_train as u64,
-                steps: (rep.epochs as u64)
-                    .saturating_mul((rep.rows_train as u64).div_ceil(m.batch as u64)),
+                // The steps actually taken (a `max_steps_per_run` cap can end a run early).
+                steps: rep.steps,
                 // NT-06: the accountant's epsilon and the clip norm, signed.
                 // The composed epsilon of every DP run on this data so far.
                 dp_epsilon_milli: dp_total.map(|eps| (eps * 1000.0).ceil() as u64),
@@ -1068,6 +1074,7 @@ mod tests {
                 batch: 16,
                 auto_tune: false,
                 dp: None,
+                max_steps_per_run: None,
             }],
             ..PassivePolicy::default()
         }
@@ -1117,6 +1124,7 @@ mod tests {
             batch: 1,
             auto_tune: false,
             dp: None,
+            max_steps_per_run: None,
         });
         assert!(bad.validate().is_err(), "path-like ids refused");
         bad.models[0].id = "ok".into();

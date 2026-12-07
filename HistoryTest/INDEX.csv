@@ -1463,6 +1463,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_064400Z_claude-ui_4d9966d,2026-12-07T06:44:00Z,claude-ui,4d9966d,,cloud container,pass,326,0,0,claude-ui full unit suite after CWF-12 reply-budget switch
 2026-12-07_064739Z_claude-rust-links_a80489d,2026-12-07T06:47:39Z,claude-rust-links,a80489d,,cloud container,pass,318,0,0,claude-rust lib + parity tests after adding the 33 reference hosts (QAH-11)
 2026-12-07_064815Z_claude-ui_a80489d,2026-12-07T06:48:15Z,claude-ui,a80489d,,cloud container,pass,326,0,0,claude-ui tests after the allow-list change (QAH-11)
+2026-12-07_065105Z_shared-prefix-tiles_c4b598c,2026-12-07T06:51:05Z,shared-prefix-tiles,c4b598c,,cloud container,pass,,,,Tiles lab: per-query loop vs chunked multi-query loop over shared pages
 2026-12-07_065145Z_runtime-latency_6688bd9,2026-12-07T06:51:45Z,runtime-latency,6688bd9,,cloud container,pass,6,0,,LAT-9 MoE grouped expert dispatch A/B on DeepSeek-V2-Lite Q4_0 (rejected)
 2026-12-07_065222Z_claude-ui-settings-preview_e787f55,2026-12-07T06:52:22Z,claude-ui-settings-preview,e787f55,,cloud container,pass,,,,"Settings › Backup export/share/import click-through (browser preview), 13 checks"
 2026-12-07_065300Z_claude-ui_cc629db,2026-12-07T06:53:00Z,claude-ui,cc629db,,cloud container,pass,23,0,0,"OGEC-14 Studio speech: UI typecheck, unit tests, Rust endpoint parity"
@@ -1474,10 +1475,85 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_065715Z_runtime-latency_2d744ab,2026-12-07T06:57:15Z,runtime-latency,2d744ab,,cloud container,pass,,,,LAT-14 server hop per streamed token: JSON chunk build and channel hop
 2026-12-07_065736Z_coord-wake-real_f5e5140,2026-12-07T06:57:36Z,coord-wake-real,f5e5140,,cloud container,fail,0,2,0,CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B q8_0 + q4_k_m)
 2026-12-07_065848Z_coord-wake-real_f5e5140,2026-12-07T06:58:48Z,coord-wake-real,f5e5140,,cloud container,pass,1,1,0,"CWF-8 real: coordinator turn message injected into a running answer (Qwen2.5 0.5B), re-run"
+2026-12-07_065857Z_runtime-spec_d6352ea,2026-12-07T06:58:57Z,runtime-spec,d6352ea,,cloud container,pass,,,,Adaptive prompt-lookup draft length vs fixed k=4 and k=8
 2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140,2026-12-07T06:59:24Z,claude-rust-coord-e2e,f5e5140,,cloud container,pass,330,0,0,"CWF-8: coord unit tests (inbox rendered, unread view) + MCP e2e + UI suite"
 2026-12-07_065945Z_runtime-latency_c2f1690,2026-12-07T06:59:45Z,runtime-latency,c2f1690,,cloud container,pass,,,,"Per-token heap allocations in greedy decode (SmolLM2 135M, Qwen2.5 0.5B Q8_0)"
+2026-12-07_070005Z_shared-prefix-tiles_e79f082,2026-12-07T07:00:05Z,shared-prefix-tiles,e79f082,,cloud container,pass,,,,"Shared-prefix tiles in the engine: prefill and shared-prompt batch, on vs off"
 2026-12-07_070136Z_runtime-gemma4-template_e158430,2026-12-07T07:01:36Z,runtime-gemma4-template,e158430,,cloud container,pass,42,0,0,Gemma 4: tokenizer unit tests + real E2B native test after the template-following chat prompt
 2026-12-07_070150Z_runtime-gemma4-template_e158430,2026-12-07T07:01:50Z,runtime-gemma4-template,e158430,,cloud container,pass,1,0,0,Real Gemma 4 E2B native test after the template-following chat prompt
+2026-12-07_070215Z_claude-rust-docs-kit_01fb43b,2026-12-07T07:02:15Z,claude-rust-docs-kit,01fb43b,,cloud container,pass,17,0,0,docs_kit + docs_cli tests with the DOC-12 model-overview prompt
+2026-12-07_070218Z_runtime-sweep-http_e158430,2026-12-07T07:02:18Z,runtime-sweep-http,e158430,,cloud container,pass,13,1,,"Sweep HTTP bench on Gemma 4 E2B (real docs, desktop route): ranked till-answered and doubling"
+2026-12-07_070219Z_claude-ui_01fb43b,2026-12-07T07:02:19Z,claude-ui,01fb43b,,cloud container,pass,326,0,0,claude-ui unit tests + type check with the Docs model-overview button
 2026-12-07_070220Z_claude-rust_821f9be,2026-12-07T07:02:20Z,claude-rust,821f9be,,cloud container,pass,308,0,0,DEV-20 channels: core lib + channel CLI tests
+2026-12-07_070305Z_drive-safeguards_f0504e3,2026-12-07T07:03:05Z,drive-safeguards,f0504e3,,cloud container,pass,15,0,0,"DRV-6 ordered reader: unit tests, engine bit-identity, MoE regression"
 2026-12-07_070415Z_runtime-nns_7f8dd79,2026-12-07T07:04:15Z,runtime-nns,7f8dd79,main,cloud container,pass,4,,,"nns_nxn tests incl. .nxn fuzz corpus replay + 20,000 mutations"
+2026-12-07_070607Z_swarm_8827081,2026-12-07T07:06:07Z,swarm,8827081,,cloud container,pass,114,0,0,SWM-17: .nxn profile sharing over swarm topics
+2026-12-07_070829Z_nt12-replay-determinism_821f9be,2026-12-07T07:08:29Z,nt12-replay-determinism,821f9be,main,cloud container,pass,11,0,,"NT-12 research: native LoRA training is bit-reproducible (runs, thread counts, resident vs swept)"
+2026-12-07_070850Z_quality-ai-review-model_01fb43b,2026-12-07T07:08:50Z,quality-ai-review-model,01fb43b,,cloud container,pass,,,,"AI security review prompt on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
+2026-12-07_071150Z_drive-safeguards_2c71a1f,2026-12-07T07:11:50Z,drive-safeguards,2c71a1f,,cloud container,pass,1105,0,4,"DRV-5 hot expert RAM cache: unit, engine and regression tests"
+2026-12-07_071159Z_runtime-spec_3c8c7fb,2026-12-07T07:11:59Z,runtime-spec,3c8c7fb,,cloud container,pass,,,,Adaptive draft length (min 1 draft on a match) vs fixed k=4 and k=8
+2026-12-07_071305Z_docs-model-overview_01fb43b,2026-12-07T07:13:05Z,docs-model-overview,01fb43b,,cloud container,pass,,,,"DOC-12 model-written project overview on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
+2026-12-07_071511Z_nt16-update-replay_024bf12,2026-12-07T07:15:11Z,nt16-update-replay,024bf12,main,cloud container,pass,10,0,0,NT-16 update replay: lora_native (10 tests incl. CLI replay) + real SmolVLM replay checks
+2026-12-07_071936Z_work-loop_5e82751,2026-12-07T07:19:36Z,work-loop,5e82751,,cloud container,pass,3,0,0,CWF-10 work loop: unit tests + scripted 3-thread e2e
+2026-12-07_072008Z_work-loop-real_5e82751,2026-12-07T07:20:08Z,work-loop-real,5e82751,,cloud container,invalid,,,,"INVALID (Harness mistake: the inline python that printed each model's report had a syntax error, so the log lacks the reports. Re-run with a script file follows.): CWF-10 real: local models run the 3-"
+2026-12-07_072234Z_runtime_3c8c7fb,2026-12-07T07:22:34Z,runtime,3c8c7fb,,cloud container,pass,956,0,4,nexus-runtime library tests after adaptive draft length
+2026-12-07_072240Z_swarm_726be87,2026-12-07T07:22:40Z,swarm,726be87,,cloud container,pass,14,0,0,SWM-11: batched compute inside swarm stages
+2026-12-07_072332Z_drive-safeguards_ed7bb10,2026-12-07T07:23:32Z,drive-safeguards,ed7bb10,,cloud container,pass,1099,0,4,"DRV-8 drive temperature and health readings: unit, guard, registry and route tests"
+2026-12-07_072332Z_work-loop-real_b1f13d3,2026-12-07T07:23:32Z,work-loop-real,b1f13d3,,cloud container,pass,,,,"CWF-10 real: local models run the 3-thread work loop (Qwen2.5-Coder 1.5B Q8_0, Qwen2.5 0.5B Q8_0), re-run"
+2026-12-07_073210Z_proxy_02dc556,2026-12-07T07:32:10Z,proxy,02dc556,,cloud container,pass,82,0,0,LC-59: plain streamed chats no longer cut at the 30 s client timeout; nexus-proxy suite
+2026-12-07_073333Z_p2pg-stage_9198954,2026-12-07T07:33:33Z,p2pg-stage,9198954,claude/project-thread-hkmdqq,cloud container,pass,19,0,0,ADR-038 E4: nexus-p2pg vectors + nexus-runtime stage mTLS tests
+2026-12-07_073600Z_settings-qr-scan_30f9538,2026-12-07T07:36:00Z,settings-qr-scan,30f9538,,cloud container,pass,,,,QR codes of settings codes decode back to the same code (zxing-cpp)
+2026-12-07_073607Z_diagnostics_e64a958,2026-12-07T07:36:07Z,diagnostics,e64a958,,cloud container,pass,964,0,4,"DIAG-1/DIAG-4 local diagnostics log and routes: unit, route and regression tests"
+2026-12-07_073656Z_claude-rust_9e11457,2026-12-07T07:36:56Z,claude-rust,9e11457,,cloud container,pass,319,0,0,DEV-12 credit comparison: core lib tests
+2026-12-07_073727Z_claude-ui_9e11457,2026-12-07T07:37:27Z,claude-ui,9e11457,,cloud container,pass,340,0,0,DEV-12 credit comparison: UI tests
+2026-12-07_073727Z_p2pg-stage-e2e_9198954,2026-12-07T07:37:27Z,p2pg-stage-e2e,9198954,claude/project-thread-hkmdqq,cloud container,pass,,,,ADR-038 E4: real-model NEXUS/C++ stage pairings (qwen2.5 0.5B q8_0)
+2026-12-07_073746Z_claude-ui-develop-preview_9e11457,2026-12-07T07:37:46Z,claude-ui-develop-preview,9e11457,,cloud container,pass,,,,DEV-12 Credits compare click-through (browser preview)
+2026-12-07_073902Z_swarm_17cae8d,2026-12-07T07:39:02Z,swarm,17cae8d,,cloud container,pass,15,0,0,SWM-11: chat messages and seeded sampling on split generation
+2026-12-07_073904Z_claude-ui_9e11457,2026-12-07T07:39:04Z,claude-ui,9e11457,,cloud container,pass,8,0,,"LC-64 chat: streamed text re-rendered at most once per frame, A/B"
+2026-12-07_073904Z_claude-ui_9e11457-2,2026-12-07T07:39:04Z,claude-ui,9e11457,,cloud container,pass,342,0,0,claude-ui unit tests with LC-64 deferred stream updates
+2026-12-07_073914Z_claude-rust_c8e809d,2026-12-07T07:39:14Z,claude-rust,c8e809d,,cloud container,pass,327,0,0,"claude-rust-core lib + parity tests after script families, changelog areas, quality.head and quality.gitignore"
+2026-12-07_073931Z_passive-max-steps_5ecfc13,2026-12-07T07:39:31Z,passive-max-steps,5ecfc13,,cloud container,pass,14,0,0,Steps-per-round cap for passive training (train_native + passive)
+2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674,2026-12-07T07:40:00Z,runtime-prefix-instrumentation,bb30674,,cloud container,pass,1,,,AR-20 patch A: cold duplicate prefix fills in an 8-request burst (Qwen2.5-0.5B)
+2026-12-07_074008Z_claude-ui_c8e809d,2026-12-07T07:40:08Z,claude-ui,c8e809d,,cloud container,pass,340,0,0,claude-ui type check + unit tests with quality.head / quality.gitignore
+2026-12-07_074039Z_claude-ui-develop-preview_c8e809d,2026-12-07T07:40:39Z,claude-ui-develop-preview,c8e809d,,cloud container,pass,10,0,,"Develop › Quality after-commit re-audit and .gitignore notice, browser preview click-through (10/10)"
+2026-12-07_074446Z_coord-runner_f776a54,2026-12-07T07:44:46Z,coord-runner,f776a54,,cloud container,pass,2,0,0,CWF-14 runner: unit tests + scripted e2e
+2026-12-07_074455Z_coord-runner-real_f776a54,2026-12-07T07:44:55Z,coord-runner-real,f776a54,,cloud container,partial,,,,"CWF-14 runner on real local models (Qwen2.5 0.5B, Coder 1.5B)"
+2026-12-07_074609Z_claude-ui_bb6e3b9,2026-12-07T07:46:09Z,claude-ui,bb6e3b9,,cloud container,pass,343,0,1,"DIAG-5 Runtime Diagnostics tab: claude-ui suite, typecheck, i18n, desktop core"
+2026-12-07_074626Z_settings-dict-v2-bench_0a06c74,2026-12-07T07:46:26Z,settings-dict-v2-bench,0a06c74,,cloud container,pass,,,,"Settings dictionary v2: candidate measured against v1, then shipped with both tried"
+2026-12-07_075000Z_runtime-prefix-flights_e2383b9,2026-12-07T07:50:00Z,runtime-prefix-flights,e2383b9,,cloud container,pass,1,,,"AR-20 prefix flights A/B: 8-request cold burst, flights off vs on (Qwen2.5-0.5B)"
+2026-12-07_075139Z_quality-ai-review-model_c8e809d,2026-12-07T07:51:39Z,quality-ai-review-model,c8e809d,,cloud container,pass,,,,"Optimization and latency review prompts on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)"
+2026-12-07_075221Z_runtime-prefix-flights_e2383b9,2026-12-07T07:52:21Z,runtime-prefix-flights,e2383b9,,cloud container,pass,65,0,3,AR-20 prefix flights + counters: runtime_integration suite
+2026-12-07_075346Z_runtime-latency_793ad7a,2026-12-07T07:53:46Z,runtime-latency,793ad7a,,cloud container,fail,1326,6,8,nexus-runtime full test suite with the prefix cache on by default (LC-40)
+2026-12-07_075359Z_drive-safeguards_9f0ba74,2026-12-07T07:53:59Z,drive-safeguards,9f0ba74,,cloud container,pass,1122,0,4,"DRV-9 paging guard: nexus-ollama lib + nexus-runtime lib, nns_moe, hot_expert_cache"
+2026-12-07_075420Z_swarm_caed411,2026-12-07T07:54:20Z,swarm,caed411,main,cloud container,pass,3,0,0,Cloud real-window click-through: split-generation form on the Peer swarm screen (SWM-11)
+2026-12-07_075503Z_swarm_35e957e,2026-12-07T07:55:03Z,swarm,35e957e,main,cloud container,pass,3,0,0,"Cloud real-window click-through: split-generation form, screenshot in view (SWM-11)"
+2026-12-07_075534Z_settings-lan_c03aaf6,2026-12-07T07:55:34Z,settings-lan,c03aaf6,,cloud container,pass,,,,Settings share lookup by code over the LAN protocol (loopback)
+2026-12-07_075539Z_settings-share-e2e_c03aaf6,2026-12-07T07:55:39Z,settings-share-e2e,c03aaf6,,cloud container,pass,,,,"Settings share codes through a real P2P-AI gateway relay, incl. restart persistence"
+2026-12-07_080500Z_runtime-admission_6d02d02,2026-12-07T08:05:00Z,runtime-admission,6d02d02,,cloud container,pass,1,,,"R9 A/B: FIFO vs shortest-prompt-first admission, 4 long + 8 short requests (Qwen2.5-0.5B)"
+2026-12-07_080503Z_claude-ui_082076f,2026-12-07T08:05:03Z,claude-ui,082076f,,cloud container,pass,351,0,1,"DRV-11 drive-health card: claude-ui suite, desktop core, runtime storage_reports route"
+2026-12-07_080655Z_runtime-admission_c7ae05c,2026-12-07T08:06:55Z,runtime-admission,c7ae05c,,cloud container,invalid,80,2,3,"INVALID (Host disk had 14 GB free, below the 16 GiB drive-write safeguard floor (DRV-15), so the two model-convert tests got 422 by design; not a code failure. Re-run after freeing space.): R9 shortes"
+2026-12-07_080657Z_nt17-receipt-media_20168fe,2026-12-07T08:06:57Z,nt17-receipt-media,20168fe,,cloud container,pass,15,0,0,"NT-17 b/c/d: replay receipts, DP replay refusal, media training rows"
+2026-12-07_080717Z_swarm_0b9d1c2,2026-12-07T08:07:17Z,swarm,0b9d1c2,,cloud container,pass,173,0,1,SWM-17: activation gate carried to peer stages
+2026-12-07_080906Z_runtime-admission_c7ae05c,2026-12-07T08:09:06Z,runtime-admission,c7ae05c,,cloud container,invalid,81,1,3,"INVALID (Superseded: found a real bug (preempted requests were not re-admitted first under shortest-first, so tight_kv_budget_preempts_and_still_matches_serial hit MAX_PREEMPTIONS); fixed in the next"
+2026-12-07_081245Z_runtime-admission_777042b,2026-12-07T08:12:45Z,runtime-admission,777042b,,cloud container,pass,82,0,3,R9 shortest-first admission (preempted first) + runtime_integration
+2026-12-07_081254Z_diagnostics_a37aedc,2026-12-07T08:12:54Z,diagnostics,a37aedc,,cloud container,pass,19,0,0,DIAG-2/3 CPU energy sensor + energy-measure CLI + bench archive energy keys
+2026-12-07_081318Z_runtime-latency_f2a6568,2026-12-07T08:13:18Z,runtime-latency,f2a6568,,cloud container,fail,1330,2,8,"nexus-runtime full suite: server-side default prefix cache (LC-40, second build)"
+2026-12-07_081952Z_benchmarks_18b33fa,2026-12-07T08:19:52Z,benchmarks,18b33fa,,cloud container,pass,21,0,0,"BENCH-4 standard metrics file: Rust + Python writers, harness wiring, archive reader"
+2026-12-07_082137Z_runtime-latency_f2a6568,2026-12-07T08:21:37Z,runtime-latency,f2a6568,,cloud container,pass,,,,"LC-40 prefix cache: 5-turn chat time to first token, cache off vs on (Qwen2.5 0.5B Q8_0)"
+2026-12-07_082451Z_swarm_3c96576,2026-12-07T08:24:51Z,swarm,3c96576,,cloud container,pass,116,0,0,"SWM-16 stage failover: peer leaving mid-prompt / mid-answer replaced, same tokens"
+2026-12-07_082800Z_runtime-admission_777042b,2026-12-07T08:28:00Z,runtime-admission,777042b,,cloud container,pass,1,,,R9 confirmation: default (shortest-first) vs NEXUS_BATCH_ADMIT=fifo after the preemption fix (Qwen2.5-0.5B)
+2026-12-07_082842Z_work-loop_fb09590,2026-12-07T08:28:42Z,work-loop,fb09590,,cloud container,pass,3,0,0,CWF-15 work loop: unit tests + scripted e2e after --warm and plan merge
+2026-12-07_082845Z_drive-safeguards_956790c,2026-12-07T08:28:45Z,drive-safeguards,956790c,,cloud container,fail,1120,1,4,"DRV-10 integrity watch: ledger, desktop slice-run gate, CLI, drive-health card"
+2026-12-07_082848Z_cwf15-feedback_fb09590,2026-12-07T08:28:48Z,cwf15-feedback,fb09590,,cloud container,pass,,,,"CWF-15: rounds vs mid-answer inject vs warm resume (Qwen2.5-Coder 1.5B, slugify task)"
+2026-12-07_083114Z_drive-safeguards_956790c,2026-12-07T08:31:14Z,drive-safeguards,956790c,,cloud container,pass,353,0,0,DRV-10 integrity watch (re-run after the registry count fix)
+2026-12-07_083302Z_runtime-latency_8115f24,2026-12-07T08:33:02Z,runtime-latency,8115f24,,cloud container,pass,2,0,,LC-21 huge pages and LC-22 load prefetch: cloud check (no change)
+2026-12-07_083506Z_cwf15-warm-work-loop_fb09590,2026-12-07T08:35:06Z,cwf15-warm-work-loop,fb09590,,cloud container,invalid,,,,INVALID (The cloud environment restarted during the run and the nexus-runtime server on 127.0.0.1:11500 was gone: every model call failed to connect (seconds 0.0). Not a measurement; re-run as a new r
+2026-12-07_083528Z_cwf15-warm-work-loop_fb09590,2026-12-07T08:35:28Z,cwf15-warm-work-loop,fb09590,,cloud container,pass,,,,"CWF-15: nexus-develop work cold vs --warm (Qwen2.5-Coder 1.5B, slugify task, 3 rounds) - re-run"
+2026-12-07_083656Z_claude-ui_8115f24,2026-12-07T08:36:56Z,claude-ui,8115f24,,cloud container,pass,3,0,,"LC-66 content-visibility on finished chat messages, 200-turn A/B (kept); LC-65 Markdown cost (dropped)"
+2026-12-07_084608Z_proxy_d662fbd,2026-12-07T08:46:08Z,proxy,d662fbd,,cloud container,pass,4,0,,LC-43 model warm-up: first chat token cold vs after a load-only call (runtime direct and through the proxy)
+2026-12-07_084617Z_proxy_d662fbd,2026-12-07T08:46:17Z,proxy,d662fbd,,cloud container,pass,83,0,0,nexus-proxy suite with load-only /api/generate (LC-43)
+2026-12-07_084636Z_claude-rust_d662fbd,2026-12-07T08:46:36Z,claude-rust,d662fbd,,cloud container,pass,343,0,0,claude-rust core tests incl. parity fixtures with the new modelWarm action (LC-43)
+2026-12-07_084721Z_claude-ui_d662fbd,2026-12-07T08:47:21Z,claude-ui,d662fbd,,cloud container,pass,356,0,0,claude-ui typecheck + unit tests with Chat model warm-up (LC-43)
+2026-12-07_085015Z_nt17-media-training-real_f219991,2026-12-07T08:50:15Z,nt17-media-training-real,f219991,,cloud container,partial,6,2,,NT-17 c/d real models: LoRA on picture/audio rows + receipt replay
 2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c,2026-12-07T09:06:43Z,runtime-nns-tokens-real,2a5c81c,claude/project-thread-d4u7oq,cloud container,partial,1,,,"SmolVLM-256M: patch-level reuse inside the SigLIP encoder, static and moving clips"
+2026-12-07_090952Z_runtime-latency_a0b97e2,2026-12-07T09:09:52Z,runtime-latency,a0b97e2,,cloud container,pass,24,0,,"LC-72 PGO build vs normal release build, interleaved A/B (rejected)"

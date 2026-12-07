@@ -1,0 +1,182 @@
+// paging_guard.rs — DRV-9: keep optional RAM copies from pushing the OS into paging (on by default).
+//
+// Purpose
+//   On the owner's PC a Qwen3-30B run with the NNS-2 sparse copies stopped with Windows error 1455 ("the paging file
+//   is too small"): the runtime kept building optional private copies of weights until Windows could not commit
+//   memory for a new thread (HistoryTest 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61). Before that point the
+//   machine pages model data to the system drive, which is slow and wears it (plan
+//   docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md, DRV-9). Every such copy in NEXUS is optional (the runtime can run
+//   the same weights from the file map), so this guard simply says "not now" when a copy would not fit in free RAM
+//   with a safety margin; the caller then runs the plain path, with the same output.
+//
+// Inputs / outputs / trust boundaries
+//   Input: the size of the copy a caller wants to make, and an OS memory reading (`big_model::mem_sample`). Output: a
+//   yes / no and counters. No file, network or user input.
+//
+// Security controls
+//   - CWE-400 / NIST SC-5 (resource availability): optional allocations are refused before they can exhaust RAM or
+//     the commit limit; the system drive is protected from page-file thrash.
+//   - Fail open only towards correctness: a refusal never changes results (callers fall back to the uncached path);
+//     an unknown OS reading (0) allows the copy, so platforms without a probe behave as before.
+//   - Switchable: `NEXUS_PAGING_GUARD=0|off|false` turns it off (allow-list parse, CWE-20).
+//
+// Dependencies: std; `big_model::mem_sample` (this crate).
+
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+
+/// RAM always left free after an optional copy (the OS, the browser, the rest of the run).
+pub const HEADROOM_BYTES: u64 = 2 << 30;
+
+static SKIPPED: AtomicU64 = AtomicU64::new(0);
+static SKIPPED_BYTES: AtomicU64 = AtomicU64::new(0);
+static WARNED: AtomicBool = AtomicBool::new(false);
+
+/// Why a copy was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    /// Fits in free RAM with the headroom.
+    Fits,
+    /// Would leave less than the headroom of free RAM: the OS would start paging.
+    WouldPage { need: u64, avail_phys: u64 },
+    /// Would exceed what the OS can still commit (RAM plus page file / swap): allocations would fail.
+    WouldFail { need: u64, commit_avail: u64 },
+}
+
+/// Pure decision for `need` bytes given a memory reading (testable without the OS).
+pub fn decide(need: u64, avail_phys: u64, commit_avail: u64) -> Verdict {
+    let with_margin = need.saturating_add(HEADROOM_BYTES);
+    if commit_avail != 0 && with_margin > commit_avail {
+        return Verdict::WouldFail { need, commit_avail };
+    }
+    if avail_phys != 0 && with_margin > avail_phys {
+        return Verdict::WouldPage { need, avail_phys };
+    }
+    Verdict::Fits
+}
+
+/// Whether the guard is on (default) — `NEXUS_PAGING_GUARD=0|off|false` turns it off. Read once per process.
+pub fn enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        !matches!(
+            std::env::var("NEXUS_PAGING_GUARD")
+                .as_deref()
+                .map(str::trim),
+            Ok("0") | Ok("off") | Ok("false")
+        )
+    })
+}
+
+/// Asks whether an optional private copy of `need` bytes may be made now. Counts and (once per process) logs a
+/// refusal. Callers must fall back to the uncached path on `false`.
+pub fn allow_optional_copy(need: u64) -> bool {
+    if !enabled() || need == 0 {
+        return true;
+    }
+    let (avail_phys, commit_avail) = cached_reading();
+    match decide(need, avail_phys, commit_avail) {
+        Verdict::Fits => true,
+        v => {
+            SKIPPED.fetch_add(1, Ordering::Relaxed);
+            SKIPPED_BYTES.fetch_add(need, Ordering::Relaxed);
+            if !WARNED.swap(true, Ordering::Relaxed) {
+                // Sizes only; no paths or names (CWE-532).
+                let gib = |b: u64| b as f64 / (1u64 << 30) as f64;
+                let why = match v {
+                    Verdict::WouldPage { avail_phys, .. } => {
+                        format!("only {:.1} GiB of RAM free", gib(avail_phys))
+                    }
+                    Verdict::WouldFail { commit_avail, .. } => {
+                        format!(
+                            "only {:.1} GiB left before the page file is full",
+                            gib(commit_avail)
+                        )
+                    }
+                    Verdict::Fits => String::new(),
+                };
+                eprintln!(
+                    "[nexus] paging guard (DRV-9): skipped an optional {:.2} GiB weight copy ({why}); the run continues \
+                     on the plain path with the same output. NEXUS_PAGING_GUARD=0 turns this off.",
+                    gib(need)
+                );
+            }
+            false
+        }
+    }
+}
+
+/// Memory reading reused for up to [`READING_TTL`], so hot paths that ask again after a refusal (every token, per
+/// expert) do not re-read the OS counters each time. A stale reading only delays a copy by under a second.
+const READING_TTL: std::time::Duration = std::time::Duration::from_millis(500);
+
+fn cached_reading() -> (u64, u64) {
+    static LAST: std::sync::Mutex<Option<(std::time::Instant, u64, u64)>> =
+        std::sync::Mutex::new(None);
+    let now = std::time::Instant::now();
+    if let Ok(g) = LAST.lock() {
+        if let Some((at, a, c)) = *g {
+            if now.duration_since(at) < READING_TTL {
+                return (a, c);
+            }
+        }
+    }
+    let m = crate::big_model::mem_sample();
+    if let Ok(mut g) = LAST.lock() {
+        *g = Some((now, m.avail_phys, m.commit_avail));
+    }
+    (m.avail_phys, m.commit_avail)
+}
+
+/// `(copies skipped, bytes skipped)` in this process so far.
+pub fn skipped() -> (u64, u64) {
+    (
+        SKIPPED.load(Ordering::Relaxed),
+        SKIPPED_BYTES.load(Ordering::Relaxed),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const G: u64 = 1 << 30;
+
+    #[test]
+    fn decide_keeps_headroom_and_respects_the_commit_limit() {
+        assert_eq!(decide(G, 8 * G, 40 * G), Verdict::Fits);
+        // 7 GiB + 2 GiB headroom does not fit in 8 GiB free RAM: the OS would page.
+        assert_eq!(
+            decide(7 * G, 8 * G, 40 * G),
+            Verdict::WouldPage {
+                need: 7 * G,
+                avail_phys: 8 * G
+            }
+        );
+        // The commit limit is checked first: allocations would fail outright (the 30B "page file too small" case).
+        assert_eq!(
+            decide(7 * G, 64 * G, 8 * G),
+            Verdict::WouldFail {
+                need: 7 * G,
+                commit_avail: 8 * G
+            }
+        );
+        // Unknown readings (0) never refuse, so platforms without a probe behave as before.
+        assert_eq!(decide(100 * G, 0, 0), Verdict::Fits);
+        // No overflow on huge requests.
+        assert!(matches!(
+            decide(u64::MAX, 8 * G, 40 * G),
+            Verdict::WouldFail { .. }
+        ));
+    }
+
+    #[test]
+    fn small_copies_are_allowed_on_a_normal_machine() {
+        // The test machine has more than 2 GiB + 1 KiB free; a refusal here would mean the probe is wrong.
+        let m = crate::big_model::mem_sample();
+        if m.avail_phys > 3 * G {
+            assert!(allow_optional_copy(1024));
+        }
+        assert!(allow_optional_copy(0));
+        let _ = skipped();
+    }
+}

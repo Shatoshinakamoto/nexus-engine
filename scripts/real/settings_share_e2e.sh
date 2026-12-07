@@ -17,8 +17,10 @@ ADMIN="$(head -c 24 /dev/urandom | base64 | tr -d '/+=')"
 pass=0; fail=0
 ok()  { echo "PASS $1"; pass=$((pass+1)); }
 bad() { echo "FAIL $1"; fail=$((fail+1)); }
-start() { # port mode
-  GATEWAY_ADMIN_KEY="$ADMIN" GATEWAY_LISTEN="127.0.0.1:$1" GATEWAY_SETTINGS_SHARES="$2" "$GW" >"$WORK/gw-$1.log" 2>&1 &
+start() { # port mode [shares-dir]
+  GATEWAY_ADMIN_KEY="$ADMIN" GATEWAY_LISTEN="127.0.0.1:$1" GATEWAY_SETTINGS_SHARES="$2" \
+    GATEWAY_SETTINGS_SHARES_DIR="${3:-}" "$GW" >"$WORK/gw-$1.log" 2>&1 &
+  echo $! >"$WORK/gw-$1.pid"
   for _ in $(seq 1 50); do curl -s -o /dev/null "http://127.0.0.1:$1/v1/settings-shares/x" && return 0; sleep 0.1; done
   echo "gateway on $1 did not start"; exit 1
 }
@@ -58,7 +60,18 @@ C5="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["code"])' "
 "$NS" import "$WORK/got.json" --apply "$D" >"$WORK/apply.txt" 2>&1 && grep -q "created project Demo" "$WORK/apply.txt" && ok "apply from saved file" || { cat "$WORK/apply.txt"; bad "apply from saved file"; }
 "$ND" "$D" show | grep -q "Demo" && ok "project is on the receiving board" || bad "project on receiving board"
 "$ND" "$D" coord show --json | grep -q "Commit directly to main" && ok "standing rule arrived" || bad "standing rule arrived"
-# 6. a code that was never shared
+# 6. shares kept on disk survive a gateway restart (GATEWAY_SETTINGS_SHARES_DIR)
+start 18093 open "$WORK/relay-shares"
+R3=http://127.0.0.1:18093
+"$NS" share "$SAMPLE" --relay "$R3" --uses 2 "$D" >"$WORK/s6.json" 2>/dev/null
+C6="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["code"])' "$WORK/s6.json")"
+"$NS" import "$C6" --relay "$R3" "$D" >/dev/null 2>&1 && ok "disk relay: first fetch" || bad "disk relay: first fetch"
+kill "$(cat "$WORK/gw-18093.pid")"; wait "$(cat "$WORK/gw-18093.pid")" 2>/dev/null || true
+start 18093 open "$WORK/relay-shares"
+"$NS" import "$C6" --relay "$R3" "$D" >/dev/null 2>&1 && ok "share survives restart" || bad "share survives restart"
+"$NS" import "$C6" --relay "$R3" "$D" >/dev/null 2>&1 && bad "use count lost across restart" || ok "use count kept across restart"
+grep -q -- "$(head -c 40 "$SAMPLE" | tail -c 20)" -r "$WORK/relay-shares" 2>/dev/null && bad "plaintext on relay disk" || ok "relay disk holds no plaintext"
+# 7. a code that was never shared
 "$NS" import 0123-4567-89ab-cdef --relay "$R1" "$D" >/dev/null 2>&1 && bad "unknown code opened" || ok "unknown code refused"
 echo "passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]

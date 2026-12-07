@@ -1,0 +1,79 @@
+
+running 2 tests
+..
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 312 filtered out; finished in 0.02s
+
+{
+  "passed": 7,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "no mail: no model call",
+      "ok": true,
+      "detail": [
+        "{\"turns\":0,\"modelCalls\":0}\n",
+        ""
+      ]
+    },
+    {
+      "name": "a closed thread wakes on its message and answers in one model call",
+      "ok": true,
+      "detail": [
+        "{\"turns\":1,\"modelCalls\":1}\n",
+        "th_00000000000000d1: 1 message(s) -> applied [statusSet, send], refused 3 (ruleAdd: not a runner action; send: A model can act only as its own thread.; directivePost: not a runner action)\n",
+        0.02
+      ]
+    },
+    {
+      "name": "the prompt carries the person's message with its trust label and the thread's context",
+      "ok": true,
+      "detail": "[coordination] You are thread th_00000000000000d1 (runner thread), worker.\n[procedure] Messages from other threads arrive with your tool results; never poll or give up while waiting. When you wait on a resource or a thread, say so with statusSet and keep working on other tasks. When you finish somet"
+    },
+    {
+      "name": "woke within 2 s of the message (file watch, no model polling)",
+      "ok": true,
+      "detail": "0.02"
+    },
+    {
+      "name": "the reply reached the coordinator as the thread itself (model trust)",
+      "ok": true,
+      "detail": [
+        {
+          "id": "ms_9ca39f6d18dbb678",
+          "projectId": "pj_9e107b859b563d12",
+          "from": "th_00000000000000d1",
+          "to": "th_00000000000000c0",
+          "kind": "note",
+          "trust": "model",
+          "text": "Starting the PC run now.",
+          "cites": [],
+          "relayedBy": null,
+          "origin": null,
+          "at": 1796629487527.0,
+          "deliveredAt": null
+        }
+      ]
+    },
+    {
+      "name": "forged sender and person-only actions refused",
+      "ok": true,
+      "detail": "th_00000000000000d1: 1 message(s) -> applied [statusSet, send], refused 3 (ruleAdd: not a runner action; send: A model can act only as its own thread.; directivePost: not a runner action)\n"
+    },
+    {
+      "name": "status set by the thread",
+      "ok": true,
+      "detail": [
+        {
+          "threadId": "th_00000000000000d1",
+          "projectId": "pj_9e107b859b563d12",
+          "role": "worker",
+          "title": "runner thread",
+          "status": "working",
+          "waitingOn": "",
+          "progress": [],
+          "updatedAt": 1796629487525.0
+        }
+      ]
+    }
+  ]
+}

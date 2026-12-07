@@ -226,6 +226,61 @@ export default function DevelopQuality(props: DevPanelProps & { initial?: Qualit
     note(h ? `Re-audit every ${h} h while this page is open` : "Scheduled re-audits off");
   };
 
+  // After-commit re-audits (plan QAH-15): opt-in per project. While this page is open the folder's current commit
+  // is read every minute (from .git files; git is not run) and a new commit re-runs the approved audit checks.
+  // The same call tells whether .gitignore already ignores the audit reports (QAH-16).
+  const commitKey = `nexus.develop.quality.aftercommit.${pj}`;
+  const [afterCommit, setAfterCommitState] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(commitKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [headInfo, setHeadInfo] = useState<{ head: string | null; gitignored: boolean } | null>(null);
+  const lastHead = useRef<string | null>(null);
+  useEffect(() => {
+    if (!wsId) return;
+    let stop = false;
+    lastHead.current = null;
+    const poll = async () => {
+      const h = await bridge.quality.head(wsId);
+      if (stop || !h.ok) return;
+      setHeadInfo({ head: h.head, gitignored: h.gitignored });
+      const prev = lastHead.current;
+      lastHead.current = h.head;
+      if (afterCommit && prev && h.head && h.head !== prev) {
+        note(`New commit ${h.head.slice(0, 8)}: re-running approved checks`);
+        void runRef.current(["security", "optimize", "latency"], true);
+      }
+    };
+    void poll();
+    // Polling only runs while the option is on; the first read above also feeds the .gitignore notice.
+    const t = afterCommit ? window.setInterval(() => void poll(), 60_000) : undefined;
+    return () => {
+      stop = true;
+      if (t) window.clearInterval(t);
+    };
+  }, [bridge, wsId, afterCommit]);
+  const setAfterCommit = (on: boolean) => {
+    setAfterCommitState(on);
+    try {
+      window.localStorage.setItem(commitKey, on ? "1" : "0");
+    } catch {
+      /* not kept */
+    }
+    note(on ? "Re-audit after each new commit while this page is open" : "After-commit re-audits off");
+  };
+  const addGitignore = async () => {
+    if (!wsId) return;
+    // Person action: appends one constant line to the folder's .gitignore (never rewrites it).
+    const r = await bridge.quality.gitignore(wsId);
+    if (r.ok) {
+      note(r.added ? "Added nexus-audit-*.sarif to .gitignore" : ".gitignore already ignores the audit reports");
+      setHeadInfo((h) => (h ? { ...h, gitignored: true } : h));
+    } else toast("danger", "Quality", r.error);
+  };
+
   const startReview = async (kind: AuditKind) => {
     if (!plan) return;
     const names = new Set(plan.kinds[kind].tools.map((t) => t.checkName));
@@ -289,7 +344,7 @@ export default function DevelopQuality(props: DevPanelProps & { initial?: Qualit
   const embedded = (node: ReactNode) => () => <Suspense fallback={<Skeleton lines={4} />}>{node}</Suspense>;
   const failed = (k: AuditKind) => steps[k].filter((s) => s.state === "failed").length;
   const panels: SubPanel<QualityPanel>[] = [
-    { id: "overview", label: "Overview", render: () => <Overview plan={plan} steps={steps} log={log} open={setPanel} every={every} nextAt={nextAt} setSchedule={setSchedule} /> },
+    { id: "overview", label: "Overview", render: () => <Overview plan={plan} steps={steps} log={log} open={setPanel} every={every} nextAt={nextAt} setSchedule={setSchedule} commit={{ afterCommit, setAfterCommit, head: headInfo?.head ?? null, gitignored: headInfo?.gitignored ?? true, addGitignore }} /> },
     { id: "security", label: "Security", count: failed("security") || undefined, render: kindPanel("security") },
     { id: "optimize", label: "Optimization", render: kindPanel("optimize") },
     { id: "latency", label: "Latency", render: kindPanel("latency") },
@@ -326,7 +381,15 @@ export default function DevelopQuality(props: DevPanelProps & { initial?: Qualit
   );
 }
 
-function Overview({ plan, steps, log, open, every, nextAt, setSchedule }: { plan: AuditPlan | null; steps: Record<AuditKind, Step[]>; log: string[]; open: (p: QualityPanel) => void; every: number; nextAt: number | null; setSchedule: (h: number) => void }) {
+interface CommitWatch {
+  afterCommit: boolean;
+  setAfterCommit: (on: boolean) => void;
+  head: string | null;
+  gitignored: boolean;
+  addGitignore: () => void;
+}
+
+function Overview({ plan, steps, log, open, every, nextAt, setSchedule, commit }: { plan: AuditPlan | null; steps: Record<AuditKind, Step[]>; log: string[]; open: (p: QualityPanel) => void; every: number; nextAt: number | null; setSchedule: (h: number) => void; commit: CommitWatch }) {
   if (!plan) return <Skeleton lines={5} />;
   return (
     <div className="stack">
@@ -344,7 +407,26 @@ function Overview({ plan, steps, log, open, every, nextAt, setSchedule }: { plan
           </select>
           {nextAt ? <span aria-label="Next scheduled run">Next run at {new Date(nextAt).toLocaleTimeString()}</span> : null}
         </div>
+        <div className="row small">
+          <label className="row">
+            <input type="checkbox" aria-label="Re-audit after each commit" checked={commit.afterCommit} disabled={!commit.head} onChange={(e) => commit.setAfterCommit(e.target.checked)} />
+            <span>Also re-run after each new commit</span>
+          </label>
+          <span className="muted" aria-label="Current commit">
+            {commit.head ? `Current commit ${commit.head.slice(0, 8)}` : "Not a git checkout"}
+          </span>
+        </div>
       </Card>
+      {!commit.gitignored ? (
+        <Callout tone="warn" title="Audit reports are not in .gitignore">
+          <div className="row small">
+            <span>The tools write nexus-audit-*.sarif files in your folder. Keep them out of git so findings are not committed.</span>
+            <Button size="sm" onClick={commit.addGitignore}>
+              Add to .gitignore
+            </Button>
+          </div>
+        </Callout>
+      ) : null}
       <div className="quality-grid">
         {(["security", "optimize", "latency"] as AuditKind[]).map((k) => {
           const s = steps[k];

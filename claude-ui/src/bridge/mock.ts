@@ -10,7 +10,7 @@
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
-import { markDemoRun, mockAuditFindings, mockAuditPlan } from "./mockAudit";
+import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
 import { configChanges } from "../shared/config-diff";
@@ -36,6 +36,17 @@ import type {
   PendingApproval,
   ServiceStatus,
 } from "./types";
+
+/**
+ * Gap between streamed demo pieces in ms (default 45). The chat render benchmark (`tests/chat-render-bench.mjs
+ * --delta-ms`) sets `globalThis.__nexusDemoDeltaMs` before the page loads to imitate a fast local model.
+ * SECURITY: demo bridge only; the value is clamped to 1..1000 so a bad value cannot spin or stall (CWE-20, CWE-400).
+ */
+function demoDeltaMs(): number {
+  const v = (globalThis as { __nexusDemoDeltaMs?: unknown }).__nexusDemoDeltaMs;
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(1000, Math.max(1, Math.round(v))) : 45;
+}
+
 
 const NOW = Date.now();
 const LABELS: Record<ServiceId, string> = { proxy: "NEXUS Proxy", runtime: "NEXUS Runtime", gateway: "MCP Gateway", ollama: "Ollama" };
@@ -409,6 +420,8 @@ export function createMockBridge(): Bridge {
           ],
           nexus_execution_mode: "mock",
         });
+      case "modelWarm":
+        return ok({ model: String(b.model ?? ""), done: true, done_reason: "load", load_ms: 0 });
       case "show":
         return ok({ modelfile: "FROM llama3.2", parameters: "temperature 0.7", details: { family: "llama" } });
       case "openaiModels":
@@ -751,6 +764,15 @@ export function createMockBridge(): Bridge {
         return ok({ models: [] });
       case "neuroSet":
         return { ok: false, error: "Neuro-Synaptic settings apply to a model loaded by the NEXUS runtime; start the desktop app with the runtime to change them.", status: 503, code: "E_UPSTREAM" };
+      case "diagnosticsGet":
+        // Honest preview (mock audit rule): the browser preview records nothing, so the log is off and empty.
+        return ok({ enabled: false, switch: "diagnostics_local_log", max_records: 2000, records: [] });
+      case "storageReports":
+        // Honest preview: no run has happened in the browser and no drive is read.
+        return ok({ read: null, write: null, integrity: null, drive: null, drive_note: "off" });
+      case "diagnosticsExport":
+      case "diagnosticsDelete":
+        return { ok: false, error: "The diagnostics log is kept by the NEXUS runtime; start the desktop app with the runtime to export or delete it.", status: 503, code: "E_UPSTREAM" };
       // Desktop parity part 2 (owner 2026-12-01). Honest preview (mock audit rule): the swarm, big-model tools, GPU
       // checks, update signing and music/speech all need the real runtime; the preview shows the swarm as off and no
       // tasks, and refuses the rest with a clear reason instead of inventing results.
@@ -785,6 +807,7 @@ export function createMockBridge(): Bridge {
       case "swarmSettingsSet":
       case "swarmKill":
       case "swarmFetch":
+      case "swarmGenerate":
       case "slicesPlan":
       case "sliceRunStart":
       case "sliceFuseStart":
@@ -1272,7 +1295,7 @@ export function createMockBridge(): Bridge {
           }
           emit({ type: "chat", event: { streamId, type: "delta", content: words.slice(i, i + 3).join("") } });
           i += 3;
-        }, 45);
+        }, demoDeltaMs());
         streams.set(streamId, timer);
         return { ok: true, streamId };
       },
@@ -1710,14 +1733,15 @@ export function createMockBridge(): Bridge {
         return delay({ ok: true as const, page: { url, title: "Demo page", text: `Demo text of ${url}. The browser preview reads nothing from the web.\n` } }, 300);
       },
     },
-    // Browser preview only: no stores, no network. Shows the shapes and the flow.
+    // Browser preview only: no stores, no network. Shows the shapes and the flow. The QR matrix is a fixed demo
+    // pattern (three finder squares), not a scannable code: the real one comes from the native side.
     settingsBundle: {
       async exportBundle(req) {
         const text = JSON.stringify({ format: "nexus-settings/1", profile: req.profile, sections: {} }, null, 2) + "\n";
-        return delay({ ok: true as const, text, code: "NXS:0DEMO0", codeChars: 10, packedBytes: 6, redactions: {}, notes: ["browser preview: nothing was read"] });
+        return delay({ ok: true as const, text, code: "NXS:0DEMO0", codeChars: 10, packedBytes: 6, redactions: {}, notes: ["browser preview: nothing was read"], qr: demoQrRows() });
       },
       async share() {
-        return delay({ ok: true as const, code: "3f9a-1c02-77be-d410", bits: 64, revokeToken: "0".repeat(32), expiresAt: Math.floor(Date.now() / 1000) + 604800, maxUses: 0, passphraseNeeded: false, stores: ["this computer"] });
+        return delay({ ok: true as const, code: "3f9a-1c02-77be-d410", qr: demoQrRows(), bits: 64, revokeToken: "0".repeat(32), expiresAt: Math.floor(Date.now() / 1000) + 604800, maxUses: 0, passphraseNeeded: false, stores: ["this computer"] });
       },
       async preview(input) {
         if (!input.trim()) return delay({ ok: false as const, error: "Paste a share code, a settings code or a settings file." });
@@ -1728,6 +1752,10 @@ export function createMockBridge(): Bridge {
       },
       async revoke() {
         return delay({ ok: true as const });
+      },
+      async lanServe(on) {
+        if (on !== undefined) demoLanServe = on;
+        return delay({ ok: true as const, on: demoLanServe });
       },
     },
     develop: {
@@ -1764,6 +1792,12 @@ export function createMockBridge(): Bridge {
       async findings(id) {
         return delay(mockAuditFindings(id));
       },
+      async head(id) {
+        return delay(mockAuditHead(id));
+      },
+      async gitignore(id) {
+        return delay(mockAuditGitignore(id));
+      },
     },
     events: {
       on(handler) {
@@ -1778,6 +1812,25 @@ export function createMockBridge(): Bridge {
       emit({ type: "drag", over: false });
       emit({ type: "drop", result: demoIntake("folder") });
     };
+    // Preview only: pretend a new commit landed in the demo folder (Develop › Quality after-commit re-audit).
+    (window as unknown as { __nexusMockCommit?: () => void }).__nexusMockCommit = advanceDemoHead;
   }
   return bridge;
+}
+
+/** Browser preview: the "Offer my shares on this network" switch (nothing listens). */
+let demoLanServe = false;
+
+/** A 21x21 demo matrix with the three QR finder squares, for the browser preview only (not scannable). */
+function demoQrRows(): string[] {
+  const n = 21;
+  const finder = (x: number, y: number) => {
+    for (const [ox, oy] of [[0, 0], [n - 7, 0], [0, n - 7]] as const) {
+      const dx = x - ox;
+      const dy = y - oy;
+      if (dx >= 0 && dx < 7 && dy >= 0 && dy < 7) return dx === 0 || dx === 6 || dy === 0 || dy === 6 || (dx > 1 && dx < 5 && dy > 1 && dy < 5);
+    }
+    return (x * 7 + y * 3) % 5 === 0;
+  };
+  return Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => (finder(x, y) ? "1" : "0")).join(""));
 }

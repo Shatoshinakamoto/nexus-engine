@@ -239,18 +239,78 @@ async fn commit_vision_airlock(
     }
 }
 
+/// Sends one chat request upstream. A non-streamed request keeps the client's whole-request timeout
+/// (`NEXUS_UPSTREAM_TIMEOUT_SECS`, default 30 s). A streamed one (LC-59) gets `inject::STREAM_MAX` as its overall
+/// cap instead, because the client timeout also covers reading the body and cut long answers mid-stream; its
+/// response head must arrive within `inject::STREAM_IDLE`, and the body is idle-limited by
+/// [`stream_with_deferred_vision_commit`].
+///
+/// # Security
+/// Every wait stays bounded (CWE-400): head within `STREAM_IDLE`, each chunk within `STREAM_IDLE`, the whole
+/// stream within `STREAM_MAX`. The URL is one of the startup-validated upstreams chosen by the caller (CWE-918).
+async fn send_upstream(
+    state: &AppState,
+    url: &str,
+    body: &serde_json::Map<String, Value>,
+    streaming: bool,
+) -> Result<reqwest::Response, String> {
+    if !streaming {
+        return state.http_client.post(url).json(body).send().await.map_err(|e| e.to_string());
+    }
+    use crate::routes::inject::{STREAM_IDLE, STREAM_MAX};
+    let req = state.http_client.post(url).timeout(STREAM_MAX).json(body).send();
+    match tokio::time::timeout(STREAM_IDLE, req).await {
+        Ok(r) => r.map_err(|e| e.to_string()),
+        Err(_) => Err("no response head within the idle limit".to_string()),
+    }
+}
+
 fn stream_with_deferred_vision_commit(
     upstream: reqwest::Response,
     state: AppState,
     session_id: String,
     pending: Vec<PendingVisionCommit>,
 ) -> Body {
+    stream_with_deferred_vision_commit_idle(upstream, state, session_id, pending, crate::routes::inject::STREAM_IDLE)
+}
+
+/// [`stream_with_deferred_vision_commit`] with an explicit idle limit (tests shorten it).
+///
+/// LC-59: streamed upstream requests no longer carry the client's whole-request timeout (default 30 s, which cut
+/// long answers mid-stream); instead each chunk must arrive within `idle`. A stalled upstream ends the stream with
+/// an error and the deferred vision commit is skipped, as for any failed stream.
+///
+/// # Security
+/// The idle limit bounds how long a silent upstream can hold a connection and its buffers (CWE-400, NIST SC-5);
+/// the overall cap is `inject::STREAM_MAX`, set on the request.
+fn stream_with_deferred_vision_commit_idle(
+    upstream: reqwest::Response,
+    state: AppState,
+    session_id: String,
+    pending: Vec<PendingVisionCommit>,
+    idle: std::time::Duration,
+) -> Body {
     use futures_util::StreamExt;
     let byte_stream = upstream.bytes_stream();
     let wrapped = stream::unfold(
         (byte_stream, Some((state, session_id, pending)), false),
-        |(mut s, mut deferred, mut errored)| async move {
-            match s.next().await {
+        move |(mut s, mut deferred, mut errored)| async move {
+            if errored {
+                // A failed or stalled stream ends after its one error item.
+                return None;
+            }
+            // SECURITY: a silent upstream is dropped after `idle` without a chunk (CWE-400).
+            let next = match tokio::time::timeout(idle, s.next()).await {
+                Ok(n) => n,
+                Err(_) => {
+                    errored = true;
+                    return Some((
+                        Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "upstream stream idle")),
+                        (s, deferred, errored),
+                    ));
+                }
+            };
+            match next {
                 Some(Ok(chunk)) => Some((Ok::<_, std::io::Error>(chunk), (s, deferred, errored))),
                 Some(Err(err)) => {
                     errored = true;
@@ -978,11 +1038,7 @@ pub async fn api_chat_handler(
             return Ok(response);
         }
 
-        let client_resp = state
-            .http_client
-            .post(&upstream_url)
-            .json(&forward_obj)
-            .send()
+        let client_resp = send_upstream(&state, &upstream_url, &forward_obj, is_streaming)
             .await
             .map_err(|e| ProxyError::Upstream(format!("Upstream Ollama unreachable: {e}")))?;
 
@@ -1227,11 +1283,7 @@ pub async fn openai_chat_completions_handler(
             forward_obj.insert("tools".to_string(), Value::Array(filtered.clone()));
         }
 
-        let client_resp = state
-            .http_client
-            .post(&upstream_url)
-            .json(&forward_obj)
-            .send()
+        let client_resp = send_upstream(&state, &upstream_url, &forward_obj, is_streaming)
             .await
             .map_err(|_| {
                 ProxyError::Upstream("Upstream OpenAI chat endpoint unreachable".to_string())
@@ -1396,6 +1448,49 @@ pub async fn openai_chat_completions_handler(
     }
 }
 
+/// Longest a load-only request may wait for the upstream (a large K-quant model is transcoded at load).
+const LOAD_ONLY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(900);
+/// Longest model name a load-only request accepts.
+const LOAD_ONLY_MAX_MODEL: usize = 256;
+
+/// LC-43: asks the model's upstream (runtime or Ollama, chosen as for a chat) to load `model` without generating,
+/// using Ollama's own convention (`/api/generate` with no prompt). Nothing is packed, recorded in the ledger or sent
+/// beyond the model name. Answers `{"model", "done": true, "done_reason": "load", "load_ms"}`.
+///
+/// # Security
+/// Only the model name is forwarded, length-capped and free of control characters (CWE-20); the upstream is one of
+/// the two startup-validated ones and passes the offline gate (CWE-918); the wait is bounded (CWE-400); upstream
+/// error text is not echoed (CWE-209).
+async fn load_model_only(state: &AppState, model: &str) -> Result<Response, ProxyError> {
+    // SECURITY: bounded, printable model name only (CWE-20).
+    if model.len() > LOAD_ONLY_MAX_MODEL || model.chars().any(char::is_control) {
+        return Err(ProxyError::BadRequest("Field 'model' is not a valid model name".to_string()));
+    }
+    if state.config.mock_ollama {
+        return Ok(Json(json!({"model": model, "done": true, "done_reason": "load", "load_ms": 0})).into_response());
+    }
+    let upstream = crate::upstream::for_model(state, model).await;
+    let url = format!("{}/api/generate", upstream.base());
+    state.gate_upstream(&url).await?;
+    let started = std::time::Instant::now();
+    let resp = state
+        .http_client
+        .post(&url)
+        .timeout(LOAD_ONLY_TIMEOUT)
+        .json(&json!({"model": model}))
+        .send()
+        .await
+        .map_err(|_| ProxyError::Upstream("Upstream did not answer the model load".to_string()))?;
+    if !resp.status().is_success() {
+        return Err(ProxyError::Upstream(format!(
+            "Upstream model load returned HTTP {}",
+            resp.status().as_u16()
+        )));
+    }
+    let load_ms = started.elapsed().as_millis() as u64;
+    Ok(Json(json!({"model": model, "done": true, "done_reason": "load", "load_ms": load_ms})).into_response())
+}
+
 /// `POST /api/generate` handler providing Ollama single-prompt compatibility wrapped with NEXUS ContextPacker.
 pub async fn api_generate_handler(
     State(state): State<AppState>,
@@ -1414,14 +1509,15 @@ pub async fn api_generate_handler(
             ProxyError::BadRequest("Missing or empty required field 'model'".to_string())
         })?;
 
-    let prompt = obj
-        .get("prompt")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| {
-            ProxyError::BadRequest("Missing or empty required field 'prompt'".to_string())
-        })?;
+    let prompt = obj.get("prompt").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty());
+    // LC-43: Ollama semantics, a request without a prompt only loads the model (the desktop sends it when Chat
+    // opens, so the first message does not wait for the load). A non-string prompt is still refused.
+    let Some(prompt) = prompt else {
+        if obj.get("prompt").is_some_and(|p| !p.is_string()) {
+            return Err(ProxyError::BadRequest("Field 'prompt' must be a string".to_string()));
+        }
+        return load_model_only(&state, model).await;
+    };
 
     let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
     let session_id = obj
@@ -2525,6 +2621,115 @@ mod tests {
         assert_eq!(seen.last().unwrap()["done"], true);
         let text: String = seen.iter().filter_map(|v| v["message"]["content"].as_str()).collect();
         assert!(text.ends_with("50 "), "{text}");
+        rt.abort();
+    }
+
+    /// LC-43: `/api/generate` without a prompt only loads the model: the upstream receives the model name and
+    /// nothing else, and the answer says it was a load. A prompt that is not a string is still refused.
+    #[tokio::test]
+    async fn generate_without_prompt_only_loads_the_model() {
+        let seen: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+        let rec = Arc::clone(&seen);
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/generate",
+                post(move |Json(b): Json<Value>| {
+                    let rec = Arc::clone(&rec);
+                    async move {
+                        rec.lock().unwrap().push(b);
+                        Json(json!({"model": "native-qwen", "done": true, "done_reason": "load"}))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let resp = api_generate_handler(State(st.clone()), Json(json!({"model": "native-qwen", "session_id": "s1"})))
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(resp.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v["done_reason"], "load");
+        assert_eq!(seen.lock().unwrap().clone(), vec![json!({"model": "native-qwen"})], "only the model name goes upstream");
+        let bad = api_generate_handler(State(st.clone()), Json(json!({"model": "native-qwen", "prompt": 5}))).await;
+        assert!(bad.is_err(), "a non-string prompt must be refused");
+        let long = api_generate_handler(State(st), Json(json!({"model": "m".repeat(300)}))).await;
+        assert!(long.is_err(), "an over-long model name must be refused");
+        rt.abort();
+    }
+
+    /// LC-59 (latency list, 2026-12-07): the same whole-request timeout also cut plain streamed chats (no
+    /// `nexus_inject`) after 30 s, so a slow model's long answer stopped mid-sentence. A plain stream that outlives
+    /// the client timeout must now reach its last line.
+    #[tokio::test]
+    async fn plain_stream_outlives_the_whole_request_upstream_timeout() {
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    // 50 pieces, 40 ms apart: about 2 s, twice the client's 1 s timeout below.
+                    let mut lines: Vec<String> = (1..=50).map(|i| piece(&format!("{i} "))).collect();
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true})));
+                    slow_ndjson(lines)
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        st.http_client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(1)).build().unwrap();
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true});
+        let resp = api_chat_handler(State(st), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        assert_eq!(seen.last().map(|v| v["done"].clone()), Some(json!(true)), "stream cut early: {} lines", seen.len());
+        let text: String = seen.iter().filter_map(|v| v["message"]["content"].as_str()).collect();
+        assert!(text.ends_with("50 "), "{text}");
+        rt.abort();
+    }
+
+    /// LC-59: a plain streamed upstream that stops sending is still dropped, after the idle limit, instead of
+    /// holding the connection forever (CWE-400). The idle limit is shortened for the test.
+    #[tokio::test]
+    async fn plain_stream_stalled_upstream_is_dropped_after_idle_limit() {
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    // One piece, then silence far longer than the test's idle limit.
+                    use futures_util::StreamExt;
+                    let s = futures_util::stream::once(async { Ok::<_, std::io::Error>(piece("1 ")) })
+                        .chain(futures_util::stream::once(async {
+                            tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+                            Ok::<_, std::io::Error>(piece("never "))
+                        }));
+                    axum::body::Body::from_stream(s)
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let started = std::time::Instant::now();
+        let body = super::stream_with_deferred_vision_commit_idle(
+            st.http_client
+                .post(format!("{}/api/chat", st.config.runtime_url.clone().unwrap()))
+                .json(&json!({}))
+                .send()
+                .await
+                .unwrap(),
+            st.clone(),
+            "s".to_string(),
+            Vec::new(),
+            std::time::Duration::from_millis(300),
+        );
+        let mut data = body.into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut data, &mut buf, &mut seen, |_| false).await;
+        assert_eq!(seen.len(), 1, "only the first piece arrives");
+        assert!(started.elapsed() < std::time::Duration::from_secs(5), "stalled stream was not dropped");
         rt.abort();
     }
 

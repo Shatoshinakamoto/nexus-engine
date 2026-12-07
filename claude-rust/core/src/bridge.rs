@@ -98,7 +98,9 @@ use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 6] = [
+const LONG_ACTIONS: [&str; 7] = [
+    // SWM-11: a split generation waits for peer stages (up to 256 tokens).
+    "runtime.swarmGenerate",
     "proxy.toolsExecute",
     "proxy.workflowsExecute",
     "runtime.formatVerify",
@@ -604,6 +606,7 @@ impl Bridge {
             "settings.bundlePreview" => self.settings_bundle_preview(&p).await,
             "settings.bundleApply" => self.settings_bundle_apply(&p).await,
             "settings.shareRevoke" => self.settings_share_revoke(&p).await,
+            "settings.lanServe" => self.settings_lan_serve(&p).await,
             "develop.get" => self.develop_get(&p).await,
             "develop.act" => self.develop_act(&p).await,
             // Coordinator workflows panel (plan CWF-9, 2026-12-07): the window acts as the person.
@@ -614,6 +617,8 @@ impl Bridge {
             "docs.act" => self.docs_act(&p).await,
             "quality.plan" => self.audit_plan(&p).await,
             "quality.findings" => self.audit_findings(&p).await,
+            "quality.head" => self.audit_head(&p).await,
+            "quality.gitignore" => self.audit_gitignore(&p).await,
             // GitHub repositories in Develop (plan DEV-25): read-only, behind the Connections switch.
             "github.repo" => self.github_repo(&p).await,
             "github.tree" => self.github_tree(&p).await,
@@ -1458,6 +1463,9 @@ impl Bridge {
             return Ok(failure(&e));
         }
         if !on {
+            // SECURITY: the privacy switch must close every outward channel, so a running home-network share
+            // listener (settings.lanServe) stops too (NIST AC-4, deny by default).
+            settings_bridge::stop_lan().await;
             self.audit(NewAuditEntry {
                 action: "connections.setEnabled".into(),
                 target: "connections".into(),
@@ -1978,6 +1986,13 @@ mod tests {
         if url.starts_with("https://codeberg.org/api/v1/repos/fo/fj/git/trees/forgejo?") {
             return Some(r#"{"tree":[{"path":"go.mod","type":"blob","size":9}],"truncated":false}"#.into());
         }
+        // DEV-12 credit comparison: one upstream file, and Codeberg's real rule against robots on raw paths.
+        if url == "https://raw.githubusercontent.com/up/lib/main/src/lev.rs" {
+            return Some(UPSTREAM_LEV.into());
+        }
+        if url == "https://codeberg.org/robots.txt" {
+            return Some("User-agent: *\nDisallow: /*/*/raw/\n".into());
+        }
         if url == "http://127.0.0.1:1234/v1/models" {
             return Some(r#"{"data":[{"id":"qwen2.5-7b-instruct"}]}"#.into());
         }
@@ -1996,6 +2011,7 @@ mod tests {
         }
         None
     }
+    const UPSTREAM_LEV: &str = "pub fn levenshtein(a: &str, b: &str) -> usize {\n    let b: Vec<char> = b.chars().collect();\n    let mut prev: Vec<usize> = (0..=b.len()).collect();\n    let mut cur = vec![0; b.len() + 1];\n    for (i, ca) in a.chars().enumerate() {\n        cur[0] = i + 1;\n        for (j, cb) in b.iter().enumerate() {\n            let cost = if ca == *cb { 0 } else { 1 };\n            cur[j + 1] = (prev[j + 1] + 1).min(cur[j] + 1).min(prev[j] + cost);\n        }\n        std::mem::swap(&mut prev, &mut cur);\n    }\n    prev[b.len()]\n}\n";
     impl Fetcher for FakeFetcher {
         fn get(
             &self,
@@ -2310,6 +2326,39 @@ mod tests {
             clock,
             fetcher,
         }
+    }
+
+    /// settings.lanServe is locked behind Connections and stops when Connections are switched off
+    /// (privacy switch covers the home-network listener; NIST AC-4).
+    #[tokio::test]
+    async fn lan_share_listener_follows_the_connections_switch() {
+        let s = setup("bridge-lan-serve", vec![]);
+        assert_eq!(
+            code(&s.ok("settings.lanServe", json!({"on": true})).await),
+            "E_PRIVACY_LOCK"
+        );
+        assert_eq!(s.ok("settings.lanServe", json!({})).await["on"], false);
+        s.answers(Some(true));
+        assert_eq!(
+            s.ok("connections.setEnabled", json!({"enabled": true})).await["enabled"],
+            true
+        );
+        let on = s.ok("settings.lanServe", json!({"on": true})).await;
+        if on["ok"] != true {
+            // A host without a free UDP port 47731 or multicast cannot run this part; the lock check above still ran.
+            eprintln!("lan listener could not start here: {on}");
+            return;
+        }
+        assert_eq!(on["on"], true);
+        assert_eq!(
+            s.ok("connections.setEnabled", json!({"enabled": false})).await["enabled"],
+            false
+        );
+        assert_eq!(
+            s.ok("settings.lanServe", json!({})).await["on"],
+            false,
+            "switching Connections off stops the listener"
+        );
     }
 
     fn code(v: &Value) -> &str {
@@ -3670,6 +3719,14 @@ mod tests {
         assert_eq!(f["ok"], true, "{f}");
         assert_eq!(f["total"], 1);
         assert_eq!(code(&s.ok("quality.findings", json!({"id": "ws_0123456789abcdef"})).await), "E_BAD_REQUEST");
+        // QAH-15/16: head + gitignore on the attached folder only.
+        let h = s.ok("quality.head", json!({"id": ws})).await;
+        assert_eq!(h["ok"], true, "{h}");
+        assert_eq!(h["gitignored"], false, "{h}");
+        let g = s.ok("quality.gitignore", json!({"id": ws})).await;
+        assert_eq!(g["added"], true, "{g}");
+        assert_eq!(s.ok("quality.head", json!({"id": ws})).await["gitignored"], true);
+        assert_eq!(code(&s.ok("quality.gitignore", json!({"id": "/etc"})).await), "E_BAD_REQUEST");
     }
 
     #[tokio::test]
@@ -3963,6 +4020,53 @@ mod tests {
         assert_eq!(code(&s.ok("connections.save", json!({"connection": bad})).await), "E_BAD_REQUEST");
         // Boards accept the new repository names (person only).
         assert!(crate::github::check_repo_list(&json!(["o/n", "codeberg.org/fo/fj", "gitlab.com/g/sub/p"])).is_ok());
+    }
+    /// Credit comparison (DEV-12): person only, Connections on, allow-listed hosts, robots.txt honoured, and a
+    /// copied function planted in the attached folder is found with its lines.
+    #[tokio::test]
+    async fn credit_compare_finds_a_planted_copy_and_follows_the_rules() {
+        let s = setup("bridge-credit-compare", vec![]);
+        let project = s.dir.join("ccproj");
+        std::fs::create_dir_all(project.join("src")).unwrap();
+        std::fs::write(project.join("src/main.rs"), format!("fn main() {{}}\n\n{}", UPSTREAM_LEV.replace("    ", "\t"))).unwrap();
+        std::fs::write(project.join("src/own.rs"), "pub fn add(a: u8, b: u8) -> u8 { a + b }\n").unwrap();
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let url = "https://github.com/up/lib/blob/main/src/lev.rs";
+        let act = |a: &str, payload: Value| json!({"action": "creditCompare", "as": a, "payload": payload});
+        // SECURITY: a model may never make the app fetch (AC-6); Connections off refuses (privacy switch).
+        assert_eq!(code(&s.ok("develop.act", act("model", json!({"workspaceId": ws, "url": url}))).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("develop.act", act("person", json!({"workspaceId": ws, "url": url}))).await), "E_PRIVACY_LOCK");
+        s.ok("connections.setEnabled", json!({"enabled": true})).await;
+        // SECURITY: hosts outside the allow-list are refused before any request (CWE-918).
+        let before = s.fetcher.gets.lock().unwrap().len();
+        for bad in ["https://example.com/a/b/blob/main/x.rs", "https://169.254.169.254/x", "http://github.com/o/r/blob/m/x"] {
+            assert_eq!(code(&s.ok("develop.act", act("person", json!({"workspaceId": ws, "url": bad}))).await), "E_BAD_REQUEST", "{bad}");
+        }
+        assert_eq!(s.fetcher.gets.lock().unwrap().len(), before);
+        let r = s.ok("develop.act", act("person", json!({"workspaceId": ws, "url": url}))).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let m = &r["compare"]["matches"];
+        assert_eq!(m.as_array().unwrap().len(), 1, "{r}");
+        assert_eq!(m[0]["path"], "src/main.rs");
+        assert!(m[0]["score"].as_f64().unwrap() > 0.9, "{r}");
+        assert_eq!(r["compare"]["url"], "https://raw.githubusercontent.com/up/lib/main/src/lev.rs");
+        {
+            let gets = s.fetcher.gets.lock().unwrap();
+            let robots = gets.iter().position(|u| u == "https://raw.githubusercontent.com/robots.txt").unwrap();
+            let file = gets.iter().position(|u| u == "https://raw.githubusercontent.com/up/lib/main/src/lev.rs").unwrap();
+            assert!(robots < file, "robots.txt is read before the file");
+        }
+        // Robots says no: nothing fetched beyond robots.txt.
+        let r = s.ok("develop.act", act("person", json!({"workspaceId": ws, "url": "https://codeberg.org/o/r/src/branch/main/x.rs"}))).await;
+        assert_eq!(r["ok"], false);
+        assert!(r["error"].as_str().unwrap().contains("robots.txt"), "{r}");
+        assert!(!s.fetcher.gets.lock().unwrap().iter().any(|u| u.contains("/o/r/raw/")));
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
+        assert!(log.contains("develop.creditCompare") && !log.contains("lev.rs"), "host only in the log");
     }
     /// Web search and page reading (DEV-26): off until Connections are on; needs a search connection; the
     /// activity log names the host, never the query; bad page addresses are refused before any request.

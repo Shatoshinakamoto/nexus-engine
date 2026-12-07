@@ -225,7 +225,7 @@ fn unsupported_models_and_settings_are_refused() {
     let tr = LoraTrainer::new(&engine, LoraConfig::default()).unwrap();
     assert!(tr.logits(&[]).is_err());
     assert!(tr.logits(&[100_000]).is_err());
-    assert!(tr.eval_loss(&TrainExample { ids: vec![1, 2], target: vec![false, false] }).is_err());
+    assert!(tr.eval_loss(&TrainExample { ids: vec![1, 2], target: vec![false, false], spans: vec![] }).is_err());
     assert!(tr.logits(&vec![1u32; nexus_runtime::lora_train::MAX_TRAIN_SEQ + 1]).is_err());
 }
 
@@ -363,4 +363,129 @@ fn set_adapter_tensors_round_trips_and_refuses_bad_input() {
     // Good: same logits as the source trainer.
     b.set_adapter_tensors(&tensors).unwrap();
     assert!(max_diff(&trainer_logits(&b, &SEQ), &trainer_logits(&a, &SEQ)) < 1e-6);
+}
+
+/// NT-16 (2026-12-07): `update replay` re-trains what an update claims and accepts it only when the adapter bytes
+/// match; other settings, other data or another base are refused, and resident vs swept replays agree.
+#[test]
+fn update_replay_accepts_only_the_same_training() {
+    let (_engine, model) = synthetic("replay", false);
+    let dir = model.parent().unwrap().to_path_buf();
+    let data = dir.join("data.jsonl");
+    let lines: String = (0..6).map(|i| format!("{{\"prompt\":\"say {i}\",\"answer\":\"ok {i}\"}}\n")).collect();
+    std::fs::write(&data, lines).unwrap();
+    let other = dir.join("other.jsonl");
+    std::fs::write(&other, "{\"prompt\":\"say 9\",\"answer\":\"no 9\"}\n{\"prompt\":\"say 8\",\"answer\":\"no 8\"}\n").unwrap();
+    let bin = env!("CARGO_BIN_EXE_nexus-runtime");
+    let upd = dir.join("claimed.nxu");
+    let st = std::process::Command::new(bin)
+        .args(["train-lora"])
+        .arg(&model)
+        .arg("--data").arg(&data)
+        .arg("--out").arg(&upd)
+        .arg("--key").arg(dir.join("replay-key.pk8"))
+        .args(["--steps", "3", "--batch", "2", "--rank", "4", "--lr", "5e-4", "--export-dtype", "f32"])
+        .output()
+        .unwrap();
+    assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+    let replay = |data: &PathBuf, extra: &[&str]| {
+        std::process::Command::new(bin)
+            .args(["update", "replay"])
+            .arg(&upd)
+            .arg("--model").arg(&model)
+            .arg("--data").arg(data)
+            .args(["--lr", "5e-4", "--batch", "2"])
+            .args(extra)
+            .output()
+            .unwrap()
+    };
+    let ok = replay(&data, &[]);
+    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stderr));
+    assert!(String::from_utf8_lossy(&ok.stdout).contains("\"ok\":true"));
+    assert!(replay(&data, &["--sweep"]).status.success(), "swept replay must give the same bytes");
+    assert!(!replay(&data, &["--seed", "2"]).status.success(), "another seed must not match");
+    assert!(!replay(&other, &[]).status.success(), "other data must not match");
+    // Another base: refused before any training.
+    let (_e2, model2) = synthetic("replay-other", true);
+    let wrong = std::process::Command::new(bin)
+        .args(["update", "replay"])
+        .arg(&upd)
+        .arg("--model").arg(&model2)
+        .arg("--data").arg(&data)
+        .output()
+        .unwrap();
+    assert!(!wrong.status.success());
+    assert!(String::from_utf8_lossy(&wrong.stderr).contains("not the base"));
+    // NT-17 d: a signed receipt carries the settings, so replay needs only the data. The replay defaults (lr 1e-3,
+    // batch 4, seed 1) differ from this run's, so a match proves the receipt's settings were used.
+    let rupd = dir.join("receipted.nxu");
+    let rec = dir.join("receipted.nxr");
+    let st = std::process::Command::new(bin)
+        .args(["train-lora"])
+        .arg(&model)
+        .arg("--data").arg(&data)
+        .arg("--out").arg(&rupd)
+        .arg("--receipt").arg(&rec)
+        .arg("--key").arg(dir.join("replay-key.pk8"))
+        .args(["--steps", "3", "--batch", "2", "--rank", "4", "--lr", "5e-4", "--seed", "5", "--export-dtype", "f32"])
+        .output()
+        .unwrap();
+    assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+    let with_receipt = |upd: &PathBuf, data: &PathBuf, receipt: &PathBuf| {
+        std::process::Command::new(bin)
+            .args(["update", "replay"])
+            .arg(upd)
+            .arg("--model").arg(&model)
+            .arg("--data").arg(data)
+            .arg("--receipt").arg(receipt)
+            .output()
+            .unwrap()
+    };
+    let ok = with_receipt(&rupd, &data, &rec);
+    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stderr));
+    assert!(String::from_utf8_lossy(&ok.stdout).contains("\"ok\":true"));
+    let wrong_data = with_receipt(&rupd, &other, &rec);
+    assert!(String::from_utf8_lossy(&wrong_data.stderr).contains("receipt names"));
+    // A receipt for one update is refused for another.
+    let mismatched = with_receipt(&upd, &data, &rec);
+    assert!(String::from_utf8_lossy(&mismatched.stderr).contains("another update"));
+    // Tampering breaks the signature.
+    let tampered = dir.join("tampered.nxr");
+    std::fs::write(&tampered, std::fs::read_to_string(&rec).unwrap().replace("\"seed\":5", "\"seed\":6")).unwrap();
+    assert!(String::from_utf8_lossy(&with_receipt(&rupd, &data, &tampered).stderr).contains("signature"));
+    // SECURITY: a DP update is refused for replay by design: its noise came from the OS CSPRNG and cannot be
+    // re-created, so a "match" would be impossible and a claimed match would be a lie (NT-16, NT-17 b).
+    let dp_upd = dir.join("dp.nxu");
+    let st = std::process::Command::new(bin)
+        .args(["train-lora"])
+        .arg(&model)
+        .arg("--data").arg(&data)
+        .arg("--out").arg(&dp_upd)
+        .arg("--key").arg(dir.join("replay-key.pk8"))
+        .arg("--dp-ledger").arg(dir.join("dp-ledger"))
+        .args(["--steps", "2", "--batch", "2", "--rank", "4", "--lr", "5e-4", "--export-dtype", "f32"])
+        .args(["--dp-noise", "1.0", "--dp-clip", "1.0", "--dp-delta", "1e-5", "--dp-max-epsilon", "100"])
+        .output()
+        .unwrap();
+    assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+    let dp_receipt = std::process::Command::new(bin)
+        .args(["train-lora"])
+        .arg(&model)
+        .arg("--data").arg(&data)
+        .arg("--out").arg(dir.join("dp2.nxu"))
+        .arg("--receipt").arg(dir.join("dp2.nxr"))
+        .args(["--steps", "2", "--dp-noise", "1.0"])
+        .output()
+        .unwrap();
+    assert!(!dp_receipt.status.success(), "a DP run must not write a receipt");
+    let dp = std::process::Command::new(bin)
+        .args(["update", "replay"])
+        .arg(&dp_upd)
+        .arg("--model").arg(&model)
+        .arg("--data").arg(&data)
+        .args(["--lr", "5e-4", "--batch", "2"])
+        .output()
+        .unwrap();
+    assert!(!dp.status.success(), "a DP update must never replay");
+    assert!(String::from_utf8_lossy(&dp.stderr).contains("differential privacy"));
 }

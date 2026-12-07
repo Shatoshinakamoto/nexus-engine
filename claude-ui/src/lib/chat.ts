@@ -14,7 +14,7 @@
 import type { Bridge, ChatEvent, ChatMessage, InjectMode } from "../bridge/types";
 import { parseReceipt } from "../shared/stream";
 import { fitHistory } from "./chat-history";
-import { getState, newId, recordSavings, setState, toast, type ChatTurn, type Conversation } from "./store";
+import { getState, newId, recordSavings, setState, setStateDeferred, toast, type ChatTurn, type Conversation } from "./store";
 
 export const MAX_PROMPT_CHARS = 100_000;
 const MAX_CONVERSATIONS = 200;
@@ -100,6 +100,44 @@ function patchTurn(convId: string, turnId: string, patch: Partial<ChatTurn> | ((
     updatedAt: Date.now(),
     turns: c.turns.map((t) => (t.id === turnId ? { ...t, ...(typeof patch === "function" ? patch(t) : patch) } : t)),
   }));
+}
+
+/** {@link patchTurn} with the view update batched per frame (`setStateDeferred`); same state change. */
+function patchTurnDeferred(convId: string, turnId: string, patch: (t: ChatTurn) => Partial<ChatTurn>) {
+  setStateDeferred((s) => ({
+    conversations: s.conversations.map((c) =>
+      c.id === convId
+        ? { ...c, updatedAt: Date.now(), turns: c.turns.map((t) => (t.id === turnId ? { ...t, ...patch(t) } : t)) }
+        : c,
+    ),
+  }));
+}
+
+/** Models already asked to load in this app run (LC-43); bounded by the number of models the user picks. */
+const warmed = new Set<string>();
+/** Upper bound on remembered names, so a long session cannot grow the set without limit (CWE-400). */
+const MAX_WARMED = 64;
+
+/**
+ * LC-43 (latency list): asks the proxy to load `model` (no prompt, nothing generated) the first time it is the
+ * chat's model in this app run, so the first message does not wait for the load. On a K-quant model (transcoded at
+ * load) the first token came after 7.2 s cold and 0.5 s after this. Fire and forget: a failure only means the
+ * first message loads the model as before, so it is not shown.
+ *
+ * Security: sends only the model name the user picked, through the shell's allow-listed `modelWarm` action.
+ */
+export function warmModel(bridge: Bridge, model: string): void {
+  const name = model.trim();
+  if (!name || warmed.has(name)) return;
+  if (warmed.size >= MAX_WARMED) warmed.clear();
+  warmed.add(name);
+  void bridge.proxy.call("modelWarm", { model: name }).then(
+    (r) => {
+      // Let a later visit try again when the proxy was not ready.
+      if (!r.ok) warmed.delete(name);
+    },
+    () => warmed.delete(name),
+  );
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -470,7 +508,8 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
         after.received += codePoints(tail);
         break;
       }
-      patchTurn(target.conv, target.turn, (t) => ({ content: (t.content + event.content).slice(0, 1_000_000) }));
+      // LC-64: plain streamed text is applied at once but re-rendered at most once per frame.
+      patchTurnDeferred(target.conv, target.turn, (t) => ({ content: (t.content + event.content).slice(0, 1_000_000) }));
       target.received += n;
       break;
     }

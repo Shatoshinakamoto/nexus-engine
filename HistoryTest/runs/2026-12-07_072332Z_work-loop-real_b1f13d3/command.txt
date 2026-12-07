@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -uo pipefail; for m in coder15 qwen05; do python3 scripts/work_loop_e2e.py claude-rust/target/debug/nexus-develop --real http://127.0.0.1:11500 $m > /tmp/wl_$m.json; python3 scripts/work_loop_show.py /tmp/wl_$m.json $m; done; python3 -c "import json,sys; sys.exit(0 if json.load(open(\"/tmp/wl_coder15.json\"))[\"checks\"][1][\"ok\"] else 1)"

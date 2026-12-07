@@ -70,7 +70,7 @@ With `--shots` the wizard steps are saved as `<theme>-setup-<step>.png` and the 
 
 ## Chat render benchmark (`LAT-D1`)
 
-`npm run build && node tests/chat-render-bench.mjs [--turns 50] [--replies 5] [--out result.json]`
+`npm run build && node tests/chat-render-bench.mjs [--turns 50] [--replies 5] [--delta-ms 45] [--out result.json]`
 
 Measures how much main-thread work the Chat view spends per streamed reply once a conversation is long. It builds a
 chat of `--turns` turns against the demo bridge, then streams `--replies` more replies and reads Chromium's own
@@ -81,12 +81,15 @@ around each one. Compare the medians between two builds; run them interleaved.
 |---|---|---|---|---|
 | `--turns N` | integer | 50 | 2..200 (clamped) | Turns in the chat before measuring |
 | `--replies N` | integer | 5 | 1..20 (clamped) | Measured replies |
+| `--delta-ms N` | integer | 45 | 1..1000 (clamped) | Gap between the demo reply's streamed pieces; 5 imitates a fast local model with several pieces per frame (`LC-64`). Sets `globalThis.__nexusDemoDeltaMs`, read only by the demo bridge |
 | `--out FILE` | path | none | any writable path | Also write the JSON result there |
 
 Output: one JSON line (`median_script_ms`, `median_task_ms`, `median_layout_ms`, `median_style_ms`, `samples`); exit
 code 0, or 1 when a reply did not arrive. Security: the preview binds to 127.0.0.1, the page keeps its real CSP,
 arguments are bounded integers, nothing leaves the machine. Result 2026-12-07: script time per reply in a 50-turn
 chat 159 to 40 ms after memoising finished messages ([run](../../HistoryTest/runs/2026-12-07_033300Z_claude-ui_1524579/RUN.md)).
+Result 2026-12-07 (`LC-64`): with `--delta-ms 5`, re-rendering streamed text at most once per frame cut script time per
+reply about 30 % and layout about 40 %; unchanged at 45 ms ([run](../../HistoryTest/runs/2026-12-07_073904Z_claude-ui_9e11457/RUN.md)).
 
 ## Third-party commands used
 

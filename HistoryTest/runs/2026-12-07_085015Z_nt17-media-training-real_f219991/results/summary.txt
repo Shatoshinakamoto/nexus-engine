@@ -1,0 +1,11 @@
+id: 2026-12-07_085015Z_nt17-media-training-real_f219991
+verdict: partial
+verdict_reason: not recorded
+passed: 6
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f219991586f51cb8ceca9d916e3a91ede42fed96
+machine: cloud

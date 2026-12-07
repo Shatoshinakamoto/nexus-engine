@@ -53,6 +53,7 @@ every tick, so `passive enable / disable` and `POST /v1/nexus/training/passive` 
 | `lr` | number | 0.05 | above 0, at most 10 | no | Learning rate. Large values make big changes that the norm cap then drops. |
 | `batch` | integer | 32 | 1-4096 | no | Batch size. |
 | `auto_tune` | boolean | `false` | `true`, `false` | no | Choose and keep improving `lr`, `rank` and `alpha` per model ([feature](../features/auto-tuning.md)); those three keys are then ignored. Security: the tuner only searches inside a fixed safe range and every run still meets the norm cap and growth limits. The profile is stored as `tune.json` in the model's state folder. |
+| `max_steps_per_run` | integer or absent | absent (no cap) | 1-1000000 | no | Stop each run after this many optimizer steps, even if `epochs` is not done. Useful for short federated rounds (DiLoCo found plain averaging every 4 steps the best trade, see [research](../research/nt12-diloco.md)). With `dp`, the privacy accountant counts only the steps actually taken, so a cap also spends less budget. Security: bounded value (CWE-400); the norm cap and growth limits still apply to every run. |
 | `dp` | object or absent | absent (no DP) | see below | no | Train this model with differential privacy (DP-SGD) and a privacy budget ([feature](../features/differential-privacy.md)). Unknown keys inside are refused. |
 
 ### `models[].dp` keys

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "467324c4ef6b1216ed163344c93b62baeb7bd53acdda7b9ffeffc35e8445c4c9",
+   "size": 1591
+  },
+  "command.txt": {
+   "sha256": "e00c776fbfc860a33a62824c63a0d7500a5a5ae1077db7ed1be8485849b21bbb",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "3fd0487ae12e58c2106feb10ecab8b2af0a25f26278057bf959535e7d70ebe03",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "250a1d1d6579bdcdd7a85900dec80fe2f44539ac08de0e10adc49ecb7d8c4854",
+   "size": 12492
+  },
+  "results/summary.txt": {
+   "sha256": "d06680d2e828e8f3b023b242bf5af47607627e74d85f64fae9f2f4670fcce451",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "db933ee7903e5aafcebc92d94b5a4ce90501bd18c757c5c9d3d871fe18c80fd6",
+  "run_id": "2026-12-07_080717Z_swarm_0b9d1c2"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3c96576780311578658fa79da11f29173deb1808",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:24:51Z",
+  "dirty": false,
+  "duration_s": 631.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082451Z_swarm_3c96576",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 116,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-16 stage failover: peer leaving mid-prompt / mid-answer replaced, same tokens",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

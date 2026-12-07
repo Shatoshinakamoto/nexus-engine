@@ -1,0 +1,4 @@
+{"batch":8,"bit_identical":true,"chunk":32,"layers":30,"per_query_ms":82.82,"seq":1400,"speedup":1.495,"tiled_ms":55.39}
+{"batch":8,"bit_identical":true,"chunk":128,"layers":30,"per_query_ms":81.82,"seq":1400,"speedup":1.434,"tiled_ms":57.04}
+{"batch":8,"bit_identical":true,"chunk":32,"layers":30,"per_query_ms":392.66,"seq":4096,"speedup":2.1,"tiled_ms":187.0}
+{"batch":8,"bit_identical":true,"chunk":128,"layers":30,"per_query_ms":388.64,"seq":4096,"speedup":2.239,"tiled_ms":173.58}

@@ -1,0 +1,11 @@
+id: 2026-12-07_073931Z_passive-max-steps_5ecfc13
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 14
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.4
+commit: 5ecfc13100198b33702a12253b663af00f8c5d67
+machine: cloud

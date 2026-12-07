@@ -1,0 +1,89 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e2dd852e9108dbbbe1d4c393977731846c3452298bd891d18edcc3e0fba0300a",
+   "size": 3454
+  },
+  "artifacts/run_model.sh": {
+   "sha256": "cc95d72c7a808a2332f597161b412efda32575e12f4e821af2d5bcda9a9953e7",
+   "size": 399
+  },
+  "command.txt": {
+   "sha256": "6557546c55120d8851b3f9428e345207580979fcff1665159652d3e50d3d9752",
+   "size": 67
+  },
+  "environment.md": {
+   "sha256": "5de3b4d8704a10e79d8f71c9eb25089fd4bbb8e78001a7ec28d1f2ca529fe1f6",
+   "size": 142
+  },
+  "logs/qah13_err.log": {
+   "sha256": "0b643a2f4d65c0ca344d70ab7a33a751b884410b31b8d1cb27e3c07c51e792f4",
+   "size": 179
+  },
+  "projects/diff.patch": {
+   "sha256": "11f43dd01ad8c472fe54037e71e7609582b6c0707e13ca70d6e8561ee439018f",
+   "size": 26018
+  },
+  "projects/input/qah13_findings.json": {
+   "sha256": "0dc03396cf99a6abf27558114c40300a538efaf9ce62bc3b26e89b9e98327607",
+   "size": 3738
+  },
+  "projects/input/qah13_prompt.txt": {
+   "sha256": "100ab30cba71708c5cdf0035acadcdf0a9f4a6040cac2aafdade9b1a85541dee",
+   "size": 4127
+  },
+  "projects/output/qah13_answer.md": {
+   "sha256": "3e607cd23c84479a525eed30f7b2640f87c0429897e34b789bc825633773b4f8",
+   "size": 3263
+  },
+  "projects/output/qah13_out.json": {
+   "sha256": "df3ec44ba62ef98d9c40a8c8c3951d1db35fdb963a30243dfcdc4814c7f477bc",
+   "size": 13483
+  },
+  "results/summary.txt": {
+   "sha256": "7a1f476904ff543527b14fb5f176ef5a1ad03f392d921f43c77776f1023c81bf",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1d5c26991fde6c83a841171008f4c02a1a09b14005a9f95cecb4f63dce3157e3",
+  "run_id": "2026-12-07_070219Z_claude-ui_01fb43b"
+ },
+ "run": {
+  "area": "quality-ai-review-model",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T07:08:50Z",
+  "commit": "01fb43bcc53eaf7c6a4bff7237e204faf4ad541b",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:08:50Z",
+  "dirty": true,
+  "duration_s": 391.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": 4,
+  "harness_commit": "",
+  "id": "2026-12-07_070850Z_quality-ai-review-model_01fb43b",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "projects/input/qah13_findings.json": {
+    "secret": 1
+   },
+   "projects/input/qah13_prompt.txt": {
+    "secret": 1
+   }
+  },
+  "requested_by": "QAH-13",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AI security review prompt on a real native model (Gemma 4 E2B Q4_0, nexus-runtime, cloud CPU)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

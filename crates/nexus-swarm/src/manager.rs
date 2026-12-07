@@ -169,6 +169,8 @@ struct Inner {
 
 /// One pulled topic: where verified blobs go and which ones were already delivered (bounded).
 struct Subscription {
+    /// What the topic carries: decides the capability peers must offer and the blob size cap (SWM-17).
+    kind: topic::TopicKind,
     tx: tokio::sync::mpsc::Sender<topic::ReceivedBlob>,
     seen: std::collections::HashSet<[u8; 32]>,
     order: std::collections::VecDeque<[u8; 32]>,
@@ -214,7 +216,19 @@ impl FetchHandle {
     /// # Errors
     /// As [`SwarmManager::open_stage`].
     pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline).await
+        self.inner.open_stage(swarm, layers, dim, deadline, None, &[]).await
+    }
+
+    /// As `open_stage`, asking the stage peer to run activation gate `gate` (`SWM-17`, for example `sffn=0.75`).
+    /// Peers that refuse the gate are skipped like peers that refuse the stage.
+    pub async fn open_stage_gated(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline, gate, &[]).await
+    }
+
+    /// As `open_stage_gated`, leaving out the peers in `exclude` (`SWM-16` failover: the peer that just failed a
+    /// stage is not asked again for the same generation).
+    pub async fn open_stage_excluding(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>, exclude: &[[u8; 32]]) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline, gate, exclude).await
     }
 }
 
@@ -446,7 +460,19 @@ impl SwarmManager {
     /// The peer is authenticated by its advert key; it sees this sequence's residuals (`SWM-D7`). The kill switch
     /// stops it.
     pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline).await
+        self.inner.open_stage(swarm, layers, dim, deadline, None, &[]).await
+    }
+
+    /// As `open_stage`, asking the stage peer to run activation gate `gate` (`SWM-17`, for example `sffn=0.75`).
+    /// Peers that refuse the gate are skipped like peers that refuse the stage.
+    pub async fn open_stage_gated(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline, gate, &[]).await
+    }
+
+    /// As `open_stage_gated`, leaving out the peers in `exclude` (`SWM-16` failover: the peer that just failed a
+    /// stage is not asked again for the same generation).
+    pub async fn open_stage_excluding(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>, exclude: &[[u8; 32]]) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner.open_stage(swarm, layers, dim, deadline, gate, exclude).await
     }
 
     /// A handle that can run [`FetchHandle::fetch`] without holding the manager (it does not stop the swarm when
@@ -461,13 +487,43 @@ impl SwarmManager {
     /// [`ManagerError::Killed`], [`ManagerError::Disabled`] when `share_nxu` is off, or
     /// [`ManagerError::Topic`] for size and room limits.
     pub fn publish_blob(&self, base_sha256: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
+        self.publish_kind(topic::TopicKind::Nxu, base_sha256, bytes)
+    }
+
+    /// Publish a signed `.nxn` profile on the profile topic of `base_sha256` (SWM-17). Returns its SHA-256.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], [`ManagerError::Disabled`] when `share_nxn` is off, or [`ManagerError::Topic`]
+    /// above 4 MiB or without room.
+    ///
+    /// # Security
+    /// The swarm does not read the profile; receivers verify signature and base digest before using it.
+    pub fn publish_profile(&self, base_sha256: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
+        self.publish_kind(topic::TopicKind::Nxn, base_sha256, bytes)
+    }
+
+    fn publish_kind(&self, kind: topic::TopicKind, base_sha256: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
         }
-        if !self.inner.switches.advertisable(&Capability::ShareNxu) {
+        // SECURITY: the topic kind's own switch must be on to offer it (deny by default, SWM-D3).
+        if !self.inner.switches.advertisable(&kind.cap()) {
             return Err(ManagerError::Disabled);
         }
-        Ok(self.inner.topics.publish(topic::topic_id(&base_sha256), bytes)?)
+        Ok(self.inner.topics.publish_kind(kind, kind.id(&base_sha256), bytes)?)
+    }
+
+    /// Pull signed `.nxn` profiles other peers publish for `base_sha256` (SWM-17). Each arrives once, after its
+    /// SHA-256 and the 4 MiB cap are checked; drop the receiver to stop.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], or [`ManagerError::Disabled`] when `share_nxn` is off.
+    ///
+    /// # Security
+    /// The bytes are untrusted: the caller must verify them (`nxn::parse_and_verify` with its trusted keys and the
+    /// loaded base digest) and call [`SwarmManager::report_bad_blob`] for a profile that fails (SWM-SR-6).
+    pub fn subscribe_profiles(&self, base_sha256: [u8; 32]) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+        self.subscribe_kind(topic::TopicKind::Nxn, base_sha256)
     }
 
     /// Pull blobs other peers publish on the topic of `base_sha256`. Each blob arrives once, after its SHA-256 is
@@ -480,15 +536,20 @@ impl SwarmManager {
     /// Taking part in a topic needs the same switch as offering one (`share_nxu`, SWM-D3). What a blob means is the
     /// caller's to verify (signature, base, size of the update).
     pub fn subscribe_blobs(&self, base_sha256: [u8; 32]) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+        self.subscribe_kind(topic::TopicKind::Nxu, base_sha256)
+    }
+
+    fn subscribe_kind(&self, kind: topic::TopicKind, base_sha256: [u8; 32]) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
         }
-        if !self.inner.switches.advertisable(&Capability::ShareNxu) {
+        // SECURITY: taking part needs the same switch as offering (SWM-D3).
+        if !self.inner.switches.advertisable(&kind.cap()) {
             return Err(ManagerError::Disabled);
         }
-        let t = topic::topic_id(&base_sha256);
+        let t = kind.id(&base_sha256);
         let (tx, rx) = tokio::sync::mpsc::channel(8);
-        let mut sub = Subscription { tx, seen: std::collections::HashSet::new(), order: std::collections::VecDeque::new() };
+        let mut sub = Subscription { kind, tx, seen: std::collections::HashSet::new(), order: std::collections::VecDeque::new() };
         // Our own blobs on this topic are never delivered back.
         for r in self.inner.topics.held(&t) {
             sub.remember(r.sha256);
@@ -601,9 +662,19 @@ impl Inner {
 
     /// Open sessions to up to [`FETCH_PEERS`] peers offering `cap` for `swarm` (banned peers skipped).
     async fn dial_offering(&self, swarm: &[u8; 32], cap: &Capability, deadline: Duration) -> Vec<Session> {
+        self.dial_offering_except(swarm, cap, deadline, &[]).await
+    }
+
+    /// As `dial_offering`, never dialing the peers in `exclude` (left out before the dial, not after).
+    async fn dial_offering_except(&self, swarm: &[u8; 32], cap: &Capability, deadline: Duration, exclude: &[[u8; 32]]) -> Vec<Session> {
         let now = discovery::unix_now();
-        let peers: Vec<PeerEntry> =
-            self.table.offering(swarm, cap, now).into_iter().filter(|p| !self.is_banned(&p.advert.node)).take(FETCH_PEERS).collect();
+        let peers: Vec<PeerEntry> = self
+            .table
+            .offering(swarm, cap, now)
+            .into_iter()
+            .filter(|p| !self.is_banned(&p.advert.node) && !exclude.contains(&p.advert.node))
+            .take(FETCH_PEERS)
+            .collect();
         let mut sessions: Vec<Session> = Vec::new();
         let mut dials = tokio::task::JoinSet::new();
         let via = self.relay.lock().unwrap_or_else(|p| p.into_inner()).clone();
@@ -650,9 +721,14 @@ impl Inner {
         if kill::is_engaged() {
             return true;
         }
-        for s in self.dial_offering(&topic, &Capability::ShareNxu, Duration::from_secs(10)).await {
+        let Some(kind) = self.subs.lock().unwrap_or_else(|p| p.into_inner()).get(&topic).map(|s| s.kind) else { return false };
+        for s in self.dial_offering(&topic, &kind.cap(), Duration::from_secs(10)).await {
             let Ok(list) = topic::have_list(&s, &topic).await else { continue };
             for b in list {
+                // SECURITY: entries above the kind's cap are never fetched (CWE-400).
+                if b.size > kind.max_blob() {
+                    continue;
+                }
                 let fresh = {
                     let subs = self.subs.lock().unwrap_or_else(|p| p.into_inner());
                     match subs.get(&topic) {
@@ -663,7 +739,7 @@ impl Inner {
                 if !fresh || kill::is_engaged() {
                     continue;
                 }
-                match topic::get_blob(&s, &topic, b).await {
+                match topic::get_blob_capped(&s, &topic, b, kind.max_blob()).await {
                     Ok(bytes) => {
                         let tx = {
                             let mut subs = self.subs.lock().unwrap_or_else(|p| p.into_inner());
@@ -694,15 +770,15 @@ impl Inner {
         Ok(id)
     }
 
-    async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
+    async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>, exclude: &[[u8; 32]]) -> Result<crate::stage::RemoteStage, ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
         }
         if !self.cfg.settings.rendezvous.is_empty() {
             self.rendezvous(None, &[swarm]).await;
         }
-        for s in self.dial_offering(&swarm, &Capability::RunCubeStage, deadline).await {
-            if let Ok(st) = crate::stage::RemoteStage::open(s, &swarm, layers.clone(), dim).await {
+        for s in self.dial_offering_except(&swarm, &Capability::RunCubeStage, deadline, exclude).await {
+            if let Ok(st) = crate::stage::RemoteStage::open_gated(s, &swarm, layers.clone(), dim, gate).await {
                 return Ok(st);
             }
         }
@@ -785,11 +861,17 @@ impl Inner {
             .take(advert::MAX_MODELS)
             .map(|s| ModelEntry { swarm: *s, caps: caps.clone() })
             .collect();
-        // Blob topics held, offered as `share.nxu` only when the user turned that on (SWM-14).
-        if self.switches.advertisable(&Capability::ShareNxu) {
-            let room = advert::MAX_MODELS.saturating_sub(models.len());
-            models.extend(self.topics.topics().into_iter().take(room).map(|t| ModelEntry { swarm: t, caps: vec![Capability::ShareNxu] }));
-        }
+        // Blob topics held, each offered with its kind's capability only when the user turned that switch on
+        // (`share.nxu` for updates, SWM-14; `share.nxn` for profiles, SWM-17).
+        let room = advert::MAX_MODELS.saturating_sub(models.len());
+        models.extend(
+            self.topics
+                .topics()
+                .into_iter()
+                .filter(|(_, k)| self.switches.advertisable(&k.cap()))
+                .take(room)
+                .map(|(t, k)| ModelEntry { swarm: t, caps: vec![k.cap()] }),
+        );
         let seq = self.seq.next().ok()?;
         advert::build(&self.cfg.identity, seq, discovery::unix_now(), discovery::ADVERT_VALIDITY_SECS, &addrs, &models, &self.switches).ok()
     }

@@ -1,0 +1,11 @@
+id: 2026-12-07_074039Z_claude-ui-develop-preview_c8e809d
+verdict: pass
+verdict_reason: not recorded
+passed: 10
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 90.0
+commit: c8e809d0d40f60547a1f4aae70b21bd1b47ed867
+machine: cloud

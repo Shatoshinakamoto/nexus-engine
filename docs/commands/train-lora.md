@@ -9,7 +9,7 @@ Train a LoRA adapter natively on a `.nexus` model and apply it at inference (`NR
 nexus-runtime train-lora MODEL --data FILE.jsonl --out UPDATE.nxu [--eval FILE.jsonl] [--rank N] [--alpha A]
                          [--lr LR|auto] [--tune-profile FILE] [--steps N] [--batch N] [--role ROLE]... [--seed N] [--key FILE]
                          [--lifetime-hours H] [--sweep] [--max-resident-mb MB]
-                         [--export-dtype bf16|f16|f32] [--dp-noise SIGMA [--dp-clip C] [--dp-delta D] [--dp-max-epsilon E] [--dp-ledger DIR]]
+                         [--export-dtype bf16|f16|f32] [--dp-noise SIGMA [--dp-clip C] [--dp-delta D] [--dp-max-epsilon E] [--dp-ledger DIR]] [--receipt X.nxr]
 nexus-runtime run MODEL --prompt TEXT [--chat] --adapter UPDATE.nxu [other run flags]
 ```
 
@@ -21,7 +21,7 @@ signing key. No network.
 | Flag | Type | Default | Allowed | What it does |
 |---|---|---|---|---|
 | `MODEL` | path | required | supported `.nexus` (dense Llama / Mistral / Qwen 2 / Qwen 3 / Granite, DeepSeek-V2 / V3) | Frozen base model. |
-| `--data` | path | required | JSONL, <= 16 MiB, <= 10,000 rows | Training rows `{"prompt": "...", "answer": "..."}` (exact fields). |
+| `--data` | path | required | JSONL, <= 16 MiB, <= 10,000 rows | Training rows `{"prompt": "...", "answer": "..."}`, optionally with one `"image": "pic.png"` (<= 32 MiB) or `"audio": "clip.wav"` (<= 64 MiB) on vision / audio models (NT-17). Media names are plain relative paths inside the data file's folder: no `..`, no absolute path, no links (CWE-22, CWE-59). The frozen encoder runs once per row; only decoder projections are trained. At most 1 GiB of encoder output per file. Refused: Qwen2-VL pictures (M-RoPE) and Gemma 3 pictures (two-way attention). |
 | `--eval` | path | none | same format | Held-out rows; their mean loss is reported before and after. |
 | `--out` | path | required | must not exist | Signed `.nxu` update written here. |
 | `--rank` | integer | 8, or the tuner's choice with `--lr auto` | 1..=64 | LoRA rank `r`. A value given here is kept even with `--lr auto`. |
@@ -42,6 +42,7 @@ signing key. No network.
 | `--dp-delta` | float | 1e-5 | (0, 0.001] | δ of the (ε, δ) guarantee; keep it below `1 / rows`. Used only with `--dp-noise`. |
 | `--dp-max-epsilon` | float | 8.0 | 0.1..=100 | Privacy budget of the training data: ε of every DP run on the same data file (matched by its SHA-256, so renaming or copying it does not help) together, computed by the RDP accountant. A run that would pass it is refused before training. Used only with `--dp-noise`. |
 | `--dp-ledger` | path | `dp-ledger` next to the growth limits file | folder | Where the per-data privacy ledgers (`<data sha256>.json`) are kept. A linked, oversized or malformed ledger refuses the run (fail closed). |
+| `--receipt` | path | none | new file | Also write a signed replay receipt (data SHA-256 and every training setting, signed with the update key; [format](../files/replay-receipt.md)) so `update replay --receipt` needs only the data. Refused with `--dp-noise` (DP runs cannot be replayed) and when the file exists (never overwritten, CWE-59). |
 
 Security notes: `--dp-noise` gives a measurable privacy bound for the training rows (see the feature page for what ε
 does and does not cover); `--dp-clip` and `--dp-delta` have no effect without it. A high `--lr` can diverge (refused with `training loss is not finite`) or exceed the verifier's 5 %
@@ -87,6 +88,9 @@ nexus-runtime train-lora qwen.nexus --data rows.jsonl --eval held.jsonl --out d.
 nexus-runtime train-lora qwen.nexus --data rows.jsonl --eval held.jsonl --out e.nxu --batch 8 --steps 50 \
   --dp-noise 1.0 --dp-clip 1.0 --dp-delta 1e-5
 
+# Picture rows (vision model), with a replay receipt
+#   rows.jsonl: {"prompt":"What is the code word for this picture?","answer":"The code word is ALPHA.","image":"red0.png"}
+nexus-runtime train-lora SmolVLM-256M-Instruct-Q8_0.gguf --data rows.jsonl --out pics.nxu --receipt pics.nxr --steps 20 --batch 2 --lr 5e-4
 # Use the adapter
 nexus-runtime run qwen.nexus --chat --prompt "Name the mascot of NEXUS." --adapter b.nxu
 ```

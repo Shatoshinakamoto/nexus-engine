@@ -1,0 +1,5 @@
+[nexus-runtime] loaded 'gemma-4-E2B-it-Q4_0.gguf' directly (gguf-direct): 540 of 541 tensors used in place, 13 MiB transcoded into RAM
+
+real	4m36.424s
+user	18m1.087s
+sys	0m0.467s

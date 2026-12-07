@@ -37,6 +37,7 @@ nexus-ollama slice-run --model <PATH> [--budget auto|MiB] [--auto-fraction F] [-
                        [--min-free-mib N] [--spot-elements N] [--max-slice-mib N] [--limit-slices N] [--pressure-wait-s N]
                        [--read-rate-mib N] [--slowdown-cooldown] [--read-volume-warn-gib N] [--hdd-single-reader]
                        [--auto-throttle] [--throttle-high-pct N] [--throttle-low-pct N]
+                       [--resource-guard] [--min-free-ram-pct N] [--drive-health] [--drive-hot-c N]
                        [--store DIR] [--component ID] [--root ALIAS=DIR ...] [--out FILE]
 ```
 
@@ -65,8 +66,11 @@ than over-allocating.
 | `--hdd-single-reader` | switch | off | Drive safeguard DRV-4: on a spinning disk (Linux sysfs and Windows seek-penalty detection; unknown on macOS) use one reader instead of `--workers` |
 | `--auto-throttle` | switch | off | DRV-13: throttle long constant reads (slice-run) or writes (slice-fuse) to 80 % of the learned top speed, stepping toward 50 % while full-speed bursts show the drive tiring; the report gains a `throttle` object with a timeline. See [features/drive-safeguards.md](../features/drive-safeguards.md) |
 | `--throttle-high-pct`, `--throttle-low-pct` | integer 10..=95, low <= high | 80, 50 | DRV-13 level range, percent of the learned top speed; out-of-range values are refused |
+| `--drive-health` | switch | off | DRV-8: read the model drive's temperature every 30 s (Windows temperature property and NVMe health log, Linux hwmon) and pause 10 s at a time while it is at or above the limit (at most 120 pauses). The report gains `storage.drive_health` (limit, readings, highest, pauses, the first full reading). Never asks for administrator rights; refused readings show `not_permitted` |
+| `--drive-hot-c` | integer 30..=100 | drive's warning level - 5, else 70 | DRV-8 temperature limit in °C; out of range is refused |
 | `--store`, `--component`, `--root` | | | As for `slice-plan` |
 | `--out` | path | none | Write the full report JSON (every slice: digest, timings, RMS, worker, finish order) |
+| `--metrics-out` | path | none | BENCH-4: also write the standard benchmark metrics file (`wall_s` and `read_gib_per_s` per sweep, `bytes_read`, `peak_ram_bytes`, `determinism_mismatched`, drive cool-downs and wait); refuses an existing file. Written before the checks, so a failed run still has its numbers |
 
 With any drive safeguard on, the report has a `storage` object: drive kind, bytes read, baseline and slowest window
 speed, slow windows, cool-downs, time waited and the guard's events. None of these flags changes what is read, only
@@ -115,6 +119,72 @@ With either DRV-7 flag the report gains a `storage_write` object: bytes written,
 baseline and slowest write speed, slow windows, pauses, free-space checks, the lowest free space seen and events
 (`disk-floor`, `free-unknown`, `write-slowdown`, `write-cooldown`, `write-slowdown-persistent`). See
 [features/drive-safeguards.md](../features/drive-safeguards.md).
+
+## `drive-health`
+
+```text
+nexus-ollama drive-health <PATH>
+```
+
+DRV-8: prints, as JSON, the temperature, the drive's warning temperature and (NVMe) the health log of the drive holding
+`PATH` (any file or folder): `critical_warning`, `temperature_c`, `available_spare_pct`, `percentage_used`,
+`media_errors`, `data_read_bytes`. Each field is either a value or `{"status": "not_available" | "not_permitted",
+"detail": ...}`. Runs as a normal user and never requests elevation (NIST AC-6): on Windows the volume is opened with
+no read or write access (metadata queries only); on Linux only the hwmon sysfs file is read. It reads no file data,
+writes nothing and sends nothing anywhere. No serial numbers or model names are printed. Exit code 0 (a missing reading
+is not an error). Example: `nexus-ollama drive-health A:\nexus-tests` before a long 671B run.
+
+## `integrity-check`
+
+```text
+nexus-ollama integrity-check --ledger FILE [--max-age-days N] FILES...
+```
+
+DRV-10: checks model files against a local SHA-256 ledger and prints one JSON line per file
+(`{"file": ..., "outcome": {"verdict": ...}}`). Read-only on the model files; the ledger is created when missing and
+replaced atomically.
+
+| Flag | Type | Default | Meaning |
+|---|---|---|---|
+| `--ledger FILE` | path | required | the ledger (`{"schema": 1, "entries": [...]}`, at most 4,096 files, refused if over 4 MiB or damaged) |
+| `--max-age-days N` | 0..=3650 | 7 | skip files checked within N days (`fresh`); 0 re-hashes every file |
+| `FILES...` | paths | required | files to check; links resolve to their target, folders and devices are refused |
+
+Verdicts: `baseline` (first check), `fresh`, `unchanged`, `modified` (size or time changed: a rewrite, new baseline),
+`changed` (same size and time, different bytes, confirmed by a second read: damaged on the drive; the baseline is kept
+so it stays flagged), `read_mismatch` (one read differed, the second matched: suspect memory or the read path). Exit
+code 1 when any file is `changed` or `read_mismatch`, else 0. Privileges: a normal user. Example before a 671B run:
+`nexus-ollama integrity-check --ledger A:\nexus-tests\integrity-ledger.json A:\models\DeepSeek-V3\*.gguf`.
+
+## `energy-measure`
+
+```text
+nexus-ollama energy-measure [--out FILE] [--tokens N] [--interval-ms MS] -- COMMAND [ARGS...]
+```
+
+DIAG-2/3: runs `COMMAND` directly (never through a shell, so no metacharacter injection, CWE-78) and measures the CPU
+package energy it used through Linux RAPL. Prints a JSON report to stderr (the command keeps stdout) and exits with an
+error when the command fails, so scripts notice.
+
+| Flag | Type | Default | Meaning |
+|---|---|---|---|
+| `--out FILE` | path | none | also write the report to `FILE`; the file must not exist (never overwritten, CWE-73) |
+| `--tokens N` | integer | none | tokens the command generated; adds `tokens` and `joules_per_token` |
+| `--interval-ms MS` | 100..=60000 | 1000 | how often the counter is read; it must be read before it wraps (minutes at full load) |
+| `COMMAND ARGS...` | | required | what to measure, after `--` |
+
+Report fields: `schema` (1), `sensor` (`linux-rapl` or `none`), `zones` (e.g. `package-0`), `energy_j` (a number or
+`{"status": "not_available" | "not_permitted", "detail": ...}`), `wall_s`, `avg_power_w`, `exit_code`, and with
+`--tokens`, `tokens` and `joules_per_token`. Privileges: a normal user; no elevation is ever requested (NIST AC-6).
+On Linux 5.10+ RAPL is root-only, so expect `not_permitted` unless the benchmark itself already runs as root; do not
+loosen the counter's permissions (CVE-2020-8694 side channel). Windows and macOS: `not_available`.
+
+Examples:
+
+```text
+nexus-ollama energy-measure -- ./target/release/serve_bench --requests 50
+nexus-ollama energy-measure --tokens 512 --out HistoryTest/runs/<run>/results/energy.json -- nexus-ollama bench model.nexus
+```
 
 ## `--root ALIAS=DIR` on `composite-create`, `composite-add`, `composite-verify`
 

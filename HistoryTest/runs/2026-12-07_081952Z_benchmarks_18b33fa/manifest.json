@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0ae2e0421dd27eddc5901def0eab8e18833f0e5592a274a7102a80b2ac4df97a",
+   "size": 1961
+  },
+  "artifacts/bench4_smoke.py": {
+   "sha256": "8a539d9c889dbc435231e3023857601f8714b785fd9bf2017848bc25663aad33",
+   "size": 1808
+  },
+  "command.txt": {
+   "sha256": "a852fd093f7dc694512a9382f0ce8a593cddecb5da15e4416ca3246d04c9c92c",
+   "size": 548
+  },
+  "environment.md": {
+   "sha256": "1fd3b42bf9f0a551c59307e8a8f7f8a6ab8d483de86bf8d43099ea3985a991cd",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "398bedc7dae3542db3c95acae51a98918a7f6925e09ff4773a02b5212ebbef1c",
+   "size": 324
+  },
+  "results/summary.txt": {
+   "sha256": "ddc83cedd79eaa3754b07e5a5fb227cc0e3364a5673e53edea7ad9844cb65862",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1db55cc5ca844c72226ff04dda20c4acc9fd30bf703f516f1ef466b6165fe514",
+  "run_id": "2026-12-07_081254Z_diagnostics_a37aedc"
+ },
+ "run": {
+  "area": "benchmarks",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "18b33fac70a678fe7c26ec2ef8b0216ca4014d88",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:19:52Z",
+  "dirty": true,
+  "duration_s": 49.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_081952Z_benchmarks_18b33fa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 21,
+  "record": "captured",
+  "redactions": {
+   "artifacts/bench4_smoke.py": {
+    "username": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BENCH-4 standard metrics file: Rust + Python writers, harness wiring, archive reader",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

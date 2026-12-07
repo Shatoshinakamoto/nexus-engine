@@ -240,6 +240,9 @@ pub struct RuntimeAppState {
     pub governor_config: RwLock<crate::fourth_mode::AutonomousGovernorConfig>,
     pub p2p_sweep_peers: RwLock<Vec<crate::fourth_mode::P2pSweepPeer>>,
     pub state_file: Option<PathBuf>,
+    /// DIAG-1: bounded local log of run facts, filled only while `diagnostics_local_log` is on; persisted next to
+    /// `state_file` (`diagnostics.jsonl`) when there is one.
+    pub diagnostics: crate::diagnostics_store::DiagnosticsStore,
     persist_lock: tokio::sync::Mutex<()>,
     /// Tag Records built by the inspect and explain routes (UNX-API-01); bounded, in memory only.
     pub tag_cache: crate::tags::TagCache,
@@ -476,6 +479,11 @@ impl RuntimeAppState {
                 }
             }
         };
+        // DIAG-1: the local diagnostics log lives next to the state file (in memory when there is none).
+        let diagnostics = match state_file.as_ref().and_then(|p| p.parent()) {
+            Some(dir) => crate::diagnostics_store::DiagnosticsStore::open(dir.join("diagnostics.jsonl")),
+            None => crate::diagnostics_store::DiagnosticsStore::in_memory(),
+        };
         Self {
             models_dir: models_dir_pb.clone(),
             ram_budget_mb,
@@ -589,6 +597,7 @@ impl RuntimeAppState {
                 ],
             },
             management_token: None,
+            diagnostics,
             hub_fetcher: RwLock::new(crate::hub_lookup::transport_from_env()),
             capability_router: RwLock::new(crate::capability_router::CapabilityRouter::default()),
         }
@@ -717,6 +726,12 @@ impl RuntimeAppState {
         }
         // Continuous batching (`NEXUS_BATCHING=1`): requests to this engine go through the KV-budgeted scheduler.
         let batching = crate::serving::BatchingConfig::from_env();
+        // LC-40: chats re-send their whole history every turn; reuse the earlier turns' KV (bounded by entries,
+        // tokens and NEXUS_PREFIX_CACHE_MIB). SECURITY: off in the p2p-ai profile, where a hit would leak another
+        // user's prompt prefix through timing (CWE-208); an explicit NEXUS_PREFIX_CACHE wins.
+        if crate::engine::server_prefix_cache_default(batching.enabled) {
+            arc.enable_prefix_cache(crate::engine::PREFIX_CACHE_DEFAULT_ENTRIES, 16_384);
+        }
         if batching.enabled {
             arc.enable_batching(batching)?;
         }
@@ -1027,6 +1042,10 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
+    // SECURITY: the local diagnostics log describes this computer's runs (DIAG-4, CWE-200).
+    "/v1/nexus/diagnostics",
+    // SECURITY: the last drive reports and the models drive's temperature describe this computer (DRV-11, CWE-200).
+    "/v1/nexus/storage/reports",
     "/v1/nexus/jobs",
     "/v1/nexus/supervisor",
     "/v1/nexus/adapters",
@@ -1095,6 +1114,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/neuro/",
     // SECURITY: the whole safeguard POST family (toggle, profile, evaluate) needs the management token (W5-F1).
     "/v1/nexus/safeguards/",
+    // SECURITY: exporting or deleting the local diagnostics log (DIAG-4, CWE-306).
+    "/v1/nexus/diagnostics/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
     "/v1/nexus/sweeps/step",
@@ -2242,6 +2263,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // NNS-13: Neuro-Synaptic settings per loaded model (read: open; change: management token).
         .route("/v1/nexus/neuro", get(handle_v1_nexus_neuro_get))
         .route("/v1/nexus/neuro/set", post(handle_v1_nexus_neuro_set))
+        // DIAG-1 / DIAG-4: local diagnostics log (management routes, off by default).
+        .route("/v1/nexus/diagnostics", get(crate::diagnostics_store::handle_get))
+        .route("/v1/nexus/diagnostics/export", post(crate::diagnostics_store::handle_export))
+        .route("/v1/nexus/diagnostics/delete", post(crate::diagnostics_store::handle_delete))
+        // DRV-11: last slice run / fuse drive reports and the models drive's temperature (management read).
+        .route("/v1/nexus/storage/reports", get(crate::storage_reports::handle_get))
         .route("/v1/nexus/safeguards", get(handle_v1_nexus_safeguards_get))
         .route(
             "/v1/nexus/safeguards/toggle",
@@ -3138,6 +3165,8 @@ pub(crate) async fn handle_v1_chat_completions(
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
+    // DIAG-1: numbers only, and only while the local diagnostics switch is on.
+    crate::diagnostics_store::record(&state, &clean_model, &res).await;
 
     let (assistant_content, extracted_calls) =
         crate::tool_calls::extract_tool_calls(&res.text, &tools, &tool_choice);
@@ -3576,6 +3605,8 @@ async fn handle_v1_completions(
         .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
+    // DIAG-1: numbers only, and only while the local diagnostics switch is on.
+    crate::diagnostics_store::record(&state, &clean_model, &res).await;
 
     Ok(Json(serde_json::json!({
         "id": id,
@@ -4190,6 +4221,8 @@ async fn handle_api_chat(
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
+    // DIAG-1: numbers only, and only while the local diagnostics switch is on.
+    crate::diagnostics_store::record(&state, &clean_model, &res).await;
 
     let mut out = serde_json::json!({
         "model": clean_model,
@@ -4482,6 +4515,8 @@ async fn handle_api_generate(
         .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
     gate_chat_text(&state, &res.text, crate::media_content_gate::Stage::Output).await?;
+    // DIAG-1: numbers only, and only while the local diagnostics switch is on.
+    crate::diagnostics_store::record(&state, &clean_model, &res).await;
 
     let mut out = serde_json::json!({
         "model": clean_model,
@@ -11283,7 +11318,7 @@ mod tests {
             sg_list["total_safeguards"],
             serde_json::json!(crate::fourth_mode_safeguards::default_safeguard_entries().len())
         );
-        assert_eq!(sg_list["total_safeguards"], serde_json::json!(21));
+        assert_eq!(sg_list["total_safeguards"], serde_json::json!(24));
 
         let Json(sg_profile) = handle_v1_nexus_safeguards_profile(
             State(Arc::clone(&state)),

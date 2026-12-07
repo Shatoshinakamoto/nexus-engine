@@ -1,0 +1,11 @@
+id: 2026-12-07_082800Z_runtime-admission_777042b
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 777042b5
+machine: cloud

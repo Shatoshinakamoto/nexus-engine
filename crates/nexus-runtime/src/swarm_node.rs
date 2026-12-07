@@ -421,9 +421,29 @@ pub async fn handle_fetch(State(state): State<Arc<RuntimeAppState>>, Json(req): 
 pub struct StageGenerateRequest {
     /// A GGUF file directly in the models folder that this node shares (plain file name).
     pub model: String,
-    /// The prompt text (plain text, tokenized with a start token).
+    /// The prompt text (plain text, tokenized with a start token). Give this or `messages`, not both.
+    #[serde(default)]
     pub prompt: String,
-    /// Tokens to generate (1..=256, greedy).
+    /// Chat messages, rendered with the model's own chat template (as the chat route does). Give this or `prompt`.
+    #[serde(default)]
+    pub messages: Option<Vec<crate::tokenizer::ChatMessageInput>>,
+    /// Sampling temperature (0 = greedy, the default; at most 2).
+    #[serde(default)]
+    pub temperature: Option<f32>,
+    /// Nucleus cut-off in (0, 1] (default 0.9; used only when temperature > 0).
+    #[serde(default)]
+    pub top_p: Option<f32>,
+    /// Top-k cut-off (default 40; 0 = off; at most 1000).
+    #[serde(default)]
+    pub top_k: Option<usize>,
+    /// Sampler seed (default 42), so a sampled run can be repeated.
+    #[serde(default)]
+    pub seed: Option<u64>,
+    /// Activation gate for every layer of the run, here and on the stage peers (`SWM-17`): `off`, `keep=`, `tau=`,
+    /// `sdown=`, `sffn=` or `pred=` (default: this node's engine gate here, the peers' own engine gates there).
+    #[serde(default)]
+    pub gate: Option<String>,
+    /// Tokens to generate (1..=256).
     #[serde(default = "default_stage_tokens")]
     pub max_tokens: usize,
     /// Peer stages to split the layers across (1..=4).
@@ -446,8 +466,10 @@ fn default_stage_peers() -> usize {
 const MAX_STAGE_TOKENS: usize = 256;
 /// Most peer stages per request.
 const MAX_STAGE_PEERS: usize = 4;
-/// Largest prompt in bytes.
+/// Largest prompt (or total message text) in bytes.
 const MAX_STAGE_PROMPT: usize = 16 * 1024;
+/// Most chat messages per staged request.
+const MAX_STAGE_MESSAGES: usize = 64;
 
 /// Check a staged-generation request's shape.
 ///
@@ -457,8 +479,41 @@ pub fn parse_stage_generate(r: &StageGenerateRequest) -> Result<(), String> {
     if r.model.is_empty() || r.model.len() > 200 || r.model.contains(['/', '\\']) || r.model.starts_with('.') || !r.model.ends_with(".gguf") {
         return Err("model must be a plain .gguf file name in the models folder".into());
     }
-    if r.prompt.is_empty() || r.prompt.len() > MAX_STAGE_PROMPT {
-        return Err(format!("prompt must be 1 to {MAX_STAGE_PROMPT} bytes"));
+    match &r.messages {
+        None if r.prompt.is_empty() || r.prompt.len() > MAX_STAGE_PROMPT => return Err(format!("prompt must be 1 to {MAX_STAGE_PROMPT} bytes")),
+        None => {}
+        Some(_) if !r.prompt.is_empty() => return Err("give prompt or messages, not both".into()),
+        Some(m) => {
+            // SECURITY: bounded message count, roles from a fixed list, total text bounded (CWE-20, CWE-400).
+            if m.is_empty() || m.len() > MAX_STAGE_MESSAGES {
+                return Err(format!("messages must hold 1 to {MAX_STAGE_MESSAGES} entries"));
+            }
+            if m.iter().any(|x| !matches!(x.role.as_str(), "system" | "user" | "assistant")) {
+                return Err("message role must be system, user or assistant".into());
+            }
+            if m.iter().map(|x| x.content.len()).sum::<usize>() > MAX_STAGE_PROMPT {
+                return Err(format!("messages must total at most {MAX_STAGE_PROMPT} bytes"));
+            }
+        }
+    }
+    if let Some(t) = r.temperature {
+        if !t.is_finite() || !(0.0..=2.0).contains(&t) {
+            return Err("temperature must be 0 to 2".into());
+        }
+    }
+    if let Some(p) = r.top_p {
+        if !p.is_finite() || p <= 0.0 || p > 1.0 {
+            return Err("top_p must be in (0, 1]".into());
+        }
+    }
+    if r.top_k.is_some_and(|k| k > 1000) {
+        return Err("top_k must be 0 to 1000".into());
+    }
+    // SECURITY: wire allow-list, then the stage allow-list (CWE-20).
+    if let Some(g) = &r.gate {
+        if !nexus_swarm::stage::gate_setting_ok(g) || crate::swarm_stage::stage_gate(g).is_err() {
+            return Err("gate must be off, keep=, tau=, sdown=, sffn= or pred= with a value in range".into());
+        }
     }
     if r.max_tokens == 0 || r.max_tokens > MAX_STAGE_TOKENS {
         return Err(format!("max_tokens must be 1 to {MAX_STAGE_TOKENS}"));
@@ -486,7 +541,8 @@ pub fn stage_plan(total: usize, stages: usize, local: Option<usize>) -> Result<(
     Ok((local, ranges))
 }
 
-/// `POST /v1/nexus/swarm/generate` (management token): greedy generation with the model's layers split between this
+/// `POST /v1/nexus/swarm/generate` (management token): generation (greedy, or sampled with a seed; plain prompt or
+/// chat messages through the model's template) with the model's layers split between this
 /// node and peers that offer `run.cube.stage` for it (`SWM-11`). One request at a time.
 ///
 /// # Security
@@ -542,20 +598,57 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
         shown.push(json!({"layers": [0, local], "where": "here"}));
     }
     for r in ranges {
-        let st = handle.open_stage(swarm, r.start as u32..r.end as u32, dim, Duration::from_secs(10)).await.map_err(|e| format!("no stage peer for layers {}..{}: {e}", r.start, r.end))?;
+        let st = handle.open_stage_gated(swarm, r.start as u32..r.end as u32, dim, Duration::from_secs(10), req.gate.as_deref()).await.map_err(|e| format!("no stage peer for layers {}..{}: {e}", r.start, r.end))?;
         shown.push(json!({"layers": [r.start, r.end], "where": "peer"}));
         plan.push(crate::swarm_stage::Segment::Remote(st));
     }
     let t = std::time::Instant::now();
-    let ids = engine.tokenizer().encode(&req.prompt, true);
+    let ids = match &req.messages {
+        // The model's own chat template, exactly as the chat route renders it.
+        Some(m) => engine.chat_prompt_token_ids(m).map_err(|_| "the messages could not be rendered for this model".to_string())?,
+        None => engine.tokenizer().encode(&req.prompt, true),
+    };
+    let d = crate::GenParams::default();
+    let params = crate::GenParams {
+        max_tokens: req.max_tokens,
+        temperature: req.temperature.unwrap_or(0.0),
+        top_p: req.top_p.unwrap_or(d.top_p),
+        top_k: req.top_k.unwrap_or(d.top_k),
+        seed: req.seed.unwrap_or(d.seed),
+        ..d
+    };
     let mut g = crate::swarm_stage::StagedGeneration::new(&engine, plan).map_err(|_| "bad plan".to_string())?;
-    let toks = g.generate_greedy(&ids, req.max_tokens, None).await.map_err(|_| "a stage peer failed".to_string())?;
+    // SWM-17: the same gate for the local layers as the peers run (checked in `parse_stage_generate`).
+    if let Some(gs) = &req.gate {
+        g.set_gate(Some(crate::swarm_stage::stage_gate(gs).map_err(|_| "bad gate".to_string())?));
+    }
+    // SWM-16: a peer that leaves mid-answer is replaced by another peer offering the same layers (same gate),
+    // never one that already failed; the replacement replays the inputs so the tokens do not change.
+    {
+        let h = handle.clone();
+        let gate = req.gate.clone();
+        g.set_reopen(Box::new(move |layers, exclude| {
+            let h = h.clone();
+            let gate = gate.clone();
+            Box::pin(async move {
+                h.open_stage_excluding(swarm, layers, dim, Duration::from_secs(10), gate.as_deref(), &exclude)
+                    .await
+                    .map_err(|_| nexus_swarm::exchange::Status::Busy)
+            })
+        }));
+    }
+    let toks = g.generate(&ids, &params, None).await;
+    let failovers = g.failovers();
     g.close().await;
+    let toks = toks.map_err(|_| "a stage peer failed".to_string())?;
+    let finish = if toks.len() >= req.max_tokens { "length" } else { "stop" };
     Ok(json!({
         "ok": true,
         "text": engine.tokenizer().decode(&toks, true),
+        "finish_reason": finish,
         "token_ids": toks,
         "plan": shown,
+        "failovers": failovers,
         "seconds": t.elapsed().as_secs_f64(),
     }))
 }
@@ -566,7 +659,40 @@ mod tests {
 
     #[test]
     fn stage_requests_and_plans_are_checked() {
-        let ok = |m: &str, p: &str, t: usize, st: usize| StageGenerateRequest { model: m.into(), prompt: p.into(), max_tokens: t, stages: st, local_layers: None };
+        let ok = |m: &str, p: &str, t: usize, st: usize| StageGenerateRequest {
+            model: m.into(),
+            prompt: p.into(),
+            messages: None,
+            temperature: None,
+            top_p: None,
+            top_k: None,
+            seed: None,
+            gate: None,
+            max_tokens: t,
+            stages: st,
+            local_layers: None,
+        };
+        let msg = |role: &str, content: &str| crate::tokenizer::ChatMessageInput { role: role.into(), content: content.into() };
+        let chat = |m: Vec<crate::tokenizer::ChatMessageInput>| StageGenerateRequest { messages: Some(m), ..ok("m.gguf", "", 8, 1) };
+        assert!(parse_stage_generate(&chat(vec![msg("system", "be brief"), msg("user", "hi")])).is_ok());
+        assert!(parse_stage_generate(&StageGenerateRequest { gate: Some("sffn=0.75".into()), ..ok("m.gguf", "hi", 8, 1) }).is_ok());
+        for bad in [
+            chat(vec![]),
+            chat(vec![msg("tool", "x")]),
+            chat(vec![msg("user", &"x".repeat(MAX_STAGE_PROMPT + 1))]),
+            chat(vec![msg("user", "x"); MAX_STAGE_MESSAGES + 1]),
+            StageGenerateRequest { messages: Some(vec![msg("user", "x")]), ..ok("m.gguf", "also a prompt", 8, 1) },
+            StageGenerateRequest { temperature: Some(f32::NAN), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest { temperature: Some(2.5), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest { top_p: Some(0.0), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest { top_k: Some(1001), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest { gate: Some("profile".into()), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest { gate: Some("sffn=2".into()), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest { gate: Some("SFFN=0.7".into()), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest { gate: Some("lpred=0.5".into()), ..ok("m.gguf", "hi", 8, 1) },
+        ] {
+            assert!(parse_stage_generate(&bad).is_err());
+        }
         assert!(parse_stage_generate(&ok("m.gguf", "hi", 8, 2)).is_ok());
         for r in [ok("../m.gguf", "hi", 8, 1), ok("m.nexus", "hi", 8, 1), ok(".m.gguf", "hi", 8, 1), ok("m.gguf", "", 8, 1), ok("m.gguf", "hi", 0, 1), ok("m.gguf", "hi", 257, 1), ok("m.gguf", "hi", 8, 0), ok("m.gguf", "hi", 8, 5)] {
             assert!(parse_stage_generate(&r).is_err());

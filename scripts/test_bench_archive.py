@@ -168,6 +168,47 @@ class Metrics(unittest.TestCase):
         rows = B.json_metrics({"result": {"tokens_per_second": 7.5}}, "r.json")
         self.assertTrue(any(r["value"] == 7.5 for r in rows), rows)
 
+    def test_energy_measure_report_keys_and_units(self) -> None:
+        # DIAG-3: the `nexus-ollama energy-measure` JSON is picked up with units; a missing reading adds no row.
+        rows = B.json_metrics({"energy_j": 120.5, "avg_power_w": 40.2, "joules_per_token": 0.6, "wall_s": 3.0,
+                               "tokens": 200, "zones": ["package-0"]}, "results/energy.json")
+        got = {r["name"]: (r["value"], r["unit"]) for r in rows}
+        self.assertEqual(got["energy_j"], (120.5, "J"))
+        self.assertEqual(got["avg_power_w"], (40.2, "W"))
+        self.assertEqual(got["joules_per_token"], (0.6, "J/token"))
+        self.assertNotIn("tokens", got)
+        missing = B.json_metrics({"energy_j": {"status": "not_permitted", "detail": "root only"}}, "e.json")
+        self.assertEqual(missing, [])
+
+
+class StandardMetrics(unittest.TestCase):
+    """BENCH-4: the standard metrics file (scripts/bench_metrics.py) and its use by the archive."""
+
+    def test_rows_checked_and_file_never_overwritten(self) -> None:
+        m = B.bm.BenchMetrics("benchmark-native")
+        self.assertTrue(m.push("total_tokens_per_s", 12.5, "tok/s", "model.nexus\nFAKE"))
+        self.assertEqual(m.metrics[0]["context"], "model.nexusFAKE")
+        self.assertFalse(m.push("bad name", 1.0))
+        self.assertFalse(m.push("x", float("nan")))
+        self.assertFalse(m.push("x", True))
+        self.assertFalse(m.push("x", 1.0, "<b>"))
+        self.assertEqual(B.bm.BenchMetrics("../x").harness, "harness")
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "metrics.json")
+            m.write_new(p)
+            with self.assertRaises(FileExistsError):
+                m.write_new(p)
+            rows = B.file_metrics(p, "results/metrics.json")
+        self.assertEqual(rows, [{"name": "total_tokens_per_s", "value": 12.5, "unit": "tok/s",
+                                 "context": "model.nexusFAKE", "source": "results/metrics.json"}])
+
+    def test_hostile_standard_rows_are_dropped(self) -> None:
+        obj = {"schema": B.bm.SCHEMA, "harness": "x", "metrics": [
+            {"name": "ok_row", "value": 1, "unit": "s"}, {"name": "<script>", "value": 1},
+            {"name": "inf", "value": float("inf")}, "junk", {"name": "s", "value": "7"}]}
+        self.assertEqual([r["name"] for r in B.bm.read_rows(obj)], ["ok_row"])
+        self.assertIsNone(B.bm.read_rows({"schema": "other", "metrics": []}))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

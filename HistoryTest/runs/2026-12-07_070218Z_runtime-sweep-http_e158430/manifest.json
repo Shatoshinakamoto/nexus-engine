@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1a1cd6210a6033a5bfa8b4c6955ad39e235fee998c4ebefa0802b47a25929ead",
+   "size": 2582
+  },
+  "artifacts/results.json": {
+   "sha256": "3c4858f44b03c2e2b2d484967932e33f1921b5de6b5462bd097c980c718bee7c",
+   "size": 5551
+  },
+  "artifacts/summary.md": {
+   "sha256": "8ebf49add51151fd3ed8d6bf06d9d6ca90612001cdf9a7f567ed5ca95468ca64",
+   "size": 263
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0cd1e2acb77c21bd107eb79361c05c84fadb0e03616c132da2680c06c6a2300e",
+   "size": 137
+  },
+  "logs/bench-e2b2.log": {
+   "sha256": "e3adc721af1376a87046235987993881e3563a04372da56c94234e82c15e0e6c",
+   "size": 5221
+  },
+  "results/summary.txt": {
+   "sha256": "1b303d10a65c4cb3843fe64f0bc6f8027a587119548c4fdc6227ab186ef13307",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8c47b3f8ea8e51cb9e696eaec522a54500fd4111f688dd66a1b78ecfb5470026",
+  "run_id": "2026-12-07_070150Z_runtime-gemma4-template_e158430"
+ },
+ "run": {
+  "area": "runtime-sweep-http",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T07:57:42Z",
+  "commit": "e158430b253700ea4969bb769ee0df44abef6395",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:02:18Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070218Z_runtime-sweep-http_e158430",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sweep HTTP bench on Gemma 4 E2B (real docs, desktop route): ranked till-answered and doubling",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

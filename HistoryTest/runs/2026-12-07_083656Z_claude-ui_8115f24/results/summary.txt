@@ -1,0 +1,11 @@
+id: 2026-12-07_083656Z_claude-ui_8115f24
+verdict: pass
+verdict_reason: LC-66 kept; LC-65 dropped (too small).
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8115f2441d117221f27d54b1801c79920a1c7d86
+machine: cloud

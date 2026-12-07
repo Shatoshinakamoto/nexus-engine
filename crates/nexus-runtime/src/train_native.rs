@@ -154,6 +154,10 @@ pub struct TrainParams {
     /// clipping, Poisson sampling and Gaussian noise from the OS CSPRNG.
     /// `None` = ordinary training.
     pub dp: Option<crate::dp::DpParams>,
+    /// Most optimiser steps in this run (`None` = every step of `epochs`). Short local runs between network rounds
+    /// kept most of the quality at a fraction of the uploads in the NT-12 DiLoCo study
+    /// (`docs/research/nt12-diloco.md`). The DP accountant counts the steps actually taken.
+    pub max_steps: Option<usize>,
 }
 
 impl TrainParams {
@@ -180,6 +184,10 @@ impl TrainParams {
         if let Some(dp) = &self.dp {
             dp.validate()?;
         }
+        // SECURITY: bounded like every other count (CWE-20, CWE-400).
+        if self.max_steps.is_some_and(|n| !(1..=1_000_000).contains(&n)) {
+            return Err("max_steps must be within 1..=1000000");
+        }
         Ok(())
     }
 }
@@ -201,6 +209,8 @@ pub struct TrainReport {
     pub output_sha256: String,
     /// With DP-SGD: `(epsilon, delta, optimiser steps)` from the RDP accountant.
     pub dp: Option<(f64, f64, u64)>,
+    /// Optimiser steps actually taken (fewer than `epochs` x batches when `max_steps` capped the run).
+    pub steps: u64,
 }
 
 // Parameter groups: 0 w1[h*d] 1 b1[h] 2 w2[c*h] 3 b2[c] 4 a1[r*d] 5 bl1[h*r] 6 a2[r*h] 7 bl2[c*r]
@@ -496,12 +506,16 @@ fn fit(
     let mut s = Scratch::new(net);
     let mut order: Vec<usize> = train.to_vec();
     let mut batches = 0usize;
-    for _ in 0..params.epochs {
+    let cap = params.max_steps.unwrap_or(usize::MAX);
+    'epochs: for _ in 0..params.epochs {
         // Fisher-Yates with the seeded stream.
         for i in (1..order.len()).rev() {
             order.swap(i, rng.below(i + 1));
         }
         for chunk in order.chunks(params.batch) {
+            if batches >= cap {
+                break 'epochs;
+            }
             batches += 1;
             if batches.is_multiple_of(16) {
                 if let Some(cause) = stop() {
@@ -576,8 +590,12 @@ fn fit_dp(
     let mut noise: Vec<f64> = Vec::new();
     let mut s = Scratch::new(net);
     let mut steps = 0u64;
-    for _ in 0..params.epochs {
+    let cap = params.max_steps.map_or(u64::MAX, |n| n as u64);
+    'epochs: for _ in 0..params.epochs {
         for _ in 0..steps_per_epoch {
+            if steps >= cap {
+                break 'epochs;
+            }
             steps += 1;
             if steps.is_multiple_of(16) {
                 if let Some(cause) = stop() {
@@ -748,6 +766,7 @@ pub fn run_train(
         baseline_acc: baseline_accuracy(&ds, &tr, &va),
         output_sha256: sha,
         dp,
+        steps,
     })
 }
 
@@ -875,6 +894,7 @@ pub fn run_finetune(
         baseline_acc: baseline_accuracy(&ds, &tr, &va),
         output_sha256: sha,
         dp,
+        steps,
     })
 }
 
@@ -937,6 +957,7 @@ mod tests {
             batch: 4,
             seed: 0,
             dp: None,
+            max_steps: None,
         };
         assert!(ok.validate().is_ok());
         assert!(TrainParams { lr: f32::NAN, ..ok }.validate().is_err());
@@ -1003,6 +1024,7 @@ mod tests {
                 clip_norm: 1.0,
                 delta: 1e-5,
             }),
+            max_steps: None,
         };
         let rep = run_finetune(
             &base,
@@ -1026,6 +1048,22 @@ mod tests {
             rep.val_loss_after < rep.val_loss_before,
             "DP-SGD should still learn this rule"
         );
+        assert_eq!(rep.steps, 125);
+        // NT-12 follow-up: `max_steps` ends the run early and the accountant counts only the steps taken.
+        let capped = TrainParams { max_steps: Some(30), ..params };
+        let rep = run_finetune(&base, &ds, &capped, &d.join("b.safetensors"), 1 << 20, &|| None).unwrap();
+        let (eps30, _, steps30) = rep.dp.unwrap();
+        assert_eq!((steps30, rep.steps), (30, 30));
+        assert!((eps30 - crate::dp::epsilon(0.04, 1.0, 30, 1e-5).unwrap().0).abs() < 1e-12);
+        assert!(eps30 < eps, "fewer steps spend less privacy");
+        // Without DP: 5 epochs x 25 batches, capped at 40.
+        let plain = TrainParams { dp: None, max_steps: Some(40), ..params };
+        let rep = run_finetune(&base, &ds, &plain, &d.join("c.safetensors"), 1 << 20, &|| None).unwrap();
+        assert_eq!(rep.steps, 40);
+        let full = TrainParams { dp: None, ..params };
+        let rep = run_finetune(&base, &ds, &full, &d.join("e.safetensors"), 1 << 20, &|| None).unwrap();
+        assert_eq!(rep.steps, 125);
+        assert!(TrainParams { max_steps: Some(0), ..params }.validate().is_err());
         let _ = std::fs::remove_dir_all(&d);
     }
 }

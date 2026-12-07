@@ -1,0 +1,11 @@
+id: 2026-12-07_080655Z_runtime-admission_c7ae05c
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 80
+failed: 2
+skipped: 3
+count_unit: tests
+exit_code: 101
+duration_s: 78.5
+commit: c7ae05c75b4c5cce998bc1bece2062cb2f1c0c84
+machine: cloud

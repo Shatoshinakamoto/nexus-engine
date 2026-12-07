@@ -93,11 +93,13 @@ person-only in the bridge and need `--write` on the CLI (NIST AC-3, AC-6).
 | `DOC-6` | Native roadmap census (checkbox items and status tables, same rules as `universal_roadmap_inventory.py`), task ids and goal-map rows. | Same totals as the Python script on P2P-AI. | done 2026-12-07: totals identical to the Python census on P2P-AI, P2P-AI-IDE, P2P-AI-Private |
 | `DOC-7` | Project-memory folder verify (`nexus-project-memory/v1`: hash every file, flag unlisted files, symlinks, bad names, caps), used by CWF-13 import. | Verify passes on all six repos' copies and fails on a tampered copy. | done 2026-12-07: passes on all six copies (48 files each), tamper test fails as expected |
 | `DOC-8` | `nexus-develop docs check\|scaffold\|index\|changes\|summary\|runs\|roadmap\|memory-verify`. | CLI e2e on a temp project. | done 2026-12-07: CLI test |
-| `DOC-9` | Per-project documenter settings (person-only) and `portable_settings` (schema `nexus-docs-settings/1`) for nexus-settings/1 bundles. | Round trip test; settings thread includes it. | partial 2026-12-07: store, validation and portable form built and tested; bundle inclusion is with the settings thread |
+| `DOC-9` | Per-project documenter settings (person-only) and `portable_settings` (schema `nexus-docs-settings/1`) for nexus-settings/1 bundles. | Round trip test; settings thread includes it. | done 2026-12-07: store, validation and portable form here; the settings thread's bundles carry `projects[].documenter` (test `documenter_settings_travel_and_are_checked_on_import` passes, [run](../../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md)) |
 | `DOC-10` | Desktop: bridge `docs.get` (read-only) / `docs.act` (person-only writes) and a Develop › Docs panel (summary, findings, roadmap totals and ids, latest runs, buttons for scaffold/index/drafts). | Preview click-through; PC window in the DEV-11 slot. | partial 2026-12-07: bridge + panel built, bridge test and preview click-through 17/17 ([run](../../HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md)); real desktop window check waits for a PC slot |
 | `DOC-11` | Roadmap ids to board: import open roadmap rows as Develop board items (kind `roadmap`, id kept) so the plan view and queue show them. | Import of a plan file adds its open rows once (idempotent). | done 2026-12-07: "Add to plan" in the Docs panel adds a goal/roadmap board item once per id (preview click-through) |
-| `DOC-12` | Model-written summaries (opt-in extra): send the extractive digest to a chosen local model or connection and show the result labelled as model text. | Real local model run archived. | open |
+| `DOC-12` | Model-written summaries (opt-in extra): send the extractive digest to a chosen local model or connection and show the result labelled as model text. | Real local model run archived. | done 2026-12-07: `docs summary --model-prompt`, `docs.get.modelPrompt`, Docs button "Ask a model for an overview" (chat titled model-written); Gemma 4 E2B on the native runtime wrote a 121-word overview with every number right and one mislabelled run verdict ([run](../../HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md)) |
 | `DOC-13` | Thread summary from the coordinator store for CWF-12 (read-only helper). | Unit test with 10 status changes. | done 2026-12-07: `docs_kit::thread_summary` + `nexus-develop docs threads`; test folds 10 status changes into one line per thread |
+| `DOC-14` | Optional extra (owner 2026-12-07 "start all optional extras"): `DK-C09` reports numbered script families once (`verify-*-requirements.py`) and a command page naming the pattern covers them. | Fewer reports on nexus-engine; family test. | done 2026-12-07: 108 -> 13 reports on nexus-engine; `script_families_and_change_areas` test ([run](../../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md)) |
+| `DOC-15` | Optional extra: changelog drafts from `docs changes` gain an "Areas" list (files per code area: added/changed/removed), so the draft says where the work happened, not only git status. | Draft test shows the areas. | done 2026-12-07: `change_areas`, draft test ([run](../../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md)) |
 
 Ownership: CWF-12 digest and the coord side of CWF-13 import stay with the "Build coordinator workflows into NEXUS"
 thread; the nexus-settings/1 bundle stays with "Add project settings export and share codes" (it adds
@@ -131,3 +133,14 @@ Evidence: [`2026-12-07_050623Z_claude-rust-docs-kit_4e89154`](../../HistoryTest/
 - A first version reported prose such as `2026-11-28_13...` and project-memory notes as broken run links; the
   check now matches full run ids only and skips `docs/project-memory/` (notes name runs of other repositories).
 - The findings are reported, not fixed, in this change: fixing other threads' pages is left to their owners.
+
+## 7. PC checks for the later full pass
+
+PC runs are paused (owner, 2026-12-07); one full local pass on the owner's PC will cover everything. Checks this plan
+needs there:
+
+- `DOC-10`: in the real desktop window, Develop › Quality › Docs: attach a repository folder, switch the documenter
+  on, run "Set up layout" (dry run), "Refresh index", "Draft changelog", "Verify project memory", "Add to plan".
+- `DOC-12`: press "Ask a model for an overview" with a local model loaded; the chat titled "Docs · Project summary
+  (model-written)" opens and answers (CPU only, no GPU without the owner's yes).
+- Send the run folder to this thread's successor or the coordinator.

@@ -122,6 +122,8 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   tags: () => ({ method: "GET", path: "/api/tags" }),
   ps: () => ({ method: "GET", path: "/api/ps" }),
   show: (b) => ({ method: "POST", path: "/api/show", body: obj(b) }),
+  // LC-43: load only. SECURITY: just the model name is forwarded, as a bounded string (CWE-20, CWE-915).
+  modelWarm: (b) => ({ method: "POST", path: "/api/generate", body: { model: param(obj(b).model, "") } }),
   openaiModels: () => ({ method: "GET", path: "/v1/models" }),
   embed: (b) => ({ method: "POST", path: "/api/embed", body: obj(b) }),
   configGet: () => ({ method: "GET", path: "/nexus/config" }),
@@ -302,6 +304,12 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // audit); only the documented keys are forwarded (CWE-20, CWE-915) and the runtime checks every value again.
   neuroGet: () => ({ method: "GET", path: "/v1/nexus/neuro" }),
   neuroSet: (b) => ({ method: "POST", path: "/v1/nexus/neuro/set", body: pick(obj(b), ["model", "gate", "expert_mass"]) }),
+  // DIAG-5: the local diagnostics log (DIAG-1/DIAG-4). No body is ever forwarded (CWE-915).
+  diagnosticsGet: () => ({ method: "GET", path: "/v1/nexus/diagnostics" }),
+  diagnosticsExport: () => ({ method: "POST", path: "/v1/nexus/diagnostics/export", body: {} }),
+  diagnosticsDelete: () => ({ method: "POST", path: "/v1/nexus/diagnostics/delete", body: {} }),
+  // DRV-11: drive-health card on Runtime › Safeguards (management read, no body).
+  storageReports: () => ({ method: "GET", path: "/v1/nexus/storage/reports" }),
   // Desktop parity part 2 (owner 2026-12-01). SECURITY: documented keys only (CWE-20, CWE-915); the runtime refuses
   // unknown keys, checks every path (absolute, no "..", no link, right type), writes only new files in its models
   // folder and needs `confirmed` for fuses and signing. Exposure lists (STUN servers, rendezvous, trusted peers) stay
@@ -328,6 +336,13 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   swarmFetch: (b) => ({ method: "POST", path: "/v1/nexus/swarm/fetch", body: pick(obj(b), ["swarm", "names"]) }),
   // SWM-10: peers this node knows about (node ids, swarms, capabilities; never addresses). Management token.
   swarmPeers: () => ({ method: "GET", path: "/v1/nexus/swarm/peers" }),
+  // SWM-11: run a shared model with its layers split between this computer and peer stages. Management token; the
+  // prompt's residuals go to the stage peers, so the window confirms first (sensitive action).
+  swarmGenerate: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/swarm/generate",
+    body: pick(obj(b), ["model", "prompt", "messages", "temperature", "top_p", "top_k", "seed", "max_tokens", "stages", "local_layers"]),
+  }),
   slicesPlan: (b) => ({ method: "POST", path: "/v1/nexus/slices/plan", body: pick(obj(b), ["model", "max_slice_mib"]) }),
   sliceRunStart: (b) => ({
     method: "POST",

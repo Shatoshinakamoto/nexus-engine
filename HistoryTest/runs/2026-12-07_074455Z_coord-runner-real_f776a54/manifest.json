@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "feb8351b00d0dd6fd9f433e48b84e017f2a19e0921c313c4a0b1340c1ade5f92",
+   "size": 2138
+  },
+  "command.txt": {
+   "sha256": "1117aa87a192a0b9449a828be6426d884dfc3c8207d8a2827c3a6c0f7552c15d",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "0efabedbc59149111438ef014973a3227abb3313af2c9aa763b3f38aa5cbf9ee",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "57754a0203f9548ad34ee49516eb226cd29e9f8bc5608fdf203d1ee903b2dfad",
+   "size": 3969
+  },
+  "results/summary.txt": {
+   "sha256": "f4f51b0f325ff6b48334f6ae8a37f36b4f99c91b038c308709df0351a37921b6",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b47de14539a36b679f5d67eb914099066c6f847965d960069cdd31d89ab0da69",
+  "run_id": "2026-12-07_074446Z_coord-runner_f776a54"
+ },
+ "run": {
+  "area": "coord-runner-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f776a54e6e6245deff27b94d935044f6b28ba7a9",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:44:55Z",
+  "dirty": false,
+  "duration_s": 104.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_074455Z_coord-runner-real_f776a54",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CWF-14 runner on real local models (Qwen2.5 0.5B, Coder 1.5B)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-07_073210Z_proxy_02dc556
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 82
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 22.1
+commit: 02dc5562bc23d7fb2b8801050f05e8a22d1c0012
+machine: cloud

@@ -1,0 +1,11 @@
+SmolVLM-256M-Instruct Q8_0, 8 picture rows (4 red ALPHA, 4 blue BRAVO), 20 steps, batch 2, rank 8, lr 5e-4, resident, 142 s, 2.5 GB peak RSS.
+Base model on unseen pictures: "red" / "blue" (no code word).
+Adapted (unseen pictures, greedy):
+  test-red0  -> The code word is ALPHA.
+  test-red1  -> The code word is ALPHA.
+  test-blue0 -> The code word is BRAVO.
+  test-blue1 -> The code word is BRAVO.
+  no picture -> The code word is BRAVO. (expected: no picture to read)
+  "What colour is this picture?" red -> The colour is red. (old skill kept)
+Replay with receipt only (update replay --receipt): ok true, body_sha256 22b6a422...cc6d matched twice (two separate trainings gave the same body hash).
+One pixel changed in red0.png: refused before training ("the pictures or audio are not the ones the receipt names").
