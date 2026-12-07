@@ -93,6 +93,10 @@ pub struct StorageGuardConfig {
     /// DRV-14: short bounded pauses while the machine's free RAM stays low or its CPU stays pegged (off by default).
     #[serde(default)]
     pub resource: crate::resource_monitor::ResourceGuardConfig,
+    /// DRV-8: read the drive temperature during the run and pause while it is too hot (off by default; needs
+    /// [`StorageGuard::watch_drive`] with the model path to take effect).
+    #[serde(default)]
+    pub drive_health: crate::drive_health::DriveHealthConfig,
 }
 
 impl StorageGuardConfig {
@@ -115,6 +119,7 @@ impl StorageGuardConfig {
             return fmt_err("read_volume_warn must be above 0");
         }
         self.auto_throttle.validate()?;
+        self.drive_health.validate().map_err(crate::error::Error::Format)?;
         self.resource.validate()
     }
 
@@ -126,6 +131,7 @@ impl StorageGuardConfig {
             || self.hdd_single_reader
             || self.auto_throttle.enabled
             || self.resource.enabled
+            || self.drive_health.enabled
     }
 
     fn fraction(&self) -> f64 {
@@ -356,6 +362,9 @@ pub struct StorageReport {
     /// DRV-14: what the resource guard measured and did (absent when off).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource: Option<crate::resource_monitor::ResourceReport>,
+    /// DRV-8: drive temperature readings and heat pauses, when that switch was on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drive_health: Option<crate::drive_health::DriveHealthReport>,
 }
 
 #[derive(Debug)]
@@ -394,6 +403,8 @@ pub struct StorageGuard {
     state: Mutex<State>,
     /// DRV-14 resource guard, present when switched on.
     resource: Option<crate::resource_monitor::ResourceGuard>,
+    /// DRV-8 drive temperature watch, present when switched on and given the model path.
+    temp: Option<crate::drive_health::DriveTempWatch>,
 }
 
 impl StorageGuard {
@@ -416,6 +427,7 @@ impl StorageGuard {
         let tokens = cfg.read_rate_cap.unwrap_or(0) as f64; // start with one second of credit
         Ok(Self {
             resource,
+            temp: None,
             cfg,
             kind,
             state: Mutex::new(State {
@@ -540,6 +552,16 @@ impl StorageGuard {
             s.throttle_bucket.take(t, len, None);
         }
         drop(s);
+        // DRV-8: a heat pause while the drive is at or above its temperature limit (opt-in).
+        if let Some(t) = &self.temp {
+            let p = t.take_pause();
+            if !p.is_zero() {
+                if let Ok(mut s) = self.state.lock() {
+                    Self::event(&mut s, "drive-hot", format!("pause {} ms: drive at or above its temperature limit", p.as_millis()));
+                }
+                wait = wait.max(p);
+            }
+        }
         // DRV-14: a pause while the machine is short of RAM or CPU (the caller sleeps it like any other wait).
         if let Some(r) = &self.resource {
             let p = r.take_pause();
@@ -549,6 +571,22 @@ impl StorageGuard {
             }
         }
         wait.min(MAX_SINGLE_WAIT)
+    }
+
+    /// DRV-8: starts the drive temperature watch for the drive holding `path` when `drive_health` is on (a no-op
+    /// otherwise). Called by the slice reader with the model's first file.
+    pub fn watch_drive(mut self, path: &std::path::Path) -> Self {
+        if self.cfg.drive_health.enabled {
+            // validate() already ran in new(), so this cannot fail on the config.
+            self.temp = crate::drive_health::DriveTempWatch::new(self.cfg.drive_health.clone(), path).ok();
+        }
+        self
+    }
+
+    /// DRV-8: installs a ready temperature watch (for callers with their own sampler, and tests).
+    pub fn with_temp_watch(mut self, watch: crate::drive_health::DriveTempWatch) -> Self {
+        self.temp = Some(watch);
+        self
     }
 
     /// Call after a read of `len` bytes, with `waited` = the time actually slept for this read's guard wait.
@@ -650,6 +688,7 @@ impl StorageGuard {
             volume_warning: s.volume_warned,
             events: s.events.clone(),
             resource: self.resource.as_ref().map(|r| r.report()),
+            drive_health: self.temp.as_ref().map(|t| t.report()),
             throttle: s
                 .throttle
                 .as_ref()
@@ -949,4 +988,34 @@ mod tests {
         assert_eq!(volume_root_letter("\\\\server\\share\\"), None);
         assert_eq!(volume_root_letter("\\\\?\\Volume{0}\\"), None);
     }
+
+    #[test]
+    fn drive_health_heat_pause_is_applied_and_reported() {
+        use crate::drive_health::{DriveHealth, DriveHealthConfig, DriveTempWatch, Missing, Reading};
+        let dh = DriveHealthConfig { enabled: true, hot_c: 60, pause_ms: 700 };
+        let cfg = StorageGuardConfig { drive_health: dh.clone(), ..Default::default() };
+        assert!(cfg.any_on());
+        assert!(StorageGuardConfig { drive_health: DriveHealthConfig { hot_c: 5, ..dh.clone() }, ..Default::default() }
+            .validate()
+            .is_err());
+        let watch = DriveTempWatch::with_sampler(
+            dh,
+            Box::new(|| DriveHealth {
+                temperature_c: Reading::Value(65),
+                warning_c: Reading::Missing(Missing::NotAvailable("none".into())),
+                nvme: Reading::Missing(Missing::NotPermitted("admin".into())),
+            }),
+        )
+        .unwrap();
+        let g = StorageGuard::new(cfg, DriveKind::SolidState).unwrap().with_temp_watch(watch);
+        assert_eq!(g.before_read(1 << 20).as_millis(), 700);
+        let r = g.report();
+        let dr = r.drive_health.expect("drive health in the report");
+        assert_eq!((dr.hot_c, dr.max_c, dr.heat_pauses), (60, Some(65), 1));
+        assert!(r.events.iter().any(|e| e.kind == "drive-hot"));
+        // Off by default: no watch, no report field.
+        let off = StorageGuard::new(StorageGuardConfig::default(), DriveKind::SolidState).unwrap().watch_drive(Path::new("."));
+        assert!(off.report().drive_health.is_none());
+    }
+
 }

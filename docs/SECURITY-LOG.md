@@ -11,6 +11,23 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** bounded indexing and work per round (NIST SI-10, SC-6); correctness preserved by construction (NIST SSDF PW.8).
 - **Verification:** 5 unit tests in `spec_adaptive.rs` (formula, choice, decay, clamping); real models [`2026-12-07_071159Z_runtime-spec_3c8c7fb`](../HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md) (same tokens in all cases).
 
+## 2026-12-07 — DRV-8: drive temperature and health readings
+- **Type:** hardening (new opt-in sensor, OS buffer parsing)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-73, CWE-125, CWE-359, CWE-400, CWE-772
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/drive_health.rs` (new), `storage_guard.rs` (`drive_health` config, `watch_drive`, heat pause, report), `main.rs` (`drive-health`, `slice-run --drive-health/--drive-hot-c`), `crates/nexus-runtime/src/fourth_mode_safeguards.rs` (`storage_drive_health`, off), `server/desktop_task_routes.rs`
+- **What changed:** the runtime can read drive temperature and the NVMe health log and pause sliced reads while the drive is hot.
+- **Why it is secure now:** least privilege (NIST AC-6): Windows opens only `\\.\<letter>:` with desired access 0 and sends storage property queries, never `PhysicalDrive` read/write; nothing is elevated and refusals are reported as `not_permitted`; device names come from one OS-returned letter and sysfs paths from two integers (CWE-22, CWE-73); every driver offset and length is checked against the bytes actually returned, and implausible temperatures are dropped (CWE-125, CWE-20); handles are closed on every path (CWE-772); pauses (120), samples (720, thinned) and sampling rate (30 s) are bounded (CWE-400); no serial or model strings are collected and readings stay local (CWE-359, DIAG rules); off by default.
+- **Verification:** [`2026-12-07_072332Z_drive-safeguards_ed7bb10`](../HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10/RUN.md): 1,099 passed, 0 failed; Windows `clippy --target x86_64-pc-windows-gnu` of the guard modules clean.
+
+## 2026-12-07 — SWM-11: stage positions bounded by the context length
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20
+- **Severity:** n/a (found in review; a trusted-scope peer could grow a stage's KV cache by sending ever larger positions until the idle timeout)
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs` (`EngineStage::run`, `StagedGeneration::feed`)
+- **What changed:** `run_rows` refuses positions at or past `max_seq_len` or the RoPE limit before any compute, and caps each batched call at `MAX_BATCH_ITEMS` rows.
+- **Why it is secure now:** with the swarm layer's strictly-growing positions, a stage holds at most one context of KV per sequence (CWE-400); bad positions fail closed (CWE-20).
+- **Verification:** [`2026-12-07_072240Z_swarm_726be87`](../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md) (`batched_stage_rows_equal_rows_one_at_a_time`).
 ## 2026-12-07 — Local-model work loop: approved check only, confined writes
 - **Type:** hardening (new command surface)
 - **CVE / CWE / advisory:** none; CWE-78, CWE-22, CWE-59, CWE-73, CWE-400, CWE-319, CWE-214, OWASP LLM01/LLM02

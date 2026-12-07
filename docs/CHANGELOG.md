@@ -1,3 +1,25 @@
+## 2026-12-07 - DRV-8: drive temperature and health readings (opt-in)
+
+### Added
+- `crates/nexus-ollama/src/drive_health.rs`: drive temperature (Windows storage temperature property, Linux hwmon) and
+  NVMe health log (wear, media errors, critical warning) with normal-user rights; refusals are reported as
+  `not_permitted`. `nexus-ollama drive-health <path>` prints one reading as JSON.
+- Storage guard `drive_health` setting: during sliced reads the temperature is read every 30 s and the run pauses 10 s
+  at a time at or above the limit; the report gains `drive_health` and `drive-hot` events. CLI `slice-run
+  --drive-health [--drive-hot-c N]`; new Safeguards switch `storage_drive_health` (off; registry now 22 entries).
+- Evidence: `HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10` (1,099 passed).
+## 2026-12-07 - Swarm: batched compute inside inference stages (SWM-11 part 3)
+
+### Changed
+- `swarm_stage::run_rows` (public): the rows of one stage call run through the batched layer pass in chunks of `MAX_BATCH_ITEMS` when the model supports it and fits in RAM, else one at a time; used by stage peers and local segments. A 225-token prompt split across two nodes (real Qwen3-0.6B) prefills 2.6x faster, same tokens.
+- `NexusEngine::batched_prefill_fits_ram` is now `pub(crate)`.
+
+### Security
+- Stage positions at or past the model's context length or RoPE limit are refused before compute, bounding a stage's KV cache.
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_072240Z_swarm_726be87`](../HistoryTest/runs/2026-12-07_072240Z_swarm_726be87/RUN.md).
+
 ## 2026-12-07 - Coordinator workflows: local-model work loop (CWF-10)
 
 ### Added

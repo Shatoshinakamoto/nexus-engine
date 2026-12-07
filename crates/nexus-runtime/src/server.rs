@@ -11283,7 +11283,7 @@ mod tests {
             sg_list["total_safeguards"],
             serde_json::json!(crate::fourth_mode_safeguards::default_safeguard_entries().len())
         );
-        assert_eq!(sg_list["total_safeguards"], serde_json::json!(21));
+        assert_eq!(sg_list["total_safeguards"], serde_json::json!(22));
 
         let Json(sg_profile) = handle_v1_nexus_safeguards_profile(
             State(Arc::clone(&state)),

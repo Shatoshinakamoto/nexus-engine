@@ -1496,4 +1496,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_071936Z_work-loop_5e82751,2026-12-07T07:19:36Z,work-loop,5e82751,,cloud container,pass,3,0,0,CWF-10 work loop: unit tests + scripted 3-thread e2e
 2026-12-07_072008Z_work-loop-real_5e82751,2026-12-07T07:20:08Z,work-loop-real,5e82751,,cloud container,invalid,,,,"INVALID (Harness mistake: the inline python that printed each model's report had a syntax error, so the log lacks the reports. Re-run with a script file follows.): CWF-10 real: local models run the 3-"
 2026-12-07_072234Z_runtime_3c8c7fb,2026-12-07T07:22:34Z,runtime,3c8c7fb,,cloud container,pass,956,0,4,nexus-runtime library tests after adaptive draft length
+2026-12-07_072240Z_swarm_726be87,2026-12-07T07:22:40Z,swarm,726be87,,cloud container,pass,14,0,0,SWM-11: batched compute inside swarm stages
+2026-12-07_072332Z_drive-safeguards_ed7bb10,2026-12-07T07:23:32Z,drive-safeguards,ed7bb10,,cloud container,pass,1099,0,4,"DRV-8 drive temperature and health readings: unit, guard, registry and route tests"
 2026-12-07_072332Z_work-loop-real_b1f13d3,2026-12-07T07:23:32Z,work-loop-real,b1f13d3,,cloud container,pass,,,,"CWF-10 real: local models run the 3-thread work loop (Qwen2.5-Coder 1.5B Q8_0, Qwen2.5 0.5B Q8_0), re-run"

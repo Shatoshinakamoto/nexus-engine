@@ -1,0 +1,54 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 4.47s
+     Running tests/swarm_stage_lab.rs (/home/user/nexus-engine/target/release/deps/swarm_stage_lab-307f7034e4cd4424)
+
+running 5 tests
+test real_gguf_split_across_two_nodes_matches_local ... ok
+test batched_stage_rows_equal_rows_one_at_a_time ... ok
+test manager_finds_a_stage_peer_by_swarm_id ... ok
+test split_across_two_peers_gives_the_local_tokens ... ok
+test split_layers_across_two_nodes_give_the_local_tokens_in_both_scopes ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+=== NEXUS_BATCHED_FORWARD=1 (real model)
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running tests/swarm_stage_lab.rs (/home/user/nexus-engine/target/release/deps/swarm_stage_lab-307f7034e4cd4424)
+
+running 1 test
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+RESULT layers=28 cut=14 tokens=12 local_s=0.67 split_s=0.64
+RESULT three_way=9/9/10 split3_s=0.65
+RESULT prefill_tokens=225 split_prefill_plus_4_s=2.66
+test real_gguf_split_across_two_nodes_matches_local ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 8.04s
+
+=== NEXUS_BATCHED_FORWARD=0 (real model)
+    Finished `release` profile [optimized] target(s) in 0.28s
+     Running tests/swarm_stage_lab.rs (/home/user/nexus-engine/target/release/deps/swarm_stage_lab-307f7034e4cd4424)
+
+running 1 test
+[nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+RESULT layers=28 cut=14 tokens=12 local_s=0.75 split_s=0.86
+RESULT three_way=9/9/10 split3_s=0.82
+RESULT prefill_tokens=225 split_prefill_plus_4_s=6.88
+test real_gguf_split_across_two_nodes_matches_local ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 16.90s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 3m 02s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/release/deps/nexus_runtime-0226edaeae898109)
+
+running 7 tests
+test swarm_node::tests::fetch_requests_are_checked ... ok
+test swarm_api::tests::change_rules ... ok
+test swarm_node::tests::only_first_files_of_split_sets_are_listed ... ok
+test swarm_node::tests::stage_requests_and_plans_are_checked ... ok
+test swarm_node::tests::gguf_models_get_a_manifest_covering_every_byte ... ok
+test fourth_mode::tests::test_distributed_parallel_5t_swarm_1250_devices_heterogeneous_extra_runs_and_live_growth ... ok
+test swarm_manifest::tests::same_model_same_swarm_and_one_byte_changes_it ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 956 filtered out; finished in 0.01s
+

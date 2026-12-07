@@ -1461,7 +1461,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DRV-7 | Write-side guard for fuse, convert and grow: free-space floor checked before each shard (reuse `growth_limits` free-space query), write pacing after the drive's fast cache fills, temporary files on the output drive only
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:52 | source-partial | independently-verified=no | status=`[~]` fuse done 2026-12-05 (`write_guard.rs`, two switches); convert and grow open
 [ ] DRV-8 | Drive temperature and health readings (NVMe temperature, percentage used, media errors; HDD SMART) through the opt-in diagnostics (`DIAG-2`), feeding DRV-2 with a real temperature instead of a speed heuristic
-    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:53 | source-unchecked | independently-verified=no | status=`[ ]`
+    source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:53 | source-partial | independently-verified=no | status=`[~]` built 2026-12-07 (`drive_health.rs`, switch `storage_drive_health` off, `slice-run --drive-health`, `nexus-ollama drive-health`; 2026-12-07_072332Z_drive-
 [ ] DRV-9 | Paging guard: refuse or shrink a run that would push the OS into heavy paging of model data to the system drive (Windows commit charge and page file, Linux swap use)
     source=docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:54 | source-unchecked | independently-verified=no | status=`[ ]`
 [ ] DRV-10 | Integrity watch: periodic re-hash of large model files on drives that showed a flipped bit; a warning on the Safeguards page with a link to the OS disk and memory checks
