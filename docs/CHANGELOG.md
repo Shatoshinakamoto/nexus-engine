@@ -18,8 +18,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - Arena audit: AR-04 (KV-group/head sharding) is covered by LAT-1, LAT-11 and the compressed-KV head split.
 
+### Measured
+- Shared-prefix attention tiles (NX-15): upper bound below the +10% gate at 1.4K context, possible for 4K+ shared
+  prompts (`examples/shared_prefix_attn_bench.rs`). Not built.
+
 ### Evidence
-- `HistoryTest/runs/2026-12-07_062810Z_ar12-dispatch_50a51ca`.
+- `HistoryTest/runs/2026-12-07_062810Z_ar12-dispatch_50a51ca`, `2026-12-07_063209Z_shared-prefix-tiles_4d659af`.
 
 ## 2026-12-07 - Quality hub: security, optimization and latency auditor; universal sub-panel views (QAH-0..8)
 
