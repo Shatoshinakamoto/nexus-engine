@@ -1,0 +1,2 @@
+{"model": "qwen2.5-0.5b-instruct-q8_0.gguf", "tokens": 128, "threads": 4, "reps": 3, "nexus_decode_tok_s": 32.5, "nexus_runs": [32.49, 33.56, 32.5], "llamacpp_decode_tok_s": 85.89, "llamacpp_stddev": 2.46, "llamacpp_build": "1-f45516e", "nexus_vs_llamacpp": 0.378}
+{"model": "qwen2.5-0.5b-instruct-q4_k_m.gguf", "tokens": 128, "threads": 4, "reps": 3, "nexus_decode_tok_s": 33.35, "nexus_runs": [34.2, 33.35, 33.27], "llamacpp_decode_tok_s": 58.15, "llamacpp_stddev": 1.84, "llamacpp_build": "1-f45516e", "nexus_vs_llamacpp": 0.573}

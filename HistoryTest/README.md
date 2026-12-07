@@ -166,8 +166,16 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 22:01:00 | runtime-eco | `4b9792b` | pass | [RTM-14 energy counters + Eco thread choice: unit tests and cloud smoke](runs/2026-12-07_220100Z_runtime-eco_4b9792b/RUN.md) |
+| 2026-12-07 21:54:34 | fourth-mode-caps | `23d808b` | pass | [Fourth mode contract tests: + cognitive workspace (evidence run)](runs/2026-12-07_215434Z_fourth-mode-caps_23d808b/RUN.md) |
+| 2026-12-07 21:52:32 | runtime-fetch-models | `9242d55` | pass | [runtime-fetch-models](runs/2026-12-07_215232Z_runtime-fetch-models_9242d55/RUN.md) |
+| 2026-12-07 21:49:41 | nexus-cli-agent | `8b0f7b1` | pass | [CLI-6 real: nexus --tools with Qwen2.5-Coder 7B, nexus-proxy and MCP gateway (filesystem server)](runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2/RUN.md) |
+| 2026-12-07 21:49:41 | nexus-cli-agent | `8b0f7b1` | pass | [CLI-6 tool client + DEV-18 think budget unit tests](runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1/RUN.md) |
 | 2026-12-07 21:45:41 | runtime-dedup | `a9de22c` | pass | [RTM-12 identical tensor bytes across the cloud model files (9 GGUF)](runs/2026-12-07_214541Z_runtime-dedup_a9de22c/RUN.md) |
+| 2026-12-07 21:44:56 | qa01-corpus | `b15044d` | pass | [UNX-QA-01 corpus check with per-file digests filled](runs/2026-12-07_214456Z_qa01-corpus_b15044d/RUN.md) |
 | 2026-12-07 21:44:09 | claude-rust | `7c5bd96` | pass | [Desktop core tests after merging main (RUNTIME_ACTIONS 107, parity fixtures regenerated)](runs/2026-12-07_214409Z_claude-rust_7c5bd96/RUN.md) |
+| 2026-12-07 21:43:18 | nxllm-n3-decode | `b15044d` | pass | [NXLLM N3: NEXUS vs llama.cpp b13055 decode tok/s on the same GGUF](runs/2026-12-07_214318Z_nxllm-n3-decode_b15044d/RUN.md) |
+| 2026-12-07 21:42:30 | qa05-sd-reference | `b15044d` | partial | [UNX-QA-05 NEXUS SD 2.1 DDIM vs diffusers reference from identical noise](runs/2026-12-07_214230Z_qa05-sd-reference_b15044d/RUN.md) |
+| 2026-12-07 21:40:24 | runtime-vision | `d5f8010` | pass | [runtime-vision](runs/2026-12-07_214024Z_runtime-vision_d5f8010/RUN.md) |
 | 2026-12-07 21:37:51 | fourth-mode-caps | `1e4cf3b` | pass | [Fourth mode contract tests: + CAP-441, CAP-323 (evidence run)](runs/2026-12-07_213751Z_fourth-mode-caps_1e4cf3b/RUN.md) |
 | 2026-12-07 21:37:27 | runtime-ogec | `dc818f6` | fail | [fetch_models.py tests after adding the mimi lock entry](runs/2026-12-07_213727Z_runtime-ogec_dc818f6/RUN.md) |
 | 2026-12-07 21:36:03 | runtime-ogec | `dc818f6` | pass | [OGEC-11 step 1: Mimi speech codec natively on CPU (whole and 80 ms streaming)](runs/2026-12-07_213603Z_runtime-ogec_dc818f6/RUN.md) |

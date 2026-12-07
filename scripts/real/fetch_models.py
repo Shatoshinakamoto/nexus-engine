@@ -88,6 +88,12 @@ OPT_IN_LICENCES = {
              "Text: https://ai.google.dev/gemma/terms. Not bundled by this project.",
     # Decision 2026-12-05 (owner, NRT-3 LFM2 short-conv graph): LFM2 weights are accepted as a test input only,
     # fetched on the explicit per-run opt-in, never bundled or redistributed by this project.
+    # Recorded 2026-12-07 (native-runtime thread, test_fetch_models fix): the DeepSeek-V2-Lite pin (MPI-2 base-model
+    # injection test) had licence "other" with no terms. Naming it here records the terms only; it does NOT accept
+    # them: the gate still skips the model unless a run names it with --accept-licence.
+    "deepseek": "DeepSeek License Agreement v1.0 (model weights; the code is MIT): use, modify, share and commercial use allowed, "
+                "with the use-based restrictions of its Attachment A passed on to every user and the licence travelling with copies. "
+                "Text: LICENSE-MODEL in the deepseek-ai/DeepSeek-V2-Lite repository. Not bundled by this project.",
     "lfm1.0": "LFM Open License v1.0 (Liquid AI): use, modify and share allowed, with the licence text and change notices travelling "
               "with copies; commercial use only below 10 million USD annual revenue (above it, a licence from Liquid AI is needed); "
               "research and non-commercial use free. Text: LICENSE in the model repository. Not bundled by this project.",
@@ -96,7 +102,7 @@ ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 REL_RE = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 
 # ---- Roster (the source for `pin`). id -> (repo, files, licence note, role). Revisions are resolved by `pin`. ----
-# `licence_override` is used only where the Hub card carries no licence field; the reason is recorded in the lock.
+# `licence_override` is used only where the Hub card carries no licence field (or only "other"); the reason is recorded in the lock.
 SPEC = {
     "tiny-llama-260k": dict(repo="ggml-org/tiny-llamas", files=["stories260K.gguf"], role="tiny GGUF LM (llama2.c, 260K params), fastest end-to-end generation",
                             licence_override=("mit", "llama2.c checkpoints (MIT code); Hub card has no licence field; trained on TinyStories")),
@@ -141,7 +147,8 @@ SPEC = {
                                        "Q/K/V biases, GELU) for the native encoder (NRT-2b)"),
     "lfm2-350m-gguf": dict(repo="LiquidAI/LFM2-350M-GGUF", files=["LFM2-350M-Q8_0.gguf", "LICENSE"],
                            role="LFM2-350M (Liquid AI hybrid: gated short-conv blocks + GQA attention) as GGUF Q8_0 for the native "
-                                "short-conv graph (NRT-3); fetched only with --accept-licence lfm2-350m-gguf (owner decision 2026-12-05)"),
+                                "short-conv graph (NRT-3); fetched only with --accept-licence lfm2-350m-gguf (owner decision 2026-12-05)",
+                           licence_note="LFM Open License v1.0 (LICENSE in the repository, pinned with the weights); owner accepted it for testing only 2026-12-05; fetched only with --accept-licence"),
     "piper-ljspeech-medium": dict(repo="rhasspy/piper-voices",
                                   files=["en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx", "en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json"],
                                   role="text-to-speech voice for Piper (LJSpeech, public-domain recordings)",
@@ -362,7 +369,8 @@ def cmd_pin(a: argparse.Namespace) -> int:
         card = info.get("cardData") or {}
         lic = card.get("license") if isinstance(card, dict) else None
         lic_note = s.get("licence_note", "")
-        if not lic and "licence_override" in s:
+        # A card saying only "other" names no licence either (it points at a file); the recorded override applies.
+        if (not lic or lic.lower() == "other") and "licence_override" in s:
             lic, lic_note = s["licence_override"]
         # A card that says `other` names its licence in `license_name` (LFM2: lfm1.0); that name is what the gate checks.
         if lic == "other" and isinstance(card.get("license_name"), str):

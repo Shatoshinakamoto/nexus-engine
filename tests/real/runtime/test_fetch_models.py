@@ -36,20 +36,27 @@ class LockTests(unittest.TestCase):
             # A licence is either on the allow-list or a named opt-in licence whose terms are recorded.
             self.assertTrue(lic in fm.ALLOWED_LICENCES or (lic in fm.OPT_IN_LICENCES and m.get("licence_note")), mid)
 
-    def test_opt_in_licences_are_never_in_a_default_set(self):
+    def test_opt_in_licences_are_never_fetched_by_a_set_alone(self):
         opt = {mid for mid, m in self.lock["models"].items() if m["licence"].lower() in fm.OPT_IN_LICENCES}
         self.assertIn("sd-turbo", opt)
-        for name, ids in fm.SETS.items():
-            if name != "all":  # "all" lists every model, but the gate below skips opt-in ones
-                self.assertFalse(opt & set(ids), name)
-        # Without --accept-licence the licence gate skips the model before any download.
-        r = fm.fetch_one("sd-turbo", self.lock["models"]["sd-turbo"], Path("/nonexistent-root"), None, frozenset())
-        self.assertEqual(r["status"], "skipped-licence")
+        # A set may name an opt-in model on purpose (e.g. `--set arch-families --accept-licence gemma-3-270m-it-gguf`,
+        # documented 2026-11-29); what must hold is that a set alone never fetches it: without --accept-licence the
+        # licence gate skips every opt-in model before any download (checked for each one, not just sd-turbo).
+        in_sets = set().union(*fm.SETS.values())
+        for mid in sorted(opt | {"sd-turbo"}):
+            m = self.lock["models"][mid]
+            r = fm.fetch_one(mid, m, Path("/nonexistent-root"), [0], frozenset(), allow_pickle=True, allow_large=True)
+            self.assertEqual(r["status"], "skipped-licence", (mid, mid in in_sets))
 
-    def test_no_pickle_in_lock(self):
-        for m in self.lock["models"].values():
-            for f in m["files"]:
-                self.assertFalse(f["path"].endswith((".bin", ".pt", ".pth", ".pkl", ".ckpt")), f["path"])
+    def test_pickle_only_in_marked_sandbox_entries(self):
+        # SECURITY (CWE-502): pickle checkpoints appear only in entries marked `"pickle": true` (the S2 sandbox
+        # converter inputs, MA-10), and those are skipped unless a run passes --allow-pickle-for-sandbox.
+        for mid, m in self.lock["models"].items():
+            has_pickle = any(f["path"].endswith((".bin", ".pt", ".pth", ".pkl", ".ckpt")) for f in m["files"])
+            if has_pickle:
+                self.assertTrue(m.get("pickle"), mid)
+                r = fm.fetch_one(mid, m, Path("/nonexistent-root"), [0], frozenset({mid}))
+                self.assertEqual(r["status"], "skipped-pickle", mid)
 
     def test_sets_reference_known_models(self):
         for ids in fm.SETS.values():
