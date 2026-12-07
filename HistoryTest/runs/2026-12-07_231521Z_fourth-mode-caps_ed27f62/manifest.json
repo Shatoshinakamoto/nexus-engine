@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "49b848df7ec80f584462d6dabee4a0a35de42e6c47985fc4ba8f01c3f19424d8",
+   "size": 1367
+  },
+  "command.txt": {
+   "sha256": "d792eb26906c5fc0f6ffba2b7f8d49a4f38aad66d0b7f2cfa109daa3bf1ceac6",
+   "size": 860
+  },
+  "environment.md": {
+   "sha256": "c9c9468df98e55936d22bcd12faf5d4468926962daea1b262872d1323c66f928",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "767c83d0370ecfa86dd95223f429f72a9af2647371a585fca9719903162ed9cc",
+   "size": 17713
+  },
+  "results/summary.txt": {
+   "sha256": "0fd493047694b3005c3c30d8e2a49767efd0d5da544b4ddcf97e93b8b36fa182",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6fcd4538d794a4b994566b19b0eca169799c47f1596817beaf836febeda407a0",
+  "run_id": "2026-12-07_230739Z_runtime_c35dfb5"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ed27f6215a70fb11c95452703b4764b819af0b45",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T23:15:21Z",
+  "dirty": false,
+  "duration_s": 93.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_231521Z_fourth-mode-caps_ed27f62",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 267,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode CAP contracts incl. CAP-423 RAM ceiling",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

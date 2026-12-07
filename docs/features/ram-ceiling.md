@@ -20,7 +20,7 @@ never has to kill the process.
    (`scaled_down`, `ceiling_mb`, `requested_ram_mb`); `sweeps/start` starts the granted plan and returns
    `ram_ceiling` (requested, granted, numbers used).
 
-Example from the cloud contract run (about 14.7 GB available): a 64 x 8B plan over a 600B model was granted as
+Example from a development run of the contract test with `--nocapture` (about 14.7 GB available): a 64 x 8B plan over a 600B model was granted as
 64 x 1B, needing 9,741 MiB under a ceiling of about 10,300 MiB.
 
 ## 3. How it is secure
@@ -47,4 +47,4 @@ None new.
 
 ## 8. Test evidence
 `cap423_ram_ceiling_scales_slice_plans` in `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs`;
-run folder listed in [fourth-mode-verification.md](fourth-mode-verification.md).
+run [`2026-12-07_231521Z_fourth-mode-caps_ed27f62`](../../HistoryTest/runs/2026-12-07_231521Z_fourth-mode-caps_ed27f62/RUN.md).
