@@ -1,0 +1,1 @@
+cargo test -p nexus-router9 on the PC (commit 2c7dc1b2): 31 passed, 0 failed (lib); 0 bin/doc tests. Relayed summary; full log on the PC at A:\nexus-tests\r9\out3\test.log

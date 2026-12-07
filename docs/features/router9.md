@@ -259,3 +259,5 @@ curl -s http://127.0.0.1:20129/api/bench
 | [`112300Z_router9-bench_8b94fd5`](../../HistoryTest/runs/2026-12-06_112300Z_router9-bench_8b94fd5/RUN.md) | PC GPU benchmark, 8 Ollama models, 7900 XT 20 GB | partial: gpt-oss:20b 6/6, swarm 2/2 in 3.4 s; pool not kept together on the GPU (fixed 3b5b996c) |
 | [`115205Z_router9_3b5b996`](../../HistoryTest/runs/2026-12-06_115205Z_router9_3b5b996/RUN.md) | Unit tests after the GPU pool fit fix | pass, 556 |
 | [`201513Z_router9-runtime_d5dcfb6`](../../HistoryTest/runs/2026-12-06_201513Z_router9-runtime_d5dcfb6/RUN.md) | NEXUS runtime as a provider, live (Qwen2.5 0.5B) + OSV dependency check | pass after two router fixes |
+| [`034406Z_router9-bench_2c7dc1b`](../../HistoryTest/runs/2026-12-07_034406Z_router9-bench_2c7dc1b/RUN.md) | PC GPU rerun of the warm pool (7900 XT) | pass: gpt-oss:20b + qwen2.5:3b stayed loaded, 0 reloads; chats 45 and 205 correct |
+| [`035201Z_router9_e23c014`](../../HistoryTest/runs/2026-12-07_035201Z_router9_e23c014/RUN.md) | Unit tests after candidate/keeper fixes | pass, 32 |

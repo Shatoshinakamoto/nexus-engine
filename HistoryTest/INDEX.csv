@@ -1395,3 +1395,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_033907Z_claude-rust-local-mcp-real_74be271,2026-12-07T03:39:07Z,claude-rust-local-mcp-real,74be271,,cloud container,pass,1,0,0,"Real reference MCP servers after the Session refactor (DEV-36c), variable exported"
 2026-12-07_033955Z_claude-ui_1524579,2026-12-07T03:39:55Z,claude-ui,1524579,,cloud container,pass,312,0,0,LAT-D1 claude-ui unit tests
 2026-12-07_034014Z_claude-ui_1524579,2026-12-07T03:40:14Z,claude-ui,1524579,,cloud container,pass,,,,"LAT-D1 claude-ui browser smoke (demo bridge, both themes)"
+2026-12-07_034406Z_router9-bench_2c7dc1b,2026-12-07T03:44:06Z,router9-bench,2c7dc1b,,user PC (Windows),pass,,,,PC GPU rerun of the warm pool with the GPU-fit fix (7900 XT)
+2026-12-07_035201Z_router9_e23c014,2026-12-07T03:52:01Z,router9,e23c014,,cloud container,pass,32,0,,nexus-router9 unit tests after candidate and keeper fixes
