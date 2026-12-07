@@ -62,7 +62,7 @@ usage:\n\
                        [--passphrase] [export options]\n\
   nexus-settings import FILE|CODE|SHARE-CODE [--apply] [-o FILE] [--store DIR] [--relay URL] [--memory-dir DIR]\n\
   nexus-settings revoke SHARE-CODE [--store DIR] [--relay URL]   (revoke token on stdin)\n\
-  nexus-settings bench FILE...\n\
+  nexus-settings bench FILE... [--dict FILE]   (--dict: measure a candidate dictionary)\n\
   nexus-settings layers FILE [--max N]      (experimental)\n\
 \n\
 sections: desktopConfig, routing, projects, connections, localConnectors, memory, secrets\n\
@@ -751,6 +751,16 @@ fn cmd_revoke(root: &Path, a: &Args) -> Result<(), String> {
 }
 
 fn cmd_bench(a: &Args) -> Result<(), String> {
+    // --dict FILE: also measure a candidate dictionary (to decide on a future v2; codes always use frozen ones).
+    let trial = match a.one("--dict") {
+        Some(f) => Some(
+            read_bytes_capped(Path::new(f), 1 << 20)
+                .ok()
+                .flatten()
+                .ok_or("cannot read the --dict file (max 1 MiB)")?,
+        ),
+        None => None,
+    };
     let mut rows = Vec::new();
     for f in a.pos.iter().skip(1) {
         let bytes = read_bytes_capped(Path::new(f), sb::MAX_BUNDLE_BYTES)
@@ -781,6 +791,10 @@ fn cmd_bench(a: &Args) -> Result<(), String> {
             "forcedLayers": { "1": pick(1), "2": pick(2), "3": pick(3), "4": pick(4), "8": pick(8), "16": pick(16), "32": pick(32), "64": pick(64) },
             "fits1024Chars": sp::to_code(&packed).len() <= 1024,
             "fits16Chars": sp::to_code(&packed).len() <= 16,
+            "trialDict": trial.as_ref().map(|d| {
+                let (deflate, cm, ok) = sp::dict_trial(&compact, d);
+                json!({ "dictBytes": d.len(), "deflateDictBytes": deflate, "contextMixBytes": cm, "byteExact": ok })
+            }),
         }));
     }
     println!(
