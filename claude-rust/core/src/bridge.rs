@@ -1288,6 +1288,12 @@ impl Bridge {
         }
         let new_sha = crate::audit::sha256_hex_bytes(content.as_bytes());
         let folder = w.root.to_string_lossy().into_owned();
+        // DEV-3: folders the save will make are named first in the confirmation, so the person sees them.
+        let mut preview: Vec<String> = Vec::new();
+        if !proposal.new_dirs.is_empty() {
+            preview.push(format!("new folders: {}", proposal.new_dirs.join("/")));
+        }
+        preview.extend(proposal.diff.preview.iter().cloned());
         let req = crate::describe::describe_workspace_save(
             &folder,
             &rel,
@@ -1295,7 +1301,7 @@ impl Bridge {
             proposal.current_sha256.as_deref(),
             proposal.diff.added,
             proposal.diff.removed,
-            &proposal.diff.preview,
+            &preview,
         );
         let answer = self.deps.approvals.request(&req).await?;
         if answer.decision != Decision::Allowed {
