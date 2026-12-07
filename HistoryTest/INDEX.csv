@@ -1504,3 +1504,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_073656Z_claude-rust_9e11457,2026-12-07T07:36:56Z,claude-rust,9e11457,,cloud container,pass,319,0,0,DEV-12 credit comparison: core lib tests
 2026-12-07_073727Z_claude-ui_9e11457,2026-12-07T07:37:27Z,claude-ui,9e11457,,cloud container,pass,340,0,0,DEV-12 credit comparison: UI tests
 2026-12-07_073746Z_claude-ui-develop-preview_9e11457,2026-12-07T07:37:46Z,claude-ui-develop-preview,9e11457,,cloud container,pass,,,,DEV-12 Credits compare click-through (browser preview)
+2026-12-07_074609Z_claude-ui_bb6e3b9,2026-12-07T07:46:09Z,claude-ui,bb6e3b9,,cloud container,pass,343,0,1,"DIAG-5 Runtime Diagnostics tab: claude-ui suite, typecheck, i18n, desktop core"

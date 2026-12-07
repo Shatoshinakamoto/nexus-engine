@@ -711,6 +711,16 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Apply settings",
         ),
+        "diagnosticsDelete" => req(
+            act,
+            body,
+            "all records".into(),
+            "Delete the diagnostics log?".into(),
+            vec![
+                "Removes every record of run numbers kept on this computer (memory and file). This cannot be undone.".into(),
+            ],
+            "Delete log",
+        ),
         // Desktop parity part 2 (owner 2026-12-01).
         "swarmSettingsSet" => {
             let on = b.get("enabled").and_then(Value::as_bool) == Some(true);

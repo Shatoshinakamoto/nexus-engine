@@ -1,3 +1,12 @@
+## 2026-12-07 - DIAG-5: Runtime › Diagnostics tab
+
+### Added
+- NEXUS Desktop **Runtime › Diagnostics** (`claude-ui/src/views/RuntimeDiagnostics.tsx`, `src/lib/diagnostics.ts`): what the
+  local log collects, its on/off switch, the latest 50 records with medians, an export preview, Save to file and
+  Delete all. New bridge actions `diagnosticsGet`, `diagnosticsExport`, `diagnosticsDelete` (sensitive, native
+  confirm) in claude-ui and the desktop core; parity fixtures regenerated; honest browser preview.
+- Evidence: `HistoryTest/runs/2026-12-07_074609Z_claude-ui_bb6e3b9` (343 UI tests, desktop core 333).
+
 ## 2026-12-07 - DIAG-1 / DIAG-4: local diagnostics log (opt-in)
 
 ### Added
