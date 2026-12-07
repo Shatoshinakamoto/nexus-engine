@@ -2531,6 +2531,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // CAP-545: per-request `sla_contract` envelope; innermost, so auth, CORS and body caps run first.
         .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
+        // CAP-424: chat / completion requests hold the interactive QoS lane (background sweeps yield).
+        .layer(middleware::from_fn(crate::qos::interactive_lane_middleware))
         // The transport backstop must admit the largest declared class;
         // the per-route middleware below enforces the declared caps.
         .layer(DefaultBodyLimit::max(
@@ -17641,6 +17643,8 @@ fn run_prepared(
     p: &PreparedSweep,
     on_cycle: &mut dyn FnMut(&crate::sweep_exec::CycleRecord) -> bool,
 ) -> Result<SweepOutcome> {
+    // CAP-424: sweeps run in the background lane and yield to interactive chat at layer boundaries.
+    let _lane = crate::qos::enter_lane(crate::qos::Lane::Sweep);
     if !p.shard_engines.is_empty() {
         if p.resume.is_some() {
             return Err(RuntimeError::InvalidInput("a parallel sweep cannot resume a saved state".into()));

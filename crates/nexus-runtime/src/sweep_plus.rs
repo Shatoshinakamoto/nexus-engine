@@ -792,6 +792,8 @@ pub fn map_merge<M: CycleModel + Send>(
     let mut shard_opts = opts.clone();
     // Inside a shard the slices are already in rank order.
     shard_opts.order = SliceOrder::Sequential;
+    // CAP-424: shard threads inherit the caller's QoS lane (a background sweep stays background).
+    let lane = crate::qos::current_lane();
     let results: Vec<Result<(usize, f64, SweepReport)>> = std::thread::scope(|sc| {
         let handles: Vec<_> = models
             .into_iter()
@@ -801,6 +803,7 @@ pub fn map_merge<M: CycleModel + Send>(
                 let so = &shard_opts;
                 let se = &shard_extras;
                 sc.spawn(move || -> Result<(usize, f64, SweepReport)> {
+                    let _lane = crate::qos::enter_lane(lane);
                     let t0 = Instant::now();
                     let mut cache = SummaryCache::default();
                     let (rep, _) = run_extended(&mut m, question, part, so, se, None, None, &mut cache, &mut |_| true)?;

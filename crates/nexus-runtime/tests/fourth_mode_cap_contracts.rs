@@ -2256,3 +2256,106 @@ fn cap436_mount_probe_known_answers_and_scalar_fallback() {
     reset_trust_for_tests();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// CAP-424: priority QoS lanes: an interactive chat request preempts a background sweep at the next layer boundary (< 2 ms).
+/// (Related, NOT verified by this test: a 600B sweep on the PC, which is PC check FM-PC-XI-5.)
+/// A real compiled `.nexus` model generates in the background `Sweep` lane on its own thread. When an
+/// interactive request starts, the background thread parks at its next layer boundary: the measured
+/// yield latency is under 2 ms, no background token is produced while the interactive generation runs,
+/// and after the interactive work ends the background run resumes and produces exactly the tokens of an
+/// unpreempted run. The HTTP middleware holds the interactive lane for the whole streamed body.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cap424_interactive_chat_preempts_background_sweep() {
+    use axum::routing::post;
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::qos::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_qos_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = Arc::new(NexusEngine::load(&model, Some(512)).unwrap());
+    let bg_params = GenParams { max_tokens: 200, temperature: 0.0, ..GenParams::default() };
+    let baseline = engine.generate("background sweep slice", &bg_params, |_, _| true).unwrap().token_ids;
+    assert!(baseline.len() >= 20, "background run too short: {}", baseline.len());
+
+    // Background sweep thread, slowed down a little per token so the interactive request lands mid-run.
+    let produced = Arc::new(AtomicUsize::new(0));
+    let (e2, p2, bp) = (Arc::clone(&engine), Arc::clone(&produced), bg_params.clone());
+    let bg = std::thread::spawn(move || {
+        let _lane = enter_lane(Lane::Sweep);
+        e2.generate("background sweep slice", &bp, |_, _| {
+            p2.fetch_add(1, Ordering::SeqCst);
+            // Short pause between tokens (not a layer boundary; it adds at most 0.3 ms to the measured latency).
+            std::thread::sleep(Duration::from_micros(300));
+            true
+        })
+        .unwrap()
+        .token_ids
+    });
+    let t = Instant::now();
+    while produced.load(Ordering::SeqCst) < 3 {
+        assert!(t.elapsed() < Duration::from_secs(60), "background never started");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+
+    // Interactive request arrives.
+    let yields_before = stats().yields;
+    let guard = interactive_begin();
+    let t = Instant::now();
+    while stats().yields == yields_before {
+        assert!(t.elapsed() < Duration::from_secs(5), "background never yielded");
+        std::thread::yield_now();
+    }
+    let s = stats();
+    eprintln!("cap424 yield latency {} us (max {} us)", s.last_yield_us, s.max_yield_us);
+    assert!(s.last_yield_us < 2000.0, "yield took {} us", s.last_yield_us);
+    // A token in flight when the request arrived may finish its callback; then nothing moves.
+    std::thread::sleep(Duration::from_millis(20));
+    let frozen = produced.load(Ordering::SeqCst);
+    let inter = engine
+        .generate("interactive chat", &GenParams { max_tokens: 12, temperature: 0.0, ..GenParams::default() }, |_, _| true)
+        .unwrap();
+    assert!(!inter.token_ids.is_empty());
+    std::thread::sleep(Duration::from_millis(20));
+    assert_eq!(produced.load(Ordering::SeqCst), frozen, "background produced tokens while interactive work ran");
+    drop(guard);
+    let resumed = bg.join().unwrap();
+    assert_eq!(resumed, baseline, "a preempted run must equal the unpreempted run");
+    assert_eq!(interactive_in_flight(), 0);
+
+    // HTTP: the middleware holds the interactive lane for the whole streamed body.
+    let app = axum::Router::new()
+        .route(
+            "/v1/chat/completions",
+            post(|| async {
+                assert_eq!(interactive_in_flight(), 1);
+                let chunks = futures_util::stream::iter((0..3).map(|i| {
+                    assert_eq!(interactive_in_flight(), 1, "lane released before the body ended");
+                    Ok::<_, std::convert::Infallible>(format!("chunk{i}\n"))
+                }));
+                axum::body::Body::from_stream(chunks)
+            }),
+        )
+        .route("/v1/nexus/sweep/run", post(|| async { interactive_in_flight().to_string() }))
+        .layer(axum::middleware::from_fn(interactive_lane_middleware));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let c = reqwest::Client::new();
+    let body = c.post(format!("{base}/v1/chat/completions")).send().await.unwrap().text().await.unwrap();
+    assert_eq!(body, "chunk0\nchunk1\nchunk2\n");
+    assert_eq!(c.post(format!("{base}/v1/nexus/sweep/run")).send().await.unwrap().text().await.unwrap(), "0");
+    // Give the server a moment to drop the finished body.
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(interactive_in_flight(), 0);
+    server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
+}

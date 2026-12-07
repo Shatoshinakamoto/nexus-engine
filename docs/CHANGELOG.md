@@ -1,3 +1,12 @@
+## 2026-12-07 - Fourth mode CAP-424: priority QoS lanes
+
+### Added
+- `crates/nexus-runtime/src/qos.rs`: per-thread lanes (interactive, sweep, dream); background lanes park at
+  the next layer boundary while chat runs; yield-latency stats. Page: `docs/features/qos-lanes.md`.
+
+### Changed
+- Chat / completion routes hold the interactive lane (middleware); `/v1/nexus/sweep/run` and `/stream` and
+  their parallel shards run in the sweep lane.
 ## 2026-12-07 - NNS-10 closed by a decode profile
 
 ### Changed

@@ -2901,6 +2901,9 @@ impl NexusEngine {
             .skip(layers.start)
             .take(layers.end - layers.start)
         {
+            // CAP-424: background lanes (sweeps, dreaming) park here while interactive chat runs; a relaxed
+            // atomic load when nothing interactive is in flight.
+            crate::qos::layer_boundary();
             // NRT-4: page this layer's attention / router / shared weights in with a deep read queue first (only for
             // models larger than RAM, see `prefetch_on`).
             self.prefetch_layer_dense(layer);

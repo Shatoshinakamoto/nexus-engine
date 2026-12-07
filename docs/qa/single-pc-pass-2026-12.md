@@ -63,6 +63,9 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       offload on one tensor (`with_gpu_q8`) and confirm `gpu_q8_probe_failure()` is `None` and the log has
       no CAP-436 line; also run `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap436` on
       Windows (AVX2 path, probe time in the log).
+- [ ] FM-PC-XI-5: CAP-424 on a large model: start `/v1/nexus/sweep/stream` on a big `.nexus` model, send a
+      chat to `/v1/chat/completions` mid-sweep, and read `qos::stats()` yield latency from the test log
+      (`cargo test --release -p nexus-runtime --test fourth_mode_cap_contracts cap424 -- --nocapture` too).
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 

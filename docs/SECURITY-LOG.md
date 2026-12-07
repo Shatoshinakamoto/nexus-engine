@@ -34,6 +34,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p claude-rust-core --lib` 359 pass (new `save_makes_missing_folders_inside_only`
   covers too many folders, hidden folders and a link to outside), claude-ui 375 pass, real window run
   `HistoryTest/runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2`.
+## 2026-12-07 — Priority QoS lanes for chat vs background sweeps (CAP-424)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-833, CWE-362, NIST SC-5
+- **Severity:** no CVSS; availability improvement for interactive users
+- **Affected:** `crates/nexus-runtime/src/{qos,engine,server,sweep_plus,lib}.rs`
+- **What changed:** background sweep threads park at layer boundaries while chat requests run; parks are bounded to 10 s; lanes cannot be chosen by request data.
+- **Why it is secure now:** long sweeps can no longer starve chat (SC-5), and a leaked guard cannot freeze background work (CWE-833).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap424`; run folder in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Kernel known-answer self-test at model mount (CAP-436)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-754 (unchecked exceptional condition), NIST SP 800-53 SI-6, SI-7, SC-24

@@ -243,6 +243,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Multi-agent coordination on the task graph (fourth mode CAP-418..420)](../features/agent-coordination.md)
 - [.nxrepro replay capsule (fourth mode CAP-426)](../features/nxrepro-capsule.md)
 - [Kernel mount probe (fourth mode CAP-436)](../features/kernel-mount-probe.md)
+- [Priority QoS lanes (fourth mode CAP-424)](../features/qos-lanes.md)
 - [Native tool calls (NRT-6 per-family tool-call parsing)](../features/native-tool-calls.md)
 - [Mesh egress check (one secret check for every outbound peer text path)](../features/mesh-egress.md)
 - [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
