@@ -3612,6 +3612,12 @@ impl NexusEngine {
                 rmsnorm(h, ffn_norm, arch.rms_norm_eps, &mut nb)?;
                 norms.push(nb);
             }
+            // NNS-5: record the batched FFN inputs too when a predictor-training capture is on (off by default).
+            if self.nns_capture_on.load(std::sync::atomic::Ordering::Relaxed) {
+                for nb in &norms {
+                    self.nns_capture_record(layer.index, nb);
+                }
+            }
             let mut gates = lin_many(require_role(layer, "gate_proj")?, &norms, state)?;
             let mut ups = lin_many(require_role(layer, "up_proj")?, &norms, state)?;
             let mut acts = Vec::with_capacity(n);
@@ -4388,6 +4394,12 @@ impl NexusEngine {
                 let mut nb = vec![0.0f32; hs];
                 rmsnorm(h, ffn_norm, arch.rms_norm_eps, &mut nb)?;
                 norms.push(nb);
+            }
+            // NNS-5: record the batched FFN inputs too when a predictor-training capture is on (off by default).
+            if self.nns_capture_on.load(std::sync::atomic::Ordering::Relaxed) {
+                for nb in &norms {
+                    self.nns_capture_record(layer.index, nb);
+                }
             }
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
             let mut gates = self.linear_batch(require_role(layer, "gate_proj")?, &nrefs, &ads)?;
