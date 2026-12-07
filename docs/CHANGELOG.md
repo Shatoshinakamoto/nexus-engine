@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Swarm: dev-only private-address servers (SWM-13)
+
+### Added
+- `NEXUS_SWARM_PRIVATE_SERVERS=1` (**INSECURE — DEV ONLY**, environment only): key-pinned rendezvous and relay servers may sit at private LAN addresses, so two nodes behind different NATs of one PC can meet over STUN at a LAN server. Logged as `private-servers-on`; status shows `private_servers: true`. New `SwarmEndpoint::connect_server`, `ManagerConfig::private_servers`, test `crates/nexus-swarm/tests/private_servers.rs`.
+
 ## 2026-12-06 - Video loop trail work (OGEC-9b)
 
 ### Added

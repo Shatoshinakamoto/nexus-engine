@@ -81,6 +81,13 @@ pub struct ManagerConfig {
     pub lab: bool,
     /// Lab only (ignored outside `lab`): skip direct dials so tests exercise the relay path (`SWM-12`).
     pub relay_only: bool,
+    /// SECURITY-WARNING: INSECURE — DEV ONLY (`SWM-13`, 2026-12-07). Lets the key-pinned `rendezvous` and `relays`
+    /// entries sit at private LAN addresses (RFC 1918, link-local, unique-local; never loopback), so two nodes on
+    /// different NATs of one machine or site can meet at a server on the LAN. Public STUN, peer dials (public only)
+    /// and everything else stay as in real use. Set by the operator only (the runtime reads
+    /// `NEXUS_SWARM_PRIVATE_SERVERS=1`); never from `swarm.json` or an HTTP route, so a settings writer cannot turn
+    /// it on (CWE-918, NIST SC-7).
+    pub private_servers: bool,
 }
 
 impl ManagerConfig {
@@ -97,6 +104,7 @@ impl ManagerConfig {
             ogec_gate_ready: false,
             lab: false,
             relay_only: false,
+            private_servers: false,
         }
     }
 }
@@ -508,6 +516,20 @@ impl Inner {
         ));
     }
 
+    /// Resolve a pinned rendezvous or relay `host:port` to the first address this node may dial.
+    ///
+    /// # Security
+    /// Public addresses only, unless lab mode (tests) or the operator-only `private_servers` switch, which admits
+    /// private LAN addresses but never loopback or other reserved ranges (CWE-918). The server must still prove the
+    /// pinned key in the TLS handshake (CWE-295).
+    async fn pinned_server_addr(&self, hp: &str) -> Option<SocketAddr> {
+        let widen = self.cfg.lab || self.cfg.private_servers;
+        let addrs = crate::client::resolve_server(hp, widen).await.ok()?;
+        addrs.into_iter().find(|a| {
+            self.cfg.lab || crate::addr::is_public_ip(a.ip()) || (self.cfg.private_servers && crate::addr::is_lan_ip(a.ip()))
+        })
+    }
+
     /// Register at the first pinned relay that answers and serve relayed calls until that relay session ends.
     ///
     /// # Security
@@ -516,9 +538,8 @@ impl Inner {
     async fn relay_round(&self, directory: &Arc<Directory>) {
         for entry in &self.cfg.settings.relays {
             let Some((key, hp)) = parse_rendezvous(entry) else { continue };
-            let Ok(addrs) = crate::client::resolve_server(hp, self.cfg.lab).await else { continue };
-            let Some(addr) = addrs.first().copied() else { continue };
-            let Ok(s) = self.endpoint.connect(addr, key).await else { continue };
+            let Some(addr) = self.pinned_server_addr(hp).await else { continue };
+            let Ok(s) = self.endpoint.connect_server(addr, key, self.cfg.private_servers).await else { continue };
             if relay::listen(&s).await.is_err() {
                 s.close();
                 continue;
@@ -723,9 +744,8 @@ impl Inner {
     async fn rendezvous(&self, ad: Option<&[u8]>, swarms: &[[u8; 32]]) {
         for entry in &self.cfg.settings.rendezvous {
             let Some((key, hp)) = parse_rendezvous(entry) else { continue };
-            let Ok(addrs) = crate::client::resolve_server(hp, self.cfg.lab).await else { continue };
-            let Some(addr) = addrs.first().copied() else { continue };
-            let Ok(s) = self.endpoint.connect(addr, key).await else { continue };
+            let Some(addr) = self.pinned_server_addr(hp).await else { continue };
+            let Ok(s) = self.endpoint.connect_server(addr, key, self.cfg.private_servers).await else { continue };
             if let Some(Ok(Some(seen))) = match ad {
                 Some(ad) => Some(discovery::register(&s, ad).await),
                 None => None,

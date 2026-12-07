@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-13: operator-only switch for private-address swarm servers
+- **Type:** accepted risk (dev-only switch, off by default)
+- **CVE / CWE / advisory:** none; controls for CWE-918, CWE-295
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/manager.rs` (`ManagerConfig::private_servers`, `pinned_server_addr`), `crates/nexus-swarm/src/transport.rs` (`connect_server`), `crates/nexus-runtime/src/swarm_node.rs` (`NEXUS_SWARM_PRIVATE_SERVERS`)
+- **What changed:** outside lab mode the nodes refused every rendezvous/relay entry at a non-public address, so two nodes behind different NATs of one PC (Windows host and its WSL/Podman VM) could not meet at a server on the LAN. `NEXUS_SWARM_PRIVATE_SERVERS=1` now admits private LAN addresses (RFC 1918, link-local, unique-local) for those key-pinned servers only.
+- **Why it is secure now:** off by default and read from the process environment only, never from `swarm.json` or an HTTP route, so a settings writer cannot widen what the node dials (CWE-918); loopback and reserved ranges stay refused; addresses from peer adverts still go through the public-only `connect`/`punch_connect`; the server must still prove its pinned key in TLS 1.3 (CWE-295); each start with it on is a security event (`private-servers-on`, NIST AU-2) and the status shows `private_servers: true`. **SECURITY-WARNING: INSECURE — DEV ONLY**; keep it unset in real use.
+- **Verification:** `cargo test -p nexus-swarm` 95 passed, 0 failed, incl. new `tests/private_servers.rs` (switch off: LAN refused; switch on: loopback and 192.0.2.0/24 refused, LAN dialed; plain `connect` unchanged).
+
 ## 2026-12-06 — OGEC-9b video loop: new settings stay bounded
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-125, CWE-400

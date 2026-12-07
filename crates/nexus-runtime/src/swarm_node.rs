@@ -44,6 +44,11 @@ use crate::server::RuntimeAppState;
 
 /// Operator override: `0` keeps swarm networking off.
 pub const ENV_NETWORK: &str = "NEXUS_SWARM_NETWORK";
+/// SECURITY-WARNING: INSECURE — DEV ONLY (`SWM-13`). Operator override: `1` lets the key-pinned rendezvous and relay
+/// servers in `swarm.json` sit at private LAN addresses (two NATs on one machine or site). Read from the process
+/// environment only, never from `swarm.json` or a route, so a settings writer cannot widen what the node dials
+/// (CWE-918). Each start with it on is logged as a security event.
+pub const ENV_PRIVATE_SERVERS: &str = "NEXUS_SWARM_PRIVATE_SERVERS";
 /// How often the models folder is rescanned and the manager reconciled with the settings.
 const RESCAN_EVERY: Duration = Duration::from_secs(60);
 /// Most file names in one fetch.
@@ -94,6 +99,11 @@ pub fn with_manager<R>(f: impl FnOnce(&SwarmManager) -> R) -> Option<R> {
 /// Whether the operator turned networking off with `NEXUS_SWARM_NETWORK=0`.
 pub fn network_disabled() -> bool {
     std::env::var(ENV_NETWORK).map(|v| v.trim() == "0").unwrap_or(false)
+}
+
+/// Whether the operator set `NEXUS_SWARM_PRIVATE_SERVERS=1` (INSECURE — DEV ONLY, see [`ENV_PRIVATE_SERVERS`]).
+pub fn private_servers_allowed() -> bool {
+    std::env::var(ENV_PRIVATE_SERVERS).map(|v| v.trim() == "1").unwrap_or(false)
 }
 
 /// Build the manifest of a GGUF model (single file or the first file of a split set) with the swarm-wide slice size,
@@ -191,7 +201,13 @@ pub async fn reconcile(models_dir: PathBuf) {
             return;
         };
         // Started without holding the slot: STUN can take seconds.
-        match SwarmManager::start(ManagerConfig::new(settings.clone(), Arc::new(id), swarm_dir.clone())).await {
+        let mut cfg = ManagerConfig::new(settings.clone(), Arc::new(id), swarm_dir.clone());
+        if private_servers_allowed() {
+            // SECURITY: audit every start with the dev-only widening on (NIST AU-2).
+            cfg.private_servers = true;
+            record("private-servers-on");
+        }
+        match SwarmManager::start(cfg).await {
             Ok(manager) => {
                 // SECURITY: the kill switch may have been engaged while STUN ran; never keep a manager then (SWM-D3).
                 if kill::is_engaged() {
@@ -280,6 +296,10 @@ pub fn add_live_status(v: &mut Value) {
         v["downloaded_bytes"] = json!(m.downloaded_bytes);
         v["relay_connected"] = json!(m.relay_connected);
         v["node_id"] = json!(m.node_id);
+        // SWM-13: show when the dev-only private-server widening is on, so it is never on unnoticed.
+        if private_servers_allowed() {
+            v["private_servers"] = json!(true);
+        }
     } else {
         v["networking"] = json!(if network_disabled() { "off by NEXUS_SWARM_NETWORK" } else { "not running" });
     }
