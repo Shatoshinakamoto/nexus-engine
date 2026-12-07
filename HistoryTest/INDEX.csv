@@ -1666,3 +1666,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_214024Z_runtime-vision_d5f8010,2026-12-07T21:40:24Z,runtime-vision,d5f8010,,cloud container,pass,7,0,0,runtime-vision
 2026-12-07_214409Z_claude-rust_7c5bd96,2026-12-07T21:44:09Z,claude-rust,7c5bd96,,cloud container,pass,362,0,0,"Desktop core tests after merging main (RUNTIME_ACTIONS 107, parity fixtures regenerated)"
 2026-12-07_214541Z_runtime-dedup_a9de22c,2026-12-07T21:45:41Z,runtime-dedup,a9de22c,,cloud container,pass,,,,RTM-12 identical tensor bytes across the cloud model files (9 GGUF)
+2026-12-07_214941Z_nexus-cli-agent_8b0f7b1,2026-12-07T21:49:41Z,nexus-cli-agent,8b0f7b1,,cloud container,pass,65,0,,CLI-6 tool client + DEV-18 think budget unit tests
+2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2,2026-12-07T21:49:41Z,nexus-cli-agent,8b0f7b1,,cloud container,pass,1,2,,"CLI-6 real: nexus --tools with Qwen2.5-Coder 7B, nexus-proxy and MCP gateway (filesystem server)"

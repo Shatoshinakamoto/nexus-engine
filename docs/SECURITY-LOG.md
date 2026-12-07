@@ -2,6 +2,25 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — `nexus --tools` (CLI-6) and the Think budget field (DEV-18)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-319, CWE-400, CWE-532; OWASP LLM01, LLM07
+- **Severity:** n/a (new feature, designed closed)
+- **Affected:** claude-rust/core/src/agent_tools.rs, agent_cli.rs, bin/nexus.rs, chat.rs; claude-ui lib/chat.ts, DevelopThreads.tsx
+- **What changed:** the terminal agent can call MCP tools through the NEXUS proxy and gateway. Only tools a route
+  returned may be called; arguments are one JSON object of at most 16 KiB; every call needs the person's yes on a
+  terminal (no terminal = no); plan mode calls readonly tools only; a call the gateway holds for owner approval is
+  resent with its approval id only after a second yes. Tool cards and results are bounded and stripped of control
+  characters and go back to the model as data. The tools URL must be https or loopback http, without credentials in
+  it; its key comes from `NEXUS_TOOLS_KEY` only and is never printed. The proxy still applies its trusted side-effect
+  level and write/destructive allow-lists, and the gateway its allow-list, policy and approvals (defence in depth).
+  The chat shell accepts `thinkTokens` only as a whole number 0..=16384.
+- **Why it is secure now:** deny by default and per-call approval (NIST AC-3, AC-6), input validation at the boundary
+  (ASVS V5.1), bounded untrusted output (CWE-400), transport rule (CWE-319).
+- **Verification:** unit tests `agent_tools` (4), `agent_cli`, `chat::tests` (28 total pass); real run with Qwen2.5-Coder
+  7B, nexus-proxy and the MCP gateway with @modelcontextprotocol/server-filesystem 2.4.2 (npm audit: 0
+  vulnerabilities, 2026-12-07); HistoryTest runs listed on docs/features/nexus-agent-cli.md.
+
 ## 2026-12-07 — OGEC-14 image preview decode: allow-listed choice, no silent fallback
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-73, CWE-79, CWE-94, CWE-400, CWE-502

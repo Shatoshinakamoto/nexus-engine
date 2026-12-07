@@ -1,3 +1,19 @@
+## 2026-12-07 - `nexus` MCP tools through the gateway (CLI-6) and Think's runtime thinking budget (DEV-18)
+
+### Added
+- CLI-6: `nexus --tools URL` (`agent_tools.rs`). The task is routed once through the NEXUS proxy's tool router
+  (`GET /nexus/tools/route`, 8 tools listed by compact signature). The model calls `TOOL: <id> {json}` and asks for
+  others with `TOOLS: <words>`. Calls go to `POST /nexus/tools/execute` (proxy policy, then MCP gateway). The person
+  approves every call; plan mode calls readonly tools only; calls the gateway holds for owner approval are sent again
+  with the approval id after the person approves in NEXUS Desktop and answers yes. Report field `toolCalls`;
+  environment `NEXUS_TOOLS_KEY`.
+- DEV-18: Develop's Think on a NEXUS runtime model sends the runtime thinking budget (`chat.start` `thinkTokens`,
+  passed as MPX-7 `nexus_min_think_tokens`, 1,024 tokens; shell checks 0..=16384). Ollama models keep the Think
+  prompt only.
+
+### Changed
+- `nexus`: READ/LIST on a path outside the project folder now says to use a tool when tools are connected.
+
 ## 2026-12-07 - Tensor dedup measurement (RTM-12)
 
 ### Added
