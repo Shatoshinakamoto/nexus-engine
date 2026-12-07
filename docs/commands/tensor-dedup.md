@@ -10,7 +10,7 @@ cargo build --release -p nexus-runtime --example tensor_dedup
 target/release/examples/tensor_dedup [--json] FILE.gguf|DIR ...
 ```
 
-No privileges needed (read-only). Directories are searched to depth 4 for `*.gguf`; symlinked directories are not
+No privileges needed (read-only). Directories are searched to depth 4 for `*.gguf` and for extension-less files that start with the GGUF magic (Ollama `sha256-...` blobs); symlinked directories are not
 followed; at most 4,096 files.
 
 | Flag | Default | Meaning |

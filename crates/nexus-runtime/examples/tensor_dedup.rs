@@ -9,7 +9,8 @@
 //          change is only worth building if the shared share is >= 5 % of the catalog.
 //
 // Usage:   cargo run --release -p nexus-runtime --example tensor_dedup -- [--json] FILE.gguf|DIR ...
-//          Directories are searched (depth <= 4) for *.gguf files.
+//          Directories are searched (depth <= 4) for *.gguf files and for extension-less
+//          files that start with the GGUF magic (Ollama blobs).
 //
 // Inputs:  operator-chosen model files (untrusted content, parsed by nexus-ollama's bounded
 //          GGUF reader, which checks every tensor slice against the mapped file).
@@ -51,14 +52,26 @@ fn collect(p: &Path, depth: usize, out: &mut Vec<PathBuf>) {
         for c in v {
             collect(&c, depth + 1, out);
         }
-    } else if p
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("gguf"))
-        && (meta.is_file() || meta.file_type().is_symlink())
-    {
-        out.push(p.to_path_buf());
+    } else if meta.is_file() || meta.file_type().is_symlink() {
+        let named = p
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("gguf"));
+        // Ollama stores GGUF files as extension-less `sha256-...` blobs: sniff the 4-byte magic.
+        if named || has_gguf_magic(p) {
+            out.push(p.to_path_buf());
+        }
     }
+}
+
+/// True when the file starts with the GGUF magic. Reads 4 bytes only.
+fn has_gguf_magic(p: &Path) -> bool {
+    use std::io::Read;
+    let mut m = [0u8; 4];
+    std::fs::File::open(p)
+        .and_then(|mut f| f.read_exact(&mut m))
+        .is_ok()
+        && &m == b"GGUF"
 }
 
 fn main() {
