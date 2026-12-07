@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-swarm 2>&1 | grep -E "test result|FAILED|panicked"; for t in network_training_relay_lab network_training_lab network_training_sybil_lab swarm_routes; do cargo test --release -p nexus-runtime --test $t 2>&1 | grep -E "test result|FAILED|panicked"; done

@@ -3,9 +3,15 @@
  * Purpose: Runtime → Retrieval tab (owner 2026-11-30): machine-wide retrieval settings (sweep mode, slice order,
  *          schedule, limits, whether model files may set defaults), and a "Try a sweep" card that runs a real sweep
  *          with a native model over pasted text and shows every cycle, the grounded answer and its evidence, and
- *          which level (this run, runtime settings, model file, built-in) set each option.
- * Inputs: `retrievalSettingsGet`, `retrievalSettingsSet`, `retrievalResolve`, `sweepRun`, `models` through the bridge.
+ *          which level (this run, runtime settings, model file, built-in) set each option. 2026-12-07: opt-in
+ *          "Smarter retrieval" extras on the try card (rule router / governor policy, HyDE or two-level ranking, votes,
+ *          confidence floor, parallel shards; SWP-C8/R2/R4/R7/R8/17/18) and the per-model defaults card (SWP-C6),
+ *          also shown in Model Workshop.
+ * Inputs: `retrievalSettingsGet`, `retrievalSettingsSet`, `retrievalResolve`, `retrievalModelDefaultsSet`, `sweepRun`,
+ *         `models` through the bridge.
  * Security:
+ *  - Writing a model with defaults is `retrievalModelDefaultsSet`, a SENSITIVE_RUNTIME_ACTION; the runtime writes a
+ *    new file and never overwrites (CWE-73).
  *  - Saving settings is `retrievalSettingsSet`, a SENSITIVE_RUNTIME_ACTION: the shell confirms natively and audits
  *    (NIST AC-3 / AU-2). Bodies are built from allow-listed keys only (lib/retrieval.ts, CWE-20 / CWE-915).
  *  - A sweep runs a model on text the person pasted; the runtime's content gate checks the question, slices and
@@ -20,15 +26,22 @@ import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, SettingR
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useAsync } from "../lib/store";
 import {
+  GOVERNOR_POLICIES,
   SCHEDULES,
   SLICE_ORDERS,
   SWEEP_MODES,
+  emptyExtras,
   emptyForm,
+  extrasFromForm,
   fromForm,
+  modelDefaultsBody,
   sourceLabel,
   statusLabel,
   sweepBody,
   toForm,
+  type ExtrasForm,
+  type ExtrasReport,
+  type MapMergeReport,
   type RetrievalForm,
   type RuntimeRetrievalSettings,
   type SweepReport,
@@ -37,8 +50,8 @@ import {
 const NOT_SET = { value: "", label: "Not set (use the next level)" };
 const BOOL_OPTS = [NOT_SET, { value: "true", label: "On" }, { value: "false", label: "Off" }];
 
-/** The option fields shared by the settings card and the try-a-sweep card. */
-function ProfileFields({ idp, form, onChange }: { idp: string; form: RetrievalForm; onChange: (f: RetrievalForm) => void }) {
+/** The option fields shared by the settings card, the try-a-sweep card and the model defaults card. */
+export function ProfileFields({ idp, form, onChange }: { idp: string; form: RetrievalForm; onChange: (f: RetrievalForm) => void }) {
   const set = (k: keyof RetrievalForm, v: string) => onChange({ ...form, [k]: v });
   const num = (k: keyof RetrievalForm, label: string, hint?: string) => (
     <Field label={label} htmlFor={`${idp}-${k}`} hint={hint}>
@@ -146,8 +159,12 @@ function TrySweepCard() {
   const [text, setText] = useState("");
   const [sliceChars, setSliceChars] = useState("1500");
   const [form, setForm] = useState<RetrievalForm>(emptyForm());
+  const [extrasForm, setExtrasForm] = useState<ExtrasForm>(emptyExtras());
   const [running, setRunning] = useState(false);
   const [report, setReport] = useState<SweepReport | null>(null);
+  const [merged, setMerged] = useState<MapMergeReport | null>(null);
+  const [extrasReport, setExtrasReport] = useState<ExtrasReport | null>(null);
+  const [router, setRouter] = useState<string[]>([]);
   const [sources, setSources] = useState<Record<string, string> | null>(null);
   const ids = (models.data?.data ?? []).map((m) => m.id);
   const chosen = model || ids[0] || "";
@@ -155,13 +172,23 @@ function TrySweepCard() {
   const run = async (resume?: unknown) => {
     const parsed = fromForm(form);
     if ("error" in parsed) return toast("danger", parsed.error);
-    const body = sweepBody(chosen, question, text, Number(sliceChars), parsed.profile, resume);
+    const ex = extrasFromForm(extrasForm);
+    if ("error" in ex) return toast("danger", ex.error);
+    const body = sweepBody(chosen, question, text, Number(sliceChars), parsed.profile, resume, ex.extras);
     if ("error" in body) return toast("danger", String(body.error));
     setRunning(true);
-    const r = await bridge.runtime.call<{ report: SweepReport; resolved: { sources: Record<string, string> } }>("sweepRun", body);
+    const r = await bridge.runtime.call<{
+      report?: SweepReport;
+      map_merge?: MapMergeReport;
+      extras?: ExtrasReport;
+      resolved: { sources: Record<string, string>; router?: string[] };
+    }>("sweepRun", body);
     setRunning(false);
     if (r.ok) {
-      setReport(r.data.report);
+      setReport(r.data.report ?? null);
+      setMerged(r.data.map_merge ?? null);
+      setExtrasReport(r.data.extras ?? null);
+      setRouter(r.data.resolved.router ?? []);
       setSources(r.data.resolved.sources);
     } else toast("danger", "The sweep did not run", r.error);
   };
@@ -187,6 +214,10 @@ function TrySweepCard() {
           <summary className="small">Options for this run (empty = use the settings)</summary>
           <ProfileFields idp="sw" form={form} onChange={setForm} />
         </details>
+        <details>
+          <summary className="small">Smarter retrieval (opt-in, being benchmarked)</summary>
+          <ExtrasFields form={extrasForm} onChange={setExtrasForm} />
+        </details>
         <div className="row">
           <Button variant="primary" icon="play" busy={running} disabled={!chosen} onClick={() => void run()}>
             Run sweep
@@ -197,7 +228,146 @@ function TrySweepCard() {
             </Button>
           ) : null}
         </div>
+        {router.length || extrasReport?.order_source && extrasReport.order_source !== "options" ? (
+          <div className="small muted">
+            {[...router, extrasReport && extrasReport.order_source !== "options" ? `order from ${extrasReport.order_source.replace(/_/g, " ")}` : ""].filter(Boolean).join(" · ")}
+            {extrasReport?.vote_splits ? ` · ${extrasReport.vote_splits} split vote(s)` : ""}
+            {extrasReport?.low_confidence ? ` · ${extrasReport.low_confidence} answer(s) below the confidence floor` : ""}
+          </div>
+        ) : null}
         {report ? <ReportView report={report} sources={sources} /> : null}
+        {merged ? <MergedView merged={merged} /> : null}
+      </div>
+    </Card>
+  );
+}
+
+/** Opt-in extras (sweep_plus.rs). Everything off by default. */
+function ExtrasFields({ form, onChange }: { form: ExtrasForm; onChange: (f: ExtrasForm) => void }) {
+  const set = (k: keyof ExtrasForm, v: string) => onChange({ ...form, [k]: v } as ExtrasForm);
+  return (
+    <div className="stack">
+      <div className="grid cols-2">
+        <Field label="Choose options automatically" htmlFor="sx-router" hint="Fills options this run left empty.">
+          <Select
+            id="sx-router"
+            value={form.router}
+            onChange={(e) => set("router", e.target.value)}
+            options={[{ value: "", label: "Off" }, { value: "auto", label: "Rule router (by question type)" }, ...GOVERNOR_POLICIES.map((p) => ({ value: p.value, label: `Governor: ${p.label}` }))]}
+          />
+        </Field>
+        <Field label="Ranking" htmlFor="sx-rank" hint="Changes which slices are read first; answers still need a word-for-word quote.">
+          <Select
+            id="sx-rank"
+            value={form.ranking}
+            onChange={(e) => set("ranking", e.target.value)}
+            options={[{ value: "", label: "Options above" }, { value: "hyde", label: "HyDE: rank by a drafted answer" }, { value: "two_level", label: "Two-level: group summaries first" }]}
+          />
+        </Field>
+      </div>
+      <div className="grid cols-3">
+        {form.ranking === "two_level" ? (
+          <Field label="Slices per group" htmlFor="sx-group" hint="2 to 32">
+            <Input id="sx-group" type="number" value={form.group} onChange={(e) => set("group", e.target.value)} />
+          </Field>
+        ) : null}
+        <Field label="Votes per cycle" htmlFor="sx-votes" hint="2 to 7; empty = off. A strict majority must agree.">
+          <Input id="sx-votes" type="number" value={form.votes} placeholder="off" onChange={(e) => set("votes", e.target.value)} />
+        </Field>
+        <Field label="Confidence floor" htmlFor="sx-conf" hint="0 to 1; empty = off. Lower-confidence answers are withheld.">
+          <Input id="sx-conf" type="number" step="0.05" value={form.minConfidence} placeholder="off" onChange={(e) => set("minConfidence", e.target.value)} />
+        </Field>
+        <Field label="Parallel shards" htmlFor="sx-shards" hint="2 to 8; empty = off. Splits the slices and merges the answers.">
+          <Input id="sx-shards" type="number" value={form.shards} placeholder="off" onChange={(e) => set("shards", e.target.value)} />
+        </Field>
+      </div>
+    </div>
+  );
+}
+
+/** Result of a parallel (map-merge) sweep. */
+function MergedView({ merged }: { merged: MapMergeReport }) {
+  return (
+    <div className="stack">
+      <div className="row">
+        <Badge tone={merged.answer ? "ok" : "warn"}>{merged.answer ? "Answered" : "No grounded answer"}</Badge>
+        <Badge tone="info">{`${merged.agreeing_shards} of ${merged.shards.length} shards agree`}</Badge>
+      </div>
+      {merged.answer ? (
+        <KeyValues
+          items={[
+            ["Answer", merged.answer.text],
+            ["Evidence (found word for word)", `“${merged.answer.evidence}” — ${merged.answer.slice_id}`],
+          ]}
+        />
+      ) : null}
+      <KeyValues
+        items={[
+          ["Prompt / reply tokens", `${fmtNumber(merged.prompt_tokens_total)} / ${fmtNumber(merged.generated_tokens_total)}`],
+          ["Time (parallel / one after another)", `${fmtNumber(Math.round(merged.total_ms / 100) / 10)} s / ${fmtNumber(Math.round(merged.serial_ms / 100) / 10)} s`],
+        ]}
+      />
+    </div>
+  );
+}
+
+/**
+ * SWP-C6: per-model retrieval defaults. Writes a NEW .nexus file whose manifest carries the chosen options; the
+ * original model is never changed. Shown on the Retrieval tab and in Model Workshop.
+ */
+export function ModelDefaultsCard() {
+  const bridge = useBridge();
+  const models = useAsync(() => asLoad(bridge.runtime.call<{ data: { id: string }[] }>("models")), []);
+  const [model, setModel] = useState("");
+  const [out, setOut] = useState("");
+  const [form, setForm] = useState<RetrievalForm>(emptyForm());
+  const [current, setCurrent] = useState<unknown>(undefined);
+  const [busy, setBusy] = useState(false);
+  const ids = (models.data?.data ?? []).map((m) => m.id).filter((id) => !/\.(nxm|gguf|safetensors)$/i.test(id));
+  const chosen = model || ids[0] || "";
+
+  const look = async () => {
+    const r = await bridge.runtime.call<{ model_defaults: unknown }>("retrievalResolve", { model: chosen, options: {} });
+    if (r.ok) setCurrent(r.data.model_defaults ?? null);
+    else toast("danger", "Could not read the model", r.error);
+  };
+  const write = async (clear: boolean) => {
+    const parsed = fromForm(form);
+    if ("error" in parsed) return toast("danger", parsed.error);
+    const body = modelDefaultsBody(chosen, out || `${chosen.replace(/\.nexus$/, "")}-sweep`, clear ? null : parsed.profile);
+    if ("error" in body) return toast("danger", String(body.error));
+    setBusy(true);
+    const r = await act(bridge.runtime.call<{ model: string }>("retrievalModelDefaultsSet", body), "New model written");
+    setBusy(false);
+    if (r !== null) models.refresh();
+  };
+
+  return (
+    <Card title="Model retrieval defaults" subtitle="Give a model its own recommended sweep options. Saves a new model file; the original stays unchanged.">
+      <div className="stack">
+        <div className="grid cols-2">
+          <Field label="Model" htmlFor="md-model">
+            <Select id="md-model" value={chosen} onChange={(e) => (setModel(e.target.value), setCurrent(undefined))} options={ids.length ? ids.map((id) => ({ value: id, label: id })) : [{ value: "", label: "No .nexus models found" }]} />
+          </Field>
+          <Field label="New model name" htmlFor="md-out" hint="Letters, digits, dot, dash, underscore.">
+            <Input id="md-out" value={out} placeholder={chosen ? `${chosen.replace(/\.nexus$/, "")}-sweep` : ""} onChange={(e) => setOut(e.target.value)} />
+          </Field>
+        </div>
+        <div className="row">
+          <Button size="sm" variant="ghost" disabled={!chosen} onClick={() => void look()}>
+            Show current defaults
+          </Button>
+          {current !== undefined ? <span className="small muted">{current ? JSON.stringify(current) : "This model carries no defaults."}</span> : null}
+        </div>
+        <ProfileFields idp="md" form={form} onChange={setForm} />
+        <div className="row">
+          <Button variant="primary" icon="check" busy={busy} disabled={!chosen} onClick={() => void write(false)}>
+            Save as new model
+          </Button>
+          <Button variant="ghost" busy={busy} disabled={!chosen} onClick={() => void write(true)}>
+            Save a copy without defaults
+          </Button>
+        </div>
       </div>
     </Card>
   );
@@ -268,9 +438,12 @@ function ReportView({ report, sources }: { report: SweepReport; sources: Record<
 /** Runtime → Retrieval tab. */
 export function Retrieval() {
   return (
-    <div className="grid cols-2">
-      <SettingsCard />
-      <TrySweepCard />
+    <div className="stack">
+      <div className="grid cols-2">
+        <SettingsCard />
+        <TrySweepCard />
+      </div>
+      <ModelDefaultsCard />
     </div>
   );
 }

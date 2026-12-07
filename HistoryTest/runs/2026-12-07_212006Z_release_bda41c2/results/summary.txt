@@ -1,0 +1,11 @@
+id: 2026-12-07_212006Z_release_bda41c2
+verdict: invalid
+verdict_reason: Cloud network proxy breaks TLS inside docker build; the quick start could not be exercised. Re-run on the owner's PC (PC pass list).
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: bda41c2a
+machine: cloud

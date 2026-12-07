@@ -127,12 +127,21 @@ pub struct PeerTable {
     own: [u8; 32],
     max: usize,
     entries: Mutex<HashMap<[u8; 32], PeerEntry>>,
+    /// Least proof-of-work an advert's key must carry to be kept (NT-10; 0 = none required).
+    min_work_bits: std::sync::atomic::AtomicU32,
 }
 
 impl PeerTable {
     /// A table for node `own` (its own adverts are ignored), holding at most `max` peers.
     pub fn new(own: [u8; 32], max: usize) -> Self {
-        Self { own, max, entries: Mutex::new(HashMap::new()) }
+        Self { own, max, entries: Mutex::new(HashMap::new()), min_work_bits: std::sync::atomic::AtomicU32::new(0) }
+    }
+
+    /// Require at least `bits` of proof-of-work on every advert kept from now on (NT-10, `min_peer_work_bits`).
+    /// Values above [`crate::work::MAX_WORK_BITS`] are capped.
+    pub fn set_min_work_bits(&self, bits: u8) {
+        let b = u32::from(bits.min(crate::work::MAX_WORK_BITS));
+        self.min_work_bits.store(b, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// Verify and keep an advert.
@@ -155,6 +164,11 @@ impl PeerTable {
         let ad = advert::verify(wire, now)?;
         if ad.node == self.own {
             return Err(AdvertError::Replayed);
+        }
+        // SECURITY: Sybil cost per identity when the user asks for it (NT-10); checked before the table is touched,
+        // so cheap keys cannot fill it (CWE-770).
+        if ad.work_bits < self.min_work_bits.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(AdvertError::NotEnoughWork);
         }
         let mut e = self.entries.lock().unwrap_or_else(|p| p.into_inner());
         if let Some(old) = e.get(&ad.node) {
@@ -550,6 +564,24 @@ mod tests {
         let k = bad.len() / 2;
         bad[k] ^= 1;
         assert!(t.accept(&bad, None, now).is_err());
+    }
+
+    #[test]
+    fn a_work_requirement_drops_unstamped_adverts() {
+        let me = NodeIdentity::ephemeral().unwrap();
+        let t = PeerTable::new(me.public_key(), 8);
+        t.set_min_work_bits(8);
+        let sw = CapabilitySwitches { enabled: true, seed: true, ..Default::default() };
+        let models = vec![advert::ModelEntry { swarm: [1; 32], caps: vec![crate::capability::Capability::ShareSlices] }];
+        let now = unix_now();
+        let cheap = NodeIdentity::ephemeral().unwrap();
+        let w = advert::build(&cheap, 1, now, 60, &[], &models, &sw).unwrap();
+        assert_eq!(t.accept(&w, None, now).unwrap_err(), AdvertError::NotEnoughWork);
+        assert!(t.is_empty());
+        let paid = NodeIdentity::ephemeral().unwrap();
+        let n = crate::work::mint(&paid.public_key(), 8, crate::work::default_tries(8)).unwrap();
+        let w = advert::build_with_work(&paid, 1, now, 60, &[], &models, &sw, Some(n)).unwrap();
+        assert!(t.accept(&w, None, now).is_ok());
     }
 
     #[test]

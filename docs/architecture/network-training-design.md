@@ -572,6 +572,20 @@ compressor finds nothing (measured above). The gains come from (1) byte-shufflin
 target choice, expert slicing). Lossy, bounded options (int8 factors, top-k sparsification with error feedback,
 2x to 50x) stay **off** unless the owner turns them on; they are lossless only in name otherwise.
 
+**Real adapters (NRT-11 hand-off, 2026-12-07,** [`2026-12-07_205935Z_runtime-adapter-export_d763703`](../../HistoryTest/runs/2026-12-07_205935Z_runtime-adapter-export_d763703/RUN.md)**):** a rank-8
+LoRA on Qwen 2.5 0.5B (4,399,104 trainable values, all attention and MLP projections), signed `.nxu`, packed with the
+shipped `.nxz` codecs (shuffle + DEFLATE level 9):
+
+| Export | `.nxu` | `.nxz` codec 1 (shuffle) | `.nxz` codec 2 (XOR with the previous round, 2 steps later) |
+|---|---|---|---|
+| f32 | 17,637,648 B | 14,836,789 B (1.19x) | 15,144,952 B (1.16x) |
+| bf16 | 8,839,448 B | 6,033,558 B (1.47x) | 6,338,141 B (1.39x) |
+
+Findings for the network plan: bf16 export plus codec 1 is the best lossless form (2.9x smaller than raw f32). On a
+real adapter a round only two optimiser steps after the last one changes almost every value, so the XOR delta is
+slightly **larger** than codec 1, unlike the synthetic 1.80x above; senders should pack both and send the smaller (or
+use codec 2 only for rounds far apart in training, to be measured). DEFLATE is below the lzma ratios above.
+
 ### 17.3 Format and safety of compressed updates (NT-13)
 
 - A compressed `.nxu` is a wrapper: a small fixed header (magic, codec id, exact uncompressed size, SHA-256 of the

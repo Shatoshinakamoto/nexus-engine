@@ -256,7 +256,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   sweepRun: (b) => ({
     method: "POST",
     path: "/v1/nexus/sweep/run",
-    body: pick(obj(b), ["model", "question", "slices", "text", "slice_chars", "options", "state"]),
+    // SWP-15/16: `source` (ingested document, dataset, approved folder); opt-in `extras` (sweep_plus.rs).
+    body: pick(obj(b), ["model", "question", "slices", "text", "source", "slice_chars", "options", "extras", "state"]),
   }),
   retrievalSettingsGet: () => ({ method: "GET", path: "/v1/nexus/retrieval/settings" }),
   // SECURITY: machine-wide policy change: a SENSITIVE_RUNTIME_ACTION (native confirmation + audit).
@@ -266,6 +267,13 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     body: pick(obj(b), ["profile", "allow_model_defaults"]),
   }),
   retrievalResolve: (b) => ({ method: "POST", path: "/v1/nexus/retrieval/resolve", body: pick(obj(b), ["model", "options"]) }),
+  // SWP-C6: writes a NEW model file carrying retrieval defaults. SECURITY: SENSITIVE_RUNTIME_ACTION (native
+  // confirmation + audit), documented keys only (CWE-20, CWE-915); the runtime never overwrites a file.
+  retrievalModelDefaultsSet: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/retrieval/model-defaults",
+    body: pick(obj(b), ["model", "retrieval", "out"]),
+  }),
   // Direct model loading (NFL-1, owner 2026-11-30): run GGUF / safetensors / Ollama / LM Studio models without
   // converting. SECURITY: changing it is a SENSITIVE_RUNTIME_ACTION (native confirmation + audit); only the documented
   // keys are forwarded (CWE-20, CWE-915) and the runtime refuses unknown keys.
@@ -344,6 +352,13 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/swarm/generate",
     body: pick(obj(b), ["model", "prompt", "messages", "temperature", "top_p", "top_k", "seed", "max_tokens", "stages", "local_layers"]),
   }),
+  // P2P porting plan (Phase A step 3, Phase D): owner-local routes backed by P2P-AI's own desktop core
+  // (nexus-p2p-core). Off unless the runtime runs with --enable-p2p-control; reads and checks only.
+  p2pControlStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control" }),
+  p2pControlOptions: () => ({ method: "GET", path: "/v1/nexus/p2p/control/options" }),
+  p2pControlArgs: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/args", body: pick(obj(b), ["role", "values", "confirmed", "force"]) }),
+  // The join file's text goes to the runtime's checker; the answer never contains its token.
+  p2pControlJoin: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/join", body: pick(obj(b), ["text"]) }),
   slicesPlan: (b) => ({ method: "POST", path: "/v1/nexus/slices/plan", body: pick(obj(b), ["model", "max_slice_mib"]) }),
   sliceRunStart: (b) => ({
     method: "POST",

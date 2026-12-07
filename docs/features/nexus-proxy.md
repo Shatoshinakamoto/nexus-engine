@@ -41,8 +41,9 @@ It serves as the active execution gateway for Track 1, embedding:
 | `/api/show` | `POST` | Ollama model metadata inspection proxy (live forwarding or labeled mock fixture) |
 | `/api/ps` | `GET` | Ollama active loaded-model process listing proxy (live forwarding or labeled mock fixture) |
 | `/nexus/airlock/ingest` | `POST` | Ingests raw tool outputs into Data Airlock |
-| `/nexus/airlock/query` | `POST` | Executes bounded structural extraction (`lines:`, `jsonpath:`, `section:`, `regex:`) against archived Airlock artifacts |
+| `/nexus/airlock/query` | `POST` | Executes bounded structural extraction (`lines:`, `jsonpath:`, `section:`, `regex:`) against archived Airlock artifacts; since 2026-12-07 also `head:N`, `tail:N`, `bbox:L1,C1,L2,C2` (char columns) and byte spans `bytes:S-E` / `<COPY_SPAN S E>` (max 1 MiB) |
 | `/nexus/artifacts` | `GET` | Lists lightweight Airlock artifact metadata rows without loading heavy BLOBs |
+| `/v1/nexus/artifacts/{id}/slice` (also `/nexus/artifacts/{id}/slice`) | `GET` | Fourth mode `CAP-541`: `?q=<query>` runs one of the queries above against an archived artifact and returns the slice with a `#L..`/`#B..` pointer; id <= 128 and query <= 2 KiB (CWE-400); 400 on bad ranges, 404 on unknown ids |
 | `/nexus/tools` | `GET` | Lists all registered `ToolCard` entries from SQLite |
 | `/nexus/tools/route` | `GET` | Runs hybrid BM25 + semantic `ToolCard` routing (`?q=...&top_k=...`) |
 | `/nexus/tools/execute` | `POST` | Verifier-gated tool execution pipeline; local archival failures return `success: false`, Gateway archival failures return HTTP 500 |

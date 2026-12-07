@@ -1042,6 +1042,8 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
 /// The production read route families that require the management token
 /// (`UNX-API-16`).
 const MANAGEMENT_READ_PREFIXES: &[&str] = &[
+    // SECURITY: the P2P control reads describe this owner's setup choices (p2p porting plan, Phase A).
+    "/v1/nexus/p2p/control",
     "/v1/nexus/jobs/",
     "/v1/nexus/production/",
     "/v1/nexus/datasets/",
@@ -1076,6 +1078,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
+    "/v1/nexus/p2p/control",
     // Starting and stopping helper processes is management (RRW1-09, `UNX-RUN-02`).
     "/v1/nexus/supervisor/",
     "/v1/nexus/composites/",
@@ -1102,6 +1106,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/swarm/",
     // SECURITY: the machine-wide retrieval settings are a policy change (CWE-306).
     "/v1/nexus/retrieval/settings",
+    // SECURITY: writing a new model file with retrieval defaults changes the models folder (CWE-306, SWP-C6).
+    "/v1/nexus/retrieval/model-defaults",
     // SECURITY: turning direct loading on or off decides which local files the server opens (CWE-306).
     "/v1/nexus/direct-load",
     "/v1/nexus/quorums",
@@ -1507,6 +1513,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/nexus/p2p/swarm/revoke", post(crate::swarm_grants::handle_revoke))
         .route("/nexus/p2p/swarm/generate", post(crate::swarm_grants::handle_generate))
         .route("/api/pull", post(handle_p2p_pull))
+        // Owner-local P2P-AI control (off unless --enable-p2p-control; never on the volunteer profile).
+        .route("/v1/nexus/p2p/control", get(crate::p2p_control::handle_status))
+        .route("/v1/nexus/p2p/control/options", get(crate::p2p_control::handle_options))
+        .route("/v1/nexus/p2p/control/args", post(crate::p2p_control::handle_args))
+        .route("/v1/nexus/p2p/control/join", post(crate::p2p_control::handle_join))
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))
@@ -2159,6 +2170,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // Real sweep execution over data slices (owner 2026-11-30): full, cycles, until_answered, incremental.
         .route("/v1/nexus/sweep/run", post(handle_v1_nexus_sweep_run))
+        // SWP-14: the same sweep streamed as Server-Sent Events (one event per cycle).
+        .route("/v1/nexus/sweep/stream", post(handle_v1_nexus_sweep_stream))
+        // SWP-C6: write a new model file with retrieval defaults (management token).
+        .route("/v1/nexus/retrieval/model-defaults", post(handle_v1_nexus_retrieval_model_defaults))
         // NFL-1: direct loading of GGUF / safetensors / Ollama / LM Studio models (setting + listing).
         .route(
             "/v1/nexus/direct-load",
@@ -2178,6 +2193,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/state/fork", post(handle_v1_nexus_state_fork))
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
+        // CAP-528: checkout moves HEAD to a commit without recording a lesson.
+        .route("/v1/nexus/state/checkout", post(handle_v1_nexus_state_checkout))
         .route("/v1/nexus/state/diff", post(handle_v1_nexus_state_diff))
         .route("/v1/nexus/state/merge", post(handle_v1_nexus_state_merge))
         .route(
@@ -2245,6 +2262,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // SWM-9: download a model from peers into the models folder (management token).
         .route("/v1/nexus/swarm/fetch", post(crate::swarm_node::handle_fetch))
         .route("/v1/nexus/swarm/generate", post(crate::swarm_node::handle_stage_generate))
+        // SWM-11: the same split run behind an OpenAI Chat Completions body (JSON or SSE; management token).
+        .route("/v1/nexus/swarm/chat/completions", post(crate::swarm_chat::handle_chat))
         // SWM-10: the peers this node knows about (no addresses; management token).
         .route("/v1/nexus/swarm/peers", get(crate::swarm_node::handle_peers))
         // Growth limits (owner 2026-11-30): GET reads, POST (management) sets.
@@ -8520,6 +8539,24 @@ async fn handle_v1_nexus_state_revert(
 }
 
 #[derive(Debug, Deserialize)]
+struct StateCheckoutRequest {
+    target_commit_id: String,
+}
+
+/// `POST /v1/nexus/state/checkout` (`CAP-528`): moves HEAD to an existing commit, unchanged.
+/// Management route (prefix `/v1/nexus/state/`), so it needs the management token.
+async fn handle_v1_nexus_state_checkout(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<StateCheckoutRequest>,
+) -> std::result::Result<Json<crate::fourth_mode::CognitiveStateCommit>, ApiError> {
+    let mut git = state.cognitive_git.write().await;
+    let commit = git.revert(&req.target_commit_id, None)?;
+    drop(git);
+    let _ = state.persist_fourth_mode_state().await;
+    Ok(Json(commit))
+}
+
+#[derive(Debug, Deserialize)]
 struct StateDiffRequest {
     commit_a: String,
     commit_b: String,
@@ -8551,10 +8588,15 @@ async fn handle_v1_nexus_state_merge(
     Json(req): Json<StateMergeRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
     let mut git = state.cognitive_git.write().await;
-    let merged_id = git.merge(&req.commit_a, &req.commit_b, req.fisher_weight_a)?;
+    let (merged_id, conflicting_keys) =
+        git.merge_reporting_conflicts(&req.commit_a, &req.commit_b, req.fisher_weight_a)?;
     drop(git);
     let _ = state.persist_fourth_mode_state().await;
-    Ok(Json(serde_json::json!({ "merged_commit_id": merged_id })))
+    Ok(Json(serde_json::json!({
+        "merged_commit_id": merged_id,
+        // Keys bound differently in the two branches: kept at branch A's value, not merged.
+        "conflicting_keys": conflicting_keys,
+    })))
 }
 
 async fn handle_v1_nexus_state_commits(
@@ -9116,9 +9158,13 @@ async fn handle_v1_nexus_capabilities_checklist() -> impl IntoResponse {
         "cataloged": crate::fourth_mode_domains::TOTAL_FOURTH_MODE_CAPABILITIES,
         "domains_count": 14,
         "domain_self_tests": 14,
-        "individually_verified": null,
+        // FM-V 2026-12-07: ids with archived contract-test evidence (unit scale, not the
+        // encyclopedia's scale claims); the list comes from the embedded evidence file.
+        "individually_verified": crate::fourth_mode_domains::contract_verified_capabilities().len(),
+        "individually_verified_scope": "contract (unit-scale behaviour vs an independent reference)",
+        "individually_verified_ids": crate::fourth_mode_domains::contract_verified_capabilities().keys().collect::<Vec<_>>(),
         "api_endpoints_count": crate::fourth_mode_domains::V1_NEXUS_API_ENDPOINTS.len(),
-        "status": "CATALOGED_WITH_DOMAIN_SELF_TESTS_NOT_INDIVIDUALLY_VERIFIED",
+        "status": "CATALOGED_SOME_CONTRACT_VERIFIED",
     }))
 }
 
@@ -10710,9 +10756,14 @@ async fn handle_v1_nexus_format_verify(
         .map_err(RuntimeError::from)?;
         let cells_ok = cells.iter().all(|c| c.verify_integrity());
         let merkle_root = compute_cells_merkle_root(&cells);
+        // Full-cell Neural RAID (FM-V 2026-12-07): all six weight buffers, digest-checked.
         let parity = compute_neural_raid_xor_parity(&cells);
-        let recovered = recover_corrupted_cell_from_raid_parity(&cells, 1, &parity);
-        let raid_ok = recovered == cells[1].gate_packed;
+        let gate_ok = recover_corrupted_cell_from_raid_parity(&cells, 1, &parity) == cells[1].gate_packed;
+        let full_parity = nexus_ollama::safetensors_nx::compute_full_neural_raid_parity(&cells);
+        let raid_ok = gate_ok
+            && nexus_ollama::safetensors_nx::recover_cell_from_full_raid_parity(&cells, 1, &full_parity)
+                .map(|c| c == cells[1])
+                .unwrap_or(false);
 
         let mut st_bytes = Vec::with_capacity(gate_w.len() * 4);
         for v in &gate_w {
@@ -10838,6 +10889,7 @@ mod tests {
             "/v1/nexus/swarm/kill",
             "/v1/nexus/swarm/fetch",
             "/v1/nexus/swarm/generate",
+            "/v1/nexus/swarm/chat/completions",
         ] {
             assert!(is_management_request(&post, path), "{path} is management");
         }
@@ -17043,7 +17095,26 @@ mod tests {
 // Sweep execution and retrieval settings (owner 2026-11-30; docs/features/sweep-modes.md)
 // =============================================================================
 
-/// Body of `POST /v1/nexus/sweep/run`.
+/// Where a sweep's slices come from when the request does not send `slices` or `text` (SWP-15 / SWP-16).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "snake_case")]
+enum SweepSourceSpec {
+    /// An ingested document's chunks (`POST /v1/nexus/documents/...` index), by document id.
+    Document(String),
+    /// `.nxdataset` ledger rows, optionally only those with this domain tag.
+    Dataset {
+        #[serde(default)]
+        domain: Option<String>,
+    },
+    /// A codebase folder: `"<approved root name>/<relative path>"`; roots come from `NEXUS_SWEEP_ROOTS`.
+    Folder {
+        path: String,
+        #[serde(default)]
+        max_chars: Option<usize>,
+    },
+}
+
+/// Body of `POST /v1/nexus/sweep/run` and `POST /v1/nexus/sweep/stream`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SweepRunRequest {
@@ -17051,18 +17122,25 @@ struct SweepRunRequest {
     model: String,
     /// The question.
     question: String,
-    /// Pre-cut slices; or give `text` and the runtime cuts it.
+    /// Pre-cut slices; or give `text` (the runtime cuts it) or `source`.
     #[serde(default)]
     slices: Option<Vec<crate::sweep_exec::SweepSlice>>,
     /// Plain text to cut into slices of `slice_chars` characters.
     #[serde(default)]
     text: Option<String>,
+    /// SWP-15/16: sweep stored data or a confined folder instead of sending text.
+    #[serde(default)]
+    source: Option<SweepSourceSpec>,
     /// Slice size for `text` (200..=16000, default 1500).
     #[serde(default)]
     slice_chars: Option<usize>,
     /// Request-level options (merged over runtime settings and model defaults).
     #[serde(default)]
     options: crate::retrieval_settings::RetrievalProfile,
+    /// Opt-in extras (`sweep_plus.rs`): governor policy, auto router, HyDE, dense, two-level, votes,
+    /// confidence floor, parallel map-merge.
+    #[serde(default)]
+    extras: crate::sweep_plus::SweepExtras,
     /// Saved state from an earlier call, to continue the sweep.
     #[serde(default)]
     state: Option<crate::sweep_exec::SweepState>,
@@ -17079,70 +17157,368 @@ async fn current_retrieval_settings(
         .map_err(|e| RuntimeError::InvalidInput(format!("retrieval settings are blocked: {e}")))
 }
 
-/// `POST /v1/nexus/sweep/run`: runs a sweep with a native model over the given slices.
+/// SWP-C3: the model-level retrieval block for `clean_model`: a `.nxm` v2.1 composite's
+/// `defaults.composite.retrieval` first, else the `.nexus` / embedded manifest's `retrieval`. Returns the block and
+/// where it came from (`composite`, `manifest` or `none`).
 ///
 /// # Security
-/// CWE-20: strict body, bounded slices (`sweep_exec::validate_corpus`), options validated after merging;
-/// W5-F6: question, slices and the final answer pass the content gate; CWE-400: the run is bounded by the cycle,
-/// token and size caps and runs on a blocking thread so the server stays responsive.
-async fn handle_v1_nexus_sweep_run(
-    State(state): State<Arc<RuntimeAppState>>,
-    Json(req): Json<SweepRunRequest>,
-) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+/// The path is resolved inside the models folder (`resolve_model_path`, CWE-22) and read through the verified
+/// composite reader; a composite block that is not a valid profile is reported, never half-used (CWE-20).
+async fn model_retrieval_block(
+    state: &RuntimeAppState,
+    clean_model: &str,
+    engine: &NexusEngine,
+) -> (Option<serde_json::Value>, &'static str, Option<String>) {
+    if let Ok(path) = resolve_model_path(&state.models_dir, clean_model) {
+        match tokio::task::spawn_blocking(move || crate::sweep_plus::composite_retrieval_block(&path)).await {
+            Ok(Ok(Some(b))) => return (Some(b), "composite", None),
+            Ok(Err(e)) => return (None, "none", Some(e)),
+            _ => {}
+        }
+    }
+    match engine.manifest().retrieval.clone() {
+        Some(b) => (Some(b), "manifest", None),
+        None => (None, "none", None),
+    }
+}
+
+/// A validated, gated sweep request ready to run on a blocking thread.
+struct PreparedSweep {
+    clean_model: String,
+    question: String,
+    slices: Vec<crate::sweep_exec::SweepSlice>,
+    opts: crate::sweep_exec::SweepOptions,
+    extras: crate::sweep_plus::SweepExtras,
+    resume: Option<crate::sweep_exec::SweepState>,
+    engine: Arc<NexusEngine>,
+    /// SWP-17: one engine per shard (same engine repeated when fewer models are named).
+    shard_engines: Vec<Arc<NexusEngine>>,
+    /// SWP-R3: the embedding model.
+    embedder: Option<Arc<NexusEngine>>,
+    meta: serde_json::Value,
+}
+
+/// Builds the slices (request, text or source), gates every text, resolves options with extras and loads the
+/// engines. Shared by `/sweep/run` and `/sweep/stream`.
+///
+/// # Security
+/// CWE-20: strict body and exactly one slice origin; CWE-22/59: folder sources only under `NEXUS_SWEEP_ROOTS`
+/// (deny by default), links never followed; W5-F6: question and every slice pass the content gate before any
+/// model sees them; model names validated (`validate_model_name`).
+async fn prepare_sweep(state: &RuntimeAppState, req: SweepRunRequest) -> std::result::Result<PreparedSweep, ApiError> {
     let clean_model = validate_model_name(&req.model)?;
-    let slices = match (req.slices, req.text) {
-        (Some(s), None) => s,
-        (None, Some(t)) => {
+    req.extras.validate()?;
+    let mut folder_report = None;
+    let slices = match (req.slices, req.text, req.source) {
+        (Some(s), None, None) => s,
+        (None, Some(t), None) => {
             if t.len() > crate::sweep_exec::MAX_TOTAL_BYTES {
                 return Err(ApiError(RuntimeError::InvalidInput("text is too large".into())));
             }
             crate::sweep_exec::chunk_text("text", &t, req.slice_chars.unwrap_or(1500))?
         }
+        (None, None, Some(SweepSourceSpec::Document(id))) => {
+            let idx = state.documents.read().await;
+            crate::sweep_sources::slices_from_document(&idx, &id)?
+        }
+        (None, None, Some(SweepSourceSpec::Dataset { domain })) => {
+            let ledger = state.dataset_ledger.read().await;
+            crate::sweep_sources::slices_from_dataset(ledger.rows.values(), domain.as_deref())?
+        }
+        (None, None, Some(SweepSourceSpec::Folder { path, max_chars })) => {
+            let opts = crate::sweep_sources::FolderSliceOptions {
+                max_chars: max_chars.unwrap_or(1500),
+                any_extension: false,
+            };
+            let (s, rep) = tokio::task::spawn_blocking(move || {
+                let roots = crate::sweep_sources::approved_roots_from_env();
+                let dir = crate::sweep_sources::resolve_folder(&roots, &path)?;
+                crate::sweep_sources::slices_from_folder(&dir, &opts)
+            })
+            .await
+            .map_err(|e| RuntimeError::InvalidInput(format!("folder task failed: {e}")))??;
+            folder_report = Some(rep);
+            s
+        }
         _ => {
             return Err(ApiError(RuntimeError::InvalidInput(
-                "give exactly one of `slices` or `text`".into(),
+                "give exactly one of `slices`, `text` or `source`".into(),
             )))
         }
     };
     crate::sweep_exec::validate_corpus(&req.question, &slices)?;
-    gate_chat_text(&state, &req.question, crate::media_content_gate::Stage::Prompt).await?;
+    gate_chat_text(state, &req.question, crate::media_content_gate::Stage::Prompt).await?;
     for s in &slices {
-        gate_chat_text(&state, &s.text, crate::media_content_gate::Stage::Prompt).await?;
+        gate_chat_text(state, &s.text, crate::media_content_gate::Stage::Prompt).await?;
     }
-    let runtime = current_retrieval_settings(&state).await?;
+    let runtime = current_retrieval_settings(state).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
-    let resolved = crate::retrieval_settings::resolve(
-        &req.options,
-        &runtime,
-        engine.manifest().retrieval.as_ref(),
-    )
-    .map_err(RuntimeError::InvalidInput)?;
-    let opts = resolved.options.clone();
-    let question = req.question.clone();
-    let resume = req.state;
-    let report = tokio::task::spawn_blocking(move || {
-        let mut m = crate::sweep_exec::EngineCycleModel::new(&engine);
-        crate::sweep_exec::run_sweep(&mut m, &question, &slices, &opts, resume)
+    let (block, block_from, block_err) = model_retrieval_block(state, &clean_model, &engine).await;
+    let (request_profile, reasons) =
+        crate::sweep_plus::extras_profile(&req.extras, &req.question, &slices, &req.options);
+    let resolved = crate::retrieval_settings::resolve(&request_profile, &runtime, block.as_ref())
+        .map_err(RuntimeError::InvalidInput)?;
+    let mut shard_engines = Vec::new();
+    if let Some(p) = &req.extras.parallel {
+        let names: Vec<String> = if p.models.is_empty() { vec![clean_model.clone()] } else { p.models.clone() };
+        let mut loaded = Vec::new();
+        for n in &names {
+            let c = validate_model_name(n)?;
+            loaded.push(state.get_or_load_engine(&c).await?);
+        }
+        for j in 0..p.shards {
+            shard_engines.push(Arc::clone(&loaded[j % loaded.len()]));
+        }
+    }
+    let embedder = match &req.extras.embedding_model {
+        Some(n) => {
+            let c = validate_model_name(n)?;
+            let e = state.get_or_load_engine(&c).await?;
+            if e.embedding_spec().is_none() {
+                return Err(ApiError(RuntimeError::InvalidInput(
+                    "embedding_model is not an embedding model".into(),
+                )));
+            }
+            Some(e)
+        }
+        None => None,
+    };
+    let meta = serde_json::json!({
+        "sources": resolved.sources,
+        "model_defaults_used": resolved.model_defaults_used,
+        "model_defaults_note": resolved.model_defaults_note.or(block_err),
+        "model_defaults_from": block_from,
+        "router": reasons,
+        "folder": folder_report,
+    });
+    Ok(PreparedSweep {
+        clean_model,
+        question: req.question,
+        slices,
+        opts: resolved.options,
+        extras: req.extras,
+        resume: req.state,
+        engine,
+        shard_engines,
+        embedder,
+        meta,
+    })
+}
+
+/// Outcome of a prepared sweep: a single report or a map-merge report.
+enum SweepOutcome {
+    Single(crate::sweep_exec::SweepReport, crate::sweep_plus::ExtrasReport),
+    Merged(crate::sweep_plus::MapMergeReport),
+}
+
+/// Runs a prepared sweep on the current (blocking) thread. `on_cycle` sees each cycle of a single sweep.
+fn run_prepared(
+    p: &PreparedSweep,
+    on_cycle: &mut dyn FnMut(&crate::sweep_exec::CycleRecord) -> bool,
+) -> Result<SweepOutcome> {
+    if !p.shard_engines.is_empty() {
+        if p.resume.is_some() {
+            return Err(RuntimeError::InvalidInput("a parallel sweep cannot resume a saved state".into()));
+        }
+        let models: Vec<_> = p.shard_engines.iter().map(|e| crate::sweep_exec::EngineCycleModel::new(e)).collect();
+        return crate::sweep_plus::map_merge(models, &p.question, &p.slices, &p.opts, &p.extras).map(SweepOutcome::Merged);
+    }
+    let mut m = crate::sweep_exec::EngineCycleModel::new(&p.engine);
+    let mut cache = crate::sweep_plus::SummaryCache::default();
+    let mut embed_fn = |t: &str| -> Result<Vec<f32>> {
+        match &p.embedder {
+            Some(e) => e.embed_text(t).map(|(v, _, _)| v),
+            None => Err(RuntimeError::InvalidInput("no embedding model".into())),
+        }
+    };
+    let embed: Option<&mut dyn FnMut(&str) -> Result<Vec<f32>>> =
+        if p.embedder.is_some() { Some(&mut embed_fn) } else { None };
+    let (r, x) = crate::sweep_plus::run_extended(
+        &mut m,
+        &p.question,
+        &p.slices,
+        &p.opts,
+        &p.extras,
+        p.resume.clone(),
+        embed,
+        &mut cache,
+        on_cycle,
+    )?;
+    Ok(SweepOutcome::Single(r, x))
+}
+
+/// Gates every model-written text in an outcome (W5-F6) and turns it into the response body.
+async fn sweep_outcome_json(
+    state: &RuntimeAppState,
+    model: &str,
+    meta: serde_json::Value,
+    outcome: SweepOutcome,
+) -> std::result::Result<serde_json::Value, ApiError> {
+    let reports: Vec<&crate::sweep_exec::SweepReport> = match &outcome {
+        SweepOutcome::Single(r, _) => vec![r],
+        SweepOutcome::Merged(m) => m.shards.iter().map(|s| &s.report).collect(),
+    };
+    for report in reports {
+        if let Some(a) = &report.answer {
+            gate_chat_text(state, &a.text, crate::media_content_gate::Stage::Output).await?;
+        }
+        if let Some(c) = &report.unverified_candidate {
+            gate_chat_text(state, c, crate::media_content_gate::Stage::Output).await?;
+        }
+        for c in &report.cycles {
+            gate_chat_text(state, &c.raw, crate::media_content_gate::Stage::Output).await?;
+        }
+    }
+    Ok(match outcome {
+        SweepOutcome::Single(report, extras) => {
+            if let Some(h) = &extras.hypothesis {
+                gate_chat_text(state, h, crate::media_content_gate::Stage::Output).await?;
+            }
+            serde_json::json!({ "model": model, "report": report, "extras": extras, "resolved": meta })
+        }
+        SweepOutcome::Merged(m) => serde_json::json!({ "model": model, "map_merge": m, "resolved": meta }),
+    })
+}
+
+/// `POST /v1/nexus/sweep/run`: runs a sweep with a native model over the given slices.
+///
+/// # Security
+/// CWE-20: strict body, bounded slices (`sweep_exec::validate_corpus`), options validated after merging;
+/// W5-F6: question, slices and every model output pass the content gate; CWE-400: the run is bounded by the cycle,
+/// token and size caps and runs on a blocking thread so the server stays responsive.
+async fn handle_v1_nexus_sweep_run(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SweepRunRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let p = prepare_sweep(&state, req).await?;
+    let model = p.clean_model.clone();
+    let meta = p.meta.clone();
+    let outcome = tokio::task::spawn_blocking(move || run_prepared(&p, &mut |_| true))
+        .await
+        .map_err(|e| RuntimeError::InvalidInput(format!("sweep task failed: {e}")))??;
+    Ok(Json(sweep_outcome_json(&state, &model, meta, outcome).await?))
+}
+
+/// `POST /v1/nexus/sweep/stream` (SWP-14): the same sweep as `/sweep/run`, streamed as Server-Sent Events:
+/// one `cycle` event per finished cycle, then one `done` event with the full body `/sweep/run` would return, or
+/// one `error` event. Closing the connection stops the sweep after the current cycle.
+///
+/// # Security
+/// Every cycle's model text passes the output content gate **before** it is sent (W5-F6); a gate refusal sends an
+/// `error` event and stops the sweep. The channel is bounded (CWE-400). Parallel sweeps stream only `done`.
+async fn handle_v1_nexus_sweep_stream(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<SweepRunRequest>,
+) -> std::result::Result<Response, ApiError> {
+    let p = prepare_sweep(&state, req).await?;
+    let model = p.clean_model.clone();
+    let meta = p.meta.clone();
+    let (rec_tx, mut rec_rx) = tokio::sync::mpsc::channel::<crate::sweep_exec::CycleRecord>(4);
+    let (ev_tx, ev_rx) = tokio::sync::mpsc::channel::<std::result::Result<Event, std::convert::Infallible>>(8);
+    let work = tokio::task::spawn_blocking(move || {
+        run_prepared(&p, &mut |r| rec_tx.blocking_send(r.clone()).is_ok())
+    });
+    let st = Arc::clone(&state);
+    tokio::spawn(async move {
+        let mut refused = false;
+        while let Some(rec) = rec_rx.recv().await {
+            // SECURITY: gate the cycle's model text before it leaves the server (W5-F6).
+            let mut ok = gate_chat_text(&st, &rec.raw, crate::media_content_gate::Stage::Output).await.is_ok();
+            if let Some(a) = &rec.answer {
+                ok = ok && gate_chat_text(&st, a, crate::media_content_gate::Stage::Output).await.is_ok();
+            }
+            if !ok {
+                refused = true;
+                let _ = ev_tx
+                    .send(Ok(Event::default().event("error").data(r#"{"error":"a cycle reply was refused by the content gate"}"#)))
+                    .await;
+                // Dropping the receiver makes the worker's next send fail, which stops the sweep.
+                drop(rec_rx);
+                break;
+            }
+            let body = serde_json::to_string(&rec).unwrap_or_default();
+            if ev_tx.send(Ok(Event::default().event("cycle").data(body))).await.is_err() {
+                drop(rec_rx);
+                break;
+            }
+        }
+        let outcome = work.await;
+        if refused {
+            return;
+        }
+        let ev = match outcome {
+            Ok(Ok(o)) => match sweep_outcome_json(&st, &model, meta, o).await {
+                Ok(v) => Event::default().event("done").data(v.to_string()),
+                Err(e) => Event::default().event("error").data(serde_json::json!({ "error": e.0.to_string() }).to_string()),
+            },
+            Ok(Err(e)) => Event::default().event("error").data(serde_json::json!({ "error": e.to_string() }).to_string()),
+            Err(_) => Event::default().event("error").data(r#"{"error":"sweep task failed"}"#),
+        };
+        let _ = ev_tx.send(Ok(ev)).await;
+    });
+    let event_stream = stream::unfold(ev_rx, |mut rx| async move { rx.recv().await.map(|ev| (ev, rx)) });
+    Ok(Sse::new(event_stream).keep_alive(KeepAlive::default()).into_response())
+}
+
+/// Body of `POST /v1/nexus/retrieval/model-defaults` (SWP-C6).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ModelDefaultsRequest {
+    /// Source `.nexus` model in the models folder.
+    model: String,
+    /// New `retrieval` block, or `null` to clear it.
+    retrieval: Option<serde_json::Value>,
+    /// Name of the new model file (written as `<out>.nexus` in the models folder; must not exist).
+    out: String,
+}
+
+/// `POST /v1/nexus/retrieval/model-defaults` (management token, SWP-C6): writes a **new** `.nexus` model file whose
+/// manifest carries the given retrieval defaults; the source model is never changed.
+///
+/// # Security
+/// CWE-306 (management route); CWE-20 (strict body, profile validated with the same rules the runtime uses,
+/// size-capped by `rewrite_manifest`); CWE-22 (both names validated and resolved inside the models folder, the
+/// output must not exist, so nothing is overwritten); NIST SI-7 (`rewrite_manifest` refuses any change to tensors
+/// and writes a fresh manifest digest); NIST AU-2 (security event).
+async fn handle_v1_nexus_retrieval_model_defaults(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ModelDefaultsRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let src_name = validate_model_name(&req.model)?;
+    let out_name = validate_model_name(req.out.trim_end_matches(".nexus"))?;
+    let src = resolve_model_path(&state.models_dir, &src_name)?;
+    if src.extension().and_then(|e| e.to_str()) != Some("nexus") {
+        return Err(ApiError(RuntimeError::InvalidInput("only .nexus models can be rewritten here".into())));
+    }
+    if let Some(b) = &req.retrieval {
+        crate::retrieval_settings::RetrievalProfile::from_model_block(b).map_err(RuntimeError::InvalidInput)?;
+    }
+    let dst = state.models_dir.join(format!("{out_name}.nexus"));
+    // SECURITY: never overwrite (also refuses a dangling link at the target, CWE-59).
+    if std::fs::symlink_metadata(&dst).is_ok() {
+        return Err(ApiError(RuntimeError::InvalidInput("a model with the new name already exists".into())));
+    }
+    let block = req.retrieval.clone();
+    let header = tokio::task::spawn_blocking(move || {
+        nexus_ollama::nexus_format::rewrite_manifest(&src, &dst, |m| {
+            m.retrieval = block;
+            Ok(())
+        })
     })
     .await
-    .map_err(|e| RuntimeError::InvalidInput(format!("sweep task failed: {e}")))??;
-    if let Some(a) = &report.answer {
-        gate_chat_text(&state, &a.text, crate::media_content_gate::Stage::Output).await?;
-    }
-    if let Some(c) = &report.unverified_candidate {
-        gate_chat_text(&state, c, crate::media_content_gate::Stage::Output).await?;
-    }
-    for c in &report.cycles {
-        gate_chat_text(&state, &c.raw, crate::media_content_gate::Stage::Output).await?;
-    }
+    .map_err(|e| RuntimeError::InvalidInput(format!("rewrite task failed: {e}")))?
+    .map_err(RuntimeError::from)?;
+    crate::security_events::record(
+        crate::security_events::EventKind::ExposureChange,
+        "retrieval-model-defaults",
+        "model-written",
+        &format!("source={src_name} out={out_name}"),
+    );
     Ok(Json(serde_json::json!({
-        "model": clean_model,
-        "report": report,
-        "resolved": {
-            "sources": resolved.sources,
-            "model_defaults_used": resolved.model_defaults_used,
-            "model_defaults_note": resolved.model_defaults_note,
-        },
+        "ok": true,
+        "model": format!("{out_name}.nexus"),
+        "retrieval": req.retrieval,
+        "manifest_sha256": hex::encode(header.manifest_sha256),
     })))
 }
 
@@ -17252,11 +17628,18 @@ async fn handle_v1_nexus_retrieval_resolve(
         Some(m) => {
             let clean = validate_model_name(m)?;
             let engine = state.get_or_load_engine(&clean).await?;
-            (engine.manifest().retrieval.clone(), Some(clean))
+            // SWP-C3: a composite's own defaults first, then the manifest's.
+            let (b, from, _) = model_retrieval_block(&state, &clean, &engine).await;
+            (b, Some((clean, from)))
         }
         None => (None, None),
     };
     let r = crate::retrieval_settings::resolve(&req.options, &runtime, model_block.as_ref())
         .map_err(RuntimeError::InvalidInput)?;
-    Ok(Json(serde_json::json!({ "model": model, "model_defaults": model_block, "resolved": r })))
+    Ok(Json(serde_json::json!({
+        "model": model.as_ref().map(|m| &m.0),
+        "model_defaults": model_block,
+        "model_defaults_from": model.as_ref().map(|m| m.1),
+        "resolved": r,
+    })))
 }

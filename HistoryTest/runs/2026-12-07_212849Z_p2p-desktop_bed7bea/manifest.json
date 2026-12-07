@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2360cc8ec09b0f173aa30e3b5f7add6ee75337a14277bb317accad560be42e04",
+   "size": 1465
+  },
+  "command.txt": {
+   "sha256": "19cb5a0394b4e303b5c7a3ada06ed86cc7c2c81b19f2d7b3c0380de0413e70ab",
+   "size": 246
+  },
+  "environment.md": {
+   "sha256": "b6c59c5960243b0e62a62e7a69ba2f58b3ad3beaee17a2f049c17f23bd6f795e",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "92091c36114f6b2f60f166e83836ab28d6f0d9f1492a7aa7edd7924cb0e621e9",
+   "size": 1529
+  },
+  "results/summary.txt": {
+   "sha256": "3408ca95756bc6056bdda8483d95bfdd7ff36c9bef0e6c646dee6cd6d7d5727a",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8955148ae7354c4cf59aaba4c8e4021037f34f499278037ef95fa4fe841b0c15",
+  "run_id": "2026-12-07_212842Z_nexus-ollama_bed7bea"
+ },
+ "run": {
+  "area": "p2p-desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bed7bead90c5af0b37fdbac5eb8e7146d096ddeb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:28:49Z",
+  "dirty": true,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_212849Z_p2p-desktop_bed7bea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Batch 2 re-run: Share compute card, bridge actions, --p2p sidecar staging",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

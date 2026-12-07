@@ -8,9 +8,14 @@ Purpose:
     and incremental sweeps (one cycle per call, resumed with the saved state). It records accuracy, cycles,
     prompt/generated tokens and wall time per (question, configuration), and an accuracy/cost summary.
     Hypotheses tested: EXP-SWP-01 and EXP-SWP-02 in docs/research/selective-retrieval-plan.md.
+    2026-12-07 (SWP-B4): `--set paraphrase` asks the same planted facts in other words (little word overlap with the
+    fact sentence, EXP-SWP-04) and `--set twohop` asks questions whose answer needs two facts planted in different
+    slices (EXP-SWP-03). New configurations run the opt-in extras (sweep_plus.rs) through `--extras`: the rule router
+    (`auto_ranked`), HyDE (`hyde_k3`), two-level (`two_level_k3`), 3-way votes (`votes3_k3`), a confidence floor
+    (`floor06_k3`) and a 2-shard map-merge (`map_merge2_k3`).
 Inputs:
     argv: path to the nexus-runtime binary, path to a native model (.nexus), --out results folder (must not exist),
-    optional --questions N, --configs name,name. The corpus is generated deterministically (seeded), so every run
+    optional --questions N, --configs name,name, --set planted|paraphrase|twohop. The corpus is generated deterministically (seeded), so every run
     sees the same slices; facts are planted at known slices.
 Outputs:
     <out>/results.json (every run's report summary), <out>/summary.md (table), <out>/corpus.json, exit 0 when every
@@ -51,6 +56,25 @@ FACTS = [
 ]
 N_SLICES = 12
 
+# SWP-B4 / EXP-SWP-04: the same planted facts asked in other words (low word overlap with the fact sentence).
+PARAPHRASED = [
+    "Which hue does the person who looks after the beacon tower use on its entrance each year?",
+    "What secret phrase unlocks the room where old records are stored?",
+    "When was the crossing over the Elm completed?",
+    "By what name is the spiced bread from the most ancient bread shop known?",
+]
+
+# SWP-B4 / EXP-SWP-03: two-hop questions. Each needs a bridge fact (planted in another slice) plus a target fact.
+# (bridge slice, bridge sentence, target slice, target sentence, question, expected answer)
+TWO_HOP = [
+    (1, "The lighthouse keeper, Mara Lind, was born in the village of Kestrel Bay.",
+     9, "Kestrel Bay is famous for its annual kite regatta held every August.",
+     "Which event is the birthplace of the lighthouse keeper famous for?", "kite regatta"),
+    (3, "The archive room is managed by the clerk Ivo Sand.",
+     11, "Ivo Sand keeps a grey cat called Pepper in the archive office.",
+     "What is the name of the cat kept by the archive room's manager?", "Pepper"),
+]
+
 # name -> CLI options. "incremental" is driven call by call; "oneshot" puts every slice in one cycle.
 CONFIGS = {
     "oneshot_full": ["--mode", "full", "--order", "sequential", "--slices-per-cycle", str(N_SLICES)],
@@ -63,9 +87,24 @@ CONFIGS = {
     "incremental_ranked_k3": ["--mode", "incremental", "--order", "ranked", "--slices-per-cycle", "3"],
 }
 
+# 2026-12-07: opt-in extras (sweep_plus.rs). Each name maps to (CLI options, extras JSON).
+EXTRA_CONFIGS = {
+    "auto_ranked": ([], {"auto": True}),
+    "hyde_k3": (["--mode", "until-answered", "--slices-per-cycle", "3"], {"expand": "hyde"}),
+    "two_level_k3": (["--mode", "until-answered", "--slices-per-cycle", "3"], {"two_level": {"group": 3}}),
+    "votes3_k3": (["--mode", "until-answered", "--order", "ranked", "--slices-per-cycle", "3"],
+                  {"votes": {"k": 3, "temperature": 0.7}}),
+    "floor06_k3": (["--mode", "until-answered", "--order", "ranked", "--slices-per-cycle", "3"],
+                   {"min_confidence": 0.6}),
+    "map_merge2_k3": (["--mode", "until-answered", "--order", "ranked", "--slices-per-cycle", "3"],
+                      {"parallel": {"shards": 2}}),
+}
+ALL_CONFIGS = list(CONFIGS) + list(EXTRA_CONFIGS)
 
-def corpus() -> list[dict]:
-    """Deterministic corpus: 12 short filler sections, with the facts planted at their slices."""
+
+def corpus(two_hop: bool = False) -> list[dict]:
+    """Deterministic corpus: 12 short filler sections, with the facts planted at their slices (and, for the
+    two-hop set, the bridge and target facts)."""
     rnd = random.Random(20261130)
     out = []
     for i in range(N_SLICES):
@@ -74,6 +113,12 @@ def corpus() -> list[dict]:
         for at, fact, _q, _a in FACTS:
             if at == i:
                 text += " " + fact
+        if two_hop:
+            for b_at, b_fact, t_at, t_fact, _q, _a in TWO_HOP:
+                if b_at == i:
+                    text += " " + b_fact
+                if t_at == i:
+                    text += " " + t_fact
         out.append({"id": f"s{i:02d}", "text": text})
     return out
 
@@ -92,6 +137,28 @@ def run_cli(binary: str, model: str, question: str, slices: Path, opts: list[str
 def correct(report: dict, expected: str) -> bool:
     a = (report.get("answer") or {}).get("text", "")
     return expected.lower() in a.lower()
+
+
+def questions(which: str) -> list[tuple[str, str]]:
+    """(question, expected) pairs of a question set."""
+    if which == "paraphrase":
+        return [(q, f[3]) for q, f in zip(PARAPHRASED, FACTS)]
+    if which == "twohop":
+        return [(t[4], t[5]) for t in TWO_HOP]
+    return [(f[2], f[3]) for f in FACTS]
+
+
+def report_of(d: dict) -> dict:
+    """Normalises a CLI output to a single report shape (a map-merge result becomes one merged report)."""
+    if "report" in d:
+        return d["report"]
+    mm = d["map_merge"]
+    cycles = [c for s in mm["shards"] for c in s["report"]["cycles"]]
+    visited = sum(s["report"]["slices_visited"] for s in mm["shards"])
+    total = sum(s["report"]["slices_total"] for s in mm["shards"])
+    return {"status": "answered" if mm["answer"] else "exhausted", "answer": mm["answer"],
+            "unverified_candidate": None, "cycles": cycles, "coverage": visited / max(total, 1),
+            "prompt_tokens_total": mm["prompt_tokens_total"], "generated_tokens_total": mm["generated_tokens_total"]}
 
 
 def write_standard_metrics(path: Path, rows: list, configs: list) -> None:
@@ -120,17 +187,32 @@ def main() -> int:
     ap.add_argument("binary")
     ap.add_argument("model")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--questions", type=int, default=len(FACTS))
+    ap.add_argument("--questions", type=int, default=0, help="first N questions of the set (0 = all)")
     ap.add_argument("--configs", default=",".join(CONFIGS))
+    ap.add_argument("--set", default="planted", choices=["planted", "paraphrase", "twohop"])
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=False)  # SECURITY: new folder only (CWE-73)
     cpath = out / "corpus.json"
-    cpath.write_text(json.dumps(corpus(), indent=1), encoding="utf-8")
+    cpath.write_text(json.dumps(corpus(a.set == "twohop"), indent=1), encoding="utf-8")
+    qs = questions(a.set)
+    if a.questions:
+        qs = qs[: a.questions]
+    for name in a.configs.split(","):
+        if name not in CONFIGS and name not in EXTRA_CONFIGS:
+            raise SystemExit(f"unknown configuration {name}")
     rows = []
-    for _at, _fact, q, exp in FACTS[: a.questions]:
+    for q, exp in qs:
         for name in a.configs.split(","):
-            opts = CONFIGS[name]
+            extra_args: list[str] = []
+            if name in EXTRA_CONFIGS:
+                opts, extras = EXTRA_CONFIGS[name]
+                xpath = out / f"extras-{name}.json"
+                if not xpath.exists():
+                    xpath.write_text(json.dumps(extras), encoding="utf-8")
+                extra_args = ["--extras", str(xpath)]
+            else:
+                opts = CONFIGS[name]
             t0 = time.time()
             cycles = []
             prompt_tokens = generated = 0
@@ -149,12 +231,12 @@ def main() -> int:
                     if r["status"] != "in_progress":
                         break
             else:
-                d = run_cli(a.binary, a.model, q, cpath, opts, [])
-                r = d["report"]
+                d = run_cli(a.binary, a.model, q, cpath, opts, extra_args)
+                r = report_of(d)
                 cycles = r["cycles"]
                 prompt_tokens, generated = r["prompt_tokens_total"], r["generated_tokens_total"]
             row = {
-                "question": q, "expected": exp, "config": name, "status": r["status"],
+                "set": a.set, "question": q, "expected": exp, "config": name, "status": r["status"],
                 "answer": (r.get("answer") or {}).get("text"), "grounded_slice": (r.get("answer") or {}).get("slice_id"),
                 "correct": correct(r, exp), "unverified_candidate": r.get("unverified_candidate"),
                 "cycles": len(cycles), "coverage": r["coverage"], "prompt_tokens": prompt_tokens,

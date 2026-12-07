@@ -1,0 +1,18 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 12s
+     Running tests/nns_tpred.rs (target/release/deps/nns_tpred-2a3caf0b30fa5f7d)
+
+running 1 test
+test real_model_trained_predictor has been running for over 60 seconds
+trained 8 layers (rank 64, 20 epochs) on 4096 tokens: capture 25s train 386s, held-out recall 0.635 mass 0.661
+        off: ppl   19.180  agree 1.000    23.01 ms/tok
+  pred=0.75: ppl   19.694  agree 0.867    32.45 ms/tok
+  sffn=0.75: ppl   19.628  agree 0.916    47.26 ms/tok
+ tpred=0.75: ppl   21.209  agree 0.844    31.76 ms/tok
+  tpred=0.6: ppl   24.549  agree 0.736    26.92 ms/tok
+  tpred=0.5: ppl   27.185  agree 0.678    27.69 ms/tok
+NNS_TPRED {"capture_s":25.436732135,"epochs":20,"eval_tokens":512,"layers":[{"layer":9,"loss":0.6360136866569519,"mass_recall":0.640923798084259,"recall":0.6183215379714966},{"layer":10,"loss":0.6270776391029358,"mass_recall":0.6537213921546936,"recall":0.6308430433273315},{"layer":11,"loss":0.6321573257446289,"mass_recall":0.6551883220672607,"recall":0.6215285658836365},{"layer":12,"loss":0.6219584941864014,"mass_recall":0.6578816771507263,"recall":0.632822573184967},{"layer":13,"loss":0.6216201186180115,"mass_recall":0.6586069464683533,"recall":0.6324123740196228},{"layer":14,"loss":0.60856032371521,"mass_recall":0.6755136251449585,"recall":0.6484013199806213},{"layer":15,"loss":0.6069420576095581,"mass_recall":0.6655852794647217,"recall":0.6443256735801697},{"layer":16,"loss":0.6019014716148376,"mass_recall":0.6784319281578064,"recall":0.6481700539588928}],"mean_mass_recall":0.6607316210865974,"mean_recall":0.6346031427383423,"model":"qwen05-q8.nexus","rank":64,"rows":[{"ms_per_token":23.011343148437497,"next_token_agreement":1.0,"perplexity":19.179702785468603,"setting":"off","speedup_vs_off":1.0},{"ms_per_token":32.452524474609376,"next_token_agreement":0.8671875,"perplexity":19.694189208770013,"setting":"pred=0.75","speedup_vs_off":0.7090771371712979},{"ms_per_token":47.26067896484375,"next_token_agreement":0.916015625,"perplexity":19.627943323677123,"setting":"sffn=0.75","speedup_vs_off":0.4869025086490011},{"ms_per_token":31.76327512304687,"next_token_agreement":0.84375,"perplexity":21.208664986038357,"setting":"tpred=0.75","speedup_vs_off":0.7244638047964038},{"ms_per_token":26.92038089453125,"next_token_agreement":0.736328125,"perplexity":24.549262434715516,"setting":"tpred=0.6","speedup_vs_off":0.8547926286255536},{"ms_per_token":27.692864953125,"next_token_agreement":0.677734375,"perplexity":27.185002204596213,"setting":"tpred=0.5","speedup_vs_off":0.8309484478181729}],"train_s":385.563703318,"train_tokens":4096}
+test real_model_trained_predictor ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 516.06s
+

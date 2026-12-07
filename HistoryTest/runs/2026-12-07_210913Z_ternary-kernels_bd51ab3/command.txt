@@ -1,0 +1,1 @@
+cargo test --release -p nexus-ternary-kernels --lib --target aarch64-unknown-linux-gnu; cargo test --release -p nexus-ternary-kernels --lib

@@ -113,6 +113,14 @@ pub enum SliceOrder {
     Ranked,
     /// Each cycle takes one slice from each of `slices_per_cycle` bands, so every cycle spans the corpus.
     Stratified,
+    /// SWP-18 (governor `RandomUniform`): a seeded shuffle. The seed is the SHA-256 of the question and slice set,
+    /// so the same request always gets the same order (reproducible, and a resumed state stays valid).
+    Random,
+    /// SWP-18 (governor `RandomWeightedHotspot`): seeded draw without replacement, weighted by BM25 score + 1, so
+    /// high-scoring slices tend to come first but every slice is still visited.
+    Hotspot,
+    /// SWP-18 (governor `RandomPairedAntithetic`): pairs far and near slices: 0, n-1, 1, n-2, ...
+    Antithetic,
 }
 
 /// How many slices each cycle shows.
@@ -375,6 +383,8 @@ pub struct CycleOutput {
     pub prompt_tokens: usize,
     /// Tokens generated.
     pub generated_tokens: usize,
+    /// SWP-R8: mean top-1 probability of the sampled steps (0..=1), when the model reports it.
+    pub confidence: Option<f32>,
 }
 
 /// The model a sweep runs. [`EngineCycleModel`] is the native implementation; unit tests use a scripted one.
@@ -385,6 +395,18 @@ pub trait CycleModel {
     fn context_tokens(&self) -> usize;
     /// Generates a reply deterministically (greedy).
     fn generate(&mut self, system: &str, user: &str, max_new_tokens: usize) -> Result<CycleOutput>;
+    /// SWP-R7: generates with sampling (`temperature` > 0, seeded). The default falls back to greedy
+    /// [`Self::generate`], so a model without sampling still works (every vote is then the same reply).
+    fn generate_sampled(
+        &mut self,
+        system: &str,
+        user: &str,
+        max_new_tokens: usize,
+        _temperature: f32,
+        _seed: u64,
+    ) -> Result<CycleOutput> {
+        self.generate(system, user, max_new_tokens)
+    }
 }
 
 /// Native NEXUS engine as a [`CycleModel`]: chat template, greedy decoding, no repetition penalty.
@@ -438,6 +460,33 @@ impl CycleModel for EngineCycleModel<'_> {
             text: r.text,
             prompt_tokens: r.prompt_tokens,
             generated_tokens: r.generated_tokens,
+            confidence: r.confidence.map(|c| c.mean_top1),
+        })
+    }
+
+    fn generate_sampled(
+        &mut self,
+        system: &str,
+        user: &str,
+        max_new_tokens: usize,
+        temperature: f32,
+        seed: u64,
+    ) -> Result<CycleOutput> {
+        // SECURITY: temperature clamped to a sane range (CWE-20); the seed makes each vote reproducible.
+        let params = GenParams {
+            max_tokens: max_new_tokens,
+            temperature: temperature.clamp(0.0, 2.0),
+            seed,
+            ..GenParams::default()
+        };
+        let r = self
+            .engine
+            .generate_chat(&Self::messages(system, user), &params, |_, _| true)?;
+        Ok(CycleOutput {
+            text: r.text,
+            prompt_tokens: r.prompt_tokens,
+            generated_tokens: r.generated_tokens,
+            confidence: r.confidence.map(|c| c.mean_top1),
         })
     }
 }
@@ -667,16 +716,125 @@ pub fn visit_order(
             }
             out
         }
+        SliceOrder::Random | SliceOrder::Hotspot => {
+            let mut rng = SeededRng::for_corpus(question, slices);
+            let mut idx: Vec<u32> = (0..n as u32).collect();
+            if order == SliceOrder::Random {
+                // Fisher-Yates with the seeded generator.
+                for i in (1..n).rev() {
+                    let j = (rng.next_u64() % (i as u64 + 1)) as usize;
+                    idx.swap(i, j);
+                }
+                return idx;
+            }
+            // Weighted draw without replacement (weights = BM25 + 1, so zero-score slices can still be drawn).
+            let scores = bm25_scores(question, slices);
+            let mut weights: Vec<f64> = scores.iter().map(|s| s.max(0.0) + 1.0).collect();
+            let mut out = Vec::with_capacity(n);
+            for _ in 0..n {
+                let total: f64 = weights.iter().sum();
+                let mut r = rng.next_f64() * total;
+                let mut pick = weights.iter().rposition(|&w| w > 0.0).unwrap_or(0);
+                for (i, &w) in weights.iter().enumerate() {
+                    if w <= 0.0 {
+                        continue;
+                    }
+                    if r < w {
+                        pick = i;
+                        break;
+                    }
+                    r -= w;
+                }
+                out.push(pick as u32);
+                weights[pick] = 0.0;
+            }
+            out
+        }
+        SliceOrder::Antithetic => {
+            let mut out = Vec::with_capacity(n);
+            let (mut lo, mut hi) = (0usize, n);
+            while lo < hi {
+                out.push(lo as u32);
+                lo += 1;
+                if lo < hi {
+                    hi -= 1;
+                    out.push(hi as u32);
+                }
+            }
+            out
+        }
     }
+}
+
+/// Small deterministic generator (SplitMix64) for slice orders. Not used for anything secret: it only decides a
+/// visiting order, and it is seeded from public digests so a run can be reproduced (NIST SI-10 determinism).
+#[derive(Debug, Clone)]
+pub struct SeededRng(u64);
+
+impl SeededRng {
+    /// Seeds from the question and corpus digests.
+    pub fn for_corpus(question: &str, slices: &[SweepSlice]) -> Self {
+        let mut h = Sha256::new();
+        h.update(question_digest(question).as_bytes());
+        h.update(corpus_digest(slices).as_bytes());
+        let d = h.finalize();
+        let mut b = [0u8; 8];
+        b.copy_from_slice(&d[..8]);
+        Self(u64::from_le_bytes(b))
+    }
+
+    /// Seeds from a number.
+    pub fn new(seed: u64) -> Self {
+        Self(seed)
+    }
+
+    /// Next 64-bit value.
+    pub fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// Next value in `[0, 1)`.
+    pub fn next_f64(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// Builds a fresh state with a caller-chosen visiting order (SWP-R2/R3/R4 orderers in `sweep_plus.rs`).
+///
+/// # Errors
+/// `InvalidInput` when the corpus is invalid or `order` is not a permutation of the slices.
+///
+/// # Security
+/// The state goes through the same checks as a client-sent state (CWE-20, CWE-345), so an orderer cannot make
+/// the controller index outside the slices.
+pub fn initial_state(question: &str, slices: &[SweepSlice], order: Vec<u32>) -> Result<SweepState> {
+    validate_corpus(question, slices)?;
+    let st = SweepState {
+        version: STATE_VERSION,
+        question_sha256: question_digest(question),
+        corpus_sha256: corpus_digest(slices),
+        order,
+        next: 0,
+        cycles_done: 0,
+        notes: Vec::new(),
+        status: SweepStatus::InProgress,
+        answer: None,
+    };
+    check_state(&st, question, slices)?;
+    Ok(st)
 }
 
 /// Parsed model reply.
 #[derive(Debug, Clone, PartialEq, Default)]
-struct Parsed {
-    answer: Option<String>,
-    evidence: Option<String>,
-    not_found: bool,
-    notes: Vec<String>,
+pub(crate) struct Parsed {
+    pub(crate) answer: Option<String>,
+    pub(crate) evidence: Option<String>,
+    pub(crate) not_found: bool,
+    pub(crate) notes: Vec<String>,
 }
 
 /// Strips markdown emphasis and a `label:` prefix (case-insensitive) from a line.
@@ -755,7 +913,7 @@ fn after_reasoning(text: &str) -> &str {
         .map_or(text, |i| &text[i..])
 }
 
-fn parse_reply(text: &str) -> Parsed {
+pub(crate) fn parse_reply(text: &str) -> Parsed {
     let mut p = Parsed::default();
     for line in after_reasoning(text).lines() {
         if let Some(a) = after_label(line, "ANSWER") {
@@ -818,7 +976,7 @@ fn find_evidence(evidence: &str, window: &[&SweepSlice]) -> Option<usize> {
     })
 }
 
-fn answers_match(a: &str, b: &str) -> bool {
+pub(crate) fn answers_match(a: &str, b: &str) -> bool {
     let (a, b) = (normalize(a), normalize(b));
     !a.is_empty() && !b.is_empty() && (a == b || a.contains(&b) || b.contains(&a))
 }
@@ -923,6 +1081,28 @@ pub fn run_sweep<M: CycleModel>(
     opts: &SweepOptions,
     resume: Option<SweepState>,
 ) -> Result<SweepReport> {
+    run_sweep_observed(model, question, slices, opts, resume, &mut |_| true)
+}
+
+/// [`run_sweep`] with a callback after every cycle (SWP-14 progress streaming).
+///
+/// `on_cycle` gets each [`CycleRecord`] as soon as the cycle ends; returning `false` stops the sweep after that
+/// cycle (the client went away or pressed Stop). A stopped sweep reports `in_progress` with a state that can be
+/// resumed, so no work is lost.
+///
+/// # Errors
+/// As [`run_sweep`].
+///
+/// # Security
+/// As [`run_sweep`]; the callback sees only what the final report would hold (cleaned, capped records).
+pub fn run_sweep_observed<M: CycleModel>(
+    model: &mut M,
+    question: &str,
+    slices: &[SweepSlice],
+    opts: &SweepOptions,
+    resume: Option<SweepState>,
+    on_cycle: &mut dyn FnMut(&CycleRecord) -> bool,
+) -> Result<SweepReport> {
     opts.validate()?;
     validate_corpus(question, slices)?;
     let started = Instant::now();
@@ -973,6 +1153,8 @@ pub fn run_sweep<M: CycleModel>(
     let mut accepted: Vec<(String, SweepAnswer)> = Vec::new();
     let mut unverified: Option<String> = None;
     let mut ran = 0usize;
+    // SWP-14: set when the observer asked to stop.
+    let mut stopped = false;
 
     if state.status == SweepStatus::Answered && opts.mode.stops_early() {
         // Already answered: nothing to run.
@@ -1071,6 +1253,11 @@ pub fn run_sweep<M: CycleModel>(
                 ms: t0.elapsed().as_secs_f64() * 1000.0,
                 raw: clean(&out.text, MAX_RAW_CHARS),
             });
+            if let Some(last) = records.last() {
+                if !on_cycle(last) {
+                    stopped = true;
+                }
+            }
             state.next += take;
             state.cycles_done += 1;
             ran += 1;
@@ -1084,6 +1271,9 @@ pub fn run_sweep<M: CycleModel>(
                 if opts.mode.stops_early() {
                     break;
                 }
+            }
+            if stopped {
+                break;
             }
         }
         // Majority of accepted answers; ties go to the earliest (stable max_by_key keeps the last, so reverse).
@@ -1101,6 +1291,8 @@ pub fn run_sweep<M: CycleModel>(
             SweepStatus::Answered
         } else if state.next >= n {
             SweepStatus::Exhausted
+        } else if stopped {
+            SweepStatus::InProgress
         } else if state.cycles_done >= cycle_cap
             || (opts.mode != SweepMode::Incremental && ran >= this_call)
         {
@@ -1212,6 +1404,7 @@ mod tests {
                 text,
                 prompt_tokens: u.len() / 4,
                 generated_tokens: 10,
+                confidence: None,
             })
         }
     }

@@ -28,16 +28,16 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 
-1. [ ] **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
+1. [x] **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
    - *Gap Today*: Standard `.safetensors` starts tensor data at byte `8 + N` immediately after variable-length JSON, misaligning `mmap` pages and SIMD loads.
    - *NEXUS Mechanism*: Pads the JSON header with trailing ASCII whitespace (`0x20`) so `8 + N` is an exact multiple of `4096` bytes, and aligns every internal tensor/tile offset to `64` or `4096` bytes for zero-copy `mmap`, `io_uring` `O_DIRECT`, and WGPU buffer mapping.
 2. [ ] **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
    - *Gap Today*: Vanilla `.safetensors` rejects sub-byte and block-quantized dtypes, forcing awkward split keys.
    - *NEXUS Mechanism*: Our `SafeTensors-NX` fork parses `dtype: "T2_GROUPED"` natively (4 ternary weights `{-1, 0, +1}` per byte + inline FP16/FP32 group scale every $G=64/128$ weights) while offering a backward-compatible `__metadata__.nexus_ext_v1` profile that vanilla `safetensors` readers view as standard `U8` + `F32` tensors.
-3. [ ] **`CAP-003` — Dual-Transposed `Cell-Major` 4KB FFN Micro-Cells (Solving the `down_proj` Strided Page-Fault Trap)**:
+3. [x] **`CAP-003` — Dual-Transposed `Cell-Major` 4KB FFN Micro-Cells (Solving the `down_proj` Strided Page-Fault Trap)**:
    - *Gap Today*: Activating sparse neurons $S$ in standard row-major matrices reads contiguous rows in `gate_proj`/`up_proj` but strided columns across every row of `down_proj`, faulting nearly 100% of 4KB OS pages.
    - *NEXUS Mechanism*: Transposes `down_proj` columns into rows at compile time and co-locates neuron group $k$ into a single 4096-byte page-aligned cell: `[W_gate[k,:] || W_up[k,:] || (W_down[:,k])^T || Scales || Centroid]`. Activating 1B of a 600B model (`0.167%`) touches strictly `0.167%` of physical 4KB pages.
-4. [ ] **`CAP-004` — Per-Tile 64-D L2-Normalized Activation Concept Centroids**:
+4. [x] **`CAP-004` — Per-Tile 64-D L2-Normalized Activation Concept Centroids**:
    - *Gap Today*: Runtimes cannot know which weight pages are relevant without loading and multiplying the weights first.
    - *NEXUS Mechanism*: Embeds a 64-D FP16/INT8 activation signature centroid inside every `Micro-Cell` header (`nexus.routing.centroids`), enabling `< 0.05 ms` dot-product pre-scoring before touching NVMe weight pages.
 5. [ ] **`CAP-005` — Hierarchical Per-Tile SHA-256 & BLAKE3 Merkle Integrity Tree (`SEG 7`)**:
@@ -46,7 +46,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 6. [ ] **`CAP-006` — Zero-Rewrite Copy-on-Write Delta Overlay Sidecar (`.safetensors.nxdelta`)**:
    - *Gap Today*: Modifying a single weight or adding an adapter in `.safetensors` or `.gguf` requires rewriting the entire multi-gigabyte file.
    - *NEXUS Mechanism*: Keeps the base `SafeTensors-NX` file immutable and mounts a page-addressed copy-on-write `.nxdelta` overlay that overrides or appends specific 4KB `Micro-Cells` in virtual memory.
-7. [ ] **`CAP-007` — `.nxm` (`.nexus` v2) 8-Segment Cognitive Container Architecture**:
+7. [x] **`CAP-007` — `.nxm` (`.nexus` v2) 8-Segment Cognitive Container Architecture**:
    - *Gap Today*: Existing formats only store a flat dictionary of static weight arrays.
    - *NEXUS Mechanism*: Divides the model file into 8 page-aligned segments: `SEG 0` Superblock/Manifest, `SEG 1` Typed Execution DAG, `SEG 2` Multi-Variant Tiled Weights, `SEG 3` SSM State Templates, `SEG 4` Spatial Engram Index, `SEG 5` Verifier/Grammar Contracts, `SEG 6` Multimodal Codecs, and `SEG 7` Copy-on-Write Episodic/Adapter Ring.
 8. [ ] **`CAP-008` — Always-Resident Hot Core Trunk (`SEG 3 Hot Skeleton`, `~140 MB–280 MB`)**:
@@ -58,25 +58,25 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 10. [ ] **`CAP-010` — Asynchronous `io_uring` (Linux) & `DirectStorage` / `IORing` (Windows) Double-Buffered 1B Ring Arena**:
     - *Gap Today*: Standard `mmap` relies on reactive OS page faults that stall the calling compute thread.
     - *NEXUS Mechanism*: Pre-allocates a fixed double-buffered circular arena (e.g., `2 × 140 MB` for a 1B budget) and issues explicit non-blocking kernel ring DMA transfers into Buffer B while compute kernels execute Buffer A.
-11. [ ] **`CAP-011` — User-Configurable `#B` Slice Size Granularity (`--slice-size 0.5B | 1B | 2B | 4B | 8B | 16B`)**:
+11. [x] **`CAP-011` — User-Configurable `#B` Slice Size Granularity (`--slice-size 0.5B | 1B | 2B | 4B | 8B | 16B`)**:
     - *Gap Today*: Models have a fixed active parameter count baked at training time.
     - *NEXUS Mechanism*: Dynamically adjusts the number of `Cell-Major` `Micro-Cells` mounted per layer ($N_{\text{cells}} = (B_{\text{slice}} - B_{\text{core}}) / b_{\text{cell}}$) so the exact same 600B file runs as a `0.5B`, `1B`, `2B`, `4B`, or `16B` model on command.
-12. [ ] **`CAP-012` — User-Configurable `M` Concurrent Sub-Model Multiplicity (`--concurrency M` with Shared-Trunk Zero-Duplication)**:
+12. [x] **`CAP-012` — User-Configurable `M` Concurrent Sub-Model Multiplicity (`--concurrency M` with Shared-Trunk Zero-Duplication)**:
     - *Gap Today*: Running 4 instances of a 1B model in Ollama or vLLM duplicates weights 4 times in RAM.
     - *NEXUS Mechanism*: Shares the `~140 MB` Always-Hot Core Trunk **once** in physical memory while mounting $M$ independent `#B` `Micro-Cell` arenas and $M$ independent $O(1)$ SSM state slots ($\text{RAM} = 140\text{ MB} + M \cdot \text{Arena}(\#\text{B}) + M \cdot 16\text{ MB}$).
 13. [ ] **`CAP-013` — Sectioned 1B Pass-Scheduled Execution via `< 16 MB` $O(1)$ Mamba/SSM Latent State Handoff**:
     - *Gap Today*: Pipeline-parallel splits across layers require holding all layers in memory across a cluster or writing multi-gigabyte KV activation tensors to disk.
     - *NEXUS Mechanism*: Compresses inter-section context into an $O(1)$ Mamba-2/SSM recurrent state + anchor residual checkpoint (`< 16 MB`), allowing a single low-RAM PC to load Section 1 (`1B`), compute $H_1$, unload Section 1, load Section 2 (`1B`), and continue seamlessly across 600 sections.
-14. [ ] **`CAP-014` — Detachable Standalone `#B` Miniature Model Carving (`nexus-cli model carve`)**:
+14. [x] **`CAP-014` — Detachable Standalone `#B` Miniature Model Carving (`nexus-cli model carve`)**:
     - *Gap Today*: Extracting a smaller domain model from a 600B model requires expensive GPU distillation.
     - *NEXUS Mechanism*: Carves out the Hot Core Trunk plus the top domain-matched `Micro-Cells` up to budget `#B` (e.g., `1B`) into a standalone bootable `.safetensors-nx` file in seconds, with zero retraining.
 15. [ ] **`CAP-015` — Bi-Directional Delta Re-Integration from Carved `#B` Miniature Models back to the 600B Parent**:
     - *Gap Today*: Fine-tuning a distilled small model cannot transfer learned weights back into the 600B teacher.
     - *NEXUS Mechanism*: Because carved `#B` models preserve the parent's Universal Anchor Subspace and `Micro-Cell` UUIDs, any new `.nxdelta` cells learned on an edge laptop can be merged directly back into the 600B parent container.
-16. [ ] **`CAP-016` — Matryoshka Nested Channel Ordering Inside Every `Micro-Cell`**:
+16. [x] **`CAP-016` — Matryoshka Nested Channel Ordering Inside Every `Micro-Cell`**:
     - *Gap Today*: Loading half of a tile produces garbage unless the full tile is multiplied.
     - *NEXUS Mechanism*: Orders rows within each 4KB `Micro-Cell` by decreasing singular-value / activation importance so reading only the first 1KB, 2KB, or 4KB prefix of a cell yields a valid, progressively refined sub-projection.
-17. [ ] **`CAP-017` — Power-Law Hot/Cold Split Residency (`PowerInfer`-Inspired Neuron Frequency Pinning)**:
+17. [x] **`CAP-017` — Power-Law Hot/Cold Split Residency (`PowerInfer`-Inspired Neuron Frequency Pinning)**:
     - *Gap Today*: Uniform expert caching treats universally activated neurons the same as rare domain-tail neurons.
     - *NEXUS Mechanism*: Profiles neuron activation frequency during compilation; the top 5% "universal power-law cells" are pinned permanently in GPU VRAM / CPU L3 cache while the 95% heavy-tail specialist cells stream from NVMe/DRAM.
 18. [ ] **`CAP-018` — Zero-Decompression Ternary Page Streaming (`Direct-to-Register 2-Bit Execution`)**:
@@ -106,13 +106,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 26. [ ] **`CAP-026` — Instant Cold-Start `Pre-Warmed Arena Snapshot` (`< 25 ms` Time-to-First-Token Boot)**:
     - *Gap Today*: Initializing a model server parses megabytes of metadata and warms allocators on every restart.
     - *NEXUS Mechanism*: Saves the exact `mmap` virtual layout of the `140 MB` Hot Core Trunk and router lookup tables in a page-aligned `.nxwarm` image that faults directly into process address space in `< 25 ms`.
-27. [ ] **`CAP-027` — Corrupt-Page Fault Tolerance & Graceful Micro-Cell Bypass (`Neural RAID / ECC`)**:
+27. [x] **`CAP-027` — Corrupt-Page Fault Tolerance & Graceful Micro-Cell Bypass (`Neural RAID / ECC`)**:
     - *Gap Today*: A single bad disk sector or bit-flip in a `.safetensors` or `.gguf` file crashes the entire model loader.
     - *NEXUS Mechanism*: If a 4KB `Micro-Cell` fails its `SEG 7` SHA-256 Merkle check on read, the runtime logs a security alert, masks out that single `Micro-Cell`, and redistributes its router weight to the next-nearest sibling centroid without crashing inference.
-28. [ ] **`CAP-028` — Encrypted-at-Rest Per-Segment Envelopes (`Selective Segment Encryption`)**:
+28. [x] **`CAP-028` — Encrypted-at-Rest Per-Segment Envelopes (`Selective Segment Encryption`)**:
     - *Gap Today*: Encrypting a model file forces decrypting the entire 100 GB file before `mmap` can work.
     - *NEXUS Mechanism*: Supports AES-256-XTS / ChaCha20 page-level encryption on specific segments (e.g., encrypting proprietary `SEG 4` Engrams and `SEG 7` `.nxdelta` skills while keeping base `SEG 2` weights unencrypted), decrypting individual 4KB pages in registers upon DMA read.
-29. [ ] **`CAP-029` — Cross-Platform Universal File Handle (`Single File Runs as HuggingFace SafeTensors AND Native NEXUS Package`)**:
+29. [x] **`CAP-029` — Cross-Platform Universal File Handle (`Single File Runs as HuggingFace SafeTensors AND Native NEXUS Package`)**:
     - *Gap Today*: Users have to maintain separate `.safetensors` files for PyTorch/HF and `.gguf` files for local inference.
     - *NEXUS Mechanism*: A `SafeTensors-NX` file is a polyglot container: standard HuggingFace `safetensors.safe_open()` reads the outer tensor dictionary normally, while `nexus-runtime` reads the aligned `Cell-Major` tiles and cognitive segments from the same file.
 30. [ ] **`CAP-030` — Sub-Layer Pipeline Micro-Slicing (`Intra-Layer Streaming for Ultra-Constrained < 128 MB Edge Devices`)**:
@@ -139,7 +139,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 37. [ ] **`CAP-037` — Live Hot-Swap of Active `#B` Slice Size Mid-Generation (`Elastic In-Flight Resizing`)**:
     - *Gap Today*: Changing model size or quantization requires unloading the model, loading a different checkpoint, and losing the active KV cache.
     - *NEXUS Mechanism*: Because a `1B`, `2B`, and `8B` slice are just different subsets of `Micro-Cells` over the **same** Core Trunk and $O(1)$ SSM state, the runtime can scale from `1B` (for fast boilerplate drafting) to `8B` (for a complex security function) **mid-sentence on token $t+1$** without restarting or re-prefilling!
-38. [ ] **`CAP-038` — Hierarchical 3-Tier Storage Waterfall (`VRAM L1 <-> System RAM L2 <-> NVMe L3`)**:
+38. [x] **`CAP-038` — Hierarchical 3-Tier Storage Waterfall (`VRAM L1 <-> System RAM L2 <-> NVMe L3`)**:
     - *Gap Today*: Loaders only support static `n_gpu_layers` splits chosen at boot.
     - *NEXUS Mechanism*: Maintains an inclusive/exclusive 3-tier waterfall cache for 4KB `Micro-Cells`: hot cells reside in GPU VRAM (L1), warm cells in pinned system DRAM (L2), and cold 600B cells on NVMe (L3), dynamically promoting/demoting cells based on Horizon-$K$ lookahead scores.
 39. [ ] **`CAP-039` — Multi-Drive Striping (`RAID-0 Software Striping Across Multiple NVMe / SSD Drives`)**:
@@ -156,13 +156,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 41. [ ] **`CAP-041` — Persistent Turn-Over-Turn SQLite Sweep Cursor (`cycle_cursor_id` for `incremental_turns` Mode)**:
     - *Gap Today*: Each chat turn re-uses the same static top-$k$ router path, never exploring the remaining 99% of a 600B model's weights.
     - *NEXUS Mechanism*: Persists a monotonic per-workspace `cycle_cursor_id` in [`NexusStore`](../../crates/nexus-store/src/lib.rs) that increments by $M$ slices on every user prompt, guaranteeing that 600 prompts at `1 × 1B` (or 150 prompts at `4 × 1B`) traverse 100% of the 600B model's cortical slices and `.nxdataset` shards.
-42. [ ] **`CAP-042` — Hybrid $\alpha$-Blended Routing + Sweep Scheduling (`Immediate Relevance + Progressive Climb`)**:
+42. [x] **`CAP-042` — Hybrid $\alpha$-Blended Routing + Sweep Scheduling (`Immediate Relevance + Progressive Climb`)**:
     - *Gap Today*: Pure round-robin cycling could degrade immediate answer quality if the current slice is unrelated to the prompt.
     - *NEXUS Mechanism*: Allocates fraction $\alpha$ (e.g., `60%`) of the `#B` cell budget to the top query-matched cells and $(1-\alpha)$ (`40%`) to the advancing sweep cursor, ensuring high immediate response quality while steadily climbing through 100% of the 600B model.
-43. [ ] **`CAP-043` — Single-Prompt Exhaustive 600B Deep-Audit Sweep (`cycle_mode: "exhaustive_sweep"`)**:
+43. [x] **`CAP-043` — Single-Prompt Exhaustive 600B Deep-Audit Sweep (`cycle_mode: "exhaustive_sweep"`)**:
     - *Gap Today*: A low-end 8 GB machine cannot run a 600B model across a codebase under any existing framework.
     - *NEXUS Mechanism*: Accepts a single prompt + codebase target and automatically loops $s = 1 \dots \lceil N_{\text{slices}} / M \rceil$, streaming each `#B` slice and its `.nxdataset` shard, auditing the project, writing findings to SQLite, and passing the `< 16 MB` $O(1)$ SSM state to the next slice until all 600B parameters have inspected the code.
-44. [ ] **`CAP-044` — Live 600-Slice Cortical Coverage Heatmap Bitmap (`visited_slices_bitmap[600]`)**:
+44. [x] **`CAP-044` — Live 600-Slice Cortical Coverage Heatmap Bitmap (`visited_slices_bitmap[600]`)**:
     - *Gap Today*: Users have zero visibility into which parts of a model's parameter space or training knowledge have been utilized.
     - *NEXUS Mechanism*: Tracks a 600-bit (or per-cell) coverage bitmap plus domain heat scores, rendered live in the NexusEngineLLM Desktop UI so users can watch coverage climb from `0.16%` to `100.0%` of the 600B brain.
 45. [ ] **`CAP-045` — Atomic `< 16 MB` Per-Slice Sweep Checkpointing (`Crash-Safe & Reboot-Safe 600B Audits`)**:
@@ -174,13 +174,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 47. [ ] **`CAP-047` — Novelty-First Priority Sweep Ordering (`Centroid-Guided Bug-Hunting Schedule`)**:
     - *Gap Today*: Linear slice iteration (`1, 2, ..., 600`) visits irrelevant domains at the same priority as critical security domains.
     - *NEXUS Mechanism*: Ranks all 600 slices upfront by cosine similarity between their 64-D Concept Centroids and the target codebase's AST/CWE signature vector, running the highest-yield specialist slices first so 95% of bugs surface in the first 5% of the sweep.
-48. [ ] **`CAP-048` — Orthogonal Slice Fast-Screen & Zero-Compute Skip (`< 0.1 ms` Centroid Orthogonality Proof)**:
+48. [x] **`CAP-048` — Orthogonal Slice Fast-Screen & Zero-Compute Skip (`< 0.1 ms` Centroid Orthogonality Proof)**:
     - *Gap Today*: Sweeping a 600B model naively wastes compute on slices whose weights have zero activation overlap with the input.
     - *NEXUS Mechanism*: Computes an upper-bound Cauchy-Schwarz activation bound from the slice's centroid and norm; if the upper bound is below the router activation threshold $\epsilon$, the slice is marked `verified_orthogonal` in `< 0.1 ms` without loading its 4KB pages from NVMe (unless strict unpruned mode is forced).
 49. [ ] **`CAP-049` — Adversarial 4-Slice Red-Team / Blue-Team / Verifier / Judge Quorum (`4 × #B` Constitutional Triad)**:
     - *Gap Today*: Single-instance generations suffer from self-confirmation bias.
     - *NEXUS Mechanism*: When `M = 4` concurrent `#B` slices run, Slice 1 (`Builder`) proposes, Slice 2 (`Red-Team Exploit Hunter`) mounts offensive CWE cells to attack Slice 1, Slice 3 (`Formal Verifier`) executes `<COMPUTE_TRAP>` sandbox tests, and Slice 4 (`Judge`) merges only verified survivors.
-50. [ ] **`CAP-050` — Cross-Slice Jensen-Shannon Epistemic Divergence Hotspot Detector**:
+50. [x] **`CAP-050` — Cross-Slice Jensen-Shannon Epistemic Divergence Hotspot Detector**:
     - *Gap Today*: Ensembles average logits blindly, hiding sharp disagreements between specialist circuits.
     - *NEXUS Mechanism*: Measures $D_{\text{JS}}(P_{\text{slice } i} \,\|\, P_{\text{slice } j})$ across cycling slices on every code module; high divergence automatically flags subtle race conditions, underspecified requirements, or logic flaws.
 51. [ ] **`CAP-051` — Cumulative SQLite Audit & Evidence Ledger Across All 600 Slices (`Non-Lossy Multi-Slice Synthesis`)**:
@@ -189,13 +189,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 52. [ ] **`CAP-052` — Automatic Multi-Slice Deduplication & Contradiction Resolution Pass (`Slice 601 Consolidation`)**:
     - *Gap Today*: Running multiple passes produces repetitive or conflicting markdown notes.
     - *NEXUS Mechanism*: After the 600th slice completes, runs a dedicated **Consolidation Pass** over the SQLite Sweep Findings Table that clusters duplicate observations by AST node, resolves contradictions via sandboxed test execution, and emits a clean, prioritized report.
-53. [ ] **`CAP-053` — Differential `git diff` Dependency-Cone Re-Sweeping (`Instant Incremental 600B Re-Certification`)**:
+53. [x] **`CAP-053` — Differential `git diff` Dependency-Cone Re-Sweeping (`Instant Incremental 600B Re-Certification`)**:
     - *Gap Today*: Editing one function invalidates a prior codebase audit.
     - *NEXUS Mechanism*: Records a bipartite dependency map `(ast_symbol_hash <-> slice_id)` during the 600-slice sweep; when `git diff` modifies 3 functions, NEXUS re-runs **only the 4–10 `#B` slices** that previously activated on those symbols or their callers.
 54. [ ] **`CAP-054` — Adaptive Slice Widening on High-Surprise Code Modules (`Auto-Zoom from 1B to 4B on Hard Functions`)**:
     - *Gap Today*: Simple getter functions and complex cryptographic parsers receive the exact same parameter budget.
     - *NEXUS Mechanism*: During a 600B sweep, if a module triggers high `H_epistemic` uncertainty or high Titans-style gradient surprise, the cycler temporarily widens the active slice from `1B` to `4B` on that specific module before dropping back to `1B`.
-55. [ ] **`CAP-055` — Time-Boxed Deadline Sweep Scheduler (`Best-Possible 600B Coverage Within User's N-Minute Budget`)**:
+55. [x] **`CAP-055` — Time-Boxed Deadline Sweep Scheduler (`Best-Possible 600B Coverage Within User's N-Minute Budget`)**:
     - *Gap Today*: Users cannot tell an LLM "audit this repo as deeply as possible in exactly 5 minutes."
     - *NEXUS Mechanism*: Given `deadline_sec = 300` and measured per-slice throughput, calculates the exact number of `#B` slices $K_{\max}$ that fit in 300 seconds and schedules the top-$K_{\max}$ Novelty-First slices plus final consolidation to finish right on time.
 56. [ ] **`CAP-056` — Multi-Resolution Hierarchical Codebase Sweep (`Pass 1: Repo Architecture -> Pass 2: Module Contracts -> Pass 3: Line-by-Line CWE`)**:
@@ -225,7 +225,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 64. [ ] **`CAP-064` — Memory-Bandwidth Roofline Auto-Pacer (`Zero UI Freeze Background Cycling`)**:
     - *Gap Today*: Running local LLM inference hogs 100% of DRAM bandwidth, making the user's mouse, browser, and IDE stutter.
     - *NEXUS Mechanism*: Monitors system DRAM bandwidth and OS desktop compositor frame times, throttling NVMe-to-RAM slice DMA transfers so a 600B background sweep runs invisibly while the developer codes at 120 Hz.
-65. [ ] **`CAP-065` — Multi-Prompt Batch Queue Coalescing Across Sweep Slices (`Amortize One 600B Disk Sweep Across 50 Pending Tasks`)**:
+65. [x] **`CAP-065` — Multi-Prompt Batch Queue Coalescing Across Sweep Slices (`Amortize One 600B Disk Sweep Across 50 Pending Tasks`)**:
     - *Gap Today*: Running 50 evaluation prompts through a streamed model streams the model 50 separate times from SSD.
     - *NEXUS Mechanism*: Reverses the loop order (`Slice-Outer, Prompt-Inner`): loads Slice $s$ (`1B`) into RAM **once**, evaluates all 50 queued prompts/files against Slice $s$, checkpoints their 50 compact SSM states, and advances to Slice $s+1$—cutting NVMe I/O by $50\times$!
 66. [ ] **`CAP-066` — Tournament Elimination Bracket Across 600 Slices (`Logarithmic 600B Best-Patch Selection`)**:
@@ -243,7 +243,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 70. [ ] **`CAP-070` — Speculative Next-Slice Prefetch During Verifier Sandbox Execution**:
     - *Gap Today*: While the runtime waits 500 ms for a sandboxed test or tool call to finish, the NVMe bus sits idle.
     - *NEXUS Mechanism*: Overlaps tool/sandbox execution time with asynchronous NVMe DMA prefetching of the next `#B` slice in the 600B sweep schedule, hiding slice-swap latency behind tool I/O.
-71. [ ] **`CAP-071` — Cryptographic Proof-of-Coverage Certificate (`Verifiable 600B Audit Attestation`)**:
+71. [x] **`CAP-071` — Cryptographic Proof-of-Coverage Certificate (`Verifiable 600B Audit Attestation`)**:
     - *Gap Today*: There is no verifiable proof that a code audit actually ran against a full 600B model rather than a tiny 1B pass.
     - *NEXUS Mechanism*: Computes a chained SHA-256 transcript digest over `(codebase_merkle_root, slice_merkle_hash[1..600], findings_ledger_hash)` signed by the local node key, producing a tamper-evident **600B Coverage Attestation Certificate**.
 72. [ ] **`CAP-072` — Sub-Slice Micro-Cycling (`Fine-Grained 100M-Step Climbing Inside a 1B Envelope`)**:
@@ -278,31 +278,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain III (`CAP-081`–`CAP-120`): Next-Gen Neural Backbone Primitives (BLT Byte Patches, Coconut Continuous Thought, Titans/MIRAS Memory, TTT-MLP, Gated DeltaNet-2, NSA, MLA & 1.58-Bit Ternary LUTs)
 
-81. [ ] **`CAP-081` — Dynamic Entropy-Patched Byte-Latent Encoder (`Meta BLT`-Inspired Tokenizer-Free Mode)**:
+81. [x] **`CAP-081` — Dynamic Entropy-Patched Byte-Latent Encoder (`Meta BLT`-Inspired Tokenizer-Free Mode)**:
     - *Gap Today*: Static BPE tokenizers fragment rare identifiers, struggle with character-level math/bit-manipulation, and lock models to a fixed vocabulary.
     - *NEXUS Mechanism*: Supports an optional **Byte-Latent Patch Encoder** in `SEG 6` that groups raw UTF-8/binary bytes into variable-length latent patches whenever next-byte predictive entropy $H(b_{t} \mid b_{<t}) > \tau_{\text{patch}}$, allocating heavy transformer/SSM compute only at high-information boundaries.
 82. [ ] **`CAP-082` — Block-Wise Diffusion Local Byte Decoder (`BLT-D` Parallel Multi-Byte Emission)**:
     - *Gap Today*: Byte-level autoregressive generation is slow if it decodes 1 byte per forward pass.
     - *NEXUS Mechanism*: Pairs the heavy latent concept backbone with a lightweight 1.58-bit **Block-Wise Diffusion Byte Decoder** that decodes an entire 8–16 byte patch in parallel in 1–2 local refinement steps.
-83. [ ] **`CAP-083` — `Coconut` Chain of Continuous Thought (`Latent Breadth-First Search Without Word Tokens`)**:
+83. [x] **`CAP-083` — `Coconut` Chain of Continuous Thought (`Latent Breadth-First Search Without Word Tokens`)**:
     - *Gap Today*: Text-based Chain-of-Thought (CoT) wastes 80% of tokens on English grammar glue and commits prematurely to a single greedy text path.
     - *NEXUS Mechanism*: When `H_halt` enters deep-reasoning mode, feeds the continuous last-layer hidden state $\vec{h}_t \in \mathbb{R}^{d}$ directly back into layer 0 as the next input embedding for $c$ continuous thought steps—maintaining a superposition of multiple candidate reasoning branches (latent BFS) before decoding the final verified answer into text.
-84. [ ] **`CAP-084` — `Titans` / `MIRAS` Surprise-Gated Long-Term Neural Memory Module (`MAC` / `MAG` / `MAL`)**:
+84. [x] **`CAP-084` — `Titans` / `MIRAS` Surprise-Gated Long-Term Neural Memory Module (`MAC` / `MAG` / `MAL`)**:
     - *Gap Today*: Standard linear RNNs compress history uniformly, forgetting critical anomalies over 100k+ tokens.
     - *NEXUS Mechanism*: Incorporates a Titans-style test-time neural memory matrix $\mathcal{M}_t$ updated via associative gradient surprise $\nabla_{\mathcal{M}} \ell(\mathcal{M}_{t-1}; k_t, v_t)$ with momentum $S_t = \eta_t S_{t-1} - \theta_t \nabla \ell$ and adaptive weight-decay forgetting $\alpha_t \in [0,1]$, prioritizing high-surprise events for long-term retention.
-85. [ ] **`CAP-085` — `YAAD` Huber-Loss Outlier-Resistant Memory Update Rule (`Anti-Poisoning Test-Time Memory`)**:
+85. [x] **`CAP-085` — `YAAD` Huber-Loss Outlier-Resistant Memory Update Rule (`Anti-Poisoning Test-Time Memory`)**:
     - *Gap Today*: Standard MSE-based test-time memory (`DeltaNet` / `Titans`) overreacts to a single corrupted token, typo, or adversarial outlier.
     - *NEXUS Mechanism*: Uses the `MIRAS-YAAD` Huber loss penalty ($\mathcal{L}_{\delta}(e) = \frac{1}{2}e^2 \text{ if } |e|\le \delta \text{ else } \delta(|e| - \frac{1}{2}\delta)$) on the inner-loop surprise gradient so single-token outliers or noisy tool logs cannot destabilize the recurrent memory state.
 86. [ ] **`CAP-086` — `MONETA` Generalized $(p, q)$-Norm Disciplined Attentional Bias & Retention**:
     - *Gap Today*: Dot-product / $L_2$ retention suffers from capacity collapse when storing hundreds of distinct variable bindings.
     - *NEXUS Mechanism*: Implements `MIRAS-MONETA` generalized norm regularization on fast-weight memory slots, enforcing sparse, orthogonal slot allocation across long multi-file coding sessions.
-87. [ ] **`CAP-087` — `MEMORA` Probability-Simplex Constrained Memory State (`Guaranteed Non-Exploding Long-Horizon State`)**:
+87. [x] **`CAP-087` — `MEMORA` Probability-Simplex Constrained Memory State (`Guaranteed Non-Exploding Long-Horizon State`)**:
     - *Gap Today*: Unbounded recurrent fast weights can drift or explode over millions of tokens of continuous operation.
     - *NEXUS Mechanism*: Constrains fast-weight memory updates onto the probability simplex via Bregman KL projection (`MIRAS-MEMORA`), guaranteeing strict numerical stability across infinite-horizon streaming sessions.
-88. [ ] **`CAP-088` — Test-Time Training (`TTT-Linear` & `TTT-MLP`) Fast-Weight Micro-Cells**:
+88. [x] **`CAP-088` — Test-Time Training (`TTT-Linear` & `TTT-MLP`) Fast-Weight Micro-Cells**:
     - *Gap Today*: Standard inference keeps all weights 100% static during prefill, forcing the KV cache to hold all context adaptations.
     - *NEXUS Mechanism*: Designates specific 4KB `Micro-Cells` in `SEG 3` as **TTT Fast-Weight Cells** (a 2-layer MLP or linear residual matrix) that run mini-batched self-supervised reconstruction gradient steps during prefill into the workspace's copy-on-write `.nxdelta` overlay.
-89. [ ] **`CAP-089` — `Gated DeltaNet-2` Decoupled Erase-and-Write Linear Attention Kernels**:
+89. [x] **`CAP-089` — `Gated DeltaNet-2` Decoupled Erase-and-Write Linear Attention Kernels**:
     - *Gap Today*: Standard Mamba/SSM states mix erasing old values and writing new values into a single coupled decay scalar.
     - *NEXUS Mechanism*: Supports `Gated DeltaNet-2` recurrence ($S_t = S_{t-1}(I - \beta_t k_t k_t^T) + \beta_t v_t k_t^T$ with decoupled erase gate $\alpha_t$ and write gate $\beta_t$), allowing the model to surgically overwrite a single variable's value in $O(1)$ state when code state mutates.
 90. [ ] **`CAP-090` — `Preconditioned DeltaNet` Curvature-Aware State Updates**:
@@ -314,10 +314,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 92. [ ] **`CAP-092` — Multi-Head Latent Attention (`MLA` Low-Rank Joint KV Compression)**:
     - *Gap Today*: Even GQA KV caches grow to many gigabytes at 64k–128k context lengths.
     - *NEXUS Mechanism*: Compresses Keys and Values jointly into a low-rank latent vector $\vec{c}_t^{\,KV} \in \mathbb{R}^{d_c}$ ($d_c \ll n_{\text{heads}} d_{\text{head}}$) with decoupled RoPE position vectors, shrinking the remaining attention KV cache by $8\times\text{ to }16\times$.
-93. [ ] **`CAP-093` — Differential Attention (`DiffTransformer` Common-Mode Attention Noise Cancellation)**:
+93. [x] **`CAP-093` — Differential Attention (`DiffTransformer` Common-Mode Attention Noise Cancellation)**:
     - *Gap Today*: Standard softmax attention allocates non-zero probability mass to irrelevant distractor tokens in the context ("attention noise").
     - *NEXUS Mechanism*: Computes attention as the difference between two paired softmax maps ($\text{Attn}_{\text{diff}} = \text{softmax}(Q_1 K_1^T) - \lambda \cdot \text{softmax}(Q_2 K_2^T)$), canceling out common-mode context noise and sharpening needle-in-a-haystack retrieval.
-94. [ ] **`CAP-094` — `BitNet.cpp` `TL1` / `TL2` Lookup-Table (LUT) Register Kernels for 1.58-Bit Ternary**:
+94. [x] **`CAP-094` — `BitNet.cpp` `TL1` / `TL2` Lookup-Table (LUT) Register Kernels for 1.58-Bit Ternary**:
     - *Gap Today*: Multiplying ternary weights `{-1, 0, +1}` via standard multiply-accumulate (`FMA`) wastes ALU multiplier silicon.
     - *NEXUS Mechanism*: Pre-computes $3^4 = 81$-entry (or 16-entry `TL1`/`TL2`) activation sum/difference lookup tables in AVX2 `pshufb` / AVX-512 `vpermb` / ARM NEON `tbl` vector registers, replacing all multiplications with single-cycle register table lookups and integer additions.
 95. [ ] **`CAP-095` — `BitNet-RWKV-7` Hybrid Channel-Mixing & Time-Mixing Ternary Cells**:
@@ -335,13 +335,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 99. [ ] **`CAP-099` — KL-Guided Per-Cell Quantization Compiler (`LookAtMyQuant`-Style Sensitivity Allocator)**:
     - *Gap Today*: Uniform 1.58-bit quantization across all layers ignores the fact that 5% of tiles cause 90% of KL-divergence loss.
     - *NEXUS Mechanism*: Measures per-cell output KL sensitivity on a tiny calibration set during `SafeTensors-NX` compilation and automatically assigns `T2_GROUPED` (1.58-bit), `Q4_K`, or `Q8_0` per 4KB `Micro-Cell` to minimize end-to-end KL divergence within a target file-size budget.
-100. [ ] **`CAP-100` — Activation-Aware Outlier Channel Rotation (`Hadamard / QuIP# Walsh-Hadamard In-Register Transform`)**:
+100. [x] **`CAP-100` — Activation-Aware Outlier Channel Rotation (`Hadamard / QuIP# Walsh-Hadamard In-Register Transform`)**:
      - *Gap Today*: Activation outliers in specific channels ruin ternary quantization scales for the entire group of 64 weights.
      - *NEXUS Mechanism*: Applies a fast $O(d \log d)$ orthogonal Randomized Hadamard Transform (`RHT`) folded into the weight tiles at compile time and inverted in SIMD registers at runtime, spreading activation outliers evenly across all channels so 1.58-bit ternary quantization achieves near-FP16 perplexity.
 101. [ ] **`CAP-101` — SpinQuant / Cayley-Orthogonal Learned Rotation Folding**:
      - *Gap Today*: Fixed Hadamard matrices are not optimized for a specific model's outlier distribution.
      - *NEXUS Mechanism*: Folds learned orthogonal rotation matrices $R_1, R_2$ directly into `rms_norm` and `Micro-Cell` weights before 1.58-bit quantization (`W' = R_1^T W R_2`), incurring **zero extra runtime ops** while eliminating massive activation spikes.
-102. [ ] **`CAP-102` — Sub-Ternary Sparse-Ternary (`1.0-Bit` to `1.2-Bit` Entropy-Coded Zero-Run Packing)**:
+102. [x] **`CAP-102` — Sub-Ternary Sparse-Ternary (`1.0-Bit` to `1.2-Bit` Entropy-Coded Zero-Run Packing)**:
      - *Gap Today*: Fixed 2-bit packing uses 2.0 bits/weight even when 65% of ternary weights in a sparse FFN cell are `0`.
      - *NEXUS Mechanism*: Supports hardware-friendly **Zero-Bitmask + Sign-Bit (`ZBS`) Packing**: a 64-bit occupancy bitmap marks non-zero weights, followed by packed 1-bit signs (`+1`/`-1`) only for non-zero entries—compressing 60%-sparse ternary cells to **`1.4 bits/weight`** and allowing SIMD kernels to skip zero lanes via `_tzcnt_u64`!
 103. [ ] **`CAP-103` — Int8 / FP8 Dynamic Activation Quantization with Zero-Point Elimination**:
@@ -403,19 +403,19 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain IV (`CAP-121`–`CAP-160`): Self-Growing Models, Expert Mitosis, Append-Only Cell Allocation & `.nxdataset` Self-Training Ledgers
 
-121. [ ] **`CAP-121` — Append-Only Cell Allocation Table (`CAT` in `SafeTensors-NX` / `.nxm` v2 `SEG 7`)**:
+121. [x] **`CAP-121` — Append-Only Cell Allocation Table (`CAT` in `SafeTensors-NX` / `.nxm` v2 `SEG 7`)**:
      - *Gap Today*: Adding parameters to an existing `.safetensors` or `.gguf` file requires rewriting the entire header and shifting multi-gigabyte tensor offsets.
      - *NEXUS Mechanism*: Reserves an extensible **Cell Allocation Table (`CAT`)** in the `.nxdelta` tail segment that maps newly allocated 4KB `Micro-Cells` into any layer's routing table by appending to the end of the file (`O(1)` file growth, zero base-weight rewrite).
-122. [ ] **`CAP-122` — Surprise-Driven Expert Mitosis (`Autonomous Splitting of Overloaded Micro-Cells`)**:
+122. [x] **`CAP-122` — Surprise-Driven Expert Mitosis (`Autonomous Splitting of Overloaded Micro-Cells`)**:
      - *Gap Today*: Fixed parameter budgets cannot expand capacity in a domain where the user works heavily.
      - *NEXUS Mechanism*: Tracks cumulative prediction surprise ($\sum \Delta_{\text{surprise}}$) and gradient variance per `Micro-Cell`; when a cell crosses the Mitosis threshold on a bimodal activation cluster, the runtime clones the cell into two child `Micro-Cells` with perturbed $k$-means routing centroids and specializes each child independently.
-123. [ ] **`CAP-123` — Zero-Interference Orthogonal Null-Space Cell Grafting (`Catastrophic-Forgetting-Free Growth`)**:
+123. [x] **`CAP-123` — Zero-Interference Orthogonal Null-Space Cell Grafting (`Catastrophic-Forgetting-Free Growth`)**:
      - *Gap Today*: Fine-tuning or adding experts disturbs existing layer outputs and degrades previously mastered benchmarks.
      - *NEXUS Mechanism*: Projects newly grown `Micro-Cell` down-projections ($W_{\text{down}}^{\text{new}}$) onto the orthogonal complement of the layer's baseline activation covariance matrix at birth (and initializes gate scales $\alpha_{\text{down}} \to 0$), guaranteeing zero perturbation to existing capabilities on Day 0.
 124. [ ] **`CAP-124` — Content-Addressed `.nxdataset` Self-Training Ledger Attached to the Model Package**:
      - *Gap Today*: Training datasets disappear after pretraining; deployed models have no structured dataset ledger to record verified new training examples.
      - *NEXUS Mechanism*: Maintains a content-addressed, SQLite/Parquet-backed **`.nxdataset` Self-Training Ledger** co-seated with the model, storing `(input_state_hash, action_trace, verifier_proof_hash, reward_score, domain_tags, merkle_parent)` for every verified interaction.
-125. [ ] **`CAP-125` — Deterministic Verifier Gate Before Any `.nxdataset` Promotion (`Zero Self-Hallucination Reinforcement`)**:
+125. [x] **`CAP-125` — Deterministic Verifier Gate Before Any `.nxdataset` Promotion (`Zero Self-Hallucination Reinforcement`)**:
      - *Gap Today*: Models trained on their own raw unverified outputs suffer from rapid **Model Collapse**.
      - *NEXUS Mechanism*: Enforces a hard architectural invariant: **no model output ever enters `.nxdataset` or triggers weight growth unless it passes an external deterministic oracle** (compiler exit code 0, unit/property test pass, AST math evaluator match, or explicit human sign-off).
 126. [ ] **`CAP-126` — Hard-Negative & Near-Miss Contrastive Trajectory Pair Archival in `.nxdataset`**:
@@ -433,7 +433,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 130. [ ] **`CAP-130` — Elastic Layer Insertion (`Depth Growth via Identity-Initialized Residual Blocks`)**:
      - *Gap Today*: Models can only add width (LoRA ranks) but cannot grow deeper for harder multi-hop reasoning tasks.
      - *NEXUS Mechanism*: Allows `SEG 1` (Typed Execution DAG) to splice a new sparse 1.58-bit reasoning block between existing layers $l$ and $l+1$ initialized as an exact identity mapping ($x + 0 \cdot \mathcal{F}(x)$), growing reasoning depth on demand.
-131. [ ] **`CAP-131` — Dynamic Vocabulary & Concept Slot Growth (`Tokenizer-NX` `0x8000_0000+` Extensible IDs)**:
+131. [x] **`CAP-131` — Dynamic Vocabulary & Concept Slot Growth (`Tokenizer-NX` `0x8000_0000+` Extensible IDs)**:
      - *Gap Today*: When a codebase introduces hundreds of domain-specific struct names, error codes, or DSL keywords, a frozen BPE tokenizer splits them into 5–8 inefficient subwords forever.
      - *NEXUS Mechanism*: Allocates new **Dynamic Concept Token IDs** in `Tokenizer-NX` (`0x8000_0000+`) backed by an append-only embedding table in `.nxdelta`, binding frequently co-occurring project symbols to single-token atomic embeddings without retraining base embeddings.
 132. [ ] **`CAP-132` — Continual Anchor Subspace Alignment (`Preventing Latent Drift Across Model Generations`)**:
@@ -442,7 +442,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 133. [ ] **`CAP-133` — Held-Out Canary Regression Suite Embedded Inside the Model Package (`SEG 5 Canary Eval`)**:
      - *Gap Today*: Self-training or fine-tuning can silently break core coding, math, or safety skills without the user noticing until days later.
      - *NEXUS Mechanism*: Embeds a compact, fast 128-prompt **Canary Regression Suite** inside `SEG 5`; every self-trained `.nxdelta` commit must score $\ge 100\%$ of baseline canary accuracy before the atomic pointer swap promotes it to active inference.
-134. [ ] **`CAP-134` — Versioned Multi-Generation `.nxdelta` Snapshots (`Instant Rollback to Any Historical Model Age`)**:
+134. [x] **`CAP-134` — Versioned Multi-Generation `.nxdelta` Snapshots (`Instant Rollback to Any Historical Model Age`)**:
      - *Gap Today*: Once weights are updated in-place, rolling back a bad training epoch requires restoring a 100 GB backup file.
      - *NEXUS Mechanism*: Structures `.nxdelta` as an append-only log-structured B-tree of 4KB cell pages (like ZFS / SQLite WAL); rolling the model back 5 days takes `< 1 ms` by switching the root generation pointer.
 135. [ ] **`CAP-135` — User-Editable Natural-Language & Rule-To-Weight Compiler (`Compile Explicit Rules into Micro-Cells`)**:
@@ -457,7 +457,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 138. [ ] **`CAP-138` — Sub-100MB Memory-Bounded On-Device Micro-Cell Trainer (`Train 1 Cell at a Time on a 4 GB Laptop`)**:
      - *Gap Today*: Fine-tuning even a 7B model requires 16–24 GB of GPU VRAM.
      - *NEXUS Mechanism*: Freezes 99.99% of the memory-mapped `SafeTensors-NX` file and computes gradients **strictly with respect to 1–4 active 4KB `Micro-Cells`** using cached anchor activations—allowing a 600B model to self-train a new specialist micro-cell on a 4 GB laptop in `< 64 MB` of training RAM!
-139. [ ] **`CAP-139` — Federated / Multi-Session Gradient & Cell Merging via Fisher-Information Weighting**:
+139. [x] **`CAP-139` — Federated / Multi-Session Gradient & Cell Merging via Fisher-Information Weighting**:
      - *Gap Today*: Averaging two fine-tuned adapters (`0.5 * W_A + 0.5 * W_B`) destroys specialized weights when parameters conflict.
      - *NEXUS Mechanism*: Stores a compact diagonal Fisher Information / activation-importance vector per `Micro-Cell` so merging two independently grown cells weights each parameter by its empirical Fisher certainty ($\sum F_i W_i / \sum F_i$).
 140. [ ] **`CAP-140` — Automatic License & Provenance Taint Tracking Across Dataset & Weight Growth**:
@@ -537,7 +537,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 163. [ ] **`CAP-163` — Multi-Shard HuggingFace `model.safetensors.index.json` Streaming Ingestion**:
      - *Gap Today*: Converting a 30-shard HuggingFace checkpoint requires merging shards in memory.
      - *NEXUS Mechanism*: [`SafetensorsModel::open`](../../crates/nexus-ollama/src/safetensors.rs) maps multi-shard directories lazily, validating non-overlapping byte intervals and streaming tensor slices one layer at a time into `SafeTensors-NX` / `.nxm` v2.
-164. [ ] **`CAP-164` — Dense Transformer $\to$ Structured Sparse `Cell-Major` Micro-Expert Decomposition**:
+164. [x] **`CAP-164` — Dense Transformer $\to$ Structured Sparse `Cell-Major` Micro-Expert Decomposition**:
      - *Gap Today*: Most open-source models (`Llama-3`, `Qwen-2.5`, `Gemma-2`, `Codestral`) are dense FFN models without built-in MoE routers.
      - *NEXUS Mechanism*: Uses balanced $k$-means / co-activation clustering over FFN hidden neurons ($d_{\text{ff}}$) during compilation to partition any dense FFN matrix into $E$ co-located 4KB `Cell-Major` `Micro-Cells` and synthesizes a lightweight 64-D Concept Centroid router!
 165. [ ] **`CAP-165` — Dense Attention $\to$ Hybrid Anchor-Attention + $O(1)$ Mamba/SSM Linearized Conversion (`Mamba-In-Llama` Distillation)**:
@@ -555,7 +555,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 169. [ ] **`CAP-169` — Multi-Teacher Consensus & Verification Harvesting (`Harvest Best Capabilities from 5 Different Open-Source Models`)**:
      - *Gap Today*: Different open-source models excel at different tasks (e.g., Qwen at coding, DeepSeek at math/reasoning, Llama at instruction following, Codestral at fill-in-the-middle).
      - *NEXUS Mechanism*: Queries multiple local teacher models on a hard benchmark task, runs all candidate answers through the deterministic Verifier test suite, and harvests the winning verified trace + logit distribution into the NEXUS model's `.nxdataset` and `Micro-Cells`.
-170. [ ] **`CAP-170` — Cross-Tokenizer Vocabulary Alignment & Optimal Transport Projection (`Fuse Models with Different Tokenizers`)**:
+170. [x] **`CAP-170` — Cross-Tokenizer Vocabulary Alignment & Optimal Transport Projection (`Fuse Models with Different Tokenizers`)**:
      - *Gap Today*: Models with different BPE vocabularies (e.g., 32k vs 128k vs 152k tokens) cannot share embeddings or logit distillation directly.
      - *NEXUS Mechanism*: Computes an exact byte-level subword intersection + Sinkhorn Optimal Transport alignment matrix between the teacher's vocabulary and `Tokenizer-NX`, allowing seamless cross-tokenizer logit distillation and cell grafting.
 171. [ ] **`CAP-171` — Cross-Architecture Chimera Grafting (`Assemble One Unified Model from Multiple Open-Source Checkpoints`)**:
@@ -588,7 +588,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 180. [ ] **`CAP-180` — Speculative Self-Drafter Synthesis During Conversion (`Auto-Extract the 0.5B/1B Hot Core Trunk from Any 70B–600B Model`)**:
      - *Gap Today*: Speculative decoding requires finding and downloading a separate small draft model from the same family.
      - *NEXUS Mechanism*: Automatically extracts the top principal channels and anchor layers during 70B–600B conversion to form the built-in `SEG 3` Always-Hot Core Trunk (`CAP-008`), guaranteeing every converted model has its own native 150+ tok/s self-drafter built in!
-181. [ ] **`CAP-181` — Weight Outlier Quarantine & Dedicated High-Precision Super-Weight Lanes**:
+181. [x] **`CAP-181` — Weight Outlier Quarantine & Dedicated High-Precision Super-Weight Lanes**:
      - *Gap Today*: Recent research shows a tiny handful of scalar "Super-Weights" ($< 0.001\%$ of parameters) in LLMs carry massive magnitude ($> 100\times$ median) and destroying them ruins the model.
      - *NEXUS Mechanism*: Scans for scalar Super-Weights during conversion, stores their exact `(row, col, fp32_val)` coordinates in a tiny sparse COO table in the cell header, and quantizes the remaining 99.999% well-behaved weights to clean 1.58-bit ternary!
 182. [ ] **`CAP-182` — Resumable Chunked Model Conversion (`Pause & Resume a 600B Conversion Across Reboots`)**:
@@ -600,7 +600,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 184. [ ] **`CAP-184` — Non-Parametric Fact Extraction During Conversion (`Offload Static Wiki/World Facts from FFN Weights into SEG 4 Engrams`)**:
      - *Gap Today*: Converted models carry 100% of their static factual memorization inside heavy FFN matrices.
      - *NEXUS Mechanism*: Identifies low-entropy factual association circuits during compilation, indexes their key-value associations into the fast memory-mapped `SEG 4` Spatial Engram Index, and prunes the redundant FFN cells.
-185. [ ] **`CAP-185` — Activation Sparsity Rectification (`ReLU / Squared-ReLU / FatReLU Gate Calibration for Dense-to-Sparse Conversion`)**:
+185. [x] **`CAP-185` — Activation Sparsity Rectification (`ReLU / Squared-ReLU / FatReLU Gate Calibration for Dense-to-Sparse Conversion`)**:
      - *Gap Today*: `SiLU` / `GELU` activations have small non-zero tails everywhere, reducing natural activation sparsity.
      - *NEXUS Mechanism*: Fits an epsilon dead-zone threshold $\tau_{\text{sparse}}$ (`FatSiLU`: zeroing activations with $|a| < \tau_{\text{sparse}}$) during conversion calibration, boosting natural FFN cell skipping from ~20% to **75%–90%** with negligible perplexity impact.
 186. [ ] **`CAP-186` — Teacher-Guided Router Distillation (`Train the Horizon-K Lookahead Router from Teacher Attention Maps`)**:
@@ -662,7 +662,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 203. [ ] **`CAP-203` — Multi-Namespace Cryptographic Isolation Inside a Private Mesh (`[mesh.namespaces."<name>"]`)**:
      - *Gap Today*: Shared RAG databases dump all team knowledge into one flat collection where every connected node sees everything.
      - *NEXUS Mechanism*: Supports independent cryptographic namespaces (e.g., `team-security-core`, `project-billing`, `personal-homelab`) where each namespace has its own peer public-key allow-list and its own `AES-256-GCM` at-rest encryption key.
-204. [ ] **`CAP-204` — Merkle-CRDT Delta Synchronization for `.nxdataset` Self-Training Ledgers**:
+204. [x] **`CAP-204` — Merkle-CRDT Delta Synchronization for `.nxdataset` Self-Training Ledgers**:
      - *Gap Today*: Syncing SQLite or JSONL datasets across machines requires copying whole files or running complex external database replication servers.
      - *NEXUS Mechanism*: Indexes `.nxdataset` rows in a content-addressed **Merkle-Search-Tree (MST) Conflict-Free Replicated Data Type (CRDT)**; peers exchange 32-byte Merkle branch hashes and stream only the newly verified dataset rows added since their last sync.
 205. [ ] **`CAP-205` — Merkle-CRDT Delta Synchronization for Spatial Engram Databases (`SEG 4` Knowledge Graph Sync)**:
@@ -677,7 +677,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 208. [ ] **`CAP-208` — Raw-Conversation Prohibition Filter (`Sync Generalized Verified Rules & Code Patterns, Never Private Chat Prose`)**:
      - *Gap Today*: Naive shared memory systems sync raw user chat transcripts across nodes.
      - *NEXUS Mechanism*: `block_raw_conversation_logs = true` strips conversational dialogue and exports only canonicalized `(Abstract_Problem_AST, Verified_Solution_Pattern, Verifier_Proof_Receipt)` tuples.
-209. [ ] **`CAP-209` — Mandatory Post-Ingress Quarantine Sandbox & Held-Out Benchmark Regression Gate**:
+209. [x] **`CAP-209` — Mandatory Post-Ingress Quarantine Sandbox & Held-Out Benchmark Regression Gate**:
      - *Gap Today*: Accepting weight updates or RAG entries from a compromised peer can poison the local model (`Byzantine Model Poisoning`).
      - *NEXUS Mechanism*: Incoming peer `.nxdataset` rows and `.nxskill` micro-cells land in an isolated SQLite `quarantine_ingress` table; the receiving node runs its local Verifier and Canary Regression Suite (`CAP-133`) with the candidate cells mounted in a shadow arena, rejecting any update where `benchmark_delta < 0.0`.
 210. [ ] **`CAP-210` — Instant One-Click Peer Lineage Revocation & Tombstone Propagation (`Revoke All Knowledge from Peer X`)**:
@@ -790,7 +790,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 244. [ ] **`CAP-244` — Embedded Columnar Vector & Multimodal Lance-Style Fragment Store (`SEG 4` Zero-Copy Vector Mmap)**:
      - *Gap Today*: Loading a 1M-entry vector index into Python/Node RAM consumes gigabytes of heap memory.
      - *NEXUS Mechanism*: Formats `SEG 4` Spatial Engram embeddings as 64-byte-aligned IVF-PQ / HNSW memory-mapped pages on disk so querying 10 million Engram facts faults in `< 2 MB` of index pages.
-245. [ ] **`CAP-245` — Embedded Property-Graph Co-Processor (`KùzuDB`-Style CSR Adjacency Lists Inside `SEG 4`)**:
+245. [x] **`CAP-245` — Embedded Property-Graph Co-Processor (`KùzuDB`-Style CSR Adjacency Lists Inside `SEG 4`)**:
      - *Gap Today*: Multi-hop relational traversal in pure text or flat vector DBs fails beyond 2 hops.
      - *NEXUS Mechanism*: Stores Compressed Sparse Row (`CSR`) forward and backward adjacency lists in `SEG 4`, allowing the model's relational reasoning head to execute 5-hop graph reachability and shortest-path queries in `< 0.5 ms`.
 246. [ ] **`CAP-246` — Holographic Codebase Digital Twin (`Live AST + Symbol Call Graph + Data-Flow Taint Index in SQLite`)**:
@@ -838,7 +838,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 260. [ ] **`CAP-260` — Sub-Goal Working-Memory Scrubber & Episodic Compaction ([`ContextPacker::scrub_subgoal`](../../crates/nexus-packer/src/lib.rs))**:
      - *Gap Today*: Completed intermediate tool calls clutter the active prompt forever (`Reasoning Drift`).
      - *NEXUS Mechanism*: When a task node transitions to `completed` with verified provenance (`EC-05`), scrubs all intermediate verbose tool turns for that sub-goal out of Working Memory and replaces them with a single 25-word verified episodic summary fact in SQLite!
-261. [ ] **`CAP-261` — Cryptographic Per-Row HMAC / Merkle Integrity Seal in `SQLite-NX` (`Tamper-Evident Local State`)**:
+261. [x] **`CAP-261` — Cryptographic Per-Row HMAC / Merkle Integrity Seal in `SQLite-NX` (`Tamper-Evident Local State`)**:
      - *Gap Today*: A malicious local script or poisoned tool with filesystem access could silently tamper with an agent's SQLite memory database.
      - *NEXUS Mechanism*: Computes a chained row-level SHA-256/HMAC integrity tag over `(row_id, session_id, content_hash, prev_row_mac)` so any unauthorized external modification of `state.db` is detected immediately on read.
 262. [ ] **`CAP-262` — Tenant & Session Foreign-Key Boundary Enforcement (`Zero Cross-Session Graph or Memory Leakage`)**:
@@ -903,7 +903,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain VIII (`CAP-281`–`CAP-320`): Next-Gen MCP Toolkit Architecture (`MCP-NX` Zero-Copy Transport, Capability Security, Graphical Cards & Autonomous Tool Synthesis)
 
-281. [ ] **`CAP-281` — `MCP-NX` Zero-Copy Binary, Shared-Memory & Airlock Handle Transport Extension**:
+281. [x] **`CAP-281` — `MCP-NX` Zero-Copy Binary, Shared-Memory & Airlock Handle Transport Extension**:
      - *Gap Today*: Standard MCP serializes every tool payload as verbose UTF-8 JSON-RPC strings over stdio/SSE, choking on large files, database tables, tensors, and images.
      - *NEXUS Mechanism*: Negotiates the `nexus-binary-v1` capability extension during MCP handshake, allowing tools to pass 16-byte Airlock artifact handles (`art_<hash12>`), POSIX `memfd`/shared-memory descriptors, and Arrow record batches with zero JSON string copy!
 282. [ ] **`CAP-282` — Top-$k$ Hybrid Semantic + Keyword `ToolCard` Router ([`NexusStore::route_tools`](../../crates/nexus-store/src/lib.rs))**:
@@ -930,7 +930,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 289. [ ] **`CAP-289` — Side-Effect Classification & Human-in-the-Loop Approval Gate (`readonly` | `write` | `destructive`)**:
      - *Gap Today*: Models can invoke destructive file-deletion or database-drop tools without a hard runtime pause.
      - *NEXUS Mechanism*: Classifies every `ToolCard` by `side_effect_level`; `readonly` tools can be auto-cached and executed, while `destructive` (and policy-flagged `write`) tools halt execution and emit a signed approval request card in the Desktop UI / API response.
-290. [ ] **`CAP-290` — Content-Addressed Readonly Tool Result Caching with Artifact Verification**:
+290. [x] **`CAP-290` — Content-Addressed Readonly Tool Result Caching with Artifact Verification**:
      - *Gap Today*: Agents in a loop call `fs:read_file` or `git:status` with identical arguments 8 times in 30 seconds.
      - *NEXUS Mechanism*: Caches `readonly` tool invocations by `(tool_id, sha256_args_hash)` within TTL and verifies via `store.artifact_exists` (`CAP-248`) that the backing Airlock artifact is intact before returning a 0 ms cache hit.
 291. [ ] **`CAP-291` — Negative Failure-Memory Tool Call Blocker ([`FailureMemory`](../../crates/nexus-proxy/src/failure_memory.rs))**:
@@ -1028,22 +1028,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 
-321. [ ] **`CAP-321` — Parallel Multi-Head Typed Output Architecture (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`)**:
+321. [x] **`CAP-321` — Parallel Multi-Head Typed Output Architecture (`H_text`, `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, `H_pointer`)**:
      - *Gap Today*: Standard LLMs force prose, uncertainty, arithmetic, state tracking, and tool calls through a single overloaded vocabulary softmax.
      - *NEXUS Mechanism*: Splits the final projection into 6 lightweight parallel typed heads so the model emits language tokens, calibrated uncertainty, neuro-symbolic interrupts, structured state patches, halting signals, and byte-copy pointers simultaneously on every step.
-322. [ ] **`CAP-322` — Synchronous Mid-Forward-Pass `<COMPUTE_TRAP>` Interrupts (Like a CPU `SYSCALL` for Exact Math/Logic)**:
+322. [x] **`CAP-322` — Synchronous Mid-Forward-Pass `<COMPUTE_TRAP>` Interrupts (Like a CPU `SYSCALL` for Exact Math/Logic)**:
      - *Gap Today*: Even with tool calling, an LLM must stop generating, close a JSON response, wait for an HTTP round-trip, and re-prefill the entire prompt just to multiply two numbers.
      - *NEXUS Mechanism*: When `H_compute_trap` fires mid-sentence, the Rust runtime pauses token sampling for `< 50 µs`, runs the in-process deterministic evaluator, injects the exact result tokens + hidden-state embedding directly into the residual stream, and continues decoding the sentence without breaking flow!
 323. [ ] **`CAP-323` — Bounded Recursive-Descent AST Arithmetic & Algebraic Co-Processor ([`eval_math_expression`](../../crates/nexus-proxy/src/executor.rs))**:
      - *Gap Today*: LLMs hallucinate multi-digit multiplication, floating-point division, and operator precedence (`1 + 2 * 3`).
      - *NEXUS Mechanism*: Evaluates arbitrary parenthesized arithmetic expressions (`+`, `-`, `*`, `/`, `%`, unary `+/-`, depth cap 32, length cap 1024) deterministically with explicit division-by-zero and overflow trapping.
-324. [ ] **`CAP-324` — Exact Arbitrary-Precision Integer, Rational & Decimal Financial Math Trap (`i128` / `BigRat` Co-Processor)**:
+324. [x] **`CAP-324` — Exact Arbitrary-Precision Integer, Rational & Decimal Financial Math Trap (`i128` / `BigRat` Co-Processor)**:
      - *Gap Today*: IEEE-754 float math introduces rounding errors (`0.1 + 0.2 != 0.3`) and loses precision on 64-bit memory addresses or cryptographic constants.
      - *NEXUS Mechanism*: Extends the math trap with exact rational (`p/q`), 128-bit integer, bitwise hex/binary (`&`, `|`, `^`, `<<`, `>>`), and fixed-point decimal modes.
-325. [ ] **`CAP-325` — Dimensional Analysis & Physical/Computer-Science Unit Conversion Co-Processor**:
+325. [x] **`CAP-325` — Dimensional Analysis & Physical/Computer-Science Unit Conversion Co-Processor**:
      - *Gap Today*: LLMs frequently mix up `MiB` vs `MB`, `Gbps` vs `GB/s`, or `ms` vs `µs` during systems engineering calculations.
      - *NEXUS Mechanism*: Tracks dimensional exponents across calculations and rejects dimensionally inconsistent equations before they reach user output.
-326. [ ] **`CAP-326` — Embedded SAT / SMT Constraint Solver Co-Processor (`Boolean & Linear Integer Feasibility Trap`)**:
+326. [x] **`CAP-326` — Embedded SAT / SMT Constraint Solver Co-Processor (`Boolean & Linear Integer Feasibility Trap`)**:
      - *Gap Today*: LLMs struggle with multi-constraint scheduling, dependency version resolution, and boolean satisfiability puzzles.
      - *NEXUS Mechanism*: Compiles structured logical constraints emitted by `H_compute_trap` into an in-process lightweight DPLL/CDCL SAT & linear-integer solver, returning a proven satisfying assignment or an `UNSAT` core proof.
 327. [ ] **`CAP-327` — Exact Byte-Span Pointer-Generator Gate (`<COPY_SPAN artifact="art_..." start=... len=...>`)**:
@@ -1103,7 +1103,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 345. [ ] **`CAP-345` — Formal JSON-Patch (`RFC 6902`) & Graph-Mutation Output Grammar**:
      - *Gap Today*: Updating a single field in a 500-line JSON config requires the LLM to regenerate all 500 lines.
      - *NEXUS Mechanism*: Constrains output via `SEG 5` grammar masks to valid `[{"op": "replace", "path": "/...", "value": ...}]` patches verified against the target JSON artifact before application.
-346. [ ] **`CAP-346` — Network Packet, Binary Struct & Protobuf Wire-Format Layout Calculator Trap**:
+346. [x] **`CAP-346` — Network Packet, Binary Struct & Protobuf Wire-Format Layout Calculator Trap**:
      - *Gap Today*: LLMs miscount C struct padding bytes, alignment offsets, and bitfield masks when writing systems or kernel code.
      - *NEXUS Mechanism*: Evaluates `#[repr(C)]` / `#[repr(align(64))]` struct size, field byte offsets, and padding holes deterministically in a layout `<COMPUTE_TRAP>` (just like our 64-byte `NexusHeader` verification!).
 347. [ ] **`CAP-347` — Cryptographic Constant-Time & Side-Channel Linter Trap**:
@@ -1156,7 +1156,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 361. [ ] **`CAP-361` — Decomposition of Aleatoric vs. Epistemic Uncertainty in `H_epistemic`**:
      - *Gap Today*: Softmax token probability conflates *aleatoric uncertainty* (many equally valid ways to phrase a sentence) with *epistemic uncertainty* (the model genuinely does not know the fact).
      - *NEXUS Mechanism*: Trains `H_epistemic` to predict a 4-tuple $(\sigma_{\text{aleatoric}}, \sigma_{\text{epistemic}}, p_{\text{supported}}, p_{\text{contradicted}})$ supervised against ground-truth verifier outcomes and retrieval support, triggering abstention or tool lookup *only* on high $\sigma_{\text{epistemic}}$.
-362. [ ] **`CAP-362` — First-Class Calibrated Abstention & Clarification Action (`<ABSTAIN_AND_ASK reason="..." missing_evidence=[...]>` )**:
+362. [x] **`CAP-362` — First-Class Calibrated Abstention & Clarification Action (`<ABSTAIN_AND_ASK reason="..." missing_evidence=[...]>` )**:
      - *Gap Today*: RLHF trains models to bluff confident-sounding answers even when a required file or parameter is missing.
      - *NEXUS Mechanism*: Rewards calibrated abstention in the `.nxdataset` Pareto objective (`CAP-146`); when $\sigma_{\text{epistemic}} > \tau_{\text{abstain}}$, the model emits a precise list of missing evidence spans or clarifying questions instead of guessing.
 363. [ ] **`CAP-363` — Mandatory Provenance Enforcement on Task Completion (`EC-05` in [`Verifier::verify_task_update`](../../crates/nexus-proxy/src/verifier.rs))**:
@@ -1165,7 +1165,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 364. [ ] **`CAP-364` — Explicit Multi-Source Contradiction Preservation (`Never Average Conflicting Truths`)**:
      - *Gap Today*: When Doc A says `"Timeout is 5s"` and Doc B says `"Timeout is 30s"`, standard RAG blends or picks one arbitrarily.
      - *NEXUS Mechanism*: Preserves both competing claims in the active `H_state_delta` register with a typed `CONTRADICTS(art_A#L12, art_B#L44)` relation and presents both versions clearly to the user.
-365. [ ] **`CAP-365` — Recursive Self-Contamination & Echo-Chamber Firewall (`Never Cite Unverified Model-Generated Text as Ground Truth`)**:
+365. [x] **`CAP-365` — Recursive Self-Contamination & Echo-Chamber Firewall (`Never Cite Unverified Model-Generated Text as Ground Truth`)**:
      - *Gap Today*: Agents save their own speculative summaries into vector memory and later retrieve them as if they were authoritative external facts (`Recursive Hallucination Loop`).
      - *NEXUS Mechanism*: Tags every memory record with `origin_trust_class: EXTERNAL_SOURCE | DETERMINISTIC_TOOL | VERIFIED_TEST | UNVERIFIED_MODEL_HYPOTHESIS`; `UNVERIFIED_MODEL_HYPOTHESIS` records can never satisfy `EC-05` provenance or override external facts.
 366. [ ] **`CAP-366` — Duplicate & Near-Duplicate Flood Damper in Memory Ingestion**:
@@ -1174,7 +1174,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 367. [ ] **`CAP-367` — Temporal Fact Supersession & Automatic Stale-Citation Warning**:
      - *Gap Today*: Models cite outdated documentation from v1.0 even after v2.0 migration docs are added to the workspace.
      - *NEXUS Mechanism*: Follows `supersedes` chains in the Bitemporal Evidence Ledger (`CAP-243`); if a slice attempts to cite a superseded artifact span, the Verifier injects a `<STALE_EVIDENCE_TRAP: superseded by art_9f2a1c>` warning.
-368. [ ] **`CAP-368` — Instant Surgical Unlearning by Merkle Lineage Hash (`POST /v1/nexus/growth/unlearn`)**:
+368. [x] **`CAP-368` — Instant Surgical Unlearning by Merkle Lineage Hash (`POST /v1/nexus/growth/unlearn`)**:
      - *Gap Today*: Removing poisoned, revoked, or private data from a trained model requires retraining from scratch.
      - *NEXUS Mechanism*: Because every `.nxdelta` 4KB `Micro-Cell` and `SEG 4` Engram node records its `source_dataset_merkle_hash`, unlearning a revoked document simply unmounts the exact 4KB cells and Engram triples linked to that hash in `< 5 ms`.
 369. [ ] **`CAP-369` — Counterfactual Baseline Ablation Check Before Promoting Any New Memory Rule**:
@@ -1192,7 +1192,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 373. [ ] **`CAP-373` — Honest Partial-Completion Accounting (`Never Claim 100% Done When 2 of 7 Requirements Were Skipped`)**:
      - *Gap Today*: LLMs routinely declare `"I have completed all requested changes!"` after implementing only the first two items.
      - *NEXUS Mechanism*: Maps every user requirement clause to an explicit `TaskNode` in `NexusStore` and blocks final summary generation until every requirement node has either a verified `provenance_id` or an explicit `blocked / deferred` status explanation.
-374. [ ] **`CAP-374` — Adversarial Prompt-Injection Canary & Control-Plane Separation**:
+374. [x] **`CAP-374` — Adversarial Prompt-Injection Canary & Control-Plane Separation**:
      - *Gap Today*: LLMs mix control instructions and untrusted data in the same 1D token sequence.
      - *NEXUS Mechanism*: Separates **Control-Plane Embeddings** (user intent + system policy) from **Data-Plane Embeddings** (tool outputs, retrieved files) via distinct segment type projections in `SEG 1` so data-plane tokens cannot forge control-plane tool calls.
 375. [ ] **`CAP-375` — Epistemic Confidence Decay Over Unverified Multi-Hop Inference Chains**:
@@ -1231,7 +1231,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 386. [ ] **`CAP-386` — Cross-Turn Numerical Consistency Ledger (`Detect When Turn 10 Contradicts a Number From Turn 3`)**:
      - *Gap Today*: LLMs cite `"234 tests"` in paragraph 1 and `"248 tests"` in paragraph 4 of the same report.
      - *NEXUS Mechanism*: Extracts quantitative entity-attribute bindings into a fast numeric consistency table in `H_state_delta`, flagging accidental numeric drift before text emission.
-387. [ ] **`CAP-387` — Hallucinated-Package & Slopsquatting Dependency Guard (`Verify Crate / NPM / PyPI Existence Before Suggesting cargo add or npm i`)**:
+387. [x] **`CAP-387` — Hallucinated-Package & Slopsquatting Dependency Guard (`Verify Crate / NPM / PyPI Existence Before Suggesting cargo add or npm i`)**:
      - *Gap Today*: Attackers register malicious packages on npm/PyPI/crates.io using package names that LLMs frequently hallucinate ("slopsquatting").
      - *NEXUS Mechanism*: Blocks any generated `cargo add`, `npm install`, or `pip install` command referencing a package not present in the workspace's committed `Cargo.lock` / `package-lock.json` or verified allow-list without an explicit security warning!
 388. [ ] **`CAP-388` — Cryptographic Hash-Chain Sealing of `docs/SECURITY-LOG.md` & `docs/CHANGELOG.md` Compliance**:
@@ -1278,28 +1278,28 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain XI (`CAP-401`–`CAP-440`): Cognitive Operating System Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Thought Bus, Hardware Proprioception & Sleep-Cycle Dreaming)
 
-401. [ ] **`CAP-401` — `cognitive_fork()` Instant `< 1 ms` Neural State + Database Savepoint Branching**:
+401. [x] **`CAP-401` — `cognitive_fork()` Instant `< 1 ms` Neural State + Database Savepoint Branching**:
      - *Gap Today*: Exploring 3 alternative designs in an LLM requires copying gigabytes of KV cache or re-running prefill 3 times.
      - *NEXUS Mechanism*: Because the active state is a `< 16 MB` $O(1)$ Mamba/SSM state vector + copy-on-write Radix anchor KV + SQLite savepoint, `POST /v1/nexus/state/fork` creates a full cognitive branch in `< 1 ms`.
-402. [ ] **`CAP-402` — `cognitive_revert()` Zero-Pollution Rollback on Failed Reasoning Branches**:
+402. [x] **`CAP-402` — `cognitive_revert()` Zero-Pollution Rollback on Failed Reasoning Branches**:
      - *Gap Today*: When an LLM hits a dead end in a 20k-token context, the dead-end tokens remain in the prompt and degrade attention accuracy for the rest of the session.
      - *NEXUS Mechanism*: `POST /v1/nexus/state/revert` drops the failed branch's SSM state and SQLite savepoint instantly, restoring the exact pre-branch neural state and injecting only a 25-token `FailureMemory` lesson (`"Branch A failed due to borrow conflict on line 42"`).
-403. [ ] **`CAP-403` — `cognitive_merge()` Multi-Branch Latent & Evidence Synthesis**:
+403. [x] **`CAP-403` — `cognitive_merge()` Multi-Branch Latent & Evidence Synthesis**:
      - *Gap Today*: Parallel agent workers return wall-of-text summaries that must be re-read sequentially by a coordinator prompt.
      - *NEXUS Mechanism*: Merges verified SQLite Evidence Ledger rows from parallel `cognitive_fork()` branches via Merkle union and combines their compatible $O(1)$ SSM state deltas via Fisher-weighted state interpolation.
-404. [ ] **`CAP-404` — `cognitive_diff()` Semantic Diff Between Two Neural Reasoning States**:
+404. [x] **`CAP-404` — `cognitive_diff()` Semantic Diff Between Two Neural Reasoning States**:
      - *Gap Today*: Developers cannot inspect *what changed* inside an AI's internal state between Turn 5 and Turn 10.
      - *NEXUS Mechanism*: Diffs the structured `H_state_delta` entity bindings, active `Micro-Cell` heatmap, and SQLite Task Graph between any two state checkpoints.
 405. [ ] **`CAP-405` — Calibrated Universal Anchor Subspace (`d_anchor = 512`) for Cross-Model Latent Telepathy**:
      - *Gap Today*: Different models have incompatible hidden spaces, forcing all inter-model communication through slow text tokens.
      - *NEXUS Mechanism*: Aligns every compiled `SafeTensors-NX` package to a shared orthogonal 512-D Anchor Subspace via Procrustes / canonical correlation projection in `SEG 3`.
-406. [ ] **`CAP-406` — Binary `Latent Thought Packet` Protocol (`application/x-nexus-latent-v1`)**:
+406. [x] **`CAP-406` — Binary `Latent Thought Packet` Protocol (`application/x-nexus-latent-v1`)**:
      - *Gap Today*: Agent-to-agent messaging serializes internal thoughts to English prose at 40 tok/s (`~200 bytes/sec`) instead of memory bandwidth (`50 GB/s`).
      - *NEXUS Mechanism*: Transmits compact binary packets containing `[Anchor_Vectors_F16 || Epistemic_Covariance || Provenance_Artifact_IDs || Task_Node_IDs]` directly between local `#B` slices or private mesh nodes at **100× the speed of text generation**!
 407. [ ] **`CAP-407` — Live Hardware-Telemetry Proprioception Embedding ($\vec{p}_{\text{hw}}$ Injected Into Router & Halting Head)**:
      - *Gap Today*: Models are completely blind to whether the host machine is running out of RAM, swapping to disk, or thermal-throttling.
      - *NEXUS Mechanism*: Feeds live `[free_ram_ratio, vram_pressure, nvme_fault_latency_ms, gpu_queue_depth, battery_watts, target_tok_s_error]` into a dedicated 64-D Proprioception Embedding that modulates the Lookahead Router and `H_halt` depth every token!
-408. [ ] **`CAP-408` — Multi-Resolution Speculative Self-Drafting (`Hot 1B Core Trunk Drafts 16 Tokens, Streamed 600B Slices Verify in 1 Batched Pass`)**:
+408. [x] **`CAP-408` — Multi-Resolution Speculative Self-Drafting (`Hot 1B Core Trunk Drafts 16 Tokens, Streamed 600B Slices Verify in 1 Batched Pass`)**:
      - *Gap Today*: Streaming cold weights from RAM/NVMe for every single token is bottlenecked by sequential latency.
      - *NEXUS Mechanism*: The pinned `1B` Core Trunk drafts $M=8\dots 16$ tokens at `150+ tok/s` from hot RAM, and the runtime streams the required 600B `Micro-Cells` **once** to verify all 16 tokens in a single batched matrix-matrix pass ($4\times\text{ to }10\times$ throughput boost!).
 409. [ ] **`CAP-409` — Tree-Structured Speculative Verification (`Medusa` / `Eagle`-Style Parallel Branch Verification in One 600B DMA Sweep)**:
@@ -1409,7 +1409,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 442. [ ] **`CAP-442` — Foveated Region-of-Interest (`ROI`) Vision Slicing (`art_<hash12>#bbox(x,y,w,h)`)**:
      - *Gap Today*: Vision LLMs encode an entire 4K screenshot into 4,096 dense patch tokens even when the user only asked about one 100×40 error toast in the corner.
      - *NEXUS Mechanism*: Feeds a tiny 64-token low-res global thumbnail first; the model's `H_pointer` head then emits `<VISION_ROI artifact="art_..." bbox=[x,y,w,h] zoom=4x>` to fetch high-resolution patches *strictly* where its visual gaze lands ($90\%+$ vision token savings!).
-443. [ ] **`CAP-443` — Native `<OBSERVATION_GAP duration_ms=... reason=...>` Causal Blind-Spot Token**:
+443. [x] **`CAP-443` — Native `<OBSERVATION_GAP duration_ms=... reason=...>` Causal Blind-Spot Token**:
      - *Gap Today*: When a video stream drops frames, a screen capture is paused, or a log truncates, multimodal LLMs hallucinate seamless continuity across the gap.
      - *NEXUS Mechanism*: Injects an explicit `<OBSERVATION_GAP>` event envelope into `SEG 6` so the recurrent SSM state decays certainty over volatile visual bindings and requests a fresh frame before acting.
 444. [ ] **`CAP-444` — Unified UI / DOM / Accessibility-Tree + Pixel Co-Coordinate Grounding**:
@@ -1448,10 +1448,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 455. [ ] **`CAP-455` — Deterministic SVG, Canvas & Vector-Graphics Synthesis with Raster Loopback Verification**:
      - *Gap Today*: LLMs generating SVG icons or UI layouts cannot see that their coordinates overlap or render off-canvas.
      - *NEXUS Mechanism*: Rasterizes generated SVG/HTML in an in-memory headless buffer (`< 10 ms`), checks bounding-box overlaps and contrast ratios via `<COMPUTE_TRAP>`, and self-corrects coordinates before returning the SVG.
-456. [ ] **`CAP-456` — Terminal `PTY` 2D ANSI Grid & TUI State Encoder**:
+456. [x] **`CAP-456` — Terminal `PTY` 2D ANSI Grid & TUI State Encoder**:
      - *Gap Today*: Interactive CLI tools (`htop`, `vim`, `git rebase -i`, `tmux`, progress bars) output raw ANSI escape codes that corrupt standard line-oriented LLM tool readers.
      - *NEXUS Mechanism*: Parses ANSI escape streams in an in-memory 80×24 virtual terminal state buffer inside Airlock, giving the model a clean 2D character + color attribute matrix.
-457. [ ] **`CAP-457` — Binary File Hex/DWARF/ELF/PE Structural Concept Mapper**:
+457. [x] **`CAP-457` — Binary File Hex/DWARF/ELF/PE Structural Concept Mapper**:
      - *Gap Today*: Asking an LLM to inspect a compiled binary or core dump fails because raw bytes are not UTF-8 text.
      - *NEXUS Mechanism*: Parses ELF/PE/Mach-O/WASM section headers, symbol tables, and DWARF debug info into structured Airlock Concept Maps queryable by symbol or virtual address range.
 458. [ ] **`CAP-458` — Network PCAP & Protocol Frame Dissector in Airlock**:
@@ -1537,7 +1537,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 483. [ ] **`CAP-483` — Static Taint-Flow & CWE Top-25 Graph Traversal Co-Processor**:
      - *Gap Today*: LLMs review security line-by-line and miss taint flows where untrusted user input enters in `file_a.rs`, passes through 4 wrappers, and hits a sink in `file_d.rs`.
      - *NEXUS Mechanism*: Queries the Holographic Project Twin's `taint_flows` CSR graph (`CAP-245`, `CAP-246`) to trace every path from untrusted HTTP/CLI/MCP entrypoints to SQL, shell, filesystem, or memory sinks, checking that an approved sanitizer sits on every path.
-484. [ ] **`CAP-484` — Automated Concurrency, Lock-Order & Async Cancel-Safety Auditor**:
+484. [x] **`CAP-484` — Automated Concurrency, Lock-Order & Async Cancel-Safety Auditor**:
      - *Gap Today*: Deadlocks (`AB-BA` lock ordering) and async cancellation drops across `.await` points are notoriously hard for standard LLMs to spot.
      - *NEXUS Mechanism*: Builds a lock-acquisition order graph (`Mutex_A -> Mutex_B`) and `.await`-point state-mutation map in the Project Twin, flagging lock-order cycles and non-idempotent state mutations before `.await` suspension points.
 485. [ ] **`CAP-485` — Integer Overflow, Underflow & Allocation-Size Arithmetic Proof Trap (`CWE-190` / `CWE-789` Eliminator)**:
@@ -1549,7 +1549,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 487. [ ] **`CAP-487` — Semantic Breaking-Change & Public-API SemVer Compatibility Verifier**:
      - *Gap Today*: Refactoring an internal module accidentally breaks public struct fields, REST JSON keys, or CLI flags.
      - *NEXUS Mechanism*: Diffs the Holographic Project Twin's exported public symbol and schema signatures before vs. after a proposed patch, flagging any SemVer-breaking change automatically.
-488. [ ] **`CAP-488` — Automated Minimal-Reproduction (`creduce` / Delta-Debugging) Input Shrinking on Test Failure**:
+488. [x] **`CAP-488` — Automated Minimal-Reproduction (`creduce` / Delta-Debugging) Input Shrinking on Test Failure**:
      - *Gap Today*: When a test fails on a 5,000-line input file, dumping all 5,000 lines into the LLM wastes context.
      - *NEXUS Mechanism*: Runs automated delta-debugging binary search in the Verifier worker to shrink the failing input down to the minimal 5-line trigger before presenting it to the debugging slice!
 489. [ ] **`CAP-489` — Git Bisect Autonomous Root-Cause Locator**:
@@ -1570,7 +1570,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 494. [ ] **`CAP-494` — Documentation-to-Code Behavioral Drift Detector (`Verify That Markdown Docs Match Actual CLI Flags & Routes`)**:
      - *Gap Today*: READMEs and `docs/` pages claim flags or environment variables exist when the code actually parses different names.
      - *NEXUS Mechanism*: Cross-checks all CLI flags, HTTP routes, and env vars extracted from the AST Twin against `docs/commands/*.md` and `docs/configuration/*.md` (extending [`scripts/coverage-audit.py`](../../scripts/coverage-audit.py)).
-495. [ ] **`CAP-495` — Comment & Docstring Preservation Guard (`Zero Unintended Comment Deletion`)**:
+495. [x] **`CAP-495` — Comment & Docstring Preservation Guard (`Zero Unintended Comment Deletion`)**:
      - *Gap Today*: LLMs editing a function frequently strip out existing `SECURITY:` annotations and explanatory docstrings to save output tokens.
      - *NEXUS Mechanism*: Diffs AST comment nodes before and after any proposed edit; if an edit deletes existing `SECURITY:` or docstring nodes unrelated to the changed lines, the Verifier automatically restores them or rejects the diff!
 496. [ ] **`CAP-496` — Cross-Platform Portability Linter (`Linux / macOS / Windows Path, Line-Ending & Syscall Guard`)**:
@@ -1713,7 +1713,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 540. [ ] **`CAP-540` — `POST /v1/nexus/db/query` — Hybrid SQL + FTS5 BM25 + Vector + Property-Graph Co-Processor API**:
      - *Gap Today*: Developers have to deploy and query 3 separate database services to get keyword, vector, and graph search.
      - *NEXUS API Contract*: Executes unified hybrid queries across `NexusStore` and `SEG 4` Spatial Engrams in a single ACID call with Bitemporal (`as_of_utc`) filtering and contradiction preservation.
-541. [ ] **`CAP-541` — `GET /v1/nexus/artifacts/{id}/slice` — Zero-Copy Airlock 4-Mode Slicing & Byte-Pointer Resolution API**:
+541. [x] **`CAP-541` — `GET /v1/nexus/artifacts/{id}/slice` — Zero-Copy Airlock 4-Mode Slicing & Byte-Pointer Resolution API**:
      - *Gap Today*: Retrieving a slice of a large tool output requires re-running the tool or parsing whole files in client code.
      - *NEXUS API Contract*: Resolves `jsonpath:`, `lines:`, `regex:`, `head:`/`tail:`, `bbox:`, and `<COPY_SPAN>` byte-range queries against content-addressed Airlock artifacts (`art_<hash12>`) in `< 1 ms`.
 542. [ ] **`CAP-542` — `POST /v1/nexus/contracts/trap` — Custom Neuro-Symbolic `<COMPUTE_TRAP>` Registration API**:

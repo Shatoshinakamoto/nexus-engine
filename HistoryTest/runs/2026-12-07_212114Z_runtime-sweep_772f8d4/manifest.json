@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f36732e2f069fd1f4572b7a936fef9a37b07c208c0284fd4ecf5103f68092cf8",
+   "size": 2067
+  },
+  "command.txt": {
+   "sha256": "6c4a2a7a2154cf7fdcc10021352a423d331964e6e41661afa115684ad376e46c",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "9075e7fb5fc01e6c73ef4870e5a57f55c36ba309eaefe5bf49be29b21bcd0a0d",
+   "size": 462
+  },
+  "logs/output.log": {
+   "sha256": "1437982f63e40860b42e4ae640f040559b90f1f9169fff14a9ce3007fb23d680",
+   "size": 3605
+  },
+  "results/summary.txt": {
+   "sha256": "43c2c319d998b8910573111bb858c2a765a472903ef2b73890c7945d22303c61",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06188a3334126900de006c39773041b38b038efe4762c2a29093d24de6f860b0",
+  "run_id": "2026-12-07_203000Z_runtime-latency_badffeb"
+ },
+ "run": {
+  "area": "runtime-sweep",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "772f8d40077545c3fd322681fdfb4d309218b6cf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:21:14Z",
+  "dirty": true,
+  "duration_s": 8.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_212114Z_runtime-sweep_772f8d4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 44,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Thread: Finish sweep modes roadmap",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sweep roadmap 2026-12-07: sweep_exec/sweep_plus/sweep_sources unit tests + sweep route test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

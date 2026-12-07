@@ -231,6 +231,10 @@ enum Commands {
         /// routes, limits; it also allows a non-loopback --host (backend idea 13).
         #[arg(long, env = "NEXUS_PROFILE", value_parser = ["p2p-ai"])]
         profile: Option<String>,
+        /// Owner-local P2P-AI control routes (`/v1/nexus/p2p/control/*`: options list, setup arguments, join-file
+        /// check). Off by default (or NEXUS_P2P_CONTROL=1); never on with --profile p2p-ai (porting plan, Phase A).
+        #[arg(long, default_value_t = false)]
+        enable_p2p_control: bool,
         /// File holding the P2P-AI bearer token (at least 32 bytes); required with --profile p2p-ai.
         #[arg(long, env = "NEXUS_P2P_TOKEN_FILE")]
         p2p_token_file: Option<PathBuf>,
@@ -362,8 +366,16 @@ enum Commands {
         #[arg(long)]
         question: String,
         /// Text file to sweep (UTF-8; cut into slices of --slice-chars characters).
-        #[arg(long, conflicts_with = "slices_json")]
+        #[arg(long, conflicts_with_all = ["slices_json", "folder"])]
         file: Option<PathBuf>,
+        /// SWP-16: codebase folder to sweep, one slice per top-level definition (ids `path:line`). Symbolic links
+        /// are never followed; build and dependency folders are skipped.
+        #[arg(long, conflicts_with = "slices_json")]
+        folder: Option<PathBuf>,
+        /// Opt-in extras JSON file (docs/features/sweep-modes.md §8): policy, auto, expand, embedding_model (a
+        /// model file path here), two_level, votes, min_confidence, parallel (shards run on this model).
+        #[arg(long)]
+        extras: Option<PathBuf>,
         /// JSON file holding pre-cut slices: [{"id": "...", "text": "..."}].
         #[arg(long)]
         slices_json: Option<PathBuf>,
@@ -373,7 +385,7 @@ enum Commands {
         /// full | cycles | until-answered | incremental.
         #[arg(long)]
         mode: Option<String>,
-        /// sequential | ranked | stratified.
+        /// sequential | ranked | stratified | random | hotspot | antithetic.
         #[arg(long)]
         order: Option<String>,
         /// fixed | doubling.
@@ -810,7 +822,7 @@ enum SwarmAction {
     /// Kill switch: off now and saved off.
     Kill,
     /// Change one switch: lan_listen, seed, share_nxn, share_nxu, share_diag, inference, training (on/off),
-    /// inference_peers, training_peers (trusted/all).
+    /// inference_peers, training_peers (trusted/all), advert_work_bits, min_peer_work_bits (0-28, NT-10 proof-of-work).
     Set { key: String, value: String },
     /// Add or remove a trusted peer (64-character node id).
     Trust {
@@ -957,6 +969,19 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
         SwarmAction::Kill => {
             sa::kill_now(Some(&path))?;
             serde_json::json!({"saved": true, "enabled": false, "state": "killed"})
+        }
+        SwarmAction::Set { key, value } if key == "advert_work_bits" || key == "min_peer_work_bits" => {
+            // NT-10 proof-of-work settings: plain numbers, range-checked by SwarmSettings::validate (0..=28).
+            let mut s = ss::load(&path)?;
+            let bits: u8 = value.parse().map_err(|_| "value must be a whole number 0..=28".to_string())?;
+            if key == "advert_work_bits" {
+                s.advert_work_bits = bits;
+            } else {
+                s.min_peer_work_bits = bits;
+            }
+            s.validate()?;
+            ss::save(&path, &s)?;
+            serde_json::json!({"saved": true, "advert_work_bits": s.advert_work_bits, "min_peer_work_bits": s.min_peer_work_bits})
         }
         SwarmAction::Set { key, value } => {
             let mut s = ss::load(&path)?;
@@ -2730,6 +2755,14 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             if !roles.is_empty() {
                 cfg.roles = roles;
             }
+            // DRV-15: the adapter (.nxu) is written under the drive write safeguards'
+            // defaults (free-space floor and slowdown pause on); the CLI has no Safeguards page, so the
+            // registry's default switches apply (never values from the data files: CWE-20).
+            let write_guard = nexus_ollama::write_guard::WriteGuard::new(
+                nexus_runtime::fourth_mode_safeguards::SafeguardPolicyRegistry::new().drive_write_config(),
+            )
+            .map_err(|_| nexus_runtime::RuntimeError::InvalidInput("drive safeguard settings refused".into()))?;
+            let _write_scope = nexus_ollama::write_guard::enter_scope(std::sync::Arc::new(write_guard));
             // Synchronous and CPU-bound, like `run`: nothing else runs on this process meanwhile.
             train_lora_command(
                 &model,
@@ -2762,7 +2795,12 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             p2p_max_tokens,
             p2p_max_concurrent,
             max_sessions,
+            enable_p2p_control,
         } => {
+            if enable_p2p_control {
+                // SECURITY: still refused while the volunteer profile is active (checked per request).
+                nexus_runtime::p2p_control::enable();
+            }
             // RCR-13: set before any model loads, so every engine picks it up. SECURITY: clap already bounds it to
             // 1..=64 and the setter checks again (CWE-20).
             if let Some(n) = max_sessions {
@@ -2964,8 +3002,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             Ok(())
         }
         Commands::Sweep {
-            model, question, file, slices_json, slice_chars, mode, order, schedule, slices_per_cycle, cycles,
-            max_cycles, max_new_tokens, confirm, no_notes, max_prompt_tokens, state, state_out, settings, no_settings,
+            model, question, file, folder, extras, slices_json, slice_chars, mode, order, schedule, slices_per_cycle,
+            cycles, max_cycles, max_new_tokens, confirm, no_notes, max_prompt_tokens, state, state_out, settings,
+            no_settings,
         } => {
             use nexus_runtime::{retrieval_settings as rs, sweep_exec as sx};
             let fail = |m: String| nexus_runtime::RuntimeError::InvalidInput(m);
@@ -2977,14 +3016,22 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 }
                 std::fs::read_to_string(p).map_err(|_| fail(format!("'{}' is not UTF-8 text", p.display())))
             };
+            let mut folder_report = None;
             let slices: Vec<sx::SweepSlice> = match (file, slices_json) {
+                (None, None) if folder.is_some() => {
+                    let dir = folder.clone().unwrap_or_default();
+                    let o = nexus_runtime::sweep_sources::FolderSliceOptions { max_chars: slice_chars, any_extension: false };
+                    let (s, r) = nexus_runtime::sweep_sources::slices_from_folder(&dir, &o)?;
+                    folder_report = Some(r);
+                    s
+                }
                 (Some(f), None) => {
                     let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "file".into());
                     sx::chunk_text(&name, &read_small(&f, sx::MAX_TOTAL_BYTES as u64)?, slice_chars)?
                 }
                 (None, Some(j)) => serde_json::from_str(&read_small(&j, sx::MAX_TOTAL_BYTES as u64 * 2)?)
                     .map_err(|e| fail(format!("slices JSON is not valid: {e}")))?,
-                _ => return Err(fail("give --file or --slices-json".into())),
+                _ => return Err(fail("give --file, --folder or --slices-json".into())),
             };
             // Enum values are typed with dashes on the command line (until-answered) and snake_case in JSON.
             let mut req = serde_json::Map::new();
@@ -3021,10 +3068,45 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 Some(p) => Some(serde_json::from_str(&read_small(&p, 4 * 1024 * 1024)?).map_err(|e| fail(format!("state is not valid: {e}")))?),
                 None => None,
             };
+            let ex: nexus_runtime::sweep_plus::SweepExtras = match &extras {
+                Some(p) => serde_json::from_str(&read_small(p, 64 * 1024)?).map_err(|e| fail(format!("extras JSON is not valid: {e}")))?,
+                None => Default::default(),
+            };
+            ex.validate()?;
             let engine = nexus_runtime::NexusEngine::load(&model, None)?;
-            let resolved = rs::resolve(&request, &runtime, engine.manifest().retrieval.as_ref()).map_err(fail)?;
+            // SWP-C3: a composite's own defaults first, then the manifest's.
+            let block = nexus_runtime::sweep_plus::composite_retrieval_block(&model)
+                .map_err(fail)?
+                .or_else(|| engine.manifest().retrieval.clone());
+            let (request, router) = nexus_runtime::sweep_plus::extras_profile(&ex, &question, &slices, &request);
+            let resolved = rs::resolve(&request, &runtime, block.as_ref()).map_err(fail)?;
+            if let Some(par) = &ex.parallel {
+                if resume.is_some() {
+                    return Err(fail("a parallel sweep cannot resume a saved state".into()));
+                }
+                let models: Vec<_> = (0..par.shards).map(|_| sx::EngineCycleModel::new(&engine)).collect();
+                let mm = nexus_runtime::sweep_plus::map_merge(models, &question, &slices, &resolved.options, &ex)?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({ "map_merge": mm, "resolved": resolved, "router": router, "folder": folder_report }))
+                        .unwrap_or_default()
+                );
+                return Ok(());
+            }
+            let embedder = match &ex.embedding_model {
+                Some(p) => Some(nexus_runtime::NexusEngine::load(std::path::Path::new(p), None)?),
+                None => None,
+            };
+            let mut embed_fn = |t: &str| -> nexus_runtime::Result<Vec<f32>> {
+                embedder.as_ref().ok_or_else(|| fail("no embedding model".into()))?.embed_text(t).map(|(v, _, _)| v)
+            };
+            let embed: Option<&mut dyn FnMut(&str) -> nexus_runtime::Result<Vec<f32>>> =
+                if embedder.is_some() { Some(&mut embed_fn) } else { None };
             let mut m = sx::EngineCycleModel::new(&engine);
-            let report = sx::run_sweep(&mut m, &question, &slices, &resolved.options, resume)?;
+            let mut cache = nexus_runtime::sweep_plus::SummaryCache::default();
+            let (report, extras_report) = nexus_runtime::sweep_plus::run_extended(
+                &mut m, &question, &slices, &resolved.options, &ex, resume, embed, &mut cache, &mut |_| true,
+            )?;
             if let Some(out) = state_out {
                 // SECURITY: never overwrite an existing file (CWE-73).
                 let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&out)
@@ -3035,7 +3117,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             }
             println!(
                 "{}",
-                serde_json::to_string_pretty(&serde_json::json!({ "report": report, "resolved": resolved })).unwrap_or_default()
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "report": report, "resolved": resolved, "extras": extras_report, "router": router, "folder": folder_report,
+                }))
+                .unwrap_or_default()
             );
             Ok(())
         }

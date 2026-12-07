@@ -1,0 +1,57 @@
+    Finished `test` profile [unoptimized] target(s) in 0.27s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-527fd0070a06479d)
+
+running 43 tests
+test fourth_mode::tests::test_p2p_sweep_peer_validation_and_parallel_speedup ... ok
+test helper_lifetime::tests::the_orphan_sweep_records_and_rewrites_the_state_file ... ok
+test supervisor::tests::orphan_sweep_prunes_dead_and_never_touches_the_current_boot ... ok
+test sweep_exec::tests::bm25_prefers_matching_slice ... ok
+test helper_lifetime::tests::idle_helpers_are_unloaded_by_the_sweep ... ok
+test sweep_exec::tests::chunker_cuts_at_boundaries_and_bounds ... ok
+test sweep_exec::tests::cycles_mode_runs_exactly_n ... ok
+test sweep_exec::tests::doubling_schedule_grows_window ... ok
+test sweep_exec::tests::confirm_pass_runs_and_marks_confirmed ... ok
+test sweep_exec::tests::evidence_cleaning_does_not_weaken_the_rule ... ok
+test sweep_exec::tests::evidence_must_be_long_enough_and_present ... ok
+test sweep_exec::tests::evidence_with_quotes_and_citation_grounds ... ok
+test sweep_exec::tests::incremental_resumes_and_refuses_other_corpus ... ok
+test sweep_exec::tests::full_mode_visits_everything ... ok
+test sweep_exec::tests::invented_quote_never_stops_the_sweep ... ok
+test sweep_exec::tests::parser_handles_markdown_and_not_found_answer ... ok
+test sweep_exec::tests::parser_reads_the_reply_after_a_reasoning_marker ... ok
+test sweep_exec::tests::ranked_order_finds_answer_in_first_cycle ... ok
+test sweep_exec::tests::options_and_corpus_bounds ... ok
+test sweep_exec::tests::tampered_state_is_refused ... ok
+test sweep_exec::tests::stratified_order_spans_corpus ... ok
+test sweep_exec::tests::until_answered_stops_early_with_grounded_answer ... ok
+test sweep_plus::tests::auto_router_rules ... ok
+test sweep_plus::tests::composite_block_is_none_for_plain_files ... ok
+test sweep_plus::tests::confidence_floor_fails_closed ... ok
+test sweep_plus::tests::dense_rrf_fuses_ranks ... ok
+test sweep_plus::tests::every_governor_policy_runs_a_real_sweep ... ok
+test sweep_plus::tests::extras_validation ... ok
+test sweep_exec::tests::window_shrinks_to_fit_budget_and_oversized_slice_errors ... ok
+test sweep_plus::tests::hyde_moves_the_answer_slice_forward_and_cannot_ground ... ok
+test sweep_plus::tests::map_merge_finds_the_answer_in_one_shard_and_votes ... ok
+test sweep_plus::tests::progress_callback_streams_and_can_stop ... ok
+test sweep_plus::tests::new_orders_are_permutations_and_reproducible ... ok
+test sweep_plus::tests::two_level_ranks_groups_and_caches_summaries ... ok
+test sweep_sources::tests::dataset_rows_become_slices_and_filter_by_domain ... ok
+test sweep_plus::tests::votes_need_a_strict_majority ... ok
+test sweep_sources::tests::definitions_split_with_line_ids ... ok
+test sweep_sources::tests::document_chunks_become_slices ... ok
+test sweep_sources::tests::folder_specs_cannot_escape_the_root ... ok
+test sweep_sources::tests::folder_sweep_reads_code_and_skips_links_and_binaries ... ok
+test sweep_sources::tests::long_units_are_cut_and_keep_their_line ... ok
+test server::tests::test_governor_p2p_sweep_and_format_verify_endpoints ... ok
+test passive_train::tests::auto_tune_sweeps_rates_records_every_run_and_keeps_improving ... ok
+
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 962 filtered out; finished in 0.28s
+
+     Running tests/sweep_routes_http.rs (target/debug/deps/sweep_routes_http-02543e08f4eb1be0)
+
+running 1 test
+test sweep_routes_cover_stream_sources_extras_and_model_defaults ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.82s
+

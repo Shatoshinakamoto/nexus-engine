@@ -117,8 +117,9 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 ## 6. Limitations and known risks
 
 - **RAM for transcoded types.** A Q4_K_M model is held in RAM at Q8_0 (about 1.06 bytes per weight): a 7B model
-  needs about 7.5 GB. Use `transcode: q4_0` to halve it, set a cap, or convert to `.nxm` for big models until
-  `NFL-2` (native K-quant kernels) and `NFL-3` (slice-wise transcode) land.
+  needs about 7.5 GB. Use `transcode: q4_0` to halve it, set a cap, or convert to `.nxm` for big models. Since
+  2026-12-07 `NEXUS_KQUANT_NATIVE=1` keeps Q4_K / Q6_K / BF16 in place instead (opt-in,
+  [native K-quant kernels](native-kquant-kernels.md)); `NFL-3` (slice-wise transcode) is still open.
 - **Load time** for transcoded models: about 3.5 s for Qwen 2.5 0.5B Q4_K_M on the cloud test machine; zero-copy
   loads take a fraction of a second.
 - **No payload digest.** Converted files carry a SHA-256 of their weights; a direct model does not. Ollama blobs can

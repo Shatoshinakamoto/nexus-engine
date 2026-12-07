@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 85] = [
+pub const BRIDGE_METHODS: [&str; 86] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -95,6 +95,7 @@ pub const BRIDGE_METHODS: [&str; 85] = [
     // Coordinator workflows panel (plan CWF-9, 2026-12-07).
     "coord.get",
     "coord.act",
+    "coord.export",
     // Documenter panel (plan DOC-10, 2026-12-07).
     "docs.get",
     "docs.act",
@@ -169,7 +170,7 @@ pub const PROXY_ACTIONS: [&str; 46] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 101] = [
+pub const RUNTIME_ACTIONS: [&str; 106] = [
     "health",
     "models",
     "safeguardsGet",
@@ -226,6 +227,7 @@ pub const RUNTIME_ACTIONS: [&str; 101] = [
     "retrievalSettingsGet",
     "retrievalSettingsSet",
     "retrievalResolve",
+    "retrievalModelDefaultsSet",
     "directLoadGet",
     "directLoadSet",
     "directLoadModels",
@@ -262,6 +264,11 @@ pub const RUNTIME_ACTIONS: [&str; 101] = [
     "swarmPeers",
     // SWM-11: a shared model split between this computer and peer stages.
     "swarmGenerate",
+    // P2P porting plan Phase A/D: owner-local P2P-AI control routes (reads and checks only, nothing is written).
+    "p2pControlStatus",
+    "p2pControlOptions",
+    "p2pControlArgs",
+    "p2pControlJoin",
     // Big-model slices (plan, run, fuse), GPU single-tensor offload, `.nxu` sign/pack/unpack, music and speech
     // streams; long work runs as runtime tasks the window polls and can cancel.
     "slicesPlan",
@@ -305,7 +312,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 36] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 37] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -324,6 +331,7 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 36] = [
     "stateFork",
     "growthLimitsSet",
     "retrievalSettingsSet",
+    "retrievalModelDefaultsSet",
     "directLoadSet",
     "loraTrain",
     "adapterSet",

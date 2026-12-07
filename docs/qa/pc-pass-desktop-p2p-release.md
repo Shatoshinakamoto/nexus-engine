@@ -1,0 +1,25 @@
+# PC pass list: desktop, P2P porting, remediation and release rows
+
+**Purpose:** the checks that the cloud cannot run for the desktop redesign plan, the p2p porting plan, the 2026-11-20
+remediation plans, the release checklist and the 2026-12-05 audit. They wait for the one full PC pass the owner asked
+for (2026-12-07). Every run goes on the A: drive and is archived in `HistoryTest/` with `--machine pc`.
+
+**Security:** no GPU work in this list (owner rule 2026-12-01); no test certificate goes into Root or TrustedPublisher;
+join tokens and keys used for the P2P checks are throwaway and deleted afterwards (CWE-798, NIST IA-5).
+
+| # | Check | Command or steps | Closes |
+|---|---|---|---|
+| 1 | Hard-link refusal on Windows | `cargo test -p nexus-runtime --lib windows_link_tests` | AUD-NEX-06 |
+| 2 | P2P core on Windows | `cargo test -p nexus-p2p-core` | p2p plan item 2 (Windows) |
+| 3 | P2P control routes on Windows | `cargo test -p nexus-runtime --test p2p_control_routes` | p2p plan B1 (Windows) |
+| 4 | Package with P2P sidecars | build `p2p-node.exe` / `p2p-gateway.exe` from P2P-AI, then `node scripts/package.mjs --p2p <folder>`; open the Share compute card, Join with a test join file | p2p plan B/D |
+| 5 | README Docker quick start | `docker compose up` from the README (cloud run invalid: TLS proxy breaks crates.io in `docker build`) | RELEASE-VALIDATION quick start |
+| 6 | Settings import on Windows | first run of NEXUS Desktop with old `claude-electron` / `claude-rust` settings present | desktop plan N2 |
+| 7 | axe/contrast per webview | WebView2 click-through with the axe step | desktop plan gate 1 |
+| 8 | Size, memory, cold start | measure the MSI size, idle memory and cold start of the Tauri app | desktop plan gate 5 |
+| 9 | Config migration, uninstall, update | install old MSI, update, uninstall; check settings kept and files removed | desktop plan 9.1 |
+| 10 | C++ stage worker build | build the C++ worker (FetchContent needs github.com, refused in the cloud) | remediation item 7 |
+| 11 | Three-format benchmark | GGUF vs `.nexus` vs `.nxm` on the same model, CPU only | remediation item 9 |
+
+**Owner items, not PC runs:** GitHub Actions has left every run queued since 2026-11-19 (check Actions settings and
+minutes); the `v0.1.0` tag is the owner's decision.

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2ad9fb60754cc0451db18982e55cb2860e534ac98991a3e6baff3a61722dff3d",
+   "size": 2699
+  },
+  "command.txt": {
+   "sha256": "6169ad87cc279ff991fe3dbad81a87868bf5e096bf5bb7505e6f4dbb19a786a5",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "1fa9a3e0676be3dcd6a61464ab28009dcf0212f7a711582a7b63046506b2fd1b",
+   "size": 141
+  },
+  "logs/tpred_r64.log": {
+   "sha256": "752ce1e0b09c8bb17e0c445d7c05783b812e3ecb92deea1603a8bbc73fcd7008",
+   "size": 2851
+  },
+  "results/summary.txt": {
+   "sha256": "763b22db9061ade19721170c9fb71a52cb48db1bf750fc2bb1fabea9641d22e9",
+   "size": 277
+  },
+  "results/tpred_r64.json": {
+   "sha256": "6cd3ec7161091a1c79b0bbf53ce21f645b36cefa7edf9f9728f02abad788060d",
+   "size": 1949
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f01989fbb846b58067b8c61c8fafd9ed1eef809a897f26c05e093b2d644ff36d",
+  "run_id": "2026-12-07_210913Z_ternary-kernels_bd51ab3"
+ },
+ "run": {
+  "area": "runtime-nns-tpred-real",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T21:33:24Z",
+  "commit": "5f10da126e98d9ac0306e1d572d36c3aa3cf7288",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:33:24Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_213324Z_runtime-nns-tpred-real_5f10da1",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Neuro-Synaptic thread, NNS-5",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-5 trained neuron predictor (tpred) on Qwen2.5 0.5B Q8_0: negative",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

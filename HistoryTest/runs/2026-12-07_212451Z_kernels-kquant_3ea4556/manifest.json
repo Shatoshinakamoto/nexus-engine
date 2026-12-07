@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c8b235ffc1fb3225523f340e0407cea7d26343d86ad6908862859e9743710b6b",
+   "size": 1482
+  },
+  "command.txt": {
+   "sha256": "9983489f0ea0902dd8a5924f40e74230b96a97c05574267b55bf157b31c07ef8",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "abdea468dad584f80d022098aa12d646a61ca6517191500cb34279e4103888d4",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "c5df7be4f7a1e95e74b9b9b1941b41c037e77d14f831fad889dd324dd1cb444e",
+   "size": 445
+  },
+  "results/summary.txt": {
+   "sha256": "724f7f4d56c14e6abfd2a616f9494b3db1cb5b6f4be21659ea867c3facc1c1ef",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e849028702e67130c22f9993322b5a15022c6feaf39240d5caca8fdbe6c83123",
+  "run_id": "2026-12-07_205935Z_runtime-adapter-export_d763703"
+ },
+ "run": {
+  "area": "kernels-kquant",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3ea4556e4bd9b8ddb61eabad3ad7a3f881e31e42",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:24:51Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_212451Z_kernels-kquant_3ea4556",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "kernels-kquant",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

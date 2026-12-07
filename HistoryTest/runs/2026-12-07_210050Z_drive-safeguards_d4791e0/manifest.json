@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5587caba2eed35fb0389a9e65053d42ad6f8bfbe70bc2acaab92cb8c6af1195e",
+   "size": 1693
+  },
+  "command.txt": {
+   "sha256": "92731ee332bb99f4554c24e313db8c64d534c95ffe391e6eced9f5517cd2167c",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "e9c248f8e0d543f54789ea35b07f5721569a679a923a8b38a990112376cba8bf",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "ee19eb91414e3e2b614e6d973b0d8c9c341726fa36b2ebceac781edf3be9d8cc",
+   "size": 8130
+  },
+  "results/summary.txt": {
+   "sha256": "92fc45f07a9a5ce880645d98ebd08d3128e76f15068f2ae03fb4f36755f8094a",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06188a3334126900de006c39773041b38b038efe4762c2a29093d24de6f860b0",
+  "run_id": "2026-12-07_203000Z_runtime-latency_badffeb"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d4791e0d1bed6334f26d3c1ca7ab930f8ab71322",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:00:50Z",
+  "dirty": true,
+  "duration_s": 4.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_210050Z_drive-safeguards_d4791e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 42,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-4b macOS drive type, DRV-15 LoRA outputs guarded, DIAG-1 slice facts in export, BENCH-5 review",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

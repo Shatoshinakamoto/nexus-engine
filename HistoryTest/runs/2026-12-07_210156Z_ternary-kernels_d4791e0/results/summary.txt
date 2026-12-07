@@ -1,0 +1,11 @@
+id: 2026-12-07_210156Z_ternary-kernels_d4791e0
+verdict: partial
+verdict_reason: Speed cannot be measured under emulation, so the NEON body is opt-in (NEXUS_NEON_ATTENTION=1) until timed on real ARM hardware.
+passed: 109
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d4791e0d
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-12-07_212829Z_p2p-desktop_bed7bea
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 9.0
+commit: bed7bead90c5af0b37fdbac5eb8e7146d096ddeb
+machine: cloud

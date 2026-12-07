@@ -1,0 +1,2 @@
+SmolLM2-135M-Instruct-Q8_0.gguf          [1] 37.64 tok/s / 3562.5 ms  [2] 56.31 tok/s / 1957.7 ms  [4] 89.12 tok/s / 1186.0 ms  [8] 38.54 tok/s / 2579.3 ms  [topology] 71.55 tok/s / 1487.8 ms  same=True
+qwen2.5-0.5b-instruct-q8_0.gguf          [1] 11.92 tok/s / 9336.9 ms  [2] 19.89 tok/s / 5695.7 ms  [4] 34.42 tok/s / 3417.1 ms  [8] 15.45 tok/s / 5028.9 ms  [topology] 30.5 tok/s / 3371.2 ms  same=True

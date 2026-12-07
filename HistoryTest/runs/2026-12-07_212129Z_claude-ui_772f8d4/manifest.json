@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2daa2600b6b0a4f99d4c4e04a5501999c9234dd284473aadf939cd5c16c36cfb",
+   "size": 1707
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "b423583d82c7e23eda62ccabb3aa65ad21943257e301fc2d9af984f91d96f7e7",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "73ca7833c3331c1c0449040af44f19935abb2421d33a3baad8f1bed4f528307c",
+   "size": 74410
+  },
+  "results/summary.txt": {
+   "sha256": "8ae1f5178826a1b5cb8596ee4663d440686adc7ed61305680a4349edacef3080",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7a1cb9388b6ba9fdc3af2fabb6154d3285122870a815ced0bac0a3cc1f92a279",
+  "run_id": "2026-12-07_212114Z_runtime-sweep_772f8d4"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "772f8d40077545c3fd322681fdfb4d309218b6cf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T21:21:29Z",
+  "dirty": true,
+  "duration_s": 15.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_212129Z_claude-ui_772f8d4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 361,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Thread: Finish sweep modes roadmap",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop UI tests after sweep extras, model defaults card and Answer from a document",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

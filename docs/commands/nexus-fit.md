@@ -20,6 +20,17 @@ memory-bandwidth probe and the files' headers. Part of the [runtime methods plan
 | `--eta` | number | none | > 0 and <= 1 | Measured efficiency of this machine (actual / roofline); turns rooflines into predictions. | none |
 | `--floor-tps` | number | 8 | > 0 | Speed below which a fitting model is "fits-but-slow". | none |
 | `--kernel-pick` | flag | off | | No model needed: times the three `exact` decode kernel variants (`0`, `1`, `rows`) on a 64 MiB synthetic Q8_0 matrix and prints the `NEXUS_EXACT_TRANSPOSED_HSUM` value to set (RTM-2). With `--threads N` (1-64) it uses N threads instead of min(cores, 8). JSON keys: `pick`, `ms_0`, `ms_1`, `ms_rows`, `threads`, `mib`, `features_ok`. | allocates 64 MiB once; threads capped (CWE-400, CWE-770) |
+| `--hardware` | flag | off | | No model needed: prints the `HardwareProfile` JSON with `cpu_topology` (sockets, cores, caches, NUMA) and `mem_bandwidth` (read sweep, peak, knee) (MDC-1 / RTM-1). | allocates 64 MiB once; read-only OS queries (CWE-400) |
+| `--card KIND` | `machine`, `model`, `measured` | | | Writes a fit card ([format](../files/fit-cards.md)). `model` and `measured` need `--model FILE`; `measured` needs 1-64 `--bench REPORT.json` from `nexus-runtime bench --json` (same prompt in all). | cards hold no paths or names; bench files capped at 16 MiB (CWE-200, CWE-400) |
+| `--model FILE` | path | | | Model for `--card model` or `measured`. | read-only |
+| `--bench FILE` | path, repeatable | | | One bench report per run. | 16 MiB cap |
+| `--hash` | `file` or `header` | `file` | | `header` hashes size + first 16 MiB (fast for huge files). | |
+| `--setting K=V` | repeatable | from env | allow-listed `NEXUS_*` names | Records a speed setting in a measured card (overrides the environment). Unknown names make the card invalid. | allow-list (CWE-20) |
+| `--commit SHA` | id | none | | Engine commit recorded in a measured card. | |
+| `--sign` | flag | off | | Signs with the per-user `.nxu` key (`NEXUS_UPDATE_KEY` or `<config>/nexus/update-signing/ed25519.pk8`; created on first use). | Ed25519 (NIST SC-13) |
+| `--no-bandwidth` | flag | off | | Machine card without the ~1 s bandwidth sweep. | |
+| `--out FILE` | path | stdout | | Where to write the card. | |
+| `--verify-card FILE` | path | | | Checks structure and signature; prints kind, signer key id and (measured) median decode speed. Exit 0 valid, 1 invalid. | 64 KiB cap |
 | `--json` | flag | off | | JSON report instead of a table. | output names files by base name only |
 | `-h`, `--help` | flag | | | Usage. | |
 
@@ -39,4 +50,7 @@ nexus-fit qwen2.5-0.5b-instruct-q8_0.gguf                       # basic
 nexus-fit --ctx 8192 --eta 0.21 --floor-tps 10 models/*.gguf    # common: calibrated recommendation
 nexus-fit --json --bw-gbs 60 --layout as-stored big.gguf        # advanced: what native K-quants would give
 nexus-fit --kernel-pick                                          # which exact decode kernel is fastest here
+nexus-fit --hardware                                             # topology + measured bandwidth as JSON
+nexus-fit --card machine --sign --out machine.json               # signed machine fit card
+nexus-fit --verify-card machine.json                             # check a card from another machine
 ```

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d27814eced6fe96c69e542fd471b0d4fbe09be109b6515ede374add098e3e64a",
+   "size": 1973
+  },
+  "artifacts/agdrive_live.py": {
+   "sha256": "c6c1d57a40bf0b84cd954dd1770b787fb7b10272779ab7971344c82b794960f5",
+   "size": 1181
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0f2797e2a61771c6725ae2e66fd8b4ff52615ddf8a80c68b94f44bac5906a91a",
+   "size": 208
+  },
+  "logs/auto1.log.txt": {
+   "sha256": "d3f342e48a5d405c0c824b437f880fffb9a73e2fa2b37d3b3b65b37a9a59f559",
+   "size": 649
+  },
+  "logs/auto2.log.txt": {
+   "sha256": "5e19ed2f2234993963b694bab8346c14b117b95d0e6999f18d121d6e6d518c79",
+   "size": 535
+  },
+  "logs/live.log.txt": {
+   "sha256": "6183386ef8202e245f1f21708cca508ab399525249d3ed96459e3e63e4e0d43e",
+   "size": 1046
+  },
+  "results/summary.txt": {
+   "sha256": "82c6b5743290f079d9a803d7f408f412a3341465810ec50b51a45f6d6b8fc6d4",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "04731cc2d755a7da7f87c4de9d0404868349c563a8b0dfc141c2165368aa6431",
+  "run_id": "2026-12-07_211723Z_nexus-cli-agent_8be56f9"
+ },
+ "run": {
+  "area": "nexus-cli-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T21:17:23Z",
+  "commit": "8be56f9afaa39cbf41e79868d852e7c9118c21d3",
+  "count_unit": "",
+  "date_utc": "2026-12-07T21:10:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_211000Z_nexus-cli-agent_8be56f9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build Develop tab and NEXUS CLI (CLI-4, CLI-7)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CLI-4 live typing and CLI-7 auto pick (Qwen2.5-Coder 7B)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
