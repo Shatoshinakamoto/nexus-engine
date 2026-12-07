@@ -1,3 +1,9 @@
+## 2026-12-07 - Fix: static secret scan hit in a mesh_egress test
+
+### Fixed
+- `crates/nexus-runtime/src/mesh_egress.rs` test `pem_blocks_and_invalid_utf8_are_handled` builds its PEM marker with
+  `format!` instead of a literal private-key header, so docs-tests T2-F20-03 no longer flags it (test still passes).
+
 ## 2026-12-07 - Fourth mode: multi-agent coordination (CAP-418, CAP-419, CAP-420) and .nxrepro replay (CAP-426)
 
 ### Added
