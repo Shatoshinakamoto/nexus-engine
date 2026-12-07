@@ -100,6 +100,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/nxrepro-capsule.md`](./features/nxrepro-capsule.md) | Fourth mode `.nxrepro` replay capsule (CAP-426, 2026-12-07): record a generation step and replay it token-for-token. |
 | [`docs/features/kernel-mount-probe.md`](./features/kernel-mount-probe.md) | Fourth mode kernel mount probe (CAP-436, 2026-12-07): known-answer self-test on every model mount, scalar fallback. |
 | [`docs/features/qos-lanes.md`](./features/qos-lanes.md) | Fourth mode priority QoS lanes (CAP-424, 2026-12-07): chat preempts background sweeps at layer boundaries. |
+| [`docs/features/idle-suspension.md`](./features/idle-suspension.md) | Fourth mode idle suspension (CAP-421, 2026-12-07): idle models hand their weight pages back to the OS. |
 | [`docs/features/fourth-mode-verification.md`](./features/fourth-mode-verification.md) | Fourth mode capability verification (FM-V, 2026-12-07): contract tests, evidence file and script, 515 / 16,860 CAP ids verified. |
 | [`docs/features/fourth-mode-swarm-sweeps.md`](./features/fourth-mode-swarm-sweeps.md) | Fourth mode Domains I-II (2026-12-07): slice core, sweep engine, sweep/carve routes, grid rows CAP-561..977; what a grid tick means; 285 CAP ids. |
 | [`docs/features/mesh-egress.md`](./features/mesh-egress.md) | One wire-side secret check for every outbound peer text path (mesh rows, ledger exports, public diagnostics). |

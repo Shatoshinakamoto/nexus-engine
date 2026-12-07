@@ -372,6 +372,16 @@ pub struct RuntimeAppState {
 }
 
 impl RuntimeAppState {
+    /// CAP-421: the engines loaded now (cheap Arc clones; the lock is released before returning).
+    pub(crate) fn loaded_engines(&self) -> Vec<Arc<NexusEngine>> {
+        match self.engines.try_read() {
+            Ok(g) => g.values().cloned().collect(),
+            Err(_) => Vec::new(),
+        }
+    }
+}
+
+impl RuntimeAppState {
     /// Initializes [`RuntimeAppState`] for `models_dir`, probing host hardware once.
     ///
     /// If `NEXUS_RUNTIME_STATE_PATH` is set in the environment, loads/saves Fourth Mode snapshots there.
@@ -2533,6 +2543,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
         // CAP-424: chat / completion requests hold the interactive QoS lane (background sweeps yield).
         .layer(middleware::from_fn(crate::qos::interactive_lane_middleware))
+        // CAP-421: every request resets the idle clock.
+        .layer(middleware::from_fn(crate::idle_suspend::activity_middleware))
         // The transport backstop must admit the largest declared class;
         // the per-route middleware below enforces the declared caps.
         .layer(DefaultBodyLimit::max(
@@ -2598,6 +2610,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     tokio::spawn(crate::network_training::run_loop(Arc::clone(&state)));
     // DIAG-6: shares the redacted public diagnostics report only while `share_diag` and the local log are on.
     tokio::spawn(crate::diagnostics_public::run_loop(Arc::clone(&state)));
+    // CAP-421: hands idle models' weight pages back to the OS (NEXUS_IDLE_SUSPEND_SECS, default 60, 0 = off).
+    crate::idle_suspend::spawn_idle_task(Arc::clone(&state));
     let router = build_router_with_limit(state, config.max_body_bytes);
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)

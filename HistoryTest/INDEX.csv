@@ -1728,4 +1728,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_225349Z_develop-native-clickthrough_88a9b50,2026-12-07T22:53:49Z,develop-native-clickthrough,88a9b50,,cloud container,fail,5,1,,run 4: model read the findings but wrote itemAdd instead of creditAdd
 2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2,2026-12-07T22:53:49Z,develop-native-clickthrough,88a9b50,,cloud container,pass,6,0,,"run 6: all 6 pass; the model suggested ggml, url https://github.com/ggml-org/ggml, usedIn src/main.rs from the finding;"
 2026-12-07_225355Z_develop-native-clickthrough_88a9b50,2026-12-07T22:53:55Z,develop-native-clickthrough,88a9b50,,cloud container,invalid,6,0,,"run 5: all 6 pass, but the model copied usedIn src/kquant.rs from the prompt example"
+2026-12-07_225929Z_fourth-mode-caps_9f8b4e7,2026-12-07T22:59:29Z,fourth-mode-caps,9f8b4e7,,cloud container,pass,265,0,0,Fourth mode CAP contracts incl. CAP-424 QoS lanes
 2026-12-07_230606Z_runtime-nns-profile_970bb21,2026-12-07T23:06:06Z,runtime-nns-profile,970bb21,,cloud container,pass,1,0,,NNS-10 decode profile on Qwen2.5 0.5B Q8_0: where fused hot-layer kernels could help

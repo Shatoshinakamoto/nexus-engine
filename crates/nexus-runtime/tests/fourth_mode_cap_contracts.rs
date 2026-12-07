@@ -2264,8 +2264,8 @@ fn cap436_mount_probe_known_answers_and_scalar_fallback() {
 /// yield latency is under 2 ms, no background token is produced while the interactive generation runs,
 /// and after the interactive work ends the background run resumes and produces exactly the tokens of an
 /// unpreempted run. The HTTP middleware holds the interactive lane for the whole streamed body.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn cap424_interactive_chat_preempts_background_sweep() {
+#[test]
+fn cap424_interactive_chat_preempts_background_sweep() {
     use axum::routing::post;
     use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
     use nexus_runtime::qos::*;
@@ -2332,30 +2332,110 @@ async fn cap424_interactive_chat_preempts_background_sweep() {
     assert_eq!(interactive_in_flight(), 0);
 
     // HTTP: the middleware holds the interactive lane for the whole streamed body.
-    let app = axum::Router::new()
-        .route(
-            "/v1/chat/completions",
-            post(|| async {
-                assert_eq!(interactive_in_flight(), 1);
-                let chunks = futures_util::stream::iter((0..3).map(|i| {
-                    assert_eq!(interactive_in_flight(), 1, "lane released before the body ended");
-                    Ok::<_, std::convert::Infallible>(format!("chunk{i}\n"))
-                }));
-                axum::body::Body::from_stream(chunks)
-            }),
-        )
-        .route("/v1/nexus/sweep/run", post(|| async { interactive_in_flight().to_string() }))
-        .layer(axum::middleware::from_fn(interactive_lane_middleware));
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base = format!("http://{}", listener.local_addr().unwrap());
-    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
-    let body = c.post(format!("{base}/v1/chat/completions")).send().await.unwrap().text().await.unwrap();
-    assert_eq!(body, "chunk0\nchunk1\nchunk2\n");
-    assert_eq!(c.post(format!("{base}/v1/nexus/sweep/run")).send().await.unwrap().text().await.unwrap(), "0");
-    // Give the server a moment to drop the finished body.
-    tokio::time::sleep(Duration::from_millis(50)).await;
-    assert_eq!(interactive_in_flight(), 0);
-    server.abort();
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async {
+        let app = axum::Router::new()
+            .route(
+                "/v1/chat/completions",
+                post(|| async {
+                    assert_eq!(interactive_in_flight(), 1);
+                    let chunks = futures_util::stream::iter((0..3).map(|i| {
+                        assert_eq!(interactive_in_flight(), 1, "lane released before the body ended");
+                        Ok::<_, std::convert::Infallible>(format!("chunk{i}\n"))
+                    }));
+                    axum::body::Body::from_stream(chunks)
+                }),
+            )
+            .route("/v1/nexus/sweep/run", post(|| async { interactive_in_flight().to_string() }))
+            .layer(axum::middleware::from_fn(interactive_lane_middleware));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let c = reqwest::Client::new();
+        let body = c.post(format!("{base}/v1/chat/completions")).send().await.unwrap().text().await.unwrap();
+        assert_eq!(body, "chunk0\nchunk1\nchunk2\n");
+        assert_eq!(c.post(format!("{base}/v1/nexus/sweep/run")).send().await.unwrap().text().await.unwrap(), "0");
+        // Give the server a moment to drop the finished body.
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(interactive_in_flight(), 0);
+        server.abort();
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-421: zero-overhead idle suspension: after the idle time, every file-backed weight page is handed back to the OS, and the next request wakes the model.
+/// (Related, NOT verified by this test: the 60 s default on a running server and Windows residency, which is PC check FM-PC-XI-6.)
+/// A real compiled `.nexus` model is used, then the idle clock passes a (shortened) idle time: the
+/// weight pages measured mapped in the process (Linux pagemap) drop to only the partial edge pages of tensors, the
+/// suspension happens once per idle period, nothing happens before the idle time, and the next
+/// generation produces the same tokens as before with its wake time recorded. The HTTP middleware
+/// resets the idle clock on every request.
+#[test]
+fn cap421_idle_suspension_releases_weight_pages() {
+    use axum::routing::get;
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::idle_suspend::*;
+    use nexus_runtime::{GenParams, NexusEngine};
+    use std::time::{Duration, Instant};
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_idle_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    let p = GenParams { max_tokens: 8, temperature: 0.0, ..GenParams::default() };
+    let before = engine.generate("idle test", &p, |_, _| true).unwrap().token_ids;
+
+    // Not idle yet: nothing happens.
+    note_activity();
+    assert!(maybe_suspend([&engine], Duration::from_secs(3600)).is_empty());
+    std::thread::sleep(Duration::from_millis(60));
+    let reports = maybe_suspend([&engine], Duration::from_millis(50));
+    assert_eq!(reports.len(), 1);
+    let r = reports[0];
+    eprintln!("cap421 report {r:?}");
+    let page = 4096u64;
+    let (rb, ra) = (r.resident_before.unwrap(), r.resident_after.unwrap());
+    assert!(rb > 0 && r.released_bytes > 0, "{r:?}");
+    // Only partial pages at tensor edges may stay (at most two per tensor).
+    assert!(ra <= 2 * page * r.tensors as u64, "{r:?}");
+    assert!(ra < rb, "{r:?}");
+    // Once per idle period.
+    assert!(maybe_suspend([&engine], Duration::from_millis(50)).is_empty());
+
+    // Wake: the next request faults the pages back and answers the same.
+    let t = Instant::now();
+    let mut first_ms = None;
+    let after = engine
+        .generate("idle test", &p, |_, _| {
+            first_ms.get_or_insert(t.elapsed().as_secs_f64() * 1000.0);
+            true
+        })
+        .unwrap()
+        .token_ids;
+    assert_eq!(after, before);
+    let wake = first_ms.unwrap();
+    eprintln!("cap421 wake to first token {wake:.2} ms; resident again {:?}", resident_weight_bytes(&engine));
+    assert!(wake < 25.0, "wake took {wake} ms (target < 25 ms)");
+    assert!(resident_weight_bytes(&engine).unwrap() > ra);
+
+    // HTTP: requests reset the idle clock.
+    std::thread::sleep(Duration::from_millis(120));
+    assert!(idle_for() >= Duration::from_millis(100));
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    rt.block_on(async {
+        let app = axum::Router::new()
+            .route("/health", get(|| async { "ok" }))
+            .layer(axum::middleware::from_fn(activity_middleware));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        assert_eq!(reqwest::get(format!("{base}/health")).await.unwrap().text().await.unwrap(), "ok");
+        server.abort();
+    });
+    assert!(idle_for() < Duration::from_millis(100));
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -72,6 +72,7 @@ pub mod cognitive_workspace;
 /// Binary latent thought bus (CAP-543, opt-in).
 pub mod latent_bus;
 /// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
+pub mod idle_suspend;
 pub mod qos;
 pub mod repro_capsule;
 /// Per-request `sla_contract` envelope middleware (CAP-545).

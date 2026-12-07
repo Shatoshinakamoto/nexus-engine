@@ -34,6 +34,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p claude-rust-core --lib` 359 pass (new `save_makes_missing_folders_inside_only`
   covers too many folders, hidden folders and a link to outside), claude-ui 375 pass, real window run
   `HistoryTest/runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2`.
+## 2026-12-07 — Idle suspension releases only file-backed weight pages (CAP-421)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-119, CWE-1188, CWE-400, CWE-20, NIST SC-6
+- **Severity:** no CVSS; resource availability feature
+- **Affected:** `crates/nexus-runtime/src/{idle_suspend,server,lib}.rs`
+- **What changed:** idle models release whole pages of file-backed tensors only; RAM buffers are never released; the idle time env var is range-checked.
+- **Why it is secure now:** releasing a RAM buffer would zero weights; the per-tensor file-backed check prevents that (CWE-119).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap421`; run folder in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-07 — Priority QoS lanes for chat vs background sweeps (CAP-424)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-833, CWE-362, NIST SC-5

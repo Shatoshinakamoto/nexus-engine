@@ -1,3 +1,10 @@
+## 2026-12-07 - Fourth mode CAP-421: idle suspension of weight pages
+
+### Added
+- `crates/nexus-runtime/src/idle_suspend.rs`: after `NEXUS_IDLE_SUSPEND_SECS` (default 60, 0 = off) without
+  requests, file-backed weight pages of loaded models go back to the OS; pagemap-measured residency.
+  Page: `docs/features/idle-suspension.md`.
+
 ## 2026-12-07 - Fourth mode CAP-424: priority QoS lanes
 
 ### Added
