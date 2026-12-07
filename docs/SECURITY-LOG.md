@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Fourth mode: segment encryption at rest, immutable cognitive git commits, bounded artifact slices
+- **Type:** hardening (new control) + patch
+- **CVE / CWE / advisory:** none; CWE-311, CWE-323, CWE-345, CWE-20, CWE-22, CWE-125, CWE-400
+- **Severity:** not scored; fourth mode is experimental and opt-in
+- **Affected:** `crates/nexus-ollama/src/nxm_segment_crypto.rs` (new), `crates/nexus-runtime/src/fourth_mode.rs` (CognitiveGitRepo), `crates/nexus-runtime/src/server.rs`, `crates/nexus-airlock/src/lib.rs`, `crates/nexus-proxy/src/routes/airlock.rs`
+- **What changed:** `.nxm` v2 segments can be encrypted page by page with AES-256-GCM (ring 0.17.14; per-envelope HKDF key from a fresh random salt; AAD binds segment, page, length and count; key wiped on drop, never logged). Cognitive git commit ids are SHA-256 content addresses over every field with length prefixes, and a commit is never changed after its id is issued (revert-with-lesson used to edit the target in place; merge used to overwrite conflicting keys without saying so). Branch names refuse `..`, leading `.`/`/`/`-` and other characters. Airlock slices cap byte spans at 1 MiB, head/tail/bbox at 100,000 lines, and the slice route caps id and query length.
+- **Why it is secure now:** confidentiality and integrity at rest (NIST SC-28, SC-13); integrity of state history (SI-7); validated input (ASVS V5.1); bounded work (CWE-400). OSV query 2026-12-07: no advisories for ring 0.17.14 or regex 1.13.2.
+- **Verification:** `HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd` (contract tests in three crates + nexus-airlock, all passed); `cargo test -p nexus-runtime --lib` 993 passed.
+
 ## 2026-12-07 — Sweep sources, streaming and model-defaults write (SWP-14..18)
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-59, CWE-73, CWE-306, CWE-345, CWE-400

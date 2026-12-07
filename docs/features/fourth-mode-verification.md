@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-07: **72 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-07: **74 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -25,8 +25,10 @@ flowchart LR
 ```
 
 - **Contract tests:** `crates/nexus-ollama/tests/fourth_mode_cap_contracts.rs` (13 tests: SafeTensors-NX, Cell-Major,
-  Super-Weights, Matryoshka, Neural RAID, `.nxm` v2 Merkle root, ZBS, FWHT, CAT, waterfall) and
-  `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs` (34 tests: Domains II to XIII and the safeguards).
+  Super-Weights, Matryoshka, Neural RAID, `.nxm` v2 Merkle root, ZBS, FWHT, CAT, waterfall) (14 with CAP-028 segment encryption),
+  `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs` (35 tests: Domains II to XIII, the safeguards, and the
+  Domain XIV state and dataset routes over HTTP with the management token) and
+  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs` (CAP-541 artifact slices over HTTP).
 - **Id rule:** the first `///` line of each test names only the CAP ids it fully verifies. Ids the test only touches
   go on a `/// (Related, NOT verified by this test: ...)` line and are never ticked. A test may verify no id.
 - **Evidence script:** `python3 -I scripts/fourth_mode_cap_evidence.py --run HistoryTest/runs/<run>` reads the
@@ -54,7 +56,7 @@ flowchart LR
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0
 python3 -I scripts/history_test.py run --area fourth-mode-caps --kind unit --machine cloud --by <who> \
   --title "Fourth mode contract tests" --what "..." --how "..." --reproduce "..." -- \
-  bash -c 'cargo test -p nexus-ollama --test fourth_mode_cap_contracts && cargo test -p nexus-runtime --test fourth_mode_cap_contracts'
+  bash -c 'cargo test -p nexus-ollama --test fourth_mode_cap_contracts && cargo test -p nexus-runtime --test fourth_mode_cap_contracts && cargo test -p nexus-proxy --test fourth_mode_cap_contracts'
 python3 -I scripts/fourth_mode_cap_evidence.py --run HistoryTest/runs/<new run>
 python3 -I scripts/verify-fourth-mode-checklist.py
 ```
@@ -69,8 +71,9 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 ## 6. Limitations and known risks
 
 - Contract level means the primitive behaves as its title says on test inputs; it is not a benchmark or a
-  production-scale claim. Domain XIV (HTTP routes, CAP-521..600) and Domain I CAP-028 (per-segment encryption) have
-  no verified ids yet.
+  production-scale claim. Domain XIV has one verified id (CAP-541). The state routes (CAP-527..529) are tested over HTTP but their
+  titles also promise KV-cache anchors, SQLite savepoints and sub-millisecond forks, which are not built, so they
+  stay unticked. Many planned Domain XIV endpoints do not exist yet.
 - CAP-1861 onward are combinatorial expansions; most can only be verified through the base capabilities they
   combine.
 
@@ -81,6 +84,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
-- [`HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac`](../../HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac) (current evidence run: 47 contract tests + runtime capability tests passed)
+- [`HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd`](../../HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd) (current evidence run: 50 contract tests + nexus-airlock, 74 CAP ids)
+- [`HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac`](../../HistoryTest/runs/2026-12-07_211202Z_fourth-mode-caps_593c4ac) (earlier evidence run, 72 ids)
 - [`HistoryTest/runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3`](../../HistoryTest/runs/2026-12-07_210531Z_fourth-mode-caps_babe4c3) (earlier evidence run, 47 passed)
 - [`HistoryTest/runs/2026-12-07_210309Z_fourth-mode-caps_5882677`](../../HistoryTest/runs/2026-12-07_210309Z_fourth-mode-caps_5882677) (first run, 47 passed)

@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-408 reachable local Markdown documents traced recursively from
+423 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 802.
+      field: only 3 item(s) are marked independently verified, not 804.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -61,6 +61,7 @@ SECURITY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review
 TEST_INFRA.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 TEST_READY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 chatlogs.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+crates/nexus-runtime/tests/fixtures/p2pg/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/desktop-electron/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 deprecated/desktop-rust/README.md | checkbox-only | total=8 | source-claimed complete=8 | needs review=0 | independently verified=0 | not independently verified=8
@@ -238,6 +239,7 @@ docs/features/nexus-proxy.md | checkbox-only | total=0 | source-claimed complete
 docs/features/nexus-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nexus-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nexus-ternary-kernels.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/nxm-segment-encryption.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/nxu-updates.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/omnimodal-generative-cortex.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/p2p-ai-profile.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -296,8 +298,11 @@ docs/project-memory/README.md | checkbox-only | total=0 | source-claimed complet
 docs/project-memory/STANDING-RULES.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/MEMORY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/arena-suggestions.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/auto-tuning.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/benchmarks-and-drive-safeguards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/code-signing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/credits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/desktop-features.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/desktop-parity-2.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/desktop-redesign.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/develop-tab.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -310,21 +315,31 @@ docs/project-memory/memory/mid-prompt-injection.md | checkbox-only | total=0 | s
 docs/project-memory/memory/mock-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/model-growth.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/multi-device-compute.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/native-backends.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/native-format-loading.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/native-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/neuro-synaptic.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/omnimodal-generative-cortex.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/open-prs.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/p2p-nexus-restructure.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/pc-run-queue.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/peer-swarm-history.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/peer-swarm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/public-site.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/public-website.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/real-media-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/router9.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/rubiks-cube-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/runtime-methods.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/security-scans.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/serving-wiring.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/sweep-modes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/universal-nxm-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/universal-roadmaps.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/unx-implementation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/w8-roadmap-verification.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/workflow-usage-limit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/advisory-scan-log.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/mock-audit-2026-11-29.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -428,7 +443,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=72 | needs review=16788 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=74 | needs review=16786 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -3082,7 +3097,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=72 | needs review=16788 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=74 | needs review=16786 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -3137,8 +3152,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:106 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-027 | **`CAP-027` — Corrupt-Page Fault Tolerance & Graceful Micro-Cell Bypass (`Neural RAID / ECC`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:109 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
-[ ] CAP-028 | **`CAP-028` — Encrypted-at-Rest Per-Segment Envelopes (`Selective Segment Encryption`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:112 | source-unchecked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
+[x] CAP-028 | **`CAP-028` — Encrypted-at-Rest Per-Segment Envelopes (`Selective Segment Encryption`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:112 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-029 | **`CAP-029` — Cross-Platform Universal File Handle (`Single File Runs as HuggingFace SafeTensors AND Native NEXUS Package`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:115 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [ ] CAP-030 | **`CAP-030` — Sub-Layer Pipeline Micro-Slicing (`Intra-Layer Streaming for Ultra-Constrained < 128 MB Edge Devices`)**:
@@ -4163,8 +4178,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1710 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
 [ ] CAP-540 | **`CAP-540` — `POST /v1/nexus/db/query` — Hybrid SQL + FTS5 BM25 + Vector + Property-Graph Co-Processor API**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1713 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
-[ ] CAP-541 | **`CAP-541` — `GET /v1/nexus/artifacts/{id}/slice` — Zero-Copy Airlock 4-Mode Slicing & Byte-Pointer Resolution API**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1716 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
+[x] CAP-541 | **`CAP-541` — `GET /v1/nexus/artifacts/{id}/slice` — Zero-Copy Airlock 4-Mode Slicing & Byte-Pointer Resolution API**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1716 | source-checked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
 [ ] CAP-542 | **`CAP-542` — `POST /v1/nexus/contracts/trap` — Custom Neuro-Symbolic `<COMPUTE_TRAP>` Registration API**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1719 | source-unchecked | independently-verified=no | section=Domain XIV (`CAP-521`–`CAP-560`): Built-In Developer API Services (`/v1/nexus/*`), Framework Endpoints, Programmable SLA Governors & Multi-Tenant Neural Workspaces
 [ ] CAP-543 | **`CAP-543` — `POST /v1/nexus/latent/exchange` — Binary Latent Thought Bus Endpoint (`100× Faster Agent-to-Agent Telepathy`)**:

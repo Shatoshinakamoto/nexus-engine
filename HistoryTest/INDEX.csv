@@ -1648,3 +1648,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_212842Z_nexus-ollama_bed7bea,2026-12-07T21:28:42Z,nexus-ollama,bed7bea,,cloud container,pass,2,0,0,No-overwrite publish for .nexus/.nxm conversion outputs (CWE-367)
 2026-12-07_212849Z_p2p-desktop_bed7bea,2026-12-07T21:28:49Z,p2p-desktop,bed7bea,,cloud container,pass,4,0,0,"Batch 2 re-run: Share compute card, bridge actions, --p2p sidecar staging"
 2026-12-07_212855Z_fourth-mode-caps_422028f,2026-12-07T21:28:55Z,fourth-mode-caps,422028f,,cloud container,pass,71,0,0,"Fourth mode contract tests: CAP-028, CAP-541, state API"
+2026-12-07_213051Z_fourth-mode-caps_7c235bd,2026-12-07T21:30:51Z,fourth-mode-caps,7c235bd,,cloud container,pass,71,0,0,"Fourth mode contract tests: CAP-028, CAP-541, state API (evidence run)"

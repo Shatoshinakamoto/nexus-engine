@@ -1,3 +1,21 @@
+## 2026-12-07 - Fourth mode: CAP-028 segment encryption, CAP-541 artifact slices, cognitive git integrity (74 CAP ids)
+
+### Added
+- `nexus-ollama` `nxm_segment_crypto.rs`: per-segment, per-page AES-256-GCM envelopes for `.nxm` v2 with
+  random-access page decrypt ([`features/nxm-segment-encryption.md`](./features/nxm-segment-encryption.md)).
+- `nexus-airlock` queries `head:N`, `tail:N`, `bbox:L1,C1,L2,C2`, `bytes:S-E` / `<COPY_SPAN S E>`; proxy route
+  `GET /v1/nexus/artifacts/{id}/slice?q=` (also `/nexus/artifacts/{id}/slice`).
+- Runtime `POST /v1/nexus/state/checkout`; merge responses list `conflicting_keys`.
+- Contract tests: CAP-028, CAP-541 (proxy), Domain XIV state and dataset routes over HTTP with the management token.
+
+### Fixed
+- Cognitive git commits are immutable and content addressed (V2 id over every field): revert with a lesson creates
+  a child commit instead of editing the target; merge keeps branch A's value on conflicting keys and reports them
+  instead of letting B overwrite silently; branch names, delta length and binding sizes are validated.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd` (all passed); `scripts/fourth_mode_cap_evidence.py` now reads `#[tokio::test]` tests.
+
 ## 2026-12-07 - Sweep roadmap: sources, streaming, opt-in extras, model defaults, document chat
 
 ### Added

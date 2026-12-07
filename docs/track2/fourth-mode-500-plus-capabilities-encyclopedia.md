@@ -109,7 +109,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 27. [x] **`CAP-027` — Corrupt-Page Fault Tolerance & Graceful Micro-Cell Bypass (`Neural RAID / ECC`)**:
     - *Gap Today*: A single bad disk sector or bit-flip in a `.safetensors` or `.gguf` file crashes the entire model loader.
     - *NEXUS Mechanism*: If a 4KB `Micro-Cell` fails its `SEG 7` SHA-256 Merkle check on read, the runtime logs a security alert, masks out that single `Micro-Cell`, and redistributes its router weight to the next-nearest sibling centroid without crashing inference.
-28. [ ] **`CAP-028` — Encrypted-at-Rest Per-Segment Envelopes (`Selective Segment Encryption`)**:
+28. [x] **`CAP-028` — Encrypted-at-Rest Per-Segment Envelopes (`Selective Segment Encryption`)**:
     - *Gap Today*: Encrypting a model file forces decrypting the entire 100 GB file before `mmap` can work.
     - *NEXUS Mechanism*: Supports AES-256-XTS / ChaCha20 page-level encryption on specific segments (e.g., encrypting proprietary `SEG 4` Engrams and `SEG 7` `.nxdelta` skills while keeping base `SEG 2` weights unencrypted), decrypting individual 4KB pages in registers upon DMA read.
 29. [x] **`CAP-029` — Cross-Platform Universal File Handle (`Single File Runs as HuggingFace SafeTensors AND Native NEXUS Package`)**:
@@ -1713,7 +1713,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 540. [ ] **`CAP-540` — `POST /v1/nexus/db/query` — Hybrid SQL + FTS5 BM25 + Vector + Property-Graph Co-Processor API**:
      - *Gap Today*: Developers have to deploy and query 3 separate database services to get keyword, vector, and graph search.
      - *NEXUS API Contract*: Executes unified hybrid queries across `NexusStore` and `SEG 4` Spatial Engrams in a single ACID call with Bitemporal (`as_of_utc`) filtering and contradiction preservation.
-541. [ ] **`CAP-541` — `GET /v1/nexus/artifacts/{id}/slice` — Zero-Copy Airlock 4-Mode Slicing & Byte-Pointer Resolution API**:
+541. [x] **`CAP-541` — `GET /v1/nexus/artifacts/{id}/slice` — Zero-Copy Airlock 4-Mode Slicing & Byte-Pointer Resolution API**:
      - *Gap Today*: Retrieving a slice of a large tool output requires re-running the tool or parsing whole files in client code.
      - *NEXUS API Contract*: Resolves `jsonpath:`, `lines:`, `regex:`, `head:`/`tail:`, `bbox:`, and `<COPY_SPAN>` byte-range queries against content-addressed Airlock artifacts (`art_<hash12>`) in `< 1 ms`.
 542. [ ] **`CAP-542` — `POST /v1/nexus/contracts/trap` — Custom Neuro-Symbolic `<COMPUTE_TRAP>` Registration API**:
