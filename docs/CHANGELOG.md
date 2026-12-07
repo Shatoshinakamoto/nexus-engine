@@ -1,3 +1,17 @@
+## 2026-12-07 - CPU topology and measured bandwidth in the hardware profile (MDC-1, RTM-1)
+
+### Added
+- `crates/nexus-runtime/src/cpu_topology.rs`: sockets, physical/logical cores, P/E cores, caches and NUMA nodes from
+  Linux sysfs, Windows `GetLogicalProcessorInformationEx` or macOS `sysctl`; `HardwareProfile.cpu_topology`.
+- `crates/nexus-runtime/src/mem_bandwidth.rs`: read-bandwidth sweep with the 90 % knee, cached per process;
+  `HardwareProfile.mem_bandwidth` (opt-in `NEXUS_BANDWIDTH_PROBE=1` or `with_measured_bandwidth()`).
+- `evaluate_device_tune` uses the measured bandwidth when present; plans carry `dram_bandwidth_mb_s` and
+  `dram_bandwidth_source`.
+- `nexus-fit --hardware` prints the profile. Docs: `features/cpu-topology-and-bandwidth.md`.
+
+### Fixed
+- `fast_kernels.rs` tests are gated to x86_64 so `cargo test` builds on aarch64 (reported by the latency thread).
+
 ## 2026-12-07 - Arena PC pass results
 
 ### Changed

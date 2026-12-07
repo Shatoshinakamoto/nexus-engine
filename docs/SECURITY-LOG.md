@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — CPU topology and bandwidth probes (MDC-1, RTM-1)
+- **Type:** hardening (new feature, secure by default)
+- **CVE / CWE / advisory:** CWE-20, CWE-78, CWE-125, CWE-362, CWE-400, CWE-755, CWE-770
+- **Severity:** none (new code)
+- **Affected:** crates/nexus-runtime/src/{cpu_topology.rs, mem_bandwidth.rs, hardware.rs, bin/nexus-fit.rs}
+- **What changed:** new read-only OS probes. Every sysfs file read is capped at 64 KiB and CPU ids at 4096;
+  sysctl runs from a fixed path with fixed arguments and no shell; the Windows buffer is capped at 16 MiB, kept
+  aligned, and each record's length is checked before its body is copied into a zeroed local. The bandwidth probe
+  clamps its buffer (16-256 MiB) and threads (1-64), uses scoped threads over disjoint chunks, and is opt-in.
+- **Why it is secure now:** bounded input and resource use (NIST SI-10, SC-5), no command interpreter, every
+  failure falls back to the logical CPU count.
+- **Verification:** `cargo test --release -p nexus-runtime --lib -- cpu_topology mem_bandwidth hardware` (22 pass);
+  Windows and macOS targets compile-checked with clippy (no warnings). HistoryTest run `runtime-topology` 2026-12-07.
+
 ## 2026-12-07 — `nexus` agent: model actions confined to the folder and to approved commands
 - **Type:** hardening (new feature, secure by default)
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-73, CWE-78, CWE-200, CWE-214, CWE-319, CWE-400, CWE-538; OWASP LLM01/LLM02

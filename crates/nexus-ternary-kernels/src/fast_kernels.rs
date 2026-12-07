@@ -1025,7 +1025,9 @@ unsafe fn f16_exact(
     }
 }
 
-#[cfg(test)]
+// The tests call the x86_64-only AVX2/F16C kernels (half, q8_exact*, ...), so they build only
+// there; other targets use the classic kernels, which ops.rs tests cover.
+#[cfg(all(test, target_arch = "x86_64"))]
 mod tests {
     use super::*;
     use crate::ops::{f16_to_f32, f32_to_f16};
