@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — SWM-17: profile gates on peer stages
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-367, CWE-400
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`, `swarm_node.rs`, `swarm_profile.rs`, `engine.rs`
+- **What changed:** a peer may name a gate profile only by id (`profile=` + exactly 16 lowercase hex); the stage runs it only if this node holds that profile for that swarm, verified (trusted signer, model base digest) from the exact bytes whose SHA-256 is the id; ambiguous references are refused; at most 16 profiles per swarm; bare `profile` refused. The profile is per stage state, so the shared engine and other users are unchanged.
+- **Why it is secure now:** a peer cannot make this node run an unverified or arbitrary profile (CWE-345); read-once-then-verify-then-hash avoids a check/use gap (CWE-367); bounded store (CWE-400).
+- **Verification:** `swarm_stage_lab` profile tests (synthetic + real); run linked in the changelog.
+
 ## 2026-12-07 — SWM-16: concurrent staged runs and slow-peer moves
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-770, CWE-400, CWE-664

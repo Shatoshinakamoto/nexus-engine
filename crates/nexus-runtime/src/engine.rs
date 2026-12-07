@@ -1002,6 +1002,9 @@ pub struct InferenceState {
     /// a peer stage can run the gate the requesting node chose without changing the engine for anyone else. Set
     /// only by crate code for states that never use the prefix cache (cached KV pages assume the engine gate).
     pub(crate) gate: Option<crate::neuro_gate::ActivationGate>,
+    /// SWM-17: this state's own calibrated gate profile for `GateMode::Profile` (`None` = the engine's profile),
+    /// so a peer stage can run a profile the requesting node chose. Same rules as `gate`.
+    pub(crate) gate_profile: Option<std::sync::Arc<crate::neuro_gate::GateProfile>>,
 }
 
 impl InferenceState {
@@ -1013,6 +1016,11 @@ impl InferenceState {
     /// reused by sessions running the engine gate), and only `swarm_stage` states, which never do, set it.
     pub(crate) fn set_gate(&mut self, gate: Option<crate::neuro_gate::ActivationGate>) {
         self.gate = gate;
+    }
+
+    /// SWM-17: use `profile` for `GateMode::Profile` on this state only (`None` = the engine's profile).
+    pub(crate) fn set_gate_profile(&mut self, profile: Option<std::sync::Arc<crate::neuro_gate::GateProfile>>) {
+        self.gate_profile = profile;
     }
 
     /// AR-07: frees the out-of-window pages of the sliding-window caches of layers `layers` (only caches that
@@ -2024,12 +2032,13 @@ impl NexusEngine {
 
     /// Keep fractions `(ffn input, ffn intermediate)` for one layer under the current gate: the fixed `sdown` /
     /// `sffn` fractions, or the calibrated profile's row (NNS-1c). `None` means dense for that site.
-    fn nns_keeps(&self, nns: &crate::neuro_gate::ActivationGate, index: usize) -> (Option<f32>, Option<f32>) {
+    fn nns_keeps(&self, nns: &crate::neuro_gate::ActivationGate, index: usize, own: Option<&crate::neuro_gate::GateProfile>) -> (Option<f32>, Option<f32>) {
         use crate::neuro_gate::GateMode;
         match nns.mode {
             GateMode::Profile => {
                 let guard = self.nns_profile.read().unwrap_or_else(|e| e.into_inner());
-                match guard.as_ref().and_then(|p| p.keeps(index)) {
+                // SWM-17: a state's own profile wins over the engine's.
+                match own.or(guard.as_deref()).and_then(|p| p.keeps(index)) {
                     // A keep of (almost) 1 gains nothing and only adds re-quantisation error: run dense.
                     Some(k) => (
                         (k.in_keep < 0.999).then_some(k.in_keep),
@@ -2703,6 +2712,7 @@ impl NexusEngine {
             mrope_block: None,
             ple: None,
             gate: None,
+            gate_profile: None,
         })
     }
 
@@ -6002,7 +6012,8 @@ impl NexusEngine {
 
         let nns = self.gate_for(state);
         // NNS-1b / NNS-1c: keep fractions for this layer (fixed modes or the calibrated profile).
-        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index);
+        let own_profile = state.gate_profile.clone();
+        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index, own_profile.as_deref());
         if let crate::neuro_gate::GateMode::Calibrate(eps) = nns.mode {
             let k = self.needed_keep_output(gate_name, norm_buf, eps)?;
             self.nns_calib_record(layer.index, true, k);
@@ -6359,7 +6370,8 @@ impl NexusEngine {
         // sparsified input is computed once and shared by every selected expert and the shared expert. Block modes
         // (`keep=` / `tau=`) stay dense-layer only: they lost too much quality there (plan section 7.1).
         let nns = self.gate_for(state);
-        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index);
+        let own_profile = state.gate_profile.clone();
+        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index, own_profile.as_deref());
         let sparse_in = in_keep.map(|keep| {
             let mut xs = norm_buf.to_vec();
             let mut idx = Vec::new();
@@ -10068,6 +10080,7 @@ mod mrope_tests {
             mrope_block: Some((10, vec![[10, 10, 10], [10, 10, 11]])),
             ple: None,
             gate: None,
+            gate_profile: None,
         };
         assert_eq!(st.rope_pos(12).unwrap(), 7);
         assert!(st.rope_pos(4).is_err());

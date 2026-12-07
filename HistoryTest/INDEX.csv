@@ -1636,3 +1636,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_211723Z_nexus-cli-agent_8be56f9,2026-12-07T21:17:23Z,nexus-cli-agent,8be56f9,,cloud container,pass,21,0,,agent_ + work_loop unit tests after CLI-4/7/8
 2026-12-07_211926Z_runtime-threads_4d154e7,2026-12-07T21:19:26Z,runtime-threads,4d154e7,,cloud container,pass,,,,"MDC-2 matvec thread curve (1,2,4,8,topology) on Qwen 0.5B and SmolLM2 Q8_0"
 2026-12-07_212410Z_swarm_de73b27,2026-12-07T21:24:10Z,swarm,de73b27,,cloud container,pass,23,0,0,SWM-16 slow-peer re-placement and several sessions per stage peer
+2026-12-07_213412Z_swarm_84b9f77,2026-12-07T21:34:12Z,swarm,84b9f77,,cloud container,pass,72,0,1,SWM-17 profile gates on peer stages
