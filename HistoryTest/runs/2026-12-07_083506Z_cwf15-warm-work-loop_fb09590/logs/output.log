@@ -1,0 +1,23 @@
+{"warm": false, "passed": false, "rounds": null, "model_calls": null, "seconds": 0.0, "seconds_per_call": 0.0, "resumed_tokens": 0, "exit": 1, "log_tail": "threads: coordinator th_bc4793a4d5b4e5e1, workers th_4be48cef467c1025\nnexus-develop: The model endpoint did not answer: error sending request for url (http://127.0.0.1:11500/v1/chat/completions)\n", "trial": 1}
+{"warm": true, "passed": false, "rounds": null, "model_calls": null, "seconds": 0.0, "seconds_per_call": 0.0, "resumed_tokens": 0, "exit": 1, "log_tail": "threads: coordinator th_2a5bf97b11c897f5, workers th_a5b3a0f3ad1aad31\nnexus-develop: The model endpoint did not answer: error sending request for url (http://127.0.0.1:11500/v1/chat/completions)\n", "trial": 1}
+{"warm": false, "passed": false, "rounds": null, "model_calls": null, "seconds": 0.0, "seconds_per_call": 0.0, "resumed_tokens": 0, "exit": 1, "log_tail": "threads: coordinator th_9a17d2dbf4e57a5b, workers th_e14f29ef0043d5d9\nnexus-develop: The model endpoint did not answer: error sending request for url (http://127.0.0.1:11500/v1/chat/completions)\n", "trial": 2}
+{"warm": true, "passed": false, "rounds": null, "model_calls": null, "seconds": 0.0, "seconds_per_call": 0.0, "resumed_tokens": 0, "exit": 1, "log_tail": "threads: coordinator th_40b8bed4613258de, workers th_423ec7b73d29a1bd\nnexus-develop: The model endpoint did not answer: error sending request for url (http://127.0.0.1:11500/v1/chat/completions)\n", "trial": 2}
+{
+ "model": "coder15",
+ "summary": {
+  "cold": {
+   "runs": 2,
+   "passed": 0,
+   "model_calls": 1,
+   "seconds_per_call": 0.0,
+   "resumed_tokens": 0
+  },
+  "warm": {
+   "runs": 2,
+   "passed": 0,
+   "model_calls": 1,
+   "seconds_per_call": 0.0,
+   "resumed_tokens": 0
+  }
+ }
+}

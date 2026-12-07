@@ -1,0 +1,32 @@
+{"calls": 3, "checks": 3, "prompt_tokens": 1317, "answer_tokens": 369, "resumed_tokens": 0, "passed": false, "mode": "A-rounds", "trial": 1, "seconds": 65.3}
+{"calls": 4, "checks": 4, "prompt_tokens": 1562, "answer_tokens": 492, "injected": 0, "inject_refused": 1, "passed": false, "fallback_rounds": 3, "mode": "B-inject", "trial": 1, "seconds": 75.7}
+{"calls": 3, "checks": 3, "prompt_tokens": 1314, "answer_tokens": 369, "resumed_tokens": 926, "passed": false, "mode": "C-linger", "trial": 1, "seconds": 38.9}
+{"calls": 3, "checks": 3, "prompt_tokens": 1314, "answer_tokens": 369, "resumed_tokens": 0, "passed": false, "mode": "A-rounds", "trial": 2, "seconds": 59.5}
+{"calls": 4, "checks": 4, "prompt_tokens": 1556, "answer_tokens": 492, "injected": 0, "inject_refused": 1, "passed": false, "fallback_rounds": 3, "mode": "B-inject", "trial": 2, "seconds": 75.1}
+{"calls": 3, "checks": 3, "prompt_tokens": 1317, "answer_tokens": 369, "resumed_tokens": 927, "passed": false, "mode": "C-linger", "trial": 2, "seconds": 38.1}
+{
+ "model": "coder15",
+ "summary": {
+  "A-rounds": {
+   "passed": 0,
+   "trials": 2,
+   "mean_seconds": 62.4,
+   "mean_calls": 3.0,
+   "mean_prompt_tokens": 1315.5
+  },
+  "B-inject": {
+   "passed": 0,
+   "trials": 2,
+   "mean_seconds": 75.4,
+   "mean_calls": 4.0,
+   "mean_prompt_tokens": 1559.0
+  },
+  "C-linger": {
+   "passed": 0,
+   "trials": 2,
+   "mean_seconds": 38.5,
+   "mean_calls": 3.0,
+   "mean_prompt_tokens": 1315.5
+  }
+ }
+}

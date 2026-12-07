@@ -1,3 +1,22 @@
+## 2026-12-07 - Coordinator workflows: warm work-loop rounds (CWF-15)
+
+### Added
+- `nexus-develop work --warm`: each worker resumes its previous KV on `nexus-runtime` (MPX-10 hot sessions);
+  `work_loop::Model::chat_slot`, `HttpModel.warm`. Measured -34% seconds per model call (Qwen2.5-Coder 1.5B).
+- `scripts/cwf15_feedback_measure.py`, `scripts/cwf15_warm_measure.py` (measurements).
+
+### Changed
+- Worker prompts put the item, instructions and check first (stable prefix), then context, inbox and current files.
+- The planner merges an item that repeats one earlier item's file into it instead of refusing the plan.
+
+### Not built (measured)
+- Mid-answer injection of check failures: the check result always arrived after the worker's answer had ended.
+
+### Evidence
+- [`2026-12-07_082848Z_cwf15-feedback_fb09590`](../HistoryTest/runs/2026-12-07_082848Z_cwf15-feedback_fb09590/RUN.md),
+  [`2026-12-07_083528Z_cwf15-warm-work-loop_fb09590`](../HistoryTest/runs/2026-12-07_083528Z_cwf15-warm-work-loop_fb09590/RUN.md),
+  [`2026-12-07_082842Z_work-loop_fb09590`](../HistoryTest/runs/2026-12-07_082842Z_work-loop_fb09590/RUN.md).
+
 ## 2026-12-07 - Desktop chat: long chats skip off-screen messages (LC-66)
 
 ### Changed
