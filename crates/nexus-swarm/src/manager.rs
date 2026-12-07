@@ -109,6 +109,14 @@ impl ManagerConfig {
     }
 }
 
+/// The first address of `addrs` in the swarm socket's family (`v4` = IPv4), or `None`.
+///
+/// Resolvers may list IPv6 first (seen on Windows for the default STUN servers, `SWM-13`); an IPv4 socket cannot
+/// send to it, so taking the first entry blindly left the public address unknown.
+fn first_of_family(addrs: &[SocketAddr], v4: bool) -> Option<SocketAddr> {
+    addrs.iter().copied().find(|a| a.is_ipv4() == v4)
+}
+
 /// A model this node is in the swarm of.
 #[derive(Debug, Clone)]
 struct Joined {
@@ -236,10 +244,13 @@ impl SwarmManager {
         if !cfg.lab {
             let tsock = tokio::net::UdpSocket::from_std(std_sock.try_clone().map_err(|_| ManagerError::Socket)?).map_err(|_| ManagerError::Socket)?;
             let opts = crate::client::QueryOptions { total_timeout: Duration::from_secs(4), ..Default::default() };
+            // SWM-13 (PC run 2026-12-07): Windows resolvers list IPv6 first, and an IPv4 socket cannot send to an
+            // IPv6 server, so pick the first address of the socket's own family.
+            let family_v4 = cfg.bind.is_ipv4();
             for s in cfg.settings.stun_servers.iter().take(3) {
                 let Ok(addrs) = crate::client::resolve_server(s, false).await else { continue };
-                let Some(a) = addrs.first() else { continue };
-                if let Ok(p) = crate::client::binding(&tsock, *a, &opts).await {
+                let Some(a) = first_of_family(&addrs, family_v4) else { continue };
+                if let Ok(p) = crate::client::binding(&tsock, a, &opts).await {
                     public = Some(p);
                     break;
                 }
@@ -525,7 +536,9 @@ impl Inner {
     async fn pinned_server_addr(&self, hp: &str) -> Option<SocketAddr> {
         let widen = self.cfg.lab || self.cfg.private_servers;
         let addrs = crate::client::resolve_server(hp, widen).await.ok()?;
-        addrs.into_iter().find(|a| {
+        // Same family as the swarm socket (Windows resolvers can list IPv6 first; SWM-13).
+        let family_v4 = self.endpoint.local_addr().map(|l| l.is_ipv4()).unwrap_or(true);
+        addrs.into_iter().filter(|a| a.is_ipv4() == family_v4).find(|a| {
             self.cfg.lab || crate::addr::is_public_ip(a.ip()) || (self.cfg.private_servers && crate::addr::is_lan_ip(a.ip()))
         })
     }
@@ -767,6 +780,15 @@ impl Inner {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stun_server_address_matches_the_socket_family() {
+        let v6: SocketAddr = "[2606:4700::1]:3478".parse().unwrap();
+        let v4: SocketAddr = "162.159.207.0:3478".parse().unwrap();
+        assert_eq!(first_of_family(&[v6, v4], true), Some(v4));
+        assert_eq!(first_of_family(&[v6, v4], false), Some(v6));
+        assert_eq!(first_of_family(&[v6], true), None);
+    }
 
     #[test]
     fn lan_ip_is_private_or_none() {

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-07 - Swarm: STUN servers picked in the socket's address family (SWM-13)
+
+### Fixed
+- A Windows node never learned its public address with the default STUN list: the resolver lists IPv6 first and the manager sent from its IPv4 socket to the first address. `manager::first_of_family` now picks the first address of the socket's family, for STUN servers and for pinned rendezvous/relay servers. Test `stun_server_address_matches_the_socket_family`.
+
+### Evidence
+- PC two-NAT run [`HistoryTest/runs/2026-12-07_032800Z_swarm_01aac3c`](../HistoryTest/runs/2026-12-07_032800Z_swarm_01aac3c/RUN.md): Windows node + Linux node behind Podman and WSL NAT met at a LAN rendezvous (`NEXUS_SWARM_PRIVATE_SERVERS=1`); no direct path, the relay carried the 676 MB GGUF in 316 s (the 2 MiB/s per-node relay cap), SHA-256 equal. Found the bug above.
+
 ## 2026-12-07 - Swarm: dev-only private-address servers (SWM-13)
 
 ### Added

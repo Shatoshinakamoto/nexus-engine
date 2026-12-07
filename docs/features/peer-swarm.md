@@ -490,6 +490,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 ## 6. Limitations and known risks
 
 - The cloud container cannot send UDP (HTTPS proxy only), so real-server checks run on the owner's PC.
+- Two nodes on one PC (Windows host and its WSL/Podman VM) cannot hole-punch to each other through the home router (no hairpin path found on 2026-12-07); they meet through the relay, which caps each node at about 2 MiB/s by default. A rendezvous/relay server on a private address needs `NEXUS_SWARM_PRIVATE_SERVERS=1` on the nodes (INSECURE — DEV ONLY) and `--lab` on the server, whose public mode refuses private sources.
 - `stun.l.google.com` and `stun1.l.google.com` can resolve to one IP; then the mapping class rests on Cloudflare vs Google.
 - Only the first RFC 5780 test (mapping) is done; filtering behaviour is learned by trying to punch (`SWM-6`).
 - Requests with unknown comprehension-required attributes are dropped rather than answered with 420 (deliberate,
