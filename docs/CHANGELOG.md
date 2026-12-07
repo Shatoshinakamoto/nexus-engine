@@ -15,6 +15,21 @@
   Drafting is only chosen on machines measured memory-bound (eta >= 0.65): the first rule set was 0.94-0.97x on the
   cloud VM; the final one is 0.99-1.20x with the same tokens (`HistoryTest/runs/2026-12-07_231548Z_runtime-auto_eb32c5b`).
 
+## 2026-12-07 - Fourth mode Domains III-V: backbones, self-growth, assimilation
+
+### Added
+- Opt-in modules `crates/nexus-runtime/src/fourth_mode_backbones.rs` (Domain III), `fourth_mode_growth.rs`
+  (Domain IV) and `fourth_mode_assimilation.rs` (Domain V); nothing in the default runtime calls them.
+- `crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs` (102 contract and grid tests), added to the FM-V
+  evidence TEST_FILES. Page: `docs/features/fourth-mode-backbones-growth-assimilation.md`.
+- PC checks FM-PC-III-1, FM-PC-IV-1, FM-PC-V-1.
+
+### Changed
+- FM-V: 709 / 16,860 CAP ids verified at contract level (+191: Domain III 61, IV 86, V 66 of 1,117 each).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b`](../HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b/RUN.md)
+
 ## 2026-12-07 - LoRA trainer: NaN gradients on Qwen3 fixed
 
 ### Fixed

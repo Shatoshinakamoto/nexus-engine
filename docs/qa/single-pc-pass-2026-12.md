@@ -120,6 +120,20 @@ Numbered from 20 so parallel fourth mode threads do not collide.
   `/contracts/trap/invoke`, `/verify/proof` and `GET /v1/nexus/verify/key` from PowerShell (`Invoke-RestMethod`);
   confirm 401 without the token. Note for later: the oracle signing key is per process (not persisted yet).
 
+## Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+
+CPU only, no GPU. Page: `docs/features/fourth-mode-backbones-growth-assimilation.md`.
+
+- [ ] FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
+  archive the run and compare with `HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b` (102 pass). Checks f32 numerics of NSA, MLA,
+  mLSTM, YaRN and the DFA masks on MSVC x86-64.
+- [ ] FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
+  promotion test (CAP-150, 4 reader threads) pass on Windows; run CAP-150 10 times
+  (`cargo test ... cap150 -- --test-threads=1` in a loop) to check it is not flaky under the Windows scheduler.
+- [ ] FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
+  small `cargo test -- --ignored` harness or a scratch binary) and record how many manifests verify and how long
+  hashing takes; write nothing outside `A:\nexus-tests\fmv\`.
+
 ## P2P-AI restructure (NR) checks (added 2026-12-07)
 
 Run in the P2P-AI repository (Go gateway, Go node, directory); source of truth: P2P-AI

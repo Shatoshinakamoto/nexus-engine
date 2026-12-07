@@ -11,6 +11,20 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** no committed value protects anything, so no rotation or history rewrite is needed (NIST IA-5(7)).
 - **Verification:** P2P-AI `docs/security/history-scan-2026-12-05.md` (HS-08) and P2P-AI `HistoryTest/runs/2026-12-07_231552Z_security-scan_b361c21`.
 
+## 2026-12-07 — Fourth mode Domains III–V: integrity and input controls in new opt-in modules
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-20, CWE-22, CWE-89, CWE-345, CWE-347, CWE-359, CWE-362, CWE-369, CWE-400, CWE-1333
+- **Severity:** n/a (new opt-in code, not reachable from any route yet)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_{backbones,growth,assimilation}.rs`
+- **What changed:** size caps and finiteness checks on all inputs; parameterised SQL for the ledger store;
+  SHA-256 hash chains for ledger rows, benchmarks and growth logs; Ed25519 signed evolution certificates and
+  conversion chains; single-component paths plus temp-and-rename writes; oracle-gated teacher harvesting; PII and
+  secret scrubbing with CSPRNG differential-privacy noise; median/MAD Byzantine-robust aggregation.
+- **Why it is secure now:** tampering, forged history, traversal and unverified data are refused fail-closed
+  (NIST SI-7, SI-10, AU-10, SC-13).
+- **Verification:** 102 tests incl. tamper, forgery, traversal and overflow cases;
+  `HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b`.
+
 ## 2026-12-07 — LoRA trainer: non-finite gradients from sigmoid overflow
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-754 (unchecked exceptional condition), CWE-682 (incorrect calculation)
