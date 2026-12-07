@@ -915,6 +915,8 @@ export interface Bridge {
     preview(input: string, passphrase?: string): Promise<SettingsPreviewResult>;
     apply(handle: string, passphrase?: string): Promise<SettingsApplyResult>;
     revoke(code: string, revokeToken: string): Promise<{ ok: true } | SettingsFail>;
+    /** Starts or stops offering this computer's share folder on the local network; no argument = state only. */
+    lanServe(on?: boolean): Promise<{ ok: true; on: boolean } | SettingsFail>;
   };
   develop: {
     get(projectId?: string): Promise<{ ok: true; board: DevBoard } | DevelopFail>;

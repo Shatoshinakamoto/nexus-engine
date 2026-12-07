@@ -371,6 +371,7 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.settingsBundle.preview("3f9a-1c02-77be-d410"),
     bridge.settingsBundle.apply("0123456789abcdef01234567"),
     bridge.settingsBundle.revoke("3f9a-1c02-77be-d410", "0".repeat(32)),
+    bridge.settingsBundle.lanServe(),
     bridge.develop.get(),
     bridge.develop.act("itemAdd", { projectId: "pj_0123456789abcdef", title: "x" }, "model"),
     bridge.coord.get(),

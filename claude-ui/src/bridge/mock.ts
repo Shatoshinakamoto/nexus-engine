@@ -1730,6 +1730,10 @@ export function createMockBridge(): Bridge {
       async revoke() {
         return delay({ ok: true as const });
       },
+      async lanServe(on) {
+        if (on !== undefined) demoLanServe = on;
+        return delay({ ok: true as const, on: demoLanServe });
+      },
     },
     develop: {
       async get(projectId) {
@@ -1782,6 +1786,9 @@ export function createMockBridge(): Bridge {
   }
   return bridge;
 }
+
+/** Browser preview: the "Offer my shares on this network" switch (nothing listens). */
+let demoLanServe = false;
 
 /** A 21x21 demo matrix with the three QR finder squares, for the browser preview only (not scannable). */
 function demoQrRows(): string[] {

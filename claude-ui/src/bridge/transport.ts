@@ -148,6 +148,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       preview: (input, passphrase) => c("settings.bundlePreview", passphrase ? { input, passphrase } : { input }),
       apply: (handle, passphrase) => c("settings.bundleApply", passphrase ? { handle, passphrase } : { handle }),
       revoke: (code, revokeToken) => c("settings.shareRevoke", { code, revokeToken }),
+      lanServe: (on) => c("settings.lanServe", on === undefined ? {} : { on }),
     },
     develop: {
       get: (projectId) => c("develop.get", projectId ? { projectId } : {}),

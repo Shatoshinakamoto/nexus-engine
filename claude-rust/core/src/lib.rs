@@ -47,6 +47,7 @@ pub mod redact;
 pub mod settings_bundle;
 pub mod settings_cm;
 pub mod settings_pack;
+pub mod settings_lan;
 pub mod settings_share;
 pub mod setup;
 pub mod stream;

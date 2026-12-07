@@ -36,6 +36,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::{LazyLock, Mutex};
 
 /// Previewed imports: handle -> (checked bundle, time ms).
+/// The running "Offer my shares on this network" responder (crate::settings_lan), if the person switched it on.
+/// Not saved: it is off again after every app start (NIST CM-7).
+static LAN: LazyLock<tokio::sync::Mutex<Option<crate::settings_lan::LanServer>>> =
+    LazyLock::new(|| tokio::sync::Mutex::new(None));
+
 static PENDING: LazyLock<Mutex<HashMap<String, (Value, f64)>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 const PENDING_MS: f64 = 10.0 * 60.0 * 1000.0;
@@ -339,9 +344,16 @@ impl Bridge {
                     }
                 }
             }
+            // Then the local network, when Connections are on (the person's network switch; crate::settings_lan).
+            if env.is_none() && self.connections_state().await.is_ok_and(|st| st.enabled) {
+                env = crate::settings_lan::find(&id, None, std::time::Duration::from_millis(1500))
+                    .await
+                    .ok()
+                    .flatten();
+            }
             let Some(env) = env else {
                 return Ok(bad(
-                    "No settings found for that code. It may have expired, been used up or revoked, or be stored on a relay this computer does not use.",
+                    "No settings found for that code. It may have expired, been used up or revoked, or be stored on a relay or computer this one cannot reach.",
                 ));
             };
             if sp::envelope_kdf(&env).is_some_and(|k| k.needs_passphrase()) && pass.is_none() {
@@ -532,6 +544,33 @@ impl Bridge {
     }
 
     /// `settings.shareRevoke`.
+    /// `settings.lanServe`: `{on: true|false}` starts or stops offering this computer's share folder on the local
+    /// network; `{}` only reports the state. Person-only (the window); needs Connections on.
+    ///
+    /// Security: off by default and after every restart; only ciphertext, only to local addresses
+    /// (crate::settings_lan); the Connections switch is the person's network consent (NIST AC-3, CM-7).
+    pub(super) async fn settings_lan_serve(&self, p: &Value) -> Result<Value, BridgeError> {
+        let mut lan = LAN.lock().await;
+        match p.get("on").and_then(Value::as_bool) {
+            Some(true) if lan.is_none() => {
+                if !self.connections_state().await.is_ok_and(|st| st.enabled) {
+                    return Ok(json!({ "ok": false, "error": "Connections are off. Switch them on first.", "code": "E_PRIVACY_LOCK" }));
+                }
+                match crate::settings_lan::serve(self.share_folder(), crate::settings_lan::LAN_PORT, true).await {
+                    Ok(srv) => *lan = Some(srv),
+                    Err(e) => return Ok(bad(e)),
+                }
+            }
+            Some(false) => {
+                if let Some(srv) = lan.take() {
+                    srv.stop();
+                }
+            }
+            _ => {}
+        }
+        Ok(json!({ "ok": true, "on": lan.is_some() }))
+    }
+
     pub(super) async fn settings_share_revoke(&self, p: &Value) -> Result<Value, BridgeError> {
         let token = match s_of(p, "code").map(|c| ShareToken::parse(&c)) {
             Some(Ok(t)) => t,
@@ -557,5 +596,14 @@ impl Bridge {
         } else {
             bad("No share with that code and token.")
         })
+    }
+}
+
+
+/// Stops the home-network share listener if it runs. Called when Connections are switched off.
+/// Security: keeps the Connections privacy switch a hard off for every network listener (NIST AC-4).
+pub(crate) async fn stop_lan() {
+    if let Some(srv) = LAN.lock().await.take() {
+        srv.stop();
     }
 }

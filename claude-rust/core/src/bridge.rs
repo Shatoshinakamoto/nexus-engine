@@ -604,6 +604,7 @@ impl Bridge {
             "settings.bundlePreview" => self.settings_bundle_preview(&p).await,
             "settings.bundleApply" => self.settings_bundle_apply(&p).await,
             "settings.shareRevoke" => self.settings_share_revoke(&p).await,
+            "settings.lanServe" => self.settings_lan_serve(&p).await,
             "develop.get" => self.develop_get(&p).await,
             "develop.act" => self.develop_act(&p).await,
             // Coordinator workflows panel (plan CWF-9, 2026-12-07): the window acts as the person.
@@ -1458,6 +1459,9 @@ impl Bridge {
             return Ok(failure(&e));
         }
         if !on {
+            // SECURITY: the privacy switch must close every outward channel, so a running home-network share
+            // listener (settings.lanServe) stops too (NIST AC-4, deny by default).
+            settings_bridge::stop_lan().await;
             self.audit(NewAuditEntry {
                 action: "connections.setEnabled".into(),
                 target: "connections".into(),
@@ -2310,6 +2314,39 @@ mod tests {
             clock,
             fetcher,
         }
+    }
+
+    /// settings.lanServe is locked behind Connections and stops when Connections are switched off
+    /// (privacy switch covers the home-network listener; NIST AC-4).
+    #[tokio::test]
+    async fn lan_share_listener_follows_the_connections_switch() {
+        let s = setup("bridge-lan-serve", vec![]);
+        assert_eq!(
+            code(&s.ok("settings.lanServe", json!({"on": true})).await),
+            "E_PRIVACY_LOCK"
+        );
+        assert_eq!(s.ok("settings.lanServe", json!({})).await["on"], false);
+        s.answers(Some(true));
+        assert_eq!(
+            s.ok("connections.setEnabled", json!({"enabled": true})).await["enabled"],
+            true
+        );
+        let on = s.ok("settings.lanServe", json!({"on": true})).await;
+        if on["ok"] != true {
+            // A host without a free UDP port 47731 or multicast cannot run this part; the lock check above still ran.
+            eprintln!("lan listener could not start here: {on}");
+            return;
+        }
+        assert_eq!(on["on"], true);
+        assert_eq!(
+            s.ok("connections.setEnabled", json!({"enabled": false})).await["enabled"],
+            false
+        );
+        assert_eq!(
+            s.ok("settings.lanServe", json!({})).await["on"],
+            false,
+            "switching Connections off stops the listener"
+        );
     }
 
     fn code(v: &Value) -> &str {

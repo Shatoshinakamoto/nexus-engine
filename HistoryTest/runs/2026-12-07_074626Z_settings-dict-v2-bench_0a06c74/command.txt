@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+claude-rust/target/release/nexus-settings bench /tmp/dict2/in/S0.json /tmp/dict2/in/S1.json /tmp/dict2/in/ide-instr-only.json /tmp/dict2/in/p2p-instr-only.json

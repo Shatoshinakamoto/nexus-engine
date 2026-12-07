@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 82] = [
+pub const BRIDGE_METHODS: [&str; 83] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -89,6 +89,7 @@ pub const BRIDGE_METHODS: [&str; 82] = [
     "settings.bundlePreview",
     "settings.bundleApply",
     "settings.shareRevoke",
+    "settings.lanServe",
     "develop.get",
     "develop.act",
     // Coordinator workflows panel (plan CWF-9, 2026-12-07).

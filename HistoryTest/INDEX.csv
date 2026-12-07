@@ -1499,3 +1499,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_072240Z_swarm_726be87,2026-12-07T07:22:40Z,swarm,726be87,,cloud container,pass,14,0,0,SWM-11: batched compute inside swarm stages
 2026-12-07_072332Z_drive-safeguards_ed7bb10,2026-12-07T07:23:32Z,drive-safeguards,ed7bb10,,cloud container,pass,1099,0,4,"DRV-8 drive temperature and health readings: unit, guard, registry and route tests"
 2026-12-07_072332Z_work-loop-real_b1f13d3,2026-12-07T07:23:32Z,work-loop-real,b1f13d3,,cloud container,pass,,,,"CWF-10 real: local models run the 3-thread work loop (Qwen2.5-Coder 1.5B Q8_0, Qwen2.5 0.5B Q8_0), re-run"
+2026-12-07_073600Z_settings-qr-scan_30f9538,2026-12-07T07:36:00Z,settings-qr-scan,30f9538,,cloud container,pass,,,,QR codes of settings codes decode back to the same code (zxing-cpp)
+2026-12-07_074626Z_settings-dict-v2-bench_0a06c74,2026-12-07T07:46:26Z,settings-dict-v2-bench,0a06c74,,cloud container,pass,,,,"Settings dictionary v2: candidate measured against v1, then shipped with both tried"

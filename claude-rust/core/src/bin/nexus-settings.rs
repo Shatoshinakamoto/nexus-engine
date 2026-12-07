@@ -32,7 +32,7 @@ use std::io::{self, BufRead, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use claude_rust_core::coord::CoordStore;
 use claude_rust_core::develop::DevelopStore;
@@ -60,7 +60,8 @@ usage:\n\
   nexus-settings code [FILE] [--encrypt] [--qr] [--layers N] [export options]\n\
   nexus-settings share [FILE] [--bits 64|128] [--expires 7d] [--uses N] [--store DIR] [--relay URL]\n\
                        [--passphrase] [export options]\n\
-  nexus-settings import FILE|CODE|SHARE-CODE [--apply] [-o FILE] [--store DIR] [--relay URL] [--memory-dir DIR]\n\
+  nexus-settings import FILE|CODE|SHARE-CODE [--apply] [-o FILE] [--store DIR] [--relay URL] [--lan] [--memory-dir DIR]\n\
+  nexus-settings serve --lan [--store DIR] [--port 47731]   (offer the share folder on the local network)\n\
   nexus-settings revoke SHARE-CODE [--store DIR] [--relay URL]   (revoke token on stdin)\n\
   nexus-settings bench FILE... [--dict FILE]   (--dict: measure a candidate dictionary)\n\
   nexus-settings layers FILE [--max N]      (experimental)\n\
@@ -78,7 +79,7 @@ struct Args {
 }
 
 /// Flags that take no value.
-const SWITCHES: [&str; 10] = [
+const SWITCHES: [&str; 11] = [
     "--include-secrets",
     "--force",
     "--apply",
@@ -89,6 +90,7 @@ const SWITCHES: [&str; 10] = [
     "--overwrite",
     "--once",
     "--qr",
+    "--lan",
 ];
 
 fn parse(args: &[String]) -> Result<Args, String> {
@@ -566,8 +568,20 @@ fn load_incoming(root: &Path, a: &Args, what: &str) -> Result<Value, String> {
                 }
             }
         }
+        if env.is_none() && a.has("--lan") {
+            // Ask the local network (computers running `nexus-settings serve --lan` or offering from the desktop).
+            let target = match a.one("--lan-target") {
+                Some(t) => Some(t.parse().map_err(|_| "--lan-target is ADDRESS:PORT")?),
+                None => None,
+            };
+            env = runtime()?.block_on(claude_rust_core::settings_lan::find(
+                &id,
+                target,
+                Duration::from_millis(1500),
+            ))?;
+        }
         let env = env.ok_or(
-            "no share with that code in the share folder or the relays (expired, used up, revoked, or another store)",
+            "no share with that code in the share folder, the relays or (with --lan) the local network (expired, used up, revoked, or another store)",
         )?;
         let pass = match sp::envelope_kdf(&env) {
             Some(k) if k.needs_passphrase() => passphrase(a, true)?,
@@ -842,6 +856,34 @@ fn cmd_layers(a: &Args) -> Result<(), String> {
     Ok(())
 }
 
+/// `serve --lan`: offers this computer's share folder on the local network until Ctrl-C.
+/// Security: only on explicit request; ciphertext only; local addresses only (crate::settings_lan).
+fn cmd_serve(root: &Path, a: &Args) -> Result<(), String> {
+    if !a.has("--lan") {
+        return Err("serve needs --lan (offer the share folder on the local network)".into());
+    }
+    let port: u16 = a
+        .one("--port")
+        .unwrap_or("47731")
+        .parse()
+        .map_err(|_| "--port is 1..65535")?;
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|_| "could not start the network runtime")?;
+    rt.block_on(async {
+        let srv = claude_rust_core::settings_lan::serve(folder(root, a), port, port == claude_rust_core::settings_lan::LAN_PORT).await?;
+        eprintln!(
+            "offering shares from the share folder on the local network (query port {}, fetch port {}); Ctrl-C stops",
+            srv.udp_port, srv.tcp_port
+        );
+        let _ = tokio::signal::ctrl_c().await;
+        srv.stop();
+        eprintln!("stopped");
+        Ok::<(), String>(())
+    })
+}
+
 fn run(root: &Path, a: &Args) -> Result<(), String> {
     match a.pos.first().map(String::as_str) {
         Some("export") => {
@@ -857,6 +899,7 @@ fn run(root: &Path, a: &Args) -> Result<(), String> {
         Some("share") => cmd_share(root, a),
         Some("import") => cmd_import(root, a),
         Some("revoke") => cmd_revoke(root, a),
+        Some("serve") => cmd_serve(root, a),
         Some("bench") => cmd_bench(a),
         Some("layers") => cmd_layers(a),
         _ => Err("unknown command".into()),

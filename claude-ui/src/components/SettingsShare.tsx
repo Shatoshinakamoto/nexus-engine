@@ -21,7 +21,7 @@
  * Dependencies: React, the shared component kit, lib/bridge-context, lib/store (toast).
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SettingsSection } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Input, Segmented, Select, SettingRow, Switch, TextArea } from "./ui";
 import { useBridge } from "../lib/bridge-context";
@@ -59,6 +59,19 @@ export function SettingsShare() {
   const [file, setFile] = useState<{ text: string; code: string; codeChars: number; redactions: Record<string, number>; notes: string[]; qr?: string[] | null } | null>(null);
   const [share, setShare] = useState<{ code: string; revokeToken: string; expiresAt: number; passphraseNeeded: boolean; stores: string[]; qr?: string[] | null } | null>(null);
   const [qrFor, setQrFor] = useState<"file" | "share" | null>(null);
+  const [lanOn, setLanOn] = useState(false);
+  const [lanError, setLanError] = useState<string | null>(null);
+  useEffect(() => {
+    void bridge.settingsBundle.lanServe().then((r) => {
+      if (r.ok) setLanOn(r.on);
+    });
+  }, []);
+  const toggleLan = async (on: boolean) => {
+    setLanError(null);
+    const r = await bridge.settingsBundle.lanServe(on);
+    if (r.ok) setLanOn(r.on);
+    else setLanError(r.error);
+  };
   const [input, setInput] = useState("");
   const [importPass, setImportPass] = useState("");
   const [needPass, setNeedPass] = useState(false);
@@ -180,6 +193,13 @@ export function SettingsShare() {
             <SettingRow title="One use" description="The code stops working after one import.">
               <Switch label="One use" checked={once} onChange={setOnce} />
             </SettingRow>
+            <SettingRow
+              title="Offer my shares on this network"
+              description="Another computer on your home network can then import with the code alone. Only the encrypted copy is sent, only to local addresses. Off again after the app restarts."
+            >
+              <Switch label="Offer my shares on this network" checked={lanOn} onChange={(v) => void toggleLan(v)} />
+            </SettingRow>
+            {lanError ? <Callout tone="warn">{lanError}</Callout> : null}
             <Button variant="primary" icon="link" disabled={busy || !keysOk || sections.length === 0} onClick={() => void doShare()}>
               Make share code
             </Button>
