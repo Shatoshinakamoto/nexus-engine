@@ -1481,7 +1481,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] RTM-10 | Shared-prefix attention (Hydragen-style): sessions forked from one prefix compute prefix attention once per step (stacked queries) and merge with their suffix by log-sum-exp.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:56 | source-unchecked | independently-verified=no | status=research (2026-12-07, cloud lab): `examples/shared_prefix_attn_lab.rs`; outputs match within 1.1e-7; 8 sessions x 4,096 prefix 1.13-1.29x, 16 sessions 1.17-1.49
 [ ] RTM-11 | 1-bit delta models over a shared base (BitDelta-style sign + per-matrix scale), loaded as a session overlay like adapters; converter in `nexus-runtime`.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:57 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:57 | source-partial | independently-verified=no | status=partial: gate lab done 2026-12-07 (`scripts/real/bitdelta_lab.py`, `2026-12-07_225336Z_runtime-bitdelta_e30051a`): on SmolLM2-135M base -> Instruct, per-row sca
 [ ] RTM-12 | Tensor dedup across loaded models by SHA-256 of tensor bytes; identical tensors mapped once. Measure the dedup ratio over the owner's model folders first.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:58 | source-partial | independently-verified=no | status=partial (2026-12-07, cloud): `examples/tensor_dedup.rs`; cloud catalog (9 GGUF, 10 GiB) 3.0 % identical, only between quantisations of one model ([run](../../Hi
 [ ] RTM-13 | Superposed drafts for "give me k alternatives" and short completions, gated by `RTM-6` width cost.
