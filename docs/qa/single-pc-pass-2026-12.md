@@ -330,6 +330,18 @@ Ids carry the domain number (FM-PC-VIII-n) so parallel fourth mode threads do no
   is `404 artex_off` without `NEXUS_ARTEX=1`. Authorized targets only; ARTEX owns the approval gate.
   No GPU. Keep the token out of any screenshot/log.
 
+## Mirage vision (MRG, added 2026-12-08)
+
+Feature page `docs/features/mirage-vision.md`. CPU only, no GPU. Model folder: `Cactus-Compute/mirage` at revision
+`3d03cee88c0acbe4e71b94b567ab14e6e55f40c9` on A: (config.json, mirage.safetensors, mirage.cact).
+
+| Id | Check | How |
+|---|---|---|
+| PC-MRG-1 | Official engine side by side | in a fresh venv on A: `pip install cactus-compute==4.3.1` (pip-audit it first); `NEXUS_MIRAGE_PYTHON=<venv python> nexus-mirage describe --model <dir> --image <pic> --engine both` on synth1.png, gray.png and COCO 231049; then `scripts/research/mirage/compare_native.py` on the native and official parts. Archive both answers (this replaces the browser-sandbox reference) |
+| PC-MRG-2 | Windows build + timing | `cargo build --release -p nexus-runtime --bin nexus-mirage`; `describe` timing (encode_ms/read_ms) and `verify-cact` (expect match_fraction >= 0.9999) |
+| PC-MRG-3 | Real camera pictures | 5 own photos with signs/labels (no faces or private documents); native vs official; note misses |
+| PC-MRG-4 | MRG-6 pole/tree gap | if PC-MRG-1 shows the same gap on COCO 231049, dump the official package's intermediate tensors if it exposes them; otherwise record the gap |
+
 ## Not part of this pass
 
 ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.
