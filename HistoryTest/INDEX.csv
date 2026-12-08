@@ -1783,13 +1783,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_040033Z_fourth-mode-caps_2e15210,2026-12-08T04:00:33Z,fourth-mode-caps,2e15210,,cloud container,fail,0,1,0,Fourth mode CAP evidence: Domains III-V core closure (CAP-098..200) over all TEST_FILES
 2026-12-08_040301Z_fourth-mode-caps_ecc1027,2026-12-08T04:03:01Z,fourth-mode-caps,ecc1027,,cloud container,pass,822,0,0,Fourth mode CAP contracts: XII-XIII deep-expansion rows
 2026-12-08_040302Z_fourth-mode-caps_d5dbd19,2026-12-08T04:03:02Z,fourth-mode-caps,d5dbd19,,cloud container,pass,715,0,0,Fourth mode CAP evidence: all 26 TEST_FILES (Domain VI telemetry rows)
+2026-12-08_041156Z_fourth-mode-caps_e5d820d,2026-12-08T04:11:56Z,fourth-mode-caps,e5d820d,,cloud container,fail,0,1,0,"FM-V evidence: every TEST_FILES file + nexus-fm-sys (adds grid B 901..932, CAP-033, deep grids Domains 1-2)"
 2026-12-08_041303Z_fourth-mode-caps_08782ba,2026-12-08T04:13:03Z,fourth-mode-caps,08782ba,,cloud container,fail,219,3,0,FM-V all TEST_FILES incl. Domain VII telemetry rows CAP-1286..1293
 2026-12-08_042051Z_fourth-mode-caps_863d20f,2026-12-08T04:20:51Z,fourth-mode-caps,863d20f,,cloud container,fail,198,3,0,Fourth mode CAP evidence: all 32 TEST_FILES (Domain VI deep grid)
+2026-12-08_042116Z_fourth-mode-caps_e5d820d,2026-12-08T04:21:16Z,fourth-mode-caps,e5d820d,,cloud container,fail,388,1,0,"FM-V evidence: every TEST_FILES file + nexus-fm-sys (adds grid B 901..932, CAP-033, deep grids Domains 1-2)"
 2026-12-08_042149Z_fourth-mode-caps_24d8f92,2026-12-08T04:21:49Z,fourth-mode-caps,24d8f92,,cloud container,fail,219,3,0,Fourth mode CAP contracts: XII-XIII deep rows with io_uring prefetch column
 2026-12-08_042229Z_fourth-mode-caps_b5ce6e6,2026-12-08T04:22:29Z,fourth-mode-caps,b5ce6e6,,cloud container,pass,970,0,0,Fourth mode CAP evidence: all TEST_FILES (III-V profile rows)
 2026-12-08_042241Z_fourth-mode-caps_0b8f2c3,2026-12-08T04:22:41Z,fourth-mode-caps,0b8f2c3,,cloud container,pass,1151,0,0,FM-V all TEST_FILES incl. Domain VII telemetry rows and deep grid
 2026-12-08_042839Z_licence_c42d48c,2026-12-08T04:28:39Z,licence,c42d48c,claude/project-thread-s9djwn,cloud container,pass,198,0,9,Licence registry: MNPL + ADR-056 flags
 2026-12-08_042939Z_fourth-mode-caps_be269b4,2026-12-08T04:29:39Z,fourth-mode-caps,be269b4,,cloud container,pass,1003,0,0,Fourth mode CAP evidence: 31 TEST_FILES (Domain VI deep grid + CAP-215)
 2026-12-08_043206Z_fourth-mode-caps_05ad163,2026-12-08T04:32:06Z,fourth-mode-caps,05ad163,,cloud container,pass,1034,0,0,Fourth mode CAP contracts: XII-XIII deep rows with io_uring prefetch column
+2026-12-08_043344Z_fourth-mode-caps_891cc3f,2026-12-08T04:33:44Z,fourth-mode-caps,891cc3f,,cloud container,fail,853,0,0,"FM-V evidence: every TEST_FILES file + nexus-fm-sys (adds grid B 901..932, CAP-033, deep grids Domains 1-2)"
+2026-12-08_044355Z_fourth-mode-caps_6995c35,2026-12-08T04:43:55Z,fourth-mode-caps,6995c35,,cloud container,pass,890,0,0,"FM-V evidence: every TEST_FILES file + nexus-fm-sys (adds grid B 901..932, CAP-033, deep grids Domains 1-2)"
 2026-12-08_044500Z_doc07-visible-changes_f5d52e9,2026-12-08T04:45:00Z,doc07-visible-changes,f5d52e9,,cloud container,pass,1106,1,5,Section-6 changes 2 and 7 landed with tests
 2026-12-08_044540Z_documents-embed_0c596b1,2026-12-08T04:45:40Z,documents-embed,0c596b1,,cloud container,pass,14,0,0,Documents embedded by the native embedder; re-index job on embedder change

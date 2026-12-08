@@ -324,6 +324,16 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ## 2026-12-08 - Fourth mode hardware primitives and remaining Domain I-II rows
 
 ### Added
+- Deep grids Domains 1-2 (`nexus_runtime::fourth_mode_deep_i_ii`): ten streaming engines (Cell-Major tiles,
+  co-located FFN, Horizon-K ring, shared-trunk arena, T2 codec, sweep cursor with SQLite persistence, coverage
+  heatmap, repo auditor, quorum judge, batch coalescer), 8 distinct copies each, plus the prefetch column check
+  on the io_uring / IoRing ring arena. Tests `tests/fourth_mode_deep_i_ii_caps.rs` (210 column tests, 21 columns).
+- Sweep telemetry rows also checked through `GET /v1/nexus/telemetry/recent` (desktop Live telemetry / CLI tail);
+  "Sweeps" quick filter in the desktop telemetry tab.
+- Grid B qualities on the shared modules: sweep topics publish to the telemetry stream (`sweep.cursor`,
+  `sweep.audit`, `sweep.heatmap`, `sweep.fast_skip`, `sweep.quorum`, `sweep.coalesce`, `sweep.migrate`,
+  `sweep.resweep`; CAP-901..908), power-budget rows CAP-925..932 and tenant rows CAP-909..916.
+  `fourth_mode_api::heatmap_frame` now builds the heatmap SSE frame.
 - New opt-in crate `crates/nexus-fm-sys`:
   - O_DIRECT / FILE_FLAG_NO_BUFFERING opens and `preadv2(RWF_NOWAIT)` scatter-gather cell reads.
   - Double-buffered ring arena on io_uring (Linux), IoRing (Windows 11) or a reader thread.

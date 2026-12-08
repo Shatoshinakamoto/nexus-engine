@@ -222,6 +222,9 @@ pub fn export_migration_bundle(c: &ProgressiveModelCycler, pkcs8: &[u8]) -> Resu
     let ckpt = c.export_checkpoint();
     let config = c.allocation.config.clone();
     let sig = kp.sign(&migration_signed_bytes(&config, &ckpt, &c.findings)?);
+    // FM-V 2026-12-08 (CAP-907): export step on the telemetry stream (visited slices / total; not done yet).
+    let visited = ckpt.visited_bitmap.iter().filter(|v| **v).count();
+    crate::telemetry_bus::publish("sweep.migrate", &crate::telemetry_bus::id_of(&c.sweep_id), crate::telemetry_bus::TelemetryKind::Progress, visited as f64, Some(ckpt.total_slices as f64), false);
     Ok(SweepMigrationBundle {
         format: "nxsweep-migration/v1".into(),
         config,
@@ -252,6 +255,9 @@ pub fn import_migration_bundle(b: &SweepMigrationBundle, trusted_keys: &[String]
     if c.compute_findings_merkle_root() != b.checkpoint.findings_merkle_root {
         return Err(bad("findings do not match the checkpoint root"));
     }
+    // FM-V 2026-12-08 (CAP-907): only a verified import (trusted signer, matching findings root) is `done`.
+    let visited = c.visited_bitmap.iter().filter(|v| **v).count();
+    crate::telemetry_bus::publish("sweep.migrate", &crate::telemetry_bus::id_of(&c.sweep_id), crate::telemetry_bus::TelemetryKind::Progress, visited as f64, Some(c.visited_bitmap.len() as f64), true);
     Ok(c)
 }
 
