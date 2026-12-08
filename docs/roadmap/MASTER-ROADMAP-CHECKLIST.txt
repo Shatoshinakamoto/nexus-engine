@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15205.
+      field: only 3 item(s) are marked independently verified, not 15206.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -490,7 +490,7 @@ docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | to
 docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=73 | needs review=108 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/07-parity-status.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=186 | needs review=5 | independently verified=3 | not independently verified=188
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=187 | needs review=4 | independently verified=3 | not independently verified=188
 docs/roadmap/universal-nxm/09_UNX-CON-13.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md | checkboxes + registered plan section | total=2 | source-claimed complete=2 | needs review=0 | independently verified=0 | not independently verified=2
 docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -537,7 +537,7 @@ site/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs rev
 tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 
-===== UNX task backlog | total=191 | source-claimed complete=186 | needs review=5 | independently verified=3 | not independently verified=188 =====
+===== UNX task backlog | total=191 | source-claimed complete=187 | needs review=4 | independently verified=3 | not independently verified=188 =====
 [x] UNX-DOC-01 | Record owner decisions `UNX-D1` to `UNX-D18`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:89 | source-claims-done | independently-verified=yes | phase=P0; dependencies=none; label=Done on 2026-11-24, recorded on 2026-11-26:
 [x] UNX-DOC-02 | Tag Record specification with a JSON Schema
@@ -894,8 +894,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:315 | source-claims-done | independently-verified=no | phase=P1; dependencies=none; label=First host measurement verified on 2026-11-27 (Windows `--release`):
 [x] UNX-QA-08 | Each phase's suite run on Windows and Linux
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:316 | source-claims-done | independently-verified=no | phase=each; dependencies=none; label=Windows host verified on 2026-11-27:
-[ ] UNX-QA-09 | A test or study for every A and M cell of the mechanism matrix (page 05, section 11), and a QA task for the P6 gate
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:317 | source-partial | independently-verified=no | phase=P2, P6; dependencies=none; label=Partial on 2026-11-26:
+[x] UNX-QA-09 | A test or study for every A and M cell of the mechanism matrix (page 05, section 11), and a QA task for the P6 gate
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:317 | source-claims-done | independently-verified=no | phase=P2, P6; dependencies=none; label=Met on 2026-12-08 (every M cell now links a measured study result):
 [x] UNX-QA-10 | Evaluation gate for produced models: the same suite run on the base and on the output per modality (held-out loss and task suites for text, a fixed prompt set with reference outputs for image and video, error rate and a listening check for speech), with results in the production record
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:318 | source-claims-done | independently-verified=no | phase=P9; dependencies=`UNX-QA-03`; label=Met on 2026-11-28 (Source done + measured):
 [x] UNX-QA-11 | Reproducibility of recipes

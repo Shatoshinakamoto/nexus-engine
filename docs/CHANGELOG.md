@@ -1,3 +1,12 @@
+## 2026-12-08 - Measured studies for the mechanism matrix M cells (UNX-QA-09)
+
+### Added
+- `scripts/real/qa09_mechanism_studies.py`: adapter-ring, FFN cell-tiling and Matryoshka studies on real weights
+  with fixed verdict rules; results linked from `registry/unx-mechanism-matrix.json`.
+
+### Changed
+- `scripts/verify-qa09-mechanism-matrix.py` refuses an M cell whose evidence is "pending" or names no run folder.
+
 ## 2026-12-08 - Recipe reproducibility measured through the production jobs (UNX-QA-11)
 
 ### Added

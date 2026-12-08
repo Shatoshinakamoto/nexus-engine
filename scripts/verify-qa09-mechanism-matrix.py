@@ -115,6 +115,12 @@ for idx, cells in enumerate(rows):
                 fail(f"{key}/{ckey}: {st} cell lacks evidence")
                 continue
             linked += 1
+            # 2026-12-08: an M cell must link a study RESULT (a measured run that exists), not "study pending".
+            if st == "M":
+                m = re.search(r"(HistoryTest/runs/[\w.\-]+)", ev)
+                if "pending" in ev or not m or not Path(m.group(1)).is_dir():
+                    fail(f"{key}/{ckey}: M cell links no measured study run: {ev[:60]}")
+                    continue
             if kind == "test":
                 # Evidence names a file and a symbol; the file must exist.
                 m = re.match(r"([\w/.\-]+(?:\.rs|\.py|\.json))", ev)

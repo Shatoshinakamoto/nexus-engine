@@ -1,0 +1,11 @@
+id: 2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45
+verdict: pass
+verdict_reason: The one failing check is a study verdict (Matryoshka shows no advantage on STS-B), a measured result, not a tool failure; the cell stays M with the study linked and is not offered.
+passed: 7
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f3d4b4544af3bb1d41382f99de3081b05650d8e8
+machine: cloud

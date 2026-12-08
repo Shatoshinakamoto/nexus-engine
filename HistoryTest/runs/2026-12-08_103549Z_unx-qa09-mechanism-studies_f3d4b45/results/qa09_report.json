@@ -1,0 +1,149 @@
+{
+ "engine": {
+  "torch": "2.9.1+cpu",
+  "transformers": "4.57.3",
+  "diffusers": "0.38.0",
+  "threads": 4
+ },
+ "ring": [
+  {
+   "model": "all-minilm-l6-v2 (encoder)",
+   "linear_layers": 37,
+   "tied_head_linears_skipped": [],
+   "overlay_vs_merged_rel_diff": 8.83583470567828e-06,
+   "adapter_changes_output_rel": 0.029277954250574112,
+   "base_digest_unchanged": true,
+   "none_swap_returns_base_exactly": true,
+   "swap_seconds": 1.1109987099189311e-06,
+   "merge_copy_seconds": 0.039006797000183724,
+   "adapter_bytes": 1351680,
+   "base_bytes": 90852864,
+   "adapter_share_of_base": 0.01487768178667433,
+   "forward_seconds_base": 0.007734427000589979,
+   "forward_seconds_overlay": 0.008957547333314627,
+   "overlay_overhead": 0.15813974747338744,
+   "verdict": "applies"
+  },
+  {
+   "model": "whisper-tiny (speech recogniser)",
+   "linear_layers": 64,
+   "tied_head_linears_skipped": [
+    "proj_out"
+   ],
+   "overlay_vs_merged_rel_diff": 3.2873103918973356e-06,
+   "adapter_changes_output_rel": 0.04750502109527588,
+   "base_digest_unchanged": true,
+   "none_swap_returns_base_exactly": true,
+   "swap_seconds": 1.0420008038636297e-06,
+   "merge_copy_seconds": 0.042316458999266615,
+   "adapter_bytes": 2162688,
+   "base_bytes": 151042560,
+   "adapter_share_of_base": 0.014318401383027406,
+   "forward_seconds_base": 0.15040011233334857,
+   "forward_seconds_overlay": 0.18597190833437102,
+   "overlay_overhead": 0.23651442441865145,
+   "verdict": "applies"
+  },
+  {
+   "model": "pixart-xl-2-256 (diffusion transformer)",
+   "linear_layers": 286,
+   "tied_head_linears_skipped": [],
+   "overlay_vs_merged_rel_diff": 5.30102443008218e-06,
+   "adapter_changes_output_rel": 0.04461440071463585,
+   "base_digest_unchanged": true,
+   "none_swap_returns_base_exactly": true,
+   "swap_seconds": 5.499969120137393e-07,
+   "merge_copy_seconds": 0.6580439909994311,
+   "adapter_bytes": 27493376,
+   "base_bytes": 2443424384,
+   "adapter_share_of_base": 0.01125198560677047,
+   "forward_seconds_base": 0.7939056426657771,
+   "forward_seconds_overlay": 0.8397591563334572,
+   "overlay_overhead": 0.057756880923170106,
+   "verdict": "applies"
+  },
+  {
+   "model": "sd2.1-base unet (convolutional denoiser)",
+   "linear_layers": 216,
+   "tied_head_linears_skipped": [],
+   "overlay_vs_merged_rel_diff": 1.3544487273975392e-06,
+   "adapter_changes_output_rel": 0.06662984192371368,
+   "base_digest_unchanged": true,
+   "none_swap_returns_base_exactly": true,
+   "swap_seconds": 6.089976523071527e-07,
+   "merge_copy_seconds": 1.913673323000694,
+   "adapter_bytes": 15507456,
+   "base_bytes": 3463642896,
+   "adapter_share_of_base": 0.004477209823769315,
+   "forward_seconds_base": 0.8134201030006807,
+   "forward_seconds_overlay": 0.8975142866668951,
+   "overlay_overhead": 0.10338345875150323,
+   "verdict": "applies"
+  }
+ ],
+ "tiles": [
+  {
+   "model": "all-minilm-l6-v2 (encoder)",
+   "ffn_blocks_tiled": 6,
+   "cells_per_block": 8,
+   "tiled_vs_untiled_rel_diff": 2.855225147868623e-06,
+   "forward_seconds_untiled": 0.007230204667090827,
+   "forward_seconds_tiled": 0.008966725999925984,
+   "tiled_overhead": 0.24017595805263303,
+   "verdict": "applies"
+  },
+  {
+   "model": "whisper-tiny (speech recogniser)",
+   "ffn_blocks_tiled": 8,
+   "cells_per_block": 8,
+   "tiled_vs_untiled_rel_diff": 1.4115713611317915e-06,
+   "forward_seconds_untiled": 0.16951040500013428,
+   "forward_seconds_tiled": 0.14622511233392288,
+   "tiled_overhead": -0.13736792538601372,
+   "verdict": "applies"
+  },
+  {
+   "model": "pixart-xl-2-256 (diffusion transformer)",
+   "ffn_blocks_tiled": 28,
+   "cells_per_block": 8,
+   "tiled_vs_untiled_rel_diff": 2.2412182261177804e-06,
+   "forward_seconds_untiled": 0.7697284366671132,
+   "forward_seconds_tiled": 0.8566629793325168,
+   "tiled_overhead": 0.1129418357490155,
+   "verdict": "applies"
+  }
+ ],
+ "matryoshka": {
+  "dataset": "sentence-transformers/stsb test",
+  "pairs": 1379,
+  "arctic-m-v1.5": {
+   "768": 0.6943,
+   "512": 0.6941,
+   "256": 0.6955,
+   "128": 0.6861,
+   "64": 0.6609
+  },
+  "arctic-m": {
+   "768": 0.6961,
+   "512": 0.6928,
+   "256": 0.6893,
+   "128": 0.6983,
+   "64": 0.6818
+  },
+  "retention_trained": {
+   "768": 1.0,
+   "512": 0.9997,
+   "256": 1.0017,
+   "128": 0.9882,
+   "64": 0.9519
+  },
+  "retention_untrained": {
+   "768": 1.0,
+   "512": 0.9953,
+   "256": 0.9902,
+   "128": 1.0032,
+   "64": 0.9795
+  },
+  "verdict": "does-not-apply"
+ }
+}

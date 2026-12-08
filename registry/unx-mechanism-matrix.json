@@ -1,6 +1,6 @@
 {
   "task": "UNX-QA-09",
-  "updated": "2026-11-26",
+  "updated": "2026-12-08",
   "source_page": "docs/roadmap/universal-nxm/05-composite-nxm-container.md#11-which-existing-nxm-mechanisms-apply-to-which-components",
   "legend": "A applies as it is; M plausible, must be measured before it is offered; R research; N not applicable. Only A and M cells need a link (test or study result).",
   "columns": [
@@ -78,24 +78,24 @@
       "mechanism": "copy-on-write-adapter-ring",
       "cells": [
         {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-runtime/tests/runtime_integration.rs: q8_model_tensor_runs_on_two_selected_adapters (adapters selected and run)"},
-        {"column": "text-vision-audio-encoders", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7 (must be measured before it is offered)"},
+        {"column": "text-vision-audio-encoders", "state": "M", "kind": "study", "evidence": "study result 2026-12-08 (applies): all-MiniLM-L6-v2: overlay vs merged rel diff 8.8e-6, base digest unchanged, none-swap exact, adapters 1.5% of base; scripts/real/qa09_mechanism_studies.py, HistoryTest/runs/2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45", "study_verdict": "applies"},
         {"column": "projectors-and-adapters", "state": "N", "kind": null},
-        {"column": "diffusion-transformers", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"},
-        {"column": "convolutional-denoisers", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"},
+        {"column": "diffusion-transformers", "state": "M", "kind": "study", "evidence": "study result 2026-12-08 (applies): PixArt-XL-2-256: overlay vs merged rel diff 5.3e-6, base digest unchanged, none-swap exact, adapters 1.1% of base; scripts/real/qa09_mechanism_studies.py, HistoryTest/runs/2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45", "study_verdict": "applies"},
+        {"column": "convolutional-denoisers", "state": "M", "kind": "study", "evidence": "study result 2026-12-08 (applies): SD 2.1-base U-Net (Linear layers): overlay vs merged rel diff 1.4e-6, base digest unchanged, none-swap exact; scripts/real/qa09_mechanism_studies.py, HistoryTest/runs/2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45", "study_verdict": "applies"},
         {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
-        {"column": "speech-recognisers", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"}
+        {"column": "speech-recognisers", "state": "M", "kind": "study", "evidence": "study result 2026-12-08 (applies): whisper-tiny: overlay vs merged rel diff 3.3e-6 (tied proj_out head excluded), base digest unchanged, none-swap exact; scripts/real/qa09_mechanism_studies.py, HistoryTest/runs/2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45", "study_verdict": "applies"}
       ]
     },
     {
       "mechanism": "cell-major-tiling-feed-forward",
       "cells": [
         {"column": "language-models", "state": "A", "kind": "test", "evidence": "crates/nexus-runtime/tests/runtime_integration.rs: selected_ffn_all_shards_match_existing_synthetic_model_block; crates/nexus-ollama/tests/golden_container_corpus.rs: seg2_tiled_weights golden bytes", "qualification": "for native ternary models"},
-        {"column": "text-vision-audio-encoders", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"},
+        {"column": "text-vision-audio-encoders", "state": "M", "kind": "study", "evidence": "study result 2026-12-08 (applies): all-MiniLM-L6-v2: 6 FFNs as 8 cells, output rel diff 2.9e-6; scripts/real/qa09_mechanism_studies.py, HistoryTest/runs/2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45", "study_verdict": "applies"},
         {"column": "projectors-and-adapters", "state": "N", "kind": null},
-        {"column": "diffusion-transformers", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"},
+        {"column": "diffusion-transformers", "state": "M", "kind": "study", "evidence": "study result 2026-12-08 (applies): PixArt-XL-2-256: 28 FFNs as 8 cells, output rel diff 2.2e-6; scripts/real/qa09_mechanism_studies.py, HistoryTest/runs/2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45", "study_verdict": "applies"},
         {"column": "convolutional-denoisers", "state": "N", "kind": null},
         {"column": "autoencoders-vocoders-upscalers", "state": "N", "kind": null},
-        {"column": "speech-recognisers", "state": "M", "kind": "study", "evidence": "study pending in UNX-P7"}
+        {"column": "speech-recognisers", "state": "M", "kind": "study", "evidence": "study result 2026-12-08 (applies): whisper-tiny: 8 FFNs as 8 cells, output rel diff 1.4e-6; scripts/real/qa09_mechanism_studies.py, HistoryTest/runs/2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45", "study_verdict": "applies"}
       ]
     },
     {
@@ -152,7 +152,7 @@
       "mechanism": "matryoshka-fractional-cells",
       "cells": [
         {"column": "language-models", "state": "R", "kind": null},
-        {"column": "text-vision-audio-encoders", "state": "M", "kind": "study", "evidence": "study pending: only embedders trained for truncation qualify; measured study owed before offer"},
+        {"column": "text-vision-audio-encoders", "state": "M", "kind": "study", "evidence": "study result 2026-12-08 (does-not-apply (not offered)): STS-B: truncation to 256 keeps >=99% for both arctic-embed-m-v1.5 (MRL-trained) and arctic-embed-m; MRL training showed no advantage at 128/64 dims; scripts/real/qa09_mechanism_studies.py, HistoryTest/runs/2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45", "study_verdict": "does-not-apply (not offered)"},
         {"column": "projectors-and-adapters", "state": "N", "kind": null},
         {"column": "diffusion-transformers", "state": "R", "kind": null},
         {"column": "convolutional-denoisers", "state": "N", "kind": null},
