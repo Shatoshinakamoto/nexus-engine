@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "37708eb25e03ef2c36bb29704485dc974f7ffe3cbfec3a2fcc85bfc19914a47c",
+   "size": 1881
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "440ba3c3bf7dd5ac5b41ffb08a4356b24d3611e655a0921fdf923032406528e1",
+   "size": 134
+  },
+  "logs/cargo.txt": {
+   "sha256": "eec6d0ce49bfe5d90ef5920c75deeb6daec04112b00772b82e2373a503a9569f",
+   "size": 1362
+  },
+  "results/summary.txt": {
+   "sha256": "53ff8bffab86a460ca4db88fd66da372005c179edbe61726b8bdb202f4afec3c",
+   "size": 353
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e33efd4eca5ca8879c26adcd8fe87ac6a36f4132c445e7a308f12be66c7afa55",
+  "run_id": "2026-12-08_050500Z_unx-run25-arbiter_736801d"
+ },
+ "run": {
+  "area": "unx-run15-draft",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T05:29:44Z",
+  "commit": "b2a36f739824908cff87ec0782aaa898ccfb57af",
+  "count_unit": "",
+  "date_utc": "2026-12-08T05:27:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_052700Z_unx-run15-draft_b2a36f7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1121,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-15 draft-model role: engine tests",
+  "verdict": "pass",
+  "verdict_reason": "Lossless draft-verify holds for matching and non-matching drafts; existing speculation tests unchanged."
+ },
+ "schema": 1
+}

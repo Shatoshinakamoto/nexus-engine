@@ -1,0 +1,184 @@
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Finished `test` profile [unoptimized] target(s) in 2.04s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-51886d2c286f991f)
+
+running 14 tests
+test cap001_029_every_tensor_page_aligned_and_polyglot ... ok
+test cap001_reserved_padding_prefix_refused ... ok
+test cap002_003_009_cell_major_equals_dense_ffn ... ok
+test cap004_014_048_routing_and_carving ... ok
+test cap005_cell_merkle_leaves_and_root ... ok
+test cap007_028_nxm_v2_container_roundtrip_and_root ... ok
+test cap016_matryoshka_prefix_equals_dense_prefix ... ok
+test cap017_038_waterfall_tiers_follow_activation_rank ... ok
+test cap027_full_cell_neural_raid_recovery ... ok
+test cap028_selective_segment_encryption_page_random_access ... ok
+test cap100_101_fwht_matches_hadamard_matrix ... ok
+test cap102_zbs_sparse_ternary_roundtrip_and_size ... ok
+test cap121_122_123_134_368_cat_growth_rollback_unlearn ... ok
+test cap164_181_super_weight_outliers_preserved ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1m 42s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-f74f7c609043258f)
+
+running 109 tests
+test cap011_012_049_slice_planner_arithmetic ... ok
+test cap012_212_406_521_distributed_schedule_partitions_slices ... ok
+test cap041_043_044_071_cycler_coverage_and_certificate ... ok
+test cap042_050_053_055_065_sweep_helpers ... ok
+test cap081_082_blt_patches_partition_input ... ok
+test cap083_359_coconut_latent_beam ... ok
+test cap084_085_086_087_titans_miras_memory ... ok
+test cap088_ttt_fast_weights_learn ... ok
+test cap089_gated_delta_rule_associative_memory ... ok
+test cap093_094_diff_attention_and_ternary_lut_dot ... ok
+test cap121_122_147_determined_size_and_live_growth ... ok
+test cap125_365_368_nxdataset_ledger ... ok
+test cap131_tokenizer_nx_id_classes ... ok
+test cap138_139_lion_and_fisher_merge ... ok
+test cap170_172_185_assimilation_kernels ... ok
+test cap201_206_209_212_mesh_quarantine_and_outer_step ... ok
+test cap204_381_387_scrub_trojan_and_slopsquat ... ok
+test cap243_245_246_258_261_514_bitemporal_and_graph ... ok
+test cap281_283_290_302_374_mcp_nx_broker ... ok
+test cap321_322_323_334_361_365_typed_ports_and_compute_trap ... ok
+test cap324_325_exact_rationals_and_units ... ok
+test cap326_sat_solver_matches_brute_force ... ok
+test cap346_repr_c_layout_matches_rustc ... ok
+test cap362_388_safeguard_registry_lock_and_audit_chain ... ok
+test cap401_402_403_404_429_cognitive_git ... ok
+test cap405_406_latent_packet_wire_format ... ok
+test cap405_calibrated_anchor_subspace ... ok
+test cap407_545_sla_governor_fits_budget ... ok
+test cap407_proprioception_router_and_halting ... ok
+test cap408_409_speculative_self_draft_acceptance ... ok
+test cap409_tree_speculative_verification ... ok
+test cap410_sleep_cycle_dreaming ... ok
+test cap411_user_interrupt_keeps_state_and_accepts_correction ... ok
+test cap412_background_sentinel_slice ... ok
+test cap415_context_folding_pyramid ... ok
+test cap416_cognitive_load_detector_auto_split ... ok
+test cap421_idle_suspension_releases_weight_pages ... ok
+test cap422_predictive_prefetch_while_typing ... ok
+test cap423_ram_ceiling_scales_slice_plans ... ok
+test cap424_interactive_chat_preempts_background_sweep ... ok
+test cap426_nxrepro_capsule_replays_exactly ... ok
+test cap427_energy_per_verified_task ... ok
+test cap428_pluggable_cognitive_scheduler ... ok
+test cap429_cross_turn_latent_scratchpad ... ok
+test cap431_compositional_slice_piping ... ok
+test cap432_shadow_clone_ab_testing ... ok
+test cap433_hierarchical_streaming ... ok
+test cap434_env_context_register ... ok
+test cap436_mount_probe_known_answers_and_scalar_fallback ... ok
+test cap437_adaptive_context_elasticity ... ok
+test cap438_overnight_goal_envelope ... ok
+test cap439_encrypted_tray_and_companion_push ... FAILED
+test cap440_graceful_degradation_hierarchy ... ok
+test cap443_observation_gap_decay ... ok
+test cap456_ansi_pty_grid_renders_like_a_terminal ... ok
+test cap457_binary_header_dissector ... ok
+test cap484_lock_order_cycles ... ok
+test cap488_delta_debug_one_minimal ... ok
+test cap495_security_comment_audit ... ok
+test cap527_528_529_cognitive_workspace_db_and_kv_anchor ... ok
+test cap527_528_529_state_routes_with_workspace_http ... ok
+test cap530_dataset_ledger_management_api ... ok
+test cap537_538_mesh_and_skills_api_over_http ... ok
+test cap543_latent_thought_bus_exchange_http ... ok
+test cap545_sla_contract_envelope ... ok
+test cap546_isolated_workspace_api ... ok
+test cap547_reactive_sentinel_subscription_api ... ok
+test cap549_epistemic_calibration_telemetry_api ... ok
+test cap551_eval_canary_regression_gate_api ... ok
+test cap553_repro_pack_route_returns_scrubbed_replayable_capsule ... ok
+test cap558_pipe_execute_over_latent_bus_api ... ok
+test domain_xiv_state_and_dataset_routes_over_http ... ok
+test grid_xi_cognitive_fork ... ok
+test grid_xi_cognitive_merge_diff ... ok
+test grid_xi_cognitive_revert ... ok
+test grid_xi_divergence_cognitive_fork ... ok
+test grid_xi_divergence_cognitive_merge_diff ... ok
+test grid_xi_divergence_cognitive_revert ... ok
+test grid_xi_divergence_latent_packet_bus ... ok
+test grid_xi_divergence_proprioception_vector ... ok
+test grid_xi_idle_suspension ... ok
+test grid_xi_latent_packet_bus ... ok
+test grid_xi_power_cognitive_fork ... ok
+test grid_xi_power_cognitive_merge_diff ... ok
+test grid_xi_power_cognitive_revert ... ok
+test grid_xi_power_idle_suspension ... ok
+test grid_xi_power_latent_packet_bus ... ok
+test grid_xi_power_proprioception_vector ... ok
+test grid_xi_power_sleep_cycle_dreaming ... ok
+test grid_xi_power_speculative_self_draft ... ok
+test grid_xi_proprioception_vector ... ok
+test grid_xi_sleep_cycle_dreaming ... ok
+test grid_xi_speculative_self_draft ... ok
+test grid_xi_telemetry_cognitive_fork ... ok
+test grid_xi_telemetry_cognitive_merge_diff ... ok
+test grid_xi_telemetry_cognitive_revert ... ok
+test grid_xi_telemetry_idle_suspension ... ok
+test grid_xi_telemetry_latent_packet_bus ... ok
+test grid_xi_telemetry_proprioception_vector ... ok
+test grid_xi_telemetry_sleep_cycle_dreaming ... ok
+test grid_xi_telemetry_speculative_self_draft ... ok
+test grid_xi_tenant_cognitive_fork ... ok
+test grid_xi_tenant_cognitive_merge_diff ... ok
+test grid_xi_tenant_cognitive_revert ... ok
+test grid_xi_tenant_idle_suspension ... ok
+test grid_xi_tenant_latent_packet_bus ... ok
+test grid_xi_tenant_proprioception_vector ... ok
+test grid_xi_tenant_sleep_cycle_dreaming ... ok
+test grid_xi_tenant_speculative_self_draft ... ok
+
+failures:
+
+---- cap439_encrypted_tray_and_companion_push stdout ----
+
+thread 'cap439_encrypted_tray_and_companion_push' (16644) panicked at crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs:5321:5:
+assertion `left == right` failed: {"device":"tray","events":[{"ciphertext":"nufRBbN2UXVEry3wLHA1qARKC+3A3rVui0oMcLyEf2aBLLFQ3Gcx1iKnoJc5/7gscnZ9O9gB171BBBTtVaDjZ6BmyQQtHsLsa9BYMwV6raZorMQOjTASHADXUMKWuIoyiFka8gZJp4EjEpulOAT8a5hx+9qgHW38Bh8wJazUDF1uyi52m18Bjk2IzI4HlxDQrMNzsjO6JAO6i32rtk9WADANBhob4GawBmunPBpoMLXWuxCTUis=","device":"tray","seq":2},{"ciphertext":"QBFZlpZVRi77S63owz+LkhOROzp+78nqFxi8GM/h3gjmCqhJ2YzLGEL7pdQeCJbU0SgEjDW2A/bcbvu37Cr5DM0GuZ3jWRFXxcOGU1jWdeRLHrkdW9PJMdsjAOWWeak+g9mpZxJ6mznChKHAFL9LJUcfC1ED+7otZG5HAbeyG83h151mVBDABNa5joDP383HND0nwYSkwEO8ct4AOu3zSVbpVxQcUlF+uNqndjW/103bhtYiSHo=","device":"tray","seq":4},{"ciphertext":"tqeSCli0bUVPAAwbuMyS5woX1xHY5Ibyj0E7no+pJQwWtLtydaD41IIfaaIb6ELB98KTPpAVze0M2CKKDxjQN4aY93MjIe00zDsi3tZA1RxNmc5tE/G+sxeUSG4EZjjvrtOERcX+j3nqzQKicz0mPNy4Z+MECGobWFyP08LPRlrlJY41AFkI4Q2NrZ0rspnsGm5Rn0nPKj7b+oY8CyBE45ju81bbsFSD0SNLOa5Toa8hhj15zRE=","device":"tray","seq":6},{"ciphertext":"EL3TZwrdSZf1dttD/3rs0/SMMGDV0IPFY9Z00ievsD0dwOfEU3wBoOadDi+Uyg8F/8bgZTBdQrQnf0n0r0uGPGFaDuv3s881am6BkeViGGuyIjA3Zsl1R3X71hbdaTDFYK/rjZyp6n9tQEQC6SO3J4LVM9jhsUc1cuVR1EdEVaJguA+GG+TSDJU5n3SaBH1d4IB8DT9THysLuszszpFwKucvRT0ZZwhVs7pSGtvVrsPpspA=","device":"tray","seq":8},{"ciphertext":"8SeNsuCleN69/ikejkrnkMKo8vF6QLLa3F9LxSDU9yTNLkCBndlJVxQg+6HZ2PrMXvtuKWgH8GwO+NvLGeiWzCAZs72Zm8kAvJTwGQlwT+WZQQzrGNJyOF1+ucUAFNbFEJey9phIv973QH+bCyw+8kDoFa6UOBZE1k2/YACFnUCX/MolDKg2rS6IpDzdgdZFuHwGAK29fbBdC1FCqaSLF3Fuk8KjvFlZ/O3zbtCN8ttPWd4Kog==","device":"tray","seq":10},{"ciphertext":"RADnnxIzfdidh4AUtvOpJI+VbHL/SnxwE22JDa5e0D71zyBEMz9HdLkw/eKfsTRjOGLyCVhW6y1q3yhgwK5DJxDlP9l94QStB+fxsZRVL4ESuk3pcMhyvHhXLke3iAxXvKDUq3Rc0PGVKnsYCoEtM8znjwMdG/NRWFWTOBofyiWH+Uiw4CCmbUQSfDKIxvYq53wO5/U1AgwdjCktv8ITHprIWRYmqqDNs2+pAS7REIW8JDlfYcMPnA==","device":"tray","seq":12},{"ciphertext":"8i3IjXk5JJA9M/VA6/oqNT+iFM2nHtTMMD8hoWJWK2NzWm8/McNKZoMOj1CnuUmO4UI/TZc/rWbxPPHdSKQDehrmVN8pxcVbGVRdjnzFAZK3QxYY0HFxAs6KKCbgd8OiQ90mYjicWs1z40aSH7JvV3gTPQGyxMBPga1DEiv/Vvz+wdks6Wdp70eLBMBmoPC4H9WFs7t7XH3ljoAtI9FzhMpQOUGvHOGgzbAuzpdsLjikabwI3PGrnCH7","device":"tray","seq":14},{"ciphertext":"OV3BhY72iPPIhRmt5T08YPqqV6R0QMgVRoxC/GYHZUWEpJ0Tz2fUAcnA8NczSNpph2ORNYUVaps4X4EPNer2CsxVomnjSAUtw4yqLlRdOjDEYENSiHXMtW7Y0w9FxJ/E0mTLUa5+6OdpJezhkC3eV3x3fKdWRZ1W0hvIpil0QoZJo0YU56845e7OrU7ktrzo9LvOTRTOMt7zEOLgPpcESQa40NlggpDZBuU37krz+5OzPTnNb1t036/4fCp0tKS4","device":"tray","seq":16},{"ciphertext":"llZwzT7QGqrOXA23lYNhdTgZbGaf0nP6gQm4jjmXLQ1/1ii6p7XAxuFdosbieUh7/MZDz7CEZcPuXHc0tjlOyJQM5ly/6cQAO5bfQJIR4euo5OTCoxuk5Csej/0rQZ+iNHLryBK6DpCoYr+n2UPloiDmHFo9ygLRVboIgN4ParoI2fTFxLv+3JszQ16CTSQO+rz3CYo/JthKbpPFsrCT8pBzrbZavI7pMUbd7QoLTrngqqkk9WOKdHKZqbsjPr9V5hz0XiGY2NlZpA==","device":"tray","seq":18}]}
+  left: 9
+ right: 2
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<usize, usize>
+   4: fourth_mode_cap_contracts::cap439_encrypted_tray_and_companion_push::{closure#0}
+   5: <core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>> as core::future::future::Future>::poll
+   6: <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}::{closure#0}::{closure#0}
+   7: <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}::{closure#0}
+   8: <tokio::runtime::scheduler::current_thread::Context>::enter::<core::task::poll::Poll<()>, <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}::{closure#0}>
+   9: <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}
+  10: <tokio::runtime::scheduler::current_thread::CoreGuard>::enter::<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}
+  11: <tokio::runtime::context::scoped::Scoped<tokio::runtime::scheduler::Context>>::set::<<tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}, (alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>)>
+  12: tokio::runtime::context::set_scheduler::<(alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>), <tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}>::{closure#0}
+  13: <std::thread::local::LocalKey<tokio::runtime::context::Context>>::try_with::<tokio::runtime::context::set_scheduler<(alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>), <tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}>::{closure#0}, (alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>)>
+  14: <std::thread::local::LocalKey<tokio::runtime::context::Context>>::with::<tokio::runtime::context::set_scheduler<(alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>), <tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}>::{closure#0}, (alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>)>
+  15: tokio::runtime::context::set_scheduler::<(alloc::boxed::Box<tokio::runtime::scheduler::current_thread::Core>, core::option::Option<()>), <tokio::runtime::scheduler::current_thread::CoreGuard>::enter<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>::{closure#0}>
+  16: <tokio::runtime::scheduler::current_thread::CoreGuard>::enter::<<tokio::runtime::scheduler::current_thread::CoreGuard>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, core::option::Option<()>>
+  17: <tokio::runtime::scheduler::current_thread::CoreGuard>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>
+  18: <tokio::runtime::scheduler::current_thread::CurrentThread>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}
+  19: tokio::runtime::context::runtime::enter_runtime::<<tokio::runtime::scheduler::current_thread::CurrentThread>::block_on<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>::{closure#0}, ()>
+  20: <tokio::runtime::scheduler::current_thread::CurrentThread>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>
+  21: <tokio::runtime::runtime::Runtime>::block_on_inner::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>
+  22: <tokio::runtime::runtime::Runtime>::block_on::<core::pin::Pin<&mut dyn core::future::future::Future<Output = ()>>>
+  23: fourth_mode_cap_contracts::cap439_encrypted_tray_and_companion_push
+  24: fourth_mode_cap_contracts::cap439_encrypted_tray_and_companion_push::{closure#0}
+  25: <fourth_mode_cap_contracts::cap439_encrypted_tray_and_companion_push::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    cap439_encrypted_tray_and_companion_push
+
+test result: FAILED. 108 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 85.81s
+
+error: test failed, to rerun pass `-p nexus-runtime --test fourth_mode_cap_contracts`

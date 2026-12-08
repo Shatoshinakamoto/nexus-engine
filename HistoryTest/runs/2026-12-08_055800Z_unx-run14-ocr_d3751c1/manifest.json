@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0cfe02c1c84166f122997bd1fa56ae08f23e480c02880af993488545bc673cca",
+   "size": 2575
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "673f7071ea67d89c5cff5f1e0edd269738a295ae5d634d5721c018982d3ce72b",
+   "size": 132
+  },
+  "logs/all.txt": {
+   "sha256": "8778c1e72021fe48cee0d8ea1a30394b846175acf215395659ebd7ed4ac386bf",
+   "size": 3027
+  },
+  "results/summary.txt": {
+   "sha256": "03d722e9b8889ab8e79f34f3c20fc0023c6dcf5b5338b5243295e980c1da2298",
+   "size": 356
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e7945eaa185dc60347afad7044f4b6e1d8f3bdf70e5f6137c28e9982fed80032",
+  "run_id": "2026-12-08_054200Z_unx-run17-video_44d34dc"
+ },
+ "run": {
+  "area": "unx-run14-ocr",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T06:04:22Z",
+  "commit": "d3751c10a27786e8dc3a65067f0ce0edd1202cfb",
+  "count_unit": "",
+  "date_utc": "2026-12-08T05:58:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_055800Z_unx-run14-ocr_d3751c1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-14 nx:ocr: native TrOCR reads image-only pages",
+  "verdict": "pass",
+  "verdict_reason": "Image-only pages are now read natively, exactly like the reference implementation, and indexed with citations."
+ },
+ "schema": 1
+}

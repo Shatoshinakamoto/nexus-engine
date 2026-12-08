@@ -73,3 +73,7 @@ No new crates. The code uses rusqlite, sha2, hex and nexus-fm-sys, which nexus-r
 ## 8. Test evidence
 See the evidence run listed in the checklist banner of
 [FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md](../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md).
+- [`2026-12-08_060031Z_fourth-mode-caps_24c9501`](../../HistoryTest/runs/2026-12-08_060031Z_fourth-mode-caps_24c9501/RUN.md):
+  all 244 tests in `fourth_mode_deep_i_ii_caps.rs` pass, including the airlock (12), anchor (13) and
+  telemetry (24) columns. The earlier try `2026-12-08_051318Z_fourth-mode-caps_24c9501` failed on a
+  Domain VIII 1 ms timing bound and is kept with a note.

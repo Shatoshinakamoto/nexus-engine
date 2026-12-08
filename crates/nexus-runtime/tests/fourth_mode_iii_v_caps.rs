@@ -2315,7 +2315,7 @@ fn cap098_concept_level_planning() {
     assert!(cl::lcm_generate(&planner, &space, 99, 6, 8, |_, _| vec![], |_, _| true).is_err());
 }
 
-/// Neural firing telemetry (Related, NOT verified by this test: CAP-114 needs the desktop 3D firing view): neural firing telemetry: sparse (layer, cell, norm, surprise) events from a real FFN forward pass go into a fixed ring (overwrite-oldest with a drop counter, non-finite refused), drain into checksummed binary frames that decode exactly and reject tampering, are paced at 60 frames per second on a fixed grid, and are wrapped as Server-Sent Events.
+/// Neural firing telemetry contract (Related: CAP-114 is ticked by cap114_live_neural_firing_view, which runs a real model end to end): neural firing telemetry: sparse (layer, cell, norm, surprise) events from a real FFN forward pass go into a fixed ring (overwrite-oldest with a drop counter, non-finite refused), drain into checksummed binary frames that decode exactly and reject tampering, are paced at 60 frames per second on a fixed grid, and are wrapped as Server-Sent Events.
 #[test]
 fn cap114_firing_telemetry_ring() {
     let ffn = cl::SwigluFfn { d: 8, d_ff: 32, wg: prng(1, 256), wu: prng(2, 256), wd: prng(3, 256) };
@@ -2355,6 +2355,170 @@ fn cap114_firing_telemetry_ring() {
     let sse = cl::firing_sse_event(&frame);
     assert!(sse.starts_with("event: firing\ndata: ") && sse.ends_with("\n\n"));
     assert!(cl::FiringRing::new(0).is_err());
+}
+
+/// CAP-114: live 3D neural firing telemetry: with capture switched on through the management route, a real forward pass of a compiled synthetic transformer (.nexus, 2 dense layers) emits sparse (layer, cell, activation norm, surprise) events from its FFN blocks into the runtime's bounded ring; the page route serves them as SHA-256-tagged binary frames whose bytes match the desktop decoder's golden fixture format, the SSE stream delivers them as `firing` events paced on a 60 Hz grid, capture leaves the logits bit-identical and records nothing while off, routes refuse callers without the token and malformed input, and the desktop Runtime > Neural firing tab (claude-ui RuntimeFiring.tsx, lib/firing.ts, both shells' endpoint tables) is wired to exactly these routes.
+#[test]
+fn cap114_live_neural_firing_view() {
+    use base64::Engine;
+    use nexus_runtime::firing_capture as fc;
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    const TOKEN: &str = "fmv-firing";
+    const SEQ: [u32; 6] = [1, 17, 42, 5, 99, 3];
+
+    // Golden frame shared with claude-ui/tests/firing.test.ts: the desktop decoder is checked against these bytes.
+    let golden = cl::encode_firing_frame(9, 2, &[
+        cl::FiringEvent { layer: 0, cell: 3, norm: 1.5, surprise: 0.0 },
+        cl::FiringEvent { layer: 1, cell: 7, norm: 2.25, surprise: -0.5 },
+        cl::FiringEvent { layer: 11, cell: 40, norm: 0.125, surprise: 3.0 },
+    ]);
+    assert_eq!(
+        base64::engine::general_purpose::STANDARD.encode(&golden),
+        "TlhGVAEJAAAAAAAAAAIAAAAAAAAAAwAAAAAAAwAAAAAAwD8AAAAAAQAHAAAAAAAQQAAAAL8LACgAAAAAAAA+AABAQKN8XIIEh7Pi"
+    );
+
+    // A real model: synthetic GGUF compiled to .nexus and loaded by the native engine.
+    let dir = std::env::temp_dir().join(format!("fm_cap114_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (src, out) = (dir.join("s.gguf"), dir.join("m.nexus"));
+    nexus_ollama::build_synthetic_transformer_gguf(&src).unwrap();
+    nexus_ollama::compile_gguf(&src, &out, &nexus_ollama::CompileOptions { policy: nexus_ollama::QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = std::sync::Arc::new(nexus_runtime::NexusEngine::load(&out, None).unwrap());
+    let run = |e: &nexus_runtime::NexusEngine| -> Vec<Vec<f32>> {
+        let mut st = e.new_state().unwrap();
+        SEQ.iter().enumerate().map(|(p, &t)| e.forward_token(t, p, &mut st).unwrap()).collect()
+    };
+
+    // Off by default: a forward pass records nothing.
+    fc::set_enabled(false);
+    let c0 = fc::cursor();
+    let dense = run(&engine);
+    assert_eq!(fc::page(c0, fc::MAX_PAGE).events, 0, "capture must be off by default");
+
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async {
+        let mut st = RuntimeAppState::new(&dir, Some(256));
+        st.management_token = Some(TOKEN.into());
+        let app = build_router(std::sync::Arc::new(st));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let client = reqwest::Client::new();
+        let page_url = format!("{base}/v1/nexus/telemetry/firing");
+        let cap_url = format!("{base}/v1/nexus/telemetry/firing/capture");
+
+        // Management token required on all three routes; malformed input gets a fixed 400.
+        assert_eq!(client.get(&page_url).send().await.unwrap().status().as_u16(), 401);
+        assert_eq!(client.post(&cap_url).json(&serde_json::json!({"enabled": true})).send().await.unwrap().status().as_u16(), 401);
+        assert_eq!(client.get(format!("{page_url}/stream")).send().await.unwrap().status().as_u16(), 401);
+        let bad = client.get(&page_url).query(&[("after", "-1")]).bearer_auth(TOKEN).send().await.unwrap();
+        assert_eq!((bad.status().as_u16(), bad.text().await.unwrap()), (400, "invalid query".to_string()));
+        for body in [serde_json::json!({"enabled": 1}), serde_json::json!({"enabled": true, "path": "/etc/passwd"}), serde_json::json!({})] {
+            let r = client.post(&cap_url).bearer_auth(TOKEN).json(&body).send().await.unwrap();
+            assert_eq!(r.status().as_u16(), 400, "{body}");
+        }
+        assert!(!fc::is_enabled(), "refused bodies must not switch capture on");
+
+        // Switch on through the route, open the 60 Hz stream at the cursor, then run the model.
+        let on: serde_json::Value = client.post(&cap_url).bearer_auth(TOKEN).json(&serde_json::json!({"enabled": true})).send().await.unwrap().json().await.unwrap();
+        assert_eq!(on["enabled"], true);
+        let p0: serde_json::Value = client.get(&page_url).query(&[("after", c0.to_string())]).bearer_auth(TOKEN).send().await.unwrap().json().await.unwrap();
+        assert_eq!((p0["enabled"].as_bool(), p0["events"].as_u64()), (Some(true), Some(0)));
+        let cursor = fc::cursor();
+        let mut sse = client.get(format!("{page_url}/stream")).query(&[("after", cursor.to_string())]).bearer_auth(TOKEN).send().await.unwrap();
+        assert_eq!(sse.status().as_u16(), 200);
+        let e2 = engine.clone();
+        let captured = tokio::task::spawn_blocking(move || {
+            let mut st = e2.new_state().unwrap();
+            SEQ.iter().enumerate().map(|(p, &t)| e2.forward_token(t, p, &mut st).unwrap()).collect::<Vec<_>>()
+        })
+        .await
+        .unwrap();
+        assert_eq!(captured, dense, "capture must not change the logits");
+
+        // Page route: every token x layer emits min(TOP_CELLS, cells) events; the frame decodes and checks out.
+        let page: serde_json::Value = client.get(&page_url).query(&[("after", cursor.to_string())]).bearer_auth(TOKEN).send().await.unwrap().json().await.unwrap();
+        let frame = base64::engine::general_purpose::STANDARD.decode(page["frame"].as_str().unwrap()).unwrap();
+        let (seq, missed, evs) = cl::decode_firing_frame(&frame).unwrap();
+        assert_eq!(missed, 0);
+        assert_eq!(seq, page["last_id"].as_u64().unwrap());
+        let layers: BTreeSet<u16> = evs.iter().map(|e| e.layer).collect();
+        assert_eq!(layers, BTreeSet::from([0u16, 1]), "both dense layers fire");
+        let cells_per_layer = 128 / fc::CELL_SIZE; // synthetic intermediate size 128
+        assert_eq!(evs.len(), SEQ.len() * layers.len() * cells_per_layer.min(fc::TOP_CELLS));
+        assert!(evs.iter().all(|e| e.norm.is_finite() && e.norm > 0.0 && e.surprise.is_finite() && (e.cell as usize) < cells_per_layer));
+        // The first token's events have surprise 0 (no history); later tokens compare against each cell's running mean.
+        assert!(evs.iter().any(|e| e.surprise != 0.0), "surprise follows each cell's history");
+        let mut tampered = frame.clone();
+        tampered[27] ^= 1;
+        assert!(cl::decode_firing_frame(&tampered).is_err());
+        assert_eq!(page["events"].as_u64().unwrap() as usize, evs.len());
+        assert!(page["stats"]["layers_seen"].as_u64().unwrap() >= (SEQ.len() * 2) as u64);
+
+        // SSE stream: `firing` events carry the same frames, starting right after the cursor.
+        let mut text = String::new();
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
+        let mut streamed = Vec::new();
+        while streamed.len() < evs.len() && tokio::time::Instant::now() < deadline {
+            let chunk = tokio::time::timeout(std::time::Duration::from_secs(5), sse.chunk()).await.unwrap().unwrap().unwrap();
+            text.push_str(&String::from_utf8_lossy(&chunk));
+            while let Some(end) = text.find("\n\n") {
+                let block: String = text.drain(..end + 2).collect();
+                if let Some(data) = block.strip_prefix("event: firing\ndata: ") {
+                    let f = base64::engine::general_purpose::STANDARD.decode(data.trim_end()).unwrap();
+                    streamed.extend(cl::decode_firing_frame(&f).unwrap().2);
+                }
+            }
+        }
+        assert_eq!(streamed, evs, "the stream delivers the same events in order");
+        assert_eq!(fc::STREAM_FPS, 60);
+
+        // Switch off: a further forward pass records nothing.
+        let off: serde_json::Value = client.post(&cap_url).bearer_auth(TOKEN).json(&serde_json::json!({"enabled": false})).send().await.unwrap().json().await.unwrap();
+        assert_eq!(off["enabled"], false);
+        let last = page["last_id"].as_u64().unwrap();
+        let e3 = engine.clone();
+        tokio::task::spawn_blocking(move || {
+            let mut st = e3.new_state().unwrap();
+            e3.forward_token(1, 0, &mut st).unwrap();
+        })
+        .await
+        .unwrap();
+        assert_eq!(fc::page(last, fc::MAX_PAGE).events, 0);
+        server.abort();
+    });
+
+    // Sparse selection: a wide layer keeps only its TOP_CELLS strongest cells; non-finite layers are refused.
+    fc::set_enabled(true);
+    let before = fc::cursor();
+    let mut acts = vec![0.0f32; fc::CELL_SIZE * 40];
+    for c in 0..40 {
+        acts[c * fc::CELL_SIZE + 1] = (c + 1) as f32;
+    }
+    fc::observe(700, &acts);
+    let refused0 = fc::stats()["refused"].as_u64().unwrap();
+    fc::observe(701, &[f32::INFINITY; 64]);
+    fc::set_enabled(false);
+    assert_eq!(fc::stats()["refused"].as_u64().unwrap(), refused0 + 1);
+    let (_, _, wide) = cl::decode_firing_frame(&fc::page(before, fc::MAX_PAGE).frame).unwrap();
+    assert_eq!(wide.len(), fc::TOP_CELLS);
+    assert_eq!(wide.iter().map(|e| e.cell).collect::<Vec<_>>(), (40 - fc::TOP_CELLS as u32..40).collect::<Vec<_>>());
+    assert!(wide.iter().all(|e| e.layer == 700 && e.norm == (e.cell + 1) as f32));
+
+    // The desktop tab is wired to exactly these routes (claude-ui and the Rust shell's endpoint tables).
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+    let view = read("claude-ui/src/views/RuntimeFiring.tsx");
+    assert!(view.contains("\"firingRecent\"") && view.contains("\"firingCapture\"") && view.contains("decodeFiringFrame") && view.contains("requestAnimationFrame"));
+    assert!(read("claude-ui/src/views/Runtime.tsx").contains("firing: () => <Firing />"));
+    assert!(read("claude-ui/src/lib/firing.ts").contains("crypto.subtle.digest(\"SHA-256\""));
+    assert!(read("claude-ui/tests/firing.test.ts").contains("TlhGVAEJAAAAAAAAAAIAAAAAAAAAAwAAAAAAAwAAAAAAwD8AAAAAAQAHAAAAAAAQQAAAAL8LACgAAAAAAAA+AABAQKN8XIIEh7Pi"));
+    let ui_ep = read("claude-ui/src/shared/endpoints.ts");
+    let rs_ep = read("claude-rust/core/src/endpoints.rs");
+    for ep in [&ui_ep, &rs_ep] {
+        assert!(ep.contains("/v1/nexus/telemetry/firing?after=") && ep.contains("/v1/nexus/telemetry/firing/capture"));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// CAP-142: idle- and power-aware consolidation: the scheduler runs work only while the machine is idle on AC power, pauses within 10 ms of the power state flipping to battery (measured), resumes when AC returns, and fails closed when the OS cannot tell.

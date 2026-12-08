@@ -1316,6 +1316,50 @@
           "git_blob": "564c0ebd5ce29c4ee4864004aee693deadd3128c"
         }
       ]
+    },
+    "trocr-base-printed": {
+      "repo": "microsoft/trocr-base-printed",
+      "revision": "93450be3f1ed40a930690d951ef3932687cc1892",
+      "licence": "mit",
+      "licence_note": "Microsoft TrOCR, MIT (LICENSE of github.com/microsoft/unilm, which publishes TrOCR); the Hub card has no licence field",
+      "role": "TrOCR printed-text line recogniser (ViT encoder + text decoder) for image-only document pages (nx:ocr, UNX-RUN-14)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 4126,
+          "git_blob": "f8ab62765e1cf93efbd327b8b2817433158212bd"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 1333384464,
+          "sha256": "1cf4a6eedab26afaaf505f1c7f73d9634944924dbd1ed049d569db98039cd596"
+        },
+        {
+          "path": "preprocessor_config.json",
+          "size": 224,
+          "git_blob": "f6f37e38a43eb75f83f8413557dd71ec2168185b"
+        },
+        {
+          "path": "vocab.json",
+          "size": 898822,
+          "git_blob": "0a39732b2d8be8e493cab3da68b68cc3e28221de"
+        },
+        {
+          "path": "merges.txt",
+          "size": 456318,
+          "git_blob": "226b0752cac7789c48f0cb3ec53eda48b7be36cc"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 772,
+          "git_blob": "e97d1993365bb21c88f390e8703e4c1af564821f"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 1118,
+          "git_blob": "8a1587ff662748498a14db272b5c3eb58ec7da95"
+        }
+      ]
     }
   }
 }

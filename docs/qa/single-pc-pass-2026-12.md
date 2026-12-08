@@ -79,6 +79,9 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-XI-11: tenant root key in hardware: seal `tenancy.key` with the TPM (Windows CNG Platform Crypto Provider) and check `ScopeKeys` derive the same keys after reboot; until then it is a 0600 file.
 - [ ] FM-PC-XI-13: dream verifier on Windows: today the verifier refuses to spawn outside Linux x86_64 (no seccomp). Build/run a Job Object + restricted token verifier and check a dream cycle consolidates on the PC, and that the child cannot open files.
 - [ ] FM-PC-XI-12: desktop telemetry view: open the desktop (Electron and Tauri), Runtime > **Live telemetry** tab, run a cognitive git merge, a latent exchange and a mesh sync, and check the tab shows the events (topic filter, quick filters, coalesced counts, counters, Pause/Clear) without UI stutter; also run `nexus-runtime telemetry tail --topics mesh.sync --stats` in a terminal and `curl -N` against `/v1/nexus/telemetry/stream` with the management token (at most 60 events per second per id). Built 2026-12-08 by the knowledge mesh thread.
+- [ ] FM-PC-XI-14: anchor subspace on real models: fit `anchor_subspace::AnchorMap` for two local models of different widths on the same 2,048 calibration prompts (hidden states of the last layer) and check that translating hidden states from one to the other keeps next-token agreement above the text-relay baseline; also time a 512-D latent packet against sending the same thought as text.
+- [ ] FM-PC-XI-15: energy per task on the PC: `energy_task::RaplMeter` needs readable RAPL counters (Linux root or a WSL2 kernel that exposes powercap); on Windows record the same per-route numbers from the Energy Meter / EMI interface and check `EnergyLedger::best_route`.
+- [ ] FM-PC-XI-16: tray + phone companion for CAP-439: build a small client that generates `DeviceKeys`, registers with `/v1/nexus/notify/devices`, polls `/v1/nexus/notify/poll` and shows the opened status events in the Windows tray (claude-rust Tauri tray); check that a revoked device gets nothing and that a replayed event is refused.
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 
@@ -182,6 +185,10 @@ Numbered from 20 so parallel fourth mode threads do not collide.
   record setup / prove / verify seconds for 512 bytes and one 4 KiB file (the size cap). CPU only, no GPU.
 - [ ] FM-PC-IX-5: Windows has no `mlock` path for the profile journal savepoint buffers (`VirtualLock` is not called);
   confirm the journal tests pass and note the gap in the run.
+- [ ] FM-PC-IX-6: deep grids column 16 (WebGPU / Vulkan co-execution) for Domains IX-X: the 80 ids CAP-`base+16`
+  (base = 9861 + topic*200 + (copy-1)*25 for IX, 10861 + ... for X) need a GPU path on the owner's PC with the
+  GPU safety rules (bounded kernels, opt-in); nothing is built for it yet. Also run
+  `cargo test -p nexus-runtime --test fourth_mode_ix_x_deep -- --test-threads=1` on Windows (column 2 uses IoRing).
 
 ## Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
 
@@ -200,6 +207,10 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-backbones-growth-assimilation
 - [ ] FM-PC-III-2 (2026-12-08): on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps cap142`
   passes, then unplug AC on a laptop (or note "desktop, AC only") and touch the mouse while a
   `ConsolidationScheduler` with `SystemPowerProbe` runs; record that it pauses. CPU only.
+- [ ] FM-PC-III-3 (2026-12-08, CAP-114): desktop Runtime > Neural firing: Start capture, chat with a real local
+  dense model loaded in the runtime, and record a short screen capture of the 3D view (points appear per layer,
+  fade, turn smoothly, no stutter on the display GPU; canvas 2D only, no GPU compute). Stop capture and check that
+  tokens per second return to the capture-off value. Note any MoE model shows nothing (documented limit).
 - [ ] FM-PC-V-2 (2026-12-08): real pull: `pull_and_transcode` of a small HF safetensors file (e.g. a 100M
   model) and an Ollama blob into `A:\nexus-tests\fmv\pull\` with the pinned SHA-256; record bytes, time and
   peak memory; delete the outputs afterwards.
@@ -290,6 +301,10 @@ Ids carry the domain number (FM-PC-VIII-n) so parallel fourth mode threads do no
   Unix fds; `BrowserSession::launch` returns an error there). Confirm the error is clean, and on WSL or Linux with
   Chromium run `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_more_caps cap306 -- --test-threads=1` as a
   normal user (the Chromium sandbox stays on; `--no-sandbox` is only used when the test runs as root).
+- [ ] FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
+  (5 MCP-NX topics x 8 copies). The shared harness has no WebGPU check yet; once the III-V thread adds it, run
+  `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_deep_grid -- --test-threads=1` on the owner's PC with the
+  owner's yes (GPU rule: bounded submissions under the 2 s TDR, `gpu_safety` only, never the display GPU without opt-in).
 
 ## Not part of this pass
 

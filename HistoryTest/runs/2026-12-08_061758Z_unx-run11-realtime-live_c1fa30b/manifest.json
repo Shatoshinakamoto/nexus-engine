@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "21f12f80616438167d9c6ba4144398bbf432cb2b090349b801a2cda30890cffc",
+   "size": 2974
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "937e2acba1d2ece540a41b9f5ecf075ad2bee69167317c2369052559aea73779",
+   "size": 142
+  },
+  "logs/rt_run.log": {
+   "sha256": "ace4bb396b6e9da8e9477d7aef880b1ab0ba019d326904d2d5bbde624051087b",
+   "size": 5355
+  },
+  "results/rt_summary.json": {
+   "sha256": "707eadb0d6e8d832d8a445abe9a3f2aec9fd2a797d7194571014d09384201fcf",
+   "size": 767
+  },
+  "results/summary.txt": {
+   "sha256": "7251648fd3469930b124806b92cb463e4acb5ca72d91d7f58d499cbf862dbd5a",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8c9084bcfdc86c2a9b45f5ab766b1f8a5774f1255b7fcd3b928fba61eff08d1",
+  "run_id": "2026-12-08_055800Z_unx-run14-ocr_d3751c1"
+ },
+ "run": {
+  "area": "unx-run11-realtime-live",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T06:27:00Z",
+  "commit": "c1fa30b84630b5a860b3ad27339b18a350fe975f",
+  "count_unit": "",
+  "date_utc": "2026-12-08T06:17:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-11 realtime voice channel live (WebSocket, Whisper-tiny + Qwen2.5 0.5B + VITS)",
+  "verdict": "pass",
+  "verdict_reason": "all checks pass with real models"
+ },
+ "schema": 1
+}

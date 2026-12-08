@@ -1,0 +1,30 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 3m 54s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-3ebc18118a8b4c54)
+
+running 22 tests
+test api_surface::tests::any_rows_match_every_method_but_exact_rows_win_ties ... ok
+test api_surface::tests::limits_match_by_longest_prefix_and_method ... ok
+test api_surface::tests::media_parts_cross_text_only_stages_as_digests ... ok
+test api_surface::tests::table_invariants_hold ... ok
+test api_surface::tests::upload_names_are_digest_keyed_with_whitelisted_extensions ... ok
+test api_surface::tests::upload_stream_enforces_the_cap_chunk_wise ... ok
+test api_surface::tests::file_handles_stay_inside_the_media_root ... ok
+test ogec_speech::tests::speech_limits_are_named ... ok
+test ogec_speech::tests::the_stream_plan_is_valid ... ok
+test realtime::tests::the_barge_in_state_machine_interrupts_within_the_budget ... ok
+test realtime::tests::the_non_interrupting_and_the_create_response_flags_honour_the_settings ... ok
+test realtime_ws::tests::input_buffer_keeps_turn_with_padding_and_trims_idle ... ok
+test api_surface::tests::finish_upload_is_idempotent_and_private ... ok
+test realtime_ws::tests::sentences_split_on_punctuation_and_length ... ok
+test realtime_ws::tests::chunks_are_bounded_and_aligned ... ok
+test realtime_ws::tests::settings_updates_are_range_checked ... ok
+test ogec_speech::tests::engine_choice_follows_the_rules ... ok
+test speech_transcribe::tests::model_names_are_allow_listed ... ok
+test speech_transcribe::tests::a_missing_or_incomplete_folder_is_not_found_and_traversal_never_joins ... ok
+test speech_transcribe::tests::subtitle_files_have_the_right_shape_and_resist_injection ... ok
+test server::tests::test_run11_realtime_contract_and_channel_http ... ok
+test server::tests::test_api09_video_audio_jobs_and_realtime_http ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 1104 filtered out; finished in 0.01s
+

@@ -1,0 +1,11 @@
+id: 2026-12-08_055800Z_unx-run14-ocr_d3751c1
+verdict: pass
+verdict_reason: Image-only pages are now read natively, exactly like the reference implementation, and indexed with citations.
+passed: 23
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d3751c10a27786e8dc3a65067f0ce0edd1202cfb
+machine: cloud

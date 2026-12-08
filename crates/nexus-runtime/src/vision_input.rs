@@ -121,6 +121,65 @@ pub fn clips_from_base64_wav(
         .collect()
 }
 
+/// Decodes the `input_video` parts of a chat request (UNX-RUN-17) into sampled frames for the vision encoder.
+/// `parts` are `(message index, part)` from `flatten_chat_messages_with_media`; `budget` is how many pictures the
+/// request may still add ([`MAX_CHAT_IMAGES`] minus its images), shared across its videos in order.
+///
+/// Returns `(ordinal, frame)` pairs, one note per message index naming the sample times (prepended to that
+/// message's text so the model knows the order), and a JSON report per video (format, frames, duration, times).
+///
+/// # Security
+/// Base64 is capped before decoding; the container is sniffed and every size capped in
+/// [`crate::video_frames::sample_video`]; the sampling policy is validated by `av.rs` (fps range, frame count,
+/// either-or); refusals are fixed strings (CWE-400, CWE-409, CWE-20, CWE-209).
+#[allow(clippy::type_complexity)]
+pub fn frames_from_video_parts(
+    messages: &[ChatMessageInput],
+    parts: &[(usize, crate::embed_rerank::InputVideoValue)],
+    budget: usize,
+) -> Result<(Vec<(usize, Rgb)>, Vec<(usize, String)>, Vec<serde_json::Value>), RuntimeError> {
+    let mut left = budget;
+    let (mut frames, mut notes, mut report) = (Vec::new(), Vec::new(), Vec::new());
+    for (n, (idx, part)) in parts.iter().enumerate() {
+        let ord = non_system_ordinal(messages, *idx).ok_or_else(|| {
+            RuntimeError::InvalidInput("video is accepted in user and assistant messages only".into())
+        })?;
+        // Split what is left evenly over the remaining videos so the first cannot starve the second.
+        let share = left / (parts.len() - n).max(1);
+        if share == 0 {
+            return Err(RuntimeError::InvalidInput(format!(
+                "no room for video frames: at most {MAX_CHAT_IMAGES} pictures per request"
+            )));
+        }
+        let bytes = base64_decode(&part.data, crate::video_frames::MAX_VIDEO_BYTES)
+            .map_err(|_| RuntimeError::InvalidInput("a video part is not valid base64 or is too large".into()))?;
+        let policy = crate::av::SamplingPolicy { fps: part.fps, nframes: part.frames };
+        let v = crate::video_frames::sample_video(&bytes, policy, share)
+            .map_err(|e| RuntimeError::InvalidInput(format!("a video part could not be used: {e}")))?;
+        left -= v.frames.len();
+        let times: Vec<String> = v.timestamps.iter().map(|t| format!("{t:.1}s")).collect();
+        notes.push((
+            *idx,
+            format!(
+                "[Video: {:.1} s long; the {} pictures are its frames, taken at {} in that order.]",
+                v.duration_s,
+                v.frames.len(),
+                times.join(", ")
+            ),
+        ));
+        report.push(serde_json::json!({
+            "format": v.format,
+            "source_frames": v.source_frames,
+            "duration_s": (v.duration_s * 1000.0).round() / 1000.0,
+            "sampled": v.frames.len(),
+            "timestamps_s": v.timestamps.iter().map(|t| (t * 1000.0).round() / 1000.0).collect::<Vec<_>>(),
+            "frame_indices": v.indices,
+        }));
+        frames.extend(v.frames.into_iter().map(|f| (ord, f)));
+    }
+    Ok((frames, notes, report))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

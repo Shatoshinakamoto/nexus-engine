@@ -29,6 +29,11 @@ pub mod api_surface;
 pub mod audio_musicgen_candle;
 pub mod audio_produce;
 pub mod av;
+/// UNX-RUN-17: short-video decode (animated GIF, Motion-JPEG AVI) and frame sampling for vision models.
+pub mod video_frames;
+/// UNX-RUN-14 `nx:ocr`: native text recognition for image-only document pages (TrOCR).
+pub mod ocr;
+pub(crate) mod ocr_trocr_model;
 pub mod backend_distribution;
 pub mod backend_first;
 pub mod backend_health;
@@ -81,6 +86,26 @@ pub mod repro_route;
 pub mod power_budget;
 pub mod proprioception;
 pub mod dreaming;
+pub mod degradation;
+pub mod shadow_clone;
+pub mod env_register;
+pub mod goal_runner;
+pub mod tree_spec;
+pub mod energy_task;
+pub mod cognitive_scheduler;
+pub mod hier_stream;
+pub mod anchor_subspace;
+pub mod sentinel;
+pub mod context_fold;
+pub mod overload;
+pub mod slice_pipe;
+/// Fourth mode Domain XIV routes: calibration telemetry (CAP-549), canary eval (CAP-551).
+pub mod xiv_routes;
+/// Fourth mode Domain XIV part 2: workspaces (CAP-546), sentinel subscriptions (CAP-547), slice pipelines (CAP-558).
+pub mod xiv_routes2;
+pub mod xiv_growth;
+/// Fourth mode CAP-439: end-to-end encrypted status push to the tray and companion devices (Noise N).
+pub mod notify_push;
 pub mod telemetry_bus;
 /// `nexus-runtime telemetry tail`: polls `/v1/nexus/telemetry/recent` (CLI twin of the desktop Live telemetry panel).
 pub mod telemetry_tail;
@@ -122,10 +147,13 @@ pub mod fourth_mode_iii_v_closure;
 // Shared deep-expansion grid harness (CAP-1861..16860) used by every fourth-mode domain thread.
 pub mod fourth_mode_deep_grid;
 pub mod fourth_mode_deep_i_ii;
+/// CAP-114: opt-in live neural firing capture (engine hook, firing page / stream / capture routes).
+pub mod firing_capture;
 // Generic framed-record deep engine for the shared harness (any domain plugs a topic in).
 pub mod fourth_mode_deep_record;
 // Fourth mode Domains III-V deep rows CAP-3861..6860 (2026-12-08, opt-in).
 pub mod fourth_mode_iii_v_deep;
+pub mod fourth_mode_ix_x_deep;
 // Fourth mode Domains XII-XIII (2026-12-07, opt-in; nothing in the default runtime path calls these).
 pub mod fourth_mode_world_state;
 pub mod fourth_mode_world_parsers;
@@ -274,6 +302,7 @@ pub mod qa_eval_gate;
 pub mod quant_convert_backend;
 pub mod quantize_native;
 pub mod realtime;
+pub mod realtime_ws;
 pub mod remote_records;
 pub mod retrieval_settings;
 pub mod reuse_cache;
@@ -335,6 +364,7 @@ pub mod swarm_stage;
 pub mod swarm_manifest;
 pub mod vision;
 pub mod vision_gemma3;
+pub mod fourth_mode_xiv_api;
 pub mod vision_qwen2vl;
 pub mod vision_input;
 pub mod voice_cascade;

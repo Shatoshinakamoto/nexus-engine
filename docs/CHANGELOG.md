@@ -1,3 +1,96 @@
+## 2026-12-08 - Realtime voice channel (UNX-RUN-11)
+
+### Added
+- `crate::realtime_ws`: `GET /v1/nexus/realtime/ws?model=` WebSocket voice channel - server VAD turns, native Whisper
+  transcript, chat answer spoken sentence by sentence by the native voice while the model writes, barge-in cancel with
+  the queued audio flushed, wall-clock delays in `response.done` and `nexus.delays.get`; answers stored with the
+  provenance mark. Live test `tests/real/production/live_realtime_voice.py` (18/18).
+- `speech_transcribe::load_asr` (shared Whisper loader) and `ogec_speech::realtime_speak` (one gated, streamed
+  sentence).
+
+### Changed
+- `POST /v1/nexus/realtime/channel` answers with the WebSocket path when Whisper and a native voice are installed;
+  the honest refusal stays when they are not.
+
+## 2026-12-08 - Native text recognition for image-only pages (UNX-RUN-14 nx:ocr)
+
+### Added
+- `crate::ocr` (line finder + TrOCR reader) and `crate::ocr_trocr_model` (candle 0.11.1 TrOCR with the Hugging Face `layernorm_embedding`), route `POST /v1/nexus/ocr`, and `image` / `ocr_model` on `POST /v1/nexus/documents/ingest` (`DocumentIndex::ingest_recognized`). Fetch id `trocr-base-printed`; reference reader `scripts/real/trocr_reference.py`; live test `tests/real/production/live_ocr.py`. Docs `docs/features/native-ocr.md`.
+
+## 2026-12-08 - Fourth mode growth plane: CAP-531 consolidate, CAP-532 unlearn, CAP-533 stack trace, CAP-557 engram packs
+
+### Added
+- `xiv_growth.rs`: `/v1/nexus/growth/{consolidate,schedules,schedules/cancel,respond,stacktrace/:id}` and
+  `/v1/nexus/engrams/{build,mount,unmount,query}`.
+
+### Changed
+- `/v1/nexus/growth/unlearn` revokes micro-cells and engram keys as well as dataset rows (older body still accepted);
+  `/v1/nexus/datasets/unlearn` stays rows-only.
+
+### Fixed
+- Notify hub: a newly registered device no longer receives telemetry published before it registered.
+
+## 2026-12-08 - Fourth mode CAP-439 sealed push, CAP-546 workspaces, CAP-547 daemon, CAP-558 slice pipes
+
+### Added
+- `notify_push.rs`: Noise_N sealed device notifications, `/v1/nexus/notify/{devices,revoke,poll}` (CAP-439).
+- `xiv_routes2.rs`: `/v1/nexus/workspaces/{create,put,get}` (CAP-546), `/v1/nexus/daemon/{subscribe,events}`
+  (CAP-547), `/v1/nexus/pipe/{slices,execute}` (CAP-558).
+- Dependency `snow` =0.10.3 in nexus-runtime.
+
+### Changed
+- `cap527` fork-latency check takes the best of three medians (one noisy cloud sample failed a run).
+## 2026-12-08 - Video input for vision models (UNX-RUN-17)
+
+### Added
+- `input_video` chat part: animated GIF and Motion-JPEG AVI decoded natively (`crate::video_frames`), frames sampled with the `av.rs` policy and given to the model's native vision encoder with a note of the sample times; report in `nexus_vision.video_parts`. Docs `docs/features/video-input.md`.
+- Dependency `gif =0.14.2` (default features off).
+## 2026-12-08 - Knowledge mesh deep grid columns 2, 12 and 13 (Domain VI)
+
+### Added
+- `fourth_mode_mesh_deep.rs`: columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor) on all
+  five mesh engines x 8 copies (120 ids), reusing the shared checks in `fourth_mode_world_swe_deep.rs`; binary-output
+  engines use `check_airlock_binary` (always intercepted, archive byte-exact).
+- Evidence: HistoryTest/runs/2026-12-08_050524Z_fourth-mode-caps_6e7b9a4 (1,526 tests pass; FM-V 10,496 / 16,860; Domain VI 1,011).
+
+### Changed
+- `nexus_mesh::deep` bundle engine output now includes `added_ids` (SHA-256 prefixes of the newly added lines).
+
+## 2026-12-08 - Draft-model speculative decoding (UNX-RUN-15)
+
+### Added
+- `NexusEngine::set_draft_model` / `draft_model` / `draft_stats` and per-session `DraftRun`: an attached same-tokenizer draft model proposes greedy tokens that the target verifies (output identical to plain greedy). `SpecOptions::allow_draft_model` (true from `from_env`, false for the batching scheduler).
+- Routes `POST /v1/nexus/adapters/draft` (attach/detach without reload) and `GET /v1/nexus/adapters/draft?model=` (attached + counters), management-guarded. Docs `docs/features/draft-model-speculation.md`.
+- Tests `crates/nexus-runtime/tests/draft_model_speculation.rs`, `tests/real/production/live_draft_model.py`.
+
+## 2026-12-08 - Fourth mode Domain XIV endpoints: CAP-544, 550, 552, 554, 559, 560
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_xiv_api.rs` ([features/fourth-mode-domain-xiv-endpoints.md](features/fourth-mode-domain-xiv-endpoints.md)):
+  CAP-544 `POST /v1/nexus/stream/state-patch` (RFC 6902 batches, schema subset, SQLite with citations + state hash,
+  NDJSON); CAP-550 `POST /v1/nexus/debug/breakpoint` + `GET /v1/nexus/debug/breakpoint/ws` (watch conditions, step,
+  working-memory edit into the live KV context, live sampler params); CAP-552 `POST /v1/nexus/tuner/profile` (paired
+  interleaved CPU trials, RAM cap, quality floor, bandwidth-bound infeasibility); CAP-554 `GET /v1/nexus/atlas/map`
+  (slices, centroids, verified `.nxdelta` growth); CAP-559 `GET /v1/nexus/wire` (NEXUS-Wire v1 framed WebSocket,
+  8 typed channels, up to 8 streams); CAP-560 dialect adapters `openai-assistants` (`/v1/assistants`, `/v1/threads/*`)
+  and `mcp-server` (`POST /mcp`), off by default.
+- Tests `crates/nexus-runtime/tests/fourth_mode_xiv_api.rs` (6, added to the fourth mode evidence `TEST_FILES`).
+
+### Changed
+- Workspace `axum` enables the `ws` feature; `nexus-runtime` dev-dependency `tokio-tungstenite =0.24.0` (tests only).
+- `/v1/nexus/dialects` now lists 5 adapters (`runtime_integration` dialect test updated).
+
+## 2026-12-08 - Live 3D neural firing view (fourth mode CAP-114)
+
+### Added
+- `nexus-runtime` `firing_capture.rs`: opt-in capture of the 16 strongest 64-value cells per dense FFN layer per token
+  (activation norm + forward-only surprise) into a bounded ring; engine hook after the SwiGLU / GeGLU activation.
+- Management routes `GET /v1/nexus/telemetry/firing?after=N` (checksummed `NXFT` frame, base64),
+  `GET /v1/nexus/telemetry/firing/stream` (SSE, 60 Hz grid) and `POST /v1/nexus/telemetry/firing/capture`.
+- Desktop Runtime > Neural firing tab (`RuntimeFiring.tsx`, `lib/firing.ts`): live 3D view on a canvas; bridge actions
+  `firingRecent` / `firingCapture` in claude-ui and claude-rust (parity fixtures regenerated).
+- Tests: `cap114_live_neural_firing_view` (real compiled model) and `claude-ui/tests/firing.test.ts`.
+  Page `docs/features/neural-firing-view.md`; PC check FM-PC-III-3.
 ## 2026-12-08 - Memory arbiter wired into engine loads (UNX-RUN-25)
 
 ### Added
@@ -8,6 +101,17 @@
 
 ### Fixed
 - `MemoryArbiter::plan_fit` used a saturating zero for free space, so a device whose ceiling had been lowered below its reserved total could admit a load it cannot hold; it now uses signed headroom.
+
+## 2026-12-08 - Fourth mode IX-X deep grids CAP-9861..11860
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_ix_x_deep.rs`: 10 deep topics (IX 0..4, X 0..4) on the shared
+  `RecordEngine` / deep-grid harness, 17 ops calling the real IX-X primitives (typed ports + proof receipt,
+  COMPUTE_TRAP, BigRat64 and unit algebra, CDCL SAT, regex synthesis, Hoare proofs, COPY_SPAN and AST item copy,
+  contrastive decoding, type traps, uncertainty split, EC-05 ledger, echo-chamber gate and near-duplicate damping,
+  bisect and surgical unlearn, slopsquat guard, Trojan-Unicode sanitizer), each with an independent verifier.
+- Tests `crates/nexus-runtime/tests/fourth_mode_ix_x_deep.rs` (generated; 80 cells x 24 ids + 2), added to the FM-V
+  TEST_FILES. Column 16 (GPU) stays open: PC check FM-PC-IX-6.
 
 ## 2026-12-08 - Fourth mode IX-X: CAP-358 confidence colours, CAP-396 zero-knowledge disclosure, CAP-340/376/382/399, 114 profile rows
 
@@ -34,7 +138,10 @@
 ### Evidence
 - Run `HistoryTest/runs/2026-12-08_040726Z_fourth-mode-caps_34f9a78` (verdict fail, kept): every IX-X test passed;
   the Domain VIII timing test `cap1358_validator_savepoint_rollback_and_recovery` failed (median rollback 1.15 ms
-  vs a 1 ms bound) while another build loaded the CPU. The ticking run follows in the next entry / commit.
+  vs a 1 ms bound) while another build loaded the CPU.
+- Run `HistoryTest/runs/2026-12-08_050115Z_fourth-mode-caps_723ec82` (verdict pass, 1,515 tests over all 37
+  TEST_FILES, real-model and zk files in --release): ticks CAP-358 and CAP-396; with earlier runs every Domain IX-X
+  base and extended row is verified (IX 117 / 1,117, X 117 / 1,117). FM-V total 10,664 / 16,860.
 ## 2026-12-08 - Native CLIP vision encoder (UNX-RUN-16)
 
 ### Added
@@ -66,7 +173,9 @@
 ### Added
 - `crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs`: five SQLite-NX engines (latent cursor, hybrid query,
   codebase twin, artifact_exists + Airlock slicer, authorizer sandbox + seal chain) x 8 copies on the shared
-  deep-grid harness; 21 quality columns each (840 ids), column 24 against the store telemetry bus. In FM-V TEST_FILES.
+  deep-grid harness; 24 quality columns each (960 ids): column 24 against the store telemetry bus, columns 2
+  (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchors) through the shared checks (outputs are
+  written as three-letter words so they are text). Column 16 (WebGPU) stays for the PC pass. In FM-V TEST_FILES.
 
 ## 2026-12-08 - SQLite-NX live database telemetry (fourth mode CAP-1286..1293)
 
@@ -246,6 +355,25 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   rule `maybe_suspend` applies; suspension count and released bytes kept; `idle.suspend` telemetry event.
   Domain XI topic 7 rows CAP-1561..1625 step 8. `Cargo.lock` re-resolved (`aes`/`cipher` version labels).
 
+## 2026-12-08 - Fourth mode Domain XI base capabilities (CAP-405, 412, 415, 416, 422, 425, 431, 437)
+### Added
+- `anchor_subspace` (CAP-405), `sentinel` (CAP-412 sentinel slice, CAP-422 typing-time prefetch), `context_fold`
+  (CAP-415 folding pyramid, CAP-437 context elasticity), `overload` (CAP-416), `slice_pipe` (CAP-431) in
+  nexus-runtime; `nexus_packer::budget` (CAP-425). See docs/features/fourth-mode-domain-xi-base.md.
+
+## 2026-12-08 - Fourth mode Domain XI base capabilities (CAP-409, 427, 428, 433)
+### Added
+- `tree_spec` (CAP-409 tree speculative verification), `energy_task` (CAP-427 RAPL energy per verified task),
+  `cognitive_scheduler` (CAP-428 pluggable schedulers, sandboxed WebAssembly), `hier_stream` (CAP-433).
+- See docs/features/fourth-mode-domain-xi-base.md.
+
+## 2026-12-08 - Fourth mode Domain XI base capabilities (CAP-429, 432, 434, 438, 440)
+
+### Added
+- `CognitiveGitRepo::write_scratchpad` / `scratchpad` / `with_scratchpad_dim` (CAP-429); merge interpolates registers.
+- `shadow_clone` (CAP-432), `env_register` (CAP-434), `goal_runner` (CAP-438), `degradation` (CAP-440).
+- `nexus-runtime` depends on the workspace crate `nexus-store` (evidence tier). Page: `docs/features/fourth-mode-domain-xi-base.md`.
+
 ## 2026-12-08 - Sleep-cycle counterfactual dreaming (fourth mode CAP-410)
 
 ### Added
@@ -278,7 +406,8 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Added
 - `crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs`: five MCP-NX engines (transport, router, pins/validator,
   `$ref` pipe, WASI) x eight copies on the shared deep-grid harness; 100 tests, CAP-8861..9860 for the 20 harness
-  columns (800 ids). Added to the FM-V evidence `TEST_FILES`.
+  columns (800 ids). Added to the FM-V evidence `TEST_FILES`. Later the same day: + io_uring prefetch, Airlock
+  interception, 512-D anchor and telemetry columns (160 ids, 121 tests); engine output is now model-facing text tokens.
 
 ## 2026-12-08 - MCP-NX batch 2, desktop tool cards, workflow macros and profile rows (fourth mode Domain VIII)
 

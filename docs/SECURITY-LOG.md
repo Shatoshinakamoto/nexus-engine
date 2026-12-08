@@ -2,6 +2,135 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Realtime voice channel over WebSocket (UNX-RUN-11)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-306, CWE-346, CWE-400, CWE-20, CWE-22, CWE-209, CWE-532 (none assigned); no new crates
+- **Severity:** none (new untrusted-input path built with controls)
+- **Affected:** `crates/nexus-runtime/src/realtime_ws.rs` (new), `server.rs`, `api_surface.rs`, `speech_transcribe.rs`, `ogec_speech.rs`
+- **What changed:** a WebSocket that runs Whisper, a chat model and the native voice on caller audio. It is a management read route (token, same origin), refused before the upgrade when models are missing, the model cannot load or 8 channels are open; messages, chunks, turns, history, answer length and idle time are capped; events and settings are typed and range checked; transcript and every sentence pass the content gate; answers are stored with the provenance mark; errors are fixed strings.
+- **Why it is secure now:** NIST AC-3 / SC-5 / SI-10, OWASP API4 (resource consumption), CWE-306/400/20 controls.
+- **Verification:** `cargo test --release -p nexus-runtime --lib -- realtime api_surface speech_transcribe ogec_speech` 22/22; live `live_realtime_voice.py` 18/18 incl. no-token 401, bad model 400, channel cap 429, malformed events (HistoryTest runs 2026-12-08_061758Z / 062400Z).
+
+## 2026-12-08 — Native OCR of client page pictures (UNX-RUN-14)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-400, CWE-20, CWE-209 (none assigned); no new crates
+- **Severity:** none (new untrusted-input path built with controls)
+- **Affected:** `crates/nexus-runtime/src/ocr.rs`, `ocr_trocr_model.rs` (new), `documents.rs`, `unx_routes.rs`, `server.rs`, `api_surface.rs`
+- **What changed:** page pictures from clients are decoded by the bounded in-tree decoder, segmented and read by a local TrOCR model; model folder names are plain names (no paths, no symlinks); lines, tokens, page sides and weight size capped; only the expected architecture loads; refusals are fixed codes; recognition runs off the async executor.
+- **Why it is secure now:** NIST SI-10 input validation, CWE-400 resource bounds, CWE-22 path controls, CWE-209 error hygiene.
+- **Verification:** `cargo test -p nexus-runtime --lib ocr::` 4/4; live `tests/real/production/live_ocr.py` 11/11 (incl. traversal name, missing model, garbage picture, unknown field refusals).
+
+## 2026-12-08 — Domain XIV growth plane: gated hot swap, lineage revocation, verified engram packs
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-125, CWE-306, CWE-345, CWE-400 (no CVE)
+- **Severity:** n/a (new routes)
+- **Affected:** nexus-runtime xiv_growth.rs, server.rs (`/v1/nexus/growth/*`, `/v1/nexus/engrams/*`), api_surface.rs
+- **What changed:** micro-cells only enter the live plane after a sealed canary gate and are recorded in a
+  hash-chained overlay; `growth/unlearn` now revokes rows, cells and engram keys together; engram packs are bound to
+  a SHA-256 in their meta and layout-checked before a read-only map is used; all inputs are capped; notify hub no
+  longer pushes telemetry published before a device registered.
+- **Why it is secure now:** NIST SI-7 (integrity), SI-10 (input validation), AC-3 (management token), SC-5 (caps).
+- **Accepted risk:** a mounted pack is memory-mapped (see the feature page SECURITY-WARNING).
+- **Verification:** cap531, cap532, cap533, cap557 and cap439 in nexus-runtime fourth_mode_cap_contracts, archived in
+  the FM-V evidence run. No new dependency (memmap2 is an existing workspace pin).
+
+## 2026-12-08 — Domain XI/XIV: sealed device push, tenant-sealed workspaces, allow-listed daemon roots
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-59, CWE-200, CWE-294, CWE-345, CWE-400, CWE-639; dependency check
+  of `snow` 0.10.3 (RUSTSEC-2024-0011 and RUSTSEC-2026-0626 do not affect 0.10.3)
+- **Severity:** n/a (new modules)
+- **Affected:** nexus-runtime notify_push.rs, xiv_routes2.rs, server.rs, api_surface.rs
+- **What changed:** device notifications are Noise_N sealed per message with a sequence-bound prologue; workspace
+  values are sealed with per-tenant keys and stored under hashed keys; the daemon only watches folders under
+  `NEXUS_DAEMON_ROOTS`; all new routes are management routes with size caps.
+- **Why it is secure now:** NIST SC-8/SC-13 (sealed push), SC-28 + AC-4 (tenant isolation), AC-6 (read-only,
+  allow-listed watcher), SI-10 (input validation).
+- **Verification:** cap439, cap546, cap547, cap558 in nexus-runtime fourth_mode_cap_contracts, archived in the FM-V
+  evidence run; OSV query for snow 0.10.3 returned no vulnerabilities (2026-12-08).
+
+## 2026-12-08 — Domain XI: read-only sentinel, checked recovery pointers, acyclic task split
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-117, CWE-345, CWE-400, CWE-682, CWE-835 (no CVE)
+- **Severity:** n/a (new modules)
+- **Affected:** nexus-runtime anchor_subspace, sentinel, context_fold, overload, slice_pipe; nexus-packer budget
+- **What changed:** the sentinel and prefetcher read only under the canonical project root and never follow
+  symlinks; folded-context pointers and anchor segments are hash-checked; sub-goal graphs only get backward edges;
+  pipe hops are checksum-verified latent packets; all inputs are size-capped.
+- **Why it is secure now:** NIST SI-7 (integrity), SI-10 (input validation), AC-6 (read-only watcher).
+- **Verification:** cap405/412/415/416/422/431/437 in nexus-runtime fourth_mode_cap_contracts and cap425 in
+  nexus-packer, archived in the FM-V evidence run. No new dependency.
+
+## 2026-12-08 — Domain XI: sandboxed WebAssembly schedulers, tamper-checked proof handles
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-94, CWE-400, CWE-345, CWE-835, CWE-20 (no CVE)
+- **Severity:** n/a (new opt-in modules)
+- **Affected:** crates/nexus-runtime/src/{cognitive_scheduler,hier_stream,tree_spec,energy_task}.rs
+- **What changed:** user scheduler policies run in wasmi with no host imports, 256 KiB module cap, 100,000 fuel per
+  call and 1 MiB memory; scheduler output is validated. Proof artifacts are re-hashed against their handle on
+  expand. Draft trees refuse forward/cyclic parent links and are capped at 64 nodes. RAPL counters are read-only.
+- **Why it is secure now:** untrusted code cannot reach the host and cannot run unbounded (NIST SC-39, SI-10).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts` (cap409/427/428/433) in the
+  FM-V evidence run; wasmi 2.0.5 and wat 1.264.0 OSV-checked 2026-12-08, no advisories.
+
+## 2026-12-08 — Domain XI base controls: signed goal envelope, path-free env register, verified A/B overlays
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-347, CWE-862, CWE-200, CWE-20, CWE-117, CWE-345, CWE-400, CWE-89 (no CVE)
+- **Severity:** none assigned (new features with controls)
+- **Affected:** `goal_runner.rs`, `env_register.rs`, `shadow_clone.rs`, `degradation.rs`, `fourth_mode.rs`
+- **What changed:** overnight runs need an Ed25519-signed envelope and are checked before each action (deny-by-default
+  tools, staging-only writes, wall/Wh/step caps); the env register carries a hash id instead of the workspace path and
+  allow-listed values only; A/B overlays are chain-verified against the base; the degradation ladder never starts a
+  mode above measured RAM and its evidence tier uses parameterised FTS5.
+- **Why it is secure now:** NIST AC-3/AC-6, SI-7, SC-5; OWASP ASVS V5 input validation.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap429 cap432 cap434 cap438 cap440` (5 passed); archived in the fourth mode evidence run.
+## 2026-12-08 — Fourth mode IX-X deep-grid engines validate every record field
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-94, CWE-209 addressed by design)
+- **Severity:** n/a (new opt-in test-harness code, not on a network path)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_ix_x_deep.rs`
+- **What changed:** records from the byte stream are type-, size- and range-checked before any primitive runs
+  (lists <= 512 items, text <= 64 KiB, u8 Hoare bodies / posts from a fixed allow-list, 2,000,000 prover budget,
+  unknown origins refused); only allow-listed ops run; failures become error lines. The self-contamination gate is
+  tested to refuse `UNVERIFIED_MODEL_HYPOTHESIS` rows even with a passing verifier and a proof.
+- **Why it is secure now:** input validation at the trust boundary (OWASP ASVS V5, NIST SI-10); fail-closed
+  verdicts ("unsupported" / "unknown" prover answers are errors, never proofs).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_ix_x_deep` 82/82; evidence run named in the
+  CHANGELOG / checklist.
+## 2026-12-08 — Video decoding for chat input (UNX-RUN-17)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400, CWE-409, CWE-125, CWE-787, CWE-20, CWE-209 (none assigned); new dependency `gif =0.14.2`: OSV.dev query 2026-12-08 returned no advisories
+- **Severity:** none (new untrusted-input parser built with controls)
+- **Affected:** `crates/nexus-runtime/src/video_frames.rs` (new), `vision_input.rs`, `embed_rerank.rs`, `server.rs`, workspace `Cargo.toml`
+- **What changed:** client videos are parsed: GIF through the pinned `gif` crate with a per-frame memory limit, AVI through an in-tree RIFF walk with checked offsets; every size, count and duration capped before allocation; formats sniffed by magic bytes; MP4/WebM refused by name; decode on a blocking worker.
+- **Why it is secure now:** bounded parsing of untrusted media (CWE-400/409, NIST SI-10), no out-of-bounds access (CWE-125/787, checked arithmetic and clipping), fixed refusal strings (CWE-209).
+- **Verification:** `cargo test -p nexus-runtime --lib` 1112 passed (incl. 3 `video_frames` tests with a truncated-AVI case); live `tests/real/production/live_video_frames.py` 11/11 incl. a malformed GIF refusal.
+
+## 2026-12-08 — Draft-model attach route and draft decoding (UNX-RUN-15)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-306, CWE-22, CWE-125, CWE-664, CWE-400, CWE-209 (none assigned)
+- **Severity:** none (new feature built with controls)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`set_draft_model`, `DraftRun`), `unx_routes.rs` (`/v1/nexus/adapters/draft`), `server.rs`, `api_surface.rs`
+- **What changed:** a draft model can be attached to a loaded target; both routes are management-guarded (the GET was found unguarded by the live test DM-014 before commit and added to the exact read list); names validated; attach refused on vocabulary mismatch, SSM drafts, self-drafts and chains; draft KV cut back on every path; a draft error disables drafting for that session instead of failing the answer.
+- **Why it is secure now:** NIST AC-3 / CWE-306 for both routes; CWE-22 name validation; vocabulary equality keeps draft ids inside the target table (CWE-125) and the target verifies each one; bounded draft length (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --test draft_model_speculation` 3/3; live `tests/real/production/live_draft_model.py` 15/15 on Qwen2.5-0.5B + Coder-0.5B; HistoryTest runs below.
+## 2026-12-08 — Fourth mode Domain XIV endpoints (CAP-544/550/552/554/559/560) and WebSocket support
+- **Type:** hardening (new attack surface added with controls)
+- **CVE / CWE / advisory:** none; CWE-306, CWE-346, CWE-350, CWE-89, CWE-117, CWE-20, CWE-22, CWE-330, CWE-345, CWE-400, CWE-209
+- **Severity:** none (no advisory)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_xiv_api.rs`, `server.rs` (routes, management prefixes), `api_surface.rs`, `dialects.rs`, workspace `Cargo.toml` (axum `ws`), `crates/nexus-runtime/Cargo.toml` (dev-dependency)
+- **What changed:** six new route families. State-patch, debugger, tuner, atlas and NEXUS-Wire are management routes (token + local Origin, WebSocket upgrades included); Assistants and MCP are dialect adapters, off by default; MCP refuses a non-local `Origin` (DNS rebinding). SQL uses bound parameters only; stream ids and debugger slots are allow-listed; citations refuse control characters; body, frame, message, op, state and session counts are capped; ids come from `ring::rand::SystemRandom`; `.nxdelta` growth history is chain- and base-verified before use.
+- **Dependencies:** axum `ws` adds tokio-tungstenite 0.24.0, tungstenite 0.24.0, utf-8 0.7.6 (sha1 0.10.7 and data-encoding 2.11.1 already locked); OSV queried 2026-12-08: no advisories. `sha1` is only the RFC 6455 handshake hash, not a security use. Test-only `tokio-tungstenite =0.24.0` dev-dependency is the same lock entry.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), input validation at the boundary (ASVS V5), bounded resources (NIST SC-5), integrity checks on stored history (NIST SI-7).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_api` 6/6 (each checks the 401 without a token and malformed input), lib `dialects`/`api_surface`/`is_management` 13/13, `runtime_integration dialect_adapters` 1/1; evidence run listed in `docs/features/fourth-mode-verification.md`.
+## 2026-12-08 — Live neural firing capture (CAP-114): management-only routes, bounded ring, checked frames
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-209, CWE-306, CWE-345, CWE-400, CWE-770, CWE-915
+- **Severity:** n/a (new opt-in feature, capture off by default)
+- **Affected:** `crates/nexus-runtime/src/firing_capture.rs`, `engine.rs` (dense FFN hook), `server.rs` (routes, `/v1/nexus/telemetry/` added to the POST management prefixes), `claude-ui/src/lib/firing.ts`, `claude-ui/src/views/RuntimeFiring.tsx`, both shells' endpoint tables
+- **What changed:** new routes `GET /v1/nexus/telemetry/firing`, `GET /v1/nexus/telemetry/firing/stream` and `POST /v1/nexus/telemetry/firing/capture` require the management token and refuse cross-origin calls; capture is off by default and the switch is logged; every buffer is bounded (ring 65,536 events, 16 cells per layer, 1 Mi surprise entries, 4,096 events per page, 4,096 desktop points); non-finite values are refused; queries and bodies refuse unknown keys with fixed messages; frames carry a SHA-256 tag checked by the Rust and desktop decoders, which also check magic, version, count and exact length.
+- **Why it is secure now:** firing patterns (which reveal what the machine works on) are readable only by the owner's management token holder (NIST AC-3); no content leaves the engine (CWE-200); memory stays bounded under load (NIST SC-5); corrupted frames are dropped (NIST SI-7).
+- **Verification:** `cargo test -p nexus-runtime --features fuse-mount --test fourth_mode_iii_v_caps cap114` and `npx tsx --import ./tests/support/register.mjs --test tests/firing.test.ts` in claude-ui; runs listed in `docs/features/neural-firing-view.md` section 8.
+
 ## 2026-12-08 — Memory arbiter enforces real engine loads (UNX-RUN-25)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400, CWE-770, CWE-362 (none assigned)

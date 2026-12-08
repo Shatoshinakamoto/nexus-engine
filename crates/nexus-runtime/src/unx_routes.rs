@@ -788,6 +788,90 @@ pub async fn handle_v1_nexus_adapters_validate(
     }
 }
 
+fn draft_stats_json((rounds, proposed, accepted): (u64, u64, u64)) -> serde_json::Value {
+    serde_json::json!({ "rounds": rounds, "proposed": proposed, "accepted": accepted })
+}
+
+/// `GET /v1/nexus/adapters/draft?model=NAME` (`UNX-RUN-15`): whether a draft model is attached to a loaded model
+/// and the draft-model speculation counters since it loaded. A model that is not loaded answers 404 (this route
+/// never loads one). Management-guarded like the POST.
+pub async fn handle_v1_nexus_adapters_draft_get(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(q): Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    let Some(name) = q.get("model") else {
+        return err_resp(StatusCode::BAD_REQUEST, "model is required");
+    };
+    let Ok(clean) = crate::server::validate_model_name(name) else {
+        return err_resp(StatusCode::BAD_REQUEST, "model name is invalid");
+    };
+    let engine = state.engines.read().await.get(&clean).cloned();
+    match engine {
+        None => err_resp(StatusCode::NOT_FOUND, "model is not loaded"),
+        Some(e) => Json(serde_json::json!({
+            "model": clean,
+            "attached": e.draft_model().is_some(),
+            "draft_stats": draft_stats_json(e.draft_stats()),
+        }))
+        .into_response(),
+    }
+}
+
+/// `POST /v1/nexus/adapters/draft` body (`UNX-RUN-15` draft-model role, NXLLM `N3`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DraftAttachRequest {
+    /// The target model (a validated model name).
+    pub model: String,
+    /// The draft model to attach; `null` (or absent) detaches.
+    #[serde(default)]
+    pub draft: Option<String>,
+}
+
+/// `POST /v1/nexus/adapters/draft` (`UNX-RUN-15`, NXLLM `N3`): attaches a `draft-model` component to a loaded
+/// target, or detaches it, without reloading either model. Greedy serial requests to the target then draft with it
+/// and the target verifies every draft (the output equals plain greedy decoding); `GET`-style state is in the
+/// answer (`draft`, `vocab_size`).
+///
+/// # Security
+/// Management-guarded (`/v1/nexus/adapters/` prefix, CWE-306). Both names go through `validate_model_name` and the
+/// normal loader (CWE-22); the draft must pass `validate_draft_model` (same vocabulary, CWE-125/CWE-20) and be
+/// attention-only, else the attach is refused with the reason and nothing changes (fail closed). Refusals carry no
+/// paths (CWE-209).
+pub async fn handle_v1_nexus_adapters_draft(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DraftAttachRequest>,
+) -> Response {
+    let target = match state.get_or_load_engine(&req.model).await {
+        Ok(e) => e,
+        Err(e) => return err_resp(StatusCode::UNPROCESSABLE_ENTITY, e.to_string()),
+    };
+    let draft = match req.draft.as_deref() {
+        None => None,
+        Some(name) => {
+            if crate::server::validate_model_name(name).ok() == crate::server::validate_model_name(&req.model).ok() {
+                return err_resp(StatusCode::UNPROCESSABLE_ENTITY, "a model cannot be its own draft".to_string());
+            }
+            match state.get_or_load_engine(name).await {
+                Ok(e) => Some(e),
+                Err(e) => return err_resp(StatusCode::UNPROCESSABLE_ENTITY, e.to_string()),
+            }
+        }
+    };
+    match target.set_draft_model(draft) {
+        Ok(()) => Json(serde_json::json!({
+            "ok": true,
+            "model": req.model,
+            "draft": req.draft,
+            "vocab_size": target.manifest().architecture.vocab_size,
+            "draft_stats_before": draft_stats_json(target.draft_stats()),
+            "note": "greedy (temperature 0) requests outside the batching scheduler draft with this model; the target verifies every draft, so answers are unchanged",
+        }))
+        .into_response(),
+        Err(e) => err_resp(StatusCode::UNPROCESSABLE_ENTITY, e.to_string()),
+    }
+}
+
 /// `GET /nexus/generation/schema` (`UNX-API-13`): the neutral
 /// generation-parameter schema per task, the sampler/scheduler registry
 /// with aliases, per-backend support and the stated OpenAI dialect
@@ -1276,6 +1360,13 @@ pub struct DocumentIngestRequest {
     /// `UNX-RUN-14`: when set, an embedding job embeds the new chunks with this model right after the ingest.
     #[serde(default)]
     pub embed_model: Option<String>,
+    /// `UNX-RUN-14` `nx:ocr`: the page picture (base64 or `data:image/...;base64,`) of an image-only page named
+    /// `*.png` / `*.jpg`; the native recogniser reads it and the text is indexed with citations.
+    #[serde(default)]
+    pub image: Option<String>,
+    /// The OCR model folder (default: the first `trocr*` folder in the models directory).
+    #[serde(default)]
+    pub ocr_model: Option<String>,
 }
 
 /// `POST /v1/nexus/documents/ingest` (`UNX-RUN-14`): extract, chunk and
@@ -1286,8 +1377,40 @@ pub async fn handle_v1_nexus_documents_ingest(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<DocumentIngestRequest>,
 ) -> Response {
-    // `ocr_available` is false until a backend serving `nx:ocr` is wired;
-    // the gate is honest, not optimistic.
+    // UNX-RUN-14 `nx:ocr`: an image-only page that carries its picture is read by the native recogniser; the text
+    // it reads is what gets indexed. Without a picture (or without an OCR model) the page stays unreadable.
+    if let Some(image) = req.image {
+        let models_dir = state.models_dir.clone();
+        let ocr_model = req.ocr_model.clone();
+        let read = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, crate::ocr::OcrPage, String), String> {
+            let rgb = crate::vision_clip::decode_request_image(&image)?;
+            let raw = image.split_once(";base64,").map(|(_, b)| b).unwrap_or(&image).to_string();
+            let page_bytes = crate::image_codec::base64_decode(&raw, crate::embed_rerank::MAX_IMAGE_PART_BYTES)
+                .map_err(|_| "image-invalid".to_string())?;
+            let dir = crate::ocr::find_ocr_dir(&models_dir, ocr_model.as_deref())?;
+            let b = crate::ocr::cached(&dir)?;
+            let page = b.recognize_page(&rgb)?;
+            Ok((page_bytes, page, b.name.clone()))
+        })
+        .await
+        .map_err(|_| "ocr-task-failed".to_string())
+        .and_then(|r| r);
+        let (page_bytes, page, engine) = match read {
+            Ok(v) => v,
+            Err(reason) => return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        };
+        let result = state.documents.write().await.ingest_recognized(&req.name, &page_bytes, &page.text, &engine);
+        return match result {
+            Ok(outcome) => embed_after(
+                &state,
+                req.embed_model.as_deref(),
+                "documents",
+                serde_json::json!({ "ok": true, "outcome": outcome, "ocr": { "model": engine, "lines": page.lines, "truncated": page.truncated } }),
+            )
+            .await,
+            Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        };
+    }
     let ocr_available = false;
     let result = state.documents.write().await.ingest(&req.name, req.text.as_bytes(), ocr_available);
     match result {
@@ -1824,6 +1947,42 @@ async fn with_clip<T: Send + 'static>(
     })
     .await
     .map_err(|_| "clip-task-failed".to_string())?
+}
+
+/// `POST /v1/nexus/ocr` body (`UNX-RUN-14` `nx:ocr`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OcrRequest {
+    /// The page or line picture: base64 or `data:image/png|jpeg;base64,`.
+    pub image: String,
+    /// The OCR model folder (default: the first `trocr*` folder).
+    #[serde(default)]
+    pub model: Option<String>,
+}
+
+/// `POST /v1/nexus/ocr` (`UNX-RUN-14` `nx:ocr`): reads the printed text of a picture natively (line finding plus a
+/// local TrOCR model) and answers the text with one box per line. Refusals are fixed codes (422).
+pub async fn handle_v1_nexus_ocr(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<OcrRequest>) -> Response {
+    let models_dir = state.models_dir.clone();
+    let t0 = std::time::Instant::now();
+    let r = tokio::task::spawn_blocking(move || -> Result<(crate::ocr::OcrPage, String, String), String> {
+        let rgb = crate::vision_clip::decode_request_image(&req.image)?;
+        let dir = crate::ocr::find_ocr_dir(&models_dir, req.model.as_deref())?;
+        let b = crate::ocr::cached(&dir)?;
+        Ok((b.recognize_page(&rgb)?, b.name.clone(), b.model_sha256.clone()))
+    })
+    .await
+    .map_err(|_| "ocr-task-failed".to_string())
+    .and_then(|r| r);
+    match r {
+        Ok((page, name, sha)) => Json(serde_json::json!({
+            "ok": true, "model": name, "model_sha256": sha, "text": page.text, "lines": page.lines,
+            "truncated": page.truncated, "elapsed_ms": t0.elapsed().as_millis() as u64,
+        }))
+        .into_response(),
+        Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "refused": reason })))
+            .into_response(),
+    }
 }
 
 /// `POST /v1/nexus/vision/embed` (`UNX-RUN-16`): an L2-normalised CLIP embedding of a picture (or of a text, in the

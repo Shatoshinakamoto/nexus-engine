@@ -1,0 +1,11 @@
+id: 2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b
+verdict: pass
+verdict_reason: all checks pass with real models
+passed: 18
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c1fa30b84630b5a860b3ad27339b18a350fe975f
+machine: cloud

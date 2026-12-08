@@ -1,0 +1,11 @@
+id: 2026-12-08_054200Z_unx-run17-video_44d34dc
+verdict: pass
+verdict_reason: A vision model answers about a short video through frame sampling; every refusal named.
+passed: 14
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 44d34dc3774f69a5d61a4b73080042c1023c8109
+machine: cloud

@@ -1,0 +1,16 @@
+test video_frames::tests::unknown_and_unsupported_containers_are_refused_by_name ... ok
+test video_frames::tests::mjpeg_avi_chunks_are_walked_with_bounds ... ok
+test video_frames::tests::gif_frames_are_sampled_uniformly_and_composited ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1114 filtered out; finished in 0.00s
+{"id": "VF-001", "pass": true, "detail": {"status": 200, "answer": " Lighthouse.", "vision": {"frames_total": 4, "image_parts": 0, "status": "grounded", "video_parts": [{"duration_s": 3.0, "format": "gif", "frame_indices": [0, 4, 8, 11], "sampled": 4, "source_frames": 12, "timestamps_s": [0.0, 1.0, 2.0, 3.0]}]}}}
+{"id": "VF-002", "pass": true, "detail": {"duration_s": 3.0, "format": "gif", "frame_indices": [0, 4, 8, 11], "sampled": 4, "source_frames": 12, "timestamps_s": [0.0, 1.0, 2.0, 3.0]}}
+{"id": "VF-003", "pass": true, "detail": {"status": 200, "answer": " An animated lighthouse in front of a beautiful ocean.", "report": {"duration_s": 3.0, "format": "mjpeg-avi", "frame_indices": [0, 4, 8, 11], "sampled": 4, "source_frames": 12, "timestamps_s": [0.0, 1.0, 2.0, 3.0]}}}
+{"id": "VF-004", "pass": true, "detail": {"answer": " The colours in the video are red, blue, and green.", "report": {"duration_s": 4.0, "format": "gif", "frame_indices": [0, 5, 10, 15], "sampled": 4, "source_frames": 16, "timestamps_s": [0.0, 1.333, 2.667, 4.0]}}}
+{"id": "VF-005", "pass": true, "detail": {"duration_s": 4.0, "format": "gif", "frame_indices": [0, 5, 10, 15], "sampled": 4, "source_frames": 16, "timestamps_s": [0.0, 1.333, 2.667, 4.0]}}
+{"id": "VF-010", "pass": true, "detail": {"status": 400, "body": {"error": {"message": "Invalid input: a video part could not be used: mp4/mov video is not decoded natively; send an animated GIF or a Motion-JPEG AVI", "type": "invalid_request_error"}}}}
+{"id": "VF-011", "pass": true, "detail": {"status": 400, "body": {"error": {"message": "Invalid input: a video part could not be used: sampling-ambiguous:fps-and-nframes", "type": "invalid_request_error"}}}}
+{"id": "VF-012", "pass": true, "detail": {"status": 400, "body": {"error": {"message": "Invalid input: video parts must be an animated gif or a Motion-JPEG avi", "type": "invalid_request_error"}}}}
+{"id": "VF-013", "pass": true, "detail": {"status": 400, "body": {"error": {"message": "Invalid input: at most 2 video parts are accepted per request", "type": "invalid_request_error"}}}}
+{"id": "VF-014", "pass": true, "detail": {"status": 400, "body": {"error": {"message": "Invalid input: a video part could not be used: video-frame-size-invalid:0x0", "type": "invalid_request_error"}}}}
+{"id": "VF-015", "pass": true, "detail": {"status": 400, "body": {"error": {"message": "Invalid input: this model has no vision encoder; it cannot watch video", "type": "invalid_request_error"}}}}
+{"summary": "live_video_frames", "checks": 11, "failed": 0, "findings": 0}

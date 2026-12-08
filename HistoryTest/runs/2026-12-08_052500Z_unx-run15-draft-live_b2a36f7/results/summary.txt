@@ -1,0 +1,11 @@
+id: 2026-12-08_052500Z_unx-run15-draft-live_b2a36f7
+verdict: pass
+verdict_reason: Draft attaches without reload, is used, and never changes an answer; the first run's DM-014 found the GET unguarded, fixed before this run.
+passed: 15
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b2a36f739824908cff87ec0782aaa898ccfb57af
+machine: cloud

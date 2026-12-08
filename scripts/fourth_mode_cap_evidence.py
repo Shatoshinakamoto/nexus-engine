@@ -41,6 +41,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs",
     ROOT / "crates/nexus-airlock/tests/fourth_mode_cap_contracts.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_contracts.rs",
+    # Domain XIV endpoints (2026-12-08): state patches, debugger, tuner, atlas, NEXUS-Wire, Assistants + MCP.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_xiv_api.rs",
     # Domain IX / X base ids closed 2026-12-08 (CAP-383 in its own binary: process-wide switch).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_close.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_ephemeral.rs",
@@ -87,6 +89,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs",
     # Domains III-V deep-expansion rows CAP-3861..6860 (2026-12-08): 15 engines x 8 copies x 23 harness columns.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_iii_v_deep.rs",
+    # Domains IX-X deep-expansion rows CAP-9861..11860 (2026-12-08): 10 engines x 8 copies x 24 harness columns.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_deep.rs",
     # Domains XII-XIII world state + software agents, base rows and extended profile rows
     # (2026-12-07): docs/features/fourth-mode-world-state-and-software-agents.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_contracts.rs",

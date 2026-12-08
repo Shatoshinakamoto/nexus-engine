@@ -325,6 +325,37 @@ impl DocumentIndex {
         self.store(name, bytes, text, notes, unreadable_pages)
     }
 
+    /// `UNX-RUN-14` `nx:ocr`: stores an image-only page under its own name with the text a native recogniser read
+    /// from it (`crate::ocr`). The page bytes are the identity (digest, dedupe); the recognised text is what is
+    /// chunked, searched and cited. `engine` names the recogniser for the notes (display-safe, at most 64 chars).
+    ///
+    /// # Security
+    /// Only image page names are accepted here (CWE-20); the page and the text are size-capped like any document
+    /// (CWE-400); empty recognitions are refused rather than stored.
+    pub fn ingest_recognized(
+        &mut self,
+        name: &str,
+        page_bytes: &[u8],
+        text: &str,
+        engine: &str,
+    ) -> Result<ExtractionOutcome, String> {
+        if !matches!(native_format(name), NativeFormat::Image) {
+            return Err("ocr-needs-an-image-page".to_string());
+        }
+        if page_bytes.len() > MAX_DOCUMENT_BYTES || text.len() > MAX_DOCUMENT_BYTES {
+            return Err(format!("document-too-large:{}>{}", page_bytes.len().max(text.len()), MAX_DOCUMENT_BYTES));
+        }
+        if text.trim().is_empty() {
+            return Err("image-page-no-text".to_string());
+        }
+        let engine: String = engine
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || "-_.".contains(*c))
+            .take(64)
+            .collect();
+        self.store(name, page_bytes, text.to_string(), vec![format!("ocr:{engine}")], Vec::new())
+    }
+
     fn store(
         &mut self,
         name: &str,
@@ -821,6 +852,18 @@ mod tests {
         // With the backend declared the page queues for recognition instead.
         let outcome = index.ingest("scan.png", b"\x89PNG", true).expect("queued");
         assert!(outcome.notes.iter().any(|n| n == "ocr-queued"));
+    }
+
+    #[test]
+    fn recognized_pages_are_stored_searchable_and_bounded() {
+        let mut index = DocumentIndex::default();
+        // Only image page names take recognised text.
+        assert_eq!(index.ingest_recognized("notes.txt", b"x", "text", "trocr").unwrap_err(), "ocr-needs-an-image-page");
+        assert_eq!(index.ingest_recognized("scan.png", b"\x89PNG1", "  ", "trocr").unwrap_err(), "image-page-no-text");
+        let out = index.ingest_recognized("scan.png", b"\x89PNG1", "INVOICE NUMBER 4821", "trocr/../x").unwrap();
+        assert_eq!(out.notes, vec!["ocr:trocr..x".to_string()], "engine label is display-safe");
+        let hits = index.search_text("invoice", 3, "documents");
+        assert_eq!(hits.first().map(|c| c.name.as_str()), Some("scan.png"));
     }
 
     #[test]

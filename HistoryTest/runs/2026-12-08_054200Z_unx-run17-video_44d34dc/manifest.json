@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "24e835aaa3f7a5c9f4a9bed33e72626eeb6d9fd454543e0c79afcacf2889006a",
+   "size": 2294
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "59ff76eafcc6ba2e3461c4eb12a91d7f118629ee9738c922a686db078f3516d9",
+   "size": 134
+  },
+  "logs/all.txt": {
+   "sha256": "d4988c0dcf08fe8835de612e27573237b3ab29aa63873933fcc2840fca184fc7",
+   "size": 2900
+  },
+  "results/summary.txt": {
+   "sha256": "cd510d55563497bd95a87df4d331847086da2633fb9df732e00ebefd83523d5e",
+   "size": 335
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5da8ced83e7904696a7b97a1515a28248deca1510f3a18bf33ae2d504575ff31",
+  "run_id": "2026-12-08_052700Z_unx-run15-draft_b2a36f7"
+ },
+ "run": {
+  "area": "unx-run17-video",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T05:45:51Z",
+  "commit": "44d34dc3774f69a5d61a4b73080042c1023c8109",
+  "count_unit": "",
+  "date_utc": "2026-12-08T05:42:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_054200Z_unx-run17-video_44d34dc",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-17 video frames into a native vision model (SmolVLM)",
+  "verdict": "pass",
+  "verdict_reason": "A vision model answers about a short video through frame sampling; every refusal named."
+ },
+ "schema": 1
+}

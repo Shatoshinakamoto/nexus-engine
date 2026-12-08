@@ -1283,6 +1283,20 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     // SECURITY: the telemetry stream reveals what the machine is working on (shared fourth mode
     // telemetry quality, CWE-200/CWE-306): token required, cross-origin refused.
     "/v1/nexus/telemetry/",
+    // SECURITY: the debugger WebSocket shows live tokens and logits of a paused generation, the atlas map
+    // describes local model files, and NEXUS-Wire drives generation over a socket (CAP-550/554/559, CWE-306/200).
+    "/v1/nexus/debug/",
+    "/v1/nexus/atlas/",
+    "/v1/nexus/wire",
+    // SECURITY: calibration reports describe how often this runtime's answers were verified (CAP-549, CWE-200).
+    "/v1/nexus/epistemic/",
+    // SECURITY: daemon events carry file paths and log lines of the watched project (CAP-547, CWE-200).
+    "/v1/nexus/daemon/",
+    // SECURITY: device queues are ciphertext, but the device list is the owner's (CAP-439, CWE-200).
+    "/v1/nexus/notify/",
+    // SECURITY: stack traces name training rows and cells; schedules show training activity (CAP-531, CAP-533).
+    "/v1/nexus/growth/stacktrace/",
+    "/v1/nexus/growth/schedules",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1295,6 +1309,10 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/adapters",
     // RCR-5 part 2: the adapter library listing reveals which updates are installed.
     "/v1/nexus/adapters/library",
+    // SECURITY: UNX-RUN-11 - the realtime voice channel runs models on caller audio (CWE-306, CWE-400).
+    "/v1/nexus/realtime/ws",
+    // UNX-RUN-15: which draft model is attached and its speculation counters (CWE-200).
+    "/v1/nexus/adapters/draft",
     // NT-08: network training status shows subscriptions, inbox counters and published update ids.
     "/v1/nexus/network/training",
     // NT-05: the generations listing shows which updates each model keeps and which one is enabled.
@@ -1310,6 +1328,9 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: switching neural firing capture on or off changes what the runtime records (fourth mode CAP-114,
+    // CWE-306); the reads under the same prefix are in MANAGEMENT_READ_PREFIXES.
+    "/v1/nexus/telemetry/",
     // SECURITY: registering or invoking custom compute traps and running the verification oracle (fourth mode
     // CAP-542 / CAP-548, 2026-12-07) change server state or spend CPU on caller input (CWE-306, CWE-400).
     "/v1/nexus/contracts/",
@@ -1340,6 +1361,23 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/unlearn",
     // SECURITY: a repro capsule contains prompts and tool output (CAP-553, CWE-306/CWE-200).
     "/v1/nexus/repro/",
+    // SECURITY: recording verifier outcomes changes the calibration report; the canary eval spends compute on a
+    // model (CAP-549 / CAP-551, CWE-306, CWE-400).
+    "/v1/nexus/epistemic/",
+    "/v1/nexus/eval/",
+    // SECURITY: workspaces hold tenant data and keys; daemon subscriptions watch folders; pipelines run
+    // registered slices (CAP-546 / CAP-547 / CAP-558, CWE-306, CWE-400).
+    "/v1/nexus/workspaces/",
+    "/v1/nexus/daemon/",
+    "/v1/nexus/pipe/",
+    // SECURITY: registering a device decides who receives status pushes (CAP-439, CWE-306).
+    "/v1/nexus/notify/",
+    // SECURITY: consolidation trains and hot-swaps micro-cells, responses are recorded with their traces,
+    // engram packs are written and mounted (CAP-531 / CAP-533 / CAP-557, CWE-306, CWE-400).
+    "/v1/nexus/growth/consolidate",
+    "/v1/nexus/growth/respond",
+    "/v1/nexus/growth/schedules",
+    "/v1/nexus/engrams/",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
@@ -1379,6 +1417,11 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/diagnostics/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
+    // SECURITY: state-patch streams write a SQLite store, the debugger pauses/edits generations and the tuner
+    // spends minutes of CPU on trials (CAP-544/550/552, CWE-306, CWE-400).
+    "/v1/nexus/stream/",
+    "/v1/nexus/debug/",
+    "/v1/nexus/tuner/",
     // SECURITY: the latent bus carries agents' internal state between slices (CAP-543, CWE-306).
     "/v1/nexus/latent/",
     "/v1/nexus/sweeps/step",
@@ -1917,6 +1960,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::unx_routes::handle_v1_nexus_adapters_validate),
         )
         .route(
+            "/v1/nexus/adapters/draft",
+            get(crate::unx_routes::handle_v1_nexus_adapters_draft_get)
+                .post(crate::unx_routes::handle_v1_nexus_adapters_draft),
+        )
+        .route(
             "/v1/nexus/handoff/plan",
             get(crate::unx_routes::handle_v1_nexus_handoff_plan),
         )
@@ -2031,6 +2079,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::unx_routes::handle_v1_nexus_vision_zero_shot),
         )
         .route("/v1/nexus/vision/embed", post(crate::unx_routes::handle_v1_nexus_vision_embed))
+        .route("/v1/nexus/ocr", post(crate::unx_routes::handle_v1_nexus_ocr))
         .route(
             "/v1/nexus/speech/contract",
             get(crate::unx_routes::handle_v1_nexus_speech_contract),
@@ -2277,6 +2326,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/realtime/channel",
             post(handle_realtime_channel_post),
+        )
+        // UNX-RUN-11 (2026-12-08): the realtime voice channel (WebSocket; management read route).
+        .route(
+            crate::realtime_ws::WS_PATH,
+            get(crate::realtime_ws::handle_realtime_ws),
         )
         .route("/v1/nexus/jobs/events", get(handle_jobs_events))
         .route("/v1/nexus/jobs/scan", post(handle_jobs_scan_post))
@@ -2557,9 +2611,60 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/latent/exchange", post(handle_v1_nexus_latent_exchange))
         // Fourth mode CAP-553: one-click .nxrepro failure-reproduction bundle (management route).
         .route("/v1/nexus/repro/pack", post(crate::repro_route::handle_v1_nexus_repro_pack))
+        // Fourth mode Domain XIV (2026-12-08, fourth_mode_xiv_api.rs). CAP-544 streaming state patches, CAP-550
+        // breakpoint debugger (+ WebSocket), CAP-552 tuner profile, CAP-554 atlas map and CAP-559 NEXUS-Wire are
+        // management routes (token + local Origin); CAP-560 Assistants/MCP are dialect adapters, off by default.
+        .route("/v1/nexus/stream/state-patch", post(crate::fourth_mode_xiv_api::handle_state_patch))
+        .route("/v1/nexus/debug/breakpoint", post(crate::fourth_mode_xiv_api::handle_debug))
+        .route("/v1/nexus/debug/breakpoint/ws", get(crate::fourth_mode_xiv_api::handle_debug_ws))
+        .route("/v1/nexus/tuner/profile", post(crate::fourth_mode_xiv_api::handle_tuner_profile))
+        .route("/v1/nexus/atlas/map", get(crate::fourth_mode_xiv_api::handle_atlas_map))
+        .route("/v1/nexus/wire", get(crate::fourth_mode_xiv_api::handle_wire))
+        .route("/v1/assistants", post(crate::fourth_mode_xiv_api::handle_assistant_create))
+        .route("/v1/assistants/:id", get(crate::fourth_mode_xiv_api::handle_assistant_get))
+        .route("/v1/threads", post(crate::fourth_mode_xiv_api::handle_thread_create))
+        .route(
+            "/v1/threads/:id/messages",
+            post(crate::fourth_mode_xiv_api::handle_thread_message_add)
+                .get(crate::fourth_mode_xiv_api::handle_thread_messages),
+        )
+        .route("/v1/threads/:id/runs", post(crate::fourth_mode_xiv_api::handle_thread_run))
+        .route("/v1/threads/:id/runs/:run_id", get(crate::fourth_mode_xiv_api::handle_thread_run_get))
+        .route("/mcp", post(crate::fourth_mode_xiv_api::handle_mcp))
         // Shared fourth mode telemetry quality: 60 Hz-limited SSE stream (management route).
         .route("/v1/nexus/telemetry/stream", get(crate::telemetry_bus::handle_telemetry_stream))
         .route("/v1/nexus/telemetry/recent", get(crate::telemetry_bus::handle_telemetry_recent))
+        // Fourth mode CAP-114: live neural firing capture (management routes; capture is off by default).
+        .route("/v1/nexus/telemetry/firing", get(crate::firing_capture::handle_firing_page))
+        .route("/v1/nexus/telemetry/firing/stream", get(crate::firing_capture::handle_firing_stream))
+        .route("/v1/nexus/telemetry/firing/capture", post(crate::firing_capture::handle_firing_capture))
+        // Fourth mode Domain XIV (2026-12-08): calibration telemetry (CAP-549) and in-process canary eval (CAP-551).
+        .route("/v1/nexus/epistemic/observe", post(crate::xiv_routes::handle_epistemic_observe))
+        .route("/v1/nexus/epistemic/calibration", get(crate::xiv_routes::handle_epistemic_calibration))
+        .route("/v1/nexus/eval/canary", post(crate::xiv_routes::handle_eval_canary))
+        // Fourth mode Domain XIV part 2: isolated workspaces (CAP-546), sentinel subscriptions (CAP-547),
+        // in-runtime slice pipelines over the latent bus (CAP-558).
+        .route("/v1/nexus/workspaces/create", post(crate::xiv_routes2::handle_workspace_create))
+        .route("/v1/nexus/workspaces/put", post(crate::xiv_routes2::handle_workspace_put))
+        .route("/v1/nexus/workspaces/get", post(crate::xiv_routes2::handle_workspace_get))
+        .route("/v1/nexus/daemon/subscribe", post(crate::xiv_routes2::handle_daemon_subscribe))
+        .route("/v1/nexus/daemon/events", get(crate::xiv_routes2::handle_daemon_events))
+        .route("/v1/nexus/pipe/slices", post(crate::xiv_routes2::handle_pipe_slices))
+        .route("/v1/nexus/pipe/execute", post(crate::xiv_routes2::handle_pipe_execute))
+        // Fourth mode CAP-439: encrypted status push for the tray and companion devices.
+        .route("/v1/nexus/notify/devices", post(crate::notify_push::handle_register))
+        .route("/v1/nexus/notify/revoke", post(crate::notify_push::handle_revoke))
+        .route("/v1/nexus/notify/poll", get(crate::notify_push::handle_poll))
+        // CAP-531 / CAP-533 / CAP-557 growth plane (xiv_growth.rs).
+        .route("/v1/nexus/growth/consolidate", post(crate::xiv_growth::handle_consolidate))
+        .route("/v1/nexus/growth/schedules", get(crate::xiv_growth::handle_schedules))
+        .route("/v1/nexus/growth/schedules/cancel", post(crate::xiv_growth::handle_schedule_cancel))
+        .route("/v1/nexus/growth/respond", post(crate::xiv_growth::handle_respond))
+        .route("/v1/nexus/growth/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
+        .route("/v1/nexus/engrams/build", post(crate::xiv_growth::handle_engram_build))
+        .route("/v1/nexus/engrams/mount", post(crate::xiv_growth::handle_engram_mount))
+        .route("/v1/nexus/engrams/unmount", post(crate::xiv_growth::handle_engram_unmount))
+        .route("/v1/nexus/engrams/query", post(crate::xiv_growth::handle_engram_query))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),
@@ -2592,13 +2697,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/datasets/unlearn",
             post(handle_v1_nexus_datasets_unlearn),
         )
-        // DEPRECATED NAME (UNX-GAP-22 / UNX-DOC-12): this path removes `.nxdataset`
-        // ledger rows only — it never unlearns weights. Kept for compatibility with
-        // clients that used the misleading "growth" name; prefer
-        // `/v1/nexus/datasets/unlearn`.
+        // CAP-532: full lineage revocation (dataset rows + micro-cells + engram keys). The older
+        // `{"lineage_or_peer"}` body is still accepted; `/v1/nexus/datasets/unlearn` stays rows-only.
         .route(
             "/v1/nexus/growth/unlearn",
-            post(handle_v1_nexus_datasets_unlearn),
+            post(crate::xiv_growth::handle_unlearn),
         )
         .route(
             "/v1/nexus/grow/determined-size",
@@ -3180,7 +3283,7 @@ pub(crate) async fn handle_v1_chat_completions(
     // `UNX-API-05`: `content` may be a plain string (every existing client,
     // flattened unchanged) or typed parts (text parts joined; image parts
     // counted and reported as received-not-grounded - never decoded).
-    let (mut messages, vision, data_urls, audio_parts) =
+    let (mut messages, vision, data_urls, audio_parts, video_parts) =
         crate::embed_rerank::flatten_chat_messages_with_media(req.messages)?;
     let mut vision_json = vision.response_json();
     let clean_model = validate_model_name(&req.model)?;
@@ -3233,6 +3336,40 @@ pub(crate) async fn handle_v1_chat_completions(
     } else {
         Vec::new()
     };
+    // UNX-RUN-17: a short video becomes sampled frames for the native vision encoder (av.rs sampling policy).
+    let mut pictures = pictures;
+    if !video_parts.is_empty() {
+        if !engine.supports_vision() {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "this model has no vision encoder; it cannot watch video".into(),
+            )));
+        }
+        if req.nexus_inject {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "nexus_inject is not available with video input".into(),
+            )));
+        }
+        let budget = crate::engine::MAX_CHAT_IMAGES.saturating_sub(pictures.len());
+        let (frames, notes, report) = tokio::task::spawn_blocking({
+            let messages = messages.clone();
+            move || crate::vision_input::frames_from_video_parts(&messages, &video_parts, budget)
+        })
+        .await
+        .map_err(|_| ApiError(RuntimeError::InvalidInput("video decode task failed".into())))??;
+        // Tell the model which moment each frame shows (frames are placed with the message's pictures).
+        for (idx, note) in notes {
+            let m = &mut messages[idx];
+            m.content = if m.content.is_empty() { note } else { format!("{note}\n{}", m.content) };
+        }
+        pictures.extend(frames);
+        pictures.sort_by_key(|(ord, _)| *ord);
+        vision_json = Some(serde_json::json!({
+            "image_parts": vision.image_parts,
+            "video_parts": report,
+            "status": "grounded",
+            "frames_total": pictures.len(),
+        }));
+    }
     // NRT-8: a model with a native audio encoder LISTENS to `input_audio` WAV parts. A model without one refuses
     // them instead of answering from the text alone (CWE-754).
     let clips = if audio_parts.is_empty() {
@@ -8456,13 +8593,26 @@ async fn handle_realtime_contract_get(
 /// voice channel. Refused honestly until a conformant speech backend
 /// serves it (`UNX-D6`) - never a fake conversation; the event
 /// contract, the barge-in semantics and the delay measurement are real.
+///
+/// Since 2026-12-08 the channel is served when both speech halves are installed
+/// (a Whisper folder and a native voice): the answer names the WebSocket path.
+/// Without them the honest refusal stands.
 async fn handle_realtime_channel_post(
     State(state): State<Arc<RuntimeAppState>>,
-) -> std::result::Result<StatusCode, ApiError> {
-    let _ = state;
-    Err(ApiError(RuntimeError::InvalidInput(
-        crate::realtime::channel_refusal().to_string(),
-    )))
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    if !crate::realtime_ws::backends_installed(&state.models_dir) {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            crate::realtime::channel_refusal().to_string(),
+        )));
+    }
+    Ok(Json(serde_json::json!({
+        "channel": "websocket",
+        "path": crate::realtime_ws::WS_PATH,
+        "query": {"model": "chat model name (required)", "asr_model": "Whisper folder (optional)"},
+        "input_audio": {"format": "pcm16", "sample_rate": crate::realtime_ws::INPUT_SAMPLE_RATE, "channels": 1},
+        "client_events": crate::realtime_ws::CLIENT_EVENTS,
+        "auth": "management token (Authorization: Bearer), same origin",
+    })))
 }
 
 /// `POST /v1/nexus/jobs/image` body (`UNX-API-08`).
@@ -9443,15 +9593,67 @@ async fn handle_v1_nexus_datasets_append(
     })))
 }
 
+/// Query of `GET /v1/nexus/datasets/ledger` (fourth mode CAP-530): every filter is optional.
+#[derive(Debug, Deserialize, Default)]
+struct LedgerQuery {
+    /// Rows carrying this domain tag.
+    domain: Option<String>,
+    /// Rows with this SPDX licence id.
+    license: Option<String>,
+    /// Rows with this Merkle lineage hash.
+    lineage: Option<String>,
+    /// Rows with this verifier proof hash.
+    proof: Option<String>,
+    /// Rows whose surprise score is at least this value.
+    min_surprise: Option<f32>,
+    /// Page start (default 0).
+    offset: Option<usize>,
+    /// Page size 1..=500 (default 100).
+    limit: Option<usize>,
+}
+
+/// `GET /v1/nexus/datasets/ledger`: paginated, filterable view of the `.nxdataset` ledger
+/// (CAP-530). `total_rows` is the whole ledger, `matching_rows` the filtered count.
+///
+/// # Security
+/// Filter strings are length-capped and compared exactly (no patterns, CWE-1333); the page size is
+/// capped at 500 rows (CWE-400); the route is a management read (CWE-200/CWE-306).
 async fn handle_v1_nexus_datasets_ledger(
     State(state): State<Arc<RuntimeAppState>>,
-) -> impl IntoResponse {
+    q: std::result::Result<axum::extract::Query<LedgerQuery>, axum::extract::rejection::QueryRejection>,
+) -> Response {
+    let Ok(axum::extract::Query(q)) = q else {
+        return (StatusCode::BAD_REQUEST, Json(serde_json::json!({"error": "invalid ledger query"}))).into_response();
+    };
+    let limit = q.limit.unwrap_or(100);
+    let offset = q.offset.unwrap_or(0);
+    // SECURITY: bounded page and exact-match filters only (CWE-400, CWE-20).
+    let too_long = [&q.domain, &q.license, &q.lineage, &q.proof].iter().any(|f| f.as_ref().is_some_and(|v| v.is_empty() || v.len() > 128));
+    if !(1..=500).contains(&limit) || offset > 10_000_000 || too_long || q.min_surprise.is_some_and(|m| !m.is_finite()) {
+        return (StatusCode::BAD_REQUEST, Json(serde_json::json!({"error": "limit 1..=500, filters 1..=128 bytes, min_surprise finite"}))).into_response();
+    }
     let ledger = state.dataset_ledger.read().await;
+    let matching: Vec<&crate::fourth_mode::NxDatasetRow> = ledger
+        .rows
+        .values()
+        .filter(|r| q.domain.as_ref().is_none_or(|d| r.domain_tags.iter().any(|t| t == d)))
+        .filter(|r| q.license.as_ref().is_none_or(|l| &r.spdx_license == l))
+        .filter(|r| q.lineage.as_ref().is_none_or(|l| &r.merkle_lineage_hash == l))
+        .filter(|r| q.proof.as_ref().is_none_or(|p| &r.verifier_proof_hash == p))
+        .filter(|r| q.min_surprise.is_none_or(|m| r.surprise_score >= m))
+        .collect();
+    let page: Vec<&crate::fourth_mode::NxDatasetRow> = matching.iter().skip(offset).take(limit).copied().collect();
+    let next = if offset + page.len() < matching.len() { Some(offset + page.len()) } else { None };
     Json(serde_json::json!({
         "merkle_root": ledger.compute_merkle_root(),
         "total_rows": ledger.rows.len(),
-        "rows": ledger.rows,
+        "matching_rows": matching.len(),
+        "offset": offset,
+        "limit": limit,
+        "next_offset": next,
+        "rows": page,
     }))
+    .into_response()
 }
 
 /// Ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`): exports the

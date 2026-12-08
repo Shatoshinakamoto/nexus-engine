@@ -699,6 +699,82 @@ pub async fn synthesize_native(
     }
 }
 
+/// One spoken sentence of a realtime voice response (UNX-RUN-11, 2026-12-08): the same checks as
+/// `/v1/audio/speech` (length limits, the content gate on the text), then the native engine streams the audio
+/// to `on_chunk` (VITS when installed, else Parler). Returns the whole clip, the model digest, the sample rate
+/// and the model/backend labels for the provenance mark.
+///
+/// # Errors
+/// `Err((status, reason))` with a fixed reason: no engine installed (503), the text breaks a limit (400) or the
+/// content gate (403), or the engine failed. A cancelled run returns the audio made so far.
+///
+/// # Security
+/// The text passes the gate before the engine runs (OGEC-SR-1); `cancel` stops the engine before its next step
+/// (CWE-400); returning `false` from `on_chunk` stops it at the next chunk.
+pub(crate) async fn realtime_speak(
+    state: &Arc<RuntimeAppState>,
+    text: &str,
+    cancel: Arc<std::sync::atomic::AtomicBool>,
+    mut on_chunk: Box<dyn FnMut(&crate::audio_musicgen_candle::AudioChunk) -> bool + Send>,
+) -> Result<(Vec<i16>, String, u32, &'static str, &'static str), (StatusCode, String)> {
+    let req = SpeechRequest {
+        input: text.to_string(),
+        description: None,
+        seed: None,
+        temperature: None,
+        max_seconds: None,
+        nexus_inject: false,
+        engine: None,
+        speed: None,
+    };
+    let (engine, dir) = match choose_engine(&state.models_dir, &req)? {
+        Some(v) => v,
+        None => {
+            return Err((
+                StatusCode::SERVICE_UNAVAILABLE,
+                "backend-unavailable:install vits-ljs with scripts/real/fetch_models.py".into(),
+            ))
+        }
+    };
+    let (_checked_by, seed) = precheck(state, &req).await?;
+    let (model_name, backend, rate) = engine_labels(engine);
+    let st = state.clone();
+    let res = tokio::task::spawn_blocking(move || match engine {
+        SpeechEngine::Vits => run_vits(
+            &st,
+            &dir,
+            &req,
+            seed,
+            crate::ogec_vits::VitsPlan::STREAM,
+            &mut *on_chunk,
+            None,
+            Some(cancel),
+        ),
+        SpeechEngine::Parler => run_engine(
+            &st,
+            &dir,
+            &req,
+            seed,
+            STREAM_PLAN,
+            &mut *on_chunk,
+            None,
+            Some(cancel),
+        ),
+    })
+    .await;
+    match res {
+        Ok(Ok((samples, sha, _))) => Ok((samples, sha, rate, model_name, backend)),
+        Ok(Err(_)) => Err((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "speech synthesis failed".into(),
+        )),
+        Err(_) => Err((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "speech synthesis task failed".into(),
+        )),
+    }
+}
+
 /// Streamed speech (`POST /v1/nexus/speech/generate/stream`). Checks run
 /// first; then NDJSON lines arrive on the returned channel while the engine
 /// is still generating. `None` when the native model is not installed.
