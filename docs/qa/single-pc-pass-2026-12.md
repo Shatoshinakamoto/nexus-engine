@@ -188,6 +188,10 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   turned on every time the indicator did. No capture is stored.
 - [ ] FM-PC-XII-3: CAP-470 zero-copy GPU texture import is NOT built (GPU work needs the owner's yes and the GPU
   safety rules). When it is, it gets its own check here; until then the row stays open.
+- [ ] FM-PC-XII-4: extended XII topic 7 (DMA-BUF zero-copy into the GPU, CAP-1638, 1646, 1654, 1662, 1670, 1678,
+  1686, 1694, 1702) and deep topic 4 ("ANSI 2D PTY Grid, ELF/DWARF/PCAP & DMA-BUF GPU Ingestor", CAP-13661..13860)
+  are NOT built: both need GPU buffer import, which is GPU work (owner's yes, GPU safety rules). The PTY, DWARF and
+  PCAP parts are built and tested in the cloud; only the DMA-BUF GPU part is missing.
 - [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
   (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
   and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.

@@ -2,7 +2,7 @@
 
 Added 2026-12-07 (thread "Build fourth-mode world state and software agents"). Opt-in library code in
 `nexus-runtime`: nothing in the default runtime path, server or desktop calls it yet. FM-V status 2026-12-08: Domain XII
-63 / 1,117 and Domain XIII 76 / 1,117 CAP ids verified at contract level (unit scale, see
+107 / 1,117 and Domain XIII 117 / 1,117 CAP ids verified at contract level (unit scale, see
 [`fourth-mode-verification.md`](fourth-mode-verification.md)).
 
 ## 1. Overview
@@ -20,7 +20,8 @@ change code without breaking it. This work builds the deterministic, testable pa
 | [`fourth_mode_swe_advisors.rs`](../../crates/nexus-runtime/src/fourth_mode_swe_advisors.rs) (2026-12-08) | XIII code advisors that rewrite code and prove the rewrite: CAP-503 borrow refactor (clone/`String` params to borrows, verified by `cargo test` + an allocation counter in a scratch crate), 504 SIMD advisor (AVX2 + `zip` code and a parity test, compiled and run), 506 instrumentation pass (span timing inserted into every multi-line fn, compiled and recorded), 514 impact simulator (call graph, tests, FFI, docs and a Mermaid blast radius), 520 600-slice posture seal (resumable background sweep with checkpoint, idle probe, re-sweep of changed files, ECDSA P-256 seal), CAP-484 extension (async cancel-safety: `.await` while a `std` lock guard lives, `select!` over non-cancel-safe futures; lock-pair extraction) |
 | [`fourth_mode_world_vision.rs`](../../crates/nexus-runtime/src/fourth_mode_world_vision.rs) (2026-12-08) | XII perception: 5×7 bitmap-font OCR with contrast normalisation and a faint-text pass; CAP-451 image-text + QR prompt-injection firewall (DATA_UNTRUSTED envelopes, quarantine); 446 flowchart screenshot to Mermaid with bbox provenance; 461 1.58-bit ternary patch projector in 4 KiB cell-major micro-cells with a byte LUT; 463 ROI to byte-patch latents without an OCR string; 467 action preview + dispatch gate; 469 rotation-sensitive $1 stroke recogniser to LaTeX with exact rational checks; 473 ARIA trees, spoken summaries, sonification; 477 one-frame-ahead cursor prediction and snap-to-node; 480 512-D anchor subspace across screenshot, TS, SQL, Rust and DTMF audio |
 | [`fourth_mode_world_docs.rs`](../../crates/nexus-runtime/src/fourth_mode_world_docs.rs) (2026-12-08) | CAP-478 C2PA verification for JPEG (JUMBF in APP11, CBOR claim, assertion hash links, `c2pa.hash.data` exclusions, COSE_Sign1 ES256 / ES384 / PS256 / PS384 / EdDSA, X.509 chain links, pinned anchors, evidence-ledger line) and a minimal C2PA signer; 448 PDF spatial layout index (ASCII85 / Flate streams, positioned text, columns, tables, figures, `art_pdf_<12hex>#page:N:table:K` ids); 465 camera / microphone / screen interlock (deny by default, per-session grants, indicator must read ON) |
-| [`fourth_mode_world_swe_profiles.rs`](../../crates/nexus-runtime/src/fourth_mode_world_swe_profiles.rs) | Extended rows CAP-1631..1784: typed records of each built topic, 64-byte aligned `NXWS` binary frames, the re-deriving pre-execution gate |
+| [`fourth_mode_world_swe_profiles.rs`](../../crates/nexus-runtime/src/fourth_mode_world_swe_profiles.rs) | Extended rows CAP-1631..1784: typed records of each built topic, 64-byte aligned `NXWS` binary frames, the re-deriving pre-execution gate; 2026-12-08: new topics XII 0 Airlock magic-byte and dimension inspector (through `nexus_airlock`), XII 5 image-text / QR injection firewall, XIII 7 posture seal; XII 6 PTY now adds DWARF file:line lookup and a PCAP packet; XIII 3 adds async cancel-safety; every finished topic run is published on the shared telemetry bus |
+| [`fourth_mode_world_dwarf.rs`](../../crates/nexus-runtime/src/fourth_mode_world_dwarf.rs) (2026-12-08) | Bounded ELF64 little-endian reader (sections, `SHF_COMPRESSED` zlib, `.symtab` / `.dynsym` functions) and a DWARF v2-v5 `.debug_line` state machine (`addr_to_line`, `addr_to_function`); a writer for small test ELF files. Checked against `gcc -g` output, `llvm-dwarfdump --debug-line` and `addr2line` |
 
 ## 2. How it works
 
@@ -91,7 +92,7 @@ cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test fourth_
 
 ## 5. Dependencies
 
-No new crates. Uses crates already pinned in `nexus-runtime`: `ring` (Ed25519, ECDSA P-256, CSPRNG), `sha2`,
+No new third-party crates. 2026-12-08: `nexus-runtime` now depends on the workspace crates `nexus-airlock` and `nexus-store` (no cycle: neither depends on `nexus-runtime`) for the XII 0 Airlock topic. Uses crates already pinned in `nexus-runtime`: `ring` (Ed25519, ECDSA P-256, CSPRNG), `sha2`,
 `hex`, `serde` / `serde_json`, `miniz_oxide` (PDF Flate streams, output capped at 64 MiB), `ciborium =0.2.2` (CBOR frames; OSV checked 2026-12-07 by the Domain IX-X thread, no
 advisories), `libc =0.2.191` (tests only, Linux leak audit). External tools at run time: `git` (CAP-489), `cargo`
 (CAP-490, and the scratch crates of CAP-503/504/506). Test-only: `rcgen =0.14.12` (dev-dependency already
@@ -109,10 +110,11 @@ ReportLab with [`make_datasheet.py`](../../crates/nexus-runtime/tests/fixtures/p
   OCSP or RFC 3161 time-stamps, and reads JPEG only; the PDF reader needs unencrypted files with simple fonts;
   CAP-465's physical LED is a PC-pass check (FM-PC-XII-2); CAP-477 predicts with a quadratic fit, not the
   0.5B Sentinel slice the encyclopedia mentions.
-- Extended rows not ticked: XII topic 0 (airlock magic bytes, separate crate), 5 (OCR firewall), 6 (title also
-  promises DWARF), 7 (DMA-BUF, GPU); XIII topic 3 (title also promises async cancel-safety), 7 (continuous
-  background posture seal); qualities q5 desktop telemetry, q6 hardware keys, q8 hardware proprioception, q9
-  epistemic scoring. Deep grids CAP-12861..14860 are not ticked.
+- Extended rows not ticked: XII topic 7 (DMA-BUF zero-copy, GPU; 9 ids CAP-1638, 1646, ..., 1702 -> PC pass).
+  The shared qualities q5 (telemetry bus + SSE stream), q6 (per-tenant AES-256-GCM vaults), q8 (power headroom
+  from `/proc` + `/sys`, checked against fake sysfs roots) and q9 (epistemic divergence) are ticked for every
+  built topic. The DWARF reader handles DWARF v2-v5 line tables in ELF64 little-endian only (no Mach-O, PE or
+  split DWARF). Deep grids CAP-12861..14860 are not ticked yet.
 - The static auditors are line- and token-based, not full parsers: expect false positives and misses on unusual
   formatting. Treat findings as review prompts.
 - The barge-in detector learns its noise floor from the first 100 ms; speech in that window raises the floor.
@@ -130,6 +132,11 @@ ReportLab with [`make_datasheet.py`](../../crates/nexus-runtime/tests/fixtures/p
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd`](../../HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd)
+  (2026-12-08: every FM-V TEST_FILES file, 567 tests, 0 failed; all 1,185 ids in one run). Adds 85 XII-XIII
+  extended ids: the five new topics on q0-q4 and q7, and q5 telemetry, q6 tenant, q8 power, q9 divergence on
+  every built topic; plus `xii_ext_dwarf_matches_gcc_and_llvm_dwarfdump` (real `gcc -g` binary, rows equal to
+  `llvm-dwarfdump`, lookups equal to `addr2line`).
 - [`HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f`](../../HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f)
   (2026-12-08, after merging main: every FM-V TEST_FILES file, 516 passed, 0 failed; adds the 18 tests of
   `tests/fourth_mode_xii_xiii_more.rs` and 17 new base-row ids; FM-V total 952 at the run, 979 after merging main). The first local runs of those tests found

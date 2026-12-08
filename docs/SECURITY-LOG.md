@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Fourth mode XII-XIII: bounded ELF/DWARF reader and extended-row gates
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-125, CWE-190, CWE-400, CWE-409, CWE-117
+- **Severity:** n/a (opt-in library code, not reachable from the server)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_world_dwarf.rs`, `fourth_mode_world_swe_profiles.rs`
+- **What changed:** the ELF/DWARF reader reads through a bounds-checked cursor (every offset and size is checked
+  against the buffer, sizes use checked arithmetic), caps section count and decompressed `SHF_COMPRESSED` data, and
+  stops the line program at a step cap. The Airlock topic runs untrusted binary samples through the real Airlock
+  (binary payloads are archived, never passed to the model). Telemetry ids are hashes of the input and topic names
+  are allow-listed by the bus.
+- **Why it is secure now:** malformed ELF/DWARF input returns an error instead of reading out of bounds or looping
+  (NIST SI-10, ASVS V5.1); decompression bombs are capped (CWE-409); nothing from telemetry reaches logs unescaped.
+- **Verification:** `HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd` (every FM-V test file, 0 failed,
+  including the gcc + llvm-dwarfdump cross-check).
+
 ## 2026-12-08 — Fourth mode deep-grid harness and III-V closure: new minijinja and fuser dependencies
 - **Type:** hardening
 - **CVE / CWE / advisory:** none open; RUSTSEC-2021-0154 / GHSA-cvmj-47v9-35m9 (fuser < 0.16) does not apply to 0.19.0;

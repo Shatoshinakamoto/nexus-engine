@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-08: **1,094 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-08: **1,185 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -86,6 +86,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd`](../../HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd) (every TEST_FILES file, all 1,185 ids in one run; XII-XIII extended rows: new topics airlock magic bytes, OCR firewall, PTY+DWARF+PCAP, lock order+cancel-safety, posture seal; shared telemetry/tenant/power/divergence qualities)
 - [`HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f`](../../HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f) (every TEST_FILES file, all 1,094 ids in one run; adds 17 Domain XII-XIII base rows: XII 446, 448, 451, 461, 463, 465, 467, 469, 473, 477, 478, 480 and XIII 503, 504, 506, 514, 520, see [`docs/features/fourth-mode-world-state-and-software-agents.md`](../features/fourth-mode-world-state-and-software-agents.md))
 - [`HistoryTest/runs/2026-12-08_032201Z_fourth-mode-caps_ae21bff`](../../HistoryTest/runs/2026-12-08_032201Z_fourth-mode-caps_ae21bff) (18 TEST_FILES incl. the two new nexus-mesh files, 950 ids in one run, 515 tests pass; adds 15 Domain VI knowledge mesh ids; 1077 after merging main)
 - [`HistoryTest/runs/2026-12-08_032121Z_fourth-mode-caps_ea74104`](../../HistoryTest/runs/2026-12-08_032121Z_fourth-mode-caps_ea74104) (every TEST_FILES file plus nexus-fm-sys, 497 tests, 1035 ids; adds Domain I/II hardware primitives and sweep finish rows)

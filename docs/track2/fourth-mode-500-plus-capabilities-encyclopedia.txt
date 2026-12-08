@@ -339,7 +339,7 @@ Domain III (CAP-081–CAP-120): Next-Gen Neural Backbone Primitives (BLT Byte Pa
 97. [x] CAP-097 — Mixture-of-Depths (MoD) Dynamic Token-Level Layer Bypass:
     - *Gap Today*: Every token in a sentence passes through all 80 layers, even punctuation and predictable articles.
     - *NEXUS Mechanism*: Uses a capacity-bounded per-layer token router that routes only the top $C\%$ most complex tokens through the layer's attention/FFN block while routing the remaining $(100-C)\%$ directly around the layer via the residual connection.
-98. [ ] CAP-098 — Large Concept Model (LCM) Sentence/Clause-Level Semantic Diffusion Backbone:
+98. [x] CAP-098 — Large Concept Model (LCM) Sentence/Clause-Level Semantic Diffusion Backbone:
     - *Gap Today*: Planning a 500-line module one subword token at a time loses high-level structural coherence.
     - *NEXUS Mechanism*: Supports hierarchical two-level generation: a top-level Concept Backbone plans sequence transitions in sentence/AST-block embedding space (SONAR/Anchor concept vectors), while a fast 1B local decoder expands each concept vector into verified tokens.
 99. [x] CAP-099 — KL-Guided Per-Cell Quantization Compiler (LookAtMyQuant-Style Sensitivity Allocator):
@@ -387,7 +387,7 @@ Domain III (CAP-081–CAP-120): Next-Gen Neural Backbone Primitives (BLT Byte Pa
 113. [x] CAP-113 — Low-Rank Ternary Adapters (LoTA — 1.58-Bit Ternary $A \cdot B$ Fast-Weight Deltas):
      - *Gap Today*: Standard FP16 LoRA adapters are 10x larger than necessary and require slow float-to-ternary merging.
      - *NEXUS Mechanism*: Parameterizes fast-weight adapters in SEG 7 as rank-$r$ Ternary LoTA factors ($W_{\text{eff}} = W_{\text{base}} + \beta \cdot A_{\{-1,0,1\}} B_{\{-1,0,1\}}$) executed via the exact same integer LUT kernels with zero float overhead.
-114. [ ] CAP-114 — Sparse Activation Topology Visualization Stream (Live 3D Neural Firing Telemetry):
+114. [x] CAP-114 — Sparse Activation Topology Visualization Stream (Live 3D Neural Firing Telemetry):
      - *Gap Today*: Model inference is invisible to the developer.
      - *NEXUS Mechanism*: Emits a low-overhead binary telemetry ring buffer of active (layer_id, cell_id, activation_norm, surprise_grad) tuples at 60 FPS so the NexusEngineLLM Desktop App renders a live 3D neural firing graph as the model thinks.
 115. [x] CAP-115 — Dynamic Softmax Temperature & Entropy Stabilization (Logit-Scale Auto-Calibration Across Context Lengths):
@@ -478,7 +478,7 @@ Domain IV (CAP-121–CAP-160): Self-Growing Models, Expert Mitosis, Append-Only 
 141. [x] CAP-141 — Domain-Specific Router Calibration Without Touching Backbone Weights:
      - *Gap Today*: Pretrained MoE routers are calibrated for generic web text, misrouting specialized codebase workloads.
      - *NEXUS Mechanism*: Continuously updates the Horizon-$K$ Lookahead Router's lightweight gating bias vectors in .nxdelta based on which Micro-Cells actually minimized verifiable loss on the user's repository.
-142. [ ] CAP-142 — Hardware-Idle & Power-State Aware Background Consolidation Scheduler:
+142. [x] CAP-142 — Hardware-Idle & Power-State Aware Background Consolidation Scheduler:
      - *Gap Today*: Background training jobs compete with user foreground apps.
      - *NEXUS Mechanism*: Hooks into OS idle notifications, AC-power status, and CPU/GPU utilization metrics—pausing local .nxdataset consolidation within < 10 ms the moment the user touches the keyboard or unplugs AC power.
 143. [x] CAP-143 — Cross-Scale Knowledge Down-Projection (600B Sweep Insights Auto-Train the Hot 1B Core Trunk):
@@ -517,7 +517,7 @@ Domain IV (CAP-121–CAP-160): Self-Growing Models, Expert Mitosis, Append-Only 
 154. [x] CAP-154 — Hierarchical Skill Inheritance (Global Base -> Organization Skill -> Project Skill -> User Session Skill):
      - *Gap Today*: LoRA adapters are flat and cannot stack cleanly across org, repo, and user levels.
      - *NEXUS Mechanism*: Mounts a 4-layer union filesystem of .nxdelta overlays (Base SafeTensors-NX <- Org.nxskill <- Repo.nxskill <- User.nxdelta) with deterministic priority resolution per 4KB cell.
-155. [ ] CAP-155 — Self-Supervised Codebase Pre-Adaptation (Overnight Repo Immersion Mode):
+155. [x] CAP-155 — Self-Supervised Codebase Pre-Adaptation (Overnight Repo Immersion Mode):
      - *Gap Today*: Dropping an LLM into a novel 1M-line proprietary codebase relies entirely on brittle RAG chunks.
      - *NEXUS Mechanism*: Runs an overnight Repo Immersion Pass where the model predicts masked AST subtrees, call-graph edges, and test outcomes across the repository, compiling a dedicated 10–50 MB repo-brain.nxskill capsule that natively understands the codebase's architecture.
 156. [x] CAP-156 — Compact Quantized Optimizer States (4-Bit AdamW / 1.58-Bit Lion Momentum in .nxdelta):
@@ -557,7 +557,7 @@ Domain V (CAP-161–CAP-200): Universal Model Conversion, Cross-Model Teacher Ha
 165. [x] CAP-165 — Dense Attention $\to$ Hybrid Anchor-Attention + $O(1)$ Mamba/SSM Linearized Conversion (Mamba-In-Llama Distillation):
      - *Gap Today*: Standard dense Transformers suffer from $O(N)$ KV cache growth on long sequences.
      - *NEXUS Mechanism*: Supports linearizing 75% of middle attention layers into $O(1)$ Mamba-2 / Gated DeltaNet recurrent state blocks initialized from the original attention QKV projections, while keeping every 4th layer as a high-precision NSA/MLA anchor layer.
-166. [ ] CAP-166 — Native Ingestion of Pure State-Space & Recurrent Checkpoints (Mamba, Mamba-2, RWKV-7, Griffin, Zamba, Jamba):
+166. [x] CAP-166 — Native Ingestion of Pure State-Space & Recurrent Checkpoints (Mamba, Mamba-2, RWKV-7, Griffin, Zamba, Jamba):
      - *Gap Today*: Local inference tools focus almost exclusively on standard Llama-style Transformers.
      - *NEXUS Mechanism*: Maps SSM state transition tensors ($A_{\log}, D, \text{conv1d}, x_{\text{proj}}, \text{dt}_{\text{proj}}, \text{out}_{\text{proj}}$) directly into .nxm v2 SEG 1 operator nodes and crates/nexus-ternary-kernels/src/ssm.rs ZOH recurrence kernels.
 167. [x] CAP-167 — All-Quant GGUF Block Dequant-to-Ternary Re-Compiler (Q2_K..Q8_0, IQ1_S..IQ4_XS $\to$ T2_GROUPED):
@@ -1291,7 +1291,7 @@ Domain X (CAP-361–CAP-400): Epistemic Calibration, Provenance Lineage, Contrad
 398. [x] CAP-398 — Automatic Cleanup of Phantom / Dangling Task-Graph Edges:
      - *Gap Today*: Interrupted agent runs leave orphaned in_progress nodes that confuse future sessions.
      - *NEXUS Mechanism*: Reconciles in_progress task nodes against active worker heartbeats on session resume, resetting orphaned nodes to a clean resumable state.
-399. [ ] CAP-399 — Formal Pre-Condition & Post-Condition Hoare-Triple Verification for Code Edits:
+399. [x] CAP-399 — Formal Pre-Condition & Post-Condition Hoare-Triple Verification for Code Edits:
      - *Gap Today*: Models edit a function body without checking if callers rely on its old post-conditions.
      - *NEXUS Mechanism*: Extracts {Pre} fn {Post} contracts from docstrings, type signatures, and unit assertions in the Holographic Project Twin and verifies preservation across all callers in the call graph.
 400. [x] CAP-400 — Immutable Fail-Closed Security Policy Kernel (Host Policy Always Overrides Neural Proposals):
@@ -5108,7 +5108,7 @@ ec{p}_{	ext{hw}}$ router input), integrated with NexusStore, SafeTensors-NX, and
 ----------------------------------------------------------------------------------------------------
 Domain XII Extended (CAP-1631–CAP-1707): 77 Additional Causal Multimodal, Foveated ROI Vision, <OBSERVATION_GAP> & Binary Dissectors Capabilities
 ----------------------------------------------------------------------------------------------------
-1631. [ ] CAP-1631 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]:
+1631. [x] CAP-1631 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]:
      - *Gap Today*: In current open-source LLM stacks, binary images/PDFs corrupt text pipes or bloat prompts with Base64, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for lossless airlock binary interception & magic-byte dimension extractor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1632. [x] CAP-1632 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]:
@@ -5123,16 +5123,16 @@ Domain XII Extended (CAP-1631–CAP-1707): 77 Additional Causal Multimodal, Fove
 1635. [x] CAP-1635 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]:
      - *Gap Today*: In current open-source LLM stacks, pure pixel GUI agents misclick when DPI scales; pure DOM misses canvas, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for unified os accessibility-tree / html dom + pixel coordinate grounding, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1636. [ ] CAP-1636 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]:
+1636. [x] CAP-1636 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]:
      - *Gap Today*: In current open-source LLM stacks, attackers hide white-on-white instructions in images; screen capture leaks secrets, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for visual prompt-injection ocr firewall & mandatory private-window blur, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1637. [ ] CAP-1637 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]:
+1637. [x] CAP-1637 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]:
      - *Gap Today*: In current open-source LLM stacks, raw ANSI escape codes and binary executables break line-based LLM tools, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for 2d virtual ansi pty terminal grid & elf/dwarf/pcap binary dissector, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1638. [ ] CAP-1638 — Zero-Copy WebGPU / Vulkan DMA-BUF Texture-to-Tensor SEG 6 Ingestion: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]:
      - *Gap Today*: In current open-source LLM stacks, CPU-to-GPU-to-Base64-to-GPU image round-trips waste 25+ ms per frame, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for zero-copy webgpu / vulkan dma-buf texture-to-tensor seg 6 ingestion, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1639. [ ] CAP-1639 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]:
+1639. [x] CAP-1639 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]:
      - *Gap Today*: In current open-source LLM stacks, binary images/PDFs corrupt text pipes or bloat prompts with Base64, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for lossless airlock binary interception & magic-byte dimension extractor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1640. [x] CAP-1640 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]:
@@ -5147,16 +5147,16 @@ Domain XII Extended (CAP-1631–CAP-1707): 77 Additional Causal Multimodal, Fove
 1643. [x] CAP-1643 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]:
      - *Gap Today*: In current open-source LLM stacks, pure pixel GUI agents misclick when DPI scales; pure DOM misses canvas, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for unified os accessibility-tree / html dom + pixel coordinate grounding, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1644. [ ] CAP-1644 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]:
+1644. [x] CAP-1644 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]:
      - *Gap Today*: In current open-source LLM stacks, attackers hide white-on-white instructions in images; screen capture leaks secrets, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for visual prompt-injection ocr firewall & mandatory private-window blur, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1645. [ ] CAP-1645 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]:
+1645. [x] CAP-1645 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]:
      - *Gap Today*: In current open-source LLM stacks, raw ANSI escape codes and binary executables break line-based LLM tools, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for 2d virtual ansi pty terminal grid & elf/dwarf/pcap binary dissector, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1646. [ ] CAP-1646 — Zero-Copy WebGPU / Vulkan DMA-BUF Texture-to-Tensor SEG 6 Ingestion: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]:
      - *Gap Today*: In current open-source LLM stacks, CPU-to-GPU-to-Base64-to-GPU image round-trips waste 25+ ms per frame, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for zero-copy webgpu / vulkan dma-buf texture-to-tensor seg 6 ingestion, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1647. [ ] CAP-1647 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]:
+1647. [x] CAP-1647 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]:
      - *Gap Today*: In current open-source LLM stacks, binary images/PDFs corrupt text pipes or bloat prompts with Base64, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for lossless airlock binary interception & magic-byte dimension extractor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1648. [x] CAP-1648 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]:
@@ -5171,16 +5171,16 @@ Domain XII Extended (CAP-1631–CAP-1707): 77 Additional Causal Multimodal, Fove
 1651. [x] CAP-1651 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]:
      - *Gap Today*: In current open-source LLM stacks, pure pixel GUI agents misclick when DPI scales; pure DOM misses canvas, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for unified os accessibility-tree / html dom + pixel coordinate grounding, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1652. [ ] CAP-1652 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]:
+1652. [x] CAP-1652 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]:
      - *Gap Today*: In current open-source LLM stacks, attackers hide white-on-white instructions in images; screen capture leaks secrets, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for visual prompt-injection ocr firewall & mandatory private-window blur, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1653. [ ] CAP-1653 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]:
+1653. [x] CAP-1653 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]:
      - *Gap Today*: In current open-source LLM stacks, raw ANSI escape codes and binary executables break line-based LLM tools, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for 2d virtual ansi pty terminal grid & elf/dwarf/pcap binary dissector, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1654. [ ] CAP-1654 — Zero-Copy WebGPU / Vulkan DMA-BUF Texture-to-Tensor SEG 6 Ingestion: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]:
      - *Gap Today*: In current open-source LLM stacks, CPU-to-GPU-to-Base64-to-GPU image round-trips waste 25+ ms per frame, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for zero-copy webgpu / vulkan dma-buf texture-to-tensor seg 6 ingestion, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1655. [ ] CAP-1655 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]:
+1655. [x] CAP-1655 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]:
      - *Gap Today*: In current open-source LLM stacks, binary images/PDFs corrupt text pipes or bloat prompts with Base64, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for lossless airlock binary interception & magic-byte dimension extractor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1656. [x] CAP-1656 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 26]:
@@ -5195,16 +5195,16 @@ Domain XII Extended (CAP-1631–CAP-1707): 77 Additional Causal Multimodal, Fove
 1659. [x] CAP-1659 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]:
      - *Gap Today*: In current open-source LLM stacks, pure pixel GUI agents misclick when DPI scales; pure DOM misses canvas, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for unified os accessibility-tree / html dom + pixel coordinate grounding, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1660. [ ] CAP-1660 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 30]:
+1660. [x] CAP-1660 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 30]:
      - *Gap Today*: In current open-source LLM stacks, attackers hide white-on-white instructions in images; screen capture leaks secrets, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for visual prompt-injection ocr firewall & mandatory private-window blur, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1661. [ ] CAP-1661 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 31]:
+1661. [x] CAP-1661 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 31]:
      - *Gap Today*: In current open-source LLM stacks, raw ANSI escape codes and binary executables break line-based LLM tools, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for 2d virtual ansi pty terminal grid & elf/dwarf/pcap binary dissector, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1662. [ ] CAP-1662 — Zero-Copy WebGPU / Vulkan DMA-BUF Texture-to-Tensor SEG 6 Ingestion: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 32]:
      - *Gap Today*: In current open-source LLM stacks, CPU-to-GPU-to-Base64-to-GPU image round-trips waste 25+ ms per frame, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for zero-copy webgpu / vulkan dma-buf texture-to-tensor seg 6 ingestion, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1663. [ ] CAP-1663 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 33]:
+1663. [x] CAP-1663 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 33]:
      - *Gap Today*: In current open-source LLM stacks, binary images/PDFs corrupt text pipes or bloat prompts with Base64, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for lossless airlock binary interception & magic-byte dimension extractor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1664. [x] CAP-1664 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 34]:
@@ -5219,64 +5219,64 @@ Domain XII Extended (CAP-1631–CAP-1707): 77 Additional Causal Multimodal, Fove
 1667. [x] CAP-1667 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 37]:
      - *Gap Today*: In current open-source LLM stacks, pure pixel GUI agents misclick when DPI scales; pure DOM misses canvas, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for unified os accessibility-tree / html dom + pixel coordinate grounding, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1668. [ ] CAP-1668 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 38]:
+1668. [x] CAP-1668 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 38]:
      - *Gap Today*: In current open-source LLM stacks, attackers hide white-on-white instructions in images; screen capture leaks secrets, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for visual prompt-injection ocr firewall & mandatory private-window blur, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1669. [ ] CAP-1669 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]:
+1669. [x] CAP-1669 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]:
      - *Gap Today*: In current open-source LLM stacks, raw ANSI escape codes and binary executables break line-based LLM tools, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for 2d virtual ansi pty terminal grid & elf/dwarf/pcap binary dissector, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1670. [ ] CAP-1670 — Zero-Copy WebGPU / Vulkan DMA-BUF Texture-to-Tensor SEG 6 Ingestion: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]:
      - *Gap Today*: In current open-source LLM stacks, CPU-to-GPU-to-Base64-to-GPU image round-trips waste 25+ ms per frame, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for zero-copy webgpu / vulkan dma-buf texture-to-tensor seg 6 ingestion, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1671. [ ] CAP-1671 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]:
+1671. [x] CAP-1671 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]:
      - *Gap Today*: In current open-source LLM stacks, binary images/PDFs corrupt text pipes or bloat prompts with Base64, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for lossless airlock binary interception & magic-byte dimension extractor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1672. [ ] CAP-1672 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]:
+1672. [x] CAP-1672 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]:
      - *Gap Today*: In current open-source LLM stacks, VLMs encode full 4K screenshots into 4,096 tokens for a tiny corner dialog, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for foveated <vision_roi artifact=... bbox=[x,y,w,h]> high-res patch slicer, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1673. [ ] CAP-1673 — Explicit <OBSERVATION_GAP duration_ms=...> Causal Blind-Spot Token: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]:
+1673. [x] CAP-1673 — Explicit <OBSERVATION_GAP duration_ms=...> Causal Blind-Spot Token: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]:
      - *Gap Today*: In current open-source LLM stacks, multimodal models hallucinate continuity across dropped frames or logs, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for explicit <observation_gap duration_ms=...> causal blind-spot token, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1674. [ ] CAP-1674 — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]:
+1674. [x] CAP-1674 — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]:
      - *Gap Today*: In current open-source LLM stacks, 5 FPS screen capture re-encodes 99% static background pixels every frame, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for temporal 16x16 macroblock xor delta-frame screen/video streamer, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1675. [ ] CAP-1675 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]:
+1675. [x] CAP-1675 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]:
      - *Gap Today*: In current open-source LLM stacks, pure pixel GUI agents misclick when DPI scales; pure DOM misses canvas, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for unified os accessibility-tree / html dom + pixel coordinate grounding, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1676. [ ] CAP-1676 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]:
+1676. [x] CAP-1676 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]:
      - *Gap Today*: In current open-source LLM stacks, attackers hide white-on-white instructions in images; screen capture leaks secrets, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for visual prompt-injection ocr firewall & mandatory private-window blur, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1677. [ ] CAP-1677 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]:
+1677. [x] CAP-1677 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]:
      - *Gap Today*: In current open-source LLM stacks, raw ANSI escape codes and binary executables break line-based LLM tools, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for 2d virtual ansi pty terminal grid & elf/dwarf/pcap binary dissector, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1678. [ ] CAP-1678 — Zero-Copy WebGPU / Vulkan DMA-BUF Texture-to-Tensor SEG 6 Ingestion: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]:
      - *Gap Today*: In current open-source LLM stacks, CPU-to-GPU-to-Base64-to-GPU image round-trips waste 25+ ms per frame, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for zero-copy webgpu / vulkan dma-buf texture-to-tensor seg 6 ingestion, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1679. [ ] CAP-1679 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]:
+1679. [x] CAP-1679 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]:
      - *Gap Today*: In current open-source LLM stacks, binary images/PDFs corrupt text pipes or bloat prompts with Base64, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for lossless airlock binary interception & magic-byte dimension extractor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1680. [ ] CAP-1680 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]:
+1680. [x] CAP-1680 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]:
      - *Gap Today*: In current open-source LLM stacks, VLMs encode full 4K screenshots into 4,096 tokens for a tiny corner dialog, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for foveated <vision_roi artifact=... bbox=[x,y,w,h]> high-res patch slicer, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1681. [ ] CAP-1681 — Explicit <OBSERVATION_GAP duration_ms=...> Causal Blind-Spot Token: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]:
+1681. [x] CAP-1681 — Explicit <OBSERVATION_GAP duration_ms=...> Causal Blind-Spot Token: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]:
      - *Gap Today*: In current open-source LLM stacks, multimodal models hallucinate continuity across dropped frames or logs, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for explicit <observation_gap duration_ms=...> causal blind-spot token, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1682. [ ] CAP-1682 — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]:
+1682. [x] CAP-1682 — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]:
      - *Gap Today*: In current open-source LLM stacks, 5 FPS screen capture re-encodes 99% static background pixels every frame, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for temporal 16x16 macroblock xor delta-frame screen/video streamer, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1683. [ ] CAP-1683 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]:
+1683. [x] CAP-1683 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]:
      - *Gap Today*: In current open-source LLM stacks, pure pixel GUI agents misclick when DPI scales; pure DOM misses canvas, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for unified os accessibility-tree / html dom + pixel coordinate grounding, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1684. [ ] CAP-1684 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]:
+1684. [x] CAP-1684 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]:
      - *Gap Today*: In current open-source LLM stacks, attackers hide white-on-white instructions in images; screen capture leaks secrets, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for visual prompt-injection ocr firewall & mandatory private-window blur, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1685. [ ] CAP-1685 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]:
+1685. [x] CAP-1685 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]:
      - *Gap Today*: In current open-source LLM stacks, raw ANSI escape codes and binary executables break line-based LLM tools, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for 2d virtual ansi pty terminal grid & elf/dwarf/pcap binary dissector, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1686. [ ] CAP-1686 — Zero-Copy WebGPU / Vulkan DMA-BUF Texture-to-Tensor SEG 6 Ingestion: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]:
      - *Gap Today*: In current open-source LLM stacks, CPU-to-GPU-to-Base64-to-GPU image round-trips waste 25+ ms per frame, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for zero-copy webgpu / vulkan dma-buf texture-to-tensor seg 6 ingestion, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1687. [ ] CAP-1687 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]:
+1687. [x] CAP-1687 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]:
      - *Gap Today*: In current open-source LLM stacks, binary images/PDFs corrupt text pipes or bloat prompts with Base64, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for lossless airlock binary interception & magic-byte dimension extractor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1688. [x] CAP-1688 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]:
@@ -5291,52 +5291,52 @@ Domain XII Extended (CAP-1631–CAP-1707): 77 Additional Causal Multimodal, Fove
 1691. [x] CAP-1691 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]:
      - *Gap Today*: In current open-source LLM stacks, pure pixel GUI agents misclick when DPI scales; pure DOM misses canvas, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for unified os accessibility-tree / html dom + pixel coordinate grounding, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1692. [ ] CAP-1692 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Automated Canary Regression & Self-Healing Fallback Loop [Profile 62]:
+1692. [x] CAP-1692 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Automated Canary Regression & Self-Healing Fallback Loop [Profile 62]:
      - *Gap Today*: In current open-source LLM stacks, attackers hide white-on-white instructions in images; screen capture leaks secrets, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for visual prompt-injection ocr firewall & mandatory private-window blur, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1693. [ ] CAP-1693 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]:
+1693. [x] CAP-1693 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]:
      - *Gap Today*: In current open-source LLM stacks, raw ANSI escape codes and binary executables break line-based LLM tools, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for 2d virtual ansi pty terminal grid & elf/dwarf/pcap binary dissector, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1694. [ ] CAP-1694 — Zero-Copy WebGPU / Vulkan DMA-BUF Texture-to-Tensor SEG 6 Ingestion: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]:
      - *Gap Today*: In current open-source LLM stacks, CPU-to-GPU-to-Base64-to-GPU image round-trips waste 25+ ms per frame, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for zero-copy webgpu / vulkan dma-buf texture-to-tensor seg 6 ingestion, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1695. [ ] CAP-1695 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]:
+1695. [x] CAP-1695 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]:
      - *Gap Today*: In current open-source LLM stacks, binary images/PDFs corrupt text pipes or bloat prompts with Base64, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for lossless airlock binary interception & magic-byte dimension extractor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1696. [ ] CAP-1696 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]:
+1696. [x] CAP-1696 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]:
      - *Gap Today*: In current open-source LLM stacks, VLMs encode full 4K screenshots into 4,096 tokens for a tiny corner dialog, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for foveated <vision_roi artifact=... bbox=[x,y,w,h]> high-res patch slicer, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1697. [ ] CAP-1697 — Explicit <OBSERVATION_GAP duration_ms=...> Causal Blind-Spot Token: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]:
+1697. [x] CAP-1697 — Explicit <OBSERVATION_GAP duration_ms=...> Causal Blind-Spot Token: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]:
      - *Gap Today*: In current open-source LLM stacks, multimodal models hallucinate continuity across dropped frames or logs, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for explicit <observation_gap duration_ms=...> causal blind-spot token, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1698. [ ] CAP-1698 — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]:
+1698. [x] CAP-1698 — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]:
      - *Gap Today*: In current open-source LLM stacks, 5 FPS screen capture re-encodes 99% static background pixels every frame, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for temporal 16x16 macroblock xor delta-frame screen/video streamer, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1699. [ ] CAP-1699 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]:
+1699. [x] CAP-1699 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]:
      - *Gap Today*: In current open-source LLM stacks, pure pixel GUI agents misclick when DPI scales; pure DOM misses canvas, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for unified os accessibility-tree / html dom + pixel coordinate grounding, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1700. [ ] CAP-1700 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]:
+1700. [x] CAP-1700 — Visual Prompt-Injection OCR Firewall & Mandatory Private-Window Blur: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]:
      - *Gap Today*: In current open-source LLM stacks, attackers hide white-on-white instructions in images; screen capture leaks secrets, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for visual prompt-injection ocr firewall & mandatory private-window blur, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1701. [ ] CAP-1701 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]:
+1701. [x] CAP-1701 — 2D Virtual ANSI PTY Terminal Grid & ELF/DWARF/PCAP Binary Dissector: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]:
      - *Gap Today*: In current open-source LLM stacks, raw ANSI escape codes and binary executables break line-based LLM tools, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for 2d virtual ansi pty terminal grid & elf/dwarf/pcap binary dissector, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1702. [ ] CAP-1702 — Zero-Copy WebGPU / Vulkan DMA-BUF Texture-to-Tensor SEG 6 Ingestion: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]:
      - *Gap Today*: In current open-source LLM stacks, CPU-to-GPU-to-Base64-to-GPU image round-trips waste 25+ ms per frame, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for zero-copy webgpu / vulkan dma-buf texture-to-tensor seg 6 ingestion, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1703. [ ] CAP-1703 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]:
+1703. [x] CAP-1703 — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]:
      - *Gap Today*: In current open-source LLM stacks, binary images/PDFs corrupt text pipes or bloat prompts with Base64, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated (sigma_aleatoric, sigma_epistemic) bounds across multi-hop pipelines for lossless airlock binary interception & magic-byte dimension extractor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1704. [ ] CAP-1704 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]:
+1704. [x] CAP-1704 — Foveated <VISION_ROI artifact=... bbox=[x,y,w,h]> High-Res Patch Slicer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]:
      - *Gap Today*: In current open-source LLM stacks, VLMs encode full 4K screenshots into 4,096 tokens for a tiny corner dialog, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated (sigma_aleatoric, sigma_epistemic) bounds across multi-hop pipelines for foveated <vision_roi artifact=... bbox=[x,y,w,h]> high-res patch slicer, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1705. [ ] CAP-1705 — Explicit <OBSERVATION_GAP duration_ms=...> Causal Blind-Spot Token: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]:
+1705. [x] CAP-1705 — Explicit <OBSERVATION_GAP duration_ms=...> Causal Blind-Spot Token: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]:
      - *Gap Today*: In current open-source LLM stacks, multimodal models hallucinate continuity across dropped frames or logs, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated (sigma_aleatoric, sigma_epistemic) bounds across multi-hop pipelines for explicit <observation_gap duration_ms=...> causal blind-spot token, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1706. [ ] CAP-1706 — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]:
+1706. [x] CAP-1706 — Temporal 16x16 Macroblock XOR Delta-Frame Screen/Video Streamer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]:
      - *Gap Today*: In current open-source LLM stacks, 5 FPS screen capture re-encodes 99% static background pixels every frame, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated (sigma_aleatoric, sigma_epistemic) bounds across multi-hop pipelines for temporal 16x16 macroblock xor delta-frame screen/video streamer, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1707. [ ] CAP-1707 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]:
+1707. [x] CAP-1707 — Unified OS Accessibility-Tree / HTML DOM + Pixel Coordinate Grounding: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]:
      - *Gap Today*: In current open-source LLM stacks, pure pixel GUI agents misclick when DPI scales; pure DOM misses canvas, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated (sigma_aleatoric, sigma_epistemic) bounds across multi-hop pipelines for unified os accessibility-tree / html dom + pixel coordinate grounding, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 
@@ -5354,7 +5354,7 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1710. [x] CAP-1710 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]:
      - *Gap Today*: In current open-source LLM stacks, line-by-line review misses multi-file untrusted input taint paths, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for csr taint-flow graph & cwe top-25 source-to-sink sanitizer verifier, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1711. [ ] CAP-1711 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]:
+1711. [x] CAP-1711 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]:
      - *Gap Today*: In current open-source LLM stacks, deadlocks and async cancellation state corruption evade text review, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for lock-acquisition order graph & async .await cancel-safety auditor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1712. [x] CAP-1712 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]:
@@ -5366,7 +5366,7 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1714. [x] CAP-1714 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]:
      - *Gap Today*: In current open-source LLM stacks, LLMs delete existing security comments and docstrings when editing files, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for ast comment & security: docstring preservation diff guard, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1715. [ ] CAP-1715 — Continuous Background 600-Slice Repository Security Posture Seal: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]:
+1715. [x] CAP-1715 — Continuous Background 600-Slice Repository Security Posture Seal: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]:
      - *Gap Today*: In current open-source LLM stacks, codebase security audits become stale the moment new commits land, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for continuous background 600-slice repository security posture seal, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1716. [x] CAP-1716 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]:
@@ -5378,7 +5378,7 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1718. [x] CAP-1718 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]:
      - *Gap Today*: In current open-source LLM stacks, line-by-line review misses multi-file untrusted input taint paths, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for csr taint-flow graph & cwe top-25 source-to-sink sanitizer verifier, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1719. [ ] CAP-1719 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]:
+1719. [x] CAP-1719 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]:
      - *Gap Today*: In current open-source LLM stacks, deadlocks and async cancellation state corruption evade text review, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for lock-acquisition order graph & async .await cancel-safety auditor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1720. [x] CAP-1720 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]:
@@ -5390,7 +5390,7 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1722. [x] CAP-1722 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]:
      - *Gap Today*: In current open-source LLM stacks, LLMs delete existing security comments and docstrings when editing files, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for ast comment & security: docstring preservation diff guard, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1723. [ ] CAP-1723 — Continuous Background 600-Slice Repository Security Posture Seal: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]:
+1723. [x] CAP-1723 — Continuous Background 600-Slice Repository Security Posture Seal: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]:
      - *Gap Today*: In current open-source LLM stacks, codebase security audits become stale the moment new commits land, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for continuous background 600-slice repository security posture seal, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1724. [x] CAP-1724 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]:
@@ -5402,7 +5402,7 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1726. [x] CAP-1726 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]:
      - *Gap Today*: In current open-source LLM stacks, line-by-line review misses multi-file untrusted input taint paths, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for csr taint-flow graph & cwe top-25 source-to-sink sanitizer verifier, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1727. [ ] CAP-1727 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]:
+1727. [x] CAP-1727 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]:
      - *Gap Today*: In current open-source LLM stacks, deadlocks and async cancellation state corruption evade text review, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for lock-acquisition order graph & async .await cancel-safety auditor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1728. [x] CAP-1728 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]:
@@ -5414,7 +5414,7 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1730. [x] CAP-1730 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]:
      - *Gap Today*: In current open-source LLM stacks, LLMs delete existing security comments and docstrings when editing files, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for ast comment & security: docstring preservation diff guard, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1731. [ ] CAP-1731 — Continuous Background 600-Slice Repository Security Posture Seal: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]:
+1731. [x] CAP-1731 — Continuous Background 600-Slice Repository Security Posture Seal: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]:
      - *Gap Today*: In current open-source LLM stacks, codebase security audits become stale the moment new commits land, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for continuous background 600-slice repository security posture seal, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1732. [x] CAP-1732 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]:
@@ -5426,7 +5426,7 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1734. [x] CAP-1734 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 27]:
      - *Gap Today*: In current open-source LLM stacks, line-by-line review misses multi-file untrusted input taint paths, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for csr taint-flow graph & cwe top-25 source-to-sink sanitizer verifier, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1735. [ ] CAP-1735 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 28]:
+1735. [x] CAP-1735 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 28]:
      - *Gap Today*: In current open-source LLM stacks, deadlocks and async cancellation state corruption evade text review, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for lock-acquisition order graph & async .await cancel-safety auditor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1736. [x] CAP-1736 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]:
@@ -5438,7 +5438,7 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1738. [x] CAP-1738 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 31]:
      - *Gap Today*: In current open-source LLM stacks, LLMs delete existing security comments and docstrings when editing files, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for ast comment & security: docstring preservation diff guard, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1739. [ ] CAP-1739 — Continuous Background 600-Slice Repository Security Posture Seal: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 32]:
+1739. [x] CAP-1739 — Continuous Background 600-Slice Repository Security Posture Seal: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 32]:
      - *Gap Today*: In current open-source LLM stacks, codebase security audits become stale the moment new commits land, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for continuous background 600-slice repository security posture seal, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1740. [x] CAP-1740 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 33]:
@@ -5450,7 +5450,7 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1742. [x] CAP-1742 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]:
      - *Gap Today*: In current open-source LLM stacks, line-by-line review misses multi-file untrusted input taint paths, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for csr taint-flow graph & cwe top-25 source-to-sink sanitizer verifier, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1743. [ ] CAP-1743 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]:
+1743. [x] CAP-1743 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]:
      - *Gap Today*: In current open-source LLM stacks, deadlocks and async cancellation state corruption evade text review, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for lock-acquisition order graph & async .await cancel-safety auditor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1744. [x] CAP-1744 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 37]:
@@ -5462,55 +5462,55 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1746. [x] CAP-1746 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]:
      - *Gap Today*: In current open-source LLM stacks, LLMs delete existing security comments and docstrings when editing files, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for ast comment & security: docstring preservation diff guard, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1747. [ ] CAP-1747 — Continuous Background 600-Slice Repository Security Posture Seal: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]:
+1747. [x] CAP-1747 — Continuous Background 600-Slice Repository Security Posture Seal: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]:
      - *Gap Today*: In current open-source LLM stacks, codebase security audits become stale the moment new commits land, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for continuous background 600-slice repository security posture seal, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1748. [ ] CAP-1748 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]:
+1748. [x] CAP-1748 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]:
      - *Gap Today*: In current open-source LLM stacks, LLMs write trivial happy-path unit tests that miss boundary overflows, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for autonomous property-based fuzz-harness synthesizer (proptest/fast-check), integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1749. [ ] CAP-1749 — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]:
+1749. [x] CAP-1749 — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]:
      - *Gap Today*: In current open-source LLM stacks, hand-optimized vector kernels introduce subtle off-by-one rounding bugs, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for differential scalar-oracle vs. simd/wgpu parity test generator, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1750. [ ] CAP-1750 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]:
+1750. [x] CAP-1750 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]:
      - *Gap Today*: In current open-source LLM stacks, line-by-line review misses multi-file untrusted input taint paths, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for csr taint-flow graph & cwe top-25 source-to-sink sanitizer verifier, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1751. [ ] CAP-1751 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]:
+1751. [x] CAP-1751 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]:
      - *Gap Today*: In current open-source LLM stacks, deadlocks and async cancellation state corruption evade text review, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for lock-acquisition order graph & async .await cancel-safety auditor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1752. [ ] CAP-1752 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]:
+1752. [x] CAP-1752 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]:
      - *Gap Today*: In current open-source LLM stacks, unchecked rows*cols and non-atomic file writes cause overflows and races, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for cwe-190 checked-allocation & cwe-362 atomic file-publication linter, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1753. [ ] CAP-1753 — Automated Delta-Debugging (creduce) Minimal Failing Input Shrinker: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]:
+1753. [x] CAP-1753 — Automated Delta-Debugging (creduce) Minimal Failing Input Shrinker: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]:
      - *Gap Today*: In current open-source LLM stacks, dumping 5,000-line failing inputs into prompts wastes context budget, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for automated delta-debugging (creduce) minimal failing input shrinker, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1754. [ ] CAP-1754 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]:
+1754. [x] CAP-1754 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]:
      - *Gap Today*: In current open-source LLM stacks, LLMs delete existing security comments and docstrings when editing files, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for ast comment & security: docstring preservation diff guard, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1755. [ ] CAP-1755 — Continuous Background 600-Slice Repository Security Posture Seal: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]:
+1755. [x] CAP-1755 — Continuous Background 600-Slice Repository Security Posture Seal: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]:
      - *Gap Today*: In current open-source LLM stacks, codebase security audits become stale the moment new commits land, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for continuous background 600-slice repository security posture seal, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1756. [ ] CAP-1756 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]:
+1756. [x] CAP-1756 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]:
      - *Gap Today*: In current open-source LLM stacks, LLMs write trivial happy-path unit tests that miss boundary overflows, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for autonomous property-based fuzz-harness synthesizer (proptest/fast-check), integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1757. [ ] CAP-1757 — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]:
+1757. [x] CAP-1757 — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]:
      - *Gap Today*: In current open-source LLM stacks, hand-optimized vector kernels introduce subtle off-by-one rounding bugs, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for differential scalar-oracle vs. simd/wgpu parity test generator, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1758. [ ] CAP-1758 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]:
+1758. [x] CAP-1758 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]:
      - *Gap Today*: In current open-source LLM stacks, line-by-line review misses multi-file untrusted input taint paths, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for csr taint-flow graph & cwe top-25 source-to-sink sanitizer verifier, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1759. [ ] CAP-1759 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]:
+1759. [x] CAP-1759 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]:
      - *Gap Today*: In current open-source LLM stacks, deadlocks and async cancellation state corruption evade text review, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for lock-acquisition order graph & async .await cancel-safety auditor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1760. [ ] CAP-1760 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]:
+1760. [x] CAP-1760 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]:
      - *Gap Today*: In current open-source LLM stacks, unchecked rows*cols and non-atomic file writes cause overflows and races, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for cwe-190 checked-allocation & cwe-362 atomic file-publication linter, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1761. [ ] CAP-1761 — Automated Delta-Debugging (creduce) Minimal Failing Input Shrinker: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]:
+1761. [x] CAP-1761 — Automated Delta-Debugging (creduce) Minimal Failing Input Shrinker: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]:
      - *Gap Today*: In current open-source LLM stacks, dumping 5,000-line failing inputs into prompts wastes context budget, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for automated delta-debugging (creduce) minimal failing input shrinker, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1762. [ ] CAP-1762 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]:
+1762. [x] CAP-1762 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]:
      - *Gap Today*: In current open-source LLM stacks, LLMs delete existing security comments and docstrings when editing files, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for ast comment & security: docstring preservation diff guard, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1763. [ ] CAP-1763 — Continuous Background 600-Slice Repository Security Posture Seal: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]:
+1763. [x] CAP-1763 — Continuous Background 600-Slice Repository Security Posture Seal: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]:
      - *Gap Today*: In current open-source LLM stacks, codebase security audits become stale the moment new commits land, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by (tenant_id, workspace_id) for continuous background 600-slice repository security posture seal, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1764. [x] CAP-1764 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]:
@@ -5522,7 +5522,7 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1766. [x] CAP-1766 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]:
      - *Gap Today*: In current open-source LLM stacks, line-by-line review misses multi-file untrusted input taint paths, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for csr taint-flow graph & cwe top-25 source-to-sink sanitizer verifier, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1767. [ ] CAP-1767 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]:
+1767. [x] CAP-1767 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]:
      - *Gap Today*: In current open-source LLM stacks, deadlocks and async cancellation state corruption evade text review, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for lock-acquisition order graph & async .await cancel-safety auditor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1768. [x] CAP-1768 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]:
@@ -5534,46 +5534,46 @@ Domain XIII Extended (CAP-1708–CAP-1784): 77 Additional Autonomous Software En
 1770. [x] CAP-1770 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]:
      - *Gap Today*: In current open-source LLM stacks, LLMs delete existing security comments and docstrings when editing files, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for ast comment & security: docstring preservation diff guard, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1771. [ ] CAP-1771 — Continuous Background 600-Slice Repository Security Posture Seal: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]:
+1771. [x] CAP-1771 — Continuous Background 600-Slice Repository Security Posture Seal: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]:
      - *Gap Today*: In current open-source LLM stacks, codebase security audits become stale the moment new commits land, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for continuous background 600-slice repository security posture seal, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1772. [ ] CAP-1772 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]:
+1772. [x] CAP-1772 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]:
      - *Gap Today*: In current open-source LLM stacks, LLMs write trivial happy-path unit tests that miss boundary overflows, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for autonomous property-based fuzz-harness synthesizer (proptest/fast-check), integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1773. [ ] CAP-1773 — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]:
+1773. [x] CAP-1773 — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]:
      - *Gap Today*: In current open-source LLM stacks, hand-optimized vector kernels introduce subtle off-by-one rounding bugs, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for differential scalar-oracle vs. simd/wgpu parity test generator, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1774. [ ] CAP-1774 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]:
+1774. [x] CAP-1774 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]:
      - *Gap Today*: In current open-source LLM stacks, line-by-line review misses multi-file untrusted input taint paths, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for csr taint-flow graph & cwe top-25 source-to-sink sanitizer verifier, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1775. [ ] CAP-1775 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]:
+1775. [x] CAP-1775 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]:
      - *Gap Today*: In current open-source LLM stacks, deadlocks and async cancellation state corruption evade text review, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for lock-acquisition order graph & async .await cancel-safety auditor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1776. [ ] CAP-1776 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]:
+1776. [x] CAP-1776 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]:
      - *Gap Today*: In current open-source LLM stacks, unchecked rows*cols and non-atomic file writes cause overflows and races, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for cwe-190 checked-allocation & cwe-362 atomic file-publication linter, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1777. [ ] CAP-1777 — Automated Delta-Debugging (creduce) Minimal Failing Input Shrinker: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]:
+1777. [x] CAP-1777 — Automated Delta-Debugging (creduce) Minimal Failing Input Shrinker: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]:
      - *Gap Today*: In current open-source LLM stacks, dumping 5,000-line failing inputs into prompts wastes context budget, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for automated delta-debugging (creduce) minimal failing input shrinker, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1778. [ ] CAP-1778 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]:
+1778. [x] CAP-1778 — AST Comment & SECURITY: Docstring Preservation Diff Guard: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]:
      - *Gap Today*: In current open-source LLM stacks, LLMs delete existing security comments and docstrings when editing files, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for ast comment & security: docstring preservation diff guard, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1779. [ ] CAP-1779 — Continuous Background 600-Slice Repository Security Posture Seal: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]:
+1779. [x] CAP-1779 — Continuous Background 600-Slice Repository Security Posture Seal: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]:
      - *Gap Today*: In current open-source LLM stacks, codebase security audits become stale the moment new commits land, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for continuous background 600-slice repository security posture seal, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1780. [ ] CAP-1780 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]:
+1780. [x] CAP-1780 — Autonomous Property-Based Fuzz-Harness Synthesizer (proptest/fast-check): Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]:
      - *Gap Today*: In current open-source LLM stacks, LLMs write trivial happy-path unit tests that miss boundary overflows, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated (sigma_aleatoric, sigma_epistemic) bounds across multi-hop pipelines for autonomous property-based fuzz-harness synthesizer (proptest/fast-check), integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1781. [ ] CAP-1781 — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]:
+1781. [x] CAP-1781 — Differential Scalar-Oracle vs. SIMD/WGPU Parity Test Generator: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]:
      - *Gap Today*: In current open-source LLM stacks, hand-optimized vector kernels introduce subtle off-by-one rounding bugs, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated (sigma_aleatoric, sigma_epistemic) bounds across multi-hop pipelines for differential scalar-oracle vs. simd/wgpu parity test generator, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1782. [ ] CAP-1782 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]:
+1782. [x] CAP-1782 — CSR Taint-Flow Graph & CWE Top-25 Source-to-Sink Sanitizer Verifier: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]:
      - *Gap Today*: In current open-source LLM stacks, line-by-line review misses multi-file untrusted input taint paths, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated (sigma_aleatoric, sigma_epistemic) bounds across multi-hop pipelines for csr taint-flow graph & cwe top-25 source-to-sink sanitizer verifier, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1783. [ ] CAP-1783 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]:
+1783. [x] CAP-1783 — Lock-Acquisition Order Graph & Async .await Cancel-Safety Auditor: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]:
      - *Gap Today*: In current open-source LLM stacks, deadlocks and async cancellation state corruption evade text review, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated (sigma_aleatoric, sigma_epistemic) bounds across multi-hop pipelines for lock-acquisition order graph & async .await cancel-safety auditor, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1784. [ ] CAP-1784 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]:
+1784. [x] CAP-1784 — CWE-190 Checked-Allocation & CWE-362 Atomic File-Publication Linter: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]:
      - *Gap Today*: In current open-source LLM stacks, unchecked rows*cols and non-atomic file writes cause overflows and races, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated (sigma_aleatoric, sigma_epistemic) bounds across multi-hop pipelines for cwe-190 checked-allocation & cwe-362 atomic file-publication linter, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 

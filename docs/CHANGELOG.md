@@ -1,3 +1,18 @@
+## 2026-12-08 - Fourth mode XII-XIII: extended rows (new topics and shared qualities)
+
+### Added
+- `nexus_runtime::fourth_mode_world_dwarf` (XII, opt-in): bounded ELF64 reader and DWARF v2-v5 `.debug_line`
+  decoder (`addr_to_line`, `addr_to_function`), checked against `gcc -g`, `llvm-dwarfdump` and `addr2line`.
+- Extended-row topics in `fourth_mode_world_swe_profiles`: XII 0 Airlock magic-byte / dimension inspector (via
+  `nexus_airlock`), XII 5 image-text / QR injection firewall, XIII 7 posture seal; XII 6 adds DWARF + PCAP,
+  XIII 3 adds async cancel-safety. Every finished topic run is published on the shared telemetry bus.
+- Tests for the shared qualities q5 telemetry (SSE stream), q6 tenant vaults, q8 power headroom, q9 divergence
+  on every built topic (`tests/fourth_mode_xii_xiii_profiles.rs`). FM-V 1,185 (XII 107, XIII 117).
+- PC check FM-PC-XII-4 (DMA-BUF GPU parts not built).
+
+### Changed
+- `nexus-runtime` depends on the workspace crates `nexus-airlock` and `nexus-store`.
+
 ## 2026-12-08 - Fourth mode shared deep-grid harness and Domains III-V closure engines
 
 ### Added
