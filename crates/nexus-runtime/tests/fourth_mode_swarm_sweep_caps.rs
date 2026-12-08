@@ -1394,7 +1394,7 @@ fn cycler_canaries(c: &ProgressiveModelCycler) -> Vec<(usize, usize)> {
 }
 
 /// CAP-861 CAP-869 CAP-877 CAP-885 CAP-893 CAP-917: turn-over-turn cursor stride optimizer x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
-/// (Related, NOT verified by this test: CAP-901, CAP-909, CAP-925, CAP-933.)
+/// (Related, NOT verified by this test: CAP-901, CAP-909, CAP-925; divergence CAP-933 is gridb_933_cursor_stride_divergence.)
 #[test]
 fn gridb_861_cursor_stride() {
     let mut c = ProgressiveModelCycler::new("q1", "ws", cfg(40.0, 1.0, 3), CyclePolicy::IncrementalTurns).unwrap();
@@ -1418,7 +1418,7 @@ fn inv_audit(a: &AuditPipeline) -> nexus_runtime::error::Result<()> {
 }
 
 /// CAP-862 CAP-870 CAP-878 CAP-886 CAP-894 CAP-918: exhaustive 600-slice audit pipeline x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
-/// (Related, NOT verified by this test: CAP-902, CAP-910, CAP-926, CAP-934.)
+/// (Related, NOT verified by this test: CAP-902, CAP-910, CAP-926; divergence CAP-934 is gridb_934_exhaustive_audit_divergence.)
 #[test]
 fn gridb_862_exhaustive_audit() {
     let mut c = ProgressiveModelCycler::new("q2", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep).unwrap();
@@ -1442,7 +1442,7 @@ fn inv_heat(h: &HeatmapBits) -> nexus_runtime::error::Result<()> {
 }
 
 /// CAP-863 CAP-871 CAP-879 CAP-887 CAP-895 CAP-919: cortical heatmap bit-vector streamer x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
-/// (Related, NOT verified by this test: CAP-903, CAP-911, CAP-927, CAP-935.)
+/// (Related, NOT verified by this test: CAP-903, CAP-911, CAP-927; divergence CAP-935 is gridb_935_heatmap_divergence.)
 #[test]
 fn gridb_863_heatmap_bits() {
     let n: usize = 600;
@@ -1476,7 +1476,7 @@ fn inv_skip(g: &FastSkipGate) -> nexus_runtime::error::Result<()> {
 }
 
 /// CAP-864 CAP-872 CAP-880 CAP-888 CAP-896 CAP-920: Cauchy-Schwarz orthogonal fast-skip gate x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
-/// (Related, NOT verified by this test: CAP-904, CAP-912, CAP-928, CAP-936.)
+/// (Related, NOT verified by this test: CAP-904, CAP-912, CAP-928; divergence CAP-936 is gridb_936_fast_skip_divergence.)
 #[test]
 fn gridb_864_fast_skip_gate() {
     let cells = sample_cells(30);
@@ -1493,7 +1493,7 @@ fn inv_quorum(q: &CustomQuorumDefinition) -> nexus_runtime::error::Result<()> {
 }
 
 /// CAP-865 CAP-873 CAP-881 CAP-889 CAP-897 CAP-921: 4-slice red/blue/verifier/judge quorum coordinator x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
-/// (Related, NOT verified by this test: CAP-905, CAP-913, CAP-929, CAP-937.)
+/// (Related, NOT verified by this test: CAP-905, CAP-913, CAP-929; divergence CAP-937 is gridb_937_quorum_divergence.)
 #[test]
 fn gridb_865_quorum_coordinator() {
     let reg = QuorumRegistry::new();
@@ -1559,6 +1559,113 @@ fn gridb_868_git_diff_resweeper() {
     r.file_to_cells.insert("src/b.rs".into(), vec![4, 5]);
     let can = vec![(vec!["src/a.rs".to_string(), "src/b.rs".to_string()], vec![1u32, 4, 5, 9])];
     check_qualities(868, r, inv_resweep, |r| { r.file_to_cells.insert("../x".into(), vec![2, 1]); }, |r| { r.file_to_cells.insert("src/c.rs".into(), vec![11]); }, |r| { r.file_to_cells.remove("src/b.rs"); }, can, |r, files| r.cells_to_resweep(files));
+}
+
+// ============================================================================ Grid B divergence quality (CAP-933..937)
+// Shared scoring: nexus_runtime::uncertainty (docs/features/divergence-scoring.md). Each check compares the
+// shared module against an independent f64 reference, requires zero epistemic score for identical
+// slices, and a strictly larger score when one slice disagrees more.
+
+fn ref_vector_epistemic(states: &[Vec<f32>]) -> f64 {
+    let (k, d) = (states.len() as f64, states[0].len());
+    let mut epi = 0f64;
+    for j in 0..d {
+        let m: f64 = states.iter().map(|s| s[j] as f64).sum::<f64>() / k;
+        epi += states.iter().map(|s| (s[j] as f64 - m).powi(2)).sum::<f64>() / k;
+    }
+    epi / d as f64
+}
+
+fn check_vector_divergence(states: Vec<Vec<f32>>, more_divergent: Vec<Vec<f32>>) {
+    use nexus_runtime::uncertainty::vector_divergence;
+    let u = vector_divergence(&states, None).unwrap();
+    assert!((u.epistemic - ref_vector_epistemic(&states)).abs() < 1e-9);
+    assert!(u.epistemic > 0.0, "slices disagree");
+    let same = vec![states[0].clone(), states[0].clone(), states[0].clone()];
+    assert!(vector_divergence(&same, None).unwrap().epistemic.abs() < 1e-12);
+    assert!(vector_divergence(&more_divergent, None).unwrap().epistemic > u.epistemic);
+    // Malformed input (NaN) is refused, not scored.
+    let mut nan = states.clone();
+    nan[0][0] = f32::NAN;
+    assert!(vector_divergence(&nan, None).is_err());
+}
+
+fn coverage_vec(c: &ProgressiveModelCycler) -> Vec<f32> {
+    c.visited_bitmap.iter().map(|&b| b as u8 as f32).collect()
+}
+
+/// CAP-933: turn-over-turn cursor stride optimizer x cross-slice epistemic uncertainty & divergence scoring: three cyclers with different strides diverge in coverage; identical ones score 0.
+#[test]
+fn gridb_933_cursor_stride_divergence() {
+    let run = |m: usize, turns: usize| {
+        let mut c = ProgressiveModelCycler::new("d", "ws", cfg(40.0, 1.0, m), CyclePolicy::IncrementalTurns).unwrap();
+        for _ in 0..turns {
+            c.step_turn(1.0, None);
+        }
+        coverage_vec(&c)
+    };
+    check_vector_divergence(vec![run(2, 3), run(3, 3), run(4, 3)], vec![run(1, 1), run(4, 3), run(8, 4)]);
+}
+
+/// CAP-934: exhaustive 600-slice audit pipeline x cross-slice epistemic uncertainty & divergence scoring: per-slice finding scores from three audit passes, one of which saw a different repository.
+#[test]
+fn gridb_934_exhaustive_audit_divergence() {
+    let mut c = ProgressiveModelCycler::new("d", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep).unwrap();
+    let _ = c.run_exhaustive_full_sweep("root");
+    let base = coverage_vec(&c);
+    let mut a = base.clone();
+    let mut b = base.clone();
+    a[10] = 0.0;
+    b[10] = 0.0;
+    b[11] = 0.0;
+    let mut far = base.clone();
+    for v in far.iter_mut().take(60) {
+        *v = 0.0;
+    }
+    check_vector_divergence(vec![base.clone(), a, b], vec![base.clone(), far, base]);
+}
+
+/// CAP-935: cortical heatmap live bit-vector streamer x cross-slice epistemic uncertainty & divergence scoring: three peers stream heatmaps of the same sweep; a lagging peer raises the score.
+#[test]
+fn gridb_935_heatmap_divergence() {
+    let bits = |n: usize, every: usize| -> Vec<f32> { (0..n).map(|i| (i % every == 0) as u8 as f32).collect() };
+    check_vector_divergence(vec![bits(600, 7), bits(600, 7).iter().enumerate().map(|(i, v)| if i == 14 { 0.0 } else { *v }).collect(), bits(600, 8)], vec![bits(600, 7), bits(600, 2), bits(600, 50)]);
+}
+
+/// CAP-936: Cauchy-Schwarz orthogonal fast-skip gate x cross-slice epistemic uncertainty & divergence scoring: skip-bound vectors from three query paraphrases.
+#[test]
+fn gridb_936_fast_skip_divergence() {
+    let cells = sample_cells(30);
+    let bound = |q: &[f32]| -> Vec<f32> {
+        let qn = q.iter().map(|v| v * v).sum::<f32>().sqrt();
+        cells.iter().map(|c| qn * c.cell_norm_bound).collect()
+    };
+    let q = |s: f32| -> Vec<f32> { (0..64).map(|i| s * ((i % 5) as f32 - 2.0)).collect() };
+    check_vector_divergence(vec![bound(&q(0.10)), bound(&q(0.11)), bound(&q(0.12))], vec![bound(&q(0.10)), bound(&q(0.5)), bound(&q(1.0))]);
+}
+
+/// CAP-937: 4-slice red/blue/verifier/judge quorum coordinator x cross-slice epistemic uncertainty & divergence scoring: BALD split of the four roles' verdict distributions (mutual information), checked against an independent entropy computation.
+#[test]
+fn gridb_937_quorum_divergence() {
+    use nexus_runtime::uncertainty::decompose_categorical;
+    let h = |p: &[f64]| -> f64 { p.iter().filter(|x| **x > 0.0).map(|x| -x * x.ln()).sum() };
+    let check = |d: &[Vec<f32>]| -> f64 {
+        let u = decompose_categorical(d).unwrap();
+        let k = d.len() as f64;
+        let mean: Vec<f64> = (0..d[0].len()).map(|j| d.iter().map(|p| p[j] as f64).sum::<f64>() / k).collect();
+        let total = h(&mean);
+        let ale = d.iter().map(|p| h(&p.iter().map(|x| *x as f64).collect::<Vec<_>>())).sum::<f64>() / k;
+        assert!((u.total - total).abs() < 1e-6 && (u.aleatoric - ale).abs() < 1e-6 && (u.epistemic - (total - ale)).abs() < 1e-6);
+        u.epistemic
+    };
+    // Roles: red, blue, verifier, judge over (confirmed, rejected).
+    let agree = vec![vec![0.9f32, 0.1], vec![0.9, 0.1], vec![0.9, 0.1], vec![0.9, 0.1]];
+    let split = vec![vec![0.95f32, 0.05], vec![0.1, 0.9], vec![0.8, 0.2], vec![0.6, 0.4]];
+    let e0 = check(&agree);
+    let e1 = check(&split);
+    assert!(e0.abs() < 1e-9, "agreeing roles carry no epistemic uncertainty");
+    assert!(e1 > 0.1, "a contested finding does");
+    assert!(decompose_categorical(&[vec![0.7, 0.7]]).is_err(), "probabilities must sum to 1");
 }
 
 // Domain III backbone topics x 5 qualities (CAP-938..977).
