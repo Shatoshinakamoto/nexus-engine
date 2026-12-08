@@ -161,7 +161,8 @@ pub enum TypedEvent {
 
 /// EC-05 rule as enforced by `Verifier::verify_task_update` in nexus-proxy: a `completed`
 /// update needs a non-blank provenance id that resolves to a known record; other statuses
-/// pass. (The fourth mode IX/X profile test cross-checks this against the proxy verifier.)
+/// pass. Kept in step with nexus-proxy src/verifier.rs by hand (the runtime does not depend on
+/// the proxy crate).
 pub fn ec05_accepts(status: &str, provenance_id: Option<&str>, known_ids: &[String]) -> bool {
     if status != "completed" {
         return true;

@@ -398,26 +398,10 @@ pub fn event_vector(ev: &TypedEvent) -> Option<Vec<f32>> {
     }
 }
 
-/// Discrete claim of an event (what a slice asserts), used for vote-based divergence.
+/// Discrete claim of an event (what a slice asserts), used for vote-based divergence and for
+/// agreement: the event's canonical JSON, so two slices agree only if every field agrees.
 pub fn event_claim(ev: &TypedEvent) -> String {
-    match ev {
-        TypedEvent::Sat { assignment, .. } => format!("{assignment:?}"),
-        TypedEvent::Regex { ok, .. } => format!("{ok}"),
-        TypedEvent::CopySpan { bytes_sha256, .. } => bytes_sha256.clone(),
-        TypedEvent::Proof { receipt, .. } => format!("{}:{}", receipt.verified, receipt.subject_sha256),
-        TypedEvent::Contradicts(c) => format!("{}|{}|{}|{}", c.subject, c.attribute, c.a.value, c.b.value),
-        TypedEvent::Firewall { admitted, .. } => format!("{admitted}"),
-        TypedEvent::Bisect { first_bad, .. } => format!("{first_bad}"),
-        TypedEvent::SupplyGuard { allowed, text_out, .. } => format!("{allowed}:{text_out}"),
-        TypedEvent::TypeTrap { traps, .. } => format!("{traps:?}"),
-        TypedEvent::Contrastive { token, .. } => format!("{token}"),
-        TypedEvent::Abstain { abstained, .. } => format!("{abstained}"),
-        TypedEvent::Ec05 { accepted, .. } => format!("{accepted}"),
-        TypedEvent::Unlearn { remaining, .. } => format!("{remaining:?}"),
-        TypedEvent::Math { value, .. } | TypedEvent::Interrupt { value, .. } => format!("{value}"),
-        TypedEvent::Head { ports, .. } => ports.h_text.clone(),
-        TypedEvent::Uncertainty { split, .. } => format!("{:.6}", split.total),
-    }
+    serde_json::to_string(ev).unwrap_or_default()
 }
 
 /// Divergence report across slices.

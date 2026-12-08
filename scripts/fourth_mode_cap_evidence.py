@@ -46,6 +46,7 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_ephemeral.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_hoare.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_slices.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_profiles.rs",
     # Real models, run with --release and NEXUS_REAL_MODELS (see the file header); without the
     # models its tests FAIL, so a run lacking them adds none of its ids.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs",
