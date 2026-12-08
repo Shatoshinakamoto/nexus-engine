@@ -66,7 +66,9 @@
 ### Added
 - `crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs`: five SQLite-NX engines (latent cursor, hybrid query,
   codebase twin, artifact_exists + Airlock slicer, authorizer sandbox + seal chain) x 8 copies on the shared
-  deep-grid harness; 21 quality columns each (840 ids), column 24 against the store telemetry bus. In FM-V TEST_FILES.
+  deep-grid harness; 24 quality columns each (960 ids): column 24 against the store telemetry bus, columns 2
+  (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchors) through the shared checks (outputs are
+  written as three-letter words so they are text). Column 16 (WebGPU) stays for the PC pass. In FM-V TEST_FILES.
 
 ## 2026-12-08 - SQLite-NX live database telemetry (fourth mode CAP-1286..1293)
 

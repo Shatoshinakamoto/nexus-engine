@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-08 05:05:00 | unx-run25-arbiter | `736801d` | pass | [UNX-RUN-25 memory arbiter wired into real engine loads](runs/2026-12-08_050500Z_unx-run25-arbiter_736801d/RUN.md) |
 | 2026-12-08 04:56:00 | vision-clip | `dbe3544` | pass | [Native CLIP image embeddings and zero-shot labels vs transformers](runs/2026-12-08_045600Z_vision-clip_dbe3544/RUN.md) |
+| 2026-12-08 04:53:03 | fourth-mode-caps | `7bd2bda` | pass | [FM-V all TEST_FILES incl. Domain VII deep columns 2, 12, 13](runs/2026-12-08_045303Z_fourth-mode-caps_7bd2bda/RUN.md) |
 | 2026-12-08 04:52:28 | fourth-mode-caps | `03ca40c` | pass | [Fourth mode CAP evidence: all TEST_FILES (III-V deep grids)](runs/2026-12-08_045228Z_fourth-mode-caps_03ca40c/RUN.md) |
 | 2026-12-08 04:45:40 | documents-embed | `0c596b1` | pass | [Documents embedded by the native embedder; re-index job on embedder change](runs/2026-12-08_044540Z_documents-embed_0c596b1/RUN.md) |
 | 2026-12-08 04:45:00 | doc07-visible-changes | `f5d52e9` | pass | [Section-6 changes 2 and 7 landed with tests](runs/2026-12-08_044500Z_doc07-visible-changes_f5d52e9/RUN.md) |
