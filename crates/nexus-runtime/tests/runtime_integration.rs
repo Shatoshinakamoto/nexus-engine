@@ -3748,8 +3748,8 @@ async fn conformance_route_declares_the_first_backend_contract() {
         constraint["response_format_today"]
             .as_str()
             .unwrap()
-            .contains("not implemented"),
-        "today's honest response_format stance"
+            .contains("json_schema"),
+        "today's honest response_format stance (UNX-RUN-05 moved it from refused to mapped)"
     );
     // The manifest handshake carries the same feature ids (`BR-36`).
     let resp = client

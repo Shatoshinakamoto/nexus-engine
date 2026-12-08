@@ -168,6 +168,9 @@ mod tests {
     }
 
     #[test]
+    // Unix-only: RAPL zone folders are named "intel-rapl:0" and ":" is illegal in Windows paths (os error 267);
+    // RAPL itself is Linux sysfs. The assertions are unchanged.
+    #[cfg(unix)]
     fn sums_package_zones_and_skips_subzones() {
         let s = Scratch::new("a");
         zone(
@@ -203,6 +206,9 @@ mod tests {
     }
 
     #[test]
+    // Unix-only: RAPL zone folders are named "intel-rapl:0" and ":" is illegal in Windows paths (os error 267);
+    // RAPL itself is Linux sysfs. The assertions are unchanged.
+    #[cfg(unix)]
     fn unreadable_or_hostile_counters_give_none() {
         let s = Scratch::new("b");
         assert!(read_from(&s.0).is_none());
