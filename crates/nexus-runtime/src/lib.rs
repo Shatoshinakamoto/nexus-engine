@@ -149,6 +149,7 @@ pub mod media_inject;
 pub mod isolation;
 pub mod jobs;
 pub mod json_constraint;
+pub mod audio_decode;
 pub mod lora_job;
 pub mod lora_native;
 pub mod lora_overlay;

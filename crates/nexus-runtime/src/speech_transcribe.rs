@@ -36,7 +36,7 @@ use serde_json::json;
 use crate::media_content_gate::Stage;
 use crate::media_safeguards::MediaKind;
 use crate::server::RuntimeAppState;
-use crate::speech_asr_candle::{decode_wav_to_mono_16k, is_whisper_folder, Task, WhisperAsr};
+use crate::speech_asr_candle::{is_whisper_folder, Task, WhisperAsr};
 
 /// True for `[A-Za-z0-9._-]{1,64}` without `..`.
 pub fn is_safe_model_name(name: &str) -> bool {
@@ -74,7 +74,8 @@ fn err(status: StatusCode, msg: &str, code: &str) -> Response {
     (status, Json(crate::speech::openai_error(msg, code))).into_response()
 }
 
-/// Transcribes one WAV upload. `None` when no Whisper folder is installed.
+/// Transcribes one upload (WAV, or FLAC/MP3/Ogg Vorbis/MP4 AAC since 2026-12-08). `None` when no Whisper folder
+/// is installed.
 pub async fn transcribe_wav(
     state: &Arc<RuntimeAppState>,
     model: &str,
@@ -96,8 +97,9 @@ pub async fn transcribe_wav(
     }
     let want_segments = matches!(response_format, "srt" | "vtt" | "verbose_json");
     let key = dir.file_name()?.to_string_lossy().to_string();
-    // 1. Decode (bounded, refuses hostile WAV files).
-    let decoded = match tokio::task::spawn_blocking(move || decode_wav_to_mono_16k(&wav)).await {
+    // 1. Decode (bounded, refuses hostile files): WAV directly, FLAC/MP3/Ogg Vorbis/MP4 AAC through
+    //    `audio_decode` first (UNX-RUN-06, 2026-12-08).
+    let decoded = match tokio::task::spawn_blocking(move || crate::audio_decode::decode_any_to_mono_16k(wav)).await {
         Ok(Ok(p)) => p,
         Ok(Err(reason)) => return Some(err(StatusCode::BAD_REQUEST, reason, "invalid-audio")),
         Err(_) => {

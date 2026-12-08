@@ -1958,9 +1958,10 @@ async fn run_audio_transcription(
             .into_response();
         };
     // Real transcription (W5-F12): a WAV upload is transcribed by the native
-    // Whisper backend when a Whisper folder is installed. Other formats keep the
-    // honest refusal below until they are built.
-    if format == "wav" {
+    // Whisper backend when a Whisper folder is installed; since 2026-12-08 FLAC,
+    // MP3, Ogg Vorbis and MP4/M4A AAC are decoded first (`audio_decode.rs`).
+    // WebM/Opus keeps the honest refusal below.
+    if format == "wav" || crate::audio_decode::decodes(&format) {
         let task = if mode == "translations" {
             crate::speech_asr_candle::Task::Translate
         } else {
