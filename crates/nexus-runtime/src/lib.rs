@@ -98,6 +98,7 @@ pub mod fourth_mode_profiles;
 pub mod fourth_mode_type_trap;
 pub mod fourth_mode_decode_controls;
 pub mod fourth_mode_assurance;
+pub mod fourth_mode_hoare;
 // Fourth mode Domains III-V (2026-12-07, opt-in): beyond-transformer backbone primitives,
 // self-growth and cross-model assimilation. Nothing in the default runtime calls these modules.
 pub mod fourth_mode_backbones;

@@ -44,6 +44,7 @@ TEST_FILES = [
     # Domain IX / X base ids closed 2026-12-08 (CAP-383 in its own binary: process-wide switch).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_close.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_ephemeral.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_hoare.rs",
     # Domain VI private knowledge mesh (2026-12-07): docs/features/knowledge-mesh.md
     ROOT / "crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs",
     # Domain VII SQLite-NX (feature `sqlite-nx`); run with --features sqlite-nx.
