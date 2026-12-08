@@ -1756,3 +1756,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_234838Z_fourth-mode-caps_8bb71d8,2026-12-07T23:48:38Z,fourth-mode-caps,8bb71d8,,cloud container,pass,474,0,0,"Fourth mode CAP contracts, all TEST_FILES; adds CAP-555 context pack and CAP-556 raw Airlock ingest routes"
 2026-12-07_235453Z_fourth-mode-caps_8c768df,2026-12-07T23:54:53Z,fourth-mode-caps,8c768df,,cloud container,pass,475,0,0,"Fourth mode CAP contracts, all TEST_FILES; adds CAP-553 repro pack route"
 2026-12-08_011143Z_qa03-conformance_39bae0e,2026-12-08T01:11:43Z,qa03-conformance,39bae0e,,cloud container,pass,,,,"UNX-QA-03 conformance: every suite live (chat, FIM, embeddings, TTS, image)"
+2026-12-08_025649Z_fourth-mode-caps_3f62ac4,2026-12-08T02:56:49Z,fourth-mode-caps,3f62ac4,,cloud container,pass,479,0,0,"Fourth mode CAP contracts, all TEST_FILES; adds shared divergence scoring and Domain XI rows CAP-1626..1629"
