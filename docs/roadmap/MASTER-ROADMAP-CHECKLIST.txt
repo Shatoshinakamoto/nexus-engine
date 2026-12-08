@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15203.
+      field: only 3 item(s) are marked independently verified, not 15205.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -487,10 +487,10 @@ docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md | checkbox-only | t
 docs/roadmap/universal-nxm/04-automatic-detection-and-tagging.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/05-composite-nxm-container.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=72 | needs review=109 | independently verified=0 | not independently verified=181
+docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=73 | needs review=108 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/07-parity-status.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=185 | needs review=6 | independently verified=3 | not independently verified=188
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=186 | needs review=5 | independently verified=3 | not independently verified=188
 docs/roadmap/universal-nxm/09_UNX-CON-13.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md | checkboxes + registered plan section | total=2 | source-claimed complete=2 | needs review=0 | independently verified=0 | not independently verified=2
 docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -537,7 +537,7 @@ site/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs rev
 tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 
-===== UNX task backlog | total=191 | source-claimed complete=185 | needs review=6 | independently verified=3 | not independently verified=188 =====
+===== UNX task backlog | total=191 | source-claimed complete=186 | needs review=5 | independently verified=3 | not independently verified=188 =====
 [x] UNX-DOC-01 | Record owner decisions `UNX-D1` to `UNX-D18`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:89 | source-claims-done | independently-verified=yes | phase=P0; dependencies=none; label=Done on 2026-11-24, recorded on 2026-11-26:
 [x] UNX-DOC-02 | Tag Record specification with a JSON Schema
@@ -898,8 +898,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:317 | source-partial | independently-verified=no | phase=P2, P6; dependencies=none; label=Partial on 2026-11-26:
 [x] UNX-QA-10 | Evaluation gate for produced models: the same suite run on the base and on the output per modality (held-out loss and task suites for text, a fixed prompt set with reference outputs for image and video, error rate and a listening check for speech), with results in the production record
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:318 | source-claims-done | independently-verified=no | phase=P9; dependencies=`UNX-QA-03`; label=Met on 2026-11-28 (Source done + measured):
-[ ] UNX-QA-11 | Reproducibility of recipes
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:319 | source-partial | independently-verified=no | phase=P9; dependencies=`UNX-CON-17`, `UNX-RUN-27`; label=Met on 2026-11-28 (Partial: the re-run measurement awaits a conformant production backend):
+[x] UNX-QA-11 | Reproducibility of recipes
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:319 | source-claims-done | independently-verified=no | phase=P9; dependencies=`UNX-CON-17`, `UNX-RUN-27`; label=Met on 2026-12-08 (all three repeats measured through the production job interface on a real LLM):
 [ ] UNX-QA-12 | A fidelity threshold for conversions (`UNX-GAP-20`): a conversion below the stated threshold is not committed unless the user accepts it, and the acceptance is recorded; the measure is task-level per component kind, weight cosine is a diagnostic only, and the default numbers come from measurements on the test corpus (`UNX-D15`)
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:320 | source-partial | independently-verified=no | phase=P2; dependencies=`UNX-CMP-11`; label=Source done on 2026-11-26 (gate; corpus basis still provisional):
 [x] UNX-RSH-01 | Fidelity harness for non-text components, with measures per modality
@@ -1983,7 +1983,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] docs/track2/universal-model-design.md:578 | Add evidence-based configuration search and actual cross-backend execution,
     source=docs/track2/universal-model-design.md:578 | source-unmarked | independently-verified=no | section=8. Suggested incremental milestones
 
-===== UNX parity/backend/desktop requirements | total=181 | source-claimed complete=72 | needs review=109 | independently verified=0 | not independently verified=181 =====
+===== UNX parity/backend/desktop requirements | total=181 | source-claimed complete=73 | needs review=108 | independently verified=0 | not independently verified=181 =====
 [x] PAR-A1 | Recognise models by content, not extension
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:53 | source-claims-done | independently-verified=no
 [x] PAR-A2 | Capability labels per model
@@ -2238,8 +2238,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:244 | source-claims-done | independently-verified=no
 [x] BR-52 | Production record in the container; outputs as new components with inherited licence flags; recognition of production artefacts and lineage read from producer metadata; metadata hygiene; a modification record on export
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:245 | source-claims-done | independently-verified=no
-[ ] BR-53 | Evaluation of every produced model against its base, and reproducibility of recipes
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:246 | source-partial | independently-verified=no
+[x] BR-53 | Evaluation of every produced model against its base, and reproducibility of recipes
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:246 | source-claims-done | independently-verified=no
 [x] BR-54 | Resource limits for production jobs
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:247 | source-claims-done | independently-verified=no
 [x] DR-01 | Model cards show modality, tasks, features (tool calling among them) and roles as badges styled by trust level

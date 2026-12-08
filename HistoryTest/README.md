@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-08 10:35:00 | unx-det03-fixtures | `03f9700` | pass | [DET-03 real-file fixtures for vocoder + audio codec; nexus-detect tests and verifiers](runs/2026-12-08_103500Z_unx-det03-fixtures_03f9700/RUN.md) |
+| 2026-12-08 10:29:52 | unx-qa11-recipe-repeat | `dfab7d1` | pass | [QA-11 recipe reproducibility through the production jobs on SmolLM2-135M](runs/2026-12-08_102952Z_unx-qa11-recipe-repeat_dfab7d1/RUN.md) |
 | 2026-12-08 10:13:56 | unx-run09-lora-reference | `2d35387` | pass | [RUN-09 LoRA reference re-run on patched diffusers 0.38.0](runs/2026-12-08_101356Z_unx-run09-lora-reference_2d35387/RUN.md) |
 | 2026-12-08 10:01:21 | proxy | `49fe7b4` | pass | [ARTEX arm's-length adapter e2e socket test (ARX-7)](runs/2026-12-08_100121Z_proxy_49fe7b4/RUN.md) |
 | 2026-12-08 09:50:52 | unx-run09-lora-live | `2d35387` | pass | [RUN-09 LoRA adapters on the image route + measured CLIP quality score](runs/2026-12-08_095052Z_unx-run09-lora-live_2d35387/RUN.md) |

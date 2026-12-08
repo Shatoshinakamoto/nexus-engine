@@ -1,3 +1,9 @@
+## 2026-12-08 - Recipe reproducibility measured through the production jobs (UNX-QA-11)
+
+### Added
+- `tests/real/production/live_recipe_repeat.py`: quantise and LLM LoRA-train jobs run twice on a real model through
+  the job routes; adapter bytes checked with `nexus-runtime update replay`; another seed must not replay.
+
 ## 2026-12-08 - Real-file fixtures for every detection fingerprint (UNX-DET-03)
 
 ### Added
