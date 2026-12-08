@@ -167,14 +167,15 @@ benefits must not be confused with model-generation speedups.
   (`nexus-runtime nxn perplexity`) and decode tok/s; report
   [`nxllm-n1-fidelity-report.md`](../research/nxllm-n1-fidelity-report.md), run
   `2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94`.)*
-- [~] Publish those numbers in `docs/benchmarks/` and on the site. No claim without a
+- [x] Publish those numbers in `docs/benchmarks/` and on the site. No claim without a
   reproducible artefact.
   *(2026-12-07: published in the repository as
   [`nxllm-n1-fidelity-report.md`](../research/nxllm-n1-fidelity-report.md) with its archived run; there is no
   `docs/benchmarks/` folder (benchmarks live in `HistoryTest/benchmarks/`). 2026-12-08: the site page
   `site/benchmarks/conversion-and-tuning.html` (source `site/content/benchmarks/conversion-and-tuning.page`) now
-  carries the N1, N5 and N9 numbers and is built into `site/` on main; the public deployment is a manual,
-  outward-facing step waiting for the owner's go, so this row stays partial until it is live.)*
+  carries the N1, N5 and N9 numbers. Deployed to production 2026-12-08 18:50Z with the owner's go (Vercel
+  deployment `dpl_HQueRTdF3WLW51CHNefEBU26xa6o` from main d47bf082), live at
+  `https://nexus-engine-docs-sigma.vercel.app/benchmarks/conversion-and-tuning.html` (checked: HTTP 200, run ids present).)*
 - [x] **Exit gate:** one GGUF → ternary conversion with a committed report.
   *(2026-12-07: Qwen2.5-0.5B-Instruct Q8_0 GGUF converted to ternary-hybrid and ternary-all with the committed
   report above. Verdict: post-training ternary does not meet a useful budget on this model (perplexity
