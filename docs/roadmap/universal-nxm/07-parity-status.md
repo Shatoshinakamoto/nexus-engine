@@ -5,7 +5,7 @@ script header: BR rows take the state of the page-09 tasks they name, DR rows ne
 that claims done plus desktop code and tests that cite the id, PAR rows take the state of the BR and
 DR rows that cite them. `claims-done` is the source's own claim, not independent verification.
 
-Totals: claims-done 62, partial 113, unmarked 6
+Totals: claims-done 63, partial 112, unmarked 6
 
 | Id | Derived state | Basis |
 |---|---|---|
@@ -29,7 +29,7 @@ Totals: claims-done 62, partial 113, unmarked 6
 | `BR-18` | claims-done | tasks UNX-FMT-06, UNX-RUN-05, UNX-API-05 |
 | `BR-19` | claims-done | tasks UNX-API-06 |
 | `BR-20` | partial | tasks UNX-RUN-14; open: UNX-RUN-14 |
-| `BR-21` | partial | tasks UNX-RUN-06, UNX-API-07; open: UNX-RUN-06, UNX-API-07 |
+| `BR-21` | claims-done | tasks UNX-RUN-06, UNX-API-07 |
 | `BR-22` | claims-done | tasks UNX-RUN-07 |
 | `BR-23` | claims-done | tasks UNX-RUN-08, UNX-API-08 |
 | `BR-24` | partial | tasks UNX-RUN-09, UNX-API-08; open: UNX-RUN-09 |
@@ -120,7 +120,7 @@ Totals: claims-done 62, partial 113, unmarked 6
 | `PAR-C1` | partial | from BR-20, DR-16, DR-35; open: BR-20, DR-16, DR-35 |
 | `PAR-D1` | unmarked | no BR or DR row cites it |
 | `PAR-E1` | partial | from BR-18, DR-15; open: DR-15 |
-| `PAR-F1` | partial | from BR-21, DR-18; open: BR-21, DR-18 |
+| `PAR-F1` | partial | from BR-21, DR-18; open: DR-18 |
 | `PAR-G1` | partial | from BR-23, BR-24, DR-20; open: BR-24, DR-20 |
 | `PAR-H1` | partial | from BR-28, DR-26; open: BR-28, DR-26 |
 | `PAR-I1` | partial | from BR-11, DR-27; open: DR-27 |
@@ -132,7 +132,7 @@ Totals: claims-done 62, partial 113, unmarked 6
 | `PAR-C2` | partial | from BR-20, DR-16; open: BR-20, DR-16 |
 | `PAR-D2` | claims-done | from BR-02, DR-01 |
 | `PAR-E2` | partial | from BR-18, DR-15; open: DR-15 |
-| `PAR-F2` | partial | from BR-21, DR-19; open: BR-21, DR-19 |
+| `PAR-F2` | partial | from BR-21, DR-19; open: DR-19 |
 | `PAR-G2` | partial | from DR-21; open: DR-21 |
 | `PAR-H2` | partial | from DR-26; open: DR-26 |
 | `PAR-I2` | partial | from BR-31, DR-27; open: DR-27 |

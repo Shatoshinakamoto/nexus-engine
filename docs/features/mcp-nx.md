@@ -1,7 +1,9 @@
 # MCP-NX: fourth-mode MCP tool layer (Domain VIII)
 
 Added 2026-12-07 by the thread "Build fourth-mode MCP-NX tool layer". Code: `crates/nexus-proxy/src/mcp_nx/`.
-Tests: `crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs` (in the FM-V evidence `TEST_FILES`).
+Tests: `crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs`, `fourth_mode_mcp_nx_more_caps.rs` (batch 2, 2026-12-08)
+and `fourth_mode_mcp_nx_profiles.rs` (profile rows), all in the FM-V evidence `TEST_FILES`. Desktop side:
+`claude-ui/src/shared/tool-cards.ts`, `claude-ui/src/shared/macros.ts`, Tools and Workflows › Macros views.
 
 ## 1. Overview
 
@@ -46,6 +48,32 @@ flowchart LR
 | `gate` | deterministic pre-execution gate (fixed order, named stages) | 1331-1335 |
 | `receipts` | Ed25519 receipts for artifacts, routing, pins, validation verdicts, pipes | 1339-1343 |
 | `savepoint` | sealed savepoints of artifacts, tools and pins; atomic write; restore | 1355-1357, 1359 |
+| `failure_gate` | repeat-failure blocker keyed by canonical args; returns a corrective hint (error class, scrubbed last error, advice) instead of a generic refusal | 291 |
+| `prefetch` | when the intent head gives a readonly tool >= 0.9 and the path argument is complete, reads it ahead into a capped cache; the real call gets the bytes only if size and mtime are unchanged | 295 |
+| `wasi_tool` | in-process WASI micro-tools on wasmi (fuel, memory, output, input and module caps; grant-gated clock / random / named blobs); model-written tool proposals compiled, run against fixtures, and mounted only through an approval card; session snapshot / restore | 296, 297, 1328/1329, 1336/1337, 1344/1345, 1352/1353, 1360/1361 |
+| `competence` | competence tag per tool fingerprint; slices use a tool natively, mount a signed `.nxskill` adapter, or hide it; calibration report | 310 |
+| `resource_sync` | `resources/subscribe` per dependency, cache invalidation and task wake on `notifications/resources/updated` and `prompts/list_changed`, unsubscribe when the last task ends (SQLite) | 313 |
+| `proc` + `job_windows` | process-tree kill: Unix process group; Windows Job Object with `KILL_ON_JOB_CLOSE`, child created suspended and resumed only after it is in the job | 314 |
+| `browser` | ephemeral-profile Chromium (0700 temp dir, DevTools over a pipe, no remote port), loopback egress proxy with domain allow-list and private-IP / rebinding refusal, DOM actions with selector escaping | 306 |
+| `validator_store` | validator schema set in SQLite (WAL, `synchronous=FULL`); batches applied under a SAVEPOINT, rolled back as a whole; crash-safe reopen | 1358 |
+| `cards` | server side of the desktop tool cards: stage the result, choose the card kind, emit the card frame | 292, 1330, 1338, 1346, 1354, 1362 |
+| `macros` | workflow recorder: gated, successful calls become a sealed, parameterized `nxmacro/1` DAG; replay re-gates every step and refuses drifted tools; same format as the desktop recorder | 320 |
+| `telemetry` | live metrics from every topic to a host sink (the runtime's 60 Hz telemetry bus and SSE stream) | 1363-1370 |
+
+Profile rows: tenant isolation (1371-1378, runtime `tenancy.rs`), canary + fallback (1379-1386, runtime
+`CanaryGuard`), power-budget scaling (1387-1394, runtime `power_budget.rs`) and divergence scoring (1395-1399, runtime
+`uncertainty.rs`) apply the shared runtime modules to real MCP-NX operations in `fourth_mode_mcp_nx_profiles.rs`.
+
+### NEXUS Desktop
+
+- **Tool cards (CAP-292).** Tools › Run shows results as a side-by-side diff, a sortable table, a flamegraph or a
+  clickable task DAG (`claude-ui/src/components/ToolCards.tsx`); `nexus-binary-v1` frames are decoded and
+  SHA-256-checked in the browser. Card actions (sort, open task, copy, commit/discard overlay) are allow-listed.
+- **Workflow macros (CAP-320).** Turn on *Record into a macro* in Tools › Run. In Workflows › Macros, *Save recording
+  as macro* (name, `name=value` parameter lines) seals the recording; values you copied from one result into the next
+  tool become `step:` links. Each macro shows its graph, a parameter form and **Run**, which re-checks every tool's
+  pin against the current tool list and runs each step through `toolsExecute` (native confirm for privileged tools
+  plus the proxy's policy). Macros can be imported and exported as JSON and open in the Rust recorder too.
 
 Bounded memory and worst-case latency for frames, router/registry, pins, validator and pipes are covered by
 CAP-1347..1351. CAP-282 (router) and CAP-285 (Rust validator) were already built in nexus-store / nexus-proxy and are
@@ -90,26 +118,63 @@ let ok = gate::check(&ctx, &gate::ToolCall { name: "db:insert".into(),
     args: serde_json::json!({"rows": {"$ref": format!("{h}#jsonpath:$.items")}}), binary_handles: vec![] })?;
 ```
 
-Run the tests: `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`.
+Workflow macro (Rust):
+
+```rust
+use nexus_proxy::mcp_nx::macros::{Recorder, Macro, standard_gate};
+let gate_fn = standard_gate(&allow, &lazy, &pins, &taint);
+let mut rec = Recorder::new();
+let v = gate_fn(&reg, &broker, &call)?;                      // gate-admitted call
+rec.record(&v, &call.args, ok, Some(&output_handle))?;      // only successful calls are kept
+let m = rec.finish("count_words", &[("file".into(), json!("notes/a.txt"))], &reg)?;
+let sealed = m.to_json();                                   // {"macro": ..., "sha256": ...}
+let runs = Macro::parse(&bytes)?.run(&params, &reg, &mut broker, &gate_fn, &mut exec)?;
+```
+
+Telemetry: `nexus_proxy::mcp_nx::telemetry::set_sink(Some(f))` once in the host; NEXUS hosts pass a function that
+calls `nexus_runtime::telemetry_bus::publish`, and the desktop / CLI read `GET /v1/nexus/telemetry/stream?topics=mcp_nx.wasi`.
+
+Run the tests:
+
+```bash
+(cd claude-ui && npm ci --ignore-scripts)    # cap292 / cap320 run the desktop tests too
+cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1
+cargo test -p nexus-proxy --test fourth_mode_mcp_nx_more_caps -- --test-threads=1
+cargo test -p nexus-proxy --test fourth_mode_mcp_nx_profiles -- --test-threads=1
+```
 
 ## 5. Dependencies
 
-No new third-party crates. `nexus-proxy` now names existing workspace pins directly: `ring =0.17.14` (Ed25519,
+Added 2026-12-08 (OSV.dev querybatch 2026-12-08: no advisories for any of them or their new transitive crates
+wasmi_core / wasmi_ir / wasmi_collections, wasmparser 0.228.0, wast 264.0.0, wasm-encoder 0.264.0, bumpalo 3.20.4,
+spin 0.9.9, libm 0.2.16, leb128fmt 0.1.0, unicode-width 0.2.3):
+
+| Crate | Pin | Why |
+|---|---|---|
+| `wasmi` | `=2.0.5`, default features off, `std` + `validate` + `auto-dispatch` | in-process WASI interpreter (no JIT, fuel metering); `auto-dispatch` avoids native stack overflow (CWE-674) |
+| `wat` | `=1.264.0` | WAT text to wasm for model-written micro-tools (parser only) |
+| `windows-sys` | `=0.61.2` (Windows only, already in `Cargo.lock`) | Job Object API for CAP-314 |
+| `nexus-mesh` | workspace | signed `.nxskill` capsule parser and the secret scrubber |
+| `nexus-runtime` | workspace path, **dev-dependency only** | shared quality modules for the profile-row tests |
+
+Earlier (2026-12-07): no new third-party crates. `nexus-proxy` now names existing workspace pins directly: `ring =0.17.14` (Ed25519,
 HMAC), `rusqlite 0.43.0` bundled SQLite 3.54.1 (ledger), `libc =0.2.191` (Unix process-group kill). All three were
 already in `Cargo.lock`; see `docs/SECURITY-LOG.md` (2026-12-07 MCP-NX entry) for the CVE check.
 
 ## 6. Limitations and known risks
 
-- Library only: no HTTP route or gateway wiring yet. Wiring the gate into `/nexus/tools/execute` would change default
-  behaviour and needs its own decision.
-- Not built: shared-memory / Arrow transport, WASI micro-tools (CAP-296/297, 1328/1329), desktop tool cards (292,
-  1330), speculative prefetch from the tool-intent head (295), Sentinel-slice wake on resource updates (313),
-  tool-competence calibration (310), browser broker (306), workflow recorder (320).
-- CAP-291 (FailureMemory) blocks repeats but returns a generic message, not a corrective hint: left unticked.
-- CAP-314: Unix uses a real process group; Windows falls back to `taskkill /T` (no Job Object) and stays unticked
-  until FM-PC-VIII-2.
-- Profile rows for telemetry, hardware keys, canary, power and uncertainty (CAP-1363..1399) and the grid rows
-  CAP-8861..9860 are not built.
+- Library only: no HTTP route or gateway wiring into `/nexus/tools/execute` (that would change default behaviour). The
+  desktop's tool cards and macros run tools through the existing `toolsExecute` path and its policy.
+- Telemetry reaches the SSE stream only where the host installs the sink (the runtime bus); the standalone proxy
+  binary has no telemetry route.
+- CAP-314 on Windows (Job Object) is compile- and clippy-checked from Linux only; it is tested on the owner's PC
+  (FM-PC-VIII-4).
+- The browser broker needs a local Chromium; the test runs it with `--no-sandbox` only when the test process is root
+  (cloud containers). **SECURITY-WARNING: INSECURE — DEV ONLY**; normal users keep the Chromium sandbox.
+- Desktop macro pins use the card's published purpose as the description, so a proxy that shortens descriptions
+  makes Rust-recorded macros show "changed since recorded" in the desktop; re-record there.
+- Shared-memory / Arrow transport is not built; frames carry bytes in-process.
+- The grid rows CAP-8861..9860 are not built.
 - Ed25519 is not post-quantum; receipts are audit evidence, not long-term secrets.
 
 ## 7. Troubleshooting
@@ -125,4 +190,4 @@ already in `Cargo.lock`; see `docs/SECURITY-LOG.md` (2026-12-07 MCP-NX entry) fo
 ## 8. Test evidence
 
 FM-V run folder: see `docs/features/fourth-mode-verification.md` (the Domain VIII line) and
-`docs/track2/fourth-mode-cap-evidence.json`. PC checks: FM-PC-VIII-1..3 in `docs/qa/single-pc-pass-2026-12.md`.
+`docs/track2/fourth-mode-cap-evidence.json`. PC checks: FM-PC-VIII-1..6 in `docs/qa/single-pc-pass-2026-12.md`.

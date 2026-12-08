@@ -2262,3 +2262,330 @@ fn grid_v_chimera() {
     let can = vec![("w".to_string(), Some("a:w".to_string()))];
     check_qualities(1098, c, inv, |c| { c.provenance.clear(); }, |c| { let n = c.tensors.len(); c.tensors.insert(format!("t{n}"), (vec![1], vec![0.0])); c.provenance.insert(format!("t{n}"), "a:w".into()); }, |c| { c.provenance.insert("w".into(), "evil:w".into()); }, can, |c, k| c.provenance.get(k).cloned());
 }
+
+// =============================================================================
+// Second pass (2026-12-08): core ids left open by the first pass
+// =============================================================================
+
+use nexus_runtime::fourth_mode_iii_v_closure as cl;
+
+fn fixture(p: &str) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(p)
+}
+
+fn toks(s: &str) -> Vec<String> {
+    s.split_whitespace().map(String::from).collect()
+}
+
+/// CAP-098: two-level generation: a concept planner fitted in embedding space reproduces a 7-concept function plan exactly, a decoder expansion that fails verification is replaced by the concept's canonical expansion, and the result keeps whole-function structure where greedy token-level bigram decoding of the same corpus does not.
+#[test]
+fn cap098_concept_level_planning() {
+    let segs = ["fn f ( x ) {", "if x < 0 { return 0 ; }", "let mut s = 0 ;", "for i in 0 .. x {", "s = s + i ; }", "return s ;", "}"];
+    let expansions: Vec<Vec<String>> = segs.iter().map(|s| toks(s)).collect();
+    let concepts: Vec<Vec<f32>> = (0..segs.len()).map(|i| prng(100 + i as u64, 16)).collect();
+    let space = cl::ConceptSpace { dim: 16, concepts, expansions: expansions.clone() };
+    let plan: Vec<usize> = (0..segs.len()).collect();
+    let planner = cl::ConceptPlanner::fit(&space, &vec![plan.clone(); 4], 1e-6).unwrap();
+    // decoder: canonical expansion except the loop header, which it gets wrong (drops the brace)
+    let decoder = |c: usize, _: &[f32]| if c == 3 { toks("for i in 0 .. x") } else { expansions[c].clone() };
+    let balance = |t: &[String]| t.iter().map(|x| if x == "{" { 1 } else if x == "}" { -1 } else { 0 }).sum::<i32>();
+    let want_bal: Vec<i32> = expansions.iter().map(|e| balance(e)).collect();
+    let verify = |c: usize, t: &[String]| !t.is_empty() && balance(t) == want_bal[c];
+    let out = cl::lcm_generate(&planner, &space, 0, 6, 32, decoder, verify).unwrap();
+    assert_eq!(out.concepts, plan);
+    assert_eq!(out.repairs, 1);
+    let lcm_tokens: Vec<String> = out.segments.concat();
+    let canonical: Vec<String> = expansions.concat();
+    assert_eq!(lcm_tokens, canonical);
+    assert_eq!(balance(&lcm_tokens), 0);
+    // token-level baseline: greedy bigram over the same corpus from "fn"
+    let mut big: BTreeMap<(String, String), usize> = BTreeMap::new();
+    for w in canonical.windows(2) {
+        *big.entry((w[0].clone(), w[1].clone())).or_default() += 1;
+    }
+    let mut cur = "fn".to_string();
+    let mut base = vec![cur.clone()];
+    for _ in 0..canonical.len() - 1 {
+        let next = big.iter().filter(|((a, _), _)| *a == cur).max_by_key(|(_, n)| **n).map(|((_, b), _)| b.clone());
+        let Some(n) = next else { break };
+        base.push(n.clone());
+        cur = n;
+    }
+    assert_ne!(base, canonical, "the token-level baseline should lose the plan");
+    assert!(cl::lcm_generate(&planner, &space, 99, 6, 8, |_, _| vec![], |_, _| true).is_err());
+}
+
+/// CAP-114: neural firing telemetry: sparse (layer, cell, norm, surprise) events from a real FFN forward pass go into a fixed ring (overwrite-oldest with a drop counter, non-finite refused), drain into checksummed binary frames that decode exactly and reject tampering, are paced at 60 frames per second on a fixed grid, and are wrapped as Server-Sent Events.
+#[test]
+fn cap114_firing_telemetry_ring() {
+    let ffn = cl::SwigluFfn { d: 8, d_ff: 32, wg: prng(1, 256), wu: prng(2, 256), wd: prng(3, 256) };
+    let acts = ffn.activations(&prng(4, 8));
+    let mut ring = cl::FiringRing::new(6).unwrap();
+    let norms: Vec<f32> = acts.chunks(4).map(|c| c.iter().map(|v| v * v).sum::<f32>().sqrt()).collect();
+    let mut sorted = norms.clone();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let thr = sorted[4]; // the top 4 of 8 cells fire
+    let fired = ring.record_layer(3, &acts, 4, thr, 0.25).unwrap();
+    assert_eq!(fired, 4);
+    ring.push(cl::FiringEvent { layer: 0, cell: 0, norm: f32::NAN, surprise: 0.0 });
+    assert_eq!(ring.refused, 1);
+    for i in 0..4 {
+        ring.push(cl::FiringEvent { layer: 9, cell: i, norm: 1.0, surprise: 0.0 });
+    }
+    assert_eq!((ring.len(), ring.dropped), (6, 2));
+    let frame = ring.drain_frame(100);
+    let (seq, dropped, evs) = cl::decode_firing_frame(&frame).unwrap();
+    assert_eq!((seq, dropped, evs.len()), (1, 2, 6));
+    // the two oldest (layer-3) events were overwritten; order is oldest first
+    assert_eq!(evs[0].layer, 3);
+    assert_eq!(evs[2].layer, 9);
+    let fired_cells: Vec<u32> = (0..8u32).filter(|c| norms[*c as usize] >= thr).collect();
+    assert_eq!(evs[..2].iter().map(|e| e.cell).collect::<Vec<_>>(), fired_cells[2..].to_vec());
+    assert!((evs[0].norm - norms[fired_cells[2] as usize]).abs() < 1e-6);
+    assert!(ring.is_empty());
+    let mut bad = frame.clone();
+    bad[30] ^= 1;
+    assert!(cl::decode_firing_frame(&bad).is_err());
+    assert!(cl::decode_firing_frame(&frame[..frame.len() - 1]).is_err());
+    let mut pacer = cl::FramePacer::new(60).unwrap();
+    let t0 = std::time::Instant::now();
+    let due = (0..1000u64).filter(|ms| pacer.due(t0 + std::time::Duration::from_millis(*ms))).count();
+    assert!((59..=61).contains(&due), "{due} frames in one simulated second");
+    assert!(cl::FramePacer::new(0).is_err());
+    let sse = cl::firing_sse_event(&frame);
+    assert!(sse.starts_with("event: firing\ndata: ") && sse.ends_with("\n\n"));
+    assert!(cl::FiringRing::new(0).is_err());
+}
+
+/// CAP-142: idle- and power-aware consolidation: the scheduler runs work only while the machine is idle on AC power, pauses within 10 ms of the power state flipping to battery (measured), resumes when AC returns, and fails closed when the OS cannot tell.
+#[test]
+fn cap142_idle_power_aware_scheduler() {
+    use std::sync::Arc;
+    let pol = cl::ConsolidationPolicy { min_idle_ms: 60_000, require_ac: true, run_when_unknown: false, poll_us: 1000 };
+    assert!(pol.allows(cl::PowerSample { on_ac: Some(true), idle_ms: Some(120_000) }));
+    assert!(!pol.allows(cl::PowerSample { on_ac: Some(false), idle_ms: Some(120_000) }));
+    assert!(!pol.allows(cl::PowerSample { on_ac: Some(true), idle_ms: Some(5_000) }));
+    assert!(!pol.allows(cl::PowerSample { on_ac: None, idle_ms: None }));
+    assert!(cl::ConsolidationPolicy { run_when_unknown: true, ..pol }.allows(cl::PowerSample { on_ac: None, idle_ms: None }));
+    let _ = { use cl::PowerProbe; cl::SystemPowerProbe.sample() }; // real OS probe must not fail
+    let probe = Arc::new(cl::ManualPowerProbe::default());
+    *probe.state.lock().unwrap() = cl::PowerSample { on_ac: Some(true), idle_ms: Some(600_000) };
+    let sched = cl::ConsolidationScheduler::start(probe.clone(), pol).unwrap();
+    let flipped_at = std::sync::Mutex::new(None);
+    let rep = std::thread::scope(|s| {
+        let h = s.spawn(|| sched.run(0..3000, |_| std::thread::sleep(std::time::Duration::from_micros(50)), std::time::Duration::from_secs(20)));
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        *flipped_at.lock().unwrap() = Some(std::time::Instant::now());
+        probe.state.lock().unwrap().on_ac = Some(false);
+        std::thread::sleep(std::time::Duration::from_millis(40));
+        probe.state.lock().unwrap().on_ac = Some(true);
+        h.join().unwrap()
+    });
+    assert_eq!(rep.completed, 3000, "work resumes after AC returns");
+    assert!(rep.pauses >= 1);
+    let lat = rep.paused_at[0].duration_since(flipped_at.lock().unwrap().unwrap());
+    assert!(lat < std::time::Duration::from_millis(10), "pause latency {lat:?}");
+    assert!(sched.state_changes() >= 2);
+    assert!(cl::ConsolidationScheduler::start(probe, cl::ConsolidationPolicy { poll_us: 10, ..pol }).is_err());
+}
+
+/// CAP-155: repo immersion: on this repository's real nexus-proxy sources the brain predicts held-out masked call sites (exact top-1 callee) at least 3x better than the most-frequent-callee baseline; on a fixture repo the call graph gives exactly the tests a change can break; the .nxskill capsule round-trips with a digest and refuses tampering; symlinks are not followed.
+#[test]
+fn cap155_repo_immersion_brain() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../nexus-proxy/src");
+    let files = cl::collect_source_files(&root, &["rs"], cl::RepoLimits::default()).unwrap();
+    assert!(files.len() >= 3);
+    let full = cl::RepoBrain::build(&files, &BTreeSet::new());
+    let mut hold = BTreeSet::new();
+    let mut k = 0usize;
+    for (fi, f) in full.fns.iter().enumerate() {
+        for ci in 0..f.calls.len() {
+            if k % 5 == 0 {
+                hold.insert((fi, ci));
+            }
+            k += 1;
+        }
+    }
+    assert!(hold.len() >= 50, "need enough masked call sites, got {}", hold.len());
+    let brain = cl::RepoBrain::build(&files, &hold);
+    let top = brain.global.iter().max_by_key(|(_, v)| **v).map(|(k, _)| k.clone()).unwrap();
+    let (mut ok, mut base) = (0usize, 0usize);
+    for &(fi, ci) in &hold {
+        let f = &brain.fns[fi];
+        let (callee, p2, p1) = &f.calls[ci];
+        if brain.predict_masked_call(&f.file, Some(fi), p2, p1).as_deref() == Some(callee.as_str()) {
+            ok += 1;
+        }
+        if &top == callee {
+            base += 1;
+        }
+    }
+    let (acc, bacc) = (ok as f64 / hold.len() as f64, base as f64 / hold.len() as f64);
+    eprintln!("CAP-155 masked-call accuracy {acc:.3} vs baseline {bacc:.3} on {} held-out sites", hold.len());
+    // Measured 2026-12-08 on nexus-proxy/src: 0.231 vs 0.057 over 1,782 held-out sites (exact top-1 callee).
+    assert!(acc >= 3.0 * bacc && acc >= 0.2, "accuracy {acc:.3} baseline {bacc:.3}");
+    // fixture repo: test impact through the call graph
+    let dir = asm_scratch("repo155");
+    std::fs::write(dir.join("lib.rs"), "fn a() { b(); }\nfn b() { c(1); }\nfn c(x: i32) -> i32 { x }\nfn d() {}\n#[test]\nfn t1() { a(); }\n#[test]\nfn t2() { c(2); }\n").unwrap();
+    std::fs::write(dir.join("helper.py"), "def util(x):\n    return twice(x)\n\ndef twice(x):\n    return x * 2\n\ndef test_util():\n    assert util(2) == 4\n").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink("/etc", dir.join("escape")).unwrap();
+    let fx = cl::collect_source_files(&dir, &["rs", "py"], cl::RepoLimits::default()).unwrap();
+    assert_eq!(fx.len(), 2, "symlinked directory must not be walked");
+    let b = cl::RepoBrain::build(&fx, &BTreeSet::new());
+    assert_eq!(b.tests_affected_by("c"), ["t1", "t2"].iter().map(|s| s.to_string()).collect());
+    assert_eq!(b.tests_affected_by("twice"), ["test_util"].iter().map(|s| s.to_string()).collect());
+    assert!(b.tests_affected_by("d").is_empty());
+    let cap = dir.join("repo-brain.nxskill");
+    let digest = brain.save_capsule(&cap).unwrap();
+    assert_eq!(digest.len(), 64);
+    assert_eq!(cl::RepoBrain::load_capsule(&cap).unwrap(), brain);
+    let mut bytes = std::fs::read(&cap).unwrap();
+    let n = bytes.len();
+    bytes[n - 3] ^= 1;
+    std::fs::write(&cap, &bytes).unwrap();
+    assert!(cl::RepoBrain::load_capsule(&cap).is_err());
+}
+
+fn asm_scratch(label: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("nx_iiiv2_{label}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn read_fixture_json(name: &str) -> serde_json::Value {
+    serde_json::from_str(&std::fs::read_to_string(fixture(&format!("hf_parity/{name}.json"))).unwrap()).unwrap()
+}
+fn rows(v: &serde_json::Value) -> Vec<Vec<f32>> {
+    v.as_array().unwrap().iter().map(|r| r.as_array().unwrap().iter().map(|x| x.as_f64().unwrap() as f32).collect()).collect()
+}
+fn rel_close(a: &[Vec<f32>], b: &[Vec<f32>], tol: f32) -> f32 {
+    let scale = b.iter().flatten().map(|x| x.abs()).fold(0.0f32, f32::max).max(1e-6);
+    let worst = a.iter().flatten().zip(b.iter().flatten()).map(|(x, y)| (x - y).abs()).fold(0.0f32, f32::max) / scale;
+    assert!(worst <= tol, "max relative error {worst}");
+    worst
+}
+
+/// CAP-166: recurrent checkpoint ingestion: Mamba, Mamba-2, RWKV-7, Griffin, Zamba and Jamba checkpoints are told apart by tensor names and mapped layer by layer to operators; Mamba-1 and Mamba-2 mixers and the Griffin RG-LRU loaded from HF-named safetensors match HuggingFace transformers 4.57.1 outputs (fixtures), and the RWKV-7 time-mix core matches an independent f64 reference.
+#[test]
+fn cap166_recurrent_checkpoint_ingestion() {
+    let n = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+    let m1 = n(&["backbone.layers.0.mixer.in_proj.weight", "backbone.layers.0.mixer.conv1d.weight", "backbone.layers.0.mixer.x_proj.weight", "backbone.layers.0.mixer.dt_proj.weight", "backbone.layers.0.mixer.A_log", "backbone.layers.0.mixer.D", "backbone.layers.0.mixer.out_proj.weight"]);
+    let m2 = n(&["backbone.layers.0.mixer.in_proj.weight", "backbone.layers.0.mixer.conv1d.weight", "backbone.layers.0.mixer.dt_bias", "backbone.layers.0.mixer.A_log", "backbone.layers.0.mixer.D", "backbone.layers.0.mixer.norm.weight", "backbone.layers.0.mixer.out_proj.weight"]);
+    let mut jamba: Vec<String> = m1.iter().map(|s| s.replace("backbone.layers.0.mixer.", "model.layers.0.mamba.")).collect();
+    jamba.extend(n(&["model.layers.1.self_attn.q_proj.weight", "model.layers.1.self_attn.k_proj.weight"]));
+    let mut zamba: Vec<String> = m2.iter().map(|s| s.replace("backbone.layers.0.mixer.", "model.layers.0.mamba.")).collect();
+    zamba.extend(n(&["model.layers.1.self_attn.q_proj.weight"]));
+    let rwkv = n(&["blocks.0.att.w0", "blocks.0.att.w1", "blocks.0.att.w2", "blocks.0.att.a0", "blocks.0.att.a1", "blocks.0.att.a2", "blocks.0.att.k_k", "blocks.0.att.k_a", "blocks.0.att.r_k", "blocks.0.att.receptance.weight"]);
+    let griffin = n(&["model.layers.0.temporal_block.rg_lru.recurrent_param", "model.layers.0.temporal_block.rg_lru.input_gate_weight", "model.layers.0.temporal_block.rg_lru.input_gate_bias", "model.layers.0.temporal_block.rg_lru.recurrent_gate_weight", "model.layers.0.temporal_block.rg_lru.recurrent_gate_bias"]);
+    use cl::RecurrentFamily as F;
+    for (names, fam) in [(&m1, F::Mamba1), (&m2, F::Mamba2), (&jamba, F::Jamba), (&zamba, F::Zamba), (&rwkv, F::Rwkv7), (&griffin, F::Griffin)] {
+        assert_eq!(cl::detect_recurrent_family(names), Some(fam));
+        cl::plan_recurrent_checkpoint(names).unwrap();
+    }
+    let (_, plan) = cl::plan_recurrent_checkpoint(&jamba).unwrap();
+    assert_eq!(plan.iter().map(|l| l.op).collect::<Vec<_>>(), vec![cl::RecurrentOp::Mamba1Ssm, cl::RecurrentOp::Attention]);
+    assert!(cl::plan_recurrent_checkpoint(&m1[..5].to_vec()).is_err(), "missing D/out_proj must be refused");
+    assert_eq!(cl::detect_recurrent_family(&n(&["model.layers.0.self_attn.q_proj.weight"])), None);
+
+    // HF parity (fixtures from make_fixtures.py: transformers 4.57.1, torch 2.5.1 CPU)
+    let st = nexus_ollama::safetensors::SafetensorsModel::open(fixture("hf_parity/mamba1.safetensors")).unwrap();
+    let j = read_fixture_json("mamba1");
+    let mix = cl::Mamba1Mixer::load(&st, "backbone.layers.0.mixer.").unwrap();
+    let got = mix.forward_seq(&rows(&j["input"])).unwrap();
+    let e1 = rel_close(&got, &rows(&j["output"]), 1e-3);
+    let st = nexus_ollama::safetensors::SafetensorsModel::open(fixture("hf_parity/mamba2.safetensors")).unwrap();
+    let j = read_fixture_json("mamba2");
+    let mix = cl::Mamba2Mixer::load(&st, "backbone.layers.0.mixer.", 1, 1e-5).unwrap();
+    let got = mix.forward_seq(&rows(&j["input"])).unwrap();
+    let e2 = rel_close(&got, &rows(&j["output"]), 1e-3);
+    let st = nexus_ollama::safetensors::SafetensorsModel::open(fixture("hf_parity/rglru.safetensors")).unwrap();
+    let j = read_fixture_json("rglru");
+    let lru = cl::RgLru::load(&st, "model.layers.0.temporal_block.rg_lru.").unwrap();
+    let got = lru.forward_seq(&rows(&j["input"])).unwrap();
+    let e3 = rel_close(&got, &rows(&j["output"]), 1e-4);
+    eprintln!("CAP-166 HF parity max rel error: mamba1 {e1:.2e}, mamba2 {e2:.2e}, rg-lru {e3:.2e}");
+
+    // RWKV-7 time-mix core vs an independent f64 reference (matrix form)
+    let (c, hd, d) = (8usize, 4usize, 3usize);
+    let mut t: BTreeMap<String, (Vec<usize>, Vec<f32>)> = BTreeMap::new();
+    let mut s = 1u64;
+    let mut put = |name: &str, shape: &[usize], scale: f32| {
+        s += 1;
+        let n: usize = shape.iter().product();
+        t.insert(format!("blocks.0.att.{name}"), (shape.to_vec(), prng(s, n).iter().map(|v| v * scale).collect()));
+    };
+    for w in ["receptance.weight", "key.weight", "value.weight"] {
+        put(w, &[c, c], 0.5);
+    }
+    put("w0", &[c], 0.5);
+    put("w1", &[c, d], 0.5);
+    put("w2", &[d, c], 0.5);
+    put("a0", &[c], 0.5);
+    put("a1", &[c, d], 0.5);
+    put("a2", &[d, c], 0.5);
+    put("k_k", &[c], 1.0);
+    put("k_a", &[c], 1.0);
+    put("r_k", &[c], 0.5);
+    for x in ["x_r", "x_w", "x_k", "x_v", "x_a"] {
+        put(x, &[1, 1, c], 0.5);
+    }
+    let dir = asm_scratch("rwkv7");
+    let p = dir.join("rwkv7.safetensors");
+    asm::export_safetensors(&p, &t, &BTreeMap::new()).unwrap();
+    let st = nexus_ollama::safetensors::SafetensorsModel::open(&p).unwrap();
+    let tm = cl::Rwkv7TimeMix::load(&st, "blocks.0.att.", hd).unwrap();
+    let xs: Vec<Vec<f32>> = (0..6).map(|i| prng(500 + i, c)).collect();
+    let got = tm.forward_seq(&xs).unwrap();
+    let g = |n: &str| t[&format!("blocks.0.att.{n}")].1.iter().map(|v| *v as f64).collect::<Vec<f64>>();
+    let mv = |w: &[f64], x: &[f64]| (0..c).map(|r| (0..c).map(|k| w[r * c + k] * x[k]).sum::<f64>()).collect::<Vec<f64>>();
+    let lora = |x: &[f64], a: &[f64], b: &[f64], tanh: bool| {
+        let mid: Vec<f64> = (0..d).map(|jj| { let v: f64 = (0..c).map(|i| x[i] * a[i * d + jj]).sum(); if tanh { v.tanh() } else { v } }).collect();
+        (0..c).map(|o| (0..d).map(|jj| mid[jj] * b[jj * c + o]).sum::<f64>()).collect::<Vec<f64>>()
+    };
+    let sp = |x: f64| (1.0 + x.exp()).ln();
+    let sg = |x: f64| 1.0 / (1.0 + (-x).exp());
+    let mut sstate = vec![vec![vec![0.0f64; hd]; hd]; c / hd];
+    let mut prev = vec![0.0f64; c];
+    for (ti, x) in xs.iter().enumerate() {
+        let x: Vec<f64> = x.iter().map(|v| *v as f64).collect();
+        let mix = |m: &str| { let mm = g(m); (0..c).map(|i| x[i] + (prev[i] - x[i]) * mm[i]).collect::<Vec<f64>>() };
+        let r = mv(&g("receptance.weight"), &mix("x_r"));
+        let mut k = mv(&g("key.weight"), &mix("x_k"));
+        let v = mv(&g("value.weight"), &mix("x_v"));
+        let wl = lora(&mix("x_w"), &g("w1"), &g("w2"), true);
+        let w: Vec<f64> = (0..c).map(|i| (-(-sp(-(g("w0")[i] + wl[i])) - 0.5).exp()).exp()).collect();
+        let al = lora(&mix("x_a"), &g("a1"), &g("a2"), false);
+        let a: Vec<f64> = (0..c).map(|i| sg(g("a0")[i] + al[i])).collect();
+        let mut kk: Vec<f64> = (0..c).map(|i| k[i] * g("k_k")[i]).collect();
+        for h in 0..c / hd {
+            let nn = (0..hd).map(|q| kk[h * hd + q].powi(2)).sum::<f64>().sqrt();
+            for q in 0..hd {
+                kk[h * hd + q] /= nn;
+            }
+        }
+        for i in 0..c {
+            k[i] *= 1.0 + (a[i] - 1.0) * g("k_a")[i];
+        }
+        let mut y = vec![0.0f64; c];
+        for h in 0..c / hd {
+            let o = h * hd;
+            let sm = &mut sstate[h];
+            // S <- S diag(w) + (S (-kk)) (kk*a)^T + v k^T
+            let skk: Vec<f64> = (0..hd).map(|i| (0..hd).map(|jj| sm[i][jj] * kk[o + jj]).sum()).collect();
+            for i in 0..hd {
+                for jj in 0..hd {
+                    sm[i][jj] = sm[i][jj] * w[o + jj] + (-skk[i]) * (kk[o + jj] * a[o + jj]) + v[o + i] * k[o + jj];
+                }
+            }
+            let bonus: f64 = (0..hd).map(|jj| r[o + jj] * k[o + jj] * g("r_k")[o + jj]).sum();
+            for i in 0..hd {
+                y[o + i] = (0..hd).map(|jj| sm[i][jj] * r[o + jj]).sum::<f64>() + bonus * v[o + i];
+            }
+        }
+        let gy: Vec<f32> = y.iter().map(|v| *v as f32).collect();
+        assert!(close(&got[ti], &gy, 1e-4), "rwkv7 step {ti}: {:?} vs {:?}", got[ti], gy);
+        prev = x.clone();
+    }
+}

@@ -108,12 +108,19 @@ pub mod fourth_mode_hoare;
 pub mod fourth_mode_backbones;
 pub mod fourth_mode_growth;
 pub mod fourth_mode_assimilation;
+// Fourth mode Domains III-V second pass (2026-12-08): CAP-098..200 items left open by the first pass. Opt-in.
+pub mod fourth_mode_iii_v_closure;
+// Shared deep-expansion grid harness (CAP-1861..16860) used by every fourth-mode domain thread.
+pub mod fourth_mode_deep_grid;
 // Fourth mode Domains XII-XIII (2026-12-07, opt-in; nothing in the default runtime path calls these).
 pub mod fourth_mode_world_state;
 pub mod fourth_mode_world_parsers;
 pub mod fourth_mode_swe_audit;
 pub mod fourth_mode_swe_harness;
 pub mod fourth_mode_world_swe_profiles;
+pub mod fourth_mode_swe_advisors;
+pub mod fourth_mode_world_vision;
+pub mod fourth_mode_world_docs;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
@@ -154,6 +161,7 @@ pub mod media_inject;
 pub mod isolation;
 pub mod jobs;
 pub mod json_constraint;
+pub mod audio_decode;
 pub mod lora_job;
 pub mod lora_native;
 pub mod lora_overlay;
