@@ -22,7 +22,10 @@ test("every allow-listed action has exactly one route, and nothing else does", (
 });
 
 test("routes are absolute loopback paths without traversal, whatever the body", () => {
-  const hostile = { session_id: "../../etc/passwd", q: "a&top_k=9999#x", limit: -5, peer_id: "peer-1", quorum_id: "quorum-1", job_id: "job_0123456789abcdef01234567", task_id: "task_0123456789abcdef01234567", top_k: "1e9", action: "disable", op: "stats" };
+  // Fields that a route REQUIRES in a strict shape (ids, action/op enums, the boolean `enabled` of firingCapture)
+  // carry valid values so every action builds a call; their refusals are tested in each feature's own test file
+  // (e.g. tests/firing.test.ts refuses a non-boolean `enabled`). Everything else stays hostile.
+  const hostile = { session_id: "../../etc/passwd", q: "a&top_k=9999#x", limit: -5, peer_id: "peer-1", quorum_id: "quorum-1", job_id: "job_0123456789abcdef01234567", task_id: "task_0123456789abcdef01234567", top_k: "1e9", action: "disable", op: "stats", enabled: false };
   for (const [table, actions] of [
     [PROXY_ENDPOINTS, PROXY_ACTIONS],
     [RUNTIME_ENDPOINTS, RUNTIME_ACTIONS],

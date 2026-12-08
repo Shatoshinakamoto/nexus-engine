@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "47206fd981215187b4f1acf37f08651569f49ba3fed0f07488b54676f42ad493",
+   "size": 1621
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "9e438ca60ba8dbca1fda62c60b5536a7a27d8b88a6dfe9db896c01f5b36c0cfc",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "8a3d01b0eba82da582e2b7aceb73ca8dad09b9d78fec428dbd07c9ed21dd683a",
+   "size": 85529
+  },
+  "results/summary.txt": {
+   "sha256": "b5097fb30c4f4245418025f02d21beafbcf4c3421317c63e7290d85b2768978c",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f65f24dbdb9301238b3d4b2af13878246637d43b133985f438273a9cf76513c",
+  "run_id": "2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7d1467aa2961180beaadb82e53d3b8caeacc81fc",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:00:06Z",
+  "dirty": false,
+  "duration_s": 15.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_190006Z_claude-ui_7d1467a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 416,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Fix failing claude-ui endpoints test",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui full suite after endpoints traversal test fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

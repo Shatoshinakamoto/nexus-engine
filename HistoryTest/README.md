@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-08 19:10:45 | runtime-kquant-native | `3af4e13` | pass | [runtime-kquant-native](runs/2026-12-08_191045Z_runtime-kquant-native_3af4e13/RUN.md) |
 | 2026-12-08 19:10:41 | kernels-kquant | `3af4e13` | pass | [kernels-kquant](runs/2026-12-08_191041Z_kernels-kquant_3af4e13/RUN.md) |
+| 2026-12-08 19:00:06 | claude-ui | `7d1467a` | pass | [claude-ui full suite after endpoints traversal test fix](runs/2026-12-08_190006Z_claude-ui_7d1467a/RUN.md) |
 | 2026-12-08 12:33:41 | nxllm-n9-measured-tune | `76c9f24` | pass | [NXLLM N9 exit gate: measured tune trials on Qwen3-0.6B (run 2, deterministic tie rule)](runs/2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24/RUN.md) |
 | 2026-12-08 12:25:09 | nxllm-n9-measured-tune | `1fbf62f` | partial | [NXLLM N9 measured tune trials on Qwen3-0.6B (run 1: tie-break unstable)](runs/2026-12-08_122509Z_nxllm-n9-measured-tune_1fbf62f/RUN.md) |
 | 2026-12-08 11:45:00 | nxllm-n4-graph-swarm | `38c4ad2` | pass | [NXLLM N4: graph editor router/cluster/peer nodes drive the swarm split](runs/2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2/RUN.md) |
