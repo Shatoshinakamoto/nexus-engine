@@ -281,6 +281,7 @@ Run in the P2P-AI repository (Go gateway, Go node, directory); source of truth: 
 | NR-14 | Real shadow trace | `GATEWAY_ENGINE_ROUTING=shadow` + `GATEWAY_ENGINE_SHADOW_FILE` on a short real workload; then `engine-replay` on that file (held-out EV-1) |
 | NR-15 | Fit routing with real speeds | `nexus-fit --eta 0.2 --json` on the PC's models into node `fit_report`; gateway `GATEWAY_FIT_ROUTING=on`; check `GET /v1/admin/fit` moves to `measured` after 3 jobs. Then a signed card: `nexus-runtime bench ... --json` x3, `nexus-fit --card measured ... --sign`, node `fit_signed_cards`, gateway `GATEWAY_FIT_CARD_KEYS=<signer key>`; the view shows `source: signed` |
 | NR-18 | Operator sign-in with a passkey | desktop sign-in with Windows Hello, consent to `operate`; gateway `GATEWAY_DISCOVERY_OPERATOR=on` publishing to a local directory with `DIRECTORY_OPERATOR=on`; a second gateway beyond the cap gets `operator_limit` |
+| P2P-AI desktop shell | serde_json 1.0.157 build check | `cd P2P-AI-Desktop/app/src-tauri && cargo check --locked` (the cloud lacks the GTK/WebKit libraries; added 2026-12-08 after the RUSTSEC-2026-0649/0650 update) |
 | NR-19 | Not on the PC | first real Cloudflare failover run is on the owner's Linux server (P2P-AI-Private `docs/master-failsafe.md` section 4 step 6) |
 ## Fourth mode Domain VIII MCP-NX (added 2026-12-07)
 
