@@ -18,6 +18,25 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - **Change 7:** converting a GGUF that has no `general.architecture` key now fails with "architecture unknown"
   instead of treating it as `llama` (`UNX-GAP-17`, `UNX-INV-10`). Detection already reported unknown architectures as
   unknown.
+## 2026-12-08 - Licence registry: MNPL and four ADR-056 flags
+
+### Added
+- `registry/unx-license-flags.json`: licence `mnpl-0.1` (`LicenseRef-MNPL-0.1`; `non-commercial`, `no-host`) and
+  flags `no-host`, `host-is-distribution`, `distill-derivative`, `output-naming`; `gemma`, `llama3.1`, `llama3.2`,
+  `qwen`, `qwen-research` carry the new flags (P2P-AI ADR-056, kept in step with its Go registry)
+  ([docs/files/unx-license-flag-table.md](files/unx-license-flag-table.md)).
+- `nexus-detect` licence text fingerprint and SPDX row for MNPL, with a detection test case. Evidence:
+  [`HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c`](../HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c/RUN.md) (pass).
+## 2026-12-08 - Publish-preview diff inspector in CLI and desktop (CAP-215)
+
+### Added
+- `nexus-mesh preview-skill` / `approve-skill` (typed digest prefix required before signing).
+- Runtime `POST /v1/nexus/skills/preview` and `POST /v1/nexus/skills/approve` (management routes; approval needs
+  `confirmed: true` and the runtime's own digest; signed with the node's mesh key and audited).
+- Desktop Runtime > **Publish preview** tab (`claude-ui/src/views/RuntimePublishPreview.tsx`, `src/lib/publishPreview.ts`):
+  pick a `.nxskill`, see every line it would share, tick "I read every line", type the digest prefix, approve
+  (sensitive action, native confirmation), save the approval. Bridge actions `meshSkillPreview` / `meshSkillApprove`
+  in claude-ui and claude-rust (parity fixtures regenerated).
 
 ## 2026-12-08 - SD 2.1 matches the diffusers reference (UNX-QA-05)
 

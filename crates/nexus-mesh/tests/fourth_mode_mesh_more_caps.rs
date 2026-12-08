@@ -287,8 +287,8 @@ fn cap214_memorisation_canary_audit() {
     assert!(!serde_json::to_string(&r).unwrap().contains("settle_invoice"));
 }
 
-/// Publish-preview diff inspector, CLI side: the preview lists every claim, row, tag and
-/// (Related, NOT verified by this test: CAP-215, CAP-1212 - the title also needs the desktop panel.)
+/// CAP-215: publish-preview diff inspector, library + CLI side (the desktop side is
+/// cap215_publish_preview_over_http_and_desktop in nexus-runtime fourth_mode_mesh_profiles.rs): the preview lists every claim, row, tag and
 /// micro-cell id that would leave the node with a digest; publication is refused by default, with
 /// an approval by a non-allow-listed key, for a different capsule, with a forged signature or a
 /// failed memorisation audit, and succeeds only with the approver's Ed25519 signature.
@@ -324,6 +324,36 @@ fn cap215_publish_preview_requires_signed_approval() {
     // Control characters in an exported claim cannot rewrite the terminal preview.
     let esc = capsule(&cfg, &who, "esc", &[claim("a", "b", "x\u{1b}[2Jy")], &[]);
     assert!(!preview::render(&preview::build(&esc).unwrap()).contains('\u{1b}'));
+    // CLI: `preview-skill` prints the diff and the digest; `approve-skill` refuses without the typed digest prefix
+    // and writes an approval the publish gate accepts with it.
+    let d = tmpdir("cli215");
+    let (cap_f, key_f, out_f) = (d.join("tips.nxskill"), d.join("user.pk8"), d.join("approval.json"));
+    std::fs::write(&cap_f, &cap).unwrap();
+    std::fs::write(&key_f, &user.pk8).unwrap();
+    let bin = env!("CARGO_BIN_EXE_nexus-mesh");
+    let o = std::process::Command::new(bin).args(["preview-skill", "--in"]).arg(&cap_f).output().unwrap();
+    assert!(o.status.success());
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(v["digest"], p.digest.as_str());
+    assert!(String::from_utf8_lossy(&o.stderr).contains("+ claim tls | min_version | 1.3"));
+    let approve = |confirm: &str| {
+        std::process::Command::new(bin)
+            .args(["approve-skill", "--in"])
+            .arg(&cap_f)
+            .arg("--key")
+            .arg(&key_f)
+            .args(["--confirm", confirm, "--out"])
+            .arg(&out_f)
+            .output()
+            .unwrap()
+    };
+    assert!(!approve("000000000000").status.success());
+    assert!(!out_f.exists(), "nothing is signed without the typed digest prefix");
+    assert!(approve(&p.digest[..12]).status.success());
+    let a_cli: preview::Approval = serde_json::from_slice(&std::fs::read(&out_f).unwrap()).unwrap();
+    assert_eq!(a_cli.approver, user.hex);
+    let reg2 = Registry::open(&tmpdir("reg215")).unwrap();
+    assert_eq!(preview::publish(&reg2, &cap, Some(&a_cli), &approvers, &clean).unwrap().capsule_id, p.capsule_id);
 }
 
 // ----------------------------------------------------------------------------- CAP-216

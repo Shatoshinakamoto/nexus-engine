@@ -2355,6 +2355,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/skills/export", post(crate::mesh_routes::handle_skills_export))
         .route("/v1/nexus/skills/import", post(crate::mesh_routes::handle_skills_import))
         .route("/v1/nexus/skills/inspect", post(crate::mesh_routes::handle_skills_inspect))
+        .route("/v1/nexus/skills/preview", post(crate::mesh_routes::handle_skills_preview))
+        .route("/v1/nexus/skills/approve", post(crate::mesh_routes::handle_skills_approve))
         // Opt-in category database for .dbrt / NEXUS models (catdb_routes.rs, docs/features/catdb-context.md).
         .route(
             "/v1/nexus/catdb/config",
