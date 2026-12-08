@@ -1,0 +1,11 @@
+id: 2026-12-08_092000Z_unx-run09-lora-reference_5599e20
+verdict: invalid
+verdict_reason: Reference harness could not load the adapter; not a NEXUS result. Replaced by run 2026-12-08_092835Z using the PEFT file with identical values.
+passed: 0
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5599e20de41b715d7e34299f79d551815b90aaf9
+machine: cloud

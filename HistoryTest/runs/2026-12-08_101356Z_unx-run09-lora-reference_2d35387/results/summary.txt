@@ -1,0 +1,11 @@
+id: 2026-12-08_101356Z_unx-run09-lora-reference_2d35387
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2d35387349d4382539f87506cf460b3fca4b085d
+machine: cloud

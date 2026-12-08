@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b8b8edac41ecd210a1cfba1775b0929c80278c66018339b13b1b00ef7677af7c",
+   "size": 1937
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "56fc9fcd2baee64cc0c9e85457032a175c93bc64f08c7ec9b86fbd39e5f40a29",
+   "size": 143
+  },
+  "logs/log_clean.txt": {
+   "sha256": "ce65bfc314f6919248abdcdcd62a8c1c62ea0f4f3efae05c4283063fbac8a69b",
+   "size": 2836
+  },
+  "results/cmp.json": {
+   "sha256": "e88195b0bb938b0775ea132c3a6dfb7963b0617aaaf7b9634543544dadcbb743",
+   "size": 969
+  },
+  "results/summary.txt": {
+   "sha256": "83bfb01853881207585934b72ed03806b20e19699177b6432e957f7b2a164fd1",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2881dd6a01853f0423a0a5b4f246b98081e8ff4fc0ae761f6e2ba8d6dd7d0cf1",
+  "run_id": "2026-12-08_095052Z_unx-run09-lora-live_2d35387"
+ },
+ "run": {
+  "area": "unx-run09-lora-reference",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T10:16:13Z",
+  "commit": "2d35387349d4382539f87506cf460b3fca4b085d",
+  "count_unit": "",
+  "date_utc": "2026-12-08T10:13:56Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_101356Z_unx-run09-lora-reference_2d35387",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM roadmap thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RUN-09 LoRA reference re-run on patched diffusers 0.38.0",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

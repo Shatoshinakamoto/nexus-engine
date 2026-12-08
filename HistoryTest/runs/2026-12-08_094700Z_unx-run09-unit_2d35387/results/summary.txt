@@ -1,0 +1,11 @@
+id: 2026-12-08_094700Z_unx-run09-unit_2d35387
+verdict: pass
+verdict_reason: not recorded
+passed: 22
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2d35387349d4382539f87506cf460b3fca4b085d
+machine: cloud

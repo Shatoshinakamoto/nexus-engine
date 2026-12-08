@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9088ff5f43d66592973c09b343780492395508332d02627195e5647b467ab37a",
+   "size": 1903
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "796ba52e5840c38e38be446ad7efed9c555c6c89131641a883e1bd2230b2f419",
+   "size": 143
+  },
+  "logs/log_kohya_attempt.txt": {
+   "sha256": "efeca1859e62f11d34e18b43715fd552ed739ee7d0531a59507c6212a8e18702",
+   "size": 2269
+  },
+  "results/summary.txt": {
+   "sha256": "ee72764285b1fc73770dc5c3886ac3bde9fdc118ea28ef93f97d7b525831dbe0",
+   "size": 402
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a3f23048145efd937e59639e3bff0528cf9c76ff004927dfe42c068d0a1d903d",
+  "run_id": "2026-12-08_092835Z_unx-run09-lora-reference_5599e20"
+ },
+ "run": {
+  "area": "unx-run09-lora-reference",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T09:29:40Z",
+  "commit": "5599e20de41b715d7e34299f79d551815b90aaf9",
+  "count_unit": "",
+  "date_utc": "2026-12-08T09:20:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_092000Z_unx-run09-lora-reference_5599e20",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM roadmap thread",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RUN-09 LoRA reference, kohya file in diffusers (harness errors)",
+  "verdict": "invalid",
+  "verdict_reason": "Reference harness could not load the adapter; not a NEXUS result. Replaced by run 2026-12-08_092835Z using the PEFT file with identical values."
+ },
+ "schema": 1
+}

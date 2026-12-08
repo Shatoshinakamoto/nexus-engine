@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "73c6ac244dae383a3878ce98f072ae3e7d8cb88e7dce4bdd9416f36734899e01",
+   "size": 2929
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "33e9da71ec57c9668409678da34029243bf99cc1ef483a20a0d5d23f03d4cca6",
+   "size": 143
+  },
+  "logs/log_ref_clean.txt": {
+   "sha256": "94a1a893b067e2a4585fb66868ced45e1a42d185a7d3fd9722ef0bad5e8f3a2b",
+   "size": 2730
+  },
+  "results/cmp_lora.json": {
+   "sha256": "24209fd49e6364fbb7d3a73f8e96ae3149b93315865df9d170ed0acf906317ab",
+   "size": 1229
+  },
+  "results/summary.txt": {
+   "sha256": "e017aa72eed66b012e7dacf71d91c4701d58f6e69638015387fadcd204714283",
+   "size": 444
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f4f00e745d0d8829df1c41951210f4d9566ab8bed85de5fc7cebbc96cdabcbc5",
+  "run_id": "2026-12-08_090645Z_unx-run09-instruct-live_a444fed"
+ },
+ "run": {
+  "area": "unx-run09-lora-reference",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T09:29:34Z",
+  "commit": "5599e20de41b715d7e34299f79d551815b90aaf9",
+  "count_unit": "",
+  "date_utc": "2026-12-08T09:28:35Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_092835Z_unx-run09-lora-reference_5599e20",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM roadmap thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RUN-09 native LoRA merge vs diffusers+peft, same noise",
+  "verdict": "pass",
+  "verdict_reason": "First attempt (same day, archived separately) used the kohya file in diffusers, which refused its text-encoder half; the PEFT file holds the same tensor values (checked: max difference 0)."
+ },
+ "schema": 1
+}

@@ -1,0 +1,54 @@
+{
+ "pictures": [
+  {
+   "png": "qs0.png",
+   "prompt": "a red apple on a wooden table",
+   "clip_score": 0.2154,
+   "best_decoy": 0.2148,
+   "own_is_best": true
+  },
+  {
+   "png": "qs1.png",
+   "prompt": "a snowy mountain at sunrise",
+   "clip_score": 0.2911,
+   "best_decoy": 0.1834,
+   "own_is_best": true
+  },
+  {
+   "png": "qs2.png",
+   "prompt": "a cat sleeping on a sofa",
+   "clip_score": 0.2701,
+   "best_decoy": 0.2228,
+   "own_is_best": true
+  },
+  {
+   "png": "qs3.png",
+   "prompt": "a city street at night with neon signs",
+   "clip_score": 0.3076,
+   "best_decoy": 0.196,
+   "own_is_best": true
+  },
+  {
+   "png": "qs4.png",
+   "prompt": "a bowl of ramen, food photo",
+   "clip_score": 0.3123,
+   "best_decoy": 0.2063,
+   "own_is_best": true
+  },
+  {
+   "png": "qs5.png",
+   "prompt": "a sailboat on a calm lake",
+   "clip_score": 0.3115,
+   "best_decoy": 0.194,
+   "own_is_best": true
+  }
+ ],
+ "mean_clip_score": 0.2847,
+ "mean_margin": 0.0818,
+ "retrieval": 1.0,
+ "engine": {
+  "torch": "2.9.1+cpu",
+  "transformers": "4.57.3",
+  "clip": "clip-vit-b32"
+ }
+}

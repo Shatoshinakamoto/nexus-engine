@@ -1,3 +1,20 @@
+## 2026-12-08 - Native instruction editing and LoRA adapters on the image route (UNX-RUN-09 G3/G4)
+
+### Added
+- `crate::image_instruct_edit`: InstructPix2Pix (MIT, fetch id `instruct-pix2pix`, rev `31519b5cb02a`) natively in
+  candle; `task: "instruction-editing"` with `init_output_id`/`init_image_base64` and `image_cfg_scale` (1..=5).
+- `crate::image_lora`: kohya and PEFT LoRA files from `<models>/image-adapters/` merged into the SD 2 U-Net and text
+  encoder at load; `parts` of role `lora` on `POST /v1/nexus/image/generate`; answer lists `adapters` (name,
+  SHA-256, weight); backend `candle-sd2-multistep-lora`.
+- `sd_blocks/vae_encoder.rs` (VAE distribution mean); tools `scripts/real/pix2pix_reference.py`,
+  `scripts/real/make_test_lora.py`, `scripts/real/clip_score.py`, `sd_reference_compare.py --lora`;
+  tests `tests/real/production/live_instruct_edit.py`, `live_image_lora.py`; examples `instruct_edit_probe`,
+  `lora_probe`. Feature page `docs/features/native-image-editing-and-adapters.md`.
+
+### Changed
+- Control and upscaler parts are now refused by name on a real render (`part-role-not-served:`) instead of being
+  planned and ignored; adapter file refusals answer 400.
+
 ## 2026-12-08 - C2PA Content Credentials on generated media (UNX-SEC-08)
 
 ### Added

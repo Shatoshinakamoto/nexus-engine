@@ -1,0 +1,124 @@
+{
+ "quality_rendered": 6,
+ "reference": {
+  "request": {
+   "model_dir": "<scratch>/models/sd21-base",
+   "nexus_png": "<scratch>/live/lora.png",
+   "prompt": "a lighthouse on a rocky coast, photo",
+   "negative": "",
+   "size": 256,
+   "steps": 20,
+   "guidance": 7.5,
+   "seed": 5,
+   "scheduler": "ddim",
+   "out_json": "<scratch>/live/cmp.json",
+   "out_png": "<scratch>/live/reference.png",
+   "ref_dtype": "float32",
+   "also_compare": [
+    "base=<scratch>/live/base.png",
+    "zero=<scratch>/live/zero.png"
+   ],
+   "gelu_tanh": "none",
+   "lora": [
+    "<scratch>/test-peft.safetensors=0.5"
+   ]
+  },
+  "reference_seconds": 29.7,
+  "reference_engine": {
+   "torch": "2.9.1+cpu",
+   "diffusers": "0.35.2"
+  },
+  "truncate": {
+   "max_abs": 1,
+   "mean_abs": 0.006490071614583333,
+   "share_within_2": 1.0,
+   "psnr_db": 70.00830871826128,
+   "ssim": 0.9999620115487772
+  },
+  "round": {
+   "max_abs": 1,
+   "mean_abs": 0.4832865397135417,
+   "share_within_2": 1.0,
+   "psnr_db": 51.28875661341567,
+   "ssim": 0.9977900875656552
+  },
+  "also_compare": {
+   "base": {
+    "max_abs": 255,
+    "mean_abs": 14.502415974934896,
+    "share_within_2": 0.15920003255208334,
+    "share_within_8": 0.5105489095052084,
+    "psnr_db": 19.077325987603476,
+    "ssim": 0.7367774035582318
+   },
+   "zero": {
+    "max_abs": 255,
+    "mean_abs": 14.502415974934896,
+    "share_within_2": 0.15920003255208334,
+    "share_within_8": 0.5105489095052084,
+    "psnr_db": 19.077325987603476,
+    "ssim": 0.7367774035582318
+   }
+  },
+  "tolerance": {
+   "max_abs_le": 2,
+   "ssim_ge": 0.99,
+   "max_abs_ok": true,
+   "ssim_ok": true
+  }
+ },
+ "quality": {
+  "pictures": [
+   {
+    "png": "qs0.png",
+    "prompt": "a red apple on a wooden table",
+    "clip_score": 0.2154,
+    "best_decoy": 0.2148,
+    "own_is_best": true
+   },
+   {
+    "png": "qs1.png",
+    "prompt": "a snowy mountain at sunrise",
+    "clip_score": 0.2911,
+    "best_decoy": 0.1834,
+    "own_is_best": true
+   },
+   {
+    "png": "qs2.png",
+    "prompt": "a cat sleeping on a sofa",
+    "clip_score": 0.2701,
+    "best_decoy": 0.2228,
+    "own_is_best": true
+   },
+   {
+    "png": "qs3.png",
+    "prompt": "a city street at night with neon signs",
+    "clip_score": 0.3076,
+    "best_decoy": 0.196,
+    "own_is_best": true
+   },
+   {
+    "png": "qs4.png",
+    "prompt": "a bowl of ramen, food photo",
+    "clip_score": 0.3123,
+    "best_decoy": 0.2063,
+    "own_is_best": true
+   },
+   {
+    "png": "qs5.png",
+    "prompt": "a sailboat on a calm lake",
+    "clip_score": 0.3115,
+    "best_decoy": 0.194,
+    "own_is_best": true
+   }
+  ],
+  "mean_clip_score": 0.2847,
+  "mean_margin": 0.0818,
+  "retrieval": 1.0,
+  "engine": {
+   "torch": "2.9.1+cpu",
+   "transformers": "4.57.3",
+   "clip": "clip-vit-b32"
+  }
+ }
+}

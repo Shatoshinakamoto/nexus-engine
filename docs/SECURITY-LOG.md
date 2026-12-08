@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Untrusted LoRA adapter files and instruction editing on the image route (UNX-RUN-09)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-502, CWE-400, CWE-20, CWE-209 (none assigned)
+- **Severity:** none (new input paths built with controls)
+- **Affected:** `crates/nexus-runtime/src/image_lora.rs`, `image_instruct_edit.rs`, `image_diffusion_sd.rs`, `image_produce.rs`, `server.rs`
+- **What changed:** adapter names are allow-listed and resolved only inside `<models>/image-adapters/`; symlinks refused; safetensors only; 1 GiB file cap, 8 adapters, rank cap 256, all shapes checked before arithmetic, non-finite deltas refused; one SD 2 pipeline in memory (the old one is dropped before a merged one loads); adapters on any other task/backend and unserved part roles are refused by name; outside pictures for editing need a face-identity consent; every output keeps the prompt gate, pixel classifier and mark, and lists the merged adapters' SHA-256.
+- **Why it is secure now:** NIST SI-10 (input validation), SI-7 (adapter digests), AC-3 (consent scope), OWASP ASVS V5.
+- **Verification:** unit 22/22 (`2026-12-08_094700Z_unx-run09-unit_2d35387`); live 6/6 incl. eight named refusals (`2026-12-08_095052Z_unx-run09-lora-live_2d35387`); edit live 5/5 (`2026-12-08_090645Z_unx-run09-instruct-live_a444fed`). Test-only venv: peft 0.22.0 OSV-clean; diffusers 0.35.2 had GHSA-7wx4-6vff-v64p (CVE-2026-45804) and GHSA-98h9-4798-4q5v (CVE-2026-44513), both HIGH, `trust_remote_code` bypass, fixed in 0.38.0 - upgraded the reference venv to 0.38.0 (OSV clean) and re-ran the LoRA comparison with identical numbers (`2026-12-08_101356Z_unx-run09-lora-reference_2d35387`). Not shipped; the tools never use custom pipelines or remote code.
+
 ## 2026-12-08 — C2PA Content Credentials on generated media (UNX-SEC-08)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-327, CWE-732, CWE-59, CWE-295, CWE-400, CWE-22, CWE-209, CWE-200 (none assigned)

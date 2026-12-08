@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d94105f6e3bb1fe5b036d87044f77e659cf8914d62ee58d90617c60bd7ef0eb1",
+   "size": 2664
+  },
+  "artifacts/cmp.json": {
+   "sha256": "3d1ea576d8c7c31f177f2e88a7ca0b1ed69e0c3b877043b785ab1d33f16e096b",
+   "size": 1516
+  },
+  "artifacts/quality.json": {
+   "sha256": "e814e54004a90a924f33346e505eed8c8e6739819aca16bd3cbd717bfc6a636f",
+   "size": 1073
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "04bc28ebe9869b5e7c894df11169ea989f17bc495928a7c0002058679f6cd390",
+   "size": 138
+  },
+  "logs/live_clean.log": {
+   "sha256": "dff495ca5bf781d8d0e63c180c6d03630a0863ceaa414808c0ccb41f0a03daa4",
+   "size": 3281
+  },
+  "results/summary.json": {
+   "sha256": "4618c42dce2dfb59f570623655632c5e8e42276cbdca39e5d0f927cc7dd8f3e6",
+   "size": 2764
+  },
+  "results/summary.txt": {
+   "sha256": "33aeafc8849d598b5fa68012df93422e20425a61fda6f9fe01754273ab330925",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7fc3cef6e188250661e06d310497fe29947b139215ec55f14c1f9f3434d496a3",
+  "run_id": "2026-12-08_094700Z_unx-run09-unit_2d35387"
+ },
+ "run": {
+  "area": "unx-run09-lora-live",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T10:13:13Z",
+  "commit": "2d35387349d4382539f87506cf460b3fca4b085d",
+  "count_unit": "",
+  "date_utc": "2026-12-08T09:50:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_095052Z_unx-run09-lora-live_2d35387",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM roadmap thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RUN-09 LoRA adapters on the image route + measured CLIP quality score",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

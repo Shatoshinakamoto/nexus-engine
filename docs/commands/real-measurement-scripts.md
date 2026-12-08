@@ -62,6 +62,39 @@ with no safety checker or feature extractor (the NEXUS picture already passed th
 picture is only compared, never shown or shared), and reports both truncating and rounding conversions
 against the stated tolerance (max difference at most 2/255, SSIM at least 0.99).
 
+Options added 2026-12-08: `--lora FILE.safetensors=WEIGHT` (repeatable; diffusers `load_lora_weights` +
+`set_adapters`; use the PEFT layout - diffusers 0.35-0.38 refuses the text-encoder half of kohya files; for a
+kohya file give WEIGHT = alpha/rank), `--also-compare NAME=PNG` (repeatable; extra pictures compared with the
+reference, e.g. the base picture to show an adapter's effect).
+
+**Reference venv version (SECURITY):** diffusers 0.35.2 has two HIGH advisories (GHSA-7wx4-6vff-v64p /
+CVE-2026-45804 and GHSA-98h9-4798-4q5v / CVE-2026-44513, `trust_remote_code` bypass via custom pipelines; fixed in
+0.38.0). Use diffusers 0.38.0 or later (upgraded 2026-12-08; the LoRA comparison gave identical numbers, run
+`2026-12-08_101356Z_unx-run09-lora-reference_2d35387`). The scripts never pass `custom_pipeline` or
+`trust_remote_code` and load only local, pinned folders offline.
+
+## `make_test_lora.py`
+
+Synopsis: `python -I scripts/real/make_test_lora.py --model-dir SD_DIR --out NEW.safetensors [--format kohya|peft]
+[--rank 4] [--scale 0.05] [--alpha 2.0] [--seed 1]`. Writes a synthetic, seeded random LoRA over the U-Net
+attention q/k/v/out and the text-encoder q/v of the given SD folder (shapes read from its safetensors). The same
+seed gives the same values in both layouts (kohya file at weight 1 = PEFT file at weight alpha/rank). Test
+fixture only: it has no style and no licence questions.
+
+## `pix2pix_reference.py`
+
+Synopsis: `python -I scripts/real/pix2pix_reference.py --model-dir PIX2PIX_DIR --input PNG (--seed N | --noise NPY)
+--nexus PNG --instruction TEXT --steps 20 --out NEW.json --save NEW.png [--clip-dir DIR --caption-before TEXT
+--caption-after TEXT]`. Runs diffusers' InstructPix2Pix from the NEXUS starting noise and reports pixel
+difference, SSIM and (with a CLIP folder) the CLIP direction of the edit.
+
+## `clip_score.py`
+
+Synopsis: `python -I scripts/real/clip_score.py --clip-dir DIR --pairs PAIRS.json [--out NEW.json]`.
+`PAIRS.json` is `[{"png": path, "prompt": text}, ...]` (1..=64). Scores each picture against its own prompt and
+every other prompt (decoys) with transformers CLIP, offline: mean CLIP score, mean margin over the best decoy, and
+retrieval (share whose own prompt scores highest). Exit 0 on success.
+
 ## `unx-parity-status.py`
 
 Synopsis: `python3 -I scripts/unx-parity-status.py [--check]`. Without options it writes the generated page;

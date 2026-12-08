@@ -535,6 +535,11 @@ async fn run(
         )
     })?
     .map_err(|e| {
+        // A broken or mismatched adapter file is the caller's input, not a server fault: 400 with the fixed,
+        // allow-listed refusal (CWE-209: only the checked adapter name is echoed).
+        if e.starts_with("part-does-not-fit-base:") || e.starts_with("adapter-") {
+            return (StatusCode::BAD_REQUEST, e);
+        }
         (
             StatusCode::INTERNAL_SERVER_ERROR,
             format!("generation-failed:{e}"),

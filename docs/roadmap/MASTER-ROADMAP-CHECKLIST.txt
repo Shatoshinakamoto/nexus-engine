@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-487 reachable local Markdown documents traced recursively from
+488 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -248,6 +248,7 @@ docs/features/native-clip-vision.md | checkbox-only | total=0 | source-claimed c
 docs/features/native-deepseek.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-embeddings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-gemma4.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/native-image-editing-and-adapters.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-kquant-kernels.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-lfm2.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/native-multistep-diffusion.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -729,7 +730,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RUN-08 | GPU job queue and scheduling, previews and job arrays, on the job record of `UNX-RUN-20`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:216 | source-claims-done | independently-verified=no | phase=P5; dependencies=`UNX-RUN-20`; label=Met on 2026-12-07 (preview render added):
 [ ] UNX-RUN-09 | Image backend
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:217 | source-partial | independently-verified=no | phase=P5; dependencies=`UNX-SEC-06`, `UNX-RUN-08`; label=Partial (updated 2026-12-08):
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:217 | source-partial | independently-verified=no | phase=P5; dependencies=`UNX-SEC-06`, `UNX-RUN-08`; label=Partial (updated 2026-12-08, later; only the GPU path is left):
 [x] UNX-RUN-10 | Video and audio-generation backends
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:218 | source-claims-done | independently-verified=no | phase=P6; dependencies=none; label=Met on 2026-12-08 (native video and audio render):
 [x] UNX-RUN-11 | Realtime voice transport

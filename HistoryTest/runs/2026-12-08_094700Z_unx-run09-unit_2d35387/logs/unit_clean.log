@@ -1,0 +1,29 @@
+    Finished `release` profile [optimized] target(s) in 0.36s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-3ebc18118a8b4c54)
+
+running 22 tests
+test image_backend::tests::the_pipeline_planner_offers_only_parts_that_fit ... ok
+test image_backend::tests::the_request_validation_names_every_refusal ... ok
+test image_diffusion_sd::tests::gelu_choice_defaults_to_exact ... ok
+test image_diffusion_sd::tests::scheduler_names_are_allow_listed ... ok
+test image_instruct_edit::tests::limits_are_named ... ok
+test image_backend::tests::the_task_table_covers_the_parity_rows ... ok
+test image_instruct_edit::tests::noise_is_seeded_and_sized ... ok
+test image_instruct_edit::tests::a_folder_without_an_8_channel_unet_is_not_taken ... ok
+test image_lora::tests::a_misfit_or_hostile_adapter_is_refused ... ok
+test image_lora::tests::kohya_and_peft_merge_the_same_delta ... ok
+test image_lora::tests::names_are_allow_listed ... ok
+test image_lora::tests::resolve_refuses_traversal_symlinks_and_bad_weights ... ok
+test image_produce::tests::base64_matches_the_rfc_vectors ... ok
+test image_produce::tests::multistep_is_chosen_only_when_asked_for ... ok
+test image_produce::tests::limits_are_named ... ok
+test image_diffusion_sd::tests::folder_check_refuses_partial_and_turbo_folders ... ok
+test image_produce::tests::multistep_limits_are_named ... ok
+test image_produce::tests::samplers_map_to_the_two_native_schedulers ... ok
+test image_produce::tests::real_multistep_request_goes_through_the_gates ... ok
+test image_produce::tests::backend_choice_follows_the_installed_folders ... ok
+test image_video_production_backend::run29_tests::an_image_lora_is_produced_applied_and_passes_qa10 ... ok
+test server::tests::test_image_backend_contract_generate_and_queue_http ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 1115 filtered out; finished in 0.02s
+

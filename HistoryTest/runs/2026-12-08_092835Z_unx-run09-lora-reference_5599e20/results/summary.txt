@@ -1,0 +1,11 @@
+id: 2026-12-08_092835Z_unx-run09-lora-reference_5599e20
+verdict: pass
+verdict_reason: First attempt (same day, archived separately) used the kohya file in diffusers, which refused its text-encoder half; the PEFT file holds the same tensor values (checked: max difference 0).
+passed: 2
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5599e20de41b715d7e34299f79d551815b90aaf9
+machine: cloud

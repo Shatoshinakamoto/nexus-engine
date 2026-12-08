@@ -1,0 +1,36 @@
+~/venv-ref/lib/python3.13/site-packages/peft/import_utils.py:52: FutureWarning: Support for Transformers < 5.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have Transformers 4.57.3. Please upgrade to Transformers >= 5.6.
+  warnings.warn(
+
+Loading pipeline components...:   0%|          | 0/5 [00:00<?, ?it/s]`torch_dtype` is deprecated! Use `dtype` instead!
+
+Traceback (most recent call last):
+  File "~/nexus-engine/scripts/real/sd_reference_compare.py", line 164, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "~/nexus-engine/scripts/real/sd_reference_compare.py", line 104, in main
+    pipe.load_lora_weights(path, adapter_name=f"a{i}")
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/venv-ref/lib/python3.13/site-packages/diffusers/loaders/lora_pipeline.py", line 209, in load_lora_weights
+    state_dict, network_alphas, metadata = self.lora_state_dict(pretrained_model_name_or_path_or_dict, **kwargs)
+                                           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/venv-ref/lib/python3.13/site-packages/huggingface_hub/utils/_validators.py", line 114, in _inner_fn
+    return fn(*args, **kwargs)
+  File "~/venv-ref/lib/python3.13/site-packages/diffusers/loaders/lora_pipeline.py", line 315, in lora_state_dict
+    state_dict, metadata = _fetch_state_dict(
+                           ~~~~~~~~~~~~~~~~~^
+        pretrained_model_name_or_path_or_dict=pretrained_model_name_or_path_or_dict,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<10 lines>...
+        allow_pickle=allow_pickle,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "~/venv-ref/lib/python3.13/site-packages/diffusers/loaders/lora_base.py", line 223, in _fetch_state_dict
+    weight_name = _best_guess_weight_name(
+        pretrained_model_name_or_path_or_dict,
+        file_extension=".safetensors",
+        local_files_only=local_files_only,
+    )
+  File "~/venv-ref/lib/python3.13/site-packages/diffusers/loaders/lora_base.py", line 280, in _best_guess_weight_name
+    raise ValueError("When using the offline mode, you must specify a `weight_name`.")
+ValueError: When using the offline mode, you must specify a `weight_name`.
