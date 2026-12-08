@@ -526,6 +526,8 @@ fn mesh_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_
         let mut resp = client.get(&url).query(&[("topics", topic)]).bearer_auth("fmv-mesh-tel").send().await.unwrap();
         assert_eq!(resp.status().as_u16(), 200);
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        // Bus position before the operation: the desktop / CLI polling page must show the event after it.
+        let before = since(0, &[], 0).1;
         tokio::task::spawn_blocking(op).await.unwrap();
         let mut buf = String::new();
         let found = tokio::time::timeout(std::time::Duration::from_secs(10), async {
@@ -548,6 +550,34 @@ fn mesh_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_
         })
         .await
         .expect("no telemetry event within 10 s");
+        // Desktop Live telemetry tab + CLI tail read GET /v1/nexus/telemetry/recent (bridge action telemetryRecent):
+        // token required, the filtered page holds this operation's event after the cursor.
+        let recent_url = format!("{base}/v1/nexus/telemetry/recent");
+        assert_eq!(client.get(&recent_url).query(&[("topics", topic)]).send().await.unwrap().status().as_u16(), 401);
+        let page: Value = client
+            .get(&recent_url)
+            .query(&[("topics", topic), ("after", &before.to_string())])
+            .bearer_auth("fmv-mesh-tel")
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let evs = page["events"].as_array().unwrap();
+        assert!(evs.iter().all(|e| e["topic"] == topic && e["seq"].as_u64().unwrap() > before));
+        assert!(evs.iter().any(|e| e["seq"] == found["seq"]), "desktop page misses the streamed event: {page}");
+        let opts = nexus_runtime::telemetry_tail::TailOptions {
+            url: base.clone(),
+            topics: topic.to_string(),
+            interval_ms: 100,
+            polls: Some(1),
+            stats: false,
+        };
+        let mut out = Vec::new();
+        assert!(nexus_runtime::telemetry_tail::tail(&opts, Some("fmv-mesh-tel"), &mut out).await.unwrap() >= 1);
+        let line = format!(" {topic} {} ", found["id"].as_str().unwrap());
+        assert!(String::from_utf8(out).unwrap().contains(&line), "CLI tail misses {line}");
         let id = format!("burst-{}", std::process::id());
         let t0 = std::time::Instant::now();
         let mut sent = 0u64;
@@ -598,15 +628,18 @@ fn noise_handshake() -> [u8; 32] {
     ch.peer.pubkey
 }
 
-/// Mesh telemetry stream (runtime side of the real-time desktop UI and CLI telemetry rows).
-/// (Related, NOT verified by this test: CAP-1209, CAP-1210, CAP-1211, CAP-1212, CAP-1213, CAP-1214, CAP-1215, CAP-1216, CAP-215 - the titles also need a desktop panel that renders the stream, not built yet.)
+/// CAP-1209 CAP-1210 CAP-1211 CAP-1212 CAP-1213 CAP-1214 CAP-1215 CAP-1216: real-time desktop UI and CLI telemetry for the eight mesh topics.
+/// (Related, NOT verified by this test: CAP-215 - its title is the publish-preview panel, not telemetry. The desktop
+/// window itself is PC check FM-PC-XI-12; the panel's parse/merge logic is claude-ui/tests/telemetry.test.ts.)
 /// Each of the eight mesh topics publishes live from its real operation through the nexus-mesh
 /// telemetry sink the runtime installs: an authenticated Noise_IK handshake (mesh.noise),
 /// namespace ACL decisions (mesh.acl), bundle sync item counts (mesh.sync), capsule builds
 /// (mesh.skill), scrub redaction counts (mesh.scrub), quarantine verdicts (mesh.quarantine),
 /// sealed DiLoCo outer deltas (mesh.diloco) and tombstone removals (mesh.tombstone); a client
 /// receives each event over the management-protected SSE route `/v1/nexus/telemetry/stream`
-/// with the topic filter, 60 Hz limiting per (topic, id), coalesced counts and the final event.
+/// with the topic filter, 60 Hz limiting per (topic, id), coalesced counts and the final event; the same
+/// event is on the token-protected polling page `/v1/nexus/telemetry/recent` that the desktop Runtime > Live
+/// telemetry tab reads (bridge action telemetryRecent), and `nexus-runtime telemetry tail` prints it.
 #[test]
 fn profile_q5_telemetry_stream() {
     let v = mesh_check_telemetry("mesh.noise", Box::new(|| {
