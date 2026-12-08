@@ -188,6 +188,7 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
     // wrong Noise key for b; (4) a expects a different peer than the one that answers.
     let rogue_ca = MeshIdentity::generate().unwrap();
     let c = node(&rogue_ca, "c");
+    #[allow(clippy::type_complexity)]
     let cases: Vec<(&Node, [u8; 32], [u8; 32], bool, &str)> = vec![
         (&a, b.noise.public(), b.pk, false, "peer_not_allowed"),
         (&c, b.noise.public(), b.pk, true, "cert_sig"),
@@ -357,4 +358,178 @@ fn cap217_federated_consultation() {
     assert_eq!(code(ask(&a, &ConsultQuery::new(&idc, "team", "libfoo", now_ms(), 60_000).unwrap())), "query_sig");
     // Honey-token probe: the peer is quarantined and gets nothing.
     assert_eq!(code(ask(&a, &ConsultQuery::new(&ida, "team", &honey, now_ms(), 60_000).unwrap())), "peer_quarantined");
+}
+
+// ----------------------------------------------------------------------------- mesh sweep
+
+/// One request per session (a fresh Noise session each time).
+fn call(who: &Node, ca_pk: [u8; 32], addr: SocketAddr, server: &Node, req: &Request) -> Response {
+    let id = ident(who);
+    let allowed = |_: &[u8; 32]| true;
+    let local = Local { id: &id, cert: &who.cert, noise: &who.noise, ca: ca_pk, allowed: &allowed, now_ms: now_ms() };
+    let mut ch = transport::connect(TcpStream::connect(addr).unwrap(), &local, &server.noise.public(), &server.pk).unwrap();
+    ch.send_json(req).unwrap();
+    let r: Response = ch.recv_json(1 << 20).unwrap();
+    let _ = ch.send_json(&Request::Bye);
+    r
+}
+
+/// CAP-218: the mesh sweep coordinator pools heterogeneous trusted nodes for a 600-slice sweep
+/// over the Noise transport: capacity-weighted work-stealing queues, leases that return a
+/// vanished node's slice to the pool, signed slice results aggregated exactly once into the
+/// primary workstation's SQLite ledger as they arrive, faster nodes doing more slices, and
+/// forged, foreign or duplicate results refused.
+#[test]
+fn cap218_mesh_sweep_coordinator() {
+    use nexus_mesh::sweep::{self, Coordinator, SliceResult};
+    let ca = ca();
+    let primary = Arc::new(node(&ca, "primary"));
+    let workers: Vec<Arc<Node>> = ["desktop", "laptop", "mini"].iter().map(|l| Arc::new(node(&ca, l))).collect();
+    let known: Vec<[u8; 32]> = workers.iter().map(|w| w.pk).collect();
+    let wrefs: Vec<&Node> = workers.iter().map(|w| &**w).collect();
+    let st = store(&ca, &primary, &wrefs, &wrefs);
+    let nodes: Vec<(String, u32)> = workers.iter().zip([60u32, 25, 15]).map(|(w, c)| (w.hex.clone(), c)).collect();
+    let coord = Coordinator::new("audit-600", 600, &nodes, 400).unwrap();
+    let shared = Arc::new(Mutex::new((st, coord)));
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = l.local_addr().unwrap();
+    let ca_pk = ca.public_key();
+    {
+        let shared = shared.clone();
+        let primary = primary.clone();
+        thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(s) = s else { continue };
+                let (shared, primary, known) = (shared.clone(), primary.clone(), known.clone());
+                thread::spawn(move || {
+                    let id = ident(&primary);
+                    let allowed = |pk: &[u8; 32]| known.contains(pk);
+                    let local = Local { id: &id, cert: &primary.cert, noise: &primary.noise, ca: ca_pk, allowed: &allowed, now_ms: now_ms() };
+                    if let Ok(mut ch) = transport::accept(s, &local) {
+                        let mut g = shared.lock().unwrap();
+                        let (st, co) = &mut *g;
+                        let _ = gossip::serve_ext(&mut ch, st, Some(co));
+                    }
+                });
+            }
+        });
+    }
+    // Workers: desktop fast, laptop slower, mini slow and it disappears after 8 slices while
+    // holding a lease.
+    let mut handles = Vec::new();
+    for (i, w) in workers.iter().enumerate() {
+        let (w, primary) = (w.clone(), primary.clone());
+        handles.push(thread::spawn(move || {
+            let id = ident(&w);
+            let mut mine = 0u32;
+            let mut idle = 0;
+            loop {
+                let slice = match call(&w, ca_pk, addr, &primary, &Request::SweepTake { sweep: "audit-600".into() }) {
+                    Response::SweepSlice { slice } => slice,
+                    other => panic!("{other:?}"),
+                };
+                let Some(s) = slice else {
+                    idle += 1;
+                    if idle > 12 {
+                        return mine;
+                    }
+                    thread::sleep(std::time::Duration::from_millis(60));
+                    continue;
+                };
+                idle = 0;
+                if i == 2 && mine == 8 {
+                    return mine; // vanished while holding slice `s`
+                }
+                thread::sleep(std::time::Duration::from_millis([0, 15, 30][i]));
+                let r = SliceResult::new(&id, "audit-600", s, &format!("{{\"slice\":{s},\"issues\":[]}}"));
+                match call(&w, ca_pk, addr, &primary, &Request::SweepSubmit { result: r }) {
+                    Response::SweepAck { stored: true } => mine += 1,
+                    other => panic!("{other:?}"),
+                }
+            }
+        }));
+    }
+    let done: Vec<u32> = handles.into_iter().map(|h| h.join().unwrap()).collect();
+    println!("CAP-218 slices per node (desktop, laptop, mini): {done:?}");
+    let g = shared.lock().unwrap();
+    let (st, co) = &*g;
+    assert_eq!(co.progress(), (600, 600));
+    let rows = sweep::ledger(st, "audit-600").unwrap();
+    assert_eq!(rows.len(), 600);
+    assert!(rows.iter().enumerate().all(|(i, r)| r.0 == i as u32));
+    assert_eq!(done.iter().sum::<u32>(), 600);
+    assert_eq!(done[2], 8);
+    assert!(done[0] > done[1], "{done:?}");
+    assert!(co.stolen.values().sum::<u32>() > 0);
+    drop(g);
+    // Duplicate, forged and foreign results.
+    let w0 = &workers[0];
+    let dup = SliceResult::new(&ident(w0), "audit-600", 5, "{}");
+    assert!(matches!(call(w0, ca_pk, addr, &primary, &Request::SweepSubmit { result: dup }), Response::SweepAck { stored: false }));
+    let forged = SliceResult::new(&ident(&workers[1]), "audit-600", 5, "{}");
+    assert!(matches!(call(w0, ca_pk, addr, &primary, &Request::SweepSubmit { result: forged }), Response::Error { code } if code == "node_mismatch"));
+    let mut bad = SliceResult::new(&ident(w0), "audit-600", 6, "{}");
+    bad.findings = "{\"tampered\":true}".into();
+    assert!(matches!(call(w0, ca_pk, addr, &primary, &Request::SweepSubmit { result: bad }), Response::Error { code } if code == "result_sig"));
+}
+
+// ----------------------------------------------------------------------------- threshold cells
+
+/// CAP-219: split-knowledge secret-shared micro-cells: a sensitive cell is sealed with
+/// AES-256-GCM and its key split 2-of-3 with Shamir shares held by three mesh peers; the laptop
+/// alone cannot mount it, it mounts once two holders release their shares to it over the Noise
+/// channel, one reachable holder is not enough, a non-owner is refused, and after a CA revocation
+/// of the laptop every holder refuses.
+#[test]
+fn cap219_threshold_gated_cell() {
+    use nexus_mesh::store::Tombstone;
+    use nexus_mesh::threshold;
+    let ca = ca();
+    let laptop = Arc::new(node(&ca, "laptop"));
+    let other = Arc::new(node(&ca, "other"));
+    let holders: Vec<Arc<Node>> = (0..3).map(|i| Arc::new(node(&ca, &format!("h{i}")))).collect();
+    let cell: Vec<u8> = (0..8192u32).map(|i| (i * 7 % 251) as u8).collect();
+    let (sealed, shares) = threshold::seal(&cell, &laptop.pk, 2, 3).unwrap();
+    assert!(!hex::decode(&sealed.sealed).unwrap().windows(32).any(|w| w == &cell[..32]));
+    assert_eq!(threshold::mount(&sealed, &[]).unwrap_err().0, "threshold_not_met");
+    assert_eq!(threshold::mount(&sealed, &shares[..1]).unwrap_err().0, "threshold_not_met");
+    let mut addrs = Vec::new();
+    let mut stores = Vec::new();
+    for (h, sh) in holders.iter().zip(&shares) {
+        let st = store(&ca, h, &[&laptop, &other], &[&laptop, &other]);
+        let st = Arc::new(Mutex::new(st));
+        st.lock().unwrap().hold_share("team", &sealed.cell_id, &laptop.hex, sh).unwrap();
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        addrs.push(l.local_addr().unwrap());
+        serve_forever(l, ca.public_key(), h.clone(), vec![laptop.pk, other.pk], st.clone());
+        stores.push(st);
+    }
+    let collect = |who: &Node, which: &[usize]| -> (Vec<Vec<u8>>, Vec<String>) {
+        let mut got = Vec::new();
+        let mut errs = Vec::new();
+        for &i in which {
+            match call(who, ca.public_key(), addrs[i], &holders[i], &Request::ShareRelease { cell_id: sealed.cell_id.clone() }) {
+                Response::Share { share } => got.push(hex::decode(share).unwrap()),
+                Response::Error { code } => errs.push(code),
+                o => panic!("{o:?}"),
+            }
+        }
+        (got, errs)
+    };
+    let (two, _) = collect(&laptop, &[0, 2]);
+    assert_eq!(threshold::mount(&sealed, &two).unwrap(), cell);
+    let (one, _) = collect(&laptop, &[1]);
+    assert_eq!(threshold::mount(&sealed, &one).unwrap_err().0, "threshold_not_met");
+    let (none, errs) = collect(&other, &[0, 1]);
+    assert!(none.is_empty() && errs.iter().all(|e| e == "not_owner"));
+    // A wrong share set (shares of a different cell) does not open it.
+    let (_, other_shares) = threshold::seal(&cell, &laptop.pk, 2, 3).unwrap();
+    assert_eq!(threshold::mount(&sealed, &other_shares[..2]).unwrap_err().0, "cell_open");
+    // CA revokes the laptop (stolen): holders refuse.
+    let t = Tombstone::issue(&ca, &laptop.pk, "stolen", now_ms());
+    for s in &stores {
+        s.lock().unwrap().apply_tombstone(&t).unwrap();
+    }
+    let (after, errs) = collect(&laptop, &[0, 1, 2]);
+    assert!(after.is_empty() && errs.iter().all(|e| e == "revoked"), "{errs:?}");
 }

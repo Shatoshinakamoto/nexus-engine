@@ -54,6 +54,8 @@ pub mod schema;
 pub mod scrubber;
 pub mod skill;
 pub mod store;
+pub mod sweep;
+pub mod threshold;
 pub mod transport;
 
 /// A mesh error: a fixed reason code that is safe to show to users and log.

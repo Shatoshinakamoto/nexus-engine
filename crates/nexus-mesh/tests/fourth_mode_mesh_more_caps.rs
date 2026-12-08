@@ -271,17 +271,17 @@ fn cap214_memorisation_canary_audit() {
     let who = id(&me);
     // Clean, generalised capsule.
     let clean = capsule(&cfg, &who, "billing-tips", &[claim("invoices", "need", "row locks before discounts")], &[row("discount applied twice", "lock the row first")]);
-    let r = memaudit::audit(&clean, &ws, &[canary.clone()]).unwrap();
+    let r = memaudit::audit(&clean, &ws, std::slice::from_ref(&canary)).unwrap();
     assert!(!r.blocked(), "{r:?}");
     assert!(r.files >= 2 && r.probes > 0);
     assert!(r.files <= 2, "symlink followed");
     // Memorised: a row reproduces a private span verbatim.
     let leak = capsule(&cfg, &who, "billing-tips", &[], &[row("how to settle", &private[10..110])]);
-    let r = memaudit::audit(&leak, &ws, &[canary.clone()]).unwrap();
+    let r = memaudit::audit(&leak, &ws, std::slice::from_ref(&canary)).unwrap();
     assert!(r.blocked() && r.hits.iter().any(|h| h.probe == "extraction" && h.file == "src/billing.rs"));
     // Canary exposure.
     let can = capsule(&cfg, &who, "notes", &[claim("plan", "mentions", &canary)], &[]);
-    let r = memaudit::audit(&can, &ws, &[canary.clone()]).unwrap();
+    let r = memaudit::audit(&can, &ws, std::slice::from_ref(&canary)).unwrap();
     assert!(r.hits.iter().any(|h| h.probe == "canary"));
     // The report names files and offsets only, never private text.
     assert!(!serde_json::to_string(&r).unwrap().contains("settle_invoice"));

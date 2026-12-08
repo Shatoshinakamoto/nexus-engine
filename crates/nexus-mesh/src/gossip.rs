@@ -24,6 +24,7 @@ use serde::{Deserialize, Serialize};
 use crate::consult::{ConsultAnswer, ConsultQuery};
 use crate::scrubber::GeneralizedRecord;
 use crate::store::{ImportReport, Store, WireItem};
+use crate::sweep::{Coordinator, SliceResult};
 use crate::transport::{self, Channel, Local};
 use crate::{MeshError, Result};
 
@@ -42,6 +43,12 @@ pub enum Request {
     Push { ns: String, items: Vec<WireItem> },
     /// Federated consultation (CAP-217).
     Consult { query: ConsultQuery },
+    /// Mesh sweep: ask the coordinator for the next slice (CAP-218).
+    SweepTake { sweep: String },
+    /// Mesh sweep: hand in a signed slice result (CAP-218).
+    SweepSubmit { result: SliceResult },
+    /// Threshold cell: ask a holder to release its share (CAP-219).
+    ShareRelease { cell_id: String },
     /// End of session.
     Bye,
 }
@@ -56,6 +63,12 @@ pub enum Response {
     Imported { accepted: u32, duplicates: u32, quarantined: u32 },
     /// Consultation answer.
     Consulted { answer: ConsultAnswer },
+    /// Next slice for the caller (None = nothing left).
+    SweepSlice { slice: Option<u32> },
+    /// Result stored (false = duplicate).
+    SweepAck { stored: bool },
+    /// Released share (hex).
+    Share { share: String },
     /// Refusal with a stable error code (no internals, CWE-209).
     Error { code: String },
 }
@@ -101,6 +114,11 @@ pub fn sync_round(ch: &mut Channel, store: &mut Store, ns: &str) -> Result<Round
 /// Serves requests on an accepted channel until `Bye`, an error, or the peer hangs up.
 /// Returns how many requests were answered.
 pub fn serve(ch: &mut Channel, store: &mut Store) -> Result<u32> {
+    serve_ext(ch, store, None)
+}
+
+/// Like [`serve`], with an optional mesh sweep coordinator attached (CAP-218).
+pub fn serve_ext(ch: &mut Channel, store: &mut Store, mut coord: Option<&mut Coordinator>) -> Result<u32> {
     let peer = hex::encode(ch.peer.pubkey);
     let batch = hex::encode(&ch.handshake_hash[..8]);
     let mut n = 0;
@@ -131,6 +149,26 @@ pub fn serve(ch: &mut Channel, store: &mut Store) -> Result<u32> {
             Request::Consult { query } => match crate::consult::answer(store, &ch.peer.pubkey, &query) {
                 Ok(answer) => Response::Consulted { answer },
                 Err(MeshError(c)) => Response::Error { code: c.into() },
+            },
+            Request::SweepTake { sweep } => match coord.as_deref_mut() {
+                Some(c) if c.sweep == sweep => match c.take(&peer, crate::now_ms()) {
+                    Ok(slice) => Response::SweepSlice { slice },
+                    Err(MeshError(e)) => Response::Error { code: e.into() },
+                },
+                _ => Response::Error { code: "no_sweep".into() },
+            },
+            Request::SweepSubmit { result } => match coord.as_deref_mut() {
+                // SECURITY: the result must come from the channel's own verified peer.
+                Some(_) if result.node != peer => Response::Error { code: "node_mismatch".into() },
+                Some(c) => match c.submit(store, &result, crate::now_ms()) {
+                    Ok(stored) => Response::SweepAck { stored },
+                    Err(MeshError(e)) => Response::Error { code: e.into() },
+                },
+                None => Response::Error { code: "no_sweep".into() },
+            },
+            Request::ShareRelease { cell_id } => match store.release_share(&cell_id, &peer) {
+                Ok(b) => Response::Share { share: hex::encode(b) },
+                Err(MeshError(e)) => Response::Error { code: e.into() },
             },
         };
         ch.send_json(&resp)?;
