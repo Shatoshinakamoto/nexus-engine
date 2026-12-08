@@ -98,8 +98,8 @@ new third-party crate. `cargo audit` on 2026-12-07 (after the serde_json 1.0.157
 
 | Route | Body | Does |
 |---|---|---|
-| `GET /v1/nexus/p2p/control/node` | none | prepared?, gateway id and address, node name, models, role, public-network flag, the supervisor entry |
-| `POST /v1/nexus/p2p/control/node/prepare` | `join_text`, `node_name`, `models[]`, `role?`, `serve_public_network?`, `status_port?` | checks the join file and choices, writes the node folder |
+| `GET /v1/nexus/p2p/control/node` | none | prepared?, gateway id and address, node name, models, role, public-network flag, `model_engine`, `native_lane`, the supervisor entry, `running`, and `live` (the node's own readings, see 5c) |
+| `POST /v1/nexus/p2p/control/node/prepare` | `join_text`, `node_name`, `models[]`, `role?`, `serve_public_network?`, `status_port?`, `backend?`, `nexus_port?`, `nexus_token?`, `native_port?`, `native_token?`, `stun[]?` | checks the join file and choices, writes the node folder |
 | `POST /v1/nexus/p2p/control/node/start` | `{}` | starts `p2p-node --config <folder>/node.json` through the supervisor |
 | `POST /v1/nexus/p2p/control/node/stop` | `{}` | stops it |
 
@@ -116,15 +116,74 @@ Windows), which is where `package.mjs --p2p` puts it in an install. Start, prepa
 Checked against the real Go node: `p2pnode --config <ours> --print-capabilities` loads it (token, identity key,
 pins), and the node runs and stops under the supervisor (`HistoryTest/runs/2026-12-07_224615Z_p2p-node_732daff`).
 
+## 5c. NEXUS as the node's engine, NAT joins and live readings (2026-12-08)
+
+**Engine choice** (`backend`, Advanced on the Share compute card):
+
+| `backend` | Node config written | Needs |
+|---|---|---|
+| `ollama` (default) | `model_engine: ollama`, `ollama_url: http://127.0.0.1:11434` | the host's Ollama |
+| `nexus-proxy` | `model_engine: nexus-proxy`, `nexus_url: http://127.0.0.1:<nexus_port>` (default 11435), `nexus_token_file: nexus_token` | a `nexus-proxy --profile p2p-ai` on this computer and its bearer token |
+
+`native_port` + `native_token` add the **native lane**: `nexus_runtime_url: http://127.0.0.1:<native_port>`,
+`nexus_runtime_token_file: nexus_runtime_token`, `nexus_parity_list: parity-pass-list.json`. The node then sends a
+model to the native NEXUS runtime only if it is on P2P-AI's parity pass list (a copy of
+`deploy/nexus/parity-pass-list.json`, synced with the core and written next to the config). Tokens are 32-4096
+visible ASCII characters, written to 0600 files and removed when the choice is turned off; they never go into
+`node.json`. Ports are 1024-65535; the native port may not be Ollama's 11434 or the proxy's port (the Go node
+refuses one address for both lanes).
+
+**NAT joins.** A join file with relays or a rendezvous server is no longer refused. The runtime writes
+`reach{relays, rendezvous, stun, punch: true}` exactly as P2P-AI's node expects. A rendezvous join needs at least
+one STUN server (`stun[]`, `host:port`, up to 8); without it the answer is `reach_needs_stun`.
+
+**Live readings.** While the node runs, `GET .../node` reads the node's own status server on
+`127.0.0.1:<status_port>/status` (no proxy, 2 s timeout, 1 MiB cap) and returns only `registered`, `mode`,
+`hardware` (CPU cores, RAM, GPUs), `loaded`, `jobs` and the configured bounds (`max_cpu/ram/gpu_util_pct`,
+default 95). The card shows them as "This computer" and "Bounds".
+
+Checked against the real Go node (`--print-capabilities` loads the ollama, nexus-proxy + native, relay and
+rendezvous + STUN configs) in `cargo test -p nexus-runtime --lib p2p_node_setup -- --include-ignored`.
+
+## 5d. Running your own gateway from the desktop (plan A3, Phase D)
+
+`crates/nexus-runtime/src/p2p_gateway_admin.rs`, same switch and guard. The gateway's setup folder (where
+P2P-AI's `deploy/volunteer/setup.sh --role gateway` ran) is named by `NEXUS_P2P_GATEWAY_SETUP_DIR` (absolute, not a
+symlink, must hold `setup.sh`); without it the card explains how to set it. Every call uses the core's `Admin`
+(the gateway's admin API on 127.0.0.1 with the setup folder's admin key), so NEXUS and the P2P-AI desktop share one
+implementation.
+
+| Route | Body | Does |
+|---|---|---|
+| `GET /v1/nexus/p2p/control/gateway` | none | configured?, `tls_certificate` and `ca_certificate` `{not_after_unix, days_left}` |
+| `GET .../gateway/nodes` | none | attached nodes (peer id, name, models, approved, routed, claimed hardware) |
+| `POST .../gateway/nodes/approve` | `peer_id`, `trust?` (`private`/`trusted`/`public`) | approves (trust promotion) |
+| `POST .../gateway/nodes/revoke` | `peer_id` | revokes the approval |
+| `GET .../gateway/keys` | none | user keys with cap, lowest trust and use (never the secret) |
+| `POST .../gateway/keys/create` | `name`, `monthly_cap?`, `min_trust?` | creates a key; the secret goes to a 0600 file, the answer has only its path |
+| `POST .../gateway/keys/update` | `id`, `monthly_cap?`, `min_trust` | changes limits |
+| `POST .../gateway/keys/delete` | `id` | deletes |
+| `POST .../gateway/join-file` | `hours?` (default 24) | issues a `.p2pjoin`; written to a 0600 file, path returned |
+
+Key and join files go to `<models>/.nexus-p2p-handout/` (0700), named `key-<label>-<unix>.txt` and
+`join-<label>-<gateway>-<unix>.p2pjoin`, where `<label>` keeps only `[A-Za-z0-9_-]` (40 max). The desktop's
+**Your gateway** card (under Host a team coordinator) lists nodes with Approve/Revoke and a trust choice, lists
+and creates keys, issues join files, and shows a banner when the TLS certificate or CA has under 30 days left
+(certificates read with `x509-parser`, 64 KiB cap, symlinks refused). Approve, revoke, key create/update/delete
+and join-file issue are `SENSITIVE_RUNTIME_ACTIONS` (native confirmation and audit).
+
+`scripts/p2p-desktop-gateway-e2e.py` runs all of this against a real P2P-AI gateway and node built from source
+(see [commands/p2p-desktop-gateway-e2e.md](../commands/p2p-desktop-gateway-e2e.md)).
+
 ## 6. Limitations and known risks
 
-* Gateways behind NAT (join files with relays or rendezvous) are refused (`reach_unsupported`): the reach settings are
-  not written yet. Hosting (`p2p-gateway`) still uses the P2P-AI setup.
-* The node serves through the host's Ollama only; a NEXUS volunteer runtime as the backend (`model_engine: nexus`,
-  needs the profile token) is not wired yet.
+* NAT joins write P2P-AI's reach settings, but a real relay or hole-punched join has only been checked by the Go
+  node loading the config; a live join across two networks is a PC-pass check. Setting up the gateway itself
+  (`setup.sh --role gateway`) still uses the P2P-AI setup; the desktop runs it once set up.
+* Key and join files sit in the handout folder until the owner sends and deletes them. They are 0600 on Unix; on
+  Windows they rely on the profile folder's ACL (PC check). The OS keychain is not used.
+* Quarantine/drain of a node is not offered: the gateway's admin API has approve and revoke only.
 * The Connections view's older join helper reads the `version: 1` format, not P2P-AI's `p2p-join/1` (plan section 3a).
-* The routes read and check only. Writing join files to disk, issuing keys and approving nodes stay in the P2P-AI
-  desktop app and the gateway's admin API until the desktop gains its P2P page (Phase D).
 * The copy is as current as its last sync. Run `--check` against a fresh P2P-AI checkout before a release.
 * Live upstream tests (`*_live`) are not copied; they run in P2P-AI.
 
@@ -135,11 +194,17 @@ pins), and the node runs and stops under the supervisor (`HistoryTest/runs/2026-
 | 404 `p2p_control_off` | Start with `--enable-p2p-control` (or `NEXUS_P2P_CONTROL=1`), and not with `--profile p2p-ai` |
 | 403 `cross_origin_refused` / `foreign_host_refused` | Call from 127.0.0.1 or the desktop; set the management token on shared machines |
 | `DRIFT:` from `--verify` | Someone edited the copy; re-run the sync from P2P-AI and fix upstream instead |
+| `gateway_not_configured` | Set `NEXUS_P2P_GATEWAY_SETUP_DIR` to the folder `setup.sh --role gateway` ran in, then restart the runtime |
+| `reach_needs_stun` | The join file names a rendezvous server: give a STUN server under Advanced |
+| `bad_token` | The NEXUS proxy or native runtime token must be 32+ visible characters (the profile's own token) |
 | `choice_refused: <id>: confirm this choice first` | The option opens something to others; send its id in `confirmed` after asking the person twice |
 
 ## 8. Test evidence
 
 * `cargo test -p nexus-p2p-core`: 88 tests (49 unit, 39 upstream integration).
 * `cargo test -p nexus-runtime --test p2p_control_routes`, `--lib p2p_control`.
+* 2026-12-08: real gateway + node end-to-end, 19/19 (`scripts/p2p-desktop-gateway-e2e.py`); runtime lib tests
+  (12 incl. the real Go node config check) and route tests; claude-ui `tests/gateway-admin.test.ts`. Runs are
+  listed in `HistoryTest/INDEX.csv` under area `p2p-gateway-admin`.
 * Archived runs: `HistoryTest/runs/2026-12-07_210933Z_p2p-core_d794d28` (pass) and
   `HistoryTest/runs/2026-12-07_211205Z_security-scan_d794d28` (cargo-audit, pass).

@@ -144,6 +144,11 @@ nexus-fm-sys.workspace = true
 aes = "=0.8.4"
 xts-mode = { version = "=0.5.1", default-features = false }
 
+# P2P porting Phase D (p2p_gateway_admin.rs, 2026-12-08): read the owner's gateway certificates' expiry for the
+# desktop's 30-day banner. Parse only (no verification, no network). Already in Cargo.lock (c2pa's tree); exact pin;
+# OSV.dev query 2026-12-08: no advisories for x509-parser.
+x509-parser = { version = "=0.18.1", default-features = false }
+
 [features]
 # Opt-in FUSE mount of .nxm projections (CAP-200); Linux/macOS only.
 fuse-mount = ["dep:fuser"]

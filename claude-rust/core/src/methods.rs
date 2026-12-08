@@ -172,7 +172,7 @@ pub const PROXY_ACTIONS: [&str; 47] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 120] = [
+pub const RUNTIME_ACTIONS: [&str; 129] = [
     "health",
     "models",
     "safeguardsGet",
@@ -283,6 +283,15 @@ pub const RUNTIME_ACTIONS: [&str; 120] = [
     "p2pNodePrepare",
     "p2pNodeStart",
     "p2pNodeStop",
+    "p2pGatewayStatus",
+    "p2pGatewayNodes",
+    "p2pGatewayApprove",
+    "p2pGatewayRevoke",
+    "p2pGatewayKeys",
+    "p2pGatewayKeyCreate",
+    "p2pGatewayKeyUpdate",
+    "p2pGatewayKeyDelete",
+    "p2pGatewayJoinFile",
     // Big-model slices (plan, run, fuse), GPU single-tensor offload, `.nxu` sign/pack/unpack, music and speech
     // streams; long work runs as runtime tasks the window polls and can cancel.
     "slicesPlan",
@@ -331,7 +340,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 42] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 48] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -339,6 +348,13 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 42] = [
     "p2pNodePrepare",
     "p2pNodeStart",
     "p2pNodeStop",
+    // P2P porting A3: approving nodes and issuing keys or join files for the owner's gateway.
+    "p2pGatewayApprove",
+    "p2pGatewayRevoke",
+    "p2pGatewayKeyCreate",
+    "p2pGatewayKeyUpdate",
+    "p2pGatewayKeyDelete",
+    "p2pGatewayJoinFile",
     "sweepPeersAdd",
     "sweepPeersRemove",
     "tuneForDeviceApply",

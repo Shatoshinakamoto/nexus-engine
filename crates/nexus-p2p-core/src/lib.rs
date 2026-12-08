@@ -3,7 +3,7 @@
 // Purpose: P2P-AI desktop core modules shared with NEXUS (p2p porting plan, Phase A): the options list and
 //          argument builder, join files, API keys, node approval, federation, network checks, the signed
 //          master list and the security summary. GUI-free, so `cargo test --workspace` covers it.
-// Upstream: Shatoshinakamoto/P2P-AI P2P-AI-Desktop/core at 0016d9bbe32b7b9cea1c262eca62f8104c67ff81 (hashes in UPSTREAM.json).
+// Upstream: Shatoshinakamoto/P2P-AI P2P-AI-Desktop/core at 7fe9c038a1dae29ff90cf8faf4dc835345b79518 (hashes in UPSTREAM.json).
 // Security controls: see each module header (CWE-20, CWE-22, CWE-78/88, CWE-295, CWE-347, CWE-532,
 //          CWE-1333). Changes go to P2P-AI first, then this copy is refreshed; --check fails on drift.
 // Dependencies: serde, serde_json, regex, sha2, base64, ureq (rustls), getrandom, ring; all already

@@ -565,10 +565,21 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "p2pNodeStatus" => EndpointCall::get("/v1/nexus/p2p/control/node"),
         "p2pNodePrepare" => EndpointCall::post(
             "/v1/nexus/p2p/control/node/prepare",
-            Value::Object(pick_keys(&o, &["join_text", "node_name", "models", "role", "serve_public_network", "status_port"])),
+            Value::Object(pick_keys(&o, &["join_text", "node_name", "models", "role", "serve_public_network", "status_port", "backend", "nexus_port", "nexus_token", "native_port", "native_token", "stun"])),
         ),
         "p2pNodeStart" => EndpointCall::post("/v1/nexus/p2p/control/node/start", Value::Object(Map::new())),
         "p2pNodeStop" => EndpointCall::post("/v1/nexus/p2p/control/node/stop", Value::Object(Map::new())),
+        // P2P porting A3: the owner's gateway. SECURITY: only the listed keys pass (CWE-915); no file path can be
+        // sent (the runtime names key and join files itself).
+        "p2pGatewayStatus" => EndpointCall::get("/v1/nexus/p2p/control/gateway"),
+        "p2pGatewayNodes" => EndpointCall::get("/v1/nexus/p2p/control/gateway/nodes"),
+        "p2pGatewayApprove" => EndpointCall::post("/v1/nexus/p2p/control/gateway/nodes/approve", Value::Object(pick_keys(&o, &["peer_id", "trust"]))),
+        "p2pGatewayRevoke" => EndpointCall::post("/v1/nexus/p2p/control/gateway/nodes/revoke", Value::Object(pick_keys(&o, &["peer_id"]))),
+        "p2pGatewayKeys" => EndpointCall::get("/v1/nexus/p2p/control/gateway/keys"),
+        "p2pGatewayKeyCreate" => EndpointCall::post("/v1/nexus/p2p/control/gateway/keys/create", Value::Object(pick_keys(&o, &["name", "monthly_cap", "min_trust"]))),
+        "p2pGatewayKeyUpdate" => EndpointCall::post("/v1/nexus/p2p/control/gateway/keys/update", Value::Object(pick_keys(&o, &["id", "monthly_cap", "min_trust"]))),
+        "p2pGatewayKeyDelete" => EndpointCall::post("/v1/nexus/p2p/control/gateway/keys/delete", Value::Object(pick_keys(&o, &["id"]))),
+        "p2pGatewayJoinFile" => EndpointCall::post("/v1/nexus/p2p/control/gateway/join-file", Value::Object(pick_keys(&o, &["hours"]))),
         "slicesPlan" => EndpointCall::post("/v1/nexus/slices/plan", Value::Object(pick_keys(&o, &["model", "max_slice_mib"]))),
         "sliceRunStart" => EndpointCall::post(
             "/v1/nexus/tasks/slice-run",

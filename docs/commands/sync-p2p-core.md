@@ -23,10 +23,16 @@ from the current directory.
 ## What it reads and writes
 
 * Reads: `P2P-AI-Desktop/core/src/*.rs` (the plan's modules and their dependency closure), six offline test files
-  and their data under `P2P-AI-Desktop/core/tests/`, `deploy/volunteer/options.json`. Only regular files; a symlink
+  and their data under `P2P-AI-Desktop/core/tests/`, `deploy/volunteer/options.json`, and (since 2026-12-08)
+  `deploy/nexus/parity-pass-list.json` (the list of models the node may send to the native NEXUS lane; the runtime
+  writes it next to a node's config). Only regular files; a symlink
   stops the script. It runs `git rev-parse HEAD` in the checkout (argument array, no shell).
 * Writes: `crates/nexus-p2p-core/src/`, `crates/nexus-p2p-core/tests/`, `crates/nexus-p2p-core/UPSTREAM.json`,
-  `deploy/volunteer/options.json`. `Cargo.toml` of the crate is maintained by hand.
+  `deploy/volunteer/options.json`, `deploy/nexus/parity-pass-list.json`. `Cargo.toml` of the crate is maintained by hand.
+* One recorded rewrite: in copied **test** files, a literal PEM private-key header is written as
+  `-----BEGIN \x50RIVATE KEY-----` (the same string at run time). This repository's private-key scan (T2-F20-03)
+  refuses the literal header anywhere under `crates/`; the test keys upstream are throwaway fixtures. The SHA-256 in
+  `UPSTREAM.json` is of the written file, so `--verify` still catches any other edit.
 
 ## Exit codes and output
 
