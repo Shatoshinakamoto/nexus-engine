@@ -44958,31 +44958,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14912. [ ] **`CAP-14912` — `POST /v1/nexus/slices/resize-inflight` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-14913. [ ] **`CAP-14913` — `POST /v1/nexus/slices/resize-inflight` × Per-Request Programmable `sla_contract` Enforcement**:
+14913. [x] **`CAP-14913` — `POST /v1/nexus/slices/resize-inflight` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-14914. [ ] **`CAP-14914` — `POST /v1/nexus/slices/resize-inflight` × Proof-Carrying Cryptographic Execution Receipt Header**:
+14914. [x] **`CAP-14914` — `POST /v1/nexus/slices/resize-inflight` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-14915. [ ] **`CAP-14915` — `POST /v1/nexus/slices/resize-inflight` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+14915. [x] **`CAP-14915` — `POST /v1/nexus/slices/resize-inflight` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and guarantees safe retry semantics without duplicate state mutations or double training.
 14916. [ ] **`CAP-14916` — `POST /v1/nexus/slices/resize-inflight` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-14917. [ ] **`CAP-14917` — `POST /v1/nexus/slices/resize-inflight` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+14917. [x] **`CAP-14917` — `POST /v1/nexus/slices/resize-inflight` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 14918. [ ] **`CAP-14918` — `POST /v1/nexus/slices/resize-inflight` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and rolls back both database mutations and SSM neural state on any downstream error.
-14919. [ ] **`CAP-14919` — `POST /v1/nexus/slices/resize-inflight` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+14919. [x] **`CAP-14919` — `POST /v1/nexus/slices/resize-inflight` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 14920. [ ] **`CAP-14920` — `POST /v1/nexus/slices/resize-inflight` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and redacts credentials and high-entropy secrets from all API payloads and logs.
-14921. [ ] **`CAP-14921` — `POST /v1/nexus/slices/resize-inflight` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+14921. [x] **`CAP-14921` — `POST /v1/nexus/slices/resize-inflight` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 14922. [ ] **`CAP-14922` — `POST /v1/nexus/slices/resize-inflight` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -45003,7 +45003,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14927. [ ] **`CAP-14927` — `POST /v1/nexus/slices/resize-inflight` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-14928. [ ] **`CAP-14928` — `POST /v1/nexus/slices/resize-inflight` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+14928. [x] **`CAP-14928` — `POST /v1/nexus/slices/resize-inflight` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 14929. [ ] **`CAP-14929` — `POST /v1/nexus/slices/resize-inflight` × Automated Canary Regression Pre-Commit Check**:
@@ -47358,31 +47358,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15712. [ ] **`CAP-15712` — `POST /v1/nexus/growth/compile-rules` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15713. [ ] **`CAP-15713` — `POST /v1/nexus/growth/compile-rules` × Per-Request Programmable `sla_contract` Enforcement**:
+15713. [x] **`CAP-15713` — `POST /v1/nexus/growth/compile-rules` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15714. [ ] **`CAP-15714` — `POST /v1/nexus/growth/compile-rules` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15714. [x] **`CAP-15714` — `POST /v1/nexus/growth/compile-rules` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15715. [ ] **`CAP-15715` — `POST /v1/nexus/growth/compile-rules` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15715. [x] **`CAP-15715` — `POST /v1/nexus/growth/compile-rules` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and guarantees safe retry semantics without duplicate state mutations or double training.
 15716. [ ] **`CAP-15716` — `POST /v1/nexus/growth/compile-rules` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15717. [ ] **`CAP-15717` — `POST /v1/nexus/growth/compile-rules` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15717. [x] **`CAP-15717` — `POST /v1/nexus/growth/compile-rules` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15718. [ ] **`CAP-15718` — `POST /v1/nexus/growth/compile-rules` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and rolls back both database mutations and SSM neural state on any downstream error.
-15719. [ ] **`CAP-15719` — `POST /v1/nexus/growth/compile-rules` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15719. [x] **`CAP-15719` — `POST /v1/nexus/growth/compile-rules` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15720. [ ] **`CAP-15720` — `POST /v1/nexus/growth/compile-rules` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and redacts credentials and high-entropy secrets from all API payloads and logs.
-15721. [ ] **`CAP-15721` — `POST /v1/nexus/growth/compile-rules` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15721. [x] **`CAP-15721` — `POST /v1/nexus/growth/compile-rules` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15722. [ ] **`CAP-15722` — `POST /v1/nexus/growth/compile-rules` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -47403,7 +47403,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15727. [ ] **`CAP-15727` — `POST /v1/nexus/growth/compile-rules` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15728. [ ] **`CAP-15728` — `POST /v1/nexus/growth/compile-rules` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15728. [x] **`CAP-15728` — `POST /v1/nexus/growth/compile-rules` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15729. [ ] **`CAP-15729` — `POST /v1/nexus/growth/compile-rules` × Automated Canary Regression Pre-Commit Check**:
@@ -49758,31 +49758,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16512. [ ] **`CAP-16512` — `POST /v1/nexus/contracts/grammar` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16513. [ ] **`CAP-16513` — `POST /v1/nexus/contracts/grammar` × Per-Request Programmable `sla_contract` Enforcement**:
+16513. [x] **`CAP-16513` — `POST /v1/nexus/contracts/grammar` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16514. [ ] **`CAP-16514` — `POST /v1/nexus/contracts/grammar` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16514. [x] **`CAP-16514` — `POST /v1/nexus/contracts/grammar` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16515. [ ] **`CAP-16515` — `POST /v1/nexus/contracts/grammar` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16515. [x] **`CAP-16515` — `POST /v1/nexus/contracts/grammar` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and guarantees safe retry semantics without duplicate state mutations or double training.
 16516. [ ] **`CAP-16516` — `POST /v1/nexus/contracts/grammar` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16517. [ ] **`CAP-16517` — `POST /v1/nexus/contracts/grammar` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16517. [x] **`CAP-16517` — `POST /v1/nexus/contracts/grammar` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16518. [ ] **`CAP-16518` — `POST /v1/nexus/contracts/grammar` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and rolls back both database mutations and SSM neural state on any downstream error.
-16519. [ ] **`CAP-16519` — `POST /v1/nexus/contracts/grammar` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16519. [x] **`CAP-16519` — `POST /v1/nexus/contracts/grammar` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16520. [ ] **`CAP-16520` — `POST /v1/nexus/contracts/grammar` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and redacts credentials and high-entropy secrets from all API payloads and logs.
-16521. [ ] **`CAP-16521` — `POST /v1/nexus/contracts/grammar` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16521. [x] **`CAP-16521` — `POST /v1/nexus/contracts/grammar` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16522. [ ] **`CAP-16522` — `POST /v1/nexus/contracts/grammar` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -49803,7 +49803,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16527. [ ] **`CAP-16527` — `POST /v1/nexus/contracts/grammar` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16528. [ ] **`CAP-16528` — `POST /v1/nexus/contracts/grammar` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16528. [x] **`CAP-16528` — `POST /v1/nexus/contracts/grammar` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16529. [ ] **`CAP-16529` — `POST /v1/nexus/contracts/grammar` × Automated Canary Regression Pre-Commit Check**:

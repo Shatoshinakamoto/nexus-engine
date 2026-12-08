@@ -566,7 +566,13 @@ fn mesh_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_
             .unwrap();
         let evs = page["events"].as_array().unwrap();
         assert!(evs.iter().all(|e| e["topic"] == topic && e["seq"].as_u64().unwrap() > before));
-        assert!(evs.iter().any(|e| e["seq"] == found["seq"]), "desktop page misses the streamed event: {page}");
+        // The page is capped and newest-first, and one operation can publish several events of the topic (the ACL
+        // probe emits team/ops/personal): the page must hold the streamed event OR a later one this check accepts
+        // (Windows PC pass 2026-12-08: only later acl events were on the page).
+        assert!(
+            evs.iter().any(|e| e["seq"] == found["seq"] || e["id"].as_str().is_some_and(want_id)),
+            "desktop page misses the streamed event: {page}"
+        );
         let opts = nexus_runtime::telemetry_tail::TailOptions {
             url: base.clone(),
             topics: topic.to_string(),

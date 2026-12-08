@@ -1,0 +1,15 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3.24s
+     Running tests/fourth_mode_xiv_layer.rs (target/debug/deps/fourth_mode_xiv_layer-208249646b684a89)
+
+running 7 tests
+test xiv_layer_receipt_every_endpoint ... ok
+test xiv_layer_sla_contract_every_post_endpoint ... ok
+test xiv_layer_idempotency_every_endpoint ... ok
+test xiv_layer_dry_run_every_post_endpoint ... ok
+test xiv_layer_trace_every_endpoint ... ok
+test xiv_layer_budget_every_endpoint ... ok
+test xiv_layer_tenant_isolation_every_endpoint ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.39s
+

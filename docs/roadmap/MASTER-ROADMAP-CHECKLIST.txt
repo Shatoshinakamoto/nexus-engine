@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15208.
+      field: only 3 item(s) are marked independently verified, not 15229.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -513,7 +513,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=14332 | needs review=2528 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=14353 | needs review=2507 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -3301,7 +3301,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=14332 | needs review=2528 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=14353 | needs review=2507 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -33126,24 +33126,24 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45495 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14912 | **`CAP-14912` — `POST /v1/nexus/slices/resize-inflight` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45498 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14913 | **`CAP-14913` — `POST /v1/nexus/slices/resize-inflight` × Per-Request Programmable `sla_contract` Enforcement**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45501 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14914 | **`CAP-14914` — `POST /v1/nexus/slices/resize-inflight` × Proof-Carrying Cryptographic Execution Receipt Header**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45504 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14915 | **`CAP-14915` — `POST /v1/nexus/slices/resize-inflight` × Idempotency-Key Deduplication & Atomic Replay Cache**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45507 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14913 | **`CAP-14913` — `POST /v1/nexus/slices/resize-inflight` × Per-Request Programmable `sla_contract` Enforcement**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45501 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14914 | **`CAP-14914` — `POST /v1/nexus/slices/resize-inflight` × Proof-Carrying Cryptographic Execution Receipt Header**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45504 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14915 | **`CAP-14915` — `POST /v1/nexus/slices/resize-inflight` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45507 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14916 | **`CAP-14916` — `POST /v1/nexus/slices/resize-inflight` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45510 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14917 | **`CAP-14917` — `POST /v1/nexus/slices/resize-inflight` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45513 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14917 | **`CAP-14917` — `POST /v1/nexus/slices/resize-inflight` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45513 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14918 | **`CAP-14918` — `POST /v1/nexus/slices/resize-inflight` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45516 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14919 | **`CAP-14919` — `POST /v1/nexus/slices/resize-inflight` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45519 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14919 | **`CAP-14919` — `POST /v1/nexus/slices/resize-inflight` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45519 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14920 | **`CAP-14920` — `POST /v1/nexus/slices/resize-inflight` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45522 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14921 | **`CAP-14921` — `POST /v1/nexus/slices/resize-inflight` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45525 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14921 | **`CAP-14921` — `POST /v1/nexus/slices/resize-inflight` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45525 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14922 | **`CAP-14922` — `POST /v1/nexus/slices/resize-inflight` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45528 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14923 | **`CAP-14923` — `POST /v1/nexus/slices/resize-inflight` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -33156,8 +33156,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45540 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14927 | **`CAP-14927` — `POST /v1/nexus/slices/resize-inflight` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45543 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-14928 | **`CAP-14928` — `POST /v1/nexus/slices/resize-inflight` × Prometheus / OpenTelemetry Structured Trace Span Export**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45546 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-14928 | **`CAP-14928` — `POST /v1/nexus/slices/resize-inflight` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45546 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14929 | **`CAP-14929` — `POST /v1/nexus/slices/resize-inflight` × Automated Canary Regression Pre-Commit Check**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:45549 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-14930 | **`CAP-14930` — `POST /v1/nexus/slices/resize-inflight` × Merkle-CRDT ETag & Differential Page Delta Response**:
@@ -34726,24 +34726,24 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47895 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15712 | **`CAP-15712` — `POST /v1/nexus/growth/compile-rules` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47898 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15713 | **`CAP-15713` — `POST /v1/nexus/growth/compile-rules` × Per-Request Programmable `sla_contract` Enforcement**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47901 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15714 | **`CAP-15714` — `POST /v1/nexus/growth/compile-rules` × Proof-Carrying Cryptographic Execution Receipt Header**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47904 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15715 | **`CAP-15715` — `POST /v1/nexus/growth/compile-rules` × Idempotency-Key Deduplication & Atomic Replay Cache**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47907 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15713 | **`CAP-15713` — `POST /v1/nexus/growth/compile-rules` × Per-Request Programmable `sla_contract` Enforcement**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47901 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15714 | **`CAP-15714` — `POST /v1/nexus/growth/compile-rules` × Proof-Carrying Cryptographic Execution Receipt Header**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47904 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15715 | **`CAP-15715` — `POST /v1/nexus/growth/compile-rules` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47907 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15716 | **`CAP-15716` — `POST /v1/nexus/growth/compile-rules` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47910 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15717 | **`CAP-15717` — `POST /v1/nexus/growth/compile-rules` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47913 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15717 | **`CAP-15717` — `POST /v1/nexus/growth/compile-rules` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47913 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15718 | **`CAP-15718` — `POST /v1/nexus/growth/compile-rules` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47916 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15719 | **`CAP-15719` — `POST /v1/nexus/growth/compile-rules` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47919 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15719 | **`CAP-15719` — `POST /v1/nexus/growth/compile-rules` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47919 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15720 | **`CAP-15720` — `POST /v1/nexus/growth/compile-rules` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47922 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15721 | **`CAP-15721` — `POST /v1/nexus/growth/compile-rules` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47925 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15721 | **`CAP-15721` — `POST /v1/nexus/growth/compile-rules` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47925 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15722 | **`CAP-15722` — `POST /v1/nexus/growth/compile-rules` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47928 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15723 | **`CAP-15723` — `POST /v1/nexus/growth/compile-rules` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -34756,8 +34756,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47940 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15727 | **`CAP-15727` — `POST /v1/nexus/growth/compile-rules` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47943 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-15728 | **`CAP-15728` — `POST /v1/nexus/growth/compile-rules` × Prometheus / OpenTelemetry Structured Trace Span Export**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47946 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-15728 | **`CAP-15728` — `POST /v1/nexus/growth/compile-rules` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47946 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15729 | **`CAP-15729` — `POST /v1/nexus/growth/compile-rules` × Automated Canary Regression Pre-Commit Check**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:47949 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-15730 | **`CAP-15730` — `POST /v1/nexus/growth/compile-rules` × Merkle-CRDT ETag & Differential Page Delta Response**:
@@ -36326,24 +36326,24 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50295 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16512 | **`CAP-16512` — `POST /v1/nexus/contracts/grammar` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50298 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16513 | **`CAP-16513` — `POST /v1/nexus/contracts/grammar` × Per-Request Programmable `sla_contract` Enforcement**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50301 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16514 | **`CAP-16514` — `POST /v1/nexus/contracts/grammar` × Proof-Carrying Cryptographic Execution Receipt Header**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50304 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16515 | **`CAP-16515` — `POST /v1/nexus/contracts/grammar` × Idempotency-Key Deduplication & Atomic Replay Cache**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50307 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16513 | **`CAP-16513` — `POST /v1/nexus/contracts/grammar` × Per-Request Programmable `sla_contract` Enforcement**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50301 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16514 | **`CAP-16514` — `POST /v1/nexus/contracts/grammar` × Proof-Carrying Cryptographic Execution Receipt Header**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50304 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16515 | **`CAP-16515` — `POST /v1/nexus/contracts/grammar` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50307 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16516 | **`CAP-16516` — `POST /v1/nexus/contracts/grammar` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50310 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16517 | **`CAP-16517` — `POST /v1/nexus/contracts/grammar` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50313 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16517 | **`CAP-16517` — `POST /v1/nexus/contracts/grammar` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50313 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16518 | **`CAP-16518` — `POST /v1/nexus/contracts/grammar` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50316 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16519 | **`CAP-16519` — `POST /v1/nexus/contracts/grammar` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50319 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16519 | **`CAP-16519` — `POST /v1/nexus/contracts/grammar` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50319 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16520 | **`CAP-16520` — `POST /v1/nexus/contracts/grammar` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50322 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16521 | **`CAP-16521` — `POST /v1/nexus/contracts/grammar` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50325 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16521 | **`CAP-16521` — `POST /v1/nexus/contracts/grammar` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50325 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16522 | **`CAP-16522` — `POST /v1/nexus/contracts/grammar` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50328 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16523 | **`CAP-16523` — `POST /v1/nexus/contracts/grammar` × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames**:
@@ -36356,8 +36356,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50340 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16527 | **`CAP-16527` — `POST /v1/nexus/contracts/grammar` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50343 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
-[ ] CAP-16528 | **`CAP-16528` — `POST /v1/nexus/contracts/grammar` × Prometheus / OpenTelemetry Structured Trace Span Export**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50346 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
+[x] CAP-16528 | **`CAP-16528` — `POST /v1/nexus/contracts/grammar` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50346 | source-checked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16529 | **`CAP-16529` — `POST /v1/nexus/contracts/grammar` × Automated Canary Regression Pre-Commit Check**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:50349 | source-unchecked | independently-verified=no | section=Domain XIV Deep-Expansion (`CAP-14861`–`CAP-16860`): +2,000 Additional Built-In Developer API Service (`/v1/nexus/*`) Capabilities
 [ ] CAP-16530 | **`CAP-16530` — `POST /v1/nexus/contracts/grammar` × Merkle-CRDT ETag & Differential Page Delta Response**:

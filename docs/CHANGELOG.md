@@ -5,6 +5,18 @@
   the composite writer leaves unused legacy segments as (0, 0). That pair now means "absent"; other bad extents are
   still refused. Existing files need no migration. Test `crates/nexus-ollama/tests/nxm_v21_universal_open.rs`;
   run `HistoryTest/runs/2026-12-08_110000Z_nxm-v21-reader_fa2ceb9`.
+## 2026-12-08 - Fourth mode Domain XIV batch 3: three more grid routes (CAP ids 492 / 2,116 verified)
+### Added
+- `POST /v1/nexus/slices/resize-inflight` (change `M` of a running sweep at a step boundary, coverage kept),
+  `POST /v1/nexus/growth/compile-rules` (`when => then` rules into canary-gated micro-cells) and
+  `POST /v1/nexus/contracts/grammar` (JSON-Schema subset to a packed token mask) in `xiv_routes4.rs`; all
+  management-gated and bounded. Each joins the quality-layer loop (21 more grid cells verified). Own tests:
+  `xiv_grid4_*` in `fourth_mode_cap_contracts.rs`. Run `HistoryTest/runs/2026-12-08_105703Z_fourth-mode-caps_89b36ce`.
+- Still not routes: slices/pin (needs real memory pinning), harvest/multi-teacher, convert/export-legacy, convert/linearize-ssm, mesh consult/tombstone, db and airlock/artifacts/mcp routes.
+## 2026-12-08 - PC pass batch 2b: test isolation and LAN discovery on Windows
+- Fixed: `fit_route_http` picks its fixture by exact name, not the first ambient model containing "tiny" (real PCs list the owner's own models).
+- Fixed: the two arbiter engine-load tests stop with a printed reason when the host's RAM estimate is smaller than the model file (Windows PC: 17,664 B vs 167,168 B), since their ceiling cannot be sized from the estimate there. The pre-load check (file size) and reservation (engine estimate) are unchanged.
+- Fixed: `profile_q5_telemetry_stream` accepts a later accepted event on the capped page. `lan_socket` no longer fails the swarm start when the multicast join fails (tries loopback, then keeps the receive-only socket), which broke Windows hosts without a multicast route.
 
 ## 2026-12-08 - Graph editor nodes drive the swarm (NXLLM N4)
 ### Added
