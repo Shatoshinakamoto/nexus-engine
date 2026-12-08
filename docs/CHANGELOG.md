@@ -23,6 +23,26 @@
 
 ### Changed
 - Twin sync reports "done" only after its commit succeeded.
+## 2026-12-08 - Fourth mode Domain VI deep grid (mesh engines) and harness telemetry column
+
+### Added
+- `nexus_mesh::deep`: five deep-grid engines (Noise transport phase, Merkle-CRDT sync, `.nxskill` packager, OpenDiLoCo
+  ternary outer sync, `.nxbundle` tombstones) x 8 copies, integrity-checked serialisable state.
+- `diloco::OuterOptimizer::with_momentum` / `momentum()` so the outer momentum can be persisted.
+- Shared deep-grid harness column 24: `check_telemetry`, `run_with_telemetry`, `telemetry_topic`
+  (`crates/nexus-runtime/src/fourth_mode_deep_grid.rs`), with a self-test.
+- `crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` (98 tests, 776 Domain VI deep ids), added to the FM-V
+  evidence TEST_FILES.
+
+## 2026-12-08 - Fourth mode XII-XIII deep-expansion rows
+
+### Added
+- `nexus_runtime::fourth_mode_world_swe_deep` (opt-in): nine XII-XIII deep engines (framed JSON records ->
+  real topic primitive, plus a recurrent byte scorer) on the shared deep-grid harness; generic column checks
+  for Airlock >250-token interception, 512-D anchor alignment and 60-FPS telemetry; a real AVX2 candidate
+  kernel for the XIII differential tester.
+- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (72 cell tests x 23 columns + 3 refusal tests),
+  in the FM-V evidence TEST_FILES.
 
 ## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
 
@@ -37,6 +57,9 @@
   fixtures regenerated). Desktop window check: PC check FM-PC-XI-12.
 - Evidence: [`HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e`](../HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e/RUN.md) (runtime route + tail, unit tests, claude-ui
   398 tests pass, claude-rust core 374 tests pass, parity fixtures up to date).
+- Domain VI telemetry rows CAP-1209..1216 closed: the q5 mesh test now also reads each event from the desktop polling
+  page and `telemetry tail`. Evidence [`HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19`](../HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19/RUN.md) (26 TEST_FILES, 715
+  tests pass), Domain VI 114, FM-V 2,214 / 16,860, after merging main.
 
 ## 2026-12-08 - Fourth mode XII-XIII: extended rows (new topics and shared qualities)
 

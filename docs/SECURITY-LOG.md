@@ -18,6 +18,36 @@ This log records every security control, hardening change, vulnerability check, 
   slot release, no-leak checks per topic), `cargo test -p nexus-store --features sqlite-nx --lib telemetry`,
   claude-ui `npm test` (399 passed), `cargo test -p claude-rust-core` (parity 13 passed). Archived in the FM-V
   evidence run named in docs/track2/fourth-mode-cap-evidence.json.
+## 2026-12-08 — Domain VI deep-grid engines and harness telemetry column
+- **Type:** hardening (new opt-in test-grade engines built with their controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-323, CWE-345, CWE-400
+- **Severity:** n/a; EPSS n/a; KEV no
+- **Affected:** `crates/nexus-mesh/src/deep.rs`, `diloco.rs` (`with_momentum`), `profile.rs` (helpers now
+  `pub(crate)`), `crates/nexus-runtime/src/fourth_mode_deep_grid.rs` (column 24).
+- **What changed:** engine states carry a SHA-256 trailer and bounded fields (a changed byte, another engine's state,
+  oversize vectors or non-finite floats are refused, nothing changes on refusal); inputs, lines and items are capped;
+  a failed run restores the previous state; Noise frames use a strict 64-bit counter nonce that refuses to wrap.
+  Engine keys are derived from a public seed and documented as test fixtures (never a node identity). The telemetry
+  column publishes counts only, no input or output bytes.
+- **Why it is secure now:** fail-closed integrity (NIST SI-7), bounded resources (CWE-400), no nonce reuse (CWE-323),
+  no content in telemetry (CWE-200).
+- **Verification:** `cargo test -p nexus-mesh --lib deep`, `cargo test -p nexus-runtime --test fourth_mode_mesh_deep`
+  (98 pass), harness self-tests (3 pass); evidence run in the CHANGELOG entry of the same date.
+
+## 2026-12-08 — Fourth mode XII-XIII deep engines: bounded stream framing, AVX2 kernel
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-20, CWE-125, CWE-400, CWE-502, CWE-94
+- **Severity:** n/a (opt-in library code, not reachable from the server)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs`
+- **What changed:** the deep engines read untrusted byte streams: frame lengths are exactly 8 hex digits and
+  capped at 256 KiB, garbage is skipped byte by byte, records may only name the engine's own ops (allow-list),
+  and saved state is checked (magic, version, exact length, finite bounded floats) before use. The new AVX2
+  kernel is `unsafe` only for the intrinsics: it runs after `is_x86_feature_detected!("avx2")` and loads only
+  from `chunks_exact(8)` slices, and its result is checked against a scalar oracle by the differential tester.
+- **Why it is secure now:** malformed input becomes an `{"error"}` line instead of a panic or an out-of-bounds read
+  (NIST SI-10, ASVS V5.1); nothing from a record is executed (CWE-94).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep` (75 tests, including framing,
+  foreign-op, truncated/NaN state and AVX2-vs-scalar checks); FM-V evidence run linked from the feature page.
 
 ## 2026-12-08 — Live telemetry panel, `/v1/nexus/telemetry/recent` and `telemetry tail`
 - **Type:** hardening (new read surface built with its controls)
