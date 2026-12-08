@@ -143,6 +143,7 @@ pub mod inject_routes;
 pub mod media_inject;
 pub mod isolation;
 pub mod jobs;
+pub mod json_constraint;
 pub mod lora_job;
 pub mod lora_native;
 pub mod lora_overlay;

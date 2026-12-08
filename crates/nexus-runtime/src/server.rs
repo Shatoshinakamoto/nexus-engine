@@ -2853,6 +2853,10 @@ pub(crate) struct OpenAiChatRequest {
     /// last user message is added as its own system message. Refused when the feature is off or the name is unknown.
     #[serde(default)]
     nexus_catdb: Option<String>,
+    /// UNX-RUN-05 (2026-12-08): OpenAI `response_format` (`text`, `json_object`, `json_schema`): the answer is
+    /// decoded under the constraint (`json_constraint.rs`); unsupported schema keywords are refused by name.
+    #[serde(default)]
+    response_format: Option<serde_json::Value>,
     /// Unknown fields beyond the stated subset, captured by `serde(flatten)`
     /// and validated against the neutral schema's named reasons (`UNX-API-13`).
     #[serde(flatten)]
@@ -2917,6 +2921,25 @@ pub(crate) async fn handle_v1_chat_completions(
     crate::generation_schema::validate_openai_extras(&req.extras)
         .map_err(RuntimeError::InvalidInput)
         .map_err(ApiError)?;
+    // UNX-RUN-05: compile `response_format` before any model loads; a schema we cannot enforce is refused by name
+    // instead of being ignored (CWE-20). Not combined with tools or injection, whose turns are not plain JSON.
+    let json_schema = match req.response_format.as_ref() {
+        None => None,
+        Some(v) => {
+            let f = crate::json_constraint::parse_response_format(v)
+                .map_err(RuntimeError::InvalidInput)
+                .map_err(ApiError)?;
+            crate::json_constraint::Schema::from_format(&f)
+                .map_err(RuntimeError::InvalidInput)
+                .map_err(ApiError)?
+                .map(Arc::new)
+        }
+    };
+    if json_schema.is_some() && (req.nexus_inject || req.tools.as_ref().is_some_and(|t| !t.is_empty())) {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "response-format-unsupported:response_format cannot be combined with tools or nexus_inject".into(),
+        )));
+    }
     // `UNX-API-05`: `content` may be a plain string (every existing client,
     // flattened unchanged) or typed parts (text parts joined; image parts
     // counted and reported as received-not-grounded - never decoded).
@@ -3114,6 +3137,8 @@ pub(crate) async fn handle_v1_chat_completions(
         tokio::task::spawn_blocking(move || {
             // Scoped to this worker thread for this request only; restored when the closure ends.
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+            // UNX-RUN-05: the response_format constraint for sessions started on this thread.
+            let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
             if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
                 // When tools are active, buffer the assistant turn so `<tool_call>` JSON blocks
                 // are emitted as clean OpenAI `delta.tool_calls` SSE chunks (`NX-P8`).
@@ -3386,6 +3411,8 @@ pub(crate) async fn handle_v1_chat_completions(
     let res =
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+            // UNX-RUN-05: the response_format constraint for sessions started on this thread.
+            let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
             match &think {
                 Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| true),
                 None => engine.generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true),
