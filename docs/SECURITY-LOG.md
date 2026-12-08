@@ -9,6 +9,14 @@
 - **Why it is secure now:** a split run spends peers' compute and exposes residuals to stage peers, so it is never
   anonymous (NIST AC-3, ASVS V4.1); no request data picks the destination (CWE-918).
 - **Verification:** `HistoryTest/runs/2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8` (no token at the proxy refused with 401; 10/10), `cargo test -p nexus-proxy --lib swarm` 1/1.
+## 2026-12-08 - wasmi portable dispatch on Windows
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-119 symptom: STATUS_ACCESS_VIOLATION in debug builds)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-runtime/Cargo.toml`, `crates/nexus-proxy/Cargo.toml` (target `cfg(windows)` only)
+- **What changed:** enable wasmi 2.0.5 feature `portable-dispatch` on Windows, which forces loop dispatch instead of tail-call auto-dispatch. Fuel and memory caps are unchanged.
+- **Why it is secure now:** the WASM sandbox no longer faults in debug builds on MSVC; no new crate (NIST SI-16 memory protection, SA-15).
+- **Verification:** Linux build unchanged (`cargo metadata` ok, tests pass); Windows debug WASM tests must be rerun on the PC.
 
 ## 2026-12-08 - Drop unused rusqlite `session` feature (build-time bindgen)
 - **Type:** hardening

@@ -173,7 +173,9 @@ impl<S: SentinelScorer> Sentinel<S> {
 
     fn event_for(&self, path: &Path) -> Option<Event> {
         let rel = path.strip_prefix(&self.root).ok()?;
-        let rels = clean(&rel.to_string_lossy(), 512);
+        // SECURITY/portability: report event paths with "/" on every OS so consumers (and the
+        // CAP-412 contract) see one canonical form; Windows would otherwise give "src\\lib.rs".
+        let rels = clean(&rel.to_string_lossy().replace('\\', "/"), 512);
         if rel.starts_with(".git") {
             return Some(Event { kind: EventKind::GitRef, path: rels.clone(), snippet: rels });
         }

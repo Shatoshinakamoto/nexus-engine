@@ -187,6 +187,9 @@ fn cap026_nxwarm_cold_start_under_25ms() {
     std::fs::write(&p2, &img).unwrap();
     let mut bad = NxWarm::open(&p2, &pk).unwrap();
     assert!(bad.section("router.tables").is_err());
+    // Windows refuses to truncate a file that still has a mapped section open (os error 1224).
+    drop(bad);
+    drop(w);
     std::fs::write(&p2, &img[..n - PAGE]).unwrap();
     assert!(NxWarm::open(&p2, &pk).is_err());
     println!("nxwarm cold open best {best:.3} ms for 140 MiB");
@@ -229,7 +232,11 @@ fn cap033_shared_trunk_attached_by_second_process_without_copy() {
     // The child saw every byte, could not make the view writable, and held zero private (copied) pages.
     assert!(rep.contains(&format!("len={}", trunk.len())), "{rep}");
     assert!(rep.contains("writable=false"), "{rep}");
-    assert!(rep.contains("private=0 "), "{rep}");
+    // Private/shared page accounting comes from /proc smaps, which only Linux has; elsewhere the
+    // child reports private=u64::MAX shared=0 ("unknown") and the zero-copy proof is the SHA check.
+    if cfg!(target_os = "linux") {
+        assert!(rep.contains("private=0 "), "{rep}");
+    }
     // Wrong hash, bad names and duplicate publication are refused.
     assert!(SharedTrunk::attach(&name, &"00".repeat(32)).is_err());
     assert!(SharedTrunk::publish("../etc", &trunk).is_err());
@@ -290,7 +297,8 @@ fn cap036_wear_guard_zero_write_eviction() {
     let base = dir.join("base.bin");
     std::fs::write(&base, bytes(36, 256 * PAGE)).unwrap();
     // Flush the fixture write so it is not counted against eviction below.
-    std::fs::File::open(&base).unwrap().sync_all().unwrap();
+    // Windows FlushFileBuffers needs write access (os error 5 on a read-only handle).
+    std::fs::OpenOptions::new().write(true).open(&base).unwrap().sync_all().unwrap();
     let pages: Vec<usize> = (0..256).step_by(3).collect();
     let w = evict_base_pages_write_bytes(&base, &pages).unwrap();
     #[cfg(target_os = "linux")]
