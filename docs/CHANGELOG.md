@@ -1,3 +1,11 @@
+## 2026-12-08 - .nxm v2.1 composites open in `inspect` again
+### Fixed
+- `UniversalContainer::open` and `NxmV2Container::from_page_aligned_bytes` refused every `.nxm` v2.1 composite
+  (including the 671B linked one from the PC pass) with "Invalid or unaligned .nxm v2 segment #1 bounds", because
+  the composite writer leaves unused legacy segments as (0, 0). That pair now means "absent"; other bad extents are
+  still refused. Existing files need no migration. Test `crates/nexus-ollama/tests/nxm_v21_universal_open.rs`;
+  run `HistoryTest/runs/2026-12-08_110000Z_nxm-v21-reader_fa2ceb9`.
+
 ## 2026-12-08 - Graph editor nodes drive the swarm (NXLLM N4)
 ### Added
 - Swarm & Graph editor: router (model file), cluster and peer-stage nodes. "Run graph" compiles router -> cluster

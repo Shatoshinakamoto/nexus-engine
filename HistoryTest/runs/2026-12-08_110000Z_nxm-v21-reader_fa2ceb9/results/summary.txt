@@ -1,0 +1,11 @@
+id: 2026-12-08_110000Z_nxm-v21-reader_fa2ceb9
+verdict: pass
+verdict_reason: not recorded
+passed: 190
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: fa2ceb92629e3fa260e7e46c472dd4d3ca128567
+machine: cloud

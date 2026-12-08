@@ -104,6 +104,7 @@ In **NEXUS Desktop**, open **Models -> Model Workshop** to build and verify `.nx
 
 ## 7. Troubleshooting
 
+- **`inspect` says `Invalid or unaligned .nxm v2 segment #1 bounds` on a v2.1 composite**: builds before 2026-12-08 refused the (0, 0) entries a composite writes for unused legacy segments. Update `nexus-ollama`; the file itself is fine and needs no migration (run `HistoryTest/runs/2026-12-08_110000Z_nxm-v21-reader_fa2ceb9`).
 - **`composite-verify` reports `does not carry an NXM21LOC v2.1 composite locator`**: The `.nxm` file is a single-model `.nxm` v2 container (`UNX-CON-13`), not a multi-component `.nxm` v2.1 bundle; use `nexus-ollama inspect <file.nxm>` instead.
 - **`UNX_REFUSE_VOICE_CONSENT_MISSING`**: Speech `fine-tune` production records require a non-empty `speaker_consent_id` matching `[A-Za-z0-9._-]{4,128}`.
 - **`UNX_REFUSE_UNSAFE_PICKLE`**: Convert PyTorch `.pt`/`.ckpt` weights to `.safetensors` in an offline sandboxed environment before importing into NEXUS.

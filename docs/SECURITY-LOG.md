@@ -1,3 +1,15 @@
+## 2026-12-08 - .nxm v2 readers: absent (0, 0) segments accepted, bounds checks kept
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-125, CWE-20 (controls kept)
+- **Severity:** n/a (availability fix: valid composites were refused)
+- **Affected:** crates/nexus-ollama/src/universal.rs, crates/nexus-ollama/src/safetensors_nx.rs
+- **What changed:** an extent of exactly offset 0 and length 0 is skipped (nothing is read for it). Every other
+  extent must still start at or after 4096, be 4096-aligned, end inside the file, and not overlap.
+- **Why it is secure now:** the relaxation admits no bytes: a zero-length read touches nothing, and offset 0 with a
+  non-zero length (overlapping page 0), unaligned and past-the-end extents fail closed as before.
+- **Verification:** `HistoryTest/runs/2026-12-08_110000Z_nxm-v21-reader_fa2ceb9`: new test 2/2 incl. five refused bad extents (fails without the fix); container tests
+  pass; golden corpus failure is pre-existing and identical without the fix.
+
 ## 2026-12-08 - Swarm chat route on nexus-proxy behind the management gate
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-918, CWE-522, CWE-400, CWE-209, CWE-208

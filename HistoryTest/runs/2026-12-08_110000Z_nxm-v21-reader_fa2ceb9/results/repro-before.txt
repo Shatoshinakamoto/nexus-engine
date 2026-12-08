@@ -1,0 +1,4 @@
+Before fix (same file, release build of 16a69768):
+Error: invalid format: Invalid or unaligned .nxm v2 segment #1 bounds
+segment table: [(4096, 183), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)]
+file size 12288 bytes

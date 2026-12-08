@@ -1,0 +1,35 @@
+{
+  "composite_v21": {
+    "active_slot": "A",
+    "components": 1,
+    "file_uuid": "01234567-89ab-4cde-8f01-23456789abcd",
+    "generation": 1,
+    "locations": 1,
+    "schema_version": "2.1"
+  },
+  "encrypted_segments_mask": 0,
+  "execution_dag": null,
+  "file_size_bytes": 12288,
+  "format": "nxm-v2.1",
+  "global_merkle_root": "f3aa7d8474350c68bff1f699427bbcda234941b2c1bc974376a016ad8574e8d2",
+  "has_executable_weights": false,
+  "kind": "nxm",
+  "manifest": null,
+  "segments_bytes": [
+    183,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "superblock": {
+    "file_uuid": "01234567-89ab-4cde-8f01-23456789abcd",
+    "format": "nxm-v2",
+    "note": "Universal Multi-Modal .nxm v2.1 composite container (see Page 0 NXM21LOC)",
+    "nxm_profile": "2.1-composite"
+  },
+  "warnings": []
+}

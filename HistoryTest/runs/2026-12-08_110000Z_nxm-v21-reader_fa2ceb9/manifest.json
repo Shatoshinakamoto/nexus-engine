@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "66888c3a4901540263b2defe723b7c33e27edf6e0dfb334b6672d37491a45f6e",
+   "size": 2584
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9db3d2aa438431bcbb50453e5b03e29a848bc6f4e155425ea86b4a2ca21fc946",
+   "size": 133
+  },
+  "logs/cargo-tests.log": {
+   "sha256": "697528e91f3ada49030b54058f2573f6e191c9e3238ca7ae7ed804e5de504bcc",
+   "size": 17149
+  },
+  "logs/golden-without-fix.log": {
+   "sha256": "a3b15c8941b67eb0d2ef6589314b5650db2bd6bb43dc360343012eb0c6660dab",
+   "size": 98
+  },
+  "logs/regression-test-without-fix.log": {
+   "sha256": "b893386a76208660cf50177703447e6f158266488e226edbabef84da981dff05",
+   "size": 329
+  },
+  "results/inspect-after.json": {
+   "sha256": "873bf1b071cfccc0948ec9a8a792abeb6b2d87a70beea95ff98216d6640118f2",
+   "size": 803
+  },
+  "results/repro-before.txt": {
+   "sha256": "2b61a55442241eaabb27588d7692b8498d13f8f5820b329c6ba05f6db2962fc8",
+   "size": 228
+  },
+  "results/summary.txt": {
+   "sha256": "6acf3ab93eebdb4b16076f78c1841207471bc3026a9993ec551863ff801782d5",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7436e07bafc06db6ccf862dfaacfee4a172e26c3038f5c4aa8be914b85651cb4",
+  "run_id": "2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2"
+ },
+ "run": {
+  "area": "nxm-v21-reader",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T10:58:41Z",
+  "commit": "fa2ceb92629e3fa260e7e46c472dd4d3ca128567",
+  "count_unit": "",
+  "date_utc": "2026-12-08T11:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_110000Z_nxm-v21-reader_fa2ceb9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 190,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM roadmap thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": ".nxm v2 reader: v2.1 composites with absent legacy segments open again (PC-pass report)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
