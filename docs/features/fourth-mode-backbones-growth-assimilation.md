@@ -101,10 +101,14 @@ introduced (checked 2026-12-07 by diffing `Cargo.lock`: no change).
 - **Contract level only.** Unit-scale tensors on the CPU. None of the encyclopedia's scale claims (70B-600B
   conversion, tokens per second, memory at scale) are verified.
 - **Not wired in.** No route, CLI command or desktop panel uses these modules yet.
-- **Open on purpose:** CAP-098 (latent consistency decoding), 114 (telemetry visualisation), 142 (power
-  sensing), 155, 166, 177, 178, 183, 184, 190, 191, 193, 196 (network pulls), 200 (FUSE mount); grid topics
-  FFN k-means decomposer (1094) and background compile (1099); all telemetry, multi-tenant, power and
-  divergence columns.
+- **Closed 2026-12-08 (`fourth_mode_iii_v_closure.rs`):** CAP-098, 142, 155, 166, 177, 178, 183, 184, 190, 191,
+  193 and 196 (see section 9), plus every profile row CAP-938..1168 (section 10). CAP-200 has passing tests
+  (HTTP projection and a real FUSE mount) but its first evidence run did not count it, because the FUSE test's
+  `#[cfg]` sat between its doc line and `#[test]`; fixed, it ticks with the next evidence run.
+- **Still open:** CAP-114 (live 3D neural firing view in the desktop; the ring, frames and SSE event exist, the 3D
+  view does not; it was ticked by an earlier run of another thread before the claim was withdrawn and was
+  removed from the evidence map by hand on 2026-12-08); the deep grids CAP-3861..6860 (in progress on the
+  shared harness, `docs/features/fourth-mode-deep-grid-harness.md`).
 - `fourth_mode_domains::linearize_attention_to_ssm_weights` (older code) is a placeholder; CAP-165 is ticked by
   the new `linearized_attention_parallel`, not by it.
 - The growth module does not run a background trainer; a future one must use `growth_limits.rs`.
@@ -120,4 +124,49 @@ introduced (checked 2026-12-07 by diffing `Cargo.lock`: no change).
 
 - [`HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b`](../../HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b)
   (all 336 tests of every FM-V TEST_FILES file, including the 102 new ones; 708 ids).
+- [`HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6`](../../HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6)
+  (every TEST_FILES file except the real-model one, 970 tests pass; adds the core closures and all III-V
+  profile rows, 221 ids).
 - PC checks: FM-PC-III-1, FM-PC-IV-1, FM-PC-V-1 in [`docs/qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md).
+
+## 9. Core closure (2026-12-08): what each closed id does and what it does not
+
+Module `crates/nexus-runtime/src/fourth_mode_iii_v_closure.rs` (opt-in). Tests are in
+`tests/fourth_mode_iii_v_caps.rs`, starting at `cap098_concept_level_planning`.
+
+| Id | Built | Measured / proved | Not covered |
+|---|---|---|---|
+| 098 | Concept planner (ridge transitions in concept-embedding space) plus verified token expansion with repair | 7-concept plan exact; a failed expansion is replaced by the canonical one; token bigram decoding loses the structure | No diffusion sampler: the planner is deterministic regression |
+| 142 | Windows `GetSystemPowerStatus` / `GetLastInputInfo` and Linux `power_supply` probes; scheduler that pauses on battery or user input | Pause within 10 ms of a state flip (test probe) | Real Windows probe is PC check FM-PC-III-2 |
+| 155 | Repo brain: function/call extraction (Rust, Python), masked-call model, test-impact graph, signed `.nxskill` capsule | Exact top-1 callee on 1,782 held-out call sites of `nexus-proxy/src`: **0.231** vs 0.057 for the most-frequent-callee baseline | Token-level lexer, not a full parser |
+| 166 | Family detection (Mamba, Mamba-2, RWKV-7, Griffin, Zamba, Jamba) and Mamba-1 / Mamba-2 / RG-LRU / RWKV-7 time-mix kernels from HF-named safetensors | Max relative error against HuggingFace transformers 4.57.1: Mamba-1 2.97e-7, Mamba-2 3.54e-7, RG-LRU 3.66e-8 (fixtures in `tests/fixtures/hf_parity/`) | RWKV-7 is checked against an f64 reference, with no HF fixture (transformers has no RWKV-7) |
+| 177 | SEG 6 codec pack (vision patch embed, Whisper conv front end) at absolute 4096-byte offsets in `.nxm` v2 | Matches im2col and erf-GELU references; tamper refused by both the SEG 6 digests and the container Merkle root | Full ViT/Whisper encoder stacks |
+| 178 | Jinja chat templates (minijinja, fuel-limited) compiled into a SEG 5 formatter | Byte-identical to Jinja on 56-64 random conversations each for Qwen2.5, SmolLM2, Phi-3, TinyLlama, Llama-3- and Llama-2-style templates | Templates with tool-call blocks are refused at compile time when they do not verify |
+| 183 | Role detection from shapes and storage order only | Exact roles on a real quantised GGUF (GQA) and an MHA layout, including vocab == d_ff | Assumes GGUF/llama storage order |
+| 184 | Fact-neuron detection by activation entropy, SEG 4 engram index | 16 planted fact neurons of 64 found and pruned; facts reproduced through engrams; general inputs unchanged | Planted circuits, not a trained model |
+| 190 | Built-in math/JSON/tool/code probes, Ed25519-signed scorecard in SEG 0 bound to the SEG 1..7 digest | Oracle 100%, non-answering 0%; changed weights, scores or keys refused | Real-model scores are PC check FM-PC-V-3 |
+| 191 | Ledger-filtered distillation of a top-1 MoE teacher into an SSM + NSA student | Held-out MSE **0.144** (ledger) vs 1.18 (poisoned data kept) vs 0.41 (memory-blind linear) | Toy scale; the 600B-to-1B scale is hardware |
+| 193 | Per-dimension RoPE frequency factors (LongRoPE form) | Logits equal the source model to 32,768 tokens of distance (explicit rotations) | |
+| 196 | Push transcoder (safetensors F32/F16/BF16, GGUF all quant types) plus HF/Ollama pull with host allow-list, SHA-256 pin and redirect policy | Any chunking gives byte-identical output equal to offline decode-then-encode; a wrong digest keeps no file | A real network pull is PC check FM-PC-V-2 |
+| 200 | Virtual `.safetensors` / `.gguf` projections of `.nxm` v2; loopback HTTP Range server; read-only FUSE mount (feature `fuse-mount`) | Engine loaders open the mounted files by path with exact tensors; writes refused | Windows mount (WinFsp) is PC check FM-PC-V-4; on Windows the HTTP projection is the fallback |
+
+Evidence: the FM-V run listed in section 8.
+
+## 10. Profile rows (2026-12-08): CAP-938..1168
+
+Every III-V topic (8 per domain) is checked against every profile quality in
+`tests/fourth_mode_iii_v_caps.rs` (`grid_*` and `profile_*` tests). Formula: id = domain base (III 938,
+IV 1015, V 1092) + quality offset (wire 0, gate 8, provenance 16, SLA 24, savepoint 32, telemetry 40,
+tenant 48, canary 56, power 64, divergence 72; divergence exists for topics 0..4 only) + topic.
+
+| Quality | What the test proves on the topic's real state |
+|---|---|
+| Telemetry (40) | Six progress events published on the shared bus reach `GET /v1/nexus/telemetry/recent` (the route the desktop Live telemetry tab and `nexus-runtime telemetry tail` read) with the bearer token; 401 without it; the last event is the `done` one |
+| Tenant (48) | Two tenants' states under one logical key are sealed separately; the other tenant cannot open a blob; a flipped byte is refused; the state restores exactly |
+| Power (64) | Batch size scales with the fake sysfs budget (full, low memory, hot, on battery) and the scaled run gives the same result as the full one |
+| Divergence (72) | Two replicas that apply the same steps score 0 divergence; a diverged replica is detected and named |
+
+New code for this pass: `balanced_kmeans_decompose` (V topic 2: capacity-constrained cosine k-means over
+gate rows, each cluster compiled to page-rounded Cell-Major micro-cells, routed forward over all clusters
+equals the dense FFN) and `BackgroundTileCompile` (V topic 7: a worker thread compiles tiles while the
+foreground keeps answering through the dense path; resumable state whose digests equal a fresh compile).

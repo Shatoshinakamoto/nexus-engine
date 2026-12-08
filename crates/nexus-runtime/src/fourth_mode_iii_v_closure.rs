@@ -1551,6 +1551,9 @@ pub struct ChatFormatter {
     /// Text between an assistant turn's suffix and the next user content.
     pub user_prefix: String,
     pub generation_prompt: String,
+    /// Text appended at the end when no generation prompt is requested (Phi-3 appends its EOS).
+    #[serde(default)]
+    pub closing: String,
     pub trims_content: bool,
     /// SHA-256 of the template it was compiled from.
     pub template_sha256: String,
@@ -1590,13 +1593,21 @@ impl ChatFormatter {
         let r = |m: &[(&str, &str)], g: bool| render_chat_template(template, &m.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>(), g, bos, eos);
         let (u1, a1, u2, s1) = ("QXUSERONEQX", "QXASSTONEQX", "QXUSERTWOQX", "QXSYSONEQX");
         let one = r(&[("user", u1)], false)?;
-        let (lead_without_system, user_suffix) = split_around(&one, u1)?;
-        let trims_content = !r(&[("user", &format!("  {u1}  "))], false)?.contains(&format!("  {u1}  "));
         let gen = r(&[("user", u1)], true)?;
-        let generation_prompt = gen.strip_prefix(one.as_str()).ok_or_else(|| bad("generation prompt is not an extension"))?.to_string();
+        // The two endings (closing text vs generation prompt) start where the renderings diverge.
+        let mut cp = one.bytes().zip(gen.bytes()).take_while(|(a, b)| a == b).count();
+        while !one.is_char_boundary(cp) || !gen.is_char_boundary(cp) {
+            cp -= 1;
+        }
+        let closing = one[cp..].to_string();
+        let generation_prompt = gen[cp..].to_string();
+        let (lead_without_system, user_suffix_closed) = split_around(&one, u1)?;
+        let user_suffix = user_suffix_closed.strip_suffix(closing.as_str()).ok_or_else(|| bad("closing text not at the end"))?;
+        let trims_content = !r(&[("user", &format!("  {u1}  "))], false)?.contains(&format!("  {u1}  "));
         let ua = r(&[("user", u1), ("assistant", a1)], false)?;
         let (_, after_u1) = split_around(&ua, u1)?;
-        let (between, assistant_suffix) = split_around(after_u1, a1)?;
+        let (between, assistant_suffix_closed) = split_around(after_u1, a1)?;
+        let assistant_suffix = assistant_suffix_closed.strip_suffix(closing.as_str()).ok_or_else(|| bad("closing text not at the end"))?;
         let assistant_prefix = between.strip_prefix(user_suffix).ok_or_else(|| bad("user suffix not stable"))?.to_string();
         let uau = r(&[("user", u1), ("assistant", a1), ("user", u2)], false)?;
         let (_, after_a1) = split_around(&uau, a1)?;
@@ -1619,6 +1630,7 @@ impl ChatFormatter {
             assistant_suffix: assistant_suffix.to_string(),
             user_prefix,
             generation_prompt,
+            closing,
             trims_content,
             template_sha256: sha_hex("NX-CHAT-TEMPLATE", &[template.as_bytes()]),
         };
@@ -1682,6 +1694,8 @@ impl ChatFormatter {
         }
         if add_generation_prompt {
             out.push_str(&self.generation_prompt);
+        } else {
+            out.push_str(&self.closing);
         }
         Ok(out)
     }
@@ -1761,8 +1775,12 @@ pub fn detect_layout_by_shapes(ts: &[AnonTensor]) -> Result<ShapeLayout> {
         return Err(bad("1-D tensors disagree on d_model"));
     }
     let mats: Vec<&AnonTensor> = ts.iter().filter(|t| t.shape.len() == 2).collect();
-    let vocab = mats.iter().filter(|t| t.shape[1] == d).map(|t| t.shape[0]).max().ok_or_else(|| bad("no [*, d] tensors"))?;
-    let d_ff = mats.iter().filter(|t| t.shape[0] == d && t.shape[1] != d && t.shape[1] != vocab).map(|t| t.shape[1]).next().ok_or_else(|| bad("no FFN down projection"))?;
+    // The embedding comes first in storage order, so it fixes the vocabulary even when
+    // vocab == d_ff (tiny models). d_ff = the x of `[d, x]` down projections whose `[x, d]`
+    // gate/up partners occur at least twice as often.
+    let vocab = ts.iter().min_by_key(|t| t.order).filter(|t| t.shape.len() == 2 && t.shape[1] == d).map(|t| t.shape[0]).ok_or_else(|| bad("first tensor is not a [vocab, d] embedding"))?;
+    let count = |s: [usize; 2]| mats.iter().filter(|t| t.shape[..] == s[..]).count();
+    let d_ff = mats.iter().filter(|t| t.shape[0] == d && t.shape[1] != d).map(|t| t.shape[1]).find(|&x| count([x, d]) >= 2 * count([d, x])).ok_or_else(|| bad("no FFN down projection"))?;
     if !mats.iter().any(|t| t.shape == vec![d_ff, d]) {
         return Err(bad("FFN in/out shapes do not pair"));
     }
@@ -2231,6 +2249,10 @@ impl HybridStudent {
             let attn = crate::fourth_mode_backbones::native_sparse_attention(&xs[t], &xs[..=t], &xs[..=t], &cfg)?.out;
             let mut f = xs[t].clone();
             f.extend_from_slice(&h);
+            // Rectified lifts of the input and of the state: piecewise-linear features that let the
+            // linear readout follow the teacher's top-1 routing (a pure linear readout cannot).
+            f.extend(u.iter().map(|v| v.max(0.0)));
+            f.extend(h.iter().map(|v| v.max(0.0)));
             f.extend_from_slice(&attn);
             feats.push(f);
         }
@@ -2317,7 +2339,8 @@ pub fn rope_score_with_freqs(q: &[f32], k: &[f32], m: usize, n: usize, freqs: &[
         let ang = freqs[i] * (m as f64 - n as f64);
         let (c, sn) = (ang.cos(), ang.sin());
         let (q1, q2, k1, k2) = (q[i] as f64, q[i + half] as f64, k[i] as f64, k[i + half] as f64);
-        s += (q1 * k1 + q2 * k2) * c - (q1 * k2 - q2 * k1) * sn;
+        // rot(q, m) . rot(k, n) = (q1 k1 + q2 k2) cos(d) + (q1 k2 - q2 k1) sin(d), d = f (m - n).
+        s += (q1 * k1 + q2 * k2) * c + (q1 * k2 - q2 * k1) * sn;
     }
     s
 }
@@ -2332,8 +2355,8 @@ pub fn rope_score(q: &[f32], k: &[f32], m: usize, n: usize, theta: f64) -> f64 {
         let ang = f[i] * (m as f64 - n as f64);
         let (c, sn) = (ang.cos(), ang.sin());
         let (q1, q2, k1, k2) = (q[i] as f64, q[i + half] as f64, k[i] as f64, k[i + half] as f64);
-        // rot(q, m) . rot(k, n) = (q1 k1 + q2 k2) cos(d) + (q1 k2 - q2 k1) sin(d)... with d = (n - m) sign handled by ang
-        s += (q1 * k1 + q2 * k2) * c - (q1 * k2 - q2 * k1) * sn;
+        // rot(q, m) . rot(k, n) = (q1 k1 + q2 k2) cos(d) + (q1 k2 - q2 k1) sin(d), d = f (m - n).
+        s += (q1 * k1 + q2 * k2) * c + (q1 * k2 - q2 * k1) * sn;
     }
     s
 }
@@ -2469,7 +2492,9 @@ impl Cur<'_> {
         if n > 1 << 20 {
             return Some(Err(()));
         }
-        Some(self.take(n as usize).map(|s| String::from_utf8_lossy(s).into_owned()).ok_or(()).or(Err(())))
+        // Not enough bytes yet = None (wait for the next chunk), never "malformed".
+        let s = self.take(n as usize)?;
+        Some(Ok(String::from_utf8_lossy(s).into_owned()))
     }
 }
 
@@ -2724,7 +2749,7 @@ pub struct PullPolicy {
 impl Default for PullPolicy {
     fn default() -> Self {
         Self {
-            allowed_host_suffixes: ["huggingface.co", "hf.co", "ollama.ai", "ollama.com", "r2.cloudflarestorage.com", "xethub.hf.co", "cloudfront.net"].iter().map(|s| s.to_string()).collect(),
+            allowed_host_suffixes: ["huggingface.co", "hf.co", "ollama.ai", "ollama.com", "r2.cloudflarestorage.com", "xethub.hf.co"].iter().map(|s| s.to_string()).collect(),
             allow_loopback_http: false,
             max_bytes: 512 << 30,
         }
@@ -3233,5 +3258,179 @@ pub mod legacy_fuse {
         cfg.mount_options.push(MountOption::RO);
         cfg.mount_options.push(MountOption::FSName("nexus-nxm".into()));
         fuser::spawn_mount(ProjectionFs { files }, mountpoint, &cfg).map_err(crate::error::RuntimeError::Io)
+    }
+}
+
+// =============================================================================
+// Grid topic V-2 (CAP-1094 row): dense FFN -> balanced k-means 4 KB micro-cell sparse decomposer
+// =============================================================================
+
+/// A dense SwiGLU FFN split into equal-size neuron clusters (balanced k-means over the gate rows),
+/// each compiled into Cell-Major 4 KB micro-cells, with a centroid router for sparse execution.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FfnDecomposition {
+    pub d: usize,
+    pub d_ff: usize,
+    /// Neuron ids of each cluster (every cluster has exactly `d_ff / k` neurons).
+    pub clusters: Vec<Vec<usize>>,
+    /// Router centroid of each cluster (mean of its normalised gate rows), `[k][d]`.
+    pub centroids: Vec<Vec<f32>>,
+    /// Bytes of one compiled micro-cell group (one cluster), page-rounded.
+    pub cell_bytes: Vec<usize>,
+    pub iterations: usize,
+}
+
+fn normalise(v: &[f32]) -> Vec<f32> {
+    let n = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-12);
+    v.iter().map(|x| x / n).collect()
+}
+
+/// Balanced k-means of the FFN's gate rows into `k` clusters of exactly `d_ff / k` neurons.
+/// Assignment is a greedy capacity-constrained matching by cosine (largest similarities first),
+/// so balance is exact; `iters` Lloyd rounds refine the centroids. Deterministic (seeded init).
+pub fn balanced_kmeans_decompose(ffn: &SwigluFfn, k: usize, iters: usize, seed: u64) -> Result<FfnDecomposition> {
+    ffn.validate()?;
+    if k == 0 || ffn.d_ff % k != 0 || k > 4096 || iters > 100 {
+        return Err(bad("k-means decompose: k must divide d_ff (<= 4096 clusters, <= 100 iterations)"));
+    }
+    let cap = ffn.d_ff / k;
+    let rows: Vec<Vec<f32>> = (0..ffn.d_ff).map(|n| normalise(&ffn.wg[n * ffn.d..(n + 1) * ffn.d])).collect();
+    // Seeded init: k distinct rows chosen by a stride walk.
+    let stride = (seed as usize % ffn.d_ff).max(1) | 1;
+    let mut centroids: Vec<Vec<f32>> = (0..k).map(|i| rows[(i * stride * cap + seed as usize) % ffn.d_ff].clone()).collect();
+    let mut clusters = vec![Vec::new(); k];
+    let mut done = 0;
+    for it in 0..=iters {
+        let mut pairs: Vec<(f32, usize, usize)> = Vec::with_capacity(ffn.d_ff * k);
+        for (n, r) in rows.iter().enumerate() {
+            for (c, cen) in centroids.iter().enumerate() {
+                pairs.push((cosine(r, cen), n, c));
+            }
+        }
+        pairs.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+        let mut owner = vec![usize::MAX; ffn.d_ff];
+        let mut fill = vec![0usize; k];
+        for (_, n, c) in pairs {
+            if owner[n] == usize::MAX && fill[c] < cap {
+                owner[n] = c;
+                fill[c] += 1;
+            }
+        }
+        let mut next = vec![Vec::new(); k];
+        for (n, &c) in owner.iter().enumerate() {
+            next[c].push(n);
+        }
+        let stable = next == clusters;
+        clusters = next;
+        done = it;
+        centroids = clusters.iter().map(|ns| normalise(&(0..ffn.d).map(|j| ns.iter().map(|&n| rows[n][j]).sum::<f32>()).collect::<Vec<f32>>())).collect();
+        if stable {
+            break;
+        }
+    }
+    // Compile every cluster into Cell-Major 4 KB micro-cells (gate/up rows + down columns).
+    let mut cell_bytes = Vec::with_capacity(k);
+    for ns in &clusters {
+        let sub = ffn.keep(ns);
+        let cells = nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(0, sub.d, sub.d_ff, sub.d_ff, &sub.wg, &sub.wu, &sub.wd, "kmeans-decompose", "Apache-2.0").map_err(|e| bad(format!("cell compile: {e}")))?;
+        let raw: usize = cells.iter().map(|c| c.gate_packed.len() + c.up_packed.len() + c.down_transposed_packed.len() + 4 * (c.gate_scales.len() + c.up_scales.len() + c.down_scales.len())).sum();
+        cell_bytes.push(raw.div_ceil(CODEC_PAGE) * CODEC_PAGE);
+    }
+    Ok(FfnDecomposition { d: ffn.d, d_ff: ffn.d_ff, clusters, centroids, cell_bytes, iterations: done })
+}
+
+impl FfnDecomposition {
+    /// Clusters chosen for `x`: the `top` largest centroid scores.
+    pub fn route(&self, x: &[f32], top: usize) -> Vec<usize> {
+        let mut s: Vec<(f32, usize)> = self.centroids.iter().enumerate().map(|(c, cen)| (cen.iter().zip(x).map(|(a, b)| a * b).sum::<f32>(), c)).collect();
+        s.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
+        s.into_iter().take(top).map(|p| p.1).collect()
+    }
+    /// Sparse forward: only the routed clusters' neurons run.
+    pub fn forward(&self, ffn: &SwigluFfn, x: &[f32], top: usize) -> Vec<f32> {
+        let mut keep: Vec<usize> = self.route(x, top).into_iter().flat_map(|c| self.clusters[c].iter().copied()).collect();
+        keep.sort_unstable();
+        ffn.keep(&keep).forward(x)
+    }
+    /// Checks exact balance and that clusters partition the neurons.
+    pub fn validate(&self) -> Result<()> {
+        let cap = self.d_ff / self.clusters.len().max(1);
+        let mut seen = vec![false; self.d_ff];
+        for ns in &self.clusters {
+            if ns.len() != cap {
+                return Err(bad("decomposition: unbalanced cluster"));
+            }
+            for &n in ns {
+                if n >= self.d_ff || std::mem::replace(&mut seen[n], true) {
+                    return Err(bad("decomposition: clusters do not partition the neurons"));
+                }
+            }
+        }
+        if seen.iter().any(|s| !s) || self.centroids.len() != self.clusters.len() || self.centroids.iter().any(|c| c.len() != self.d || c.iter().any(|v| !v.is_finite())) {
+            return Err(bad("decomposition: centroids"));
+        }
+        Ok(())
+    }
+}
+
+// =============================================================================
+// Grid topic V-7 (CAP-1099 row): live Mode-1 chat while background workers compile Cell-Major tiles
+// =============================================================================
+
+/// Resumable background compile of a dense FFN into Cell-Major tiles, one tile per step, while the
+/// foreground keeps answering through the dense (Mode-1) path. State is plain data so it can be
+/// framed, saved, rolled back and sealed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BackgroundTileCompile {
+    pub ffn: SwigluFfn,
+    pub neurons_per_tile: usize,
+    /// SHA-256 of each compiled tile, in order.
+    pub tile_digests: Vec<String>,
+}
+
+impl BackgroundTileCompile {
+    pub fn new(ffn: SwigluFfn, neurons_per_tile: usize) -> Result<Self> {
+        ffn.validate()?;
+        if neurons_per_tile == 0 || ffn.d_ff % neurons_per_tile != 0 {
+            return Err(bad("tile compile: tile size must divide d_ff"));
+        }
+        Ok(Self { ffn, neurons_per_tile, tile_digests: Vec::new() })
+    }
+    pub fn total_tiles(&self) -> usize {
+        self.ffn.d_ff / self.neurons_per_tile
+    }
+    pub fn is_done(&self) -> bool {
+        self.tile_digests.len() == self.total_tiles()
+    }
+    fn tile_digest(&self, t: usize) -> Result<String> {
+        let ns: Vec<usize> = (t * self.neurons_per_tile..(t + 1) * self.neurons_per_tile).collect();
+        let sub = self.ffn.keep(&ns);
+        let cells = nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(0, sub.d, sub.d_ff, sub.d_ff, &sub.wg, &sub.wu, &sub.wd, "bg-compile", "Apache-2.0").map_err(|e| bad(format!("cell compile: {e}")))?;
+        Ok(hex::encode(cells.first().map(|c| c.merkle_leaf_sha256).unwrap_or([0; 32])))
+    }
+    /// Compiles the next tile (no-op when done). Returns true when a tile was compiled.
+    pub fn step(&mut self) -> Result<bool> {
+        if self.is_done() {
+            return Ok(false);
+        }
+        let d = self.tile_digest(self.tile_digests.len())?;
+        self.tile_digests.push(d);
+        Ok(true)
+    }
+    /// Mode-1 answer during compilation: the dense path, independent of compile progress.
+    pub fn chat(&self, x: &[f32]) -> Vec<f32> {
+        self.ffn.forward(x)
+    }
+    /// Every recorded digest equals a fresh compile of that tile.
+    pub fn verify(&self) -> Result<()> {
+        if self.tile_digests.len() > self.total_tiles() {
+            return Err(bad("tile compile: too many tiles"));
+        }
+        for (t, d) in self.tile_digests.iter().enumerate() {
+            if *d != self.tile_digest(t)? {
+                return Err(sec(format!("tile {t} digest mismatch")));
+            }
+        }
+        Ok(())
     }
 }

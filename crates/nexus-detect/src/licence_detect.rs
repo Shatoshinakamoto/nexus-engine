@@ -202,6 +202,7 @@ const TEXT_FINGERPRINTS: &[(&str, &[&str])] = &[
     ),
     ("deepseek", &["deepseek license agreement"]),
     ("mrl", &["mistral ai research license"]),
+    ("mnpl-0.1", &["mistral ai non-production license"]),
     ("gemma", &["gemma terms of use"]),
     (
         "flux-1-dev-non-commercial-license",
@@ -371,6 +372,7 @@ const SPDX_TABLE: &[(&str, &str)] = &[
     ),
     ("deepseek", "LicenseRef-DeepSeek-License"),
     ("mrl", "LicenseRef-Mistral-Research-License"),
+    ("mnpl-0.1", "LicenseRef-MNPL-0.1"), // P2P-AI ADR-056 (2026-12-08)
     ("unknown", "NOASSERTION"),
 ];
 
@@ -1197,6 +1199,10 @@ mod tests {
                 "deepseek",
             ),
             ("# Mistral AI Research License\nIf You want to use", "mrl"),
+            (
+                "# Mistral AI Non-Production License\nThis license allows",
+                "mnpl-0.1",
+            ),
         ];
         for (text, id) in cases {
             assert_eq!(identify_licence_text(text), Some(id), "{text}");

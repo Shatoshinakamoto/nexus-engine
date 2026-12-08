@@ -437,6 +437,60 @@ pub async fn handle_skills_inspect(Json(b): Json<SkillBytes>) -> Response {
     }
 }
 
+/// Body of `POST /v1/nexus/skills/preview`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PreviewBody {
+    /// Base64 capsule.
+    pub capsule_b64: String,
+}
+
+/// `POST /v1/nexus/skills/preview` (CAP-215): the exact list of everything a capsule would export (every claim, row,
+/// tag, micro-cell id and the scrubber counts) and the digest an approval must sign. Read only; no mesh folder needed.
+///
+/// Security: the capsule is parsed and signature-checked first (`Capsule::parse`, CWE-345); management route.
+pub async fn handle_skills_preview(Json(b): Json<PreviewBody>) -> Response {
+    match b64d(&b.capsule_b64).and_then(|bytes| nexus_mesh::preview::build(&bytes)) {
+        Ok(p) => Json(json!(p)).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+/// Body of `POST /v1/nexus/skills/approve`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApproveBody {
+    /// Base64 capsule.
+    pub capsule_b64: String,
+    /// Digest of the preview the person saw.
+    pub digest: String,
+    /// Must be true: the person confirmed the preview.
+    #[serde(default)]
+    pub confirmed: bool,
+}
+
+/// `POST /v1/nexus/skills/approve` (CAP-215): signs an Ed25519 approval over the capsule id and the preview digest with
+/// this node's mesh key, after the person confirmed the preview on screen.
+///
+/// Security: default deny: `confirmed` must be true and `digest` must equal the digest this runtime rebuilds from the
+/// same bytes, so an approval can only cover the exact lines shown (CWE-345, CISA Secure by Design); the desktop sends
+/// this as a SENSITIVE action (native confirmation); the signing is audited in the mesh store (NIST AU-2).
+pub async fn handle_skills_approve(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<ApproveBody>) -> Response {
+    with_node(state, move |n| {
+        if !b.confirmed {
+            return Err(MeshError("approval_not_confirmed"));
+        }
+        let p = nexus_mesh::preview::build(&b64d(&b.capsule_b64)?)?;
+        if b.digest != p.digest {
+            return Err(MeshError("preview_digest_mismatch"));
+        }
+        let a = nexus_mesh::preview::approve(n.store.identity(), &p);
+        n.store.audit("approve_publish", "", "", json!({"capsule": p.capsule_id, "digest": p.digest}))?;
+        Ok(json!({"approval": a}))
+    })
+    .await
+}
+
 /// `POST /v1/nexus/skills/import`: imports through the quarantine gate (`CAP-209`).
 pub async fn handle_skills_import(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<SkillBytes>) -> Response {
     with_node(state, move |n| {

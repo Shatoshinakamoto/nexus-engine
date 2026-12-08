@@ -377,7 +377,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 113. [x] **`CAP-113` — Low-Rank Ternary Adapters (`LoTA` — 1.58-Bit Ternary $A \cdot B$ Fast-Weight Deltas)**:
      - *Gap Today*: Standard FP16 LoRA adapters are 10x larger than necessary and require slow float-to-ternary merging.
      - *NEXUS Mechanism*: Parameterizes fast-weight adapters in `SEG 7` as rank-$r$ **Ternary LoTA factors** ($W_{\text{eff}} = W_{\text{base}} + \beta \cdot A_{\{-1,0,1\}} B_{\{-1,0,1\}}$) executed via the exact same integer LUT kernels with zero float overhead.
-114. [x] **`CAP-114` — Sparse Activation Topology Visualization Stream (`Live 3D Neural Firing Telemetry`)**:
+114. [ ] **`CAP-114` — Sparse Activation Topology Visualization Stream (`Live 3D Neural Firing Telemetry`)**:
      - *Gap Today*: Model inference is invisible to the developer.
      - *NEXUS Mechanism*: Emits a low-overhead binary telemetry ring buffer of active `(layer_id, cell_id, activation_norm, surprise_grad)` tuples at 60 FPS so the NexusEngineLLM Desktop App renders a live 3D neural firing graph as the model thinks.
 115. [x] **`CAP-115` — Dynamic Softmax Temperature & Entropy Stabilization (`Logit-Scale Auto-Calibration Across Context Lengths`)**:
@@ -576,10 +576,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 176. [x] **`CAP-176` — Lossless Source-Delta Archival (`Reconstruct Exact Original FP16 Weights from Ternary + Residual Archive`)**:
      - *Gap Today*: Once a model is quantized to GGUF or ternary, the original FP16 weights are permanently lost unless you keep two full copies on disk.
      - *NEXUS Mechanism*: Optionally outputs a compressed entropy-coded `.nxresidual` archive containing the exact quantization residuals ($W_{\text{FP16}} - \alpha W_{\text{ternary}}$); combining the 1.58-bit `.nxm` file + `.nxresidual` reconstructs the bit-exact original FP16 checkpoint with zero dual-file duplication.
-177. [ ] **`CAP-177` — Vision & Audio Encoder Conversion into `SEG 6` Multimodal Codecs (`CLIP`, `SigLIP`, `Qwen2-VL`, `Whisper` $\to$ `SafeTensors-NX`)**:
+177. [x] **`CAP-177` — Vision & Audio Encoder Conversion into `SEG 6` Multimodal Codecs (`CLIP`, `SigLIP`, `Qwen2-VL`, `Whisper` $\to$ `SafeTensors-NX`)**:
      - *Gap Today*: Multimodal projectors (`mmproj`) are distributed as disconnected sidecar files with fragile version matching.
      - *NEXUS Mechanism*: Compiles vision ViT patch encoders and audio spectro-temporal encoders directly into `SEG 6` of the unified `.nxm` v2 / `SafeTensors-NX` package with shared 4KB page alignment.
-178. [ ] **`CAP-178` — Automatic Chat-Template & System-Prompt Normalization into `SEG 5` Formal Grammar**:
+178. [x] **`CAP-178` — Automatic Chat-Template & System-Prompt Normalization into `SEG 5` Formal Grammar**:
      - *Gap Today*: Models fail in production because different runtimes format `<|im_start|>`, `[INST]`, or tool-call tags slightly differently.
      - *NEXUS Mechanism*: Extracts the donor model's Jinja2 `chat_template` from GGUF/HF metadata and compiles it into a canonical, self-contained `SEG 5` state-machine formatter inside the model file itself.
 179. [x] **`CAP-179` — LoRA / QLoRA / DoRA Checkpoint Ingestion & Direct Ternary `Micro-Cell` Compilation**:
@@ -594,10 +594,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 182. [x] **`CAP-182` — Resumable Chunked Model Conversion (`Pause & Resume a 600B Conversion Across Reboots`)**:
      - *Gap Today*: If a 600B model conversion crashes at 92%, you lose hours of work and start over from 0%.
      - *NEXUS Mechanism*: Writes each converted layer/shard atomically to [`NexusPayloadStaging`](../../crates/nexus-ollama/src/nexus_format.rs) with a per-tensor SHA-256 progress manifest so interrupted conversions resume at the exact unfinished tensor.
-183. [ ] **`CAP-183` — Automatic Architecture Auto-Detection & Custom Operator Mapping (`Zero-Config Unknown Model Ingestion`)**:
+183. [x] **`CAP-183` — Automatic Architecture Auto-Detection & Custom Operator Mapping (`Zero-Config Unknown Model Ingestion`)**:
      - *Gap Today*: New model releases fail in `llama.cpp` or `vLLM` until someone writes custom C++/CUDA glue for their tensor naming conventions.
      - *NEXUS Mechanism*: Uses structural tensor-shape graph matching (matching dimension ratios and norm/projection patterns independent of string key names) to map novel HF checkpoints into `SEG 1` execution DAGs automatically.
-184. [ ] **`CAP-184` — Non-Parametric Fact Extraction During Conversion (`Offload Static Wiki/World Facts from FFN Weights into SEG 4 Engrams`)**:
+184. [x] **`CAP-184` — Non-Parametric Fact Extraction During Conversion (`Offload Static Wiki/World Facts from FFN Weights into SEG 4 Engrams`)**:
      - *Gap Today*: Converted models carry 100% of their static factual memorization inside heavy FFN matrices.
      - *NEXUS Mechanism*: Identifies low-entropy factual association circuits during compilation, indexes their key-value associations into the fast memory-mapped `SEG 4` Spatial Engram Index, and prunes the redundant FFN cells.
 185. [x] **`CAP-185` — Activation Sparsity Rectification (`ReLU / Squared-ReLU / FatReLU Gate Calibration for Dense-to-Sparse Conversion`)**:
@@ -615,16 +615,16 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 189. [x] **`CAP-189` — Cross-Precision Ensemble Self-Distillation Inside One Container (`FP16 Anchor Teaches 1.58-Bit Ternary Cells`)**:
      - *Gap Today*: Post-training quantization lacks a teacher signal unless a separate full-precision server is running.
      - *NEXUS Mechanism*: Streams one layer of the donor FP16 shard at a time as an in-memory teacher target to calibrate the 1.58-bit ternary cells + rank-8 residual (`CAP-024`) to minimize layer-wise output MSE $\|Y_{\text{FP16}} - Y_{\text{Ternary}}\|_2^2$ before discarding the FP16 shard.
-190. [ ] **`CAP-190` — Code-AST & Math-Symbolic Benchmark Gate Built Into the Compiler (`Compile-Time Capability Scorecard`)**:
+190. [x] **`CAP-190` — Code-AST & Math-Symbolic Benchmark Gate Built Into the Compiler (`Compile-Time Capability Scorecard`)**:
      - *Gap Today*: Model files contain zero verifiable metrics about what the compiled model can actually pass.
      - *NEXUS Mechanism*: Writes a signed **Compile-Time Capability Scorecard** into `SEG 0` recording exact pass rates on built-in math, JSON-Schema, tool-calling, and code-completion micro-probes.
-191. [ ] **`CAP-191` — Multi-Architecture Knowledge Bridge (`Distill a 600B MoE Teacher into a 1B Mamba-2 + NSA Hybrid Student`)**:
+191. [x] **`CAP-191` — Multi-Architecture Knowledge Bridge (`Distill a 600B MoE Teacher into a 1B Mamba-2 + NSA Hybrid Student`)**:
      - *Gap Today*: Transferring capabilities from a massive MoE Transformer into a compact recurrent SSM architecture requires billion-token retraining.
      - *NEXUS Mechanism*: Uses the `.nxdataset` verified trajectory ledger + Universal Anchor Subspace matching to transfer domain reasoning traces from a 600B MoE sweep directly into a 1B hybrid SSM+NSA student model.
 192. [x] **`CAP-192` — Automated Prompt-Cache & Prefix-Anchor Pre-Computation During Model Packaging**:
      - *Gap Today*: Every session re-computes the KV cache for standard system instructions and built-in virtual tools (`memory.recall`, `task.update`, `artifact.query`, `context.pack`).
      - *NEXUS Mechanism*: Pre-computes the exact post-prefill anchor KV and $O(1)$ SSM state $h_0$ for the 6-section [`ContextPacker`](../../crates/nexus-packer/src/lib.rs) preamble and embeds it in `SEG 3`, reducing system-prompt prefill latency to **`0 ms`**.
-193. [ ] **`CAP-193` — Rotary & Positional Frequency Harmonization Across Merged Models**:
+193. [x] **`CAP-193` — Rotary & Positional Frequency Harmonization Across Merged Models**:
      - *Gap Today*: Merging a model with `rope_theta = 10,000` and a model with `rope_theta = 1,000,000` corrupts attention phase alignment.
      - *NEXUS Mechanism*: Re-projects Q/K cell weights through an analytical frequency-rescaling transform during Chimera Grafting (`CAP-171`) so all merged cells share a single harmonized RoPE base frequency.
 194. [x] **`CAP-194` — Selective Domain Un-Quantization (`Keep Coding & Math Cells at Higher Bit-Width Than Generic Trivia Cells`)**:
@@ -633,7 +633,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 195. [x] **`CAP-195` — Signed Provenance Chain from Source HuggingFace/Ollama Digest to Compiled `.nxm` Package**:
      - *Gap Today*: Users downloading quantized models have no cryptographic proof of which upstream checkpoint was used or whether backdoor weights were injected.
      - *NEXUS Mechanism*: Records the upstream source SHA-256 digest, compiler git commit, exact quantization hyperparameters, and deterministic build hash in `SEG 0`, enabling reproducible verification.
-196. [ ] **`CAP-196` — On-the-Fly HuggingFace Hub & Ollama Registry Pull-and-Transcode Pipe (`Zero Intermediate Disk Bloat`)**:
+196. [x] **`CAP-196` — On-the-Fly HuggingFace Hub & Ollama Registry Pull-and-Transcode Pipe (`Zero Intermediate Disk Bloat`)**:
      - *Gap Today*: Pulling a 100 GB model and converting it requires 200+ GB of free disk space (100 GB source + 100 GB output).
      - *NEXUS Mechanism*: Pipes incoming HTTP chunk streams from HuggingFace Hub or the Ollama registry directly through the streaming `SafeTensors-NX` compiler, writing only the final `~25 GB` 1.58-bit `Cell-Major` package to disk!
 197. [x] **`CAP-197` — Tokenizer Vulnerability & Glitch-Token Sanitization Pass During Conversion**:
@@ -695,7 +695,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 214. [x] **`CAP-214` — Membership-Inference & Memorization Canary Audit Before Public `.nxskill` Publication**:
      - *Gap Today*: Publishers cannot easily test whether a trained adapter memorized verbatim lines from private files.
      - *NEXUS Mechanism*: Runs an automated extraction attack probe (feeding prefix fragments from private workspace files and measuring perplexity/copy probability on the candidate `.nxskill` capsule), blocking publication if any private file span shows anomalous memorization.
-215. [ ] **`CAP-215` — Interactive Publish-Preview Diff Inspector in CLI & Desktop UI**:
+215. [x] **`CAP-215` — Interactive Publish-Preview Diff Inspector in CLI & Desktop UI**:
      - *Gap Today*: Background telemetry uploads happen silently without human inspection.
      - *NEXUS Mechanism*: For public or cross-team sharing, renders an exact byte-level diff preview showing every Engram claim, dataset row, license tag, and `Micro-Cell` ID slated for export, requiring an explicit interactive `Ed25519` user signature (`default: deny`).
 216. [x] **`CAP-216` — Decentralized Content-Addressed Skill Registry (`Git / OCI / IPFS Compatible .nxskill Distribution`)**:
@@ -3037,52 +3037,52 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 977. [x] **`CAP-977` — `BitNet.cpp` `TL1`/`TL2` Register Lookup-Table & `SpinQuant` Hadamard Folder: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
      - *Gap Today*: In current open-source LLM stacks, FP16 FMA execution wastes ALU silicon on {-1,0,+1} ternary weights, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for `bitnet.cpp` `tl1`/`tl2` register lookup-table & `spinquant` hadamard folder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-978. [ ] **`CAP-978` — Meta `BLT` Entropy-Driven Byte-Patch Boundary Detector: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
+978. [x] **`CAP-978` — Meta `BLT` Entropy-Driven Byte-Patch Boundary Detector: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
      - *Gap Today*: In current open-source LLM stacks, static BPE tokenizers fragment rare symbols and binary sequences, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for meta `blt` entropy-driven byte-patch boundary detector, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-979. [ ] **`CAP-979` — Meta `Coconut` Continuous Latent Thought BFS Tree Expander: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]**:
+979. [x] **`CAP-979` — Meta `Coconut` Continuous Latent Thought BFS Tree Expander: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]**:
      - *Gap Today*: In current open-source LLM stacks, text CoT commits prematurely to a single greedy word path, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for meta `coconut` continuous latent thought bfs tree expander, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-980. [ ] **`CAP-980` — Google `Titans` / `MIRAS-YAAD` Huber-Loss Surprise Memory Gate: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]**:
+980. [x] **`CAP-980` — Google `Titans` / `MIRAS-YAAD` Huber-Loss Surprise Memory Gate: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]**:
      - *Gap Today*: In current open-source LLM stacks, MSE test-time memory destabilizes on single-token outliers, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for google `titans` / `miras-yaad` huber-loss surprise memory gate, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-981. [ ] **`CAP-981` — `MIRAS-MONETA` & `MEMORA` Simplex-Constrained Fast-Weight Regularizer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]**:
+981. [x] **`CAP-981` — `MIRAS-MONETA` & `MEMORA` Simplex-Constrained Fast-Weight Regularizer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]**:
      - *Gap Today*: In current open-source LLM stacks, unbounded recurrent fast weights drift over million-token streams, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for `miras-moneta` & `memora` simplex-constrained fast-weight regularizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-982. [ ] **`CAP-982` — `TTT-MLP` Inner-Loop Self-Supervised Prefill Fast-Weight Cell: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]**:
+982. [x] **`CAP-982` — `TTT-MLP` Inner-Loop Self-Supervised Prefill Fast-Weight Cell: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]**:
      - *Gap Today*: In current open-source LLM stacks, frozen weights force all context adaptation into growing KV caches, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for `ttt-mlp` inner-loop self-supervised prefill fast-weight cell, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-983. [ ] **`CAP-983` — `Gated DeltaNet-2` Decoupled Erase/Write Linear Recurrence Kernel: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]**:
+983. [x] **`CAP-983` — `Gated DeltaNet-2` Decoupled Erase/Write Linear Recurrence Kernel: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]**:
      - *Gap Today*: In current open-source LLM stacks, coupled SSM decay cannot surgically overwrite one mutated variable, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for `gated deltanet-2` decoupled erase/write linear recurrence kernel, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-984. [ ] **`CAP-984` — Hardware-Aligned 3-Path Native Sparse Attention (`NSA`) & `MLA` Compressor: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]**:
+984. [x] **`CAP-984` — Hardware-Aligned 3-Path Native Sparse Attention (`NSA`) & `MLA` Compressor: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]**:
      - *Gap Today*: In current open-source LLM stacks, full quadratic attention OOMs at 128k+ context on consumer GPUs, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for hardware-aligned 3-path native sparse attention (`nsa`) & `mla` compressor, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-985. [ ] **`CAP-985` — `BitNet.cpp` `TL1`/`TL2` Register Lookup-Table & `SpinQuant` Hadamard Folder: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]**:
+985. [x] **`CAP-985` — `BitNet.cpp` `TL1`/`TL2` Register Lookup-Table & `SpinQuant` Hadamard Folder: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]**:
      - *Gap Today*: In current open-source LLM stacks, FP16 FMA execution wastes ALU silicon on {-1,0,+1} ternary weights, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for `bitnet.cpp` `tl1`/`tl2` register lookup-table & `spinquant` hadamard folder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-986. [ ] **`CAP-986` — Meta `BLT` Entropy-Driven Byte-Patch Boundary Detector: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]**:
+986. [x] **`CAP-986` — Meta `BLT` Entropy-Driven Byte-Patch Boundary Detector: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]**:
      - *Gap Today*: In current open-source LLM stacks, static BPE tokenizers fragment rare symbols and binary sequences, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for meta `blt` entropy-driven byte-patch boundary detector, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-987. [ ] **`CAP-987` — Meta `Coconut` Continuous Latent Thought BFS Tree Expander: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]**:
+987. [x] **`CAP-987` — Meta `Coconut` Continuous Latent Thought BFS Tree Expander: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]**:
      - *Gap Today*: In current open-source LLM stacks, text CoT commits prematurely to a single greedy word path, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for meta `coconut` continuous latent thought bfs tree expander, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-988. [ ] **`CAP-988` — Google `Titans` / `MIRAS-YAAD` Huber-Loss Surprise Memory Gate: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]**:
+988. [x] **`CAP-988` — Google `Titans` / `MIRAS-YAAD` Huber-Loss Surprise Memory Gate: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]**:
      - *Gap Today*: In current open-source LLM stacks, MSE test-time memory destabilizes on single-token outliers, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for google `titans` / `miras-yaad` huber-loss surprise memory gate, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-989. [ ] **`CAP-989` — `MIRAS-MONETA` & `MEMORA` Simplex-Constrained Fast-Weight Regularizer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]**:
+989. [x] **`CAP-989` — `MIRAS-MONETA` & `MEMORA` Simplex-Constrained Fast-Weight Regularizer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]**:
      - *Gap Today*: In current open-source LLM stacks, unbounded recurrent fast weights drift over million-token streams, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for `miras-moneta` & `memora` simplex-constrained fast-weight regularizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-990. [ ] **`CAP-990` — `TTT-MLP` Inner-Loop Self-Supervised Prefill Fast-Weight Cell: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]**:
+990. [x] **`CAP-990` — `TTT-MLP` Inner-Loop Self-Supervised Prefill Fast-Weight Cell: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]**:
      - *Gap Today*: In current open-source LLM stacks, frozen weights force all context adaptation into growing KV caches, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for `ttt-mlp` inner-loop self-supervised prefill fast-weight cell, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-991. [ ] **`CAP-991` — `Gated DeltaNet-2` Decoupled Erase/Write Linear Recurrence Kernel: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
+991. [x] **`CAP-991` — `Gated DeltaNet-2` Decoupled Erase/Write Linear Recurrence Kernel: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
      - *Gap Today*: In current open-source LLM stacks, coupled SSM decay cannot surgically overwrite one mutated variable, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for `gated deltanet-2` decoupled erase/write linear recurrence kernel, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-992. [ ] **`CAP-992` — Hardware-Aligned 3-Path Native Sparse Attention (`NSA`) & `MLA` Compressor: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
+992. [x] **`CAP-992` — Hardware-Aligned 3-Path Native Sparse Attention (`NSA`) & `MLA` Compressor: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
      - *Gap Today*: In current open-source LLM stacks, full quadratic attention OOMs at 128k+ context on consumer GPUs, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for hardware-aligned 3-path native sparse attention (`nsa`) & `mla` compressor, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-993. [ ] **`CAP-993` — `BitNet.cpp` `TL1`/`TL2` Register Lookup-Table & `SpinQuant` Hadamard Folder: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
+993. [x] **`CAP-993` — `BitNet.cpp` `TL1`/`TL2` Register Lookup-Table & `SpinQuant` Hadamard Folder: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
      - *Gap Today*: In current open-source LLM stacks, FP16 FMA execution wastes ALU silicon on {-1,0,+1} ternary weights, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for `bitnet.cpp` `tl1`/`tl2` register lookup-table & `spinquant` hadamard folder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 994. [x] **`CAP-994` — Meta `BLT` Entropy-Driven Byte-Patch Boundary Detector: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
@@ -3109,43 +3109,43 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1001. [x] **`CAP-1001` — `BitNet.cpp` `TL1`/`TL2` Register Lookup-Table & `SpinQuant` Hadamard Folder: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]**:
      - *Gap Today*: In current open-source LLM stacks, FP16 FMA execution wastes ALU silicon on {-1,0,+1} ternary weights, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for `bitnet.cpp` `tl1`/`tl2` register lookup-table & `spinquant` hadamard folder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1002. [ ] **`CAP-1002` — Meta `BLT` Entropy-Driven Byte-Patch Boundary Detector: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:
+1002. [x] **`CAP-1002` — Meta `BLT` Entropy-Driven Byte-Patch Boundary Detector: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:
      - *Gap Today*: In current open-source LLM stacks, static BPE tokenizers fragment rare symbols and binary sequences, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for meta `blt` entropy-driven byte-patch boundary detector, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1003. [ ] **`CAP-1003` — Meta `Coconut` Continuous Latent Thought BFS Tree Expander: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]**:
+1003. [x] **`CAP-1003` — Meta `Coconut` Continuous Latent Thought BFS Tree Expander: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]**:
      - *Gap Today*: In current open-source LLM stacks, text CoT commits prematurely to a single greedy word path, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for meta `coconut` continuous latent thought bfs tree expander, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1004. [ ] **`CAP-1004` — Google `Titans` / `MIRAS-YAAD` Huber-Loss Surprise Memory Gate: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]**:
+1004. [x] **`CAP-1004` — Google `Titans` / `MIRAS-YAAD` Huber-Loss Surprise Memory Gate: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]**:
      - *Gap Today*: In current open-source LLM stacks, MSE test-time memory destabilizes on single-token outliers, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for google `titans` / `miras-yaad` huber-loss surprise memory gate, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1005. [ ] **`CAP-1005` — `MIRAS-MONETA` & `MEMORA` Simplex-Constrained Fast-Weight Regularizer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]**:
+1005. [x] **`CAP-1005` — `MIRAS-MONETA` & `MEMORA` Simplex-Constrained Fast-Weight Regularizer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]**:
      - *Gap Today*: In current open-source LLM stacks, unbounded recurrent fast weights drift over million-token streams, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for `miras-moneta` & `memora` simplex-constrained fast-weight regularizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1006. [ ] **`CAP-1006` — `TTT-MLP` Inner-Loop Self-Supervised Prefill Fast-Weight Cell: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]**:
+1006. [x] **`CAP-1006` — `TTT-MLP` Inner-Loop Self-Supervised Prefill Fast-Weight Cell: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]**:
      - *Gap Today*: In current open-source LLM stacks, frozen weights force all context adaptation into growing KV caches, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for `ttt-mlp` inner-loop self-supervised prefill fast-weight cell, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1007. [ ] **`CAP-1007` — `Gated DeltaNet-2` Decoupled Erase/Write Linear Recurrence Kernel: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]**:
+1007. [x] **`CAP-1007` — `Gated DeltaNet-2` Decoupled Erase/Write Linear Recurrence Kernel: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]**:
      - *Gap Today*: In current open-source LLM stacks, coupled SSM decay cannot surgically overwrite one mutated variable, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for `gated deltanet-2` decoupled erase/write linear recurrence kernel, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1008. [ ] **`CAP-1008` — Hardware-Aligned 3-Path Native Sparse Attention (`NSA`) & `MLA` Compressor: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]**:
+1008. [x] **`CAP-1008` — Hardware-Aligned 3-Path Native Sparse Attention (`NSA`) & `MLA` Compressor: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]**:
      - *Gap Today*: In current open-source LLM stacks, full quadratic attention OOMs at 128k+ context on consumer GPUs, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for hardware-aligned 3-path native sparse attention (`nsa`) & `mla` compressor, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1009. [ ] **`CAP-1009` — `BitNet.cpp` `TL1`/`TL2` Register Lookup-Table & `SpinQuant` Hadamard Folder: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
+1009. [x] **`CAP-1009` — `BitNet.cpp` `TL1`/`TL2` Register Lookup-Table & `SpinQuant` Hadamard Folder: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
      - *Gap Today*: In current open-source LLM stacks, FP16 FMA execution wastes ALU silicon on {-1,0,+1} ternary weights, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for `bitnet.cpp` `tl1`/`tl2` register lookup-table & `spinquant` hadamard folder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1010. [ ] **`CAP-1010` — Meta `BLT` Entropy-Driven Byte-Patch Boundary Detector: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
+1010. [x] **`CAP-1010` — Meta `BLT` Entropy-Driven Byte-Patch Boundary Detector: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
      - *Gap Today*: In current open-source LLM stacks, static BPE tokenizers fragment rare symbols and binary sequences, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for meta `blt` entropy-driven byte-patch boundary detector, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1011. [ ] **`CAP-1011` — Meta `Coconut` Continuous Latent Thought BFS Tree Expander: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
+1011. [x] **`CAP-1011` — Meta `Coconut` Continuous Latent Thought BFS Tree Expander: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
      - *Gap Today*: In current open-source LLM stacks, text CoT commits prematurely to a single greedy word path, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for meta `coconut` continuous latent thought bfs tree expander, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1012. [ ] **`CAP-1012` — Google `Titans` / `MIRAS-YAAD` Huber-Loss Surprise Memory Gate: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
+1012. [x] **`CAP-1012` — Google `Titans` / `MIRAS-YAAD` Huber-Loss Surprise Memory Gate: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
      - *Gap Today*: In current open-source LLM stacks, MSE test-time memory destabilizes on single-token outliers, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for google `titans` / `miras-yaad` huber-loss surprise memory gate, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1013. [ ] **`CAP-1013` — `MIRAS-MONETA` & `MEMORA` Simplex-Constrained Fast-Weight Regularizer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
+1013. [x] **`CAP-1013` — `MIRAS-MONETA` & `MEMORA` Simplex-Constrained Fast-Weight Regularizer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
      - *Gap Today*: In current open-source LLM stacks, unbounded recurrent fast weights drift over million-token streams, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for `miras-moneta` & `memora` simplex-constrained fast-weight regularizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1014. [ ] **`CAP-1014` — `TTT-MLP` Inner-Loop Self-Supervised Prefill Fast-Weight Cell: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]**:
+1014. [x] **`CAP-1014` — `TTT-MLP` Inner-Loop Self-Supervised Prefill Fast-Weight Cell: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]**:
      - *Gap Today*: In current open-source LLM stacks, frozen weights force all context adaptation into growing KV caches, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for `ttt-mlp` inner-loop self-supervised prefill fast-weight cell, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 
@@ -3272,52 +3272,52 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1054. [x] **`CAP-1054` — Embedded `SEG 5` 128-Prompt Canary Regression Gate Before Atomic Cell Swap: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
      - *Gap Today*: In current open-source LLM stacks, online weight updates can silently break core math or safety skills, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for embedded `seg 5` 128-prompt canary regression gate before atomic cell swap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1055. [ ] **`CAP-1055` — Append-Only Cell Allocation Table (`CAT`) 4KB Page Grower: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
+1055. [x] **`CAP-1055` — Append-Only Cell Allocation Table (`CAT`) 4KB Page Grower: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
      - *Gap Today*: In current open-source LLM stacks, adding capacity to an existing model requires rewriting the whole file, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for append-only cell allocation table (`cat`) 4kb page grower, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1056. [ ] **`CAP-1056` — Surprise-Driven Expert Mitosis & Orthogonal Null-Space Cell Splitter: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]**:
+1056. [x] **`CAP-1056` — Surprise-Driven Expert Mitosis & Orthogonal Null-Space Cell Splitter: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]**:
      - *Gap Today*: In current open-source LLM stacks, fine-tuning overwrites existing weights and causes catastrophic forgetting, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for surprise-driven expert mitosis & orthogonal null-space cell splitter, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1057. [ ] **`CAP-1057` — Verifier-Gated `.nxdataset` Self-Training Trajectory Ledger: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]**:
+1057. [x] **`CAP-1057` — Verifier-Gated `.nxdataset` Self-Training Trajectory Ledger: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]**:
      - *Gap Today*: In current open-source LLM stacks, training on unverified model outputs causes rapid Model Collapse, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for verifier-gated `.nxdataset` self-training trajectory ledger, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1058. [ ] **`CAP-1058` — Hard-Negative `FailureMemory` -> Contrastive `DPO/ORPO` Pair Compiler: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]**:
+1058. [x] **`CAP-1058` — Hard-Negative `FailureMemory` -> Contrastive `DPO/ORPO` Pair Compiler: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]**:
      - *Gap Today*: In current open-source LLM stacks, SFT datasets ignore failed attempts that precede a verified fix, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for hard-negative `failurememory` -> contrastive `dpo/orpo` pair compiler, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1059. [ ] **`CAP-1059` — System-2 Multi-Step Tool Trajectory -> System-1 Reflex `Micro-Cell` Distiller: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]**:
+1059. [x] **`CAP-1059` — System-2 Multi-Step Tool Trajectory -> System-1 Reflex `Micro-Cell` Distiller: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]**:
      - *Gap Today*: In current open-source LLM stacks, agents repeat 15-step deliberate searches on recurring tasks forever, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for system-2 multi-step tool trajectory -> system-1 reflex `micro-cell` distiller, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1060. [ ] **`CAP-1060` — Cell Apoptosis & Low-Utility Parameter Page Reclamation: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]**:
+1060. [x] **`CAP-1060` — Cell Apoptosis & Low-Utility Parameter Page Reclamation: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]**:
      - *Gap Today*: In current open-source LLM stacks, continually growing models bloat without synaptic garbage collection, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for cell apoptosis & low-utility parameter page reclamation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1061. [ ] **`CAP-1061` — `< 64 MB` RAM Single-Cell On-Device Laptop Trainer (`Lion-4Bit`): Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]**:
+1061. [x] **`CAP-1061` — `< 64 MB` RAM Single-Cell On-Device Laptop Trainer (`Lion-4Bit`): Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]**:
      - *Gap Today*: In current open-source LLM stacks, standard QLoRA fine-tuning requires 16GB–24GB of GPU VRAM, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for `< 64 mb` ram single-cell on-device laptop trainer (`lion-4bit`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1062. [ ] **`CAP-1062` — Embedded `SEG 5` 128-Prompt Canary Regression Gate Before Atomic Cell Swap: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]**:
+1062. [x] **`CAP-1062` — Embedded `SEG 5` 128-Prompt Canary Regression Gate Before Atomic Cell Swap: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]**:
      - *Gap Today*: In current open-source LLM stacks, online weight updates can silently break core math or safety skills, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for embedded `seg 5` 128-prompt canary regression gate before atomic cell swap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1063. [ ] **`CAP-1063` — Append-Only Cell Allocation Table (`CAT`) 4KB Page Grower: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]**:
+1063. [x] **`CAP-1063` — Append-Only Cell Allocation Table (`CAT`) 4KB Page Grower: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]**:
      - *Gap Today*: In current open-source LLM stacks, adding capacity to an existing model requires rewriting the whole file, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for append-only cell allocation table (`cat`) 4kb page grower, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1064. [ ] **`CAP-1064` — Surprise-Driven Expert Mitosis & Orthogonal Null-Space Cell Splitter: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]**:
+1064. [x] **`CAP-1064` — Surprise-Driven Expert Mitosis & Orthogonal Null-Space Cell Splitter: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]**:
      - *Gap Today*: In current open-source LLM stacks, fine-tuning overwrites existing weights and causes catastrophic forgetting, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for surprise-driven expert mitosis & orthogonal null-space cell splitter, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1065. [ ] **`CAP-1065` — Verifier-Gated `.nxdataset` Self-Training Trajectory Ledger: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]**:
+1065. [x] **`CAP-1065` — Verifier-Gated `.nxdataset` Self-Training Trajectory Ledger: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]**:
      - *Gap Today*: In current open-source LLM stacks, training on unverified model outputs causes rapid Model Collapse, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for verifier-gated `.nxdataset` self-training trajectory ledger, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1066. [ ] **`CAP-1066` — Hard-Negative `FailureMemory` -> Contrastive `DPO/ORPO` Pair Compiler: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]**:
+1066. [x] **`CAP-1066` — Hard-Negative `FailureMemory` -> Contrastive `DPO/ORPO` Pair Compiler: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]**:
      - *Gap Today*: In current open-source LLM stacks, SFT datasets ignore failed attempts that precede a verified fix, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for hard-negative `failurememory` -> contrastive `dpo/orpo` pair compiler, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1067. [ ] **`CAP-1067` — System-2 Multi-Step Tool Trajectory -> System-1 Reflex `Micro-Cell` Distiller: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]**:
+1067. [x] **`CAP-1067` — System-2 Multi-Step Tool Trajectory -> System-1 Reflex `Micro-Cell` Distiller: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]**:
      - *Gap Today*: In current open-source LLM stacks, agents repeat 15-step deliberate searches on recurring tasks forever, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for system-2 multi-step tool trajectory -> system-1 reflex `micro-cell` distiller, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1068. [ ] **`CAP-1068` — Cell Apoptosis & Low-Utility Parameter Page Reclamation: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
+1068. [x] **`CAP-1068` — Cell Apoptosis & Low-Utility Parameter Page Reclamation: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
      - *Gap Today*: In current open-source LLM stacks, continually growing models bloat without synaptic garbage collection, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for cell apoptosis & low-utility parameter page reclamation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1069. [ ] **`CAP-1069` — `< 64 MB` RAM Single-Cell On-Device Laptop Trainer (`Lion-4Bit`): Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
+1069. [x] **`CAP-1069` — `< 64 MB` RAM Single-Cell On-Device Laptop Trainer (`Lion-4Bit`): Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
      - *Gap Today*: In current open-source LLM stacks, standard QLoRA fine-tuning requires 16GB–24GB of GPU VRAM, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for `< 64 mb` ram single-cell on-device laptop trainer (`lion-4bit`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1070. [ ] **`CAP-1070` — Embedded `SEG 5` 128-Prompt Canary Regression Gate Before Atomic Cell Swap: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
+1070. [x] **`CAP-1070` — Embedded `SEG 5` 128-Prompt Canary Regression Gate Before Atomic Cell Swap: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
      - *Gap Today*: In current open-source LLM stacks, online weight updates can silently break core math or safety skills, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for embedded `seg 5` 128-prompt canary regression gate before atomic cell swap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1071. [x] **`CAP-1071` — Append-Only Cell Allocation Table (`CAT`) 4KB Page Grower: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
@@ -3344,43 +3344,43 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1078. [x] **`CAP-1078` — Embedded `SEG 5` 128-Prompt Canary Regression Gate Before Atomic Cell Swap: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]**:
      - *Gap Today*: In current open-source LLM stacks, online weight updates can silently break core math or safety skills, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for embedded `seg 5` 128-prompt canary regression gate before atomic cell swap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1079. [ ] **`CAP-1079` — Append-Only Cell Allocation Table (`CAT`) 4KB Page Grower: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:
+1079. [x] **`CAP-1079` — Append-Only Cell Allocation Table (`CAT`) 4KB Page Grower: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:
      - *Gap Today*: In current open-source LLM stacks, adding capacity to an existing model requires rewriting the whole file, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for append-only cell allocation table (`cat`) 4kb page grower, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1080. [ ] **`CAP-1080` — Surprise-Driven Expert Mitosis & Orthogonal Null-Space Cell Splitter: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]**:
+1080. [x] **`CAP-1080` — Surprise-Driven Expert Mitosis & Orthogonal Null-Space Cell Splitter: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]**:
      - *Gap Today*: In current open-source LLM stacks, fine-tuning overwrites existing weights and causes catastrophic forgetting, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for surprise-driven expert mitosis & orthogonal null-space cell splitter, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1081. [ ] **`CAP-1081` — Verifier-Gated `.nxdataset` Self-Training Trajectory Ledger: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]**:
+1081. [x] **`CAP-1081` — Verifier-Gated `.nxdataset` Self-Training Trajectory Ledger: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]**:
      - *Gap Today*: In current open-source LLM stacks, training on unverified model outputs causes rapid Model Collapse, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for verifier-gated `.nxdataset` self-training trajectory ledger, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1082. [ ] **`CAP-1082` — Hard-Negative `FailureMemory` -> Contrastive `DPO/ORPO` Pair Compiler: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]**:
+1082. [x] **`CAP-1082` — Hard-Negative `FailureMemory` -> Contrastive `DPO/ORPO` Pair Compiler: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]**:
      - *Gap Today*: In current open-source LLM stacks, SFT datasets ignore failed attempts that precede a verified fix, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for hard-negative `failurememory` -> contrastive `dpo/orpo` pair compiler, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1083. [ ] **`CAP-1083` — System-2 Multi-Step Tool Trajectory -> System-1 Reflex `Micro-Cell` Distiller: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]**:
+1083. [x] **`CAP-1083` — System-2 Multi-Step Tool Trajectory -> System-1 Reflex `Micro-Cell` Distiller: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]**:
      - *Gap Today*: In current open-source LLM stacks, agents repeat 15-step deliberate searches on recurring tasks forever, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for system-2 multi-step tool trajectory -> system-1 reflex `micro-cell` distiller, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1084. [ ] **`CAP-1084` — Cell Apoptosis & Low-Utility Parameter Page Reclamation: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]**:
+1084. [x] **`CAP-1084` — Cell Apoptosis & Low-Utility Parameter Page Reclamation: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]**:
      - *Gap Today*: In current open-source LLM stacks, continually growing models bloat without synaptic garbage collection, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for cell apoptosis & low-utility parameter page reclamation, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1085. [ ] **`CAP-1085` — `< 64 MB` RAM Single-Cell On-Device Laptop Trainer (`Lion-4Bit`): Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]**:
+1085. [x] **`CAP-1085` — `< 64 MB` RAM Single-Cell On-Device Laptop Trainer (`Lion-4Bit`): Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]**:
      - *Gap Today*: In current open-source LLM stacks, standard QLoRA fine-tuning requires 16GB–24GB of GPU VRAM, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for `< 64 mb` ram single-cell on-device laptop trainer (`lion-4bit`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1086. [ ] **`CAP-1086` — Embedded `SEG 5` 128-Prompt Canary Regression Gate Before Atomic Cell Swap: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
+1086. [x] **`CAP-1086` — Embedded `SEG 5` 128-Prompt Canary Regression Gate Before Atomic Cell Swap: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
      - *Gap Today*: In current open-source LLM stacks, online weight updates can silently break core math or safety skills, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for embedded `seg 5` 128-prompt canary regression gate before atomic cell swap, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1087. [ ] **`CAP-1087` — Append-Only Cell Allocation Table (`CAT`) 4KB Page Grower: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
+1087. [x] **`CAP-1087` — Append-Only Cell Allocation Table (`CAT`) 4KB Page Grower: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
      - *Gap Today*: In current open-source LLM stacks, adding capacity to an existing model requires rewriting the whole file, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for append-only cell allocation table (`cat`) 4kb page grower, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1088. [ ] **`CAP-1088` — Surprise-Driven Expert Mitosis & Orthogonal Null-Space Cell Splitter: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
+1088. [x] **`CAP-1088` — Surprise-Driven Expert Mitosis & Orthogonal Null-Space Cell Splitter: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
      - *Gap Today*: In current open-source LLM stacks, fine-tuning overwrites existing weights and causes catastrophic forgetting, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for surprise-driven expert mitosis & orthogonal null-space cell splitter, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1089. [ ] **`CAP-1089` — Verifier-Gated `.nxdataset` Self-Training Trajectory Ledger: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
+1089. [x] **`CAP-1089` — Verifier-Gated `.nxdataset` Self-Training Trajectory Ledger: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
      - *Gap Today*: In current open-source LLM stacks, training on unverified model outputs causes rapid Model Collapse, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for verifier-gated `.nxdataset` self-training trajectory ledger, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1090. [ ] **`CAP-1090` — Hard-Negative `FailureMemory` -> Contrastive `DPO/ORPO` Pair Compiler: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
+1090. [x] **`CAP-1090` — Hard-Negative `FailureMemory` -> Contrastive `DPO/ORPO` Pair Compiler: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
      - *Gap Today*: In current open-source LLM stacks, SFT datasets ignore failed attempts that precede a verified fix, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for hard-negative `failurememory` -> contrastive `dpo/orpo` pair compiler, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1091. [ ] **`CAP-1091` — System-2 Multi-Step Tool Trajectory -> System-1 Reflex `Micro-Cell` Distiller: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]**:
+1091. [x] **`CAP-1091` — System-2 Multi-Step Tool Trajectory -> System-1 Reflex `Micro-Cell` Distiller: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]**:
      - *Gap Today*: In current open-source LLM stacks, agents repeat 15-step deliberate searches on recurring tasks forever, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for system-2 multi-step tool trajectory -> system-1 reflex `micro-cell` distiller, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 
@@ -3393,7 +3393,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1093. [x] **`CAP-1093` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:
      - *Gap Today*: In current open-source LLM stacks, Python conversion scripts load full 70B–600B checkpoints into RAM, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for `< 512 mb` ram streaming gguf / safetensors -> `cell-major` transcoder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1094. [ ] **`CAP-1094` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
+1094. [x] **`CAP-1094` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 3]**:
      - *Gap Today*: In current open-source LLM stacks, dense Llama/Qwen models lack native sub-layer micro-expert routing, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for dense ffn -> balanced $k$-means 4kb `micro-cell` sparse decomposer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1095. [x] **`CAP-1095` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 4]**:
@@ -3408,7 +3408,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1098. [x] **`CAP-1098` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
      - *Gap Today*: In current open-source LLM stacks, MergeKit only merges checkpoints with identical architectures, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for cross-architecture chimera grafter (`qwen coding + deepseek math + mamba state`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1099. [ ] **`CAP-1099` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
+1099. [x] **`CAP-1099` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
      - *Gap Today*: In current open-source LLM stacks, users must wait hours for conversion before chatting with a new model, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for live mode-1 chat while background workers compile mode-3/4 `cell-major` tiles, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1100. [x] **`CAP-1100` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
@@ -3417,7 +3417,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1101. [x] **`CAP-1101` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Deterministic Pre-Execution Verifier Invariant Gate [Profile 10]**:
      - *Gap Today*: In current open-source LLM stacks, Python conversion scripts load full 70B–600B checkpoints into RAM, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for `< 512 mb` ram streaming gguf / safetensors -> `cell-major` transcoder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1102. [ ] **`CAP-1102` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
+1102. [x] **`CAP-1102` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 11]**:
      - *Gap Today*: In current open-source LLM stacks, dense Llama/Qwen models lack native sub-layer micro-expert routing, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for dense ffn -> balanced $k$-means 4kb `micro-cell` sparse decomposer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1103. [x] **`CAP-1103` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Deterministic Pre-Execution Verifier Invariant Gate [Profile 12]**:
@@ -3432,7 +3432,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1106. [x] **`CAP-1106` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
      - *Gap Today*: In current open-source LLM stacks, MergeKit only merges checkpoints with identical architectures, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for cross-architecture chimera grafter (`qwen coding + deepseek math + mamba state`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1107. [ ] **`CAP-1107` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
+1107. [x] **`CAP-1107` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
      - *Gap Today*: In current open-source LLM stacks, users must wait hours for conversion before chatting with a new model, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for live mode-1 chat while background workers compile mode-3/4 `cell-major` tiles, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1108. [x] **`CAP-1108` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
@@ -3441,7 +3441,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1109. [x] **`CAP-1109` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 18]**:
      - *Gap Today*: In current open-source LLM stacks, Python conversion scripts load full 70B–600B checkpoints into RAM, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for `< 512 mb` ram streaming gguf / safetensors -> `cell-major` transcoder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1110. [ ] **`CAP-1110` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
+1110. [x] **`CAP-1110` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 19]**:
      - *Gap Today*: In current open-source LLM stacks, dense Llama/Qwen models lack native sub-layer micro-expert routing, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for dense ffn -> balanced $k$-means 4kb `micro-cell` sparse decomposer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1111. [x] **`CAP-1111` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 20]**:
@@ -3456,7 +3456,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1114. [x] **`CAP-1114` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
      - *Gap Today*: In current open-source LLM stacks, MergeKit only merges checkpoints with identical architectures, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for cross-architecture chimera grafter (`qwen coding + deepseek math + mamba state`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1115. [ ] **`CAP-1115` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
+1115. [x] **`CAP-1115` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
      - *Gap Today*: In current open-source LLM stacks, users must wait hours for conversion before chatting with a new model, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for live mode-1 chat while background workers compile mode-3/4 `cell-major` tiles, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1116. [x] **`CAP-1116` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]**:
@@ -3465,7 +3465,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1117. [x] **`CAP-1117` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 26]**:
      - *Gap Today*: In current open-source LLM stacks, Python conversion scripts load full 70B–600B checkpoints into RAM, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for `< 512 mb` ram streaming gguf / safetensors -> `cell-major` transcoder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1118. [ ] **`CAP-1118` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 27]**:
+1118. [x] **`CAP-1118` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 27]**:
      - *Gap Today*: In current open-source LLM stacks, dense Llama/Qwen models lack native sub-layer micro-expert routing, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for dense ffn -> balanced $k$-means 4kb `micro-cell` sparse decomposer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1119. [x] **`CAP-1119` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 28]**:
@@ -3480,7 +3480,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1122. [x] **`CAP-1122` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 31]**:
      - *Gap Today*: In current open-source LLM stacks, MergeKit only merges checkpoints with identical architectures, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for cross-architecture chimera grafter (`qwen coding + deepseek math + mamba state`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1123. [ ] **`CAP-1123` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 32]**:
+1123. [x] **`CAP-1123` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 32]**:
      - *Gap Today*: In current open-source LLM stacks, users must wait hours for conversion before chatting with a new model, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for live mode-1 chat while background workers compile mode-3/4 `cell-major` tiles, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1124. [x] **`CAP-1124` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 33]**:
@@ -3489,7 +3489,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1125. [x] **`CAP-1125` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 34]**:
      - *Gap Today*: In current open-source LLM stacks, Python conversion scripts load full 70B–600B checkpoints into RAM, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for `< 512 mb` ram streaming gguf / safetensors -> `cell-major` transcoder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1126. [ ] **`CAP-1126` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
+1126. [x] **`CAP-1126` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
      - *Gap Today*: In current open-source LLM stacks, dense Llama/Qwen models lack native sub-layer micro-expert routing, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for dense ffn -> balanced $k$-means 4kb `micro-cell` sparse decomposer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1127. [x] **`CAP-1127` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]**:
@@ -3504,55 +3504,55 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1130. [x] **`CAP-1130` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]**:
      - *Gap Today*: In current open-source LLM stacks, MergeKit only merges checkpoints with identical architectures, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for cross-architecture chimera grafter (`qwen coding + deepseek math + mamba state`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1131. [ ] **`CAP-1131` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
+1131. [x] **`CAP-1131` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
      - *Gap Today*: In current open-source LLM stacks, users must wait hours for conversion before chatting with a new model, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for live mode-1 chat while background workers compile mode-3/4 `cell-major` tiles, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1132. [ ] **`CAP-1132` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
+1132. [x] **`CAP-1132` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
      - *Gap Today*: In current open-source LLM stacks, Ollama blobs are opaque and disconnected from HuggingFace toolchains, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for local ollama `sha256-*` manifest & blob zero-copy auto-ingestor, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1133. [ ] **`CAP-1133` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]**:
+1133. [x] **`CAP-1133` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]**:
      - *Gap Today*: In current open-source LLM stacks, Python conversion scripts load full 70B–600B checkpoints into RAM, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for `< 512 mb` ram streaming gguf / safetensors -> `cell-major` transcoder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1134. [ ] **`CAP-1134` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]**:
+1134. [x] **`CAP-1134` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]**:
      - *Gap Today*: In current open-source LLM stacks, dense Llama/Qwen models lack native sub-layer micro-expert routing, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for dense ffn -> balanced $k$-means 4kb `micro-cell` sparse decomposer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1135. [ ] **`CAP-1135` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]**:
+1135. [x] **`CAP-1135` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]**:
      - *Gap Today*: In current open-source LLM stacks, converted dense transformers still suffer from linear KV RAM growth, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for dense attention -> hybrid $o(1)$ mamba-2 + anchor attention linearizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1136. [ ] **`CAP-1136` — Failure-Driven On-Demand Teacher Harvester with Sandbox Verification: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]**:
+1136. [x] **`CAP-1136` — Failure-Driven On-Demand Teacher Harvester with Sandbox Verification: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]**:
      - *Gap Today*: In current open-source LLM stacks, blind offline distillation wastes millions of tokens on already-known facts, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for failure-driven on-demand teacher harvester with sandbox verification, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1137. [ ] **`CAP-1137` — Sinkhorn Optimal-Transport Cross-Tokenizer Vocabulary Aligner: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]**:
+1137. [x] **`CAP-1137` — Sinkhorn Optimal-Transport Cross-Tokenizer Vocabulary Aligner: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]**:
      - *Gap Today*: In current open-source LLM stacks, models with different BPE tokenizers cannot share logits or cells, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for sinkhorn optimal-transport cross-tokenizer vocabulary aligner, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1138. [ ] **`CAP-1138` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]**:
+1138. [x] **`CAP-1138` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]**:
      - *Gap Today*: In current open-source LLM stacks, MergeKit only merges checkpoints with identical architectures, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for cross-architecture chimera grafter (`qwen coding + deepseek math + mamba state`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1139. [ ] **`CAP-1139` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]**:
+1139. [x] **`CAP-1139` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]**:
      - *Gap Today*: In current open-source LLM stacks, users must wait hours for conversion before chatting with a new model, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for live mode-1 chat while background workers compile mode-3/4 `cell-major` tiles, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1140. [ ] **`CAP-1140` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]**:
+1140. [x] **`CAP-1140` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]**:
      - *Gap Today*: In current open-source LLM stacks, Ollama blobs are opaque and disconnected from HuggingFace toolchains, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for local ollama `sha256-*` manifest & blob zero-copy auto-ingestor, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1141. [ ] **`CAP-1141` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]**:
+1141. [x] **`CAP-1141` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]**:
      - *Gap Today*: In current open-source LLM stacks, Python conversion scripts load full 70B–600B checkpoints into RAM, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for `< 512 mb` ram streaming gguf / safetensors -> `cell-major` transcoder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1142. [ ] **`CAP-1142` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]**:
+1142. [x] **`CAP-1142` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]**:
      - *Gap Today*: In current open-source LLM stacks, dense Llama/Qwen models lack native sub-layer micro-expert routing, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for dense ffn -> balanced $k$-means 4kb `micro-cell` sparse decomposer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1143. [ ] **`CAP-1143` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]**:
+1143. [x] **`CAP-1143` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]**:
      - *Gap Today*: In current open-source LLM stacks, converted dense transformers still suffer from linear KV RAM growth, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for dense attention -> hybrid $o(1)$ mamba-2 + anchor attention linearizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1144. [ ] **`CAP-1144` — Failure-Driven On-Demand Teacher Harvester with Sandbox Verification: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]**:
+1144. [x] **`CAP-1144` — Failure-Driven On-Demand Teacher Harvester with Sandbox Verification: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]**:
      - *Gap Today*: In current open-source LLM stacks, blind offline distillation wastes millions of tokens on already-known facts, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for failure-driven on-demand teacher harvester with sandbox verification, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1145. [ ] **`CAP-1145` — Sinkhorn Optimal-Transport Cross-Tokenizer Vocabulary Aligner: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
+1145. [x] **`CAP-1145` — Sinkhorn Optimal-Transport Cross-Tokenizer Vocabulary Aligner: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
      - *Gap Today*: In current open-source LLM stacks, models with different BPE tokenizers cannot share logits or cells, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for sinkhorn optimal-transport cross-tokenizer vocabulary aligner, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1146. [ ] **`CAP-1146` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
+1146. [x] **`CAP-1146` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
      - *Gap Today*: In current open-source LLM stacks, MergeKit only merges checkpoints with identical architectures, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for cross-architecture chimera grafter (`qwen coding + deepseek math + mamba state`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1147. [ ] **`CAP-1147` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
+1147. [x] **`CAP-1147` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
      - *Gap Today*: In current open-source LLM stacks, users must wait hours for conversion before chatting with a new model, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for live mode-1 chat while background workers compile mode-3/4 `cell-major` tiles, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1148. [x] **`CAP-1148` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
@@ -3561,7 +3561,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1149. [x] **`CAP-1149` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]**:
      - *Gap Today*: In current open-source LLM stacks, Python conversion scripts load full 70B–600B checkpoints into RAM, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for `< 512 mb` ram streaming gguf / safetensors -> `cell-major` transcoder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1150. [ ] **`CAP-1150` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
+1150. [x] **`CAP-1150` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
      - *Gap Today*: In current open-source LLM stacks, dense Llama/Qwen models lack native sub-layer micro-expert routing, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for dense ffn -> balanced $k$-means 4kb `micro-cell` sparse decomposer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1151. [x] **`CAP-1151` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
@@ -3576,46 +3576,46 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1154. [x] **`CAP-1154` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]**:
      - *Gap Today*: In current open-source LLM stacks, MergeKit only merges checkpoints with identical architectures, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for cross-architecture chimera grafter (`qwen coding + deepseek math + mamba state`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1155. [ ] **`CAP-1155` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]**:
+1155. [x] **`CAP-1155` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]**:
      - *Gap Today*: In current open-source LLM stacks, users must wait hours for conversion before chatting with a new model, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for live mode-1 chat while background workers compile mode-3/4 `cell-major` tiles, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1156. [ ] **`CAP-1156` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:
+1156. [x] **`CAP-1156` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:
      - *Gap Today*: In current open-source LLM stacks, Ollama blobs are opaque and disconnected from HuggingFace toolchains, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for local ollama `sha256-*` manifest & blob zero-copy auto-ingestor, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1157. [ ] **`CAP-1157` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]**:
+1157. [x] **`CAP-1157` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]**:
      - *Gap Today*: In current open-source LLM stacks, Python conversion scripts load full 70B–600B checkpoints into RAM, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for `< 512 mb` ram streaming gguf / safetensors -> `cell-major` transcoder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1158. [ ] **`CAP-1158` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]**:
+1158. [x] **`CAP-1158` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]**:
      - *Gap Today*: In current open-source LLM stacks, dense Llama/Qwen models lack native sub-layer micro-expert routing, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for dense ffn -> balanced $k$-means 4kb `micro-cell` sparse decomposer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1159. [ ] **`CAP-1159` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]**:
+1159. [x] **`CAP-1159` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]**:
      - *Gap Today*: In current open-source LLM stacks, converted dense transformers still suffer from linear KV RAM growth, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for dense attention -> hybrid $o(1)$ mamba-2 + anchor attention linearizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1160. [ ] **`CAP-1160` — Failure-Driven On-Demand Teacher Harvester with Sandbox Verification: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]**:
+1160. [x] **`CAP-1160` — Failure-Driven On-Demand Teacher Harvester with Sandbox Verification: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]**:
      - *Gap Today*: In current open-source LLM stacks, blind offline distillation wastes millions of tokens on already-known facts, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for failure-driven on-demand teacher harvester with sandbox verification, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1161. [ ] **`CAP-1161` — Sinkhorn Optimal-Transport Cross-Tokenizer Vocabulary Aligner: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]**:
+1161. [x] **`CAP-1161` — Sinkhorn Optimal-Transport Cross-Tokenizer Vocabulary Aligner: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]**:
      - *Gap Today*: In current open-source LLM stacks, models with different BPE tokenizers cannot share logits or cells, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for sinkhorn optimal-transport cross-tokenizer vocabulary aligner, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1162. [ ] **`CAP-1162` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]**:
+1162. [x] **`CAP-1162` — Cross-Architecture Chimera Grafter (`Qwen Coding + DeepSeek Math + Mamba State`): Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]**:
      - *Gap Today*: In current open-source LLM stacks, MergeKit only merges checkpoints with identical architectures, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for cross-architecture chimera grafter (`qwen coding + deepseek math + mamba state`), integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1163. [ ] **`CAP-1163` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
+1163. [x] **`CAP-1163` — Live Mode-1 Chat While Background Workers Compile Mode-3/4 `Cell-Major` Tiles: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
      - *Gap Today*: In current open-source LLM stacks, users must wait hours for conversion before chatting with a new model, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for live mode-1 chat while background workers compile mode-3/4 `cell-major` tiles, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1164. [ ] **`CAP-1164` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
+1164. [x] **`CAP-1164` — Local Ollama `sha256-*` Manifest & Blob Zero-Copy Auto-Ingestor: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
      - *Gap Today*: In current open-source LLM stacks, Ollama blobs are opaque and disconnected from HuggingFace toolchains, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for local ollama `sha256-*` manifest & blob zero-copy auto-ingestor, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1165. [ ] **`CAP-1165` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
+1165. [x] **`CAP-1165` — `< 512 MB` RAM Streaming GGUF / SafeTensors -> `Cell-Major` Transcoder: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
      - *Gap Today*: In current open-source LLM stacks, Python conversion scripts load full 70B–600B checkpoints into RAM, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for `< 512 mb` ram streaming gguf / safetensors -> `cell-major` transcoder, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1166. [ ] **`CAP-1166` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
+1166. [x] **`CAP-1166` — Dense FFN -> Balanced $k$-Means 4KB `Micro-Cell` Sparse Decomposer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
      - *Gap Today*: In current open-source LLM stacks, dense Llama/Qwen models lack native sub-layer micro-expert routing, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for dense ffn -> balanced $k$-means 4kb `micro-cell` sparse decomposer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1167. [ ] **`CAP-1167` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
+1167. [x] **`CAP-1167` — Dense Attention -> Hybrid $O(1)$ Mamba-2 + Anchor Attention Linearizer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
      - *Gap Today*: In current open-source LLM stacks, converted dense transformers still suffer from linear KV RAM growth, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for dense attention -> hybrid $o(1)$ mamba-2 + anchor attention linearizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1168. [ ] **`CAP-1168` — Failure-Driven On-Demand Teacher Harvester with Sandbox Verification: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]**:
+1168. [x] **`CAP-1168` — Failure-Driven On-Demand Teacher Harvester with Sandbox Verification: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]**:
      - *Gap Today*: In current open-source LLM stacks, blind offline distillation wastes millions of tokens on already-known facts, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for failure-driven on-demand teacher harvester with sandbox verification, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 
