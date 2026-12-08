@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Fourth mode deep-grid harness and III-V closure: new minijinja and fuser dependencies
+- **Type:** hardening
+- **CVE / CWE / advisory:** none open; RUSTSEC-2021-0154 / GHSA-cvmj-47v9-35m9 (fuser < 0.16) does not apply to 0.19.0;
+  CWE-22, CWE-59, CWE-89, CWE-117, CWE-200, CWE-328, CWE-400, CWE-532, CWE-693, CWE-918
+- **Severity:** n/a (new opt-in code)
+- **Affected:** `crates/nexus-runtime` (`fourth_mode_deep_grid.rs`, `fourth_mode_iii_v_closure.rs`), workspace `Cargo.toml`
+- **What changed:** added `minijinja =3.1.0` (fuel-limited chat template rendering, no filesystem loader) and optional
+  `fuser =0.19.0` (feature `fuse-mount`, read-only mount). OSV API queried 2026-12-08 for fuser 0.19.0, minijinja 3.1.0,
+  nix 0.31.4, num_enum(_derive) 0.7.6, page_size 0.6.0, proc-macro-crate 3.5.0, ref-cast(-impl) 1.0.27,
+  toml_edit 0.25.21, bindgen 0.73.2: no advisories. Harness: signed Merkle roots checked before state loads, deny-by-default
+  verifier gate, bound SQL parameters, outbound secret scrubbing, JSON-escaped logs, size caps, no `unsafe`. Closure:
+  host allow-list + https-only pulls with SHA-256 pinning and `.partial` + rename, loopback-only projection server
+  with connection/header/time caps, symlink-free repo walk under a canonical root, signed scorecards.
+- **Why it is secure now:** NIST SI-7, SI-10, SC-8, SC-28, AC-4, AU-9; OWASP ASVS V5/V12; fail closed.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_deep_grid_harness`, `--lib fourth_mode_deep_grid`,
+  and the FM-V evidence run that follows this change (`HistoryTest/runs/*fourth-mode-caps*`).
+
+
 ## 2026-12-08 — Fourth mode XII-XIII: image-injection firewall, C2PA verification, PDF and sensor gates
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-74 (OWASP LLM01), CWE-347, CWE-295, CWE-409, CWE-400, CWE-190, CWE-125, CWE-79,
