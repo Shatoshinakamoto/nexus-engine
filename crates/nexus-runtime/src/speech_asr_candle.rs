@@ -750,6 +750,89 @@ fn e2s(e: candle_core::Error) -> String {
 mod tests {
     use super::*;
 
+    /// RCR-12 measurement (run by hand: `NEXUS_RCR12_WHISPER_DIR=<whisper folder> NEXUS_RCR12_WAV=<clip.wav>
+    /// cargo test --release -p nexus-runtime --lib rcr12_batched_whisper -- --ignored --nocapture`). A ring of
+    /// concurrent transcriptions over one model would run N windows through the encoder and N decoder steps as one
+    /// batch. This times N separate passes against one batch of N on the real model, checks the batch gives the same
+    /// first-step logits, and prints the speed-up. RCR-12 is only built if the batch is clearly faster (owner rule
+    /// 2026-12-06).
+    #[test]
+    #[ignore = "needs a Whisper folder and a WAV clip; a CPU timing, run by hand"]
+    fn rcr12_batched_whisper() {
+        let dir = std::env::var("NEXUS_RCR12_WHISPER_DIR").expect("set NEXUS_RCR12_WHISPER_DIR");
+        let wav = std::fs::read(std::env::var("NEXUS_RCR12_WAV").expect("set NEXUS_RCR12_WAV")).unwrap();
+        let n: usize = std::env::var("NEXUS_RCR12_N").ok().and_then(|v| v.parse().ok()).unwrap_or(4);
+        let steps = 24usize;
+        let mut asr = WhisperAsr::load(Path::new(&dir)).unwrap();
+        let pcm = decode_wav_to_mono_16k(&wav).unwrap();
+        let chunk = &pcm.samples[..pcm.samples.len().min(m::N_SAMPLES)];
+        let n_mels = asr.config.num_mel_bins;
+        let mel = audio::pcm_to_mel(&asr.config, chunk, &asr.filters);
+        let frames = mel.len() / n_mels;
+        let mel = Tensor::from_vec(mel, (1, n_mels, frames), &asr.device).unwrap();
+        let mel = mel.narrow(2, 0, frames.min(m::N_FRAMES)).unwrap();
+        let mel_n = Tensor::cat(&vec![&mel; n], 0).unwrap();
+        let tokens: Vec<u32> = vec![asr.sot, asr.no_timestamps];
+        let dev = asr.device.clone();
+        // Encoder: N separate windows vs one batch of N.
+        asr.model.encoder.forward(&mel, true).unwrap(); // warm-up
+        let t0 = std::time::Instant::now();
+        let mut feats = Vec::new();
+        for _ in 0..n {
+            feats.push(asr.model.encoder.forward(&mel, true).unwrap());
+        }
+        let enc_sep = t0.elapsed().as_secs_f64();
+        let t1 = std::time::Instant::now();
+        let feats_n = asr.model.encoder.forward(&mel_n, true).unwrap();
+        let enc_batch = t1.elapsed().as_secs_f64();
+        // Decoder: `steps` greedy-shaped steps (the sequence grows by one token each step), N sessions.
+        let step = |asr: &mut WhisperAsr, f: &Tensor, b: usize, len: usize| -> Tensor {
+            let ids: Vec<u32> = (0..len).map(|k| *tokens.get(k).unwrap_or(&440)).collect();
+            let t = Tensor::new(ids.as_slice(), &dev).unwrap().unsqueeze(0).unwrap();
+            let t = Tensor::cat(&vec![&t; b], 0).unwrap();
+            let ys = asr.model.decoder.forward(&t, f, len == 2).unwrap();
+            let (_, seq, _) = ys.dims3().unwrap();
+            asr.model.decoder.final_linear(&ys.i((.., seq - 1..)).unwrap()).unwrap()
+        };
+        let t2 = std::time::Instant::now();
+        let mut first_sep = None;
+        for f in &feats {
+            asr.model.reset_kv_cache();
+            for len in 2..2 + steps {
+                let lg = step(&mut asr, f, 1, len);
+                if first_sep.is_none() {
+                    first_sep = Some(lg);
+                }
+            }
+        }
+        let dec_sep = t2.elapsed().as_secs_f64();
+        let t3 = std::time::Instant::now();
+        asr.model.reset_kv_cache();
+        let mut first_batch = None;
+        for len in 2..2 + steps {
+            let lg = step(&mut asr, &feats_n, n, len);
+            if first_batch.is_none() {
+                first_batch = Some(lg);
+            }
+        }
+        let dec_batch = t3.elapsed().as_secs_f64();
+        let d = (first_batch.unwrap().i(0..1).unwrap() - first_sep.unwrap())
+            .unwrap()
+            .abs()
+            .unwrap()
+            .flatten_all()
+            .unwrap()
+            .max(0)
+            .unwrap()
+            .to_scalar::<f32>()
+            .unwrap();
+        println!(
+            "{{\"n\":{n},\"steps\":{steps},\"enc_sep_s\":{enc_sep:.3},\"enc_batch_s\":{enc_batch:.3},\"enc_speedup\":{:.3},\"dec_sep_s\":{dec_sep:.3},\"dec_batch_s\":{dec_batch:.3},\"dec_speedup\":{:.3},\"first_logits_max_abs_diff\":{d:e}}}",
+            enc_sep / enc_batch,
+            dec_sep / dec_batch
+        );
+    }
+
     fn wav(rate: u32, ch: u16, bits: u16, tag: u16, data: &[u8]) -> Vec<u8> {
         let mut w = Vec::new();
         w.extend_from_slice(b"RIFF");

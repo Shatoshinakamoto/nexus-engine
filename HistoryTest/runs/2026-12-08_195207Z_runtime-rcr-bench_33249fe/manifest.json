@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9e8b01e574cbc29f3c243eaf7955a490b9b26dad1ae43b3b7068d1c10a8ea0cd",
+   "size": 1586
+  },
+  "command.txt": {
+   "sha256": "ba193d0a7de63941ddbec39d9c1aea35d6b82b9c66f1ef3de00c8388a76183be",
+   "size": 194
+  },
+  "environment.md": {
+   "sha256": "adca7c05fb334bd8b5c7cb8b9b2e1c619a244d730a049bb2fdf10361e6db0eae",
+   "size": 290
+  },
+  "logs/output.log": {
+   "sha256": "a76763286b8626aa7aa6a7abf34774f7f8458613c232c2277d1fc84c81425f4f",
+   "size": 718
+  },
+  "results/summary.txt": {
+   "sha256": "975b5e8d15128fd2fda4dcb5a83a4d10fdc2ba4c572f6221e8106d1cb41f6c49",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "37d23c790bcf59e271879b798e33c9c8616d847a19d02571939d6e0df6298547",
+  "run_id": "2026-12-08_194323Z_runtime-rcr-bench_33249fe"
+ },
+ "run": {
+  "area": "runtime-rcr-bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "33249fe9e70fbeaab277aed758d0d248a3737eed",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:52:07Z",
+  "dirty": true,
+  "duration_s": 221.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_195207Z_runtime-rcr-bench_33249fe",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-11 shared U-Net pass and RCR-12 batched Whisper (serial rerun)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

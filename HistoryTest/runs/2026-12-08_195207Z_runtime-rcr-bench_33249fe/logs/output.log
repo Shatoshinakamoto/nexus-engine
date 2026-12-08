@@ -1,0 +1,14 @@
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-bb309609e79b6839)
+
+running 2 tests
+test image_diffusion_sd::tests::rcr11_shared_unet_pass ... {"rcr11_max_abs_diff":0e0}
+{"rcr11_max_abs_diff":0e0}
+{"rcr11_max_abs_diff":0e0}
+{"res":512,"reps":3,"two_batch2_s":32.915,"one_batch4_s":29.379,"speedup":1.120}
+ok
+test speech_asr_candle::tests::rcr12_batched_whisper ... {"n":4,"steps":24,"enc_sep_s":1.881,"enc_batch_s":2.042,"enc_speedup":0.921,"dec_sep_s":4.270,"dec_batch_s":3.412,"dec_speedup":1.252,"first_logits_max_abs_diff":0e0}
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1139 filtered out; finished in 221.40s
+

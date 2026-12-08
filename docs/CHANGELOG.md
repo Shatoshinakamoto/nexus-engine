@@ -1,3 +1,11 @@
+## 2026-12-08 — RCR / MPI / MPX leftover rows reviewed and measured
+
+### Added
+- Hand-run timing tests `image_diffusion_sd::tests::rcr11_shared_unet_pass` and `speech_asr_candle::tests::rcr12_batched_whisper` (ignored by default): shared batched U-Net pass for two diffusion requests (1.12x, bit-identical) and batched Whisper windows (about 1.13x); both features parked under the build-only-what-helps rule.
+
+### Changed
+- Plans: RCR-4 and RCR-13 closed, RCR-7 moved to the PC pass, RCR-11 / RCR-12 measured and parked; MPI-11 and MPX-4 real Ollama runs moved to the PC pass; MPX-3 measured on Gemma 4 E2B (continues instead of restarting).
+
 ## 2026-12-08 — NFL-4: pre-quantised safetensors (GPTQ, AWQ, MLX, FP8) load natively
 
 ### Added

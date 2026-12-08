@@ -492,6 +492,56 @@ pub fn find_sd2_multistep_dir(models_dir: &Path) -> Option<PathBuf> {
 mod tests {
     use super::*;
 
+    /// RCR-11 measurement (run by hand: `NEXUS_RCR11_SD_DIR=<sd2.1-base folder> cargo test --release -p nexus-runtime
+    /// --lib rcr11_shared_unet_pass -- --ignored --nocapture`). Two guided requests at the same denoising step can
+    /// share one U-Net pass (batch 4) instead of two passes of batch 2. This times both on the real SD 2.1 base U-Net
+    /// at `NEXUS_RCR11_RES` (default 512) and prints the ratio; RCR-11 is only built if the shared pass is clearly
+    /// faster (owner rule 2026-12-06: build only what a benchmark shows helps).
+    #[test]
+    #[ignore = "needs the SD 2.1 base folder; a CPU timing, run by hand"]
+    fn rcr11_shared_unet_pass() {
+        let dir = std::env::var("NEXUS_RCR11_SD_DIR").expect("set NEXUS_RCR11_SD_DIR");
+        let res: usize = std::env::var("NEXUS_RCR11_RES").ok().and_then(|v| v.parse().ok()).unwrap_or(512);
+        let reps: usize = std::env::var("NEXUS_RCR11_REPS").ok().and_then(|v| v.parse().ok()).unwrap_or(3);
+        let p = SdPipeline::load(Path::new(&dir)).unwrap();
+        let e = p.embed_text("a lighthouse on a cliff at sunset").unwrap();
+        let text2 = Tensor::cat(&[&e, &e], 0).unwrap();
+        let text4 = Tensor::cat(&[&e, &e, &e, &e], 0).unwrap();
+        let l = res / 8;
+        let mut rng = crate::image_diffusion_candle::Rng(7);
+        let mut lat = |n: usize| {
+            let v: Vec<f32> = (0..n * 4 * l * l).map(|_| rng.normal()).collect();
+            Tensor::from_vec(v, (n, 4, l, l), p.device()).unwrap()
+        };
+        let (a, b) = (lat(2), lat(2));
+        let ab = Tensor::cat(&[&a, &b], 0).unwrap();
+        // Warm-up (first pass pays page faults of the mapped weights).
+        p.unet_forward(&a, 500.0, &text2).unwrap();
+        let (mut sep, mut shared) = (Vec::new(), Vec::new());
+        for _ in 0..reps {
+            let t0 = std::time::Instant::now();
+            let ya = p.unet_forward(&a, 500.0, &text2).unwrap();
+            let yb = p.unet_forward(&b, 500.0, &text2).unwrap();
+            sep.push(t0.elapsed().as_secs_f64());
+            let t1 = std::time::Instant::now();
+            let yab = p.unet_forward(&ab, 500.0, &text4).unwrap();
+            shared.push(t1.elapsed().as_secs_f64());
+            // The shared pass must give the same predictions as the separate ones (batch rows are independent).
+            let d = (Tensor::cat(&[&ya, &yb], 0).unwrap() - &yab).unwrap().abs().unwrap().max_all().unwrap();
+            let d: f32 = d.to_scalar().unwrap();
+            println!("{{\"rcr11_max_abs_diff\":{d:e}}}");
+        }
+        let med = |v: &mut Vec<f64>| {
+            v.sort_by(|x, y| x.partial_cmp(y).unwrap());
+            v[v.len() / 2]
+        };
+        let (s, h) = (med(&mut sep), med(&mut shared));
+        println!(
+            "{{\"res\":{res},\"reps\":{reps},\"two_batch2_s\":{s:.3},\"one_batch4_s\":{h:.3},\"speedup\":{:.3}}}",
+            s / h
+        );
+    }
+
     #[test]
     fn gelu_choice_defaults_to_exact() {
         assert!(exact_gelu_from_env(None));
