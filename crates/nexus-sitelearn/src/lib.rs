@@ -39,6 +39,7 @@ pub mod extract;
 pub mod fetch;
 pub mod intent;
 pub mod learner;
+pub mod mcp;
 pub mod ledger;
 pub mod net;
 pub mod robots;

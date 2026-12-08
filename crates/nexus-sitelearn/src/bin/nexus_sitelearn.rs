@@ -115,6 +115,19 @@ enum Cmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// Serve the agent tools over MCP (stdio, JSON-RPC 2.0): `site_status`, and `learn_site` only with
+    /// `--allow-learn`. Register it in the NEXUS MCP gateway (NEXUS_MCP_SERVERS).
+    Mcp {
+        /// Offer `learn_site` (queues a site; the slow background crawler reads it). Off by default.
+        #[arg(long)]
+        allow_learn: bool,
+        /// Requester label for quotas and provenance (the model cannot change it).
+        #[arg(long, default_value = "agent")]
+        requester: String,
+        /// Database used when a call names none.
+        #[arg(long)]
+        catdb: Option<String>,
+    },
     /// Verify and import a peer's bundle. Its key must be in `trusted_bundle_keys`.
     Import {
         file: PathBuf,
@@ -233,6 +246,15 @@ async fn run(cli: Cli) -> Result<serde_json::Value, SiteLearnError> {
                 serde_json::json!({"summary": summary, "changes": sl.ledger().changes(site, generation, limit.min(10_000))?}),
             )
         }
+        Cmd::Mcp { allow_learn, requester, catdb } => {
+            nexus_sitelearn::learner::validate_requester(&requester)?;
+            if let Some(c) = &catdb {
+                nexus_catdb::validate_db_name(c).map_err(|_| SiteLearnError("bad_name"))?;
+            }
+            let o = nexus_sitelearn::mcp::McpOptions { allow_learn, requester, default_catdb: catdb };
+            serve_mcp(&mut sl, &o).await?;
+            return Ok(serde_json::json!({"stopped": true}));
+        }
         Cmd::Key => Ok(serde_json::json!({"public_key": sl.public_key()?})),
         Cmd::Export { site, out } => {
             let b = sl.export_bundle(site)?;
@@ -264,4 +286,46 @@ async fn run(cli: Cli) -> Result<serde_json::Value, SiteLearnError> {
         }
     };
     v.map_err(|_| SiteLearnError("store"))
+}
+
+/// Line-delimited JSON-RPC over stdin/stdout. Answers go to stdout only; nothing else is printed there.
+async fn serve_mcp(sl: &mut SiteLearner, o: &nexus_sitelearn::mcp::McpOptions) -> Result<(), SiteLearnError> {
+    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
+    let mut reader = tokio::io::BufReader::new(tokio::io::stdin());
+    let mut out = tokio::io::stdout();
+    let max = nexus_sitelearn::mcp::MAX_LINE_BYTES;
+    loop {
+        // SECURITY: read at most max+1 bytes per message, so an endless line cannot grow memory (CWE-400).
+        let mut buf = Vec::new();
+        let n = (&mut reader).take(max as u64 + 1).read_until(b'\n', &mut buf).await.map_err(|_| SiteLearnError("io"))?;
+        if n == 0 {
+            break;
+        }
+        let answer = if buf.len() > max {
+            // Skip the rest of the oversized line before answering.
+            let mut skip = Vec::new();
+            loop {
+                skip.clear();
+                let m = (&mut reader).take(64 * 1024).read_until(b'\n', &mut skip).await.map_err(|_| SiteLearnError("io"))?;
+                if m == 0 || skip.ends_with(b"\n") {
+                    break;
+                }
+            }
+            Some(serde_json::json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "message too large"}}))
+        } else if buf.iter().all(|b| b.is_ascii_whitespace()) {
+            None
+        } else {
+            match serde_json::from_slice::<serde_json::Value>(&buf) {
+                Ok(msg) => nexus_sitelearn::mcp::handle(sl, o, &msg).await,
+                Err(_) => Some(serde_json::json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "parse error"}})),
+            }
+        };
+        if let Some(a) = answer {
+            let mut text = a.to_string();
+            text.push('\n');
+            out.write_all(text.as_bytes()).await.map_err(|_| SiteLearnError("io"))?;
+            out.flush().await.map_err(|_| SiteLearnError("io"))?;
+        }
+    }
+    Ok(())
 }
