@@ -169,6 +169,7 @@ runs.
 | 2026-12-08 05:25:00 | unx-run15-draft-live | `b2a36f7` | pass | [UNX-RUN-15 draft model on real Qwen models (live HTTP)](runs/2026-12-08_052500Z_unx-run15-draft-live_b2a36f7/RUN.md) |
 | 2026-12-08 05:18:26 | fourth-mode-caps | `9a01d0f` | pass | [Fourth mode Domain XIV endpoints CAP-544/550/552/554/559/560](runs/2026-12-08_051826Z_fourth-mode-caps_9a01d0f/RUN.md) |
 | 2026-12-08 05:05:00 | unx-run25-arbiter | `736801d` | pass | [UNX-RUN-25 memory arbiter wired into real engine loads](runs/2026-12-08_050500Z_unx-run25-arbiter_736801d/RUN.md) |
+| 2026-12-08 05:01:15 | fourth-mode-caps | `723ec82` | pass | [FM-V evidence: all 37 TEST_FILES incl. IX-X CAP-340/358/376/382/396/399 and 114 profile rows](runs/2026-12-08_050115Z_fourth-mode-caps_723ec82/RUN.md) |
 | 2026-12-08 04:58:41 | fourth-mode-caps | `0ecf45b` | pass | [FM-V evidence: all TEST_FILES incl. Domain VIII deep grid columns 2/12/13/24](runs/2026-12-08_045841Z_fourth-mode-caps_0ecf45b/RUN.md) |
 | 2026-12-08 04:56:00 | vision-clip | `dbe3544` | pass | [Native CLIP image embeddings and zero-shot labels vs transformers](runs/2026-12-08_045600Z_vision-clip_dbe3544/RUN.md) |
 | 2026-12-08 04:53:03 | fourth-mode-caps | `7bd2bda` | pass | [FM-V all TEST_FILES incl. Domain VII deep columns 2, 12, 13](runs/2026-12-08_045303Z_fourth-mode-caps_7bd2bda/RUN.md) |

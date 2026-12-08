@@ -69,7 +69,10 @@
 ### Evidence
 - Run `HistoryTest/runs/2026-12-08_040726Z_fourth-mode-caps_34f9a78` (verdict fail, kept): every IX-X test passed;
   the Domain VIII timing test `cap1358_validator_savepoint_rollback_and_recovery` failed (median rollback 1.15 ms
-  vs a 1 ms bound) while another build loaded the CPU. The ticking run follows in the next entry / commit.
+  vs a 1 ms bound) while another build loaded the CPU.
+- Run `HistoryTest/runs/2026-12-08_050115Z_fourth-mode-caps_723ec82` (verdict pass, 1,515 tests over all 37
+  TEST_FILES, real-model and zk files in --release): ticks CAP-358 and CAP-396; with earlier runs every Domain IX-X
+  base and extended row is verified (IX 117 / 1,117, X 117 / 1,117). FM-V total 10,664 / 16,860.
 ## 2026-12-08 - Native CLIP vision encoder (UNX-RUN-16)
 
 ### Added
