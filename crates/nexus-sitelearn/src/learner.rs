@@ -124,9 +124,18 @@ pub enum RequestOutcome {
         next_allowed_at: i64,
     },
     /// Already being learned (this request is merged into it).
-    InProgress { site_id: i64, scope: String, pages_learned: i64, queued: i64 },
+    InProgress {
+        site_id: i64,
+        scope: String,
+        pages_learned: i64,
+        queued: i64,
+    },
     /// Window over: a refresh generation started (unchanged pages cost one conditional request).
-    RefreshStarted { site_id: i64, scope: String, generation: i64 },
+    RefreshStarted {
+        site_id: i64,
+        scope: String,
+        generation: i64,
+    },
 }
 
 /// What one tick did.
@@ -152,6 +161,24 @@ pub struct TickReport {
     pub budget_exhausted: bool,
     /// Learning is switched off.
     pub disabled: bool,
+    /// Every crawling site's requester is over `pages_per_user_per_day`.
+    pub user_quota_reached: bool,
+    /// Pages skipped on refresh because the sitemap's `<lastmod>` is older than the copy.
+    pub skipped_by_lastmod: u32,
+    /// Sitemaps read.
+    pub sitemaps_read: u32,
+    /// Change summary of every site that finished in this tick (SL-8).
+    pub finished: Vec<FinishedSite>,
+}
+
+/// A site that finished a generation, with what changed (SL-8 refresh summary).
+#[derive(Debug, Clone, Default, Serialize, PartialEq)]
+pub struct FinishedSite {
+    pub site_id: i64,
+    pub scope: String,
+    pub status: String,
+    pub pages_learned: i64,
+    pub changes: crate::ledger::ChangeSummary,
 }
 
 /// The engine. One instance per task; several instances may share one ledger file (SQLite WAL).
@@ -168,7 +195,9 @@ pub struct SiteLearner {
 pub fn validate_requester(who: &str) -> Result<&str, SiteLearnError> {
     if who.is_empty()
         || who.len() > 64
-        || !who.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'@' | b'-'))
+        || !who
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'@' | b'-'))
     {
         return Err(SiteLearnError("bad_requester"));
     }
@@ -182,10 +211,19 @@ impl SiteLearner {
     }
 
     /// Same, with a chosen resolver (tests, air-gapped setups).
-    pub fn with_resolver(cfg: SiteLearnConfig, catdb_dir: &Path, resolver: Arc<dyn Resolver>) -> Result<Self, SiteLearnError> {
+    pub fn with_resolver(
+        cfg: SiteLearnConfig,
+        catdb_dir: &Path,
+        resolver: Arc<dyn Resolver>,
+    ) -> Result<Self, SiteLearnError> {
         cfg.validate()?;
         let ledger = Ledger::open(catdb_dir.join(LEDGER_FILE))?;
-        Ok(Self { cfg, ledger, catdb_dir: catdb_dir.to_path_buf(), resolver })
+        Ok(Self {
+            cfg,
+            ledger,
+            catdb_dir: catdb_dir.to_path_buf(),
+            resolver,
+        })
     }
 
     /// The config in use.
@@ -196,6 +234,41 @@ impl SiteLearner {
     /// The ledger (read access for status pages).
     pub fn ledger(&self) -> &Ledger {
         &self.ledger
+    }
+
+    /// This node's bundle signing public key (hex), created on first use (SL-7).
+    pub fn public_key(&self) -> Result<String, SiteLearnError> {
+        crate::bundle::public_key_hex(&self.catdb_dir)
+    }
+
+    /// Signs and returns a bundle of one learned site (SL-7). See [`crate::bundle::export`].
+    pub fn export_bundle(
+        &self,
+        site_id: i64,
+    ) -> Result<crate::bundle::SignedBundle, SiteLearnError> {
+        crate::bundle::export(&self.ledger, &self.catdb_dir, site_id)
+    }
+
+    /// Verifies and imports a peer's bundle (SL-7). Only publishers in `trusted_bundle_keys`
+    /// (or this node's own key) are accepted. See [`crate::bundle::import`].
+    pub fn import_bundle(
+        &mut self,
+        b: &crate::bundle::SignedBundle,
+        catdb: &str,
+        category: Option<&str>,
+    ) -> Result<crate::bundle::ImportOutcome, SiteLearnError> {
+        // SECURITY: imports are refused while the switch is off, like crawls (deny by default).
+        if !self.cfg.enabled {
+            return Err(SiteLearnError("disabled"));
+        }
+        crate::bundle::import(
+            &mut self.ledger,
+            &self.cfg,
+            &self.catdb_dir,
+            b,
+            catdb,
+            category,
+        )
     }
 
     fn catdb_path(&self, name: &str) -> PathBuf {
@@ -213,13 +286,17 @@ impl SiteLearner {
         }
         let who = validate_requester(&req.requested_by)?;
         validate_db_name(&req.catdb).map_err(|_| SiteLearnError("bad_name"))?;
-        if req.refresh_days.is_some_and(|d| !(1..=ceiling::MAX_REFRESH_DAYS).contains(&d))
+        if req
+            .refresh_days
+            .is_some_and(|d| !(1..=ceiling::MAX_REFRESH_DAYS).contains(&d))
             || req.max_pages == Some(0)
         {
             return Err(SiteLearnError("bad_config"));
         }
         // SECURITY: per-user daily quota before any network work (CWE-770).
-        if self.ledger.requests_since(who, now - DAY_MS)? >= self.cfg.requests_per_user_per_day as i64 {
+        if self.ledger.requests_since(who, now - DAY_MS)?
+            >= self.cfg.requests_per_user_per_day as i64
+        {
             return Err(SiteLearnError("quota_exceeded"));
         }
         let audit_url = normalize_url(&req.url).unwrap_or_else(|_| "invalid".into());
@@ -229,16 +306,28 @@ impl SiteLearner {
             Err(e) => (None, e.0),
         };
         // SECURITY: every request is audited, refused ones included (NIST AU-2/AU-3).
-        self.ledger.log_request(now, who, &audit_url, site, outcome)?;
+        self.ledger
+            .log_request(now, who, &audit_url, site, outcome)?;
         result
     }
 
-    async fn request_inner(&mut self, req: &LearnRequest, who: &str, now: i64) -> Result<RequestOutcome, SiteLearnError> {
+    async fn request_inner(
+        &mut self,
+        req: &LearnRequest,
+        who: &str,
+        now: i64,
+    ) -> Result<RequestOutcome, SiteLearnError> {
         let seed = check_url(&req.url, &self.cfg)?;
         let host = host_string(&seed)?;
-        let port = seed.port_or_known_default().ok_or(SiteLearnError("bad_url"))?;
+        let port = seed
+            .port_or_known_default()
+            .ok_or(SiteLearnError("bad_url"))?;
         // SECURITY: refuse private targets at request time, not only at fetch time (CWE-918).
-        let allow_private = self.cfg.insecure_allow_private_hosts.iter().any(|h| h.eq_ignore_ascii_case(&host));
+        let allow_private = self
+            .cfg
+            .insecure_allow_private_hosts
+            .iter()
+            .any(|h| h.eq_ignore_ascii_case(&host));
         resolve_checked(self.resolver.as_ref(), &host, port, allow_private).await?;
         let scope = SiteScope::from_seed(&seed, req.whole_host)?;
 
@@ -257,12 +346,22 @@ impl SiteLearner {
             return Err(SiteLearnError("too_many_sites"));
         }
         let category = match &req.category {
-            Some(c) => parse_category(c).map_err(|_| SiteLearnError("bad_category"))?.join("/"),
+            Some(c) => parse_category(c)
+                .map_err(|_| SiteLearnError("bad_category"))?
+                .join("/"),
             None => default_category(&scope),
         };
-        let refresh_days = req.refresh_days.unwrap_or_else(|| self.cfg.refresh_days_for(&category));
-        let max_pages = req.max_pages.unwrap_or(self.cfg.max_pages_per_site).min(self.cfg.max_pages_per_site);
-        let max_depth = req.max_depth.unwrap_or(self.cfg.max_depth).min(self.cfg.max_depth);
+        let refresh_days = req
+            .refresh_days
+            .unwrap_or_else(|| self.cfg.refresh_days_for(&category));
+        let max_pages = req
+            .max_pages
+            .unwrap_or(self.cfg.max_pages_per_site)
+            .min(self.cfg.max_pages_per_site);
+        let max_depth = req
+            .max_depth
+            .unwrap_or(self.cfg.max_depth)
+            .min(self.cfg.max_depth);
         let seed_norm = normalize_url(seed.as_str())?;
         let seed_key = key_of(&seed_norm);
         let site_key = scope.key();
@@ -299,7 +398,13 @@ impl SiteLearner {
         for s in self.ledger.sites()? {
             let (scheme, host, port, prefix, _) = self.ledger.site_scope(s.id)?;
             let github_repo = host == "github.com" && prefix.matches('/').count() >= 2;
-            let scope = SiteScope { scheme, host, port, prefix, github_repo };
+            let scope = SiteScope {
+                scheme,
+                host,
+                port,
+                prefix,
+                github_repo,
+            };
             if scope.contains(seed) {
                 return Ok(Some(s.id));
             }
@@ -309,19 +414,36 @@ impl SiteLearner {
 
     fn existing_outcome(&mut self, s: SiteRow, now: i64) -> Result<RequestOutcome, SiteLearnError> {
         match s.status.as_str() {
-            "crawling" => Ok(RequestOutcome::InProgress { site_id: s.id, scope: s.scope, pages_learned: s.pages_learned, queued: s.queued }),
+            "crawling" => Ok(RequestOutcome::InProgress {
+                site_id: s.id,
+                scope: s.scope,
+                pages_learned: s.pages_learned,
+                queued: s.queued,
+            }),
             "paused" => {
                 self.ledger.set_site_status(s.id, "crawling", None)?;
-                Ok(RequestOutcome::InProgress { site_id: s.id, scope: s.scope, pages_learned: s.pages_learned, queued: s.queued })
+                Ok(RequestOutcome::InProgress {
+                    site_id: s.id,
+                    scope: s.scope,
+                    pages_learned: s.pages_learned,
+                    queued: s.queued,
+                })
             }
             "failed" => {
                 // Nothing was learned last time: no window applies (the daily quota still does).
                 let generation = self.ledger.start_generation(s.id, now)?;
-                Ok(RequestOutcome::RefreshStarted { site_id: s.id, scope: s.scope, generation })
+                Ok(RequestOutcome::RefreshStarted {
+                    site_id: s.id,
+                    scope: s.scope,
+                    generation,
+                })
             }
             _ => {
                 // `idle` or `blocked`: the window decides.
-                let last = s.last_completed_at.or(s.last_started_at).unwrap_or(s.created_at);
+                let last = s
+                    .last_completed_at
+                    .or(s.last_started_at)
+                    .unwrap_or(s.created_at);
                 let next_allowed_at = last + s.refresh_days * DAY_MS;
                 if now < next_allowed_at {
                     Ok(RequestOutcome::AlreadyLearned {
@@ -335,7 +457,11 @@ impl SiteLearner {
                     })
                 } else {
                     let generation = self.ledger.start_generation(s.id, now)?;
-                    Ok(RequestOutcome::RefreshStarted { site_id: s.id, scope: s.scope, generation })
+                    Ok(RequestOutcome::RefreshStarted {
+                        site_id: s.id,
+                        scope: s.scope,
+                        generation,
+                    })
                 }
             }
         }
@@ -346,16 +472,25 @@ impl SiteLearner {
         let c = &self.cfg;
         let per_hour_tick = c.pages_per_tick as u64 * 3600 / c.tick_secs.max(1);
         let per_hour_host = 3_600_000 / c.min_host_delay_ms.max(1);
-        let per_hour = per_hour_tick.min(per_hour_host).min(c.max_pages_per_hour as u64).max(1);
+        let per_hour = per_hour_tick
+            .min(per_hour_host)
+            .min(c.max_pages_per_hour as u64)
+            .max(1);
         (pages as u64 * 60).div_ceil(per_hour)
     }
 
     /// Changes a site's refresh window / background refresh.
-    pub fn set_refresh(&self, site_id: i64, refresh_days: u32, auto_refresh: bool) -> Result<(), SiteLearnError> {
+    pub fn set_refresh(
+        &self,
+        site_id: i64,
+        refresh_days: u32,
+        auto_refresh: bool,
+    ) -> Result<(), SiteLearnError> {
         if !(1..=ceiling::MAX_REFRESH_DAYS).contains(&refresh_days) {
             return Err(SiteLearnError("bad_config"));
         }
-        self.ledger.set_site_refresh(site_id, refresh_days, auto_refresh)
+        self.ledger
+            .set_site_refresh(site_id, refresh_days, auto_refresh)
     }
 
     /// Pauses (`true`) or resumes a site's crawl.
@@ -370,7 +505,11 @@ impl SiteLearner {
 
     /// Removes a site from the ledger; with `forget_passages`, also forgets every passage it
     /// taught from its catdb (exact forget, overwritten on disk). Returns passages forgotten.
-    pub fn forget_site(&mut self, site_id: i64, forget_passages: bool) -> Result<usize, SiteLearnError> {
+    pub fn forget_site(
+        &mut self,
+        site_id: i64,
+        forget_passages: bool,
+    ) -> Result<usize, SiteLearnError> {
         let s = self.ledger.site(site_id)?;
         let ids = self.ledger.delete_site(site_id)?;
         let mut n = 0;
@@ -405,7 +544,9 @@ impl SiteLearner {
             let now = now_ms();
             let (pages, bytes) = self.ledger.usage(now)?;
             // SECURITY: global hourly budget protects the user's connection and the targets (CWE-770).
-            if pages >= self.cfg.max_pages_per_hour as i64 || bytes >= self.cfg.max_bytes_per_hour as i64 {
+            if pages >= self.cfg.max_pages_per_hour as i64
+                || bytes >= self.cfg.max_bytes_per_hour as i64
+            {
                 rep.budget_exhausted = true;
                 break;
             }
@@ -415,7 +556,17 @@ impl SiteLearner {
             }
             let mut ready = None;
             let mut earliest = i64::MAX;
+            let mut over_quota = 0usize;
+            let n_sites = sites.len();
             for id in sites {
+                // SECURITY: per-requester daily page quota (CWE-770, SL-6).
+                let who = self.ledger.site(id)?.requested_by;
+                if self.ledger.user_pages_today(&who, now)?
+                    >= self.cfg.pages_per_user_per_day as i64
+                {
+                    over_quota += 1;
+                    continue;
+                }
                 let (scheme, host, port, _, _) = self.ledger.site_scope(id)?;
                 let h = self.ledger.host(&host_key(&scheme, &host, port))?;
                 if h.next_at <= now {
@@ -424,8 +575,13 @@ impl SiteLearner {
                 }
                 earliest = earliest.min(h.next_at);
             }
+            if over_quota == n_sites {
+                rep.user_quota_reached = true;
+                break;
+            }
             match ready {
                 Some(id) => self.step(id, &mut rep).await?,
+                None if earliest == i64::MAX => break,
                 None => {
                     let wait = Duration::from_millis((earliest - now).max(0) as u64);
                     if started.elapsed() + wait > max_wait {
@@ -462,7 +618,13 @@ impl SiteLearner {
         let (scheme, host, port, prefix, _) = self.ledger.site_scope(site_id)?;
         let hk = host_key(&scheme, &host, port);
         let github_repo = host == "github.com" && prefix.matches('/').count() >= 2;
-        let scope = SiteScope { scheme: scheme.clone(), host: host.clone(), port, prefix, github_repo };
+        let scope = SiteScope {
+            scheme: scheme.clone(),
+            host: host.clone(),
+            port,
+            prefix,
+            github_repo,
+        };
         let mut h = self.ledger.host(&hk)?;
 
         // 1. robots.txt (cached).
@@ -480,33 +642,62 @@ impl SiteLearner {
             Some("unreachable") => Robots::disallow_all(),
             _ => Robots::allow_all(),
         };
-        if robots.crawl_delay_ms.is_some_and(|d| d > ceiling::MAX_CRAWL_DELAY_MS) {
-            self.ledger.set_site_status(site_id, "blocked", Some("crawl_delay_too_long"))?;
+        if robots
+            .crawl_delay_ms
+            .is_some_and(|d| d > ceiling::MAX_CRAWL_DELAY_MS)
+        {
+            self.ledger
+                .set_site_status(site_id, "blocked", Some("crawl_delay_too_long"))?;
             return Ok(());
         }
 
-        // 2. next link.
+        // 2. sitemaps: seed once per site (rows are re-queued by every refresh generation).
+        if self.cfg.use_sitemaps
+            && self.cfg.max_sitemaps_per_site > 0
+            && self.ledger.sitemap_count(site_id)? == 0
+        {
+            let listed: Vec<String> = robots.sitemaps.clone();
+            let candidates = if listed.is_empty() {
+                vec![format!("{hk}/sitemap.xml")]
+            } else {
+                listed
+            };
+            for sm in candidates
+                .into_iter()
+                .take(self.cfg.max_sitemaps_per_site as usize)
+            {
+                self.enqueue_sitemap(&site, &scope, &sm, now)?;
+            }
+        }
+
+        // 3. next link.
         let Some(link) = self.ledger.next_queued(site_id)? else {
-            self.ledger.complete_site(site_id, now)?;
-            rep.completed_sites += 1;
+            self.finish(site_id, now, rep)?;
             return Ok(());
         };
         if site.pages_learned >= site.max_pages {
             // Page cap reached: the rest of the queue is dropped for this generation.
             while let Some(l) = self.ledger.next_queued(site_id)? {
-                self.ledger.mark(site_id, &l.url_key, "skipped", Some("page_cap"), false)?;
+                self.ledger
+                    .mark(site_id, &l.url_key, "skipped", Some("page_cap"), false)?;
             }
-            self.ledger.complete_site(site_id, now)?;
-            rep.completed_sites += 1;
+            self.finish(site_id, now, rep)?;
             return Ok(());
         }
         if link.attempts >= MAX_ATTEMPTS {
-            self.ledger.mark(site_id, &link.url_key, "failed", Some("too_many_attempts"), false)?;
+            self.ledger.mark(
+                site_id,
+                &link.url_key,
+                "failed",
+                Some("too_many_attempts"),
+                false,
+            )?;
             rep.failed += 1;
             return Ok(());
         }
         let Ok(url) = Url::parse(&link.url) else {
-            self.ledger.mark(site_id, &link.url_key, "skipped", Some("bad_url"), false)?;
+            self.ledger
+                .mark(site_id, &link.url_key, "skipped", Some("bad_url"), false)?;
             rep.skipped += 1;
             return Ok(());
         };
@@ -516,13 +707,36 @@ impl SiteLearner {
         };
         if !robots.allowed(&pq) {
             // No request is sent for a disallowed link.
-            self.ledger.mark(site_id, &link.url_key, "skipped", Some("robots_disallowed"), false)?;
+            self.ledger.mark(
+                site_id,
+                &link.url_key,
+                "skipped",
+                Some("robots_disallowed"),
+                false,
+            )?;
             rep.skipped += 1;
             return Ok(());
         }
+        if link.kind == "sitemap" {
+            return self
+                .read_sitemap(&site, &scope, &hk, &mut h, &robots, &link, &url, rep)
+                .await;
+        }
 
-        // 3. fetch (conditional when we have validators).
+        // 4. fetch (conditional when we have validators).
         let prev = self.ledger.page(site_id, &link.url_key)?;
+        // The sitemap says the page has not changed since our copy: no request at all (SL-3).
+        if let (Some(p), Some(lm)) = (&prev, link.lastmod) {
+            if p.passage_id.is_some() && p.fetched_at >= lm && p.generation < site.generation {
+                self.ledger
+                    .page_current(site_id, &link.url_key, site.generation)?;
+                self.ledger
+                    .mark(site_id, &link.url_key, "done", None, false)?;
+                rep.unchanged += 1;
+                rep.skipped_by_lastmod += 1;
+                return Ok(());
+            }
+        }
         let in_scope = |u: &Url| scope.contains(u);
         let res = fetch(
             &self.cfg,
@@ -542,27 +756,49 @@ impl SiteLearner {
                 rep.bytes += e.bytes;
                 rep.failed += 1;
                 self.ledger.add_usage(now, 1, e.bytes as i64)?;
+                self.ledger.add_user_pages(&site.requested_by, now, 1)?;
+                // The site removed a page we learned: forget it too (SL-8 `removed`).
+                if matches!(e.status, Some(404) | Some(410)) {
+                    if let Some(p) = &prev {
+                        self.forget_ids(&site.catdb, &p.passage_ids, p.passage_id)?;
+                        self.ledger.remove_page(site_id, &link.url_key)?;
+                        self.ledger.record_change(
+                            site_id,
+                            site.generation,
+                            now,
+                            &link.url,
+                            "removed",
+                            &p.title,
+                        )?;
+                    }
+                }
                 // Back-off: Retry-After when given, else doubling from the host delay.
                 h.errors += 1;
                 h.backoff_ms = match e.retry_after_ms {
                     Some(ms) => ms as i64,
-                    None if is_retryable(e.code.0, e.status) => (h.backoff_ms.max(delay / 2) * 2).min(MAX_BACKOFF_MS),
+                    None if is_retryable(e.code.0, e.status) => {
+                        (h.backoff_ms.max(delay / 2) * 2).min(MAX_BACKOFF_MS)
+                    }
                     None => 0,
                 };
                 h.next_at = now + delay + h.backoff_ms;
                 self.ledger.put_host(&hk, &h)?;
                 if is_retryable(e.code.0, e.status) {
-                    self.ledger.mark(site_id, &link.url_key, "queued", Some(e.code.0), true)?;
+                    self.ledger
+                        .mark(site_id, &link.url_key, "queued", Some(e.code.0), true)?;
                 } else {
-                    self.ledger.mark(site_id, &link.url_key, "skipped", Some(e.code.0), true)?;
+                    self.ledger
+                        .mark(site_id, &link.url_key, "skipped", Some(e.code.0), true)?;
                 }
                 if link.depth == 0 && site.pages_learned == 0 {
-                    self.ledger.set_site_status(site_id, "crawling", Some(e.code.0))?;
+                    self.ledger
+                        .set_site_status(site_id, "crawling", Some(e.code.0))?;
                 }
             }
             Ok(f) => {
                 rep.bytes += f.bytes;
                 self.ledger.add_usage(now, 1, f.bytes as i64)?;
+                self.ledger.add_user_pages(&site.requested_by, now, 1)?;
                 h.errors = 0;
                 h.backoff_ms = 0;
                 h.next_at = now + delay;
@@ -575,13 +811,33 @@ impl SiteLearner {
 
     /// Effective per-host gap: max(config gap, robots Crawl-delay).
     fn host_delay(&self, robots: &Robots) -> i64 {
-        (self.cfg.min_host_delay_ms.max(robots.crawl_delay_ms.unwrap_or(0))).min(ceiling::MAX_CRAWL_DELAY_MS) as i64
+        (self
+            .cfg
+            .min_host_delay_ms
+            .max(robots.crawl_delay_ms.unwrap_or(0)))
+        .min(ceiling::MAX_CRAWL_DELAY_MS) as i64
     }
 
-    async fn fetch_robots(&mut self, scope: &SiteScope, hk: &str, h: &mut HostRow, rep: &mut TickReport) -> Result<(), SiteLearnError> {
-        let robots_url = Url::parse(&format!("{hk}/robots.txt")).map_err(|_| SiteLearnError("bad_url"))?;
+    async fn fetch_robots(
+        &mut self,
+        scope: &SiteScope,
+        hk: &str,
+        h: &mut HostRow,
+        rep: &mut TickReport,
+    ) -> Result<(), SiteLearnError> {
+        let robots_url =
+            Url::parse(&format!("{hk}/robots.txt")).map_err(|_| SiteLearnError("bad_url"))?;
         let same_host = |u: &Url| host_string(u).ok().as_deref() == Some(scope.host.as_str());
-        let res = fetch(&self.cfg, self.resolver.as_ref(), &robots_url, Purpose::Robots, &same_host, None, None).await;
+        let res = fetch(
+            &self.cfg,
+            self.resolver.as_ref(),
+            &robots_url,
+            Purpose::Robots,
+            &same_host,
+            None,
+            None,
+        )
+        .await;
         rep.requests += 1;
         let now = now_ms();
         h.robots_fetched_at = Some(now);
@@ -594,7 +850,10 @@ impl SiteLearner {
                 f.bytes
             }
             // RFC 9309: 4xx = no restrictions.
-            Err(e) if e.status.is_some_and(|s| (400..500).contains(&s) && s != 429) => {
+            Err(e)
+                if e.status
+                    .is_some_and(|s| (400..500).contains(&s) && s != 429) =>
+            {
                 h.robots_state = Some("none".into());
                 h.robots = None;
                 h.crawl_delay_ms = None;
@@ -609,8 +868,177 @@ impl SiteLearner {
         };
         rep.bytes += bytes;
         self.ledger.add_usage(now, 1, bytes as i64)?;
-        h.next_at = now + self.cfg.min_host_delay_ms.max(h.crawl_delay_ms.unwrap_or(0).max(0) as u64).min(ceiling::MAX_CRAWL_DELAY_MS) as i64;
+        h.next_at = now
+            + self
+                .cfg
+                .min_host_delay_ms
+                .max(h.crawl_delay_ms.unwrap_or(0).max(0) as u64)
+                .min(ceiling::MAX_CRAWL_DELAY_MS) as i64;
         self.ledger.put_host(hk, h)?;
+        Ok(())
+    }
+
+    /// Finishes a site's generation and reports what changed (SL-8).
+    fn finish(
+        &mut self,
+        site_id: i64,
+        now: i64,
+        rep: &mut TickReport,
+    ) -> Result<(), SiteLearnError> {
+        self.ledger.complete_site(site_id, now)?;
+        rep.completed_sites += 1;
+        let s = self.ledger.site(site_id)?;
+        let changes = self.ledger.change_summary(site_id, s.generation)?;
+        rep.finished.push(FinishedSite {
+            site_id,
+            scope: s.scope,
+            status: s.status,
+            pages_learned: s.pages_learned,
+            changes,
+        });
+        Ok(())
+    }
+
+    /// Queues one sitemap link if it is on the site's own host and the per-site cap allows.
+    fn enqueue_sitemap(
+        &self,
+        site: &SiteRow,
+        scope: &SiteScope,
+        raw: &str,
+        now: i64,
+    ) -> Result<bool, SiteLearnError> {
+        if self.ledger.sitemap_count(site.id)? >= self.cfg.max_sitemaps_per_site as i64 {
+            return Ok(false);
+        }
+        let Ok(u) = check_url(raw, &self.cfg) else {
+            return Ok(false);
+        };
+        // SECURITY: a sitemap must live on the site's own scheme/host/port (CWE-918).
+        if host_string(&u).ok().as_deref() != Some(scope.host.as_str())
+            || u.scheme() != scope.scheme
+            || u.port_or_known_default() != Some(scope.port)
+        {
+            return Ok(false);
+        }
+        let Ok(norm) = normalize_url(u.as_str()) else {
+            return Ok(false);
+        };
+        self.ledger.enqueue_kind(
+            site.id,
+            &key_of(&norm),
+            &norm,
+            0,
+            now,
+            site.generation,
+            "sitemap",
+            None,
+        )
+    }
+
+    /// Fetches and reads one sitemap: child sitemaps and in-scope page links (with `<lastmod>`).
+    #[allow(clippy::too_many_arguments)]
+    async fn read_sitemap(
+        &mut self,
+        site: &SiteRow,
+        scope: &SiteScope,
+        hk: &str,
+        h: &mut HostRow,
+        robots: &Robots,
+        link: &crate::ledger::QueuedLink,
+        url: &Url,
+        rep: &mut TickReport,
+    ) -> Result<(), SiteLearnError> {
+        let same_host = |u: &Url| host_string(u).ok().as_deref() == Some(scope.host.as_str());
+        let res = fetch(
+            &self.cfg,
+            self.resolver.as_ref(),
+            url,
+            Purpose::Sitemap,
+            &same_host,
+            None,
+            None,
+        )
+        .await;
+        rep.requests += 1;
+        let now = now_ms();
+        let delay = self.host_delay(robots);
+        h.next_at = now + delay;
+        self.ledger.put_host(hk, h)?;
+        let f = match res {
+            Ok(f) => f,
+            Err(e) => {
+                rep.bytes += e.bytes;
+                self.ledger.add_usage(now, 1, e.bytes as i64)?;
+                // A missing sitemap is normal (the default `/sitemap.xml` guess): no retry.
+                self.ledger
+                    .mark(site.id, &link.url_key, "skipped", Some(e.code.0), true)?;
+                return Ok(());
+            }
+        };
+        rep.bytes += f.bytes;
+        rep.sitemaps_read += 1;
+        self.ledger.add_usage(now, 1, f.bytes as i64)?;
+        let sm = crate::sitemap::parse(&f.body);
+        for child in &sm.sitemaps {
+            self.enqueue_sitemap(site, scope, child, now)?;
+        }
+        if site.max_depth >= 1 {
+            let cap = site.max_pages * 4;
+            let mut size = self.ledger.frontier_size(site.id)?;
+            for (loc, lastmod) in &sm.urls {
+                if size >= cap {
+                    break;
+                }
+                let Ok(u) = check_url(loc, &self.cfg) else {
+                    continue;
+                };
+                if !scope.contains(&u) {
+                    continue;
+                }
+                let Ok(norm) = normalize_url(u.as_str()) else {
+                    continue;
+                };
+                if self.ledger.enqueue_kind(
+                    site.id,
+                    &key_of(&norm),
+                    &norm,
+                    1,
+                    now,
+                    site.generation,
+                    "page",
+                    *lastmod,
+                )? {
+                    size += 1;
+                }
+            }
+        }
+        self.ledger
+            .mark(site.id, &link.url_key, "done", None, false)?;
+        Ok(())
+    }
+
+    /// Forgets catdb passages (missing ones ignored).
+    fn forget_ids(
+        &self,
+        catdb: &str,
+        ids: &[i64],
+        first: Option<i64>,
+    ) -> Result<(), SiteLearnError> {
+        let mut all: Vec<i64> = ids.to_vec();
+        all.extend(first);
+        all.sort_unstable();
+        all.dedup();
+        if all.is_empty() {
+            return Ok(());
+        }
+        let mut db = CatDb::open(self.catdb_path(catdb))?;
+        for id in all {
+            match db.forget(id) {
+                Ok(_) => {}
+                Err(e) if e.0 == "not_found" => {}
+                Err(e) => return Err(e.into()),
+            }
+        }
         Ok(())
     }
 
@@ -626,8 +1054,10 @@ impl SiteLearner {
         now: i64,
     ) -> Result<(), SiteLearnError> {
         if f.status == 304 {
-            self.ledger.page_unchanged(site.id, &link.url_key, now, site.generation)?;
-            self.ledger.mark(site.id, &link.url_key, "done", None, false)?;
+            self.ledger
+                .page_unchanged(site.id, &link.url_key, now, site.generation)?;
+            self.ledger
+                .mark(site.id, &link.url_key, "done", None, false)?;
             rep.unchanged += 1;
             return Ok(());
         }
@@ -640,48 +1070,118 @@ impl SiteLearner {
                 if size >= cap {
                     break;
                 }
-                let Ok(mut next) = f.final_url.join(href) else { continue };
+                let Ok(mut next) = f.final_url.join(href) else {
+                    continue;
+                };
                 next.set_fragment(None);
                 if check_url(next.as_str(), &self.cfg).is_err() || !scope.contains(&next) {
                     continue;
                 }
-                let Ok(norm) = normalize_url(next.as_str()) else { continue };
-                if self.ledger.enqueue(site.id, &key_of(&norm), &norm, link.depth + 1, now, site.generation)? {
+                let Ok(norm) = normalize_url(next.as_str()) else {
+                    continue;
+                };
+                if self.ledger.enqueue(
+                    site.id,
+                    &key_of(&norm),
+                    &norm,
+                    link.depth + 1,
+                    now,
+                    site.generation,
+                )? {
                     size += 1;
                 }
             }
         }
-        let mut db = CatDb::open(self.catdb_path(&site.catdb))?;
         if ex.noindex || f.noindex {
             // The site asked not to be indexed: forget any copy learned earlier.
-            if let Some(pid) = prev.as_ref().and_then(|p| p.passage_id) {
-                let _ = db.forget(pid);
+            if let Some(p) = &prev {
+                self.forget_ids(&site.catdb, &p.passage_ids, p.passage_id)?;
+                self.ledger.remove_page(site.id, &link.url_key)?;
+                self.ledger.record_change(
+                    site.id,
+                    site.generation,
+                    now,
+                    &link.url,
+                    "removed",
+                    &p.title,
+                )?;
             }
-            self.ledger.mark(site.id, &link.url_key, "skipped", Some("noindex"), false)?;
+            self.ledger
+                .mark(site.id, &link.url_key, "skipped", Some("noindex"), false)?;
             rep.skipped += 1;
             return Ok(());
         }
         // SECURITY: secrets out before anything is stored (CWE-312).
         let (text, red1) = scrub(&ex.text);
         let (title, red2) = scrub(&ex.title);
-        let text = truncate_bytes(&text, nexus_catdb::db::MAX_TEXT_BYTES);
-        let title = if title.is_empty() { link.url.clone() } else { title };
+        let title = if title.is_empty() {
+            link.url.clone()
+        } else {
+            title
+        };
+        let title = truncate_bytes(&title, 1200);
         let sha = hex::encode(Sha256::digest(text.as_bytes()));
-        if prev.as_ref().is_some_and(|p| p.content_sha256 == sha && p.passage_id.is_some()) {
-            self.ledger.page_unchanged(site.id, &link.url_key, now, site.generation)?;
-            self.ledger.mark(site.id, &link.url_key, "done", None, false)?;
+        if prev
+            .as_ref()
+            .is_some_and(|p| p.content_sha256 == sha && p.passage_id.is_some())
+        {
+            self.ledger
+                .page_unchanged(site.id, &link.url_key, now, site.generation)?;
+            self.ledger
+                .mark(site.id, &link.url_key, "done", None, false)?;
             rep.unchanged += 1;
             return Ok(());
         }
+        // SL-5: heading-aware chunks, one catdb passage each.
+        let chunks: Vec<String> =
+            crate::chunk::chunk(&title, &link.url, &text, self.cfg.chunk_chars as usize)
+                .into_iter()
+                .map(|c| truncate_bytes(&c, nexus_catdb::db::MAX_TEXT_BYTES))
+                .collect();
         let category = page_category(&site.category, scope, &f.final_url);
-        let passage_id = match db.research_remember(&link.url, &title, &text, &category, None) {
-            Ok(out) => Some(out.passage_id),
-            Err(e) if e.0 == "no_tokens" || e.0 == "empty_text" => {
-                self.ledger.mark(site.id, &link.url_key, "skipped", Some("empty"), false)?;
-                rep.skipped += 1;
-                return Ok(());
+        let mut db = CatDb::open(self.catdb_path(&site.catdb))?;
+        let mut ids: Vec<i64> = Vec::new();
+        for (i, c) in chunks.iter().enumerate() {
+            // Chunk 0 goes through the research cache (one current copy per link, provenance key);
+            // the others are plain passages whose source names the link and part.
+            let r = if i == 0 {
+                db.research_remember(&link.url, &title, c, &category, None)
+            } else {
+                db.teach(&category, c, &format!("{}#part-{}", link.url, i + 1))
+            };
+            match r {
+                Ok(out) => ids.push(out.passage_id),
+                Err(e) if e.0 == "no_tokens" || e.0 == "empty_text" => {}
+                Err(e) => return Err(e.into()),
             }
-            Err(e) => return Err(e.into()),
+        }
+        // Old chunks that are not part of the new copy are forgotten (exact, secure delete).
+        if let Some(p) = &prev {
+            let mut old = p.passage_ids.clone();
+            old.extend(p.passage_id);
+            for id in old {
+                if !ids.contains(&id) {
+                    match db.forget(id) {
+                        Ok(_) => {}
+                        Err(e) if e.0 == "not_found" => {}
+                        Err(e) => return Err(e.into()),
+                    }
+                }
+            }
+        }
+        if ids.is_empty() {
+            if prev.is_some() {
+                self.ledger.remove_page(site.id, &link.url_key)?;
+            }
+            self.ledger
+                .mark(site.id, &link.url_key, "skipped", Some("empty"), false)?;
+            rep.skipped += 1;
+            return Ok(());
+        }
+        let kind = if prev.as_ref().is_some_and(|p| p.passage_id.is_some()) {
+            "changed"
+        } else {
+            "new"
         };
         self.ledger.upsert_page(
             site.id,
@@ -689,20 +1189,24 @@ impl SiteLearner {
             &PageRow {
                 url: link.url.clone(),
                 final_url: f.final_url.to_string(),
-                title: truncate_bytes(&title, 1200),
+                title: title.clone(),
                 fetched_at: now,
                 http_status: f.status as i64,
                 etag: f.etag,
                 last_modified: f.last_modified,
                 content_sha256: sha,
-                passage_id,
+                passage_id: ids.first().copied(),
                 redactions: (red1 + red2) as i64,
                 bytes: f.bytes as i64,
                 requested_by: site.requested_by.clone(),
                 generation: site.generation,
+                passage_ids: ids,
             },
         )?;
-        self.ledger.mark(site.id, &link.url_key, "done", None, false)?;
+        self.ledger
+            .record_change(site.id, site.generation, now, &link.url, kind, &title)?;
+        self.ledger
+            .mark(site.id, &link.url_key, "done", None, false)?;
         rep.learned += 1;
         Ok(())
     }
@@ -721,11 +1225,17 @@ fn key_of(norm: &str) -> String {
 /// Sub-category for a page: the site's category plus the page's section under the scope
 /// (GitHub: the folder after `tree|blob/<branch>/`, or `wiki`). Depth stays within catdb's limit.
 pub fn page_category(base: &str, scope: &SiteScope, u: &Url) -> String {
-    let rest = u.path().get(scope.prefix.len()..).unwrap_or("").trim_matches('/');
+    let rest = u
+        .path()
+        .get(scope.prefix.len()..)
+        .unwrap_or("")
+        .trim_matches('/');
     let segs: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
     let section = if scope.github_repo {
         match segs.as_slice() {
-            ["tree" | "blob", _branch, first, ..] if segs.len() > 3 || segs[0] == "tree" => Some(*first),
+            ["tree" | "blob", _branch, first, ..] if segs.len() > 3 || segs[0] == "tree" => {
+                Some(*first)
+            }
             ["wiki", ..] => Some("wiki"),
             _ => None,
         }
@@ -789,10 +1299,22 @@ mod tests {
         let s = SiteScope::from_seed(&seed, false).unwrap();
         let c = |l: &str| page_category("web/github-com/o-r", &s, &Url::parse(l).unwrap());
         assert_eq!(c("https://github.com/o/r"), "web/github-com/o-r");
-        assert_eq!(c("https://github.com/o/r/tree/main/docs"), "web/github-com/o-r/docs");
-        assert_eq!(c("https://github.com/o/r/blob/main/src/lib.rs"), "web/github-com/o-r/src");
-        assert_eq!(c("https://github.com/o/r/blob/main/README.md"), "web/github-com/o-r");
-        assert_eq!(c("https://github.com/o/r/wiki/Home"), "web/github-com/o-r/wiki");
+        assert_eq!(
+            c("https://github.com/o/r/tree/main/docs"),
+            "web/github-com/o-r/docs"
+        );
+        assert_eq!(
+            c("https://github.com/o/r/blob/main/src/lib.rs"),
+            "web/github-com/o-r/src"
+        );
+        assert_eq!(
+            c("https://github.com/o/r/blob/main/README.md"),
+            "web/github-com/o-r"
+        );
+        assert_eq!(
+            c("https://github.com/o/r/wiki/Home"),
+            "web/github-com/o-r/wiki"
+        );
     }
 
     #[test]

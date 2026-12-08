@@ -22,7 +22,10 @@ use clap::{Parser, Subcommand};
 use nexus_sitelearn::{LearnRequest, SiteLearnConfig, SiteLearnError, SiteLearner};
 
 #[derive(Parser)]
-#[command(name = "nexus-sitelearn", about = "NEXUS site learning: polite background crawl of a site into a catdb database")]
+#[command(
+    name = "nexus-sitelearn",
+    about = "NEXUS site learning: polite background crawl of a site into a catdb database"
+)]
 struct Cli {
     /// Catdb folder (holds <name>.catdb and sitelearn.ledger), e.g. models/.nexus-catdb
     #[arg(long)]
@@ -94,11 +97,40 @@ enum Cmd {
         #[arg(long)]
         forget_passages: bool,
     },
+    /// What changed per refresh (new / changed / removed pages).
+    Changes {
+        site: i64,
+        /// Only this generation (crawl number).
+        #[arg(long)]
+        generation: Option<i64>,
+        #[arg(long, default_value_t = 100)]
+        limit: usize,
+    },
+    /// Print this node's bundle signing public key (created on first use, file mode 0600).
+    Key,
+    /// Sign and write a bundle of one learned site so another node can import it (SL-7).
+    Export {
+        site: i64,
+        /// Output file; must not exist yet.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Verify and import a peer's bundle. Its key must be in `trusted_bundle_keys`.
+    Import {
+        file: PathBuf,
+        #[arg(long)]
+        catdb: String,
+        #[arg(long)]
+        category: Option<String>,
+    },
 }
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    let rt = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+    let rt = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
         Ok(r) => r,
         Err(_) => {
             eprintln!("sitelearn: io");
@@ -107,7 +139,10 @@ fn main() -> ExitCode {
     };
     match rt.block_on(run(cli)) {
         Ok(v) => {
-            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_else(|_| "{}".into()));
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&v).unwrap_or_else(|_| "{}".into())
+            );
             ExitCode::SUCCESS
         }
         Err(e) => {
@@ -120,11 +155,24 @@ fn main() -> ExitCode {
 
 async fn run(cli: Cli) -> Result<serde_json::Value, SiteLearnError> {
     std::fs::create_dir_all(&cli.dir).map_err(|_| SiteLearnError("io"))?;
-    let cfg_path = cli.config.clone().unwrap_or_else(|| cli.dir.join("sitelearn.json"));
+    let cfg_path = cli
+        .config
+        .clone()
+        .unwrap_or_else(|| cli.dir.join("sitelearn.json"));
     let cfg = SiteLearnConfig::load(&cfg_path)?;
     let mut sl = SiteLearner::open(cfg, &cli.dir)?;
     let v = match cli.cmd {
-        Cmd::Learn { url, catdb, by, category, whole_host, max_pages, max_depth, refresh_days, no_auto_refresh } => {
+        Cmd::Learn {
+            url,
+            catdb,
+            by,
+            category,
+            whole_host,
+            max_pages,
+            max_depth,
+            refresh_days,
+            no_auto_refresh,
+        } => {
             let req = LearnRequest {
                 url,
                 requested_by: by,
@@ -149,7 +197,11 @@ async fn run(cli: Cli) -> Result<serde_json::Value, SiteLearnError> {
             let wait = Duration::from_secs(sl.config().tick_secs).mul_f32(0.8);
             serde_json::to_value(sl.tick(wait).await?)
         }
-        Cmd::SetRefresh { site, days, no_auto_refresh } => {
+        Cmd::SetRefresh {
+            site,
+            days,
+            no_auto_refresh,
+        } => {
             sl.set_refresh(site, days, !no_auto_refresh)?;
             serde_json::to_value(sl.ledger().site(site)?)
         }
@@ -161,9 +213,54 @@ async fn run(cli: Cli) -> Result<serde_json::Value, SiteLearnError> {
             sl.pause(site, false)?;
             serde_json::to_value(sl.ledger().site(site)?)
         }
-        Cmd::Forget { site, forget_passages } => {
+        Cmd::Forget {
+            site,
+            forget_passages,
+        } => {
             let n = sl.forget_site(site, forget_passages)?;
             Ok(serde_json::json!({"forgotten_site": site, "passages_forgotten": n}))
+        }
+        Cmd::Changes {
+            site,
+            generation,
+            limit,
+        } => {
+            let summary = sl.ledger().change_summary(
+                site,
+                generation.unwrap_or(sl.ledger().site(site)?.generation),
+            )?;
+            Ok(
+                serde_json::json!({"summary": summary, "changes": sl.ledger().changes(site, generation, limit.min(10_000))?}),
+            )
+        }
+        Cmd::Key => Ok(serde_json::json!({"public_key": sl.public_key()?})),
+        Cmd::Export { site, out } => {
+            let b = sl.export_bundle(site)?;
+            let text = serde_json::to_vec(&b).map_err(|_| SiteLearnError("store"))?;
+            // SECURITY: create_new refuses to overwrite or follow an existing path/symlink (CWE-59).
+            use std::io::Write;
+            let mut f = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&out)
+                .map_err(|_| SiteLearnError("io"))?;
+            f.write_all(&text).map_err(|_| SiteLearnError("io"))?;
+            Ok(serde_json::json!({"written": out, "bytes": text.len(), "public_key": b.public_key}))
+        }
+        Cmd::Import {
+            file,
+            catdb,
+            category,
+        } => {
+            // SECURITY: size-capped read before parsing (CWE-400); the bundle is untrusted input.
+            let m = std::fs::metadata(&file).map_err(|_| SiteLearnError("io"))?;
+            if !m.is_file() || m.len() > nexus_sitelearn::bundle::MAX_BUNDLE_BYTES * 2 + 4096 {
+                return Err(SiteLearnError("bad_bundle"));
+            }
+            let text = std::fs::read(&file).map_err(|_| SiteLearnError("io"))?;
+            let b: nexus_sitelearn::bundle::SignedBundle =
+                serde_json::from_slice(&text).map_err(|_| SiteLearnError("bad_bundle"))?;
+            serde_json::to_value(sl.import_bundle(&b, &catdb, category.as_deref())?)
         }
     };
     v.map_err(|_| SiteLearnError("store"))

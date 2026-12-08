@@ -72,11 +72,38 @@ Stops or restarts a site's crawl.
 Removes the site from the ledger; with `--forget-passages`, also forgets every passage it taught (exact catdb forget,
 text overwritten on disk).
 
+### `changes <site> [--generation N] [--limit N]`
+
+What each refresh found: `{"summary": {generation, new, changed, removed}, "changes": [{generation, at, url, kind,
+title}]}`. Without `--generation`, the summary is for the current generation and the list covers all (newest first,
+`--limit` default 100, at most 10,000).
+
+### `key`
+
+Prints this node's bundle signing public key (`{"public_key": "<64 hex>"}`); creates `sitelearn-signing.key` (0600)
+on first use. Give this key to nodes that should trust your bundles.
+
+### `export <site> --out <file>`
+
+Signs a bundle of a learned site (`nexus-site-bundle-v1`: pages, passages, provenance, crawl time) and writes it to
+`<file>`, which must not exist yet (no overwrite, no symlink following). Error `not_learned` if the site never
+finished a crawl.
+
+### `import <file> --catdb <name> [--category <path>]`
+
+Verifies and imports a peer's bundle: signature first, then the publisher must be in `trusted_bundle_keys` (or be
+this node). Every page is re-checked against the scope and URL rules. Fetches nothing. Output `imported` (site id,
+pages, passages, publisher, next refresh) or `local_is_newer`. Errors: `bad_bundle`, `untrusted_publisher`,
+`disabled`.
+
 ## Security implications
 
 - Nothing here can turn robots.txt off or exceed the config ceilings.
 - `insecure_allow_private_hosts` in the config (not a flag) is the only way to reach a private address; it is
   **INSECURE — DEV ONLY**.
+- `import` trusts the listed publisher for content; `trusted_bundle_keys` is the control. `export` output contains the
+  learned text of public pages (already scrubbed of credential-looking strings) and is safe to share.
+- `sitelearn-signing.key` is a private key (0600); `key` prints only the public half.
 - `forget --forget-passages` is irreversible for the taught text (by design: secure delete).
 
 ## Examples
@@ -105,8 +132,21 @@ nexus-sitelearn --dir models/.nexus-catdb pause 3
 nexus-sitelearn --dir models/.nexus-catdb forget 3 --forget-passages
 ```
 
+Sharing a crawl between two machines:
+
+```sh
+# node A
+nexus-sitelearn --dir models/.nexus-catdb key          # give this key to node B
+nexus-sitelearn --dir models/.nexus-catdb export 1 --out repo.bundle.json
+# node B (A's key listed in trusted_bundle_keys)
+nexus-sitelearn --dir models/.nexus-catdb import repo.bundle.json --catdb code
+nexus-sitelearn --dir models/.nexus-catdb changes 1
+```
+
 ## Runtime API equivalent
 
 `GET /v1/nexus/catdb/sites`, `POST /v1/nexus/catdb/sites/config`, `POST /v1/nexus/catdb/sites/op` with `op` one of
-`learn` (`{"learn": {url, requested_by, catdb, ...}}`), `pages`, `set_refresh`, `pause`, `resume`, `forget`, `tick`
-(all need the management token).
+`learn` (`{"learn": {url, requested_by, catdb, ...}}`), `pages`, `set_refresh`, `pause`, `resume`, `forget`, `tick`,
+`changes` (`site_id`, `generation`, `limit`), `key`, `export` (`site_id`; answers the bundle), `import` (`bundle`,
+`catdb`, `category`; needs catdb on, works offline; 403 `untrusted_publisher`), `suggest` (`text` = the person's own
+chat message; answers links, scopes, refusals and known sites; fetches nothing) (all need the management token).

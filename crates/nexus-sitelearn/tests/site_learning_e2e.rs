@@ -51,7 +51,9 @@ fn start_site() -> (u16, Log) {
                 let req = String::from_utf8_lossy(&buf).to_string();
                 let path = req.split_whitespace().nth(1).unwrap_or("/").to_string();
                 let inm = req.to_ascii_lowercase().contains("if-none-match: \"v1\"");
-                log.lock().unwrap().push((path.clone(), Instant::now(), inm));
+                log.lock()
+                    .unwrap()
+                    .push((path.clone(), Instant::now(), inm));
                 let routes: HashMap<&str, (u16, &str, String, Option<&str>)> = HashMap::from([
                     ("/robots.txt", (200, "text/plain", "User-agent: *\nDisallow: /docs/private\nCrawl-delay: 1\n".to_string(), None)),
                     ("/docs/", page(r#"<html><head><title>Docs home</title></head><body><h1>Rocket engines</h1>
@@ -72,7 +74,8 @@ fn start_site() -> (u16, Log) {
                     "HTTP/1.1 302 Found\r\nLocation: http://other.test/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string().into_bytes()
                 } else if let Some((status, ctype, body, etag)) = routes.get(path.as_str()) {
                     if etag.is_some() && inm {
-                        b"HTTP/1.1 304 Not Modified\r\nETag: \"v1\"\r\nConnection: close\r\n\r\n".to_vec()
+                        b"HTTP/1.1 304 Not Modified\r\nETag: \"v1\"\r\nConnection: close\r\n\r\n"
+                            .to_vec()
                     } else {
                         let mut h = format!("HTTP/1.1 {status} OK\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n", body.len());
                         if let Some(e) = etag {
@@ -84,7 +87,8 @@ fn start_site() -> (u16, Log) {
                         v
                     }
                 } else {
-                    b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_vec()
+                    b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                        .to_vec()
                 };
                 let _ = s.write_all(&resp);
             });
@@ -147,14 +151,25 @@ async fn learns_a_site_politely_once_per_window() {
 
     // 1. Accepted, then deduped while crawling.
     let out = sl.request(&req(port, "pheonix")).await.unwrap();
-    let RequestOutcome::Accepted { site_id, category, .. } = out else { panic!("{out:?}") };
+    let RequestOutcome::Accepted {
+        site_id, category, ..
+    } = out
+    else {
+        panic!("{out:?}")
+    };
     assert_eq!(category, "web/site-test/docs");
     let again = sl.request(&req(port, "someone-else")).await.unwrap();
-    assert!(matches!(again, RequestOutcome::InProgress { .. }), "{again:?}");
+    assert!(
+        matches!(again, RequestOutcome::InProgress { .. }),
+        "{again:?}"
+    );
     // A deeper link of the same site is the same site.
     let mut deeper = req(port, "pheonix");
     deeper.url = format!("http://site.test:{port}/docs/a.html");
-    assert!(matches!(sl.request(&deeper).await.unwrap(), RequestOutcome::InProgress { .. }));
+    assert!(matches!(
+        sl.request(&deeper).await.unwrap(),
+        RequestOutcome::InProgress { .. }
+    ));
 
     crawl_to_idle(&mut sl, site_id).await;
 
@@ -165,14 +180,29 @@ async fn learns_a_site_politely_once_per_window() {
     for never in ["/docs/private/x.html", "/blog/out.html", "/docs/file.zip"] {
         assert!(!paths.contains(&never), "{never} was fetched: {paths:?}");
     }
-    assert_eq!(paths.iter().filter(|p| **p == "/docs/a.html").count(), 1, "fragment link deduped");
-    for p in ["/docs/", "/docs/a.html", "/docs/b.html", "/docs/deep/c.html", "/docs/secret.html"] {
+    assert_eq!(
+        paths.iter().filter(|p| **p == "/docs/a.html").count(),
+        1,
+        "fragment link deduped"
+    );
+    for p in [
+        "/docs/",
+        "/docs/a.html",
+        "/docs/b.html",
+        "/docs/deep/c.html",
+        "/docs/secret.html",
+    ] {
         assert!(paths.contains(&p), "{p} not fetched: {paths:?}");
     }
     // Politeness: Crawl-delay 1 s between requests to the host (small scheduling slack).
     for w in entries.windows(2) {
         let gap = w[1].1.duration_since(w[0].1);
-        assert!(gap >= Duration::from_millis(950), "gap {gap:?} between {} and {}", w[0].0, w[1].0);
+        assert!(
+            gap >= Duration::from_millis(950),
+            "gap {gap:?} between {} and {}",
+            w[0].0,
+            w[1].0
+        );
     }
 
     // 3. Ledger provenance + catdb content.
@@ -181,17 +211,49 @@ async fn learns_a_site_politely_once_per_window() {
     assert_eq!(site.pages_learned, 5, "{site:?}");
     assert_eq!(site.requested_by, "pheonix");
     let pages = sl.ledger().pages(site_id, 50).unwrap();
-    let secret = pages.iter().find(|p| p.url.ends_with("secret.html")).unwrap();
+    let secret = pages
+        .iter()
+        .find(|p| p.url.ends_with("secret.html"))
+        .unwrap();
     assert!(secret.redactions >= 2);
-    assert!(pages.iter().all(|p| p.content_sha256.len() == 64 && p.passage_id.is_some()));
+    assert!(pages
+        .iter()
+        .all(|p| p.content_sha256.len() == 64 && p.passage_id.is_some()));
     let db = CatDb::open(dir.join("web.catdb")).unwrap();
-    let ctx = db.context("how does a turbopump feed the combustion chamber", 3, 4000, 2).unwrap();
+    let ctx = db
+        .context(
+            "how does a turbopump feed the combustion chamber",
+            3,
+            4000,
+            2,
+        )
+        .unwrap();
     assert!(ctx.block.contains("turbopump"), "{}", ctx.block);
-    let all: Vec<String> = db.passages(None, 100, 0).unwrap().into_iter().map(|p| p.preview).collect();
-    assert!(!all.iter().any(|t| t.contains("AKIA") || t.contains("correcthorse")), "secret stored");
-    assert!(!all.iter().any(|t| t.contains("zebras")), "noindex page stored");
-    let cats: Vec<String> = db.categories().unwrap().into_iter().map(|c| c.path).collect();
-    assert!(cats.contains(&"web/site-test/docs/deep".to_string()), "{cats:?}");
+    let all: Vec<String> = db
+        .passages(None, 100, 0)
+        .unwrap()
+        .into_iter()
+        .map(|p| p.preview)
+        .collect();
+    assert!(
+        !all.iter()
+            .any(|t| t.contains("AKIA") || t.contains("correcthorse")),
+        "secret stored"
+    );
+    assert!(
+        !all.iter().any(|t| t.contains("zebras")),
+        "noindex page stored"
+    );
+    let cats: Vec<String> = db
+        .categories()
+        .unwrap()
+        .into_iter()
+        .map(|c| c.path)
+        .collect();
+    assert!(
+        cats.contains(&"web/site-test/docs/deep".to_string()),
+        "{cats:?}"
+    );
 
     // Why each link was not learned is recorded (fixed codes).
     {
@@ -204,35 +266,72 @@ async fn learns_a_site_politely_once_per_window() {
             )
             .unwrap()
         };
-        assert_eq!(state("/docs/big.html"), ("skipped".into(), Some("too_large".into())));
-        assert_eq!(state("/docs/away.html"), ("skipped".into(), Some("redirect_out_of_scope".into())));
-        assert_eq!(state("/docs/private/x.html"), ("skipped".into(), Some("robots_disallowed".into())));
-        assert_eq!(state("/docs/noindex.html"), ("skipped".into(), Some("noindex".into())));
-        let audit: i64 = con.query_row("SELECT COUNT(*) FROM request", [], |r| r.get(0)).unwrap();
+        assert_eq!(
+            state("/docs/big.html"),
+            ("skipped".into(), Some("too_large".into()))
+        );
+        assert_eq!(
+            state("/docs/away.html"),
+            ("skipped".into(), Some("redirect_out_of_scope".into()))
+        );
+        assert_eq!(
+            state("/docs/private/x.html"),
+            ("skipped".into(), Some("robots_disallowed".into()))
+        );
+        assert_eq!(
+            state("/docs/noindex.html"),
+            ("skipped".into(), Some("noindex".into()))
+        );
+        let audit: i64 = con
+            .query_row("SELECT COUNT(*) FROM request", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(audit, 3, "every learn request is audited");
     }
 
     // 4. Inside the window: nothing is fetched again.
     let before = log.lock().unwrap().len();
     let out = sl.request(&req(port, "pheonix")).await.unwrap();
-    let RequestOutcome::AlreadyLearned { next_allowed_at, last_completed_at, .. } = out else { panic!("{out:?}") };
+    let RequestOutcome::AlreadyLearned {
+        next_allowed_at,
+        last_completed_at,
+        ..
+    } = out
+    else {
+        panic!("{out:?}")
+    };
     assert_eq!(next_allowed_at - last_completed_at, 30 * 86_400_000);
     sl.tick(Duration::from_secs(2)).await.unwrap();
-    assert_eq!(log.lock().unwrap().len(), before, "a learned site was fetched inside its window");
+    assert_eq!(
+        log.lock().unwrap().len(),
+        before,
+        "a learned site was fetched inside its window"
+    );
 
     // 5. Window over: the background updater refreshes; the ETag page costs a 304.
     set_sql(&dir, "UPDATE site SET next_refresh_at = 0");
     let r = sl.tick(Duration::from_secs(20)).await.unwrap();
     assert_eq!(r.refreshes_started, 1);
     crawl_to_idle(&mut sl, site_id).await;
-    let conditional = log.lock().unwrap().iter().filter(|(p, _, inm)| p == "/docs/a.html" && *inm).count();
+    let conditional = log
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|(p, _, inm)| p == "/docs/a.html" && *inm)
+        .count();
     assert_eq!(conditional, 1, "refresh did not send If-None-Match");
     assert_eq!(sl.ledger().site(site_id).unwrap().generation, 2);
 
     // 6. Forget the site and everything it taught.
     let n = sl.forget_site(site_id, true).unwrap();
     assert_eq!(n, 5);
-    assert_eq!(CatDb::open(dir.join("web.catdb")).unwrap().stats().unwrap().passages, 0);
+    assert_eq!(
+        CatDb::open(dir.join("web.catdb"))
+            .unwrap()
+            .stats()
+            .unwrap()
+            .passages,
+        0
+    );
 }
 
 #[tokio::test]
@@ -246,15 +345,24 @@ async fn ssrf_targets_are_refused_before_any_request() {
         (format!("http://localhost:{port}/"), "host_denied"),
         (format!("http://[::1]:{port}/"), "private_address"),
         (format!("http://2130706433:{port}/"), "private_address"),
-        ("http://169.254.169.254/latest/meta-data/".to_string(), "port_not_allowed"),
-        (format!("http://user:pw@site.test:{port}/"), "url_credentials"),
+        (
+            "http://169.254.169.254/latest/meta-data/".to_string(),
+            "port_not_allowed",
+        ),
+        (
+            format!("http://user:pw@site.test:{port}/"),
+            "url_credentials",
+        ),
         (format!("file:///etc/passwd"), "scheme_not_allowed"),
     ] {
         let mut r = req(port, "tester");
         r.url = url.clone();
         assert_eq!(sl.request(&r).await.unwrap_err().0, code, "{url}");
     }
-    assert!(log.lock().unwrap().is_empty(), "a refused target was contacted");
+    assert!(
+        log.lock().unwrap().is_empty(),
+        "a refused target was contacted"
+    );
 }
 
 #[tokio::test]
@@ -266,8 +374,14 @@ async fn quota_switch_and_validation() {
     let mut sl = SiteLearner::with_resolver(c.clone(), &dir, resolver()).unwrap();
     sl.request(&req(port, "u1")).await.unwrap();
     sl.request(&req(port, "u1")).await.unwrap();
-    assert_eq!(sl.request(&req(port, "u1")).await.unwrap_err().0, "quota_exceeded");
-    assert!(sl.request(&req(port, "u2")).await.is_ok(), "quota is per user");
+    assert_eq!(
+        sl.request(&req(port, "u1")).await.unwrap_err().0,
+        "quota_exceeded"
+    );
+    assert!(
+        sl.request(&req(port, "u2")).await.is_ok(),
+        "quota is per user"
+    );
     let mut bad = req(port, "u3");
     bad.catdb = "../etc".into();
     assert_eq!(sl.request(&bad).await.unwrap_err().0, "bad_name");
@@ -277,7 +391,10 @@ async fn quota_switch_and_validation() {
 
     c.enabled = false;
     let mut off = SiteLearner::with_resolver(c, &dir, resolver()).unwrap();
-    assert_eq!(off.request(&req(port, "u4")).await.unwrap_err().0, "disabled");
+    assert_eq!(
+        off.request(&req(port, "u4")).await.unwrap_err().0,
+        "disabled"
+    );
     assert!(off.tick(Duration::from_secs(1)).await.unwrap().disabled);
 }
 
@@ -291,7 +408,11 @@ async fn hourly_budget_stops_a_tick() {
     sl.request(&req(port, "u")).await.unwrap();
     let r = sl.tick(Duration::from_secs(10)).await.unwrap();
     assert!(r.budget_exhausted, "{r:?}");
-    assert_eq!(log.lock().unwrap().len(), 2, "robots.txt + one page, then the budget stops");
+    assert_eq!(
+        log.lock().unwrap().len(),
+        2,
+        "robots.txt + one page, then the budget stops"
+    );
 }
 
 #[tokio::test]
@@ -301,12 +422,17 @@ async fn a_crawl_that_learns_nothing_can_be_retried_at_once() {
     let mut sl = SiteLearner::with_resolver(config(port), &dir, resolver()).unwrap();
     let mut r = req(port, "u");
     r.url = format!("http://site.test:{port}/missing/");
-    let RequestOutcome::Accepted { site_id, .. } = sl.request(&r).await.unwrap() else { panic!() };
+    let RequestOutcome::Accepted { site_id, .. } = sl.request(&r).await.unwrap() else {
+        panic!()
+    };
     crawl_to_idle_or_failed(&mut sl, site_id).await;
     let s = sl.ledger().site(site_id).unwrap();
     assert_eq!((s.status.as_str(), s.pages_learned), ("failed", 0), "{s:?}");
     // No 30-day lock-out for a failed attempt.
-    assert!(matches!(sl.request(&r).await.unwrap(), RequestOutcome::RefreshStarted { generation: 2, .. }));
+    assert!(matches!(
+        sl.request(&r).await.unwrap(),
+        RequestOutcome::RefreshStarted { generation: 2, .. }
+    ));
 }
 
 async fn crawl_to_idle_or_failed(sl: &mut SiteLearner, site: i64) {
@@ -333,5 +459,6 @@ fn tempdir() -> std::path::PathBuf {
 fn rand_bits() -> u32 {
     use std::sync::atomic::{AtomicU32, Ordering};
     static N: AtomicU32 = AtomicU32::new(0);
-    N.fetch_add(1, Ordering::Relaxed).wrapping_mul(2_654_435_761)
+    N.fetch_add(1, Ordering::Relaxed)
+        .wrapping_mul(2_654_435_761)
 }

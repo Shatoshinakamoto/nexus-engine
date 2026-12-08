@@ -48,12 +48,20 @@ pub struct Robots {
 impl Robots {
     /// No rules: everything allowed (robots.txt missing, 4xx).
     pub fn allow_all() -> Self {
-        Self { rules: Vec::new(), disallow_all: false, crawl_delay_ms: None, sitemaps: Vec::new() }
+        Self {
+            rules: Vec::new(),
+            disallow_all: false,
+            crawl_delay_ms: None,
+            sitemaps: Vec::new(),
+        }
     }
 
     /// Everything refused (robots.txt unreachable or 5xx).
     pub fn disallow_all() -> Self {
-        Self { disallow_all: true, ..Self::allow_all() }
+        Self {
+            disallow_all: true,
+            ..Self::allow_all()
+        }
     }
 
     /// Parses `text` for the user-agent product token `agent`.
@@ -75,7 +83,9 @@ impl Robots {
         let mut in_agents = false;
         for line in text.lines().take(100_000) {
             let line = line.split('#').next().unwrap_or("").trim();
-            let Some((key, value)) = line.split_once(':') else { continue };
+            let Some((key, value)) = line.split_once(':') else {
+                continue;
+            };
             let key = key.trim().to_ascii_lowercase();
             let value = value.trim();
             match key.as_str() {
@@ -128,7 +138,12 @@ impl Robots {
             .or_else(|| pick(&|a: &str| a == "*"));
         let (mut rules, crawl_delay_ms) = chosen.unwrap_or_default();
         rules.truncate(MAX_RULES);
-        Self { rules, disallow_all: false, crawl_delay_ms, sitemaps }
+        Self {
+            rules,
+            disallow_all: false,
+            crawl_delay_ms,
+            sitemaps,
+        }
     }
 
     /// `true` when `path_and_query` (e.g. `/a/b?x=1`) may be fetched.

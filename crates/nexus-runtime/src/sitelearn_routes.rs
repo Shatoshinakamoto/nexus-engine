@@ -65,6 +65,8 @@ fn status_of(code: &str) -> StatusCode {
     match code {
         "disabled" | "catdb_disabled" | "offline_mode" => StatusCode::CONFLICT,
         "not_found" => StatusCode::NOT_FOUND,
+        // SECURITY: a bundle from a publisher the owner did not list (SL-7, NIST SI-7).
+        "untrusted_publisher" => StatusCode::FORBIDDEN,
         "quota_exceeded" | "too_many_sites" => StatusCode::TOO_MANY_REQUESTS,
         "io" | "store" | "catdb" | "internal" => StatusCode::INTERNAL_SERVER_ERROR,
         _ => StatusCode::BAD_REQUEST,
@@ -154,7 +156,8 @@ pub async fn handle_config_post(
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SiteOp {
-    /// `learn`, `pages`, `set_refresh`, `pause`, `resume`, `forget`, `tick`.
+    /// `learn`, `pages`, `set_refresh`, `pause`, `resume`, `forget`, `tick`, `changes`, `key`,
+    /// `export`, `import`, `suggest`.
     pub op: String,
     /// `learn`: the request.
     #[serde(default)]
@@ -174,12 +177,37 @@ pub struct SiteOp {
     /// `forget`: also forget the passages it taught.
     #[serde(default)]
     pub forget_passages: Option<bool>,
+    /// `changes`: only this generation.
+    #[serde(default)]
+    pub generation: Option<i64>,
+    /// `import`: the signed bundle (SL-7). Untrusted input: signature + publisher allow-list first.
+    #[serde(default)]
+    pub bundle: Option<nexus_sitelearn::bundle::SignedBundle>,
+    /// `import`: target catdb database.
+    #[serde(default)]
+    pub catdb: Option<String>,
+    /// `import`: category override.
+    #[serde(default)]
+    pub category: Option<String>,
+    /// `suggest` (SL-2): the person's OWN chat message. Never model output, tool results or page
+    /// text (prompt injection, OWASP LLM01). Fetches nothing; the button the desktop shows sends
+    /// `learn` only on the person's click.
+    #[serde(default)]
+    pub text: Option<String>,
 }
 
 /// `POST /v1/nexus/catdb/sites/op`.
 pub async fn handle_op(State(state): State<Arc<RuntimeAppState>>, Json(op): Json<SiteOp>) -> Response {
     // Read-only and local ops work without the network gate; learning and ticks need it.
     let needs_gate = matches!(op.op.as_str(), "learn" | "tick" | "resume");
+    // `import` writes into a catdb but fetches nothing: catdb must be on, offline mode is fine.
+    if op.op == "import" {
+        match load_catdb_config(&state.models_dir) {
+            Ok(c) if c.enabled => {}
+            Ok(_) => return err("catdb_disabled"),
+            Err(e) => return err(e.0),
+        }
+    }
     let cfg = if needs_gate {
         match gate(&state).await {
             Ok(c) => c,
@@ -222,6 +250,48 @@ pub async fn handle_op(State(state): State<Arc<RuntimeAppState>>, Json(op): Json
             }
             // One tick now (no waiting for host delays: background pacing stays in charge).
             "tick" => serde_json::to_value(sl.tick(Duration::ZERO).await.map_err(|e| e.0)?).map_err(|_| "internal"),
+            "changes" => {
+                let id = site()?;
+                let generation = match op.generation {
+                    Some(g) => g,
+                    None => sl.ledger().site(id).map_err(|e| e.0)?.generation,
+                };
+                let summary = sl.ledger().change_summary(id, generation).map_err(|e| e.0)?;
+                let rows = sl.ledger().changes(id, op.generation, op.limit.unwrap_or(100).min(10_000)).map_err(|e| e.0)?;
+                Ok(json!({"summary": summary, "changes": rows}))
+            }
+            "suggest" => {
+                let text = op.text.as_deref().ok_or("missing_field")?;
+                let intent = nexus_sitelearn::intent::detect(text, sl.config());
+                let mut links = Vec::new();
+                for l in &intent.links {
+                    // Tell the person whether this scope is already learned (no new crawl needed).
+                    let known = match &l.scope {
+                        Some(k) => match sl.ledger().site_id(k).map_err(|e| e.0)? {
+                            Some(id) => Some(sl.ledger().site(id).map_err(|e| e.0)?),
+                            None => None,
+                        },
+                        None => None,
+                    };
+                    links.push(json!({
+                        "url": l.url, "scope": l.scope, "category": l.category, "refused": l.refused,
+                        "site_id": known.as_ref().map(|s| s.id),
+                        "status": known.as_ref().map(|s| s.status.clone()),
+                        "next_refresh_at": known.as_ref().and_then(|s| s.next_refresh_at),
+                    }));
+                }
+                Ok(json!({"enabled": sl.config().enabled, "asks_to_learn": intent.asks_to_learn, "links": links}))
+            }
+            "key" => Ok(json!({"public_key": sl.public_key().map_err(|e| e.0)?})),
+            "export" => serde_json::to_value(sl.export_bundle(site()?).map_err(|e| e.0)?).map_err(|_| "internal"),
+            "import" => {
+                let b = op.bundle.as_ref().ok_or("missing_field")?;
+                let catdb = op.catdb.as_deref().ok_or("missing_field")?;
+                let out = sl.import_bundle(b, catdb, op.category.as_deref()).map_err(|e| e.0)?;
+                // SECURITY: audit trail of every accepted import with the publisher key prefix (NIST AU-2).
+                eprintln!("[nexus-runtime] sitelearn: bundle imported from {}", &b.public_key.get(..16).unwrap_or(""));
+                serde_json::to_value(out).map_err(|_| "internal")
+            }
             _ => Err("unknown_op"),
         }
     }
@@ -242,13 +312,23 @@ pub async fn run_loop(state: Arc<RuntimeAppState>) {
         tokio::time::sleep(Duration::from_secs(period)).await;
         let Ok(cfg) = gate(&state).await else { continue };
         let Ok(mut sl) = open(&state.models_dir, cfg) else { continue };
-        match sl.tick(Duration::from_secs(period).mul_f32(0.8)).await {
+        let tick_report = sl.tick(Duration::from_secs(period).mul_f32(0.8)).await;
+        match &tick_report {
             Ok(r) if r.requests > 0 || r.refreshes_started > 0 => eprintln!(
                 "[nexus-runtime] sitelearn tick: requests={} learned={} unchanged={} skipped={} failed={} completed_sites={} budget_exhausted={}",
                 r.requests, r.learned, r.unchanged, r.skipped, r.failed, r.completed_sites, r.budget_exhausted
             ),
             Ok(_) => {}
             Err(e) => eprintln!("[nexus-runtime] sitelearn tick error: {}", e.0),
+        }
+        if let Ok(r) = &tick_report {
+            for f in &r.finished {
+                // SL-8: one line per finished crawl so the owner sees what changed.
+                eprintln!(
+                    "[nexus-runtime] sitelearn: site {} {} pages={} new={} changed={} removed={}",
+                    f.site_id, f.status, f.pages_learned, f.changes.new, f.changes.changed, f.changes.removed
+                );
+            }
         }
     }
 }

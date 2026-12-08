@@ -669,6 +669,20 @@ impl CatDb {
         Ok(path)
     }
 
+    /// One passage's category, source label and full text (used by site-learning exports).
+    /// Errors: `not_found`.
+    pub fn passage_text(&self, id: i64) -> Result<(String, String, String), CatDbError> {
+        self.con
+            .query_row(
+                "SELECT n.path, p.source, p.text FROM passage p JOIN node n ON n.id = p.node WHERE p.id = ?1",
+                params![id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()
+            .map_err(sq)?
+            .ok_or(CatDbError("not_found"))
+    }
+
     /// Lists passages, newest first, optionally inside one category subtree.
     pub fn passages(
         &self,

@@ -38,6 +38,8 @@ serde_json.workspace = true
 # SHA-256 (FIPS 180-4) for content hashes and keys.
 sha2.workspace = true
 hex.workspace = true
+# SECURITY: Ed25519 signatures for shared site bundles (SL-7); workspace pin ring =0.17.14, already in the tree via rustls (CWE-327: vetted library).
+ring.workspace = true
 # Linear-time regex (no ReDoS, CWE-1333) for the secret scrubber.
 regex.workspace = true
 # Async HTTP client (rustls, no OpenSSL); redirects off, proxy off, cookies off by construction.

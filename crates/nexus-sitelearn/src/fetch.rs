@@ -26,7 +26,10 @@
 
 use std::time::Duration;
 
-use reqwest::header::{HeaderMap, ACCEPT, CONTENT_LENGTH, CONTENT_TYPE, ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, LOCATION, RETRY_AFTER};
+use reqwest::header::{
+    HeaderMap, ACCEPT, CONTENT_LENGTH, CONTENT_TYPE, ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH,
+    LAST_MODIFIED, LOCATION, RETRY_AFTER,
+};
 use url::Url;
 
 use crate::config::{SiteLearnConfig, USER_AGENT, USER_AGENT_TOKEN};
@@ -44,6 +47,8 @@ pub enum Purpose {
     Page,
     /// `/robots.txt`.
     Robots,
+    /// A sitemap (XML or text).
+    Sitemap,
 }
 
 /// A successful response (2xx or 304).
@@ -84,7 +89,12 @@ pub struct FetchError {
 
 impl FetchError {
     fn code(c: &'static str) -> Self {
-        Self { code: SiteLearnError(c), status: None, retry_after_ms: None, bytes: 0 }
+        Self {
+            code: SiteLearnError(c),
+            status: None,
+            retry_after_ms: None,
+            bytes: 0,
+        }
     }
 }
 
@@ -107,19 +117,33 @@ pub async fn fetch(
     let mut current = url.clone();
     for _hop in 0..=MAX_REDIRECTS {
         // SECURITY: every hop is checked from scratch (CWE-918).
-        let checked = check_url(current.as_str(), cfg).map_err(|e| FetchError { code: e, ..FetchError::code("bad_url") })?;
+        let checked = check_url(current.as_str(), cfg).map_err(|e| FetchError {
+            code: e,
+            ..FetchError::code("bad_url")
+        })?;
         let host = host_string(&checked).map_err(|_| FetchError::code("bad_url"))?;
-        let port = checked.port_or_known_default().ok_or_else(|| FetchError::code("bad_url"))?;
-        let allow_private = cfg.insecure_allow_private_hosts.iter().any(|h| h.eq_ignore_ascii_case(&host));
+        let port = checked
+            .port_or_known_default()
+            .ok_or_else(|| FetchError::code("bad_url"))?;
+        let allow_private = cfg
+            .insecure_allow_private_hosts
+            .iter()
+            .any(|h| h.eq_ignore_ascii_case(&host));
         let addr = resolve_checked(resolver, &host, port, allow_private)
             .await
-            .map_err(|e| FetchError { code: e, ..FetchError::code("dns_failed") })?;
+            .map_err(|e| FetchError {
+                code: e,
+                ..FetchError::code("dns_failed")
+            })?;
         let client = client_for(cfg, &host, addr)?;
         let mut req = client.get(checked.clone()).header(
             ACCEPT,
             match purpose {
-                Purpose::Page => "text/html,application/xhtml+xml,text/plain;q=0.9,text/markdown;q=0.9",
+                Purpose::Page => {
+                    "text/html,application/xhtml+xml,text/plain;q=0.9,text/markdown;q=0.9"
+                }
                 Purpose::Robots => "text/plain",
+                Purpose::Sitemap => "application/xml,text/xml,text/plain;q=0.8",
             },
         );
         if let Some(e) = etag {
@@ -137,11 +161,17 @@ pub async fn fetch(
         let headers = resp.headers().clone();
         if (300..400).contains(&status) && status != 304 {
             let Some(loc) = headers.get(LOCATION).and_then(|v| v.to_str().ok()) else {
-                return Err(FetchError { status: Some(status), ..FetchError::code("http_status") });
+                return Err(FetchError {
+                    status: Some(status),
+                    ..FetchError::code("http_status")
+                });
             };
             let next = checked.join(loc).map_err(|_| FetchError::code("bad_url"))?;
             if !in_scope(&next) {
-                return Err(FetchError { status: Some(status), ..FetchError::code("redirect_out_of_scope") });
+                return Err(FetchError {
+                    status: Some(status),
+                    ..FetchError::code("redirect_out_of_scope")
+                });
             }
             current = next;
             continue;
@@ -168,7 +198,11 @@ pub async fn fetch(
             } else {
                 None
             };
-            return Err(FetchError { status: Some(status), retry_after_ms, ..FetchError::code("http_status") });
+            return Err(FetchError {
+                status: Some(status),
+                retry_after_ms,
+                ..FetchError::code("http_status")
+            });
         }
         let ctype = headers
             .get(CONTENT_TYPE)
@@ -182,22 +216,45 @@ pub async fn fetch(
         let ok_type = match purpose {
             Purpose::Page => matches!(
                 ctype.as_str(),
-                "text/html" | "application/xhtml+xml" | "text/plain" | "text/markdown" | "text/x-markdown"
+                "text/html"
+                    | "application/xhtml+xml"
+                    | "text/plain"
+                    | "text/markdown"
+                    | "text/x-markdown"
             ),
             // robots.txt is often served with a wrong type; any text/* or missing type is read.
             Purpose::Robots => ctype.is_empty() || ctype.starts_with("text/"),
+            // Gzip sitemaps are not read (no decompressor: no zip-bomb surface).
+            Purpose::Sitemap => {
+                ctype.is_empty()
+                    || matches!(
+                        ctype.as_str(),
+                        "application/xml" | "text/xml" | "text/plain" | "application/rss+xml"
+                    )
+            }
         };
         if !ok_type {
-            return Err(FetchError { status: Some(status), ..FetchError::code("bad_content_type") });
+            return Err(FetchError {
+                status: Some(status),
+                ..FetchError::code("bad_content_type")
+            });
         }
         let cap = match purpose {
             Purpose::Page => cfg.max_page_bytes,
             Purpose::Robots => crate::robots::MAX_ROBOTS_BYTES as u64,
+            Purpose::Sitemap => crate::sitemap::MAX_SITEMAP_BYTES,
         };
         // SECURITY: refuse an announced oversize body before reading it (CWE-400).
-        if let Some(len) = headers.get(CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|s| s.parse::<u64>().ok()) {
+        if let Some(len) = headers
+            .get(CONTENT_LENGTH)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| s.parse::<u64>().ok())
+        {
             if len > cap {
-                return Err(FetchError { status: Some(status), ..FetchError::code("too_large") });
+                return Err(FetchError {
+                    status: Some(status),
+                    ..FetchError::code("too_large")
+                });
             }
         }
         let mut resp = resp;
@@ -206,16 +263,28 @@ pub async fn fetch(
             match resp.chunk().await {
                 Ok(Some(c)) => {
                     if body.len() as u64 + c.len() as u64 > cap {
-                        return Err(FetchError { status: Some(status), bytes: body.len() as u64, ..FetchError::code("too_large") });
+                        return Err(FetchError {
+                            status: Some(status),
+                            bytes: body.len() as u64,
+                            ..FetchError::code("too_large")
+                        });
                     }
                     body.extend_from_slice(&c);
                 }
                 Ok(None) => break,
                 Err(e) if e.is_timeout() => {
-                    return Err(FetchError { status: Some(status), bytes: body.len() as u64, ..FetchError::code("timeout") })
+                    return Err(FetchError {
+                        status: Some(status),
+                        bytes: body.len() as u64,
+                        ..FetchError::code("timeout")
+                    })
                 }
                 Err(_) => {
-                    return Err(FetchError { status: Some(status), bytes: body.len() as u64, ..FetchError::code("fetch_failed") })
+                    return Err(FetchError {
+                        status: Some(status),
+                        bytes: body.len() as u64,
+                        ..FetchError::code("fetch_failed")
+                    })
                 }
             }
         }
@@ -236,7 +305,11 @@ pub async fn fetch(
 }
 
 /// One client per hop, pinned to the checked address.
-fn client_for(cfg: &SiteLearnConfig, host: &str, addr: std::net::SocketAddr) -> Result<reqwest::Client, FetchError> {
+fn client_for(
+    cfg: &SiteLearnConfig,
+    host: &str,
+    addr: std::net::SocketAddr,
+) -> Result<reqwest::Client, FetchError> {
     let mut b = reqwest::Client::builder()
         .user_agent(USER_AGENT)
         // SECURITY: redirects are handled above so each hop is re-checked (CWE-918, CWE-601).
@@ -259,7 +332,8 @@ fn client_for(cfg: &SiteLearnConfig, host: &str, addr: std::net::SocketAddr) -> 
             return Err(FetchError::code("bad_config"));
         }
         // Adds a trust root; certificate verification itself stays on.
-        let cert = reqwest::Certificate::from_pem(&pem).map_err(|_| FetchError::code("bad_config"))?;
+        let cert =
+            reqwest::Certificate::from_pem(&pem).map_err(|_| FetchError::code("bad_config"))?;
         b = b.add_root_certificate(cert);
     }
     b.build().map_err(|_| FetchError::code("fetch_failed"))
@@ -276,11 +350,19 @@ fn header_str(h: &HeaderMap, name: reqwest::header::HeaderName, cap: usize) -> O
 fn x_robots(h: &HeaderMap) -> (bool, bool) {
     let (mut noindex, mut nofollow) = (false, false);
     let token = USER_AGENT_TOKEN.to_ascii_lowercase();
-    for v in h.get_all("x-robots-tag").iter().filter_map(|v| v.to_str().ok()) {
+    for v in h
+        .get_all("x-robots-tag")
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+    {
         let v = v.to_ascii_lowercase();
         // `agent: directives` applies only to that agent.
         let directives = match v.split_once(':') {
-            Some((agent, rest)) if !agent.contains(',') && !agent.trim().contains(' ') && !agent.contains("unavailable_after") => {
+            Some((agent, rest))
+                if !agent.contains(',')
+                    && !agent.trim().contains(' ')
+                    && !agent.contains("unavailable_after") =>
+            {
                 if agent.trim() != token {
                     continue;
                 }
