@@ -575,7 +575,10 @@ impl SqliteNx {
         let mut conn = self.lock();
         let tx = crate::conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         let mut sent = BTreeSet::new();
-        for f in files {
+        let total = files.len() as f64;
+        for (fi, f) in files.iter().enumerate() {
+            // Telemetry (off unless enabled): files processed / total; counts only, no paths (CWE-200).
+            crate::telemetry::publish("db.twin_sync", "sync", crate::telemetry::TelemetryKind::Progress, fi as f64, Some(total), false);
             validate_twin_path(&f.path)?;
             if !sent.insert(f.path.clone()) {
                 return Err(StoreError::Validation("duplicate path in one sync".into()));
@@ -618,6 +621,8 @@ impl SqliteNx {
         }
         report.merkle_root = Self::twin_root_tx(&tx, tenant)?;
         tx.commit()?;
+        // Telemetry: done only after the commit succeeded, so a viewer never sees a sync that rolled back as done.
+        crate::telemetry::publish("db.twin_sync", "sync", crate::telemetry::TelemetryKind::Progress, total, Some(total), true);
         report.elapsed_us = t0.elapsed().as_micros();
         Ok(report)
     }
@@ -792,6 +797,8 @@ impl SqliteNx {
             }
         }
         symbols.sort();
+        // Telemetry (off unless enabled): size of the impact set.
+        crate::telemetry::publish("db.twin", "impact", crate::telemetry::TelemetryKind::Coverage, names.len() as f64, None, true);
         Ok(Impact { names, symbols, files: files.into_iter().collect() })
     }
 }

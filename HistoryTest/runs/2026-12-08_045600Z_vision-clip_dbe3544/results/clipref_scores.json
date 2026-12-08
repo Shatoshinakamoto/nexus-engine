@@ -1,0 +1,52 @@
+{
+ "labels": [
+  "a lighthouse on a rocky coast",
+  "a screenshot of a computer program",
+  "a red circle on a white background",
+  "a photo of a cat",
+  "a bowl of soup"
+ ],
+ "logit_scale": 100.00000762939453,
+ "images": [
+  {
+   "path": "lighthouse.png",
+   "scores": {
+    "a lighthouse on a rocky coast": 0.9999786615371704,
+    "a screenshot of a computer program": 7.855732292227913e-06,
+    "a red circle on a white background": 9.17722445592517e-06,
+    "a photo of a cat": 2.5713713966979412e-06,
+    "a bowl of soup": 1.715083044473431e-06
+   }
+  },
+  {
+   "path": "lighthouse.jpg",
+   "scores": {
+    "a lighthouse on a rocky coast": 0.9999508857727051,
+    "a screenshot of a computer program": 8.161200639733579e-06,
+    "a red circle on a white background": 3.3652453566901386e-05,
+    "a photo of a cat": 5.045251782576088e-06,
+    "a bowl of soup": 2.400187440798618e-06
+   }
+  },
+  {
+   "path": "screenshot.png",
+   "scores": {
+    "a lighthouse on a rocky coast": 5.346244142856449e-05,
+    "a screenshot of a computer program": 0.9994341731071472,
+    "a red circle on a white background": 0.00011327707034070045,
+    "a photo of a cat": 5.857170617673546e-05,
+    "a bowl of soup": 0.00034034543205052614
+   }
+  },
+  {
+   "path": "redcircle.png",
+   "scores": {
+    "a lighthouse on a rocky coast": 1.3159880154489656e-06,
+    "a screenshot of a computer program": 6.698085780953988e-05,
+    "a red circle on a white background": 0.9997609257698059,
+    "a photo of a cat": 9.587209933670238e-05,
+    "a bowl of soup": 7.501514483010396e-05
+   }
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+id: 2026-12-08_043344Z_fourth-mode-caps_891cc3f
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 853
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 384.8
+commit: 891cc3f912856cc31adc2a48945d56cb1676dd7e
+machine: cloud

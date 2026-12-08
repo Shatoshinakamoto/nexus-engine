@@ -65,7 +65,7 @@ Components (one module each):
 | `diloco` | ternary (1.58-bit) outer deltas, block absmean scales + error feedback, < 4 KiB per 16 384-param cell, Nesterov outer optimiser, 30-min schedule | 212 |
 | `dp` | per-trajectory clipping + Gaussian noise (CSPRNG), RDP accountant, per-namespace ε ledger vs `[privacy] max_epsilon` | 213 |
 | `memaudit` | extraction-probe + word canary audit of a capsule against private workspace files | 214 |
-| `preview` | publish preview (every claim/row/tag/cell + digest) and Ed25519 approval from allow-listed approvers | (215, CLI side) |
+| `preview` | publish preview (every claim/row/tag/cell + digest) and Ed25519 approval from allow-listed approvers; CLI `preview-skill` / `approve-skill`, runtime `POST /v1/nexus/skills/preview` + `/approve`, desktop Runtime > Publish preview | 215 |
 | `oci` | OCI image layout v1.1 export/import, IPFS CIDv1 raw blocks | 216 |
 | `schema` | canonical-JSON `.nxdataset` envelopes with schema fingerprints, unknown-field preservation, v1↔v2 | 223 |
 | `reexec` | re-execution receipts for `artifact://` checks (regex / text cases) | (225, no ZK/enclave) |
@@ -99,8 +99,29 @@ device-sealed root key (`hwkey::Sealer`; the TPM on Windows), canary rollout wit
 cross-replica divergence. Row = 1169 + 8 x quality + topic.
 
 `telemetry.rs` is a sink hook: mesh operations emit counts under `mesh.*` topics, and the runtime forwards them to
-its shared telemetry bus (see [telemetry-stream.md](telemetry-stream.md)). The desktop panel that renders the
-stream is not built yet, so the telemetry rows CAP-1209..1216 stay open.
+its shared telemetry bus (see [telemetry-stream.md](telemetry-stream.md)). The desktop Runtime > Live telemetry
+tab and `nexus-runtime telemetry tail` show them (rows CAP-1209..1216, 2026-12-08).
+
+### Deep-grid engines (CAP-6861..7860)
+
+`deep.rs` holds the five Domain VI deep engines, each in 8 copies with distinct seeds and parameters. Each runs a
+real mesh operation on bytes and carries a serialisable state (magic + JSON body + SHA-256 trailer; a changed byte is
+refused, floats travel as bit patterns so a state round-trips exactly):
+
+| Topic | Engine | `run(bytes)` | Quality (how a peer judges the node) |
+|---|---|---|---|
+| 0 | Noise transport | Noise transport phase: ChaCha20-Poly1305 frames, nonce = 32 zero bits + 64-bit LE counter, 2-byte BE length prefix; key and counter in the state | a peer with the pinned session key opens the next frame |
+| 1 | Merkle-CRDT sync | lines become claims in a real `Store` (`:memory:`); output = changed Merkle buckets + root | a fresh replica importing this node's signed `.nxbundle` reaches the same root |
+| 2 | `.nxskill` packager | lines become a signed capsule (`skill::Builder`), parsed and verified before it counts as mounted | a capsule of the probe verifies and names the pinned publisher |
+| 3 | OpenDiLoCo | linear worker trained byte by byte; every H bytes the pseudo-gradient is ternarised with error feedback, applied by the Nesterov `OuterOptimizer` and sealed (`diloco::seal`) | exp(-50 x MSE) against the teacher |
+| 4 | `.nxbundle` tombstone | lines come from two peers through real signed bundles; `revoke <n>` makes the CA tombstone peer n | replica root matches and no revoked peer's item survives |
+
+`crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` runs every built harness column on all 8 copies of each engine
+(see [fourth-mode-deep-grid-harness.md](fourth-mode-deep-grid-harness.md)): 19 columns per engine (21 for DiLoCo), 776 ids, including column 24
+telemetry, which the mesh thread added to the shared harness on 2026-12-08. The ternary LUT (1) and SSM coupling
+(3) columns apply only to the DiLoCo engine, the only one with weights and a recurrent accumulator. Columns 2 (io_uring
+prefetch), 12 (airlock interception), 13 (anchor alignment) and 16 (GPU) have no harness check, so those ids stay
+open. Engine keys come from a public seed (test fixtures, never a node identity).
 
 ## 3. How it is secure
 
@@ -203,8 +224,9 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
   model-perplexity probing of trained weights.
 - **CAP-225:** re-execution receipts exist; zero-knowledge proofs and enclave attestation are not
   built (`attestation_not_supported`), so CAP-225 stays open.
-- **CAP-215:** the CLI/library preview and approval are built; the desktop panel (CAP-1212) is not, so
-  CAP-215 stays open.
+- **CAP-215 (built 2026-12-08):** the desktop Publish preview tab and `approve-skill` sign with a key that is on
+  this computer (the node's mesh key, or the `--key` file). The publish gate only accepts approvers on its
+  allow-list, so add the approver key there deliberately. The desktop window check is PC check FM-PC-11b.
 - **Threshold cells (CAP-219):** Shamir key shares, not FROST/MPC inference; the cell is opened on
   the owner's node once t shares arrive.
 - Not built: desktop panels (CAP-1209..1216).
@@ -238,4 +260,7 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
   sweeps, threshold cells) and `fourth_mode_mesh_more_caps.rs` (12 tests), 2026-12-08.
 - `crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs` (26 tests) and
   `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs::cap537_538_mesh_and_skills_api_over_http`.
-- HistoryTest run: see the 2026-12-07 knowledge mesh entry in [CHANGELOG.md](../CHANGELOG.md).
+- `crates/nexus-runtime/tests/fourth_mode_mesh_profiles.rs` (profile rows) and `fourth_mode_mesh_deep.rs` (deep
+  grid, 97 tests), unit tests in `crates/nexus-mesh/src/deep.rs`.
+- HistoryTest runs: see the knowledge mesh entries in [CHANGELOG.md](../CHANGELOG.md) and the run list in
+  [fourth-mode-verification.md](fourth-mode-verification.md).

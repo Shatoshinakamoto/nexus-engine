@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "72a38f3a198d25af033c958a2416d24e32ba79c616eef972b025f43ba3c2d1ae",
+   "size": 2481
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "527b5b1f2255010a6f88dab8441d05942a7f633355b8a866770701f1bf20ec0f",
+   "size": 134
+  },
+  "logs/demb.log": {
+   "sha256": "7e1257b2d2b63b322e98f3509534ce062a2447813a0a0d9ce6c9834a5eb1fdc8",
+   "size": 3811
+  },
+  "logs/rtlib2.log": {
+   "sha256": "91b131b6db86170b387c3457689e205fd4e8cea786e2586d8bf128b0ad4591f2",
+   "size": 98
+  },
+  "results/summary.txt": {
+   "sha256": "50a28b5542cf0ad4252af1172fae50925b0bdeebd3acaddd8909893ade99b6cf",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30b29ccd0279287388d33fd89db30e2bc0c642d44fc7db4a15921126fef87f80",
+  "run_id": "2026-12-08_044500Z_doc07-visible-changes_f5d52e9"
+ },
+ "run": {
+  "area": "documents-embed",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T04:46:28Z",
+  "commit": "0c596b18c136b1aab2b34bb88e0f9ec05933a4e3",
+  "count_unit": "",
+  "date_utc": "2026-12-08T04:45:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_044540Z_documents-embed_0c596b1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM thread (UNX-RUN-14, UNX-RUN-26)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Documents embedded by the native embedder; re-index job on embedder change",
+  "verdict": "pass",
+  "verdict_reason": "All live checks and unit tests pass."
+ },
+ "schema": 1
+}

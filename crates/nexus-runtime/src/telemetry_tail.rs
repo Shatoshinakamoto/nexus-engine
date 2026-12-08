@@ -64,6 +64,50 @@ impl From<TelemetryStats> for TelemetryStatsWire {
 ///
 /// Security: SC-8 (no clear-text token to remote hosts), CWE-20 (filter allow-list), CWE-522 (no URL credentials).
 pub fn recent_url(base: &str, topics: &str, after: u64) -> Result<reqwest::Url, String> {
+    recent_url_for(TailSource::Runtime, base, topics, after)
+}
+
+/// Which bus to read. The path is fixed per source (never operator text), so `--source` cannot
+/// point the token at another route (CWE-20).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TailSource {
+    /// The runtime's shared bus: `nexus-runtime serve`, `/v1/nexus/telemetry/recent`.
+    #[default]
+    Runtime,
+    /// The SQLite-NX database bus (fourth mode Domain VII, CAP-1286..1293): `nexus-proxy` with
+    /// NEXUS_SQLITE_NX=1, `/v1/nexus/db/telemetry/recent` (same page shape).
+    Db,
+}
+
+impl TailSource {
+    /// Path of the source's `/recent` route.
+    pub fn path(self) -> &'static str {
+        match self {
+            TailSource::Runtime => "/v1/nexus/telemetry/recent",
+            TailSource::Db => "/v1/nexus/db/telemetry/recent",
+        }
+    }
+
+    /// Default base URL: the runtime on 11436, the proxy on 11435.
+    pub fn default_url(self) -> &'static str {
+        match self {
+            TailSource::Runtime => "http://127.0.0.1:11436",
+            TailSource::Db => "http://127.0.0.1:11435",
+        }
+    }
+
+    /// Parses `runtime` or `db`.
+    pub fn parse(s: &str) -> Result<Self, String> {
+        match s {
+            "runtime" => Ok(TailSource::Runtime),
+            "db" => Ok(TailSource::Db),
+            _ => Err("--source must be runtime or db".into()),
+        }
+    }
+}
+
+/// [`recent_url`] for a chosen source; same checks.
+pub fn recent_url_for(source: TailSource, base: &str, topics: &str, after: u64) -> Result<reqwest::Url, String> {
     let mut u = reqwest::Url::parse(base.trim()).map_err(|_| "invalid --url".to_string())?;
     if !u.username().is_empty() || u.password().is_some() {
         // SECURITY: credentials in URLs leak into history and logs (CWE-522); the token comes from the environment.
@@ -79,7 +123,7 @@ pub fn recent_url(base: &str, topics: &str, after: u64) -> Result<reqwest::Url, 
         _ => return Err("--url must be http(s)".into()),
     }
     let filter = parse_filter(Some(topics)).map_err(|m| m.to_string())?;
-    u.set_path("/v1/nexus/telemetry/recent");
+    u.set_path(source.path());
     u.set_fragment(None);
     {
         let mut q = u.query_pairs_mut();
@@ -173,9 +217,14 @@ pub struct TailOptions {
 /// Security: polling interval is clamped (no busy loop against the server, CWE-400); the first page starts at the
 /// newest events in the ring, later pages continue from the last sequence number seen.
 pub async fn tail(opts: &TailOptions, token: Option<&str>, out: &mut dyn std::io::Write) -> Result<u64, String> {
+    tail_from(TailSource::Runtime, opts, token, out).await
+}
+
+/// [`tail`] reading the chosen source's bus.
+pub async fn tail_from(source: TailSource, opts: &TailOptions, token: Option<&str>, out: &mut dyn std::io::Write) -> Result<u64, String> {
     let interval = Duration::from_millis(opts.interval_ms.clamp(MIN_INTERVAL_MS, MAX_INTERVAL_MS));
     // Validate everything before the first request.
-    recent_url(&opts.url, &opts.topics, 0)?;
+    recent_url_for(source, &opts.url, &opts.topics, 0)?;
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
         // SECURITY: no redirects, so the bearer token is never forwarded to another host (CWE-601).
@@ -186,7 +235,7 @@ pub async fn tail(opts: &TailOptions, token: Option<&str>, out: &mut dyn std::io
     let mut printed = 0u64;
     let mut n = 0u64;
     loop {
-        let page = fetch_page(&client, recent_url(&opts.url, &opts.topics, after)?, token).await?;
+        let page = fetch_page(&client, recent_url_for(source, &opts.url, &opts.topics, after)?, token).await?;
         let lost = lost_events(after, &page);
         if lost > 0 {
             let _ = writeln!(out, "lagged: {lost} events left the ring before they were read");

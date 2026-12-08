@@ -488,6 +488,11 @@ impl ProgressiveModelCycler {
         if let Some(f) = finding {
             self.findings.push(f);
         }
+        // FM-V 2026-12-08 (CAP-901): live cursor progress on the shared telemetry stream
+        // (`GET /v1/nexus/telemetry/stream`, management token). Only counts and the sanitised sweep id leave
+        // this process; no findings text or prompt content (CWE-200). The bus limits updates to 60 Hz per id.
+        let visited = self.visited_bitmap.iter().filter(|v| **v).count();
+        crate::telemetry_bus::publish("sweep.cursor", &crate::telemetry_bus::id_of(&self.sweep_id), crate::telemetry_bus::TelemetryKind::Progress, visited as f64, Some(n as f64), visited == n);
         mounted
     }
 
@@ -505,6 +510,8 @@ impl ProgressiveModelCycler {
         for step in 0..total_steps {
             // SECURITY: no fabricated findings (MA-36, CWE-345); only the cursor and coverage bitmap advance.
             self.step_turn((step as f32 + 1.0) * 0.01, None);
+            // FM-V 2026-12-08 (CAP-902): audit coverage on the telemetry stream; the last step is `done`.
+            crate::telemetry_bus::publish("sweep.audit", &crate::telemetry_bus::id_of(&self.sweep_id), crate::telemetry_bus::TelemetryKind::Coverage, self.coverage_ratio(), Some(1.0), step + 1 == total_steps);
         }
         self.compute_proof_of_coverage_certificate(codebase_merkle_root)
     }

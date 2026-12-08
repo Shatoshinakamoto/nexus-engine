@@ -351,6 +351,9 @@ impl SqliteNx {
             .collect();
         drop(st);
         tx.commit()?;
+        // Telemetry (off unless enabled): how many of the three engines contributed (coverage).
+        let engines = [!lexical.is_empty(), !vector.is_empty(), !graph.is_empty()].iter().filter(|x| **x).count();
+        crate::telemetry::publish("db.hybrid", "query", crate::telemetry::TelemetryKind::Coverage, engines as f64, Some(3.0), true);
         Ok(HybridResult { hits, contradictions, lexical, vector, graph })
     }
 }

@@ -92,6 +92,26 @@ static JOB_ID: LazyLock<Regex> =
 static TELEMETRY_TOPICS: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[a-z0-9_.:-]{1,64}(,[a-z0-9_.:-]{1,64}){0,31}$").expect("static pattern"));
 
+/// Path of a telemetry `/recent` page (runtime `telemetryRecent`, proxy `dbTelemetryRecent`); mirrors
+/// `telemetryRecentPath` in claude-ui `src/shared/endpoints.ts`.
+///
+/// SECURITY: `topics` must match the runtime's own rule or be absent / null / "" (CWE-20, CWE-74); `after` is a
+/// whole number 0..=2^53-1, anything else reads as 0. `base` is a fixed route path, never window input.
+fn telemetry_recent_path(base: &str, o: &Map<String, Value>) -> Result<String, String> {
+    let topics = match o.get("topics") {
+        None | Some(Value::Null) => String::new(),
+        Some(Value::String(s)) if s.is_empty() => String::new(),
+        Some(Value::String(s)) if TELEMETRY_TOPICS.is_match(s) => format!("topics={s}&"),
+        Some(_) => return Err("Invalid topics".to_string()),
+    };
+    let after = o
+        .get("after")
+        .and_then(Value::as_f64)
+        .filter(|f| f.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(f))
+        .unwrap_or(0.0) as u64;
+    Ok(format!("{base}?{topics}after={after}"))
+}
+
 static TASK_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^task_[0-9a-f]{24}$").expect("static pattern"));
 
@@ -272,6 +292,8 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             Value::Object(pick_keys(&o, &["models", "target", "num_ctx", "orchestration", "task_timeout_s", "confirm_gpu", "vram_gb", "use_cache"])),
         ),
         "r9BenchStop" => EndpointCall::post("/r9/api/bench/stop", Value::Object(Map::new())),
+        // SQLite-NX database telemetry (CAP-1286..1293): same page and checks as the runtime's telemetryRecent.
+        "dbTelemetryRecent" => EndpointCall::get(telemetry_recent_path("/v1/nexus/db/telemetry/recent", &o)?),
         // SECURITY: only model, messages and max_tokens are forwarded; streaming forced off (CWE-915).
         "r9Test" => {
             let mut picked = pick_keys(&o, &["model", "messages", "max_tokens"]);
@@ -471,20 +493,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "storageReports" => EndpointCall::get("/v1/nexus/storage/reports"),
         // Live telemetry tab (2026-12-08). SECURITY: `topics` must match the runtime's own rule or be absent / null /
         // "" (CWE-20, CWE-74); `after` is a whole number 0..=2^53-1, anything else reads as 0. No body (CWE-915).
-        "telemetryRecent" => {
-            let topics = match o.get("topics") {
-                None | Some(Value::Null) => String::new(),
-                Some(Value::String(s)) if s.is_empty() => String::new(),
-                Some(Value::String(s)) if TELEMETRY_TOPICS.is_match(s) => format!("topics={s}&"),
-                Some(_) => return Err("Invalid topics".to_string()),
-            };
-            let after = o
-                .get("after")
-                .and_then(Value::as_f64)
-                .filter(|f| f.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(f))
-                .unwrap_or(0.0) as u64;
-            EndpointCall::get(format!("/v1/nexus/telemetry/recent?{topics}after={after}"))
-        }
+        "telemetryRecent" => EndpointCall::get(telemetry_recent_path("/v1/nexus/telemetry/recent", &o)?),
         // Desktop parity part 2 (owner 2026-12-01). SECURITY: documented keys only (CWE-20, CWE-915); the runtime
         // refuses unknown keys, checks every path (absolute, no "..", no link, right type), writes only new files in
         // its models folder and needs `confirmed` for fuses and signing. Exposure lists (STUN servers, rendezvous,
@@ -568,6 +577,9 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 &["adapter", "base", "arch", "alpha", "rows", "steps", "lifetime_days", "output_name", "confirmed"],
             )),
         ),
+        // CAP-215 publish-preview diff inspector (documented keys only; the runtime verifies and signs).
+        "meshSkillPreview" => EndpointCall::post("/v1/nexus/skills/preview", Value::Object(pick_keys(&o, &["capsule_b64"]))),
+        "meshSkillApprove" => EndpointCall::post("/v1/nexus/skills/approve", Value::Object(pick_keys(&o, &["capsule_b64", "digest", "confirmed"]))),
         "nxuPack" => EndpointCall::post("/v1/nexus/updates/pack", Value::Object(pick_keys(&o, &["file", "against", "stride", "output_name"]))),
         "nxuUnpack" => EndpointCall::post("/v1/nexus/updates/unpack", Value::Object(pick_keys(&o, &["file", "against", "output_name"]))),
         "musicStart" => EndpointCall::post(

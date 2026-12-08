@@ -118,7 +118,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 46] = [
+pub const PROXY_ACTIONS: [&str; 47] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -167,10 +167,12 @@ pub const PROXY_ACTIONS: [&str; 46] = [
     "r9BenchGet",
     "r9BenchStart",
     "r9BenchStop",
+    // SQLite-NX database telemetry (fourth mode CAP-1286..1293): Live telemetry tab, "Database" source.
+    "dbTelemetryRecent",
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 116] = [
+pub const RUNTIME_ACTIONS: [&str; 118] = [
     "health",
     "models",
     "safeguardsGet",
@@ -257,6 +259,8 @@ pub const RUNTIME_ACTIONS: [&str; 116] = [
     "storageReports",
     // Live telemetry (shared fourth mode quality, 2026-12-08): events after a cursor (read only).
     "telemetryRecent",
+    "meshSkillPreview",
+    "meshSkillApprove",
     // Desktop parity part 2 (owner 2026-12-01): peer swarm settings, consent, kill switch and fetch (SWM-5/SWM-9).
     "swarmStatus",
     "swarmSettingsGet",
@@ -324,7 +328,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 41] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 42] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -372,6 +376,7 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 41] = [
     "gpuCheckStart",
     "gpuBenchStart",
     "nxuSignStart",
+    "meshSkillApprove",
     // NT-09: network training takes updates from strangers (and with publish shares this model's); enabling,
     // disabling or deleting a generation changes every later answer of that model.
     "networkTrainingSet",

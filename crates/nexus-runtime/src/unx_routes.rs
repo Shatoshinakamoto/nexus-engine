@@ -1273,6 +1273,9 @@ pub struct DocumentIngestRequest {
     pub name: String,
     /// Extracted text for native formats; bytes-as-text for `.txt`/`.md`.
     pub text: String,
+    /// `UNX-RUN-14`: when set, an embedding job embeds the new chunks with this model right after the ingest.
+    #[serde(default)]
+    pub embed_model: Option<String>,
 }
 
 /// `POST /v1/nexus/documents/ingest` (`UNX-RUN-14`): extract, chunk and
@@ -1286,11 +1289,28 @@ pub async fn handle_v1_nexus_documents_ingest(
     // `ocr_available` is false until a backend serving `nx:ocr` is wired;
     // the gate is honest, not optimistic.
     let ocr_available = false;
-    let mut index = state.documents.write().await;
-    match index.ingest(&req.name, req.text.as_bytes(), ocr_available) {
-        Ok(outcome) => Json(serde_json::json!({ "ok": true, "outcome": outcome })).into_response(),
+    let result = state.documents.write().await.ingest(&req.name, req.text.as_bytes(), ocr_available);
+    match result {
+        Ok(outcome) => embed_after(&state, req.embed_model.as_deref(), "documents", serde_json::json!({ "ok": true, "outcome": outcome })).await,
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
+}
+
+/// `UNX-RUN-14` automatic attach: after an ingest or a remember, queue the embedding job when a model was named and
+/// add its answer (or the named refusal) to the response. The stored text stays even when the job is refused.
+async fn embed_after(
+    state: &Arc<RuntimeAppState>,
+    model: Option<&str>,
+    scope: &str,
+    mut body: serde_json::Value,
+) -> Response {
+    if let Some(model) = model {
+        body["embedding"] = match crate::server::start_embed_job(state, model, scope).await {
+            Ok(v) => v,
+            Err(e) => serde_json::json!({ "refused": e.0.to_string() }),
+        };
+    }
+    Json(body).into_response()
 }
 
 /// `GET /v1/nexus/documents/search?q=&k=&scope=` (`UNX-RUN-14`): bounded
@@ -1317,7 +1337,18 @@ pub async fn handle_v1_nexus_documents_search(
 #[derive(Debug, Deserialize)]
 pub struct VectorSearchRequest {
     /// The query embedding, as supplied by the caller's embedding backend.
+    #[serde(default)]
     pub vector: Vec<f32>,
+    /// `UNX-RUN-14`: a text query the runtime embeds itself with `model` (instead of `vector`).
+    #[serde(default)]
+    pub query: Option<String>,
+    /// The embedding model for `query`; it must be the index's embedder (`UNX-RUN-26`).
+    #[serde(default)]
+    pub model: Option<String>,
+    /// `UNX-RUN-26`: the space id a caller-supplied `vector` was made in; required once the runtime's embedder owns
+    /// the index.
+    #[serde(default)]
+    pub space_id: Option<String>,
     #[serde(default = "default_k")]
     pub k: usize,
     /// `documents` (default) or `memories`.
@@ -1336,8 +1367,23 @@ pub async fn handle_v1_nexus_documents_vector_search(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<VectorSearchRequest>,
 ) -> Response {
+    let vector = match (&req.query, &req.model) {
+        (Some(q), Some(model)) => match embed_query(&state, model, q).await {
+            Ok(v) => v,
+            Err(reason) => return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        },
+        (Some(_), None) => {
+            return Json(serde_json::json!({ "ok": false, "refused": "query-needs-model" })).into_response()
+        }
+        _ => {
+            if let Err(reason) = state.documents.read().await.check_caller_space(req.space_id.as_deref()) {
+                return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response();
+            }
+            req.vector
+        }
+    };
     let index = state.documents.read().await;
-    match index.search_vector(req.vector, req.k, &req.scope) {
+    match index.search_vector(vector, req.k, &req.scope) {
         Ok(citations) => {
             Json(serde_json::json!({ "ok": true, "scope": req.scope, "citations": citations }))
                 .into_response()
@@ -1346,8 +1392,37 @@ pub async fn handle_v1_nexus_documents_vector_search(
     }
 }
 
+/// Embeds a search query with the index's own embedder (`UNX-RUN-14`) and refuses a different model
+/// (`UNX-RUN-26`: the query must come from the space the index was built in; the query prompt variant is the
+/// model's search-query form of that same space).
+async fn embed_query(state: &Arc<RuntimeAppState>, model: &str, query: &str) -> Result<Vec<f32>, String> {
+    if query.trim().is_empty() || query.chars().count() > 8192 {
+        return Err("query-empty-or-too-long".to_string());
+    }
+    let model = crate::server::validate_model_name(model).map_err(|_| "model-name-invalid".to_string())?;
+    let engine = state.get_or_load_engine(&model).await.map_err(|_| "model-not-loadable".to_string())?;
+    let index_space = state.documents.read().await.space().cloned();
+    let Some(index_space) = index_space else {
+        return Err("index-has-no-runtime-embeddings: run POST /v1/nexus/documents/embed first".to_string());
+    };
+    // The passage form of this model's space must be the index's space.
+    let model_space = crate::embed_rerank::embedding_space(&engine, "passage");
+    model_space
+        .verify_compatible(&index_space)
+        .map_err(|(code, _)| format!("embedding-space-mismatch:{code}"))?;
+    let q = query.to_string();
+    let out = tokio::task::spawn_blocking(move || crate::embed_rerank::mean_pool_embed(&engine, &[q.as_str()], "query"))
+        .await
+        .map_err(|_| "embedding-failed".to_string())?
+        .map_err(|_| "embedding-failed".to_string())?;
+    out.into_iter().next().map(|e| e.vector).ok_or_else(|| "embedding-failed".to_string())
+}
+
 #[derive(Debug, Deserialize)]
 pub struct VectorAttachRequest {
+    /// `UNX-RUN-26`: the space id the vector was made in; required once the runtime's embedder owns the index.
+    #[serde(default)]
+    pub space_id: Option<String>,
     /// The document id from the ingest outcome.
     pub doc_id: String,
     /// The chunk index within the document.
@@ -1363,6 +1438,10 @@ pub async fn handle_v1_nexus_documents_attach(
     Json(req): Json<VectorAttachRequest>,
 ) -> Response {
     let mut index = state.documents.write().await;
+    // SECURITY: UNX-RUN-26 / UNX-SR-11 - a vector from an unnamed or other space never joins a runtime-owned index.
+    if let Err(reason) = index.check_caller_space(req.space_id.as_deref()) {
+        return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response();
+    }
     match index.attach_vector(&req.doc_id, req.chunk, req.vector) {
         Ok(()) => Json(serde_json::json!({ "ok": true })).into_response(),
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
@@ -1372,6 +1451,9 @@ pub async fn handle_v1_nexus_documents_attach(
 #[derive(Debug, Deserialize)]
 pub struct RememberRequest {
     pub text: String,
+    /// `UNX-RUN-14`: when set, an embedding job embeds the new memory with this model.
+    #[serde(default)]
+    pub embed_model: Option<String>,
 }
 
 /// `POST /v1/nexus/documents/remember` (`UNX-RUN-14`, `BR-41`): store one
@@ -1381,9 +1463,9 @@ pub async fn handle_v1_nexus_documents_remember(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<RememberRequest>,
 ) -> Response {
-    let mut index = state.documents.write().await;
-    match index.remember(&req.text) {
-        Ok(outcome) => Json(serde_json::json!({ "ok": true, "outcome": outcome })).into_response(),
+    let result = state.documents.write().await.remember(&req.text);
+    match result {
+        Ok(outcome) => embed_after(&state, req.embed_model.as_deref(), "memories", serde_json::json!({ "ok": true, "outcome": outcome })).await,
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
@@ -1691,12 +1773,94 @@ pub async fn handle_v1_nexus_vision_contract(
 
 #[derive(Debug, Deserialize)]
 pub struct ZeroShotRequest {
-    /// The image embedding, as supplied by the caller's encoder.
+    /// The image embedding, as supplied by the caller's encoder (pure mode).
+    #[serde(default)]
     pub image_vector: Vec<f32>,
-    /// Candidate labels with their embeddings (the text-encoder half).
-    pub labels: Vec<ZeroShotLabel>,
+    /// UNX-RUN-16 native mode: the picture itself (data URL or base64 PNG/JPEG), encoded by the native CLIP backend.
+    #[serde(default)]
+    pub image: Option<String>,
+    /// UNX-RUN-16 native mode: the CLIP folder name under the models directory (default: the first `clip*` folder).
+    #[serde(default)]
+    pub model: Option<String>,
+    /// Candidate labels: objects with their embeddings (pure mode) or plain strings (native mode).
+    pub labels: Vec<ZeroShotLabelIn>,
     #[serde(default = "default_k")]
     pub k: usize,
+}
+
+/// A label as text (native mode) or with its vector (pure mode).
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum ZeroShotLabelIn {
+    Text(String),
+    WithVector(ZeroShotLabel),
+}
+
+/// `POST /v1/nexus/vision/embed` body (`UNX-RUN-16`).
+#[derive(Debug, Deserialize)]
+pub struct VisionEmbedRequest {
+    /// The picture (data URL or base64 PNG/JPEG).
+    #[serde(default)]
+    pub image: Option<String>,
+    /// Or a text to embed into the same space (CLIP text tower).
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub model: Option<String>,
+}
+
+/// Runs a CLIP job off the async runtime with the cached backend.
+async fn with_clip<T: Send + 'static>(
+    state: &Arc<RuntimeAppState>,
+    model: Option<String>,
+    f: impl FnOnce(&crate::vision_clip::ClipBackend) -> Result<T, String> + Send + 'static,
+) -> Result<(T, String, String), String> {
+    let models_dir = state.models_dir.clone();
+    tokio::task::spawn_blocking(move || {
+        let dir = crate::vision_clip::find_clip_dir(&models_dir, model.as_deref())?;
+        let b = crate::vision_clip::cached(&dir)?;
+        let out = f(&b)?;
+        Ok((out, b.name.clone(), b.model_sha256.clone()))
+    })
+    .await
+    .map_err(|_| "clip-task-failed".to_string())?
+}
+
+/// `POST /v1/nexus/vision/embed` (`UNX-RUN-16`): an L2-normalised CLIP embedding of a picture (or of a text, in the
+/// same space), computed by the native backend.
+pub async fn handle_v1_nexus_vision_embed(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<VisionEmbedRequest>,
+) -> Response {
+    let (image, text) = (req.image, req.text);
+    let r = match (image, text) {
+        (Some(img), None) => {
+            with_clip(&state, req.model, move |b| {
+                let rgb = crate::vision_clip::decode_request_image(&img)?;
+                b.embed_image(&rgb)
+            })
+            .await
+        }
+        (None, Some(t)) => {
+            if t.trim().is_empty() || t.chars().count() > 4096 || t.chars().any(char::is_control) {
+                return (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "ok": false, "refused": "text-invalid" })))
+                    .into_response();
+            }
+            with_clip(&state, req.model, move |b| b.embed_text(&t)).await
+        }
+        _ => {
+            return (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "ok": false, "refused": "give-image-or-text" })))
+                .into_response()
+        }
+    };
+    match r {
+        Ok((v, name, sha)) => Json(serde_json::json!({
+            "ok": true, "model": name, "model_sha256": sha, "dimension": v.len(), "embedding": v,
+        }))
+        .into_response(),
+        Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "refused": reason })))
+            .into_response(),
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -1712,11 +1876,41 @@ pub async fn handle_v1_nexus_vision_zero_shot(
     State(_state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ZeroShotRequest>,
 ) -> Response {
-    let labels: Vec<(String, Vec<f32>)> = req
-        .labels
-        .into_iter()
-        .map(|l| (l.label, l.vector))
-        .collect();
+    // UNX-RUN-16 native mode: a picture and plain-text labels, scored by the CLIP backend.
+    if let Some(img) = req.image {
+        let mut texts = Vec::with_capacity(req.labels.len());
+        for l in req.labels {
+            match l {
+                ZeroShotLabelIn::Text(t) => texts.push(t),
+                ZeroShotLabelIn::WithVector(_) => {
+                    return Json(serde_json::json!({ "ok": false, "refused": "labels-must-be-text-with-image" })).into_response()
+                }
+            }
+        }
+        let k = req.k;
+        return match with_clip(&_state, req.model, move |b| {
+            let rgb = crate::vision_clip::decode_request_image(&img)?;
+            b.zero_shot(&rgb, &texts)
+        })
+        .await
+        {
+            Ok((mut scores, name, sha)) => {
+                scores.truncate(k.clamp(1, crate::vision_clip::MAX_LABELS));
+                Json(serde_json::json!({ "ok": true, "mode": "native", "model": name, "model_sha256": sha, "scores": scores }))
+                    .into_response()
+            }
+            Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        };
+    }
+    let mut labels: Vec<(String, Vec<f32>)> = Vec::with_capacity(req.labels.len());
+    for l in req.labels {
+        match l {
+            ZeroShotLabelIn::WithVector(l) => labels.push((l.label, l.vector)),
+            ZeroShotLabelIn::Text(_) => {
+                return Json(serde_json::json!({ "ok": false, "refused": "text-labels-need-image" })).into_response()
+            }
+        }
+    }
     match crate::vision::zero_shot_classify(&req.image_vector, &labels, req.k) {
         Ok(scores) => Json(serde_json::json!({ "ok": true, "scores": scores })).into_response(),
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),

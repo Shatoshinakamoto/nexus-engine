@@ -24,6 +24,159 @@
 - Run `HistoryTest/runs/2026-12-08_040726Z_fourth-mode-caps_34f9a78` (verdict fail, kept): every IX-X test passed;
   the Domain VIII timing test `cap1358_validator_savepoint_rollback_and_recovery` failed (median rollback 1.15 ms
   vs a 1 ms bound) while another build loaded the CPU. The ticking run follows in the next entry / commit.
+## 2026-12-08 - Native CLIP vision encoder (UNX-RUN-16)
+
+### Added
+- `crates/nexus-runtime/src/vision_clip.rs`: CLIP image and text embeddings and zero-shot labels in the runtime;
+  `POST /v1/nexus/vision/embed`; native mode on `POST /v1/nexus/vision/zero-shot` (picture + text labels).
+- Fetch ids `clip-vit-base-patch32` and `clip-vit-base-patch32-tokenizer`; `scripts/real/clip_reference.py`;
+  `tests/real/production/live_vision_clip.py`. Page: `docs/features/native-clip-vision.md`.
+
+### Changed
+- The zero-shot route now accepts bodies up to 4 MiB (it can carry a picture); its contract `decode_status` names the
+  native backend.
+
+## 2026-12-08 - Fourth mode III-V deep grids on a generic record engine
+
+### Added
+- `fourth_mode_deep_record.rs`: generic `RecordEngine<T: RecordTopic>` for the shared deep-grid harness (framed
+  JSON records, allow-listed ops, recurrent byte scorer, strict state loading). Any domain can plug topics in.
+- `fourth_mode_iii_v_deep.rs`: 15 III-V deep topics on real primitives, incl. new `TttMlp` (TTT-MLP fast weights),
+  `null_space_split` (surprise-driven null-space expert split), `Lion4BitTrainer` (4-bit momentum, 64 MiB
+  ceiling), `subspace_graft` (cross-architecture least-squares bridge) and a GGUF v2/v3 writer.
+- `tests/fourth_mode_iii_v_deep.rs` (in FM-V TEST_FILES): 120 cell tests x 24 columns (CAP-3861..6860 except
+  column 16, GPU) plus refusal tests.
+
+### Changed
+- Harness re-exports `check_prefetch` / `check_airlock_interception` / `check_anchor_alignment`; harness doc lists columns 12/13.
+
+## 2026-12-08 - SQLite-NX deep grid (fourth mode CAP-7861..8860)
+
+### Added
+- `crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs`: five SQLite-NX engines (latent cursor, hybrid query,
+  codebase twin, artifact_exists + Airlock slicer, authorizer sandbox + seal chain) x 8 copies on the shared
+  deep-grid harness; 21 quality columns each (840 ids), column 24 against the store telemetry bus. In FM-V TEST_FILES.
+
+## 2026-12-08 - SQLite-NX live database telemetry (fourth mode CAP-1286..1293)
+
+### Added
+- `nexus_store::telemetry`: database telemetry bus (off by default; on when nexus-proxy mounts the db routes) with
+  the runtime bus's event schema, 60 Hz per (topic, id) coalescing plus a trailing-edge flush, bounded subscriber
+  channels with per-viewer lag counts and drop-guard subscriptions.
+- Topics `db.cursor`, `db.hybrid`, `db.ledger`, `db.twin`, `db.twin_sync`, `db.exists`, `db.subgoal`, `db.sandbox`
+  published by the SQLite-NX engine (counts only).
+- nexus-proxy `GET /v1/nexus/db/telemetry/stream` (SSE) and `GET /v1/nexus/db/telemetry/recent?topics=&after=N`
+  (same page as the runtime's `/v1/nexus/telemetry/recent`), behind the db management guard.
+- `nexus-runtime telemetry tail --source db`; `telemetry_tail::{TailSource, recent_url_for, tail_from}`.
+- Desktop: Runtime > Live telemetry gets a Runtime / Database source switch and database quick filters; new
+  read-only proxy action `dbTelemetryRecent` in claude-ui and claude-rust (parity fixtures regenerated).
+- Tests: `crates/nexus-proxy/tests/fourth_mode_vii_telemetry.rs` (8, in FM-V TEST_FILES), store unit test,
+  claude-ui endpoint test. PC check FM-PC-VII-2.
+
+### Changed
+- Twin sync reports "done" only after its commit succeeded.
+## 2026-12-08 - Documents embedded by the native embedder; re-index job (UNX-RUN-14, UNX-RUN-26)
+
+### Added
+- `POST /v1/nexus/documents/embed` and the `embed` job kind: the runtime embeds stored document chunks and memories
+  with its own embedder; a different embedder re-embeds everything (`reindex: true`).
+- `embed_model` on `documents/ingest` and `documents/remember`; `query` + `model` on `documents/vector-search`;
+  `embedding_space` and `pending_embeddings` in `documents/stats`. Page: `docs/features/document-embedding.md`.
+- `tests/real/production/live_documents_embed.py` (13 checks).
+
+### Changed
+- Once the runtime's embedder owns the index, `documents/attach` and raw-vector `vector-search` need the index's
+  `space_id`; vectors from another space are refused (`embedding-space-mismatch`).
+## 2026-12-08 - Fourth mode III-V profile rows and core closures counted (FM-V 4,090)
+
+### Added
+- Domain III-V profile rows CAP-938..1168 complete: telemetry (shared bus -> `GET /v1/nexus/telemetry/recent`),
+  tenant isolation, power-budget scaling and divergence tests for all 24 topics; V topic 2 balanced k-means FFN
+  decomposer and V topic 7 background Cell-Major tile compile (`fourth_mode_iii_v_closure.rs`).
+- Evidence run `2026-12-08_042229Z_fourth-mode-caps_b5ce6e6`: +221 ids, FM-V 4,090 / 16,860.
+
+### Changed
+- Shared deep-grid harness re-exports the Airlock interception and 512-D anchor checks (one implementation for
+  every domain); the Domain VI telemetry column is the harness's `check_telemetry`.
+
+### Fixed
+- CAP-114 removed from the evidence map: its title promises the desktop 3D firing view, which is not built.
+- CAP-200 FUSE test: `#[cfg]` moved above the doc line so the evidence script can read the claim.
+
+## 2026-12-08 - Visible behaviour changes landed (page 09, section 6; `UNX-DOC-07`)
+
+Announced in advance on page 09, section 6; this entry closes the crosswalk (all seven changes have landed).
+
+### Changed
+- **Change 1:** `unified_capabilities` in `POST /v1/nexus/format/verify` differs from file to file: it is derived
+  from the file's verified tag record (`UNX-TAX-06`). Files with no tag record yet report the container's own facts
+  (`nxm-v2`, `page-aligned-4k`, `nxm-v2.1-composite`, `native-nexus`).
+- **Change 2:** `GET /v1/nexus/models` no longer returns constants for a micro-cell `.nxm` (no embedded manifest):
+  `architecture_kind` and `quant_policy` come from the file's superblock or read `"unknown"`, and
+  `compression_ratio`, `mean_cosine_similarity` and `active_param_ratio` come from the file or are `null`
+  (previously `NxmV2MicroCell`, `ternary-cell-major`, 0.0, 1.0 and 1.0 for every file). Superblock strings are
+  echoed only when short and printable. Files with a manifest keep their real values.
+- **Change 5:** a `.nxm` v2.1 file that fails its integrity check does not load; `integrity_state` reports
+  `covered-verified`, `covered-failed` or `not-covered` (plain v2 and `.nexus` v1 files are "not covered").
+- **Change 6:** a non-zero `encrypted_segments_mask` on a plain v2 file is reported as a warning (segments are read as
+  plaintext); a v2.1 file with a non-zero mask is refused (`UNX-CON-12`).
+- **Change 7:** converting a GGUF that has no `general.architecture` key now fails with "architecture unknown"
+  instead of treating it as `llama` (`UNX-GAP-17`, `UNX-INV-10`). Detection already reported unknown architectures as
+  unknown.
+## 2026-12-08 - Licence registry: MNPL and four ADR-056 flags
+
+### Added
+- `registry/unx-license-flags.json`: licence `mnpl-0.1` (`LicenseRef-MNPL-0.1`; `non-commercial`, `no-host`) and
+  flags `no-host`, `host-is-distribution`, `distill-derivative`, `output-naming`; `gemma`, `llama3.1`, `llama3.2`,
+  `qwen`, `qwen-research` carry the new flags (P2P-AI ADR-056, kept in step with its Go registry)
+  ([docs/files/unx-license-flag-table.md](files/unx-license-flag-table.md)).
+- `nexus-detect` licence text fingerprint and SPDX row for MNPL, with a detection test case. Evidence:
+  [`HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c`](../HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c/RUN.md) (pass).
+## 2026-12-08 - Publish-preview diff inspector in CLI and desktop (CAP-215)
+
+### Added
+- `nexus-mesh preview-skill` / `approve-skill` (typed digest prefix required before signing).
+- Runtime `POST /v1/nexus/skills/preview` and `POST /v1/nexus/skills/approve` (management routes; approval needs
+  `confirmed: true` and the runtime's own digest; signed with the node's mesh key and audited).
+- Desktop Runtime > **Publish preview** tab (`claude-ui/src/views/RuntimePublishPreview.tsx`, `src/lib/publishPreview.ts`):
+  pick a `.nxskill`, see every line it would share, tick "I read every line", type the digest prefix, approve
+  (sensitive action, native confirmation), save the approval. Bridge actions `meshSkillPreview` / `meshSkillApprove`
+  in claude-ui and claude-rust (parity fixtures regenerated).
+- Evidence: [`HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4`](../HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4/RUN.md) (CAP-215 ticked).
+
+## 2026-12-08 - SD 2.1 matches the diffusers reference (UNX-QA-05)
+
+### Fixed
+- Native SD 2.1 multi-step pictures now use the exact (erf) GELU in the CLIP text encoder and the U-Net feed-forward,
+  as diffusers does. candle-transformers' tanh approximation was the whole cause of the QA-05 gap (max 120/255, SSIM
+  0.989); NEXUS now matches diffusers within 1/255 (SSIM 0.99999). Blocks vendored in
+  `crates/nexus-runtime/src/sd_blocks/`; `NEXUS_SD_GELU=tanh` restores the old pictures.
+
+### Changed
+- `scripts/real/sd_reference_compare.py`: `--ref-dtype float64`, `--gelu-tanh none|clip|unet|both` and
+  `--also-compare NAME=PNG` for drift studies; the VAE decode runs after freeing the U-Net (float64 fits in 15 GB).
+## 2026-12-08 - Fourth mode Domain VI deep grid (mesh engines) and harness telemetry column
+
+### Added
+- `nexus_mesh::deep`: five deep-grid engines (Noise transport phase, Merkle-CRDT sync, `.nxskill` packager, OpenDiLoCo
+  ternary outer sync, `.nxbundle` tombstones) x 8 copies, integrity-checked serialisable state.
+- `diloco::OuterOptimizer::with_momentum` / `momentum()` so the outer momentum can be persisted.
+- Shared deep-grid harness column 24: `check_telemetry`, `run_with_telemetry`, `telemetry_topic`
+  (`crates/nexus-runtime/src/fourth_mode_deep_grid.rs`), with a self-test.
+- `crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` (98 tests, 776 Domain VI deep ids), added to the FM-V
+  evidence TEST_FILES.
+- Evidence: [`HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4`](../HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4/RUN.md) (1003 tests pass): 776 deep ids, Domain VI 891.
+
+## 2026-12-08 - Fourth mode XII-XIII deep-expansion rows
+
+### Added
+- `nexus_runtime::fourth_mode_world_swe_deep` (opt-in): nine XII-XIII deep engines (framed JSON records ->
+  real topic primitive, plus a recurrent byte scorer) on the shared deep-grid harness; generic column checks
+  for Airlock >250-token interception, 512-D anchor alignment and 60-FPS telemetry; a real AVX2 candidate
+  kernel for the XIII differential tester.
+- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (72 cell tests + 3 refusal tests), in the FM-V
+  evidence TEST_FILES. Later the same day: column 2 prefetch (`check_prefetch`, state cells read through the
+  `nexus-fm-sys` io_uring ring arena while the engine computes), so each cell test covers 24 columns.
 
 ## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
 
@@ -38,6 +191,9 @@
   fixtures regenerated). Desktop window check: PC check FM-PC-XI-12.
 - Evidence: [`HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e`](../HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e/RUN.md) (runtime route + tail, unit tests, claude-ui
   398 tests pass, claude-rust core 374 tests pass, parity fixtures up to date).
+- Domain VI telemetry rows CAP-1209..1216 closed: the q5 mesh test now also reads each event from the desktop polling
+  page and `telemetry tail`. Evidence [`HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19`](../HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19/RUN.md) (26 TEST_FILES, 715
+  tests pass), Domain VI 114, FM-V 2,214 / 16,860, after merging main.
 
 ## 2026-12-08 - Fourth mode XII-XIII: extended rows (new topics and shared qualities)
 
@@ -205,6 +361,16 @@
 ## 2026-12-08 - Fourth mode hardware primitives and remaining Domain I-II rows
 
 ### Added
+- Deep grids Domains 1-2 (`nexus_runtime::fourth_mode_deep_i_ii`): ten streaming engines (Cell-Major tiles,
+  co-located FFN, Horizon-K ring, shared-trunk arena, T2 codec, sweep cursor with SQLite persistence, coverage
+  heatmap, repo auditor, quorum judge, batch coalescer), 8 distinct copies each, plus the prefetch column check
+  on the io_uring / IoRing ring arena. Tests `tests/fourth_mode_deep_i_ii_caps.rs` (210 column tests, 21 columns).
+- Sweep telemetry rows also checked through `GET /v1/nexus/telemetry/recent` (desktop Live telemetry / CLI tail);
+  "Sweeps" quick filter in the desktop telemetry tab.
+- Grid B qualities on the shared modules: sweep topics publish to the telemetry stream (`sweep.cursor`,
+  `sweep.audit`, `sweep.heatmap`, `sweep.fast_skip`, `sweep.quorum`, `sweep.coalesce`, `sweep.migrate`,
+  `sweep.resweep`; CAP-901..908), power-budget rows CAP-925..932 and tenant rows CAP-909..916.
+  `fourth_mode_api::heatmap_frame` now builds the heatmap SSE frame.
 - New opt-in crate `crates/nexus-fm-sys`:
   - O_DIRECT / FILE_FLAG_NO_BUFFERING opens and `preadv2(RWF_NOWAIT)` scatter-gather cell reads.
   - Double-buffered ring arena on io_uring (Linux), IoRing (Windows 11) or a reader thread.
@@ -5558,13 +5724,13 @@ Every deliberate compatibility exception announced in advance on page 09, sectio
 
 | # | Announced change (page 09, section 6) | State | Announcing entry |
 |---|---|---|---|
-| 1 | `unified_capabilities` will differ from file to file (today one constant list for every `.nxm`/`.nexus`) | pending (`UNX-P1` tagging) | entry will be added when the derived tags land |
-| 2 | Constant listing fields (`architecture_kind`, `quant_policy`, similarity, compression, active parameters) become file-derived or `unknown` | pending (`UNX-P1` tagging) | entry will be added when the derived values land |
+| 1 | `unified_capabilities` will differ from file to file (today one constant list for every `.nxm`/`.nexus`) | landed (`UNX-TAX-06`, `UNX-INV-05`) | the format-verify route derives the list from the file's verified tag record (`derived_capabilities`); see "Visible behaviour changes landed (2026-12-08)" below |
+| 2 | Constant listing fields (`architecture_kind`, `quant_policy`, similarity, compression, active parameters) become file-derived or `unknown` | landed 2026-12-08 | "Visible behaviour changes landed (2026-12-08)" below |
 | 3 | New fields appear in inspect and list responses | landed incrementally since 2026-11-25 | each field names itself: scan output gained `production_artefacts` (2026-11-26, this changelog), fit and explain fields, safety classes and support tiers from `UNX-DET-*`/`UNX-FMT-*` entries below |
 | 4 | Pickle-based files move from "convertible after export" to "refused, with a sandboxed conversion offered" | refusal and offer landed on 2026-11-26; the desktop list label follows the desktop work | "Sandboxed S2 converter built (`UNX-SEC-03`)" below (the refusal gate itself landed with the backend-protocol S2 policy, 2026-11-26) |
-| 5 | A file written under the new profile that fails an integrity check will not load; plain v2 files are labelled "not covered" | pending (`.nxm` v2.1 write path) | entry will be added when the profiled writer lands |
-| 6 | A non-zero encryption mask on a plain v2 file is reported with a warning (segments read as plaintext); a 2.1 file with a non-zero mask is refused | pending (`.nxm` v2.1 read path) | entry will be added when the mask handling lands |
-| 7 | An unknown architecture is reported as unknown instead of falling back to `DenseTransformer` or `llama` (`UNX-GAP-17`, `UNX-INV-10`) | pending (loader work) | entry will be added when the honest reporting lands |
+| 5 | A file written under the new profile that fails an integrity check will not load; plain v2 files are labelled "not covered" | landed (`.nxm` v2.1 composite, `UNX-CON-*`) | `file_integrity_state` reports `covered-verified` / `covered-failed` / `not-covered`; see the entry below |
+| 6 | A non-zero encryption mask on a plain v2 file is reported with a warning (segments read as plaintext); a 2.1 file with a non-zero mask is refused | landed (`UNX-CON-12`) | `nxm_v2_mask_warnings` (v2) and the v2.1 reader's refusal; see the entry below |
+| 7 | An unknown architecture is reported as unknown instead of falling back to `DenseTransformer` or `llama` (`UNX-GAP-17`, `UNX-INV-10`) | landed 2026-12-08 | detection already kept unknown as unknown (`nexus-detect` real-model tests); the converter now refuses a GGUF with no `general.architecture` instead of reading it as `llama`; see the entry below |
 
 The rule this section enforces: a behaviour change from section 6 merges together with its changelog entry, never after.
 

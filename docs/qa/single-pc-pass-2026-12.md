@@ -94,6 +94,10 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
   fourth_mode_vii_profiles -- --nocapture`; archive the run. Checks crash recovery of a child process that aborts
   mid-transition on NTFS, key files (Windows has no 0600 mode: note the ACL of the created key files), and the
   printed rollback medians, SLA timings and reopen times on the PC.
+- [ ] FM-PC-VII-2 (added 2026-12-08): start nexus-proxy with `NEXUS_SQLITE_NX=1` and the desktop app; open Runtime >
+  Live telemetry > Database, index a folder through `/v1/nexus/db/twin/index` (or the twin tab), and check that
+  `db.twin_sync` progress rises to the file count and ends as done, that the "Queries" quick filter shows hybrid
+  queries, and that `nexus-runtime telemetry tail --source db` prints the same events. Archive the run.
 
 ## Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
 
@@ -140,6 +144,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       under `A:\nexus-tests\mesh\` are readable only by the owner's account (Windows has no 0600: confirm the
       folder ACL inherits from the user profile, or note it). Time `brain-export` (PBKDF2 600 000 iterations) in a
       release build. No GPU, no network listener.
+- [ ] FM-PC-11b (knowledge mesh, added 2026-12-08, CAP-215): desktop Runtime > **Publish preview** in Electron and Tauri: pick a `.nxskill` made with `POST /v1/nexus/skills/export`, check every claim/row/tag is listed, the Approve button stays off until the box is ticked and the digest prefix typed, the native confirmation appears, and "Save approval" writes a file `nexus-mesh` publish accepts. Also `nexus-mesh preview-skill` / `approve-skill` on Windows.
 - [ ] FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
       `import-bundle` on the other from a USB stick; then a CA-signed `revoke` that travels in the next bundle.
       Added 2026-12-08: also `cargo test -p nexus-mesh --test fourth_mode_mesh_net_caps` on Windows (loopback
@@ -191,6 +196,17 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-backbones-growth-assimilation
 - [ ] FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
   small `cargo test -- --ignored` harness or a scratch binary) and record how many manifests verify and how long
   hashing takes; write nothing outside `A:\nexus-tests\fmv\`.
+
+- [ ] FM-PC-III-2 (2026-12-08): on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps cap142`
+  passes, then unplug AC on a laptop (or note "desktop, AC only") and touch the mouse while a
+  `ConsolidationScheduler` with `SystemPowerProbe` runs; record that it pauses. CPU only.
+- [ ] FM-PC-V-2 (2026-12-08): real pull: `pull_and_transcode` of a small HF safetensors file (e.g. a 100M
+  model) and an Ollama blob into `A:\nexus-tests\fmv\pull\` with the pinned SHA-256; record bytes, time and
+  peak memory; delete the outputs afterwards.
+- [ ] FM-PC-V-3 (2026-12-08): run the built-in capability scorecard against a real local model and stamp its
+  `.nxm`; record per-category scores.
+- [ ] FM-PC-V-4 (2026-12-08): CAP-200 on Windows: serve a projection with `serve_projections` on loopback and
+  open it with a Range-capable client; WinFsp mount is optional (record "not installed" if absent).
 
 ## Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
 

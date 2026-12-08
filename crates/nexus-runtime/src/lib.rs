@@ -121,6 +121,11 @@ pub mod fourth_mode_assimilation;
 pub mod fourth_mode_iii_v_closure;
 // Shared deep-expansion grid harness (CAP-1861..16860) used by every fourth-mode domain thread.
 pub mod fourth_mode_deep_grid;
+pub mod fourth_mode_deep_i_ii;
+// Generic framed-record deep engine for the shared harness (any domain plugs a topic in).
+pub mod fourth_mode_deep_record;
+// Fourth mode Domains III-V deep rows CAP-3861..6860 (2026-12-08, opt-in).
+pub mod fourth_mode_iii_v_deep;
 // Fourth mode Domains XII-XIII (2026-12-07, opt-in; nothing in the default runtime path calls these).
 pub mod fourth_mode_world_state;
 pub mod fourth_mode_world_parsers;
@@ -131,6 +136,7 @@ pub mod fourth_mode_swe_advisors;
 pub mod fourth_mode_world_vision;
 pub mod fourth_mode_world_docs;
 pub mod fourth_mode_world_dwarf;
+pub mod fourth_mode_world_swe_deep;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
@@ -227,6 +233,8 @@ pub mod neuro_q2a_sidecar;
 pub mod neuro_frame_reuse;
 pub mod neuro_token_reuse;
 pub mod neuro_trained_predictor;
+pub mod sd_blocks;
+pub mod vision_clip;
 pub mod unet_deepcache;
 pub mod neuro_thalamus;
 pub mod nxn;

@@ -2058,7 +2058,19 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     if let Some(encoder) = crate::encoder::classify_encoder_gguf(gguf)? {
         return Ok(encoder);
     }
-    let family = gguf.architecture().unwrap_or("llama").to_lowercase();
+    // Page 09 section 6, change 7 (UNX-GAP-17, UNX-INV-10): a GGUF without `general.architecture` is reported as
+    // unknown and refused, instead of being converted as if it were `llama` (fail closed, CWE-20).
+    let family = gguf
+        .architecture()
+        .filter(|a| !a.trim().is_empty())
+        .ok_or_else(|| {
+            Error::Unsupported(
+                "architecture unknown: the GGUF has no general.architecture key, so NEXUS cannot tell which graph \
+                 it needs and does not guess"
+                    .into(),
+            )
+        })?
+        .to_lowercase();
     if let Some(why) = refused_family_reason(gguf, &family) {
         return Err(Error::Unsupported(why));
     }
@@ -2508,6 +2520,25 @@ pub fn classify_safetensors(
 
 #[cfg(test)]
 mod packed_expert_tests {
+
+    /// Page 09 section 6, change 7: a GGUF without `general.architecture` is refused as unknown, never read as llama.
+    #[test]
+    fn gguf_without_architecture_is_refused_as_unknown() {
+        let dir = std::env::temp_dir().join(format!("nexus-arch-unknown-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = crate::synth::build_synthetic_transformer_gguf(&dir.join("t.gguf")).unwrap();
+        // The known file converts; renaming the key (same length) removes the architecture.
+        assert!(super::classify_gguf(&crate::gguf::GgufFile::open(&path).unwrap()).is_ok());
+        let mut bytes = std::fs::read(&path).unwrap();
+        let key = b"general.architecture";
+        let at = bytes.windows(key.len()).position(|w| w == key).unwrap();
+        bytes[at..at + key.len()].copy_from_slice(b"general.architectXre");
+        let bad = dir.join("no-arch.gguf");
+        std::fs::write(&bad, &bytes).unwrap();
+        let err = super::classify_gguf(&crate::gguf::GgufFile::open(&bad).unwrap()).unwrap_err().to_string();
+        assert!(err.contains("architecture unknown"), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
     use super::{
         canonicalize_tensor_name, check_unmapped_layer_tensors, gguf_rope_interleaved,
         is_unmapped_layer_tensor, packed_experts, unsupported_tensor_reason,
