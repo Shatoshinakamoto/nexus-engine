@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-08 03:11:23 | qa03-conformance | `321979b` | pass | [UNX-QA-03 conformance: structured output on OpenAI and Ollama dialects](runs/2026-12-08_031123Z_qa03-conformance_321979b/RUN.md) |
+| 2026-12-08 03:10:59 | fourth-mode-caps | `3e0e69a` | pass | [Fourth mode CAP contracts, all 16 TEST_FILES; adds shared tenant isolation and Domain XI tenant rows](runs/2026-12-08_031059Z_fourth-mode-caps_3e0e69a/RUN.md) |
 | 2026-12-08 03:04:13 | fourth-mode-caps | `8a78918` | pass | [Fourth mode CAP contracts, all TEST_FILES; adds shared power-budget scaling and Domain XI power rows](runs/2026-12-08_030413Z_fourth-mode-caps_8a78918/RUN.md) |
 | 2026-12-08 03:03:51 | qa03-conformance | `f316bce` | pass | [UNX-QA-03 conformance with real structured output](runs/2026-12-08_030351Z_qa03-conformance_f316bce/RUN.md) |
 | 2026-12-08 03:00:18 | runtime-json-constraint-unit | `a076a90` | pass | [UNX-RUN-05 response_format: json_constraint + backend_first unit tests](runs/2026-12-08_030018Z_runtime-json-constraint-unit_a076a90/RUN.md) |

@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 1765.
+      field: only 3 item(s) are marked independently verified, not 1780.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -480,7 +480,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=920 | needs review=15940 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=935 | needs review=15925 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -3150,7 +3150,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=920 | needs review=15940 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=935 | needs review=15925 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -3809,8 +3809,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1052 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-329 | **`CAP-329` — Native Unified Diff / Search-and-Replace Patch Head (`Conflict-Checked Edit Emission`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1055 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-330 | **`CAP-330` — Incremental Compiler & Type-Checker Co-Loop During Code Generation (`Live Syntax & Type Feedback Every AST Block`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1058 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-330 | **`CAP-330` — Incremental Compiler & Type-Checker Co-Loop During Code Generation (`Live Syntax & Type Feedback Every AST Block`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1058 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-331 | **`CAP-331` — Cryptographic Hash, Checksum & Encoding Co-Processor (`SHA-256`, `BLAKE3`, `Base64`, `Hex`, `URL-Encode` Trap)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1061 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-332 | **`CAP-332` — Temporal, Calendar, Timezone & Cron Expression Solver Trap**:
@@ -3819,10 +3819,10 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1067 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-334 | **`CAP-334` — Proof-Carrying Inference Envelope (`Attach Signed Sandbox Compile/Test Receipts to Every Code Response`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1070 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-335 | **`CAP-335` — Adaptive Per-Token Ponder & Early-Exit Controller (`H_halt` Layer-Skip Gate)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1073 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-336 | **`CAP-336` — Deep Ponder Recurrent Loop on High-Entropy Decision Tokens (`Dynamic Compute Scaling at the Exact Token That Needs It`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1076 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-335 | **`CAP-335` — Adaptive Per-Token Ponder & Early-Exit Controller (`H_halt` Layer-Skip Gate)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1073 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-336 | **`CAP-336` — Deep Ponder Recurrent Loop on High-Entropy Decision Tokens (`Dynamic Compute Scaling at the Exact Token That Needs It`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1076 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-337 | **`CAP-337` — Multi-Channel Output Multiplexing (`Separate User-Facing Prose, Structured State Deltas, and Audit Citations in One Pass`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1079 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-338 | **`CAP-338` — Guaranteed Non-Empty & Non-Truncated Output Budget Governor (`Prevent Thinking-Token Exhaustion`)**:
@@ -3835,8 +3835,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1091 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-342 | **`CAP-342` — DRY (`Don't Repeat Yourself`) & N-Gram Loop-Breaker Penalty in the Native Sampler**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1094 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-343 | **`CAP-343` — Fill-In-The-Middle (`FIM`) & Bi-Directional Suffix Conditioning with Anchor State**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1097 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-343 | **`CAP-343` — Fill-In-The-Middle (`FIM`) & Bi-Directional Suffix Conditioning with Anchor State**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1097 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-344 | **`CAP-344` — Formal SQL & Query Explain-Plan Verification Trap**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1100 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-345 | **`CAP-345` — Formal JSON-Patch (`RFC 6902`) & Graph-Mutation Output Grammar**:
@@ -3853,14 +3853,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1118 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-351 | **`CAP-351` — Symbolic Differentiation & Matrix Shape Checker Trap for ML/Scientific Code**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1121 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-352 | **`CAP-352` — Hardware-Accelerated Batch Grammar Mask Evaluation on SIMD / WGPU**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1124 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-352 | **`CAP-352` — Hardware-Accelerated Batch Grammar Mask Evaluation on SIMD / WGPU**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1124 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-353 | **`CAP-353` — Auditable Counterfactual Explanation (`"What Would Have Changed This Decision?"` Output Port)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1127 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-354 | **`CAP-354` — Automatic Secret-Leakage Prevention in Generated Outputs (`Outbound Stream Airlock`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1130 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
-[ ] CAP-355 | **`CAP-355` — Executable Mermaid / Graphviz / Vega-Lite Diagram Syntax Verifier Trap**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1133 | source-unchecked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
+[x] CAP-355 | **`CAP-355` — Executable Mermaid / Graphviz / Vega-Lite Diagram Syntax Verifier Trap**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1133 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-356 | **`CAP-356` — Interactive Step-Through Debugger Mode for Model Reasoning (`Set Breakpoints on Neural Traps & State Mutations`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1136 | source-checked | independently-verified=no | section=Domain IX (`CAP-321`–`CAP-360`): Multi-Head Typed Output Ports, Neuro-Symbolic `<COMPUTE_TRAP>` Co-Processors, Exact Copy Pointers & Proof-Carrying Inference
 [x] CAP-357 | **`CAP-357` — Compositional Pipeline-of-Traps (`Chain AST Parse -> Taint Check -> SAT Solver -> Patch Emit in One Hidden-State Loop`)**:
@@ -3889,8 +3889,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1177 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [x] CAP-369 | **`CAP-369` — Counterfactual Baseline Ablation Check Before Promoting Any New Memory Rule**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1180 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
-[ ] CAP-370 | **`CAP-370` — Premise-Falsification & Sycophancy Resistance Head (`Detect False Premises in User Prompts`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1183 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
+[x] CAP-370 | **`CAP-370` — Premise-Falsification & Sycophancy Resistance Head (`Detect False Premises in User Prompts`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1183 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [x] CAP-371 | **`CAP-371` — Causal Attribution Graph for Multi-Step Tool Failures (`Root-Cause Fault Tree`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1186 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [x] CAP-372 | **`CAP-372` — Semantic Drift & Goal-Preservation Anchor (`Intent-to-Outcome Contract Sentinel`)**:
@@ -3915,8 +3915,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1216 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-382 | **`CAP-382` — Multi-Perspective Bias & Assumption Audit Slice (`Devil's Advocate Pass`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1219 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
-[ ] CAP-383 | **`CAP-383` — Verifiable Zero-Retention Ephemeral Inference Mode (`Incognito Cognitive Pass`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1222 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
+[x] CAP-383 | **`CAP-383` — Verifiable Zero-Retention Ephemeral Inference Mode (`Incognito Cognitive Pass`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1222 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [x] CAP-384 | **`CAP-384` — Automated Regression Bisection Across `.nxdelta` Self-Training Commits (`git bisect` for Model Weights)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1225 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [x] CAP-385 | **`CAP-385` — Semantic Type-State Verification for Stateful APIs (`Prevent Calling use_after_close or unauthenticated_call`)**:
@@ -3925,8 +3925,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1231 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [x] CAP-387 | **`CAP-387` — Hallucinated-Package & Slopsquatting Dependency Guard (`Verify Crate / NPM / PyPI Existence Before Suggesting cargo add or npm i`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1234 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
-[ ] CAP-388 | **`CAP-388` — Cryptographic Hash-Chain Sealing of `docs/SECURITY-LOG.md` & `docs/CHANGELOG.md` Compliance**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1237 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
+[x] CAP-388 | **`CAP-388` — Cryptographic Hash-Chain Sealing of `docs/SECURITY-LOG.md` & `docs/CHANGELOG.md` Compliance**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1237 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [x] CAP-389 | **`CAP-389` — Automatic Detection of Circular Reasoning & Tautological Proofs**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1240 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [x] CAP-390 | **`CAP-390` — Scoped Declassification Gate for Cross-Workspace Summary Sharing**:
@@ -3939,8 +3939,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1252 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [x] CAP-394 | **`CAP-394` — Explicit Assumption Ledger (`List Every Unverified Assumption Behind a Plan`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1255 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
-[ ] CAP-395 | **`CAP-395` — Cryptographic Model-Identity & Active-Slice Watermarking in API Headers**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1258 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
+[x] CAP-395 | **`CAP-395` — Cryptographic Model-Identity & Active-Slice Watermarking in API Headers**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1258 | source-checked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [ ] CAP-396 | **`CAP-396` — Zero-Knowledge Selective Disclosure of Audit Findings**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1261 | source-unchecked | independently-verified=no | section=Domain X (`CAP-361`–`CAP-400`): Epistemic Calibration, Provenance Lineage, Contradiction Preservation, Anti-Degradation & Instant Surgical Unlearning
 [x] CAP-397 | **`CAP-397` — Epistemic Humility Guard on Out-of-Distribution (`OOD`) Inputs**:
@@ -6353,18 +6353,18 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4950 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1601 | **`CAP-1601` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4953 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1602 | **`CAP-1602` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4956 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1603 | **`CAP-1603` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4959 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1604 | **`CAP-1604` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4962 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1605 | **`CAP-1605` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4965 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1602 | **`CAP-1602` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4956 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1603 | **`CAP-1603` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4959 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1604 | **`CAP-1604` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4962 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1605 | **`CAP-1605` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4965 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1606 | **`CAP-1606` — Live Hardware-Telemetry Proprioception Vector ($
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4968 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1607 | **`CAP-1607` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4973 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1607 | **`CAP-1607` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4973 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1608 | **`CAP-1608` — Sleep-Cycle Counterfactual Dreaming & Sandbox Perturbation Replay: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4976 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1609 | **`CAP-1609` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
