@@ -13,7 +13,7 @@
   398 tests pass, claude-rust core 374 tests pass, parity fixtures up to date).
 - Domain VI telemetry rows CAP-1209..1216 closed: the q5 mesh test now also reads each event from the desktop polling
   page and `telemetry tail`. Evidence [`HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19`](../HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19/RUN.md) (26 TEST_FILES, 715
-  tests pass), Domain VI 114, FM-V 1,414 / 16,860.
+  tests pass), Domain VI 114, FM-V 2,214 / 16,860, after merging main.
 
 ## 2026-12-08 - Fourth mode XII-XIII: extended rows (new topics and shared qualities)
 
@@ -81,6 +81,13 @@
 - Evidence: [`HistoryTest/runs/2026-12-08_034140Z_fourth-mode-caps_f97ea93`](../HistoryTest/runs/2026-12-08_034140Z_fourth-mode-caps_f97ea93/RUN.md) (22 TEST_FILES, 580 tests pass):
   59 Domain VI profile rows ticked, Domain VI 106, FM-V 1,217 / 16,860, after merging main. Telemetry rows CAP-1209..1216 stay open
   until the desktop Live telemetry panel lands.
+
+## 2026-12-08 - MCP-NX deep grid (fourth mode Domain VIII)
+
+### Added
+- `crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs`: five MCP-NX engines (transport, router, pins/validator,
+  `$ref` pipe, WASI) x eight copies on the shared deep-grid harness; 100 tests, CAP-8861..9860 for the 20 harness
+  columns (800 ids). Added to the FM-V evidence `TEST_FILES`.
 
 ## 2026-12-08 - MCP-NX batch 2, desktop tool cards, workflow macros and profile rows (fourth mode Domain VIII)
 

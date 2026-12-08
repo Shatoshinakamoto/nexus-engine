@@ -26772,40 +26772,40 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain 8 Deep-Expansion (`CAP-8861`–`CAP-9860`): +1,000 Additional Domain VIII (Next-Gen MCP Toolkit Architecture `MCP-NX` & WASI Micro-Tools) Capabilities
 
-8861. [ ] **`CAP-8861` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Zero-Copy Page-Aligned Memory Layout**:
+8861. [x] **`CAP-8861` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8862. [ ] **`CAP-8862` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × 1.58-Bit Ternary Register LUT Execution**:
+8862. [x] **`CAP-8862` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
 8863. [ ] **`CAP-8863` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8864. [ ] **`CAP-8864` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+8864. [x] **`CAP-8864` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8865. [ ] **`CAP-8865` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+8865. [x] **`CAP-8865` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8866. [ ] **`CAP-8866` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Copy-on-Write .nxdelta Overlay Isolation**:
+8866. [x] **`CAP-8866` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8867. [ ] **`CAP-8867` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Deterministic Pre-Execution Verifier Gate**:
+8867. [x] **`CAP-8867` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8868. [ ] **`CAP-8868` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Multi-Tenant Cryptographic Workspace Scoping**:
+8868. [x] **`CAP-8868` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8869. [ ] **`CAP-8869` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Hardware Proprioception & Thermal/RAM Throttling**:
+8869. [x] **`CAP-8869` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8870. [ ] **`CAP-8870` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Cognitive Git Fork / Revert Savepoint Binding**:
+8870. [x] **`CAP-8870` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8871. [ ] **`CAP-8871` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Epistemic Uncertainty & Divergence Calibration**:
+8871. [x] **`CAP-8871` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8872. [ ] **`CAP-8872` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × SQLite-NX ACID Transactional Persistence**:
+8872. [x] **`CAP-8872` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
 8873. [ ] **`CAP-8873` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Airlock >250-Token Interception & Concept Mapping**:
@@ -26814,73 +26814,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 8874. [ ] **`CAP-8874` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8875. [ ] **`CAP-8875` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Canary Regression & Self-Healing Fallback Guard**:
+8875. [x] **`CAP-8875` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8876. [ ] **`CAP-8876` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Novelty-First Centroid Priority Scheduling**:
+8876. [x] **`CAP-8876` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
 8877. [ ] **`CAP-8877` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8878. [ ] **`CAP-8878` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+8878. [x] **`CAP-8878` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8879. [ ] **`CAP-8879` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
+8879. [x] **`CAP-8879` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8880. [ ] **`CAP-8880` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+8880. [x] **`CAP-8880` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8881. [ ] **`CAP-8881` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Proof-Carrying Execution Receipt Generation**:
+8881. [x] **`CAP-8881` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8882. [ ] **`CAP-8882` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Per-Request Programmable SLA Contract Governor**:
+8882. [x] **`CAP-8882` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8883. [ ] **`CAP-8883` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+8883. [x] **`CAP-8883` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8884. [ ] **`CAP-8884` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+8884. [x] **`CAP-8884` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
 8885. [ ] **`CAP-8885` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in mcp-nx zero-copy binary, shm & art_<hash12> transport #1 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #1` under Mode 4 governance.
-8886. [ ] **`CAP-8886` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Zero-Copy Page-Aligned Memory Layout**:
+8886. [x] **`CAP-8886` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8887. [ ] **`CAP-8887` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × 1.58-Bit Ternary Register LUT Execution**:
+8887. [x] **`CAP-8887` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
 8888. [ ] **`CAP-8888` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8889. [ ] **`CAP-8889` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+8889. [x] **`CAP-8889` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8890. [ ] **`CAP-8890` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+8890. [x] **`CAP-8890` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8891. [ ] **`CAP-8891` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Copy-on-Write .nxdelta Overlay Isolation**:
+8891. [x] **`CAP-8891` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8892. [ ] **`CAP-8892` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Deterministic Pre-Execution Verifier Gate**:
+8892. [x] **`CAP-8892` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8893. [ ] **`CAP-8893` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Multi-Tenant Cryptographic Workspace Scoping**:
+8893. [x] **`CAP-8893` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8894. [ ] **`CAP-8894` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Hardware Proprioception & Thermal/RAM Throttling**:
+8894. [x] **`CAP-8894` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8895. [ ] **`CAP-8895` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Cognitive Git Fork / Revert Savepoint Binding**:
+8895. [x] **`CAP-8895` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8896. [ ] **`CAP-8896` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Epistemic Uncertainty & Divergence Calibration**:
+8896. [x] **`CAP-8896` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8897. [ ] **`CAP-8897` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × SQLite-NX ACID Transactional Persistence**:
+8897. [x] **`CAP-8897` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
 8898. [ ] **`CAP-8898` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Airlock >250-Token Interception & Concept Mapping**:
@@ -26889,73 +26889,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 8899. [ ] **`CAP-8899` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8900. [ ] **`CAP-8900` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Canary Regression & Self-Healing Fallback Guard**:
+8900. [x] **`CAP-8900` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8901. [ ] **`CAP-8901` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Novelty-First Centroid Priority Scheduling**:
+8901. [x] **`CAP-8901` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
 8902. [ ] **`CAP-8902` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8903. [ ] **`CAP-8903` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+8903. [x] **`CAP-8903` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8904. [ ] **`CAP-8904` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
+8904. [x] **`CAP-8904` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8905. [ ] **`CAP-8905` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+8905. [x] **`CAP-8905` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8906. [ ] **`CAP-8906` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Proof-Carrying Execution Receipt Generation**:
+8906. [x] **`CAP-8906` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8907. [ ] **`CAP-8907` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Per-Request Programmable SLA Contract Governor**:
+8907. [x] **`CAP-8907` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8908. [ ] **`CAP-8908` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+8908. [x] **`CAP-8908` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8909. [ ] **`CAP-8909` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+8909. [x] **`CAP-8909` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
 8910. [ ] **`CAP-8910` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in mcp-nx zero-copy binary, shm & art_<hash12> transport #2 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #2` under Mode 4 governance.
-8911. [ ] **`CAP-8911` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Zero-Copy Page-Aligned Memory Layout**:
+8911. [x] **`CAP-8911` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8912. [ ] **`CAP-8912` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × 1.58-Bit Ternary Register LUT Execution**:
+8912. [x] **`CAP-8912` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
 8913. [ ] **`CAP-8913` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8914. [ ] **`CAP-8914` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+8914. [x] **`CAP-8914` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8915. [ ] **`CAP-8915` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+8915. [x] **`CAP-8915` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8916. [ ] **`CAP-8916` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Copy-on-Write .nxdelta Overlay Isolation**:
+8916. [x] **`CAP-8916` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8917. [ ] **`CAP-8917` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Deterministic Pre-Execution Verifier Gate**:
+8917. [x] **`CAP-8917` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8918. [ ] **`CAP-8918` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Multi-Tenant Cryptographic Workspace Scoping**:
+8918. [x] **`CAP-8918` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8919. [ ] **`CAP-8919` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Hardware Proprioception & Thermal/RAM Throttling**:
+8919. [x] **`CAP-8919` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8920. [ ] **`CAP-8920` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Cognitive Git Fork / Revert Savepoint Binding**:
+8920. [x] **`CAP-8920` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8921. [ ] **`CAP-8921` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Epistemic Uncertainty & Divergence Calibration**:
+8921. [x] **`CAP-8921` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8922. [ ] **`CAP-8922` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × SQLite-NX ACID Transactional Persistence**:
+8922. [x] **`CAP-8922` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
 8923. [ ] **`CAP-8923` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Airlock >250-Token Interception & Concept Mapping**:
@@ -26964,73 +26964,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 8924. [ ] **`CAP-8924` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8925. [ ] **`CAP-8925` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Canary Regression & Self-Healing Fallback Guard**:
+8925. [x] **`CAP-8925` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8926. [ ] **`CAP-8926` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Novelty-First Centroid Priority Scheduling**:
+8926. [x] **`CAP-8926` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
 8927. [ ] **`CAP-8927` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8928. [ ] **`CAP-8928` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+8928. [x] **`CAP-8928` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8929. [ ] **`CAP-8929` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
+8929. [x] **`CAP-8929` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8930. [ ] **`CAP-8930` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+8930. [x] **`CAP-8930` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8931. [ ] **`CAP-8931` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Proof-Carrying Execution Receipt Generation**:
+8931. [x] **`CAP-8931` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8932. [ ] **`CAP-8932` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Per-Request Programmable SLA Contract Governor**:
+8932. [x] **`CAP-8932` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8933. [ ] **`CAP-8933` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+8933. [x] **`CAP-8933` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8934. [ ] **`CAP-8934` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+8934. [x] **`CAP-8934` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
 8935. [ ] **`CAP-8935` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in mcp-nx zero-copy binary, shm & art_<hash12> transport #3 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #3` under Mode 4 governance.
-8936. [ ] **`CAP-8936` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Zero-Copy Page-Aligned Memory Layout**:
+8936. [x] **`CAP-8936` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8937. [ ] **`CAP-8937` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × 1.58-Bit Ternary Register LUT Execution**:
+8937. [x] **`CAP-8937` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
 8938. [ ] **`CAP-8938` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8939. [ ] **`CAP-8939` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+8939. [x] **`CAP-8939` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8940. [ ] **`CAP-8940` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+8940. [x] **`CAP-8940` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8941. [ ] **`CAP-8941` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Copy-on-Write .nxdelta Overlay Isolation**:
+8941. [x] **`CAP-8941` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8942. [ ] **`CAP-8942` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Deterministic Pre-Execution Verifier Gate**:
+8942. [x] **`CAP-8942` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8943. [ ] **`CAP-8943` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Multi-Tenant Cryptographic Workspace Scoping**:
+8943. [x] **`CAP-8943` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8944. [ ] **`CAP-8944` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Hardware Proprioception & Thermal/RAM Throttling**:
+8944. [x] **`CAP-8944` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8945. [ ] **`CAP-8945` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Cognitive Git Fork / Revert Savepoint Binding**:
+8945. [x] **`CAP-8945` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8946. [ ] **`CAP-8946` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Epistemic Uncertainty & Divergence Calibration**:
+8946. [x] **`CAP-8946` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8947. [ ] **`CAP-8947` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × SQLite-NX ACID Transactional Persistence**:
+8947. [x] **`CAP-8947` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
 8948. [ ] **`CAP-8948` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27039,73 +27039,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 8949. [ ] **`CAP-8949` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8950. [ ] **`CAP-8950` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Canary Regression & Self-Healing Fallback Guard**:
+8950. [x] **`CAP-8950` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8951. [ ] **`CAP-8951` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Novelty-First Centroid Priority Scheduling**:
+8951. [x] **`CAP-8951` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
 8952. [ ] **`CAP-8952` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8953. [ ] **`CAP-8953` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+8953. [x] **`CAP-8953` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8954. [ ] **`CAP-8954` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
+8954. [x] **`CAP-8954` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8955. [ ] **`CAP-8955` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+8955. [x] **`CAP-8955` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8956. [ ] **`CAP-8956` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Proof-Carrying Execution Receipt Generation**:
+8956. [x] **`CAP-8956` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8957. [ ] **`CAP-8957` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Per-Request Programmable SLA Contract Governor**:
+8957. [x] **`CAP-8957` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8958. [ ] **`CAP-8958` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+8958. [x] **`CAP-8958` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8959. [ ] **`CAP-8959` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+8959. [x] **`CAP-8959` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
 8960. [ ] **`CAP-8960` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in mcp-nx zero-copy binary, shm & art_<hash12> transport #4 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #4` under Mode 4 governance.
-8961. [ ] **`CAP-8961` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Zero-Copy Page-Aligned Memory Layout**:
+8961. [x] **`CAP-8961` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8962. [ ] **`CAP-8962` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × 1.58-Bit Ternary Register LUT Execution**:
+8962. [x] **`CAP-8962` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
 8963. [ ] **`CAP-8963` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8964. [ ] **`CAP-8964` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+8964. [x] **`CAP-8964` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8965. [ ] **`CAP-8965` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+8965. [x] **`CAP-8965` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8966. [ ] **`CAP-8966` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Copy-on-Write .nxdelta Overlay Isolation**:
+8966. [x] **`CAP-8966` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8967. [ ] **`CAP-8967` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Deterministic Pre-Execution Verifier Gate**:
+8967. [x] **`CAP-8967` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8968. [ ] **`CAP-8968` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Multi-Tenant Cryptographic Workspace Scoping**:
+8968. [x] **`CAP-8968` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8969. [ ] **`CAP-8969` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Hardware Proprioception & Thermal/RAM Throttling**:
+8969. [x] **`CAP-8969` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8970. [ ] **`CAP-8970` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Cognitive Git Fork / Revert Savepoint Binding**:
+8970. [x] **`CAP-8970` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8971. [ ] **`CAP-8971` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Epistemic Uncertainty & Divergence Calibration**:
+8971. [x] **`CAP-8971` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8972. [ ] **`CAP-8972` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × SQLite-NX ACID Transactional Persistence**:
+8972. [x] **`CAP-8972` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
 8973. [ ] **`CAP-8973` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27114,73 +27114,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 8974. [ ] **`CAP-8974` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8975. [ ] **`CAP-8975` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Canary Regression & Self-Healing Fallback Guard**:
+8975. [x] **`CAP-8975` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8976. [ ] **`CAP-8976` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Novelty-First Centroid Priority Scheduling**:
+8976. [x] **`CAP-8976` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
 8977. [ ] **`CAP-8977` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8978. [ ] **`CAP-8978` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+8978. [x] **`CAP-8978` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8979. [ ] **`CAP-8979` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
+8979. [x] **`CAP-8979` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8980. [ ] **`CAP-8980` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+8980. [x] **`CAP-8980` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8981. [ ] **`CAP-8981` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Proof-Carrying Execution Receipt Generation**:
+8981. [x] **`CAP-8981` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8982. [ ] **`CAP-8982` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Per-Request Programmable SLA Contract Governor**:
+8982. [x] **`CAP-8982` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8983. [ ] **`CAP-8983` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+8983. [x] **`CAP-8983` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8984. [ ] **`CAP-8984` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+8984. [x] **`CAP-8984` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
 8985. [ ] **`CAP-8985` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in mcp-nx zero-copy binary, shm & art_<hash12> transport #5 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #5` under Mode 4 governance.
-8986. [ ] **`CAP-8986` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Zero-Copy Page-Aligned Memory Layout**:
+8986. [x] **`CAP-8986` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-8987. [ ] **`CAP-8987` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × 1.58-Bit Ternary Register LUT Execution**:
+8987. [x] **`CAP-8987` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
 8988. [ ] **`CAP-8988` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-8989. [ ] **`CAP-8989` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+8989. [x] **`CAP-8989` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-8990. [ ] **`CAP-8990` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+8990. [x] **`CAP-8990` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-8991. [ ] **`CAP-8991` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Copy-on-Write .nxdelta Overlay Isolation**:
+8991. [x] **`CAP-8991` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-8992. [ ] **`CAP-8992` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Deterministic Pre-Execution Verifier Gate**:
+8992. [x] **`CAP-8992` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-8993. [ ] **`CAP-8993` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Multi-Tenant Cryptographic Workspace Scoping**:
+8993. [x] **`CAP-8993` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-8994. [ ] **`CAP-8994` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Hardware Proprioception & Thermal/RAM Throttling**:
+8994. [x] **`CAP-8994` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-8995. [ ] **`CAP-8995` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Cognitive Git Fork / Revert Savepoint Binding**:
+8995. [x] **`CAP-8995` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-8996. [ ] **`CAP-8996` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Epistemic Uncertainty & Divergence Calibration**:
+8996. [x] **`CAP-8996` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-8997. [ ] **`CAP-8997` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × SQLite-NX ACID Transactional Persistence**:
+8997. [x] **`CAP-8997` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
 8998. [ ] **`CAP-8998` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27189,73 +27189,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 8999. [ ] **`CAP-8999` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-9000. [ ] **`CAP-9000` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Canary Regression & Self-Healing Fallback Guard**:
+9000. [x] **`CAP-9000` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-9001. [ ] **`CAP-9001` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Novelty-First Centroid Priority Scheduling**:
+9001. [x] **`CAP-9001` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
 9002. [ ] **`CAP-9002` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-9003. [ ] **`CAP-9003` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9003. [x] **`CAP-9003` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-9004. [ ] **`CAP-9004` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9004. [x] **`CAP-9004` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-9005. [ ] **`CAP-9005` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9005. [x] **`CAP-9005` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-9006. [ ] **`CAP-9006` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Proof-Carrying Execution Receipt Generation**:
+9006. [x] **`CAP-9006` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-9007. [ ] **`CAP-9007` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Per-Request Programmable SLA Contract Governor**:
+9007. [x] **`CAP-9007` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-9008. [ ] **`CAP-9008` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9008. [x] **`CAP-9008` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-9009. [ ] **`CAP-9009` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9009. [x] **`CAP-9009` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
 9010. [ ] **`CAP-9010` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in mcp-nx zero-copy binary, shm & art_<hash12> transport #6 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #6` under Mode 4 governance.
-9011. [ ] **`CAP-9011` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Zero-Copy Page-Aligned Memory Layout**:
+9011. [x] **`CAP-9011` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9012. [ ] **`CAP-9012` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × 1.58-Bit Ternary Register LUT Execution**:
+9012. [x] **`CAP-9012` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
 9013. [ ] **`CAP-9013` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9014. [ ] **`CAP-9014` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9014. [x] **`CAP-9014` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9015. [ ] **`CAP-9015` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9015. [x] **`CAP-9015` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9016. [ ] **`CAP-9016` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Copy-on-Write .nxdelta Overlay Isolation**:
+9016. [x] **`CAP-9016` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9017. [ ] **`CAP-9017` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Deterministic Pre-Execution Verifier Gate**:
+9017. [x] **`CAP-9017` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9018. [ ] **`CAP-9018` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Multi-Tenant Cryptographic Workspace Scoping**:
+9018. [x] **`CAP-9018` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9019. [ ] **`CAP-9019` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Hardware Proprioception & Thermal/RAM Throttling**:
+9019. [x] **`CAP-9019` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9020. [ ] **`CAP-9020` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Cognitive Git Fork / Revert Savepoint Binding**:
+9020. [x] **`CAP-9020` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9021. [ ] **`CAP-9021` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Epistemic Uncertainty & Divergence Calibration**:
+9021. [x] **`CAP-9021` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9022. [ ] **`CAP-9022` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × SQLite-NX ACID Transactional Persistence**:
+9022. [x] **`CAP-9022` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
 9023. [ ] **`CAP-9023` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27264,73 +27264,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9024. [ ] **`CAP-9024` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9025. [ ] **`CAP-9025` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Canary Regression & Self-Healing Fallback Guard**:
+9025. [x] **`CAP-9025` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9026. [ ] **`CAP-9026` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Novelty-First Centroid Priority Scheduling**:
+9026. [x] **`CAP-9026` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
 9027. [ ] **`CAP-9027` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9028. [ ] **`CAP-9028` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9028. [x] **`CAP-9028` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9029. [ ] **`CAP-9029` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9029. [x] **`CAP-9029` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9030. [ ] **`CAP-9030` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9030. [x] **`CAP-9030` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9031. [ ] **`CAP-9031` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Proof-Carrying Execution Receipt Generation**:
+9031. [x] **`CAP-9031` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9032. [ ] **`CAP-9032` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Per-Request Programmable SLA Contract Governor**:
+9032. [x] **`CAP-9032` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9033. [ ] **`CAP-9033` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9033. [x] **`CAP-9033` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9034. [ ] **`CAP-9034` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9034. [x] **`CAP-9034` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
 9035. [ ] **`CAP-9035` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in mcp-nx zero-copy binary, shm & art_<hash12> transport #7 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #7` under Mode 4 governance.
-9036. [ ] **`CAP-9036` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Zero-Copy Page-Aligned Memory Layout**:
+9036. [x] **`CAP-9036` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9037. [ ] **`CAP-9037` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × 1.58-Bit Ternary Register LUT Execution**:
+9037. [x] **`CAP-9037` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
 9038. [ ] **`CAP-9038` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9039. [ ] **`CAP-9039` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9039. [x] **`CAP-9039` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9040. [ ] **`CAP-9040` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9040. [x] **`CAP-9040` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9041. [ ] **`CAP-9041` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Copy-on-Write .nxdelta Overlay Isolation**:
+9041. [x] **`CAP-9041` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9042. [ ] **`CAP-9042` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Deterministic Pre-Execution Verifier Gate**:
+9042. [x] **`CAP-9042` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9043. [ ] **`CAP-9043` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Multi-Tenant Cryptographic Workspace Scoping**:
+9043. [x] **`CAP-9043` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9044. [ ] **`CAP-9044` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Hardware Proprioception & Thermal/RAM Throttling**:
+9044. [x] **`CAP-9044` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9045. [ ] **`CAP-9045` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Cognitive Git Fork / Revert Savepoint Binding**:
+9045. [x] **`CAP-9045` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9046. [ ] **`CAP-9046` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Epistemic Uncertainty & Divergence Calibration**:
+9046. [x] **`CAP-9046` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9047. [ ] **`CAP-9047` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × SQLite-NX ACID Transactional Persistence**:
+9047. [x] **`CAP-9047` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
 9048. [ ] **`CAP-9048` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27339,73 +27339,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9049. [ ] **`CAP-9049` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9050. [ ] **`CAP-9050` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Canary Regression & Self-Healing Fallback Guard**:
+9050. [x] **`CAP-9050` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9051. [ ] **`CAP-9051` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Novelty-First Centroid Priority Scheduling**:
+9051. [x] **`CAP-9051` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
 9052. [ ] **`CAP-9052` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9053. [ ] **`CAP-9053` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9053. [x] **`CAP-9053` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9054. [ ] **`CAP-9054` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9054. [x] **`CAP-9054` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9055. [ ] **`CAP-9055` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9055. [x] **`CAP-9055` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9056. [ ] **`CAP-9056` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Proof-Carrying Execution Receipt Generation**:
+9056. [x] **`CAP-9056` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9057. [ ] **`CAP-9057` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Per-Request Programmable SLA Contract Governor**:
+9057. [x] **`CAP-9057` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9058. [ ] **`CAP-9058` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9058. [x] **`CAP-9058` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9059. [ ] **`CAP-9059` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9059. [x] **`CAP-9059` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
 9060. [ ] **`CAP-9060` — MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in mcp-nx zero-copy binary, shm & art_<hash12> transport #8 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `MCP-NX Zero-Copy Binary, SHM & art_<hash12> Transport #8` under Mode 4 governance.
-9061. [ ] **`CAP-9061` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Zero-Copy Page-Aligned Memory Layout**:
+9061. [x] **`CAP-9061` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in top-k toolcard router & two-phase lazy schema expander #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9062. [ ] **`CAP-9062` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × 1.58-Bit Ternary Register LUT Execution**:
+9062. [x] **`CAP-9062` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in top-k toolcard router & two-phase lazy schema expander #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
 9063. [ ] **`CAP-9063` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in top-k toolcard router & two-phase lazy schema expander #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9064. [ ] **`CAP-9064` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9064. [x] **`CAP-9064` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in top-k toolcard router & two-phase lazy schema expander #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9065. [ ] **`CAP-9065` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9065. [x] **`CAP-9065` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in top-k toolcard router & two-phase lazy schema expander #1 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9066. [ ] **`CAP-9066` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Copy-on-Write .nxdelta Overlay Isolation**:
+9066. [x] **`CAP-9066` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in top-k toolcard router & two-phase lazy schema expander #1 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9067. [ ] **`CAP-9067` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Deterministic Pre-Execution Verifier Gate**:
+9067. [x] **`CAP-9067` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in top-k toolcard router & two-phase lazy schema expander #1 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9068. [ ] **`CAP-9068` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Multi-Tenant Cryptographic Workspace Scoping**:
+9068. [x] **`CAP-9068` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in top-k toolcard router & two-phase lazy schema expander #1 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9069. [ ] **`CAP-9069` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Hardware Proprioception & Thermal/RAM Throttling**:
+9069. [x] **`CAP-9069` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in top-k toolcard router & two-phase lazy schema expander #1 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9070. [ ] **`CAP-9070` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Cognitive Git Fork / Revert Savepoint Binding**:
+9070. [x] **`CAP-9070` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in top-k toolcard router & two-phase lazy schema expander #1 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9071. [ ] **`CAP-9071` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Epistemic Uncertainty & Divergence Calibration**:
+9071. [x] **`CAP-9071` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in top-k toolcard router & two-phase lazy schema expander #1 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9072. [ ] **`CAP-9072` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × SQLite-NX ACID Transactional Persistence**:
+9072. [x] **`CAP-9072` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in top-k toolcard router & two-phase lazy schema expander #1 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
 9073. [ ] **`CAP-9073` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27414,73 +27414,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9074. [ ] **`CAP-9074` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in top-k toolcard router & two-phase lazy schema expander #1 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9075. [ ] **`CAP-9075` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Canary Regression & Self-Healing Fallback Guard**:
+9075. [x] **`CAP-9075` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in top-k toolcard router & two-phase lazy schema expander #1 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9076. [ ] **`CAP-9076` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Novelty-First Centroid Priority Scheduling**:
+9076. [x] **`CAP-9076` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in top-k toolcard router & two-phase lazy schema expander #1 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
 9077. [ ] **`CAP-9077` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in top-k toolcard router & two-phase lazy schema expander #1 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9078. [ ] **`CAP-9078` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9078. [x] **`CAP-9078` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in top-k toolcard router & two-phase lazy schema expander #1 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9079. [ ] **`CAP-9079` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9079. [x] **`CAP-9079` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in top-k toolcard router & two-phase lazy schema expander #1 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9080. [ ] **`CAP-9080` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9080. [x] **`CAP-9080` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in top-k toolcard router & two-phase lazy schema expander #1 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9081. [ ] **`CAP-9081` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Proof-Carrying Execution Receipt Generation**:
+9081. [x] **`CAP-9081` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in top-k toolcard router & two-phase lazy schema expander #1 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9082. [ ] **`CAP-9082` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Per-Request Programmable SLA Contract Governor**:
+9082. [x] **`CAP-9082` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in top-k toolcard router & two-phase lazy schema expander #1 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9083. [ ] **`CAP-9083` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9083. [x] **`CAP-9083` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in top-k toolcard router & two-phase lazy schema expander #1 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9084. [ ] **`CAP-9084` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9084. [x] **`CAP-9084` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in top-k toolcard router & two-phase lazy schema expander #1 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
 9085. [ ] **`CAP-9085` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in top-k toolcard router & two-phase lazy schema expander #1 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #1` under Mode 4 governance.
-9086. [ ] **`CAP-9086` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Zero-Copy Page-Aligned Memory Layout**:
+9086. [x] **`CAP-9086` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in top-k toolcard router & two-phase lazy schema expander #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9087. [ ] **`CAP-9087` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × 1.58-Bit Ternary Register LUT Execution**:
+9087. [x] **`CAP-9087` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in top-k toolcard router & two-phase lazy schema expander #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
 9088. [ ] **`CAP-9088` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in top-k toolcard router & two-phase lazy schema expander #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9089. [ ] **`CAP-9089` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9089. [x] **`CAP-9089` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in top-k toolcard router & two-phase lazy schema expander #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9090. [ ] **`CAP-9090` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9090. [x] **`CAP-9090` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in top-k toolcard router & two-phase lazy schema expander #2 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9091. [ ] **`CAP-9091` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Copy-on-Write .nxdelta Overlay Isolation**:
+9091. [x] **`CAP-9091` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in top-k toolcard router & two-phase lazy schema expander #2 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9092. [ ] **`CAP-9092` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Deterministic Pre-Execution Verifier Gate**:
+9092. [x] **`CAP-9092` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in top-k toolcard router & two-phase lazy schema expander #2 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9093. [ ] **`CAP-9093` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Multi-Tenant Cryptographic Workspace Scoping**:
+9093. [x] **`CAP-9093` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in top-k toolcard router & two-phase lazy schema expander #2 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9094. [ ] **`CAP-9094` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Hardware Proprioception & Thermal/RAM Throttling**:
+9094. [x] **`CAP-9094` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in top-k toolcard router & two-phase lazy schema expander #2 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9095. [ ] **`CAP-9095` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Cognitive Git Fork / Revert Savepoint Binding**:
+9095. [x] **`CAP-9095` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in top-k toolcard router & two-phase lazy schema expander #2 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9096. [ ] **`CAP-9096` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Epistemic Uncertainty & Divergence Calibration**:
+9096. [x] **`CAP-9096` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in top-k toolcard router & two-phase lazy schema expander #2 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9097. [ ] **`CAP-9097` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × SQLite-NX ACID Transactional Persistence**:
+9097. [x] **`CAP-9097` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in top-k toolcard router & two-phase lazy schema expander #2 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
 9098. [ ] **`CAP-9098` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27489,73 +27489,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9099. [ ] **`CAP-9099` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in top-k toolcard router & two-phase lazy schema expander #2 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9100. [ ] **`CAP-9100` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Canary Regression & Self-Healing Fallback Guard**:
+9100. [x] **`CAP-9100` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in top-k toolcard router & two-phase lazy schema expander #2 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9101. [ ] **`CAP-9101` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Novelty-First Centroid Priority Scheduling**:
+9101. [x] **`CAP-9101` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in top-k toolcard router & two-phase lazy schema expander #2 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
 9102. [ ] **`CAP-9102` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in top-k toolcard router & two-phase lazy schema expander #2 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9103. [ ] **`CAP-9103` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9103. [x] **`CAP-9103` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in top-k toolcard router & two-phase lazy schema expander #2 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9104. [ ] **`CAP-9104` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9104. [x] **`CAP-9104` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in top-k toolcard router & two-phase lazy schema expander #2 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9105. [ ] **`CAP-9105` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9105. [x] **`CAP-9105` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in top-k toolcard router & two-phase lazy schema expander #2 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9106. [ ] **`CAP-9106` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Proof-Carrying Execution Receipt Generation**:
+9106. [x] **`CAP-9106` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in top-k toolcard router & two-phase lazy schema expander #2 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9107. [ ] **`CAP-9107` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Per-Request Programmable SLA Contract Governor**:
+9107. [x] **`CAP-9107` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in top-k toolcard router & two-phase lazy schema expander #2 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9108. [ ] **`CAP-9108` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9108. [x] **`CAP-9108` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in top-k toolcard router & two-phase lazy schema expander #2 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9109. [ ] **`CAP-9109` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9109. [x] **`CAP-9109` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in top-k toolcard router & two-phase lazy schema expander #2 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
 9110. [ ] **`CAP-9110` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in top-k toolcard router & two-phase lazy schema expander #2 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #2` under Mode 4 governance.
-9111. [ ] **`CAP-9111` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Zero-Copy Page-Aligned Memory Layout**:
+9111. [x] **`CAP-9111` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in top-k toolcard router & two-phase lazy schema expander #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9112. [ ] **`CAP-9112` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × 1.58-Bit Ternary Register LUT Execution**:
+9112. [x] **`CAP-9112` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in top-k toolcard router & two-phase lazy schema expander #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
 9113. [ ] **`CAP-9113` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in top-k toolcard router & two-phase lazy schema expander #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9114. [ ] **`CAP-9114` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9114. [x] **`CAP-9114` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in top-k toolcard router & two-phase lazy schema expander #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9115. [ ] **`CAP-9115` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9115. [x] **`CAP-9115` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in top-k toolcard router & two-phase lazy schema expander #3 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9116. [ ] **`CAP-9116` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Copy-on-Write .nxdelta Overlay Isolation**:
+9116. [x] **`CAP-9116` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in top-k toolcard router & two-phase lazy schema expander #3 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9117. [ ] **`CAP-9117` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Deterministic Pre-Execution Verifier Gate**:
+9117. [x] **`CAP-9117` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in top-k toolcard router & two-phase lazy schema expander #3 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9118. [ ] **`CAP-9118` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Multi-Tenant Cryptographic Workspace Scoping**:
+9118. [x] **`CAP-9118` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in top-k toolcard router & two-phase lazy schema expander #3 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9119. [ ] **`CAP-9119` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Hardware Proprioception & Thermal/RAM Throttling**:
+9119. [x] **`CAP-9119` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in top-k toolcard router & two-phase lazy schema expander #3 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9120. [ ] **`CAP-9120` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Cognitive Git Fork / Revert Savepoint Binding**:
+9120. [x] **`CAP-9120` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in top-k toolcard router & two-phase lazy schema expander #3 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9121. [ ] **`CAP-9121` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Epistemic Uncertainty & Divergence Calibration**:
+9121. [x] **`CAP-9121` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in top-k toolcard router & two-phase lazy schema expander #3 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9122. [ ] **`CAP-9122` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × SQLite-NX ACID Transactional Persistence**:
+9122. [x] **`CAP-9122` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in top-k toolcard router & two-phase lazy schema expander #3 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
 9123. [ ] **`CAP-9123` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27564,73 +27564,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9124. [ ] **`CAP-9124` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in top-k toolcard router & two-phase lazy schema expander #3 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9125. [ ] **`CAP-9125` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Canary Regression & Self-Healing Fallback Guard**:
+9125. [x] **`CAP-9125` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in top-k toolcard router & two-phase lazy schema expander #3 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9126. [ ] **`CAP-9126` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Novelty-First Centroid Priority Scheduling**:
+9126. [x] **`CAP-9126` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in top-k toolcard router & two-phase lazy schema expander #3 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
 9127. [ ] **`CAP-9127` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in top-k toolcard router & two-phase lazy schema expander #3 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9128. [ ] **`CAP-9128` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9128. [x] **`CAP-9128` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in top-k toolcard router & two-phase lazy schema expander #3 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9129. [ ] **`CAP-9129` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9129. [x] **`CAP-9129` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in top-k toolcard router & two-phase lazy schema expander #3 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9130. [ ] **`CAP-9130` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9130. [x] **`CAP-9130` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in top-k toolcard router & two-phase lazy schema expander #3 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9131. [ ] **`CAP-9131` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Proof-Carrying Execution Receipt Generation**:
+9131. [x] **`CAP-9131` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in top-k toolcard router & two-phase lazy schema expander #3 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9132. [ ] **`CAP-9132` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Per-Request Programmable SLA Contract Governor**:
+9132. [x] **`CAP-9132` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in top-k toolcard router & two-phase lazy schema expander #3 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9133. [ ] **`CAP-9133` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9133. [x] **`CAP-9133` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in top-k toolcard router & two-phase lazy schema expander #3 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9134. [ ] **`CAP-9134` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9134. [x] **`CAP-9134` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in top-k toolcard router & two-phase lazy schema expander #3 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
 9135. [ ] **`CAP-9135` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in top-k toolcard router & two-phase lazy schema expander #3 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #3` under Mode 4 governance.
-9136. [ ] **`CAP-9136` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Zero-Copy Page-Aligned Memory Layout**:
+9136. [x] **`CAP-9136` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in top-k toolcard router & two-phase lazy schema expander #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9137. [ ] **`CAP-9137` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × 1.58-Bit Ternary Register LUT Execution**:
+9137. [x] **`CAP-9137` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in top-k toolcard router & two-phase lazy schema expander #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
 9138. [ ] **`CAP-9138` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in top-k toolcard router & two-phase lazy schema expander #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9139. [ ] **`CAP-9139` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9139. [x] **`CAP-9139` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in top-k toolcard router & two-phase lazy schema expander #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9140. [ ] **`CAP-9140` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9140. [x] **`CAP-9140` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in top-k toolcard router & two-phase lazy schema expander #4 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9141. [ ] **`CAP-9141` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Copy-on-Write .nxdelta Overlay Isolation**:
+9141. [x] **`CAP-9141` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in top-k toolcard router & two-phase lazy schema expander #4 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9142. [ ] **`CAP-9142` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Deterministic Pre-Execution Verifier Gate**:
+9142. [x] **`CAP-9142` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in top-k toolcard router & two-phase lazy schema expander #4 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9143. [ ] **`CAP-9143` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Multi-Tenant Cryptographic Workspace Scoping**:
+9143. [x] **`CAP-9143` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in top-k toolcard router & two-phase lazy schema expander #4 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9144. [ ] **`CAP-9144` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Hardware Proprioception & Thermal/RAM Throttling**:
+9144. [x] **`CAP-9144` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in top-k toolcard router & two-phase lazy schema expander #4 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9145. [ ] **`CAP-9145` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Cognitive Git Fork / Revert Savepoint Binding**:
+9145. [x] **`CAP-9145` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in top-k toolcard router & two-phase lazy schema expander #4 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9146. [ ] **`CAP-9146` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Epistemic Uncertainty & Divergence Calibration**:
+9146. [x] **`CAP-9146` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in top-k toolcard router & two-phase lazy schema expander #4 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9147. [ ] **`CAP-9147` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × SQLite-NX ACID Transactional Persistence**:
+9147. [x] **`CAP-9147` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in top-k toolcard router & two-phase lazy schema expander #4 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
 9148. [ ] **`CAP-9148` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27639,73 +27639,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9149. [ ] **`CAP-9149` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in top-k toolcard router & two-phase lazy schema expander #4 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9150. [ ] **`CAP-9150` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Canary Regression & Self-Healing Fallback Guard**:
+9150. [x] **`CAP-9150` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in top-k toolcard router & two-phase lazy schema expander #4 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9151. [ ] **`CAP-9151` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Novelty-First Centroid Priority Scheduling**:
+9151. [x] **`CAP-9151` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in top-k toolcard router & two-phase lazy schema expander #4 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
 9152. [ ] **`CAP-9152` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in top-k toolcard router & two-phase lazy schema expander #4 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9153. [ ] **`CAP-9153` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9153. [x] **`CAP-9153` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in top-k toolcard router & two-phase lazy schema expander #4 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9154. [ ] **`CAP-9154` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9154. [x] **`CAP-9154` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in top-k toolcard router & two-phase lazy schema expander #4 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9155. [ ] **`CAP-9155` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9155. [x] **`CAP-9155` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in top-k toolcard router & two-phase lazy schema expander #4 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9156. [ ] **`CAP-9156` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Proof-Carrying Execution Receipt Generation**:
+9156. [x] **`CAP-9156` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in top-k toolcard router & two-phase lazy schema expander #4 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9157. [ ] **`CAP-9157` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Per-Request Programmable SLA Contract Governor**:
+9157. [x] **`CAP-9157` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in top-k toolcard router & two-phase lazy schema expander #4 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9158. [ ] **`CAP-9158` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9158. [x] **`CAP-9158` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in top-k toolcard router & two-phase lazy schema expander #4 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9159. [ ] **`CAP-9159` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9159. [x] **`CAP-9159` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in top-k toolcard router & two-phase lazy schema expander #4 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
 9160. [ ] **`CAP-9160` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in top-k toolcard router & two-phase lazy schema expander #4 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #4` under Mode 4 governance.
-9161. [ ] **`CAP-9161` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Zero-Copy Page-Aligned Memory Layout**:
+9161. [x] **`CAP-9161` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in top-k toolcard router & two-phase lazy schema expander #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9162. [ ] **`CAP-9162` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × 1.58-Bit Ternary Register LUT Execution**:
+9162. [x] **`CAP-9162` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in top-k toolcard router & two-phase lazy schema expander #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
 9163. [ ] **`CAP-9163` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in top-k toolcard router & two-phase lazy schema expander #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9164. [ ] **`CAP-9164` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9164. [x] **`CAP-9164` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in top-k toolcard router & two-phase lazy schema expander #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9165. [ ] **`CAP-9165` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9165. [x] **`CAP-9165` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in top-k toolcard router & two-phase lazy schema expander #5 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9166. [ ] **`CAP-9166` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Copy-on-Write .nxdelta Overlay Isolation**:
+9166. [x] **`CAP-9166` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in top-k toolcard router & two-phase lazy schema expander #5 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9167. [ ] **`CAP-9167` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Deterministic Pre-Execution Verifier Gate**:
+9167. [x] **`CAP-9167` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in top-k toolcard router & two-phase lazy schema expander #5 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9168. [ ] **`CAP-9168` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Multi-Tenant Cryptographic Workspace Scoping**:
+9168. [x] **`CAP-9168` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in top-k toolcard router & two-phase lazy schema expander #5 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9169. [ ] **`CAP-9169` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Hardware Proprioception & Thermal/RAM Throttling**:
+9169. [x] **`CAP-9169` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in top-k toolcard router & two-phase lazy schema expander #5 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9170. [ ] **`CAP-9170` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Cognitive Git Fork / Revert Savepoint Binding**:
+9170. [x] **`CAP-9170` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in top-k toolcard router & two-phase lazy schema expander #5 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9171. [ ] **`CAP-9171` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Epistemic Uncertainty & Divergence Calibration**:
+9171. [x] **`CAP-9171` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in top-k toolcard router & two-phase lazy schema expander #5 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9172. [ ] **`CAP-9172` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × SQLite-NX ACID Transactional Persistence**:
+9172. [x] **`CAP-9172` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in top-k toolcard router & two-phase lazy schema expander #5 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
 9173. [ ] **`CAP-9173` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27714,73 +27714,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9174. [ ] **`CAP-9174` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in top-k toolcard router & two-phase lazy schema expander #5 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9175. [ ] **`CAP-9175` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Canary Regression & Self-Healing Fallback Guard**:
+9175. [x] **`CAP-9175` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in top-k toolcard router & two-phase lazy schema expander #5 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9176. [ ] **`CAP-9176` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Novelty-First Centroid Priority Scheduling**:
+9176. [x] **`CAP-9176` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in top-k toolcard router & two-phase lazy schema expander #5 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
 9177. [ ] **`CAP-9177` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in top-k toolcard router & two-phase lazy schema expander #5 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9178. [ ] **`CAP-9178` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9178. [x] **`CAP-9178` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in top-k toolcard router & two-phase lazy schema expander #5 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9179. [ ] **`CAP-9179` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9179. [x] **`CAP-9179` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in top-k toolcard router & two-phase lazy schema expander #5 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9180. [ ] **`CAP-9180` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9180. [x] **`CAP-9180` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in top-k toolcard router & two-phase lazy schema expander #5 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9181. [ ] **`CAP-9181` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Proof-Carrying Execution Receipt Generation**:
+9181. [x] **`CAP-9181` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in top-k toolcard router & two-phase lazy schema expander #5 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9182. [ ] **`CAP-9182` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Per-Request Programmable SLA Contract Governor**:
+9182. [x] **`CAP-9182` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in top-k toolcard router & two-phase lazy schema expander #5 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9183. [ ] **`CAP-9183` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9183. [x] **`CAP-9183` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in top-k toolcard router & two-phase lazy schema expander #5 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9184. [ ] **`CAP-9184` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9184. [x] **`CAP-9184` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in top-k toolcard router & two-phase lazy schema expander #5 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
 9185. [ ] **`CAP-9185` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in top-k toolcard router & two-phase lazy schema expander #5 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #5` under Mode 4 governance.
-9186. [ ] **`CAP-9186` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Zero-Copy Page-Aligned Memory Layout**:
+9186. [x] **`CAP-9186` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in top-k toolcard router & two-phase lazy schema expander #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9187. [ ] **`CAP-9187` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × 1.58-Bit Ternary Register LUT Execution**:
+9187. [x] **`CAP-9187` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in top-k toolcard router & two-phase lazy schema expander #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
 9188. [ ] **`CAP-9188` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in top-k toolcard router & two-phase lazy schema expander #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9189. [ ] **`CAP-9189` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9189. [x] **`CAP-9189` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in top-k toolcard router & two-phase lazy schema expander #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9190. [ ] **`CAP-9190` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9190. [x] **`CAP-9190` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in top-k toolcard router & two-phase lazy schema expander #6 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9191. [ ] **`CAP-9191` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Copy-on-Write .nxdelta Overlay Isolation**:
+9191. [x] **`CAP-9191` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in top-k toolcard router & two-phase lazy schema expander #6 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9192. [ ] **`CAP-9192` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Deterministic Pre-Execution Verifier Gate**:
+9192. [x] **`CAP-9192` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in top-k toolcard router & two-phase lazy schema expander #6 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9193. [ ] **`CAP-9193` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Multi-Tenant Cryptographic Workspace Scoping**:
+9193. [x] **`CAP-9193` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in top-k toolcard router & two-phase lazy schema expander #6 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9194. [ ] **`CAP-9194` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Hardware Proprioception & Thermal/RAM Throttling**:
+9194. [x] **`CAP-9194` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in top-k toolcard router & two-phase lazy schema expander #6 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9195. [ ] **`CAP-9195` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Cognitive Git Fork / Revert Savepoint Binding**:
+9195. [x] **`CAP-9195` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in top-k toolcard router & two-phase lazy schema expander #6 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9196. [ ] **`CAP-9196` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Epistemic Uncertainty & Divergence Calibration**:
+9196. [x] **`CAP-9196` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in top-k toolcard router & two-phase lazy schema expander #6 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9197. [ ] **`CAP-9197` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × SQLite-NX ACID Transactional Persistence**:
+9197. [x] **`CAP-9197` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in top-k toolcard router & two-phase lazy schema expander #6 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
 9198. [ ] **`CAP-9198` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27789,73 +27789,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9199. [ ] **`CAP-9199` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in top-k toolcard router & two-phase lazy schema expander #6 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9200. [ ] **`CAP-9200` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Canary Regression & Self-Healing Fallback Guard**:
+9200. [x] **`CAP-9200` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in top-k toolcard router & two-phase lazy schema expander #6 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9201. [ ] **`CAP-9201` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Novelty-First Centroid Priority Scheduling**:
+9201. [x] **`CAP-9201` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in top-k toolcard router & two-phase lazy schema expander #6 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
 9202. [ ] **`CAP-9202` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in top-k toolcard router & two-phase lazy schema expander #6 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9203. [ ] **`CAP-9203` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9203. [x] **`CAP-9203` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in top-k toolcard router & two-phase lazy schema expander #6 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9204. [ ] **`CAP-9204` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9204. [x] **`CAP-9204` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in top-k toolcard router & two-phase lazy schema expander #6 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9205. [ ] **`CAP-9205` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9205. [x] **`CAP-9205` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in top-k toolcard router & two-phase lazy schema expander #6 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9206. [ ] **`CAP-9206` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Proof-Carrying Execution Receipt Generation**:
+9206. [x] **`CAP-9206` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in top-k toolcard router & two-phase lazy schema expander #6 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9207. [ ] **`CAP-9207` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Per-Request Programmable SLA Contract Governor**:
+9207. [x] **`CAP-9207` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in top-k toolcard router & two-phase lazy schema expander #6 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9208. [ ] **`CAP-9208` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9208. [x] **`CAP-9208` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in top-k toolcard router & two-phase lazy schema expander #6 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9209. [ ] **`CAP-9209` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9209. [x] **`CAP-9209` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in top-k toolcard router & two-phase lazy schema expander #6 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
 9210. [ ] **`CAP-9210` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in top-k toolcard router & two-phase lazy schema expander #6 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #6` under Mode 4 governance.
-9211. [ ] **`CAP-9211` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Zero-Copy Page-Aligned Memory Layout**:
+9211. [x] **`CAP-9211` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in top-k toolcard router & two-phase lazy schema expander #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9212. [ ] **`CAP-9212` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × 1.58-Bit Ternary Register LUT Execution**:
+9212. [x] **`CAP-9212` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in top-k toolcard router & two-phase lazy schema expander #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
 9213. [ ] **`CAP-9213` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in top-k toolcard router & two-phase lazy schema expander #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9214. [ ] **`CAP-9214` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9214. [x] **`CAP-9214` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in top-k toolcard router & two-phase lazy schema expander #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9215. [ ] **`CAP-9215` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9215. [x] **`CAP-9215` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in top-k toolcard router & two-phase lazy schema expander #7 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9216. [ ] **`CAP-9216` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Copy-on-Write .nxdelta Overlay Isolation**:
+9216. [x] **`CAP-9216` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in top-k toolcard router & two-phase lazy schema expander #7 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9217. [ ] **`CAP-9217` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Deterministic Pre-Execution Verifier Gate**:
+9217. [x] **`CAP-9217` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in top-k toolcard router & two-phase lazy schema expander #7 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9218. [ ] **`CAP-9218` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Multi-Tenant Cryptographic Workspace Scoping**:
+9218. [x] **`CAP-9218` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in top-k toolcard router & two-phase lazy schema expander #7 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9219. [ ] **`CAP-9219` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Hardware Proprioception & Thermal/RAM Throttling**:
+9219. [x] **`CAP-9219` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in top-k toolcard router & two-phase lazy schema expander #7 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9220. [ ] **`CAP-9220` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Cognitive Git Fork / Revert Savepoint Binding**:
+9220. [x] **`CAP-9220` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in top-k toolcard router & two-phase lazy schema expander #7 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9221. [ ] **`CAP-9221` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Epistemic Uncertainty & Divergence Calibration**:
+9221. [x] **`CAP-9221` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in top-k toolcard router & two-phase lazy schema expander #7 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9222. [ ] **`CAP-9222` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × SQLite-NX ACID Transactional Persistence**:
+9222. [x] **`CAP-9222` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in top-k toolcard router & two-phase lazy schema expander #7 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
 9223. [ ] **`CAP-9223` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27864,73 +27864,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9224. [ ] **`CAP-9224` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in top-k toolcard router & two-phase lazy schema expander #7 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9225. [ ] **`CAP-9225` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Canary Regression & Self-Healing Fallback Guard**:
+9225. [x] **`CAP-9225` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in top-k toolcard router & two-phase lazy schema expander #7 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9226. [ ] **`CAP-9226` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Novelty-First Centroid Priority Scheduling**:
+9226. [x] **`CAP-9226` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in top-k toolcard router & two-phase lazy schema expander #7 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
 9227. [ ] **`CAP-9227` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in top-k toolcard router & two-phase lazy schema expander #7 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9228. [ ] **`CAP-9228` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9228. [x] **`CAP-9228` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in top-k toolcard router & two-phase lazy schema expander #7 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9229. [ ] **`CAP-9229` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9229. [x] **`CAP-9229` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in top-k toolcard router & two-phase lazy schema expander #7 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9230. [ ] **`CAP-9230` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9230. [x] **`CAP-9230` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in top-k toolcard router & two-phase lazy schema expander #7 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9231. [ ] **`CAP-9231` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Proof-Carrying Execution Receipt Generation**:
+9231. [x] **`CAP-9231` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in top-k toolcard router & two-phase lazy schema expander #7 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9232. [ ] **`CAP-9232` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Per-Request Programmable SLA Contract Governor**:
+9232. [x] **`CAP-9232` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in top-k toolcard router & two-phase lazy schema expander #7 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9233. [ ] **`CAP-9233` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9233. [x] **`CAP-9233` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in top-k toolcard router & two-phase lazy schema expander #7 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9234. [ ] **`CAP-9234` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9234. [x] **`CAP-9234` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in top-k toolcard router & two-phase lazy schema expander #7 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
 9235. [ ] **`CAP-9235` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in top-k toolcard router & two-phase lazy schema expander #7 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #7` under Mode 4 governance.
-9236. [ ] **`CAP-9236` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Zero-Copy Page-Aligned Memory Layout**:
+9236. [x] **`CAP-9236` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in top-k toolcard router & two-phase lazy schema expander #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9237. [ ] **`CAP-9237` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × 1.58-Bit Ternary Register LUT Execution**:
+9237. [x] **`CAP-9237` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in top-k toolcard router & two-phase lazy schema expander #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
 9238. [ ] **`CAP-9238` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in top-k toolcard router & two-phase lazy schema expander #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9239. [ ] **`CAP-9239` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9239. [x] **`CAP-9239` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in top-k toolcard router & two-phase lazy schema expander #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9240. [ ] **`CAP-9240` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9240. [x] **`CAP-9240` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in top-k toolcard router & two-phase lazy schema expander #8 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9241. [ ] **`CAP-9241` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Copy-on-Write .nxdelta Overlay Isolation**:
+9241. [x] **`CAP-9241` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in top-k toolcard router & two-phase lazy schema expander #8 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9242. [ ] **`CAP-9242` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Deterministic Pre-Execution Verifier Gate**:
+9242. [x] **`CAP-9242` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in top-k toolcard router & two-phase lazy schema expander #8 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9243. [ ] **`CAP-9243` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Multi-Tenant Cryptographic Workspace Scoping**:
+9243. [x] **`CAP-9243` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in top-k toolcard router & two-phase lazy schema expander #8 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9244. [ ] **`CAP-9244` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Hardware Proprioception & Thermal/RAM Throttling**:
+9244. [x] **`CAP-9244` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in top-k toolcard router & two-phase lazy schema expander #8 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9245. [ ] **`CAP-9245` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Cognitive Git Fork / Revert Savepoint Binding**:
+9245. [x] **`CAP-9245` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in top-k toolcard router & two-phase lazy schema expander #8 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9246. [ ] **`CAP-9246` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Epistemic Uncertainty & Divergence Calibration**:
+9246. [x] **`CAP-9246` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in top-k toolcard router & two-phase lazy schema expander #8 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9247. [ ] **`CAP-9247` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × SQLite-NX ACID Transactional Persistence**:
+9247. [x] **`CAP-9247` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in top-k toolcard router & two-phase lazy schema expander #8 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
 9248. [ ] **`CAP-9248` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Airlock >250-Token Interception & Concept Mapping**:
@@ -27939,73 +27939,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9249. [ ] **`CAP-9249` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in top-k toolcard router & two-phase lazy schema expander #8 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9250. [ ] **`CAP-9250` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Canary Regression & Self-Healing Fallback Guard**:
+9250. [x] **`CAP-9250` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in top-k toolcard router & two-phase lazy schema expander #8 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9251. [ ] **`CAP-9251` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Novelty-First Centroid Priority Scheduling**:
+9251. [x] **`CAP-9251` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in top-k toolcard router & two-phase lazy schema expander #8 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
 9252. [ ] **`CAP-9252` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in top-k toolcard router & two-phase lazy schema expander #8 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9253. [ ] **`CAP-9253` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9253. [x] **`CAP-9253` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in top-k toolcard router & two-phase lazy schema expander #8 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9254. [ ] **`CAP-9254` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9254. [x] **`CAP-9254` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in top-k toolcard router & two-phase lazy schema expander #8 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9255. [ ] **`CAP-9255` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9255. [x] **`CAP-9255` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in top-k toolcard router & two-phase lazy schema expander #8 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9256. [ ] **`CAP-9256` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Proof-Carrying Execution Receipt Generation**:
+9256. [x] **`CAP-9256` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in top-k toolcard router & two-phase lazy schema expander #8 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9257. [ ] **`CAP-9257` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Per-Request Programmable SLA Contract Governor**:
+9257. [x] **`CAP-9257` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in top-k toolcard router & two-phase lazy schema expander #8 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9258. [ ] **`CAP-9258` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9258. [x] **`CAP-9258` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in top-k toolcard router & two-phase lazy schema expander #8 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9259. [ ] **`CAP-9259` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9259. [x] **`CAP-9259` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in top-k toolcard router & two-phase lazy schema expander #8 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
 9260. [ ] **`CAP-9260` — Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in top-k toolcard router & two-phase lazy schema expander #8 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Top-k ToolCard Router & Two-Phase Lazy Schema Expander #8` under Mode 4 governance.
-9261. [ ] **`CAP-9261` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Zero-Copy Page-Aligned Memory Layout**:
+9261. [x] **`CAP-9261` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in canonical sha-256 schema pinning & re2 argument validator #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9262. [ ] **`CAP-9262` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × 1.58-Bit Ternary Register LUT Execution**:
+9262. [x] **`CAP-9262` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in canonical sha-256 schema pinning & re2 argument validator #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
 9263. [ ] **`CAP-9263` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in canonical sha-256 schema pinning & re2 argument validator #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9264. [ ] **`CAP-9264` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9264. [x] **`CAP-9264` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in canonical sha-256 schema pinning & re2 argument validator #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9265. [ ] **`CAP-9265` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9265. [x] **`CAP-9265` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in canonical sha-256 schema pinning & re2 argument validator #1 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9266. [ ] **`CAP-9266` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Copy-on-Write .nxdelta Overlay Isolation**:
+9266. [x] **`CAP-9266` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in canonical sha-256 schema pinning & re2 argument validator #1 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9267. [ ] **`CAP-9267` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Deterministic Pre-Execution Verifier Gate**:
+9267. [x] **`CAP-9267` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in canonical sha-256 schema pinning & re2 argument validator #1 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9268. [ ] **`CAP-9268` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Multi-Tenant Cryptographic Workspace Scoping**:
+9268. [x] **`CAP-9268` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in canonical sha-256 schema pinning & re2 argument validator #1 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9269. [ ] **`CAP-9269` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Hardware Proprioception & Thermal/RAM Throttling**:
+9269. [x] **`CAP-9269` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in canonical sha-256 schema pinning & re2 argument validator #1 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9270. [ ] **`CAP-9270` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Cognitive Git Fork / Revert Savepoint Binding**:
+9270. [x] **`CAP-9270` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in canonical sha-256 schema pinning & re2 argument validator #1 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9271. [ ] **`CAP-9271` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Epistemic Uncertainty & Divergence Calibration**:
+9271. [x] **`CAP-9271` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in canonical sha-256 schema pinning & re2 argument validator #1 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9272. [ ] **`CAP-9272` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × SQLite-NX ACID Transactional Persistence**:
+9272. [x] **`CAP-9272` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in canonical sha-256 schema pinning & re2 argument validator #1 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
 9273. [ ] **`CAP-9273` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28014,73 +28014,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9274. [ ] **`CAP-9274` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in canonical sha-256 schema pinning & re2 argument validator #1 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9275. [ ] **`CAP-9275` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Canary Regression & Self-Healing Fallback Guard**:
+9275. [x] **`CAP-9275` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in canonical sha-256 schema pinning & re2 argument validator #1 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9276. [ ] **`CAP-9276` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Novelty-First Centroid Priority Scheduling**:
+9276. [x] **`CAP-9276` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in canonical sha-256 schema pinning & re2 argument validator #1 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
 9277. [ ] **`CAP-9277` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in canonical sha-256 schema pinning & re2 argument validator #1 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9278. [ ] **`CAP-9278` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9278. [x] **`CAP-9278` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in canonical sha-256 schema pinning & re2 argument validator #1 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9279. [ ] **`CAP-9279` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9279. [x] **`CAP-9279` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in canonical sha-256 schema pinning & re2 argument validator #1 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9280. [ ] **`CAP-9280` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9280. [x] **`CAP-9280` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in canonical sha-256 schema pinning & re2 argument validator #1 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9281. [ ] **`CAP-9281` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Proof-Carrying Execution Receipt Generation**:
+9281. [x] **`CAP-9281` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in canonical sha-256 schema pinning & re2 argument validator #1 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9282. [ ] **`CAP-9282` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Per-Request Programmable SLA Contract Governor**:
+9282. [x] **`CAP-9282` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in canonical sha-256 schema pinning & re2 argument validator #1 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9283. [ ] **`CAP-9283` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9283. [x] **`CAP-9283` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in canonical sha-256 schema pinning & re2 argument validator #1 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9284. [ ] **`CAP-9284` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9284. [x] **`CAP-9284` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in canonical sha-256 schema pinning & re2 argument validator #1 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
 9285. [ ] **`CAP-9285` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in canonical sha-256 schema pinning & re2 argument validator #1 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #1` under Mode 4 governance.
-9286. [ ] **`CAP-9286` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Zero-Copy Page-Aligned Memory Layout**:
+9286. [x] **`CAP-9286` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in canonical sha-256 schema pinning & re2 argument validator #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9287. [ ] **`CAP-9287` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × 1.58-Bit Ternary Register LUT Execution**:
+9287. [x] **`CAP-9287` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in canonical sha-256 schema pinning & re2 argument validator #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
 9288. [ ] **`CAP-9288` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in canonical sha-256 schema pinning & re2 argument validator #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9289. [ ] **`CAP-9289` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9289. [x] **`CAP-9289` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in canonical sha-256 schema pinning & re2 argument validator #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9290. [ ] **`CAP-9290` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9290. [x] **`CAP-9290` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in canonical sha-256 schema pinning & re2 argument validator #2 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9291. [ ] **`CAP-9291` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Copy-on-Write .nxdelta Overlay Isolation**:
+9291. [x] **`CAP-9291` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in canonical sha-256 schema pinning & re2 argument validator #2 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9292. [ ] **`CAP-9292` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Deterministic Pre-Execution Verifier Gate**:
+9292. [x] **`CAP-9292` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in canonical sha-256 schema pinning & re2 argument validator #2 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9293. [ ] **`CAP-9293` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Multi-Tenant Cryptographic Workspace Scoping**:
+9293. [x] **`CAP-9293` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in canonical sha-256 schema pinning & re2 argument validator #2 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9294. [ ] **`CAP-9294` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Hardware Proprioception & Thermal/RAM Throttling**:
+9294. [x] **`CAP-9294` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in canonical sha-256 schema pinning & re2 argument validator #2 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9295. [ ] **`CAP-9295` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Cognitive Git Fork / Revert Savepoint Binding**:
+9295. [x] **`CAP-9295` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in canonical sha-256 schema pinning & re2 argument validator #2 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9296. [ ] **`CAP-9296` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Epistemic Uncertainty & Divergence Calibration**:
+9296. [x] **`CAP-9296` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in canonical sha-256 schema pinning & re2 argument validator #2 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9297. [ ] **`CAP-9297` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × SQLite-NX ACID Transactional Persistence**:
+9297. [x] **`CAP-9297` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in canonical sha-256 schema pinning & re2 argument validator #2 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
 9298. [ ] **`CAP-9298` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28089,73 +28089,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9299. [ ] **`CAP-9299` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in canonical sha-256 schema pinning & re2 argument validator #2 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9300. [ ] **`CAP-9300` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Canary Regression & Self-Healing Fallback Guard**:
+9300. [x] **`CAP-9300` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in canonical sha-256 schema pinning & re2 argument validator #2 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9301. [ ] **`CAP-9301` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Novelty-First Centroid Priority Scheduling**:
+9301. [x] **`CAP-9301` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in canonical sha-256 schema pinning & re2 argument validator #2 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
 9302. [ ] **`CAP-9302` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in canonical sha-256 schema pinning & re2 argument validator #2 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9303. [ ] **`CAP-9303` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9303. [x] **`CAP-9303` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in canonical sha-256 schema pinning & re2 argument validator #2 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9304. [ ] **`CAP-9304` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9304. [x] **`CAP-9304` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in canonical sha-256 schema pinning & re2 argument validator #2 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9305. [ ] **`CAP-9305` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9305. [x] **`CAP-9305` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in canonical sha-256 schema pinning & re2 argument validator #2 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9306. [ ] **`CAP-9306` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Proof-Carrying Execution Receipt Generation**:
+9306. [x] **`CAP-9306` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in canonical sha-256 schema pinning & re2 argument validator #2 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9307. [ ] **`CAP-9307` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Per-Request Programmable SLA Contract Governor**:
+9307. [x] **`CAP-9307` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in canonical sha-256 schema pinning & re2 argument validator #2 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9308. [ ] **`CAP-9308` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9308. [x] **`CAP-9308` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in canonical sha-256 schema pinning & re2 argument validator #2 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9309. [ ] **`CAP-9309` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9309. [x] **`CAP-9309` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in canonical sha-256 schema pinning & re2 argument validator #2 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
 9310. [ ] **`CAP-9310` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in canonical sha-256 schema pinning & re2 argument validator #2 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #2` under Mode 4 governance.
-9311. [ ] **`CAP-9311` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Zero-Copy Page-Aligned Memory Layout**:
+9311. [x] **`CAP-9311` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in canonical sha-256 schema pinning & re2 argument validator #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9312. [ ] **`CAP-9312` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × 1.58-Bit Ternary Register LUT Execution**:
+9312. [x] **`CAP-9312` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in canonical sha-256 schema pinning & re2 argument validator #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
 9313. [ ] **`CAP-9313` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in canonical sha-256 schema pinning & re2 argument validator #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9314. [ ] **`CAP-9314` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9314. [x] **`CAP-9314` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in canonical sha-256 schema pinning & re2 argument validator #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9315. [ ] **`CAP-9315` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9315. [x] **`CAP-9315` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in canonical sha-256 schema pinning & re2 argument validator #3 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9316. [ ] **`CAP-9316` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Copy-on-Write .nxdelta Overlay Isolation**:
+9316. [x] **`CAP-9316` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in canonical sha-256 schema pinning & re2 argument validator #3 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9317. [ ] **`CAP-9317` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Deterministic Pre-Execution Verifier Gate**:
+9317. [x] **`CAP-9317` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in canonical sha-256 schema pinning & re2 argument validator #3 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9318. [ ] **`CAP-9318` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Multi-Tenant Cryptographic Workspace Scoping**:
+9318. [x] **`CAP-9318` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in canonical sha-256 schema pinning & re2 argument validator #3 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9319. [ ] **`CAP-9319` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Hardware Proprioception & Thermal/RAM Throttling**:
+9319. [x] **`CAP-9319` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in canonical sha-256 schema pinning & re2 argument validator #3 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9320. [ ] **`CAP-9320` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Cognitive Git Fork / Revert Savepoint Binding**:
+9320. [x] **`CAP-9320` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in canonical sha-256 schema pinning & re2 argument validator #3 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9321. [ ] **`CAP-9321` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Epistemic Uncertainty & Divergence Calibration**:
+9321. [x] **`CAP-9321` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in canonical sha-256 schema pinning & re2 argument validator #3 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9322. [ ] **`CAP-9322` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × SQLite-NX ACID Transactional Persistence**:
+9322. [x] **`CAP-9322` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in canonical sha-256 schema pinning & re2 argument validator #3 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
 9323. [ ] **`CAP-9323` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28164,73 +28164,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9324. [ ] **`CAP-9324` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in canonical sha-256 schema pinning & re2 argument validator #3 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9325. [ ] **`CAP-9325` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Canary Regression & Self-Healing Fallback Guard**:
+9325. [x] **`CAP-9325` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in canonical sha-256 schema pinning & re2 argument validator #3 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9326. [ ] **`CAP-9326` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Novelty-First Centroid Priority Scheduling**:
+9326. [x] **`CAP-9326` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in canonical sha-256 schema pinning & re2 argument validator #3 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
 9327. [ ] **`CAP-9327` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in canonical sha-256 schema pinning & re2 argument validator #3 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9328. [ ] **`CAP-9328` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9328. [x] **`CAP-9328` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in canonical sha-256 schema pinning & re2 argument validator #3 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9329. [ ] **`CAP-9329` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9329. [x] **`CAP-9329` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in canonical sha-256 schema pinning & re2 argument validator #3 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9330. [ ] **`CAP-9330` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9330. [x] **`CAP-9330` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in canonical sha-256 schema pinning & re2 argument validator #3 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9331. [ ] **`CAP-9331` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Proof-Carrying Execution Receipt Generation**:
+9331. [x] **`CAP-9331` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in canonical sha-256 schema pinning & re2 argument validator #3 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9332. [ ] **`CAP-9332` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Per-Request Programmable SLA Contract Governor**:
+9332. [x] **`CAP-9332` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in canonical sha-256 schema pinning & re2 argument validator #3 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9333. [ ] **`CAP-9333` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9333. [x] **`CAP-9333` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in canonical sha-256 schema pinning & re2 argument validator #3 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9334. [ ] **`CAP-9334` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9334. [x] **`CAP-9334` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in canonical sha-256 schema pinning & re2 argument validator #3 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
 9335. [ ] **`CAP-9335` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in canonical sha-256 schema pinning & re2 argument validator #3 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #3` under Mode 4 governance.
-9336. [ ] **`CAP-9336` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Zero-Copy Page-Aligned Memory Layout**:
+9336. [x] **`CAP-9336` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in canonical sha-256 schema pinning & re2 argument validator #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9337. [ ] **`CAP-9337` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × 1.58-Bit Ternary Register LUT Execution**:
+9337. [x] **`CAP-9337` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in canonical sha-256 schema pinning & re2 argument validator #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
 9338. [ ] **`CAP-9338` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in canonical sha-256 schema pinning & re2 argument validator #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9339. [ ] **`CAP-9339` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9339. [x] **`CAP-9339` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in canonical sha-256 schema pinning & re2 argument validator #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9340. [ ] **`CAP-9340` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9340. [x] **`CAP-9340` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in canonical sha-256 schema pinning & re2 argument validator #4 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9341. [ ] **`CAP-9341` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Copy-on-Write .nxdelta Overlay Isolation**:
+9341. [x] **`CAP-9341` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in canonical sha-256 schema pinning & re2 argument validator #4 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9342. [ ] **`CAP-9342` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Deterministic Pre-Execution Verifier Gate**:
+9342. [x] **`CAP-9342` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in canonical sha-256 schema pinning & re2 argument validator #4 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9343. [ ] **`CAP-9343` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Multi-Tenant Cryptographic Workspace Scoping**:
+9343. [x] **`CAP-9343` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in canonical sha-256 schema pinning & re2 argument validator #4 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9344. [ ] **`CAP-9344` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Hardware Proprioception & Thermal/RAM Throttling**:
+9344. [x] **`CAP-9344` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in canonical sha-256 schema pinning & re2 argument validator #4 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9345. [ ] **`CAP-9345` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Cognitive Git Fork / Revert Savepoint Binding**:
+9345. [x] **`CAP-9345` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in canonical sha-256 schema pinning & re2 argument validator #4 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9346. [ ] **`CAP-9346` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Epistemic Uncertainty & Divergence Calibration**:
+9346. [x] **`CAP-9346` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in canonical sha-256 schema pinning & re2 argument validator #4 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9347. [ ] **`CAP-9347` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × SQLite-NX ACID Transactional Persistence**:
+9347. [x] **`CAP-9347` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in canonical sha-256 schema pinning & re2 argument validator #4 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
 9348. [ ] **`CAP-9348` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28239,73 +28239,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9349. [ ] **`CAP-9349` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in canonical sha-256 schema pinning & re2 argument validator #4 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9350. [ ] **`CAP-9350` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Canary Regression & Self-Healing Fallback Guard**:
+9350. [x] **`CAP-9350` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in canonical sha-256 schema pinning & re2 argument validator #4 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9351. [ ] **`CAP-9351` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Novelty-First Centroid Priority Scheduling**:
+9351. [x] **`CAP-9351` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in canonical sha-256 schema pinning & re2 argument validator #4 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
 9352. [ ] **`CAP-9352` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in canonical sha-256 schema pinning & re2 argument validator #4 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9353. [ ] **`CAP-9353` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9353. [x] **`CAP-9353` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in canonical sha-256 schema pinning & re2 argument validator #4 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9354. [ ] **`CAP-9354` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9354. [x] **`CAP-9354` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in canonical sha-256 schema pinning & re2 argument validator #4 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9355. [ ] **`CAP-9355` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9355. [x] **`CAP-9355` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in canonical sha-256 schema pinning & re2 argument validator #4 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9356. [ ] **`CAP-9356` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Proof-Carrying Execution Receipt Generation**:
+9356. [x] **`CAP-9356` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in canonical sha-256 schema pinning & re2 argument validator #4 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9357. [ ] **`CAP-9357` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Per-Request Programmable SLA Contract Governor**:
+9357. [x] **`CAP-9357` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in canonical sha-256 schema pinning & re2 argument validator #4 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9358. [ ] **`CAP-9358` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9358. [x] **`CAP-9358` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in canonical sha-256 schema pinning & re2 argument validator #4 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9359. [ ] **`CAP-9359` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9359. [x] **`CAP-9359` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in canonical sha-256 schema pinning & re2 argument validator #4 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
 9360. [ ] **`CAP-9360` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in canonical sha-256 schema pinning & re2 argument validator #4 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #4` under Mode 4 governance.
-9361. [ ] **`CAP-9361` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Zero-Copy Page-Aligned Memory Layout**:
+9361. [x] **`CAP-9361` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in canonical sha-256 schema pinning & re2 argument validator #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9362. [ ] **`CAP-9362` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × 1.58-Bit Ternary Register LUT Execution**:
+9362. [x] **`CAP-9362` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in canonical sha-256 schema pinning & re2 argument validator #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
 9363. [ ] **`CAP-9363` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in canonical sha-256 schema pinning & re2 argument validator #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9364. [ ] **`CAP-9364` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9364. [x] **`CAP-9364` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in canonical sha-256 schema pinning & re2 argument validator #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9365. [ ] **`CAP-9365` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9365. [x] **`CAP-9365` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in canonical sha-256 schema pinning & re2 argument validator #5 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9366. [ ] **`CAP-9366` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Copy-on-Write .nxdelta Overlay Isolation**:
+9366. [x] **`CAP-9366` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in canonical sha-256 schema pinning & re2 argument validator #5 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9367. [ ] **`CAP-9367` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Deterministic Pre-Execution Verifier Gate**:
+9367. [x] **`CAP-9367` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in canonical sha-256 schema pinning & re2 argument validator #5 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9368. [ ] **`CAP-9368` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Multi-Tenant Cryptographic Workspace Scoping**:
+9368. [x] **`CAP-9368` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in canonical sha-256 schema pinning & re2 argument validator #5 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9369. [ ] **`CAP-9369` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Hardware Proprioception & Thermal/RAM Throttling**:
+9369. [x] **`CAP-9369` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in canonical sha-256 schema pinning & re2 argument validator #5 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9370. [ ] **`CAP-9370` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Cognitive Git Fork / Revert Savepoint Binding**:
+9370. [x] **`CAP-9370` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in canonical sha-256 schema pinning & re2 argument validator #5 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9371. [ ] **`CAP-9371` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Epistemic Uncertainty & Divergence Calibration**:
+9371. [x] **`CAP-9371` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in canonical sha-256 schema pinning & re2 argument validator #5 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9372. [ ] **`CAP-9372` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × SQLite-NX ACID Transactional Persistence**:
+9372. [x] **`CAP-9372` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in canonical sha-256 schema pinning & re2 argument validator #5 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
 9373. [ ] **`CAP-9373` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28314,73 +28314,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9374. [ ] **`CAP-9374` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in canonical sha-256 schema pinning & re2 argument validator #5 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9375. [ ] **`CAP-9375` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Canary Regression & Self-Healing Fallback Guard**:
+9375. [x] **`CAP-9375` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in canonical sha-256 schema pinning & re2 argument validator #5 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9376. [ ] **`CAP-9376` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Novelty-First Centroid Priority Scheduling**:
+9376. [x] **`CAP-9376` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in canonical sha-256 schema pinning & re2 argument validator #5 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
 9377. [ ] **`CAP-9377` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in canonical sha-256 schema pinning & re2 argument validator #5 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9378. [ ] **`CAP-9378` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9378. [x] **`CAP-9378` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in canonical sha-256 schema pinning & re2 argument validator #5 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9379. [ ] **`CAP-9379` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9379. [x] **`CAP-9379` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in canonical sha-256 schema pinning & re2 argument validator #5 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9380. [ ] **`CAP-9380` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9380. [x] **`CAP-9380` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in canonical sha-256 schema pinning & re2 argument validator #5 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9381. [ ] **`CAP-9381` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Proof-Carrying Execution Receipt Generation**:
+9381. [x] **`CAP-9381` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in canonical sha-256 schema pinning & re2 argument validator #5 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9382. [ ] **`CAP-9382` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Per-Request Programmable SLA Contract Governor**:
+9382. [x] **`CAP-9382` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in canonical sha-256 schema pinning & re2 argument validator #5 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9383. [ ] **`CAP-9383` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9383. [x] **`CAP-9383` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in canonical sha-256 schema pinning & re2 argument validator #5 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9384. [ ] **`CAP-9384` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9384. [x] **`CAP-9384` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in canonical sha-256 schema pinning & re2 argument validator #5 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
 9385. [ ] **`CAP-9385` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in canonical sha-256 schema pinning & re2 argument validator #5 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #5` under Mode 4 governance.
-9386. [ ] **`CAP-9386` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Zero-Copy Page-Aligned Memory Layout**:
+9386. [x] **`CAP-9386` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in canonical sha-256 schema pinning & re2 argument validator #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9387. [ ] **`CAP-9387` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × 1.58-Bit Ternary Register LUT Execution**:
+9387. [x] **`CAP-9387` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in canonical sha-256 schema pinning & re2 argument validator #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
 9388. [ ] **`CAP-9388` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in canonical sha-256 schema pinning & re2 argument validator #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9389. [ ] **`CAP-9389` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9389. [x] **`CAP-9389` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in canonical sha-256 schema pinning & re2 argument validator #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9390. [ ] **`CAP-9390` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9390. [x] **`CAP-9390` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in canonical sha-256 schema pinning & re2 argument validator #6 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9391. [ ] **`CAP-9391` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Copy-on-Write .nxdelta Overlay Isolation**:
+9391. [x] **`CAP-9391` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in canonical sha-256 schema pinning & re2 argument validator #6 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9392. [ ] **`CAP-9392` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Deterministic Pre-Execution Verifier Gate**:
+9392. [x] **`CAP-9392` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in canonical sha-256 schema pinning & re2 argument validator #6 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9393. [ ] **`CAP-9393` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Multi-Tenant Cryptographic Workspace Scoping**:
+9393. [x] **`CAP-9393` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in canonical sha-256 schema pinning & re2 argument validator #6 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9394. [ ] **`CAP-9394` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Hardware Proprioception & Thermal/RAM Throttling**:
+9394. [x] **`CAP-9394` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in canonical sha-256 schema pinning & re2 argument validator #6 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9395. [ ] **`CAP-9395` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Cognitive Git Fork / Revert Savepoint Binding**:
+9395. [x] **`CAP-9395` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in canonical sha-256 schema pinning & re2 argument validator #6 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9396. [ ] **`CAP-9396` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Epistemic Uncertainty & Divergence Calibration**:
+9396. [x] **`CAP-9396` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in canonical sha-256 schema pinning & re2 argument validator #6 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9397. [ ] **`CAP-9397` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × SQLite-NX ACID Transactional Persistence**:
+9397. [x] **`CAP-9397` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in canonical sha-256 schema pinning & re2 argument validator #6 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
 9398. [ ] **`CAP-9398` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28389,73 +28389,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9399. [ ] **`CAP-9399` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in canonical sha-256 schema pinning & re2 argument validator #6 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9400. [ ] **`CAP-9400` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Canary Regression & Self-Healing Fallback Guard**:
+9400. [x] **`CAP-9400` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in canonical sha-256 schema pinning & re2 argument validator #6 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9401. [ ] **`CAP-9401` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Novelty-First Centroid Priority Scheduling**:
+9401. [x] **`CAP-9401` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in canonical sha-256 schema pinning & re2 argument validator #6 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
 9402. [ ] **`CAP-9402` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in canonical sha-256 schema pinning & re2 argument validator #6 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9403. [ ] **`CAP-9403` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9403. [x] **`CAP-9403` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in canonical sha-256 schema pinning & re2 argument validator #6 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9404. [ ] **`CAP-9404` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9404. [x] **`CAP-9404` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in canonical sha-256 schema pinning & re2 argument validator #6 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9405. [ ] **`CAP-9405` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9405. [x] **`CAP-9405` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in canonical sha-256 schema pinning & re2 argument validator #6 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9406. [ ] **`CAP-9406` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Proof-Carrying Execution Receipt Generation**:
+9406. [x] **`CAP-9406` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in canonical sha-256 schema pinning & re2 argument validator #6 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9407. [ ] **`CAP-9407` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Per-Request Programmable SLA Contract Governor**:
+9407. [x] **`CAP-9407` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in canonical sha-256 schema pinning & re2 argument validator #6 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9408. [ ] **`CAP-9408` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9408. [x] **`CAP-9408` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in canonical sha-256 schema pinning & re2 argument validator #6 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9409. [ ] **`CAP-9409` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9409. [x] **`CAP-9409` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in canonical sha-256 schema pinning & re2 argument validator #6 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
 9410. [ ] **`CAP-9410` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in canonical sha-256 schema pinning & re2 argument validator #6 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #6` under Mode 4 governance.
-9411. [ ] **`CAP-9411` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Zero-Copy Page-Aligned Memory Layout**:
+9411. [x] **`CAP-9411` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in canonical sha-256 schema pinning & re2 argument validator #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9412. [ ] **`CAP-9412` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × 1.58-Bit Ternary Register LUT Execution**:
+9412. [x] **`CAP-9412` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in canonical sha-256 schema pinning & re2 argument validator #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
 9413. [ ] **`CAP-9413` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in canonical sha-256 schema pinning & re2 argument validator #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9414. [ ] **`CAP-9414` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9414. [x] **`CAP-9414` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in canonical sha-256 schema pinning & re2 argument validator #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9415. [ ] **`CAP-9415` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9415. [x] **`CAP-9415` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in canonical sha-256 schema pinning & re2 argument validator #7 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9416. [ ] **`CAP-9416` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Copy-on-Write .nxdelta Overlay Isolation**:
+9416. [x] **`CAP-9416` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in canonical sha-256 schema pinning & re2 argument validator #7 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9417. [ ] **`CAP-9417` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Deterministic Pre-Execution Verifier Gate**:
+9417. [x] **`CAP-9417` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in canonical sha-256 schema pinning & re2 argument validator #7 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9418. [ ] **`CAP-9418` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Multi-Tenant Cryptographic Workspace Scoping**:
+9418. [x] **`CAP-9418` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in canonical sha-256 schema pinning & re2 argument validator #7 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9419. [ ] **`CAP-9419` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Hardware Proprioception & Thermal/RAM Throttling**:
+9419. [x] **`CAP-9419` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in canonical sha-256 schema pinning & re2 argument validator #7 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9420. [ ] **`CAP-9420` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Cognitive Git Fork / Revert Savepoint Binding**:
+9420. [x] **`CAP-9420` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in canonical sha-256 schema pinning & re2 argument validator #7 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9421. [ ] **`CAP-9421` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Epistemic Uncertainty & Divergence Calibration**:
+9421. [x] **`CAP-9421` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in canonical sha-256 schema pinning & re2 argument validator #7 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9422. [ ] **`CAP-9422` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × SQLite-NX ACID Transactional Persistence**:
+9422. [x] **`CAP-9422` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in canonical sha-256 schema pinning & re2 argument validator #7 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
 9423. [ ] **`CAP-9423` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28464,73 +28464,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9424. [ ] **`CAP-9424` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in canonical sha-256 schema pinning & re2 argument validator #7 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9425. [ ] **`CAP-9425` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Canary Regression & Self-Healing Fallback Guard**:
+9425. [x] **`CAP-9425` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in canonical sha-256 schema pinning & re2 argument validator #7 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9426. [ ] **`CAP-9426` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Novelty-First Centroid Priority Scheduling**:
+9426. [x] **`CAP-9426` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in canonical sha-256 schema pinning & re2 argument validator #7 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
 9427. [ ] **`CAP-9427` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in canonical sha-256 schema pinning & re2 argument validator #7 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9428. [ ] **`CAP-9428` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9428. [x] **`CAP-9428` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in canonical sha-256 schema pinning & re2 argument validator #7 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9429. [ ] **`CAP-9429` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9429. [x] **`CAP-9429` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in canonical sha-256 schema pinning & re2 argument validator #7 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9430. [ ] **`CAP-9430` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9430. [x] **`CAP-9430` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in canonical sha-256 schema pinning & re2 argument validator #7 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9431. [ ] **`CAP-9431` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Proof-Carrying Execution Receipt Generation**:
+9431. [x] **`CAP-9431` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in canonical sha-256 schema pinning & re2 argument validator #7 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9432. [ ] **`CAP-9432` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Per-Request Programmable SLA Contract Governor**:
+9432. [x] **`CAP-9432` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in canonical sha-256 schema pinning & re2 argument validator #7 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9433. [ ] **`CAP-9433` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9433. [x] **`CAP-9433` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in canonical sha-256 schema pinning & re2 argument validator #7 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9434. [ ] **`CAP-9434` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9434. [x] **`CAP-9434` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in canonical sha-256 schema pinning & re2 argument validator #7 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
 9435. [ ] **`CAP-9435` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in canonical sha-256 schema pinning & re2 argument validator #7 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #7` under Mode 4 governance.
-9436. [ ] **`CAP-9436` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Zero-Copy Page-Aligned Memory Layout**:
+9436. [x] **`CAP-9436` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in canonical sha-256 schema pinning & re2 argument validator #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9437. [ ] **`CAP-9437` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × 1.58-Bit Ternary Register LUT Execution**:
+9437. [x] **`CAP-9437` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in canonical sha-256 schema pinning & re2 argument validator #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
 9438. [ ] **`CAP-9438` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in canonical sha-256 schema pinning & re2 argument validator #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9439. [ ] **`CAP-9439` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9439. [x] **`CAP-9439` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in canonical sha-256 schema pinning & re2 argument validator #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9440. [ ] **`CAP-9440` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9440. [x] **`CAP-9440` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in canonical sha-256 schema pinning & re2 argument validator #8 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9441. [ ] **`CAP-9441` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Copy-on-Write .nxdelta Overlay Isolation**:
+9441. [x] **`CAP-9441` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in canonical sha-256 schema pinning & re2 argument validator #8 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9442. [ ] **`CAP-9442` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Deterministic Pre-Execution Verifier Gate**:
+9442. [x] **`CAP-9442` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in canonical sha-256 schema pinning & re2 argument validator #8 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9443. [ ] **`CAP-9443` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Multi-Tenant Cryptographic Workspace Scoping**:
+9443. [x] **`CAP-9443` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in canonical sha-256 schema pinning & re2 argument validator #8 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9444. [ ] **`CAP-9444` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Hardware Proprioception & Thermal/RAM Throttling**:
+9444. [x] **`CAP-9444` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in canonical sha-256 schema pinning & re2 argument validator #8 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9445. [ ] **`CAP-9445` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Cognitive Git Fork / Revert Savepoint Binding**:
+9445. [x] **`CAP-9445` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in canonical sha-256 schema pinning & re2 argument validator #8 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9446. [ ] **`CAP-9446` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Epistemic Uncertainty & Divergence Calibration**:
+9446. [x] **`CAP-9446` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in canonical sha-256 schema pinning & re2 argument validator #8 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9447. [ ] **`CAP-9447` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × SQLite-NX ACID Transactional Persistence**:
+9447. [x] **`CAP-9447` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in canonical sha-256 schema pinning & re2 argument validator #8 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
 9448. [ ] **`CAP-9448` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28539,73 +28539,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9449. [ ] **`CAP-9449` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in canonical sha-256 schema pinning & re2 argument validator #8 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9450. [ ] **`CAP-9450` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Canary Regression & Self-Healing Fallback Guard**:
+9450. [x] **`CAP-9450` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in canonical sha-256 schema pinning & re2 argument validator #8 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9451. [ ] **`CAP-9451` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Novelty-First Centroid Priority Scheduling**:
+9451. [x] **`CAP-9451` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in canonical sha-256 schema pinning & re2 argument validator #8 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
 9452. [ ] **`CAP-9452` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in canonical sha-256 schema pinning & re2 argument validator #8 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9453. [ ] **`CAP-9453` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9453. [x] **`CAP-9453` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in canonical sha-256 schema pinning & re2 argument validator #8 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9454. [ ] **`CAP-9454` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9454. [x] **`CAP-9454` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in canonical sha-256 schema pinning & re2 argument validator #8 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9455. [ ] **`CAP-9455` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9455. [x] **`CAP-9455` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in canonical sha-256 schema pinning & re2 argument validator #8 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9456. [ ] **`CAP-9456` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Proof-Carrying Execution Receipt Generation**:
+9456. [x] **`CAP-9456` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in canonical sha-256 schema pinning & re2 argument validator #8 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9457. [ ] **`CAP-9457` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Per-Request Programmable SLA Contract Governor**:
+9457. [x] **`CAP-9457` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in canonical sha-256 schema pinning & re2 argument validator #8 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9458. [ ] **`CAP-9458` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9458. [x] **`CAP-9458` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in canonical sha-256 schema pinning & re2 argument validator #8 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9459. [ ] **`CAP-9459` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9459. [x] **`CAP-9459` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in canonical sha-256 schema pinning & re2 argument validator #8 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
 9460. [ ] **`CAP-9460` — Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in canonical sha-256 schema pinning & re2 argument validator #8 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Canonical SHA-256 Schema Pinning & RE2 Argument Validator #8` under Mode 4 governance.
-9461. [ ] **`CAP-9461` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Zero-Copy Page-Aligned Memory Layout**:
+9461. [x] **`CAP-9461` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in direct tool-to-tool $ref artifact pipe & saga rollback #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9462. [ ] **`CAP-9462` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × 1.58-Bit Ternary Register LUT Execution**:
+9462. [x] **`CAP-9462` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in direct tool-to-tool $ref artifact pipe & saga rollback #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
 9463. [ ] **`CAP-9463` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in direct tool-to-tool $ref artifact pipe & saga rollback #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9464. [ ] **`CAP-9464` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9464. [x] **`CAP-9464` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in direct tool-to-tool $ref artifact pipe & saga rollback #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9465. [ ] **`CAP-9465` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9465. [x] **`CAP-9465` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in direct tool-to-tool $ref artifact pipe & saga rollback #1 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9466. [ ] **`CAP-9466` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Copy-on-Write .nxdelta Overlay Isolation**:
+9466. [x] **`CAP-9466` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in direct tool-to-tool $ref artifact pipe & saga rollback #1 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9467. [ ] **`CAP-9467` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Deterministic Pre-Execution Verifier Gate**:
+9467. [x] **`CAP-9467` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in direct tool-to-tool $ref artifact pipe & saga rollback #1 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9468. [ ] **`CAP-9468` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Multi-Tenant Cryptographic Workspace Scoping**:
+9468. [x] **`CAP-9468` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in direct tool-to-tool $ref artifact pipe & saga rollback #1 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9469. [ ] **`CAP-9469` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Hardware Proprioception & Thermal/RAM Throttling**:
+9469. [x] **`CAP-9469` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in direct tool-to-tool $ref artifact pipe & saga rollback #1 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9470. [ ] **`CAP-9470` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Cognitive Git Fork / Revert Savepoint Binding**:
+9470. [x] **`CAP-9470` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in direct tool-to-tool $ref artifact pipe & saga rollback #1 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9471. [ ] **`CAP-9471` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Epistemic Uncertainty & Divergence Calibration**:
+9471. [x] **`CAP-9471` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in direct tool-to-tool $ref artifact pipe & saga rollback #1 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9472. [ ] **`CAP-9472` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × SQLite-NX ACID Transactional Persistence**:
+9472. [x] **`CAP-9472` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in direct tool-to-tool $ref artifact pipe & saga rollback #1 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
 9473. [ ] **`CAP-9473` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28614,73 +28614,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9474. [ ] **`CAP-9474` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in direct tool-to-tool $ref artifact pipe & saga rollback #1 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9475. [ ] **`CAP-9475` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Canary Regression & Self-Healing Fallback Guard**:
+9475. [x] **`CAP-9475` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in direct tool-to-tool $ref artifact pipe & saga rollback #1 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9476. [ ] **`CAP-9476` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Novelty-First Centroid Priority Scheduling**:
+9476. [x] **`CAP-9476` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in direct tool-to-tool $ref artifact pipe & saga rollback #1 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
 9477. [ ] **`CAP-9477` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in direct tool-to-tool $ref artifact pipe & saga rollback #1 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9478. [ ] **`CAP-9478` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9478. [x] **`CAP-9478` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in direct tool-to-tool $ref artifact pipe & saga rollback #1 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9479. [ ] **`CAP-9479` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9479. [x] **`CAP-9479` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in direct tool-to-tool $ref artifact pipe & saga rollback #1 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9480. [ ] **`CAP-9480` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9480. [x] **`CAP-9480` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in direct tool-to-tool $ref artifact pipe & saga rollback #1 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9481. [ ] **`CAP-9481` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Proof-Carrying Execution Receipt Generation**:
+9481. [x] **`CAP-9481` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in direct tool-to-tool $ref artifact pipe & saga rollback #1 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9482. [ ] **`CAP-9482` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Per-Request Programmable SLA Contract Governor**:
+9482. [x] **`CAP-9482` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in direct tool-to-tool $ref artifact pipe & saga rollback #1 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9483. [ ] **`CAP-9483` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9483. [x] **`CAP-9483` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in direct tool-to-tool $ref artifact pipe & saga rollback #1 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9484. [ ] **`CAP-9484` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9484. [x] **`CAP-9484` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in direct tool-to-tool $ref artifact pipe & saga rollback #1 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
 9485. [ ] **`CAP-9485` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in direct tool-to-tool $ref artifact pipe & saga rollback #1 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #1` under Mode 4 governance.
-9486. [ ] **`CAP-9486` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Zero-Copy Page-Aligned Memory Layout**:
+9486. [x] **`CAP-9486` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in direct tool-to-tool $ref artifact pipe & saga rollback #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9487. [ ] **`CAP-9487` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × 1.58-Bit Ternary Register LUT Execution**:
+9487. [x] **`CAP-9487` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in direct tool-to-tool $ref artifact pipe & saga rollback #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
 9488. [ ] **`CAP-9488` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in direct tool-to-tool $ref artifact pipe & saga rollback #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9489. [ ] **`CAP-9489` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9489. [x] **`CAP-9489` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in direct tool-to-tool $ref artifact pipe & saga rollback #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9490. [ ] **`CAP-9490` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9490. [x] **`CAP-9490` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in direct tool-to-tool $ref artifact pipe & saga rollback #2 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9491. [ ] **`CAP-9491` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Copy-on-Write .nxdelta Overlay Isolation**:
+9491. [x] **`CAP-9491` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in direct tool-to-tool $ref artifact pipe & saga rollback #2 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9492. [ ] **`CAP-9492` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Deterministic Pre-Execution Verifier Gate**:
+9492. [x] **`CAP-9492` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in direct tool-to-tool $ref artifact pipe & saga rollback #2 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9493. [ ] **`CAP-9493` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Multi-Tenant Cryptographic Workspace Scoping**:
+9493. [x] **`CAP-9493` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in direct tool-to-tool $ref artifact pipe & saga rollback #2 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9494. [ ] **`CAP-9494` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Hardware Proprioception & Thermal/RAM Throttling**:
+9494. [x] **`CAP-9494` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in direct tool-to-tool $ref artifact pipe & saga rollback #2 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9495. [ ] **`CAP-9495` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Cognitive Git Fork / Revert Savepoint Binding**:
+9495. [x] **`CAP-9495` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in direct tool-to-tool $ref artifact pipe & saga rollback #2 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9496. [ ] **`CAP-9496` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Epistemic Uncertainty & Divergence Calibration**:
+9496. [x] **`CAP-9496` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in direct tool-to-tool $ref artifact pipe & saga rollback #2 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9497. [ ] **`CAP-9497` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × SQLite-NX ACID Transactional Persistence**:
+9497. [x] **`CAP-9497` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in direct tool-to-tool $ref artifact pipe & saga rollback #2 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
 9498. [ ] **`CAP-9498` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28689,73 +28689,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9499. [ ] **`CAP-9499` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in direct tool-to-tool $ref artifact pipe & saga rollback #2 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9500. [ ] **`CAP-9500` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Canary Regression & Self-Healing Fallback Guard**:
+9500. [x] **`CAP-9500` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in direct tool-to-tool $ref artifact pipe & saga rollback #2 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9501. [ ] **`CAP-9501` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Novelty-First Centroid Priority Scheduling**:
+9501. [x] **`CAP-9501` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in direct tool-to-tool $ref artifact pipe & saga rollback #2 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
 9502. [ ] **`CAP-9502` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in direct tool-to-tool $ref artifact pipe & saga rollback #2 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9503. [ ] **`CAP-9503` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9503. [x] **`CAP-9503` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in direct tool-to-tool $ref artifact pipe & saga rollback #2 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9504. [ ] **`CAP-9504` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9504. [x] **`CAP-9504` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in direct tool-to-tool $ref artifact pipe & saga rollback #2 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9505. [ ] **`CAP-9505` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9505. [x] **`CAP-9505` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in direct tool-to-tool $ref artifact pipe & saga rollback #2 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9506. [ ] **`CAP-9506` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Proof-Carrying Execution Receipt Generation**:
+9506. [x] **`CAP-9506` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in direct tool-to-tool $ref artifact pipe & saga rollback #2 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9507. [ ] **`CAP-9507` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Per-Request Programmable SLA Contract Governor**:
+9507. [x] **`CAP-9507` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in direct tool-to-tool $ref artifact pipe & saga rollback #2 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9508. [ ] **`CAP-9508` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9508. [x] **`CAP-9508` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in direct tool-to-tool $ref artifact pipe & saga rollback #2 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9509. [ ] **`CAP-9509` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9509. [x] **`CAP-9509` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in direct tool-to-tool $ref artifact pipe & saga rollback #2 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
 9510. [ ] **`CAP-9510` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in direct tool-to-tool $ref artifact pipe & saga rollback #2 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #2` under Mode 4 governance.
-9511. [ ] **`CAP-9511` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Zero-Copy Page-Aligned Memory Layout**:
+9511. [x] **`CAP-9511` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in direct tool-to-tool $ref artifact pipe & saga rollback #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9512. [ ] **`CAP-9512` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × 1.58-Bit Ternary Register LUT Execution**:
+9512. [x] **`CAP-9512` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in direct tool-to-tool $ref artifact pipe & saga rollback #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
 9513. [ ] **`CAP-9513` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in direct tool-to-tool $ref artifact pipe & saga rollback #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9514. [ ] **`CAP-9514` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9514. [x] **`CAP-9514` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in direct tool-to-tool $ref artifact pipe & saga rollback #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9515. [ ] **`CAP-9515` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9515. [x] **`CAP-9515` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in direct tool-to-tool $ref artifact pipe & saga rollback #3 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9516. [ ] **`CAP-9516` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Copy-on-Write .nxdelta Overlay Isolation**:
+9516. [x] **`CAP-9516` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in direct tool-to-tool $ref artifact pipe & saga rollback #3 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9517. [ ] **`CAP-9517` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Deterministic Pre-Execution Verifier Gate**:
+9517. [x] **`CAP-9517` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in direct tool-to-tool $ref artifact pipe & saga rollback #3 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9518. [ ] **`CAP-9518` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Multi-Tenant Cryptographic Workspace Scoping**:
+9518. [x] **`CAP-9518` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in direct tool-to-tool $ref artifact pipe & saga rollback #3 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9519. [ ] **`CAP-9519` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Hardware Proprioception & Thermal/RAM Throttling**:
+9519. [x] **`CAP-9519` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in direct tool-to-tool $ref artifact pipe & saga rollback #3 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9520. [ ] **`CAP-9520` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Cognitive Git Fork / Revert Savepoint Binding**:
+9520. [x] **`CAP-9520` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in direct tool-to-tool $ref artifact pipe & saga rollback #3 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9521. [ ] **`CAP-9521` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Epistemic Uncertainty & Divergence Calibration**:
+9521. [x] **`CAP-9521` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in direct tool-to-tool $ref artifact pipe & saga rollback #3 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9522. [ ] **`CAP-9522` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × SQLite-NX ACID Transactional Persistence**:
+9522. [x] **`CAP-9522` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in direct tool-to-tool $ref artifact pipe & saga rollback #3 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
 9523. [ ] **`CAP-9523` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28764,73 +28764,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9524. [ ] **`CAP-9524` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in direct tool-to-tool $ref artifact pipe & saga rollback #3 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9525. [ ] **`CAP-9525` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Canary Regression & Self-Healing Fallback Guard**:
+9525. [x] **`CAP-9525` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in direct tool-to-tool $ref artifact pipe & saga rollback #3 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9526. [ ] **`CAP-9526` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Novelty-First Centroid Priority Scheduling**:
+9526. [x] **`CAP-9526` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in direct tool-to-tool $ref artifact pipe & saga rollback #3 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
 9527. [ ] **`CAP-9527` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in direct tool-to-tool $ref artifact pipe & saga rollback #3 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9528. [ ] **`CAP-9528` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9528. [x] **`CAP-9528` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in direct tool-to-tool $ref artifact pipe & saga rollback #3 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9529. [ ] **`CAP-9529` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9529. [x] **`CAP-9529` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in direct tool-to-tool $ref artifact pipe & saga rollback #3 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9530. [ ] **`CAP-9530` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9530. [x] **`CAP-9530` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in direct tool-to-tool $ref artifact pipe & saga rollback #3 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9531. [ ] **`CAP-9531` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Proof-Carrying Execution Receipt Generation**:
+9531. [x] **`CAP-9531` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in direct tool-to-tool $ref artifact pipe & saga rollback #3 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9532. [ ] **`CAP-9532` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Per-Request Programmable SLA Contract Governor**:
+9532. [x] **`CAP-9532` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in direct tool-to-tool $ref artifact pipe & saga rollback #3 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9533. [ ] **`CAP-9533` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9533. [x] **`CAP-9533` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in direct tool-to-tool $ref artifact pipe & saga rollback #3 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9534. [ ] **`CAP-9534` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9534. [x] **`CAP-9534` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in direct tool-to-tool $ref artifact pipe & saga rollback #3 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
 9535. [ ] **`CAP-9535` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in direct tool-to-tool $ref artifact pipe & saga rollback #3 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #3` under Mode 4 governance.
-9536. [ ] **`CAP-9536` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Zero-Copy Page-Aligned Memory Layout**:
+9536. [x] **`CAP-9536` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in direct tool-to-tool $ref artifact pipe & saga rollback #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9537. [ ] **`CAP-9537` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × 1.58-Bit Ternary Register LUT Execution**:
+9537. [x] **`CAP-9537` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in direct tool-to-tool $ref artifact pipe & saga rollback #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
 9538. [ ] **`CAP-9538` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in direct tool-to-tool $ref artifact pipe & saga rollback #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9539. [ ] **`CAP-9539` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9539. [x] **`CAP-9539` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in direct tool-to-tool $ref artifact pipe & saga rollback #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9540. [ ] **`CAP-9540` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9540. [x] **`CAP-9540` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in direct tool-to-tool $ref artifact pipe & saga rollback #4 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9541. [ ] **`CAP-9541` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Copy-on-Write .nxdelta Overlay Isolation**:
+9541. [x] **`CAP-9541` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in direct tool-to-tool $ref artifact pipe & saga rollback #4 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9542. [ ] **`CAP-9542` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Deterministic Pre-Execution Verifier Gate**:
+9542. [x] **`CAP-9542` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in direct tool-to-tool $ref artifact pipe & saga rollback #4 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9543. [ ] **`CAP-9543` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Multi-Tenant Cryptographic Workspace Scoping**:
+9543. [x] **`CAP-9543` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in direct tool-to-tool $ref artifact pipe & saga rollback #4 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9544. [ ] **`CAP-9544` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Hardware Proprioception & Thermal/RAM Throttling**:
+9544. [x] **`CAP-9544` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in direct tool-to-tool $ref artifact pipe & saga rollback #4 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9545. [ ] **`CAP-9545` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Cognitive Git Fork / Revert Savepoint Binding**:
+9545. [x] **`CAP-9545` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in direct tool-to-tool $ref artifact pipe & saga rollback #4 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9546. [ ] **`CAP-9546` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Epistemic Uncertainty & Divergence Calibration**:
+9546. [x] **`CAP-9546` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in direct tool-to-tool $ref artifact pipe & saga rollback #4 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9547. [ ] **`CAP-9547` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × SQLite-NX ACID Transactional Persistence**:
+9547. [x] **`CAP-9547` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in direct tool-to-tool $ref artifact pipe & saga rollback #4 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
 9548. [ ] **`CAP-9548` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28839,73 +28839,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9549. [ ] **`CAP-9549` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in direct tool-to-tool $ref artifact pipe & saga rollback #4 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9550. [ ] **`CAP-9550` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Canary Regression & Self-Healing Fallback Guard**:
+9550. [x] **`CAP-9550` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in direct tool-to-tool $ref artifact pipe & saga rollback #4 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9551. [ ] **`CAP-9551` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Novelty-First Centroid Priority Scheduling**:
+9551. [x] **`CAP-9551` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in direct tool-to-tool $ref artifact pipe & saga rollback #4 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
 9552. [ ] **`CAP-9552` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in direct tool-to-tool $ref artifact pipe & saga rollback #4 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9553. [ ] **`CAP-9553` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9553. [x] **`CAP-9553` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in direct tool-to-tool $ref artifact pipe & saga rollback #4 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9554. [ ] **`CAP-9554` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9554. [x] **`CAP-9554` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in direct tool-to-tool $ref artifact pipe & saga rollback #4 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9555. [ ] **`CAP-9555` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9555. [x] **`CAP-9555` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in direct tool-to-tool $ref artifact pipe & saga rollback #4 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9556. [ ] **`CAP-9556` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Proof-Carrying Execution Receipt Generation**:
+9556. [x] **`CAP-9556` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in direct tool-to-tool $ref artifact pipe & saga rollback #4 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9557. [ ] **`CAP-9557` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Per-Request Programmable SLA Contract Governor**:
+9557. [x] **`CAP-9557` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in direct tool-to-tool $ref artifact pipe & saga rollback #4 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9558. [ ] **`CAP-9558` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9558. [x] **`CAP-9558` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in direct tool-to-tool $ref artifact pipe & saga rollback #4 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9559. [ ] **`CAP-9559` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9559. [x] **`CAP-9559` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in direct tool-to-tool $ref artifact pipe & saga rollback #4 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
 9560. [ ] **`CAP-9560` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in direct tool-to-tool $ref artifact pipe & saga rollback #4 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #4` under Mode 4 governance.
-9561. [ ] **`CAP-9561` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Zero-Copy Page-Aligned Memory Layout**:
+9561. [x] **`CAP-9561` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in direct tool-to-tool $ref artifact pipe & saga rollback #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9562. [ ] **`CAP-9562` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × 1.58-Bit Ternary Register LUT Execution**:
+9562. [x] **`CAP-9562` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in direct tool-to-tool $ref artifact pipe & saga rollback #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
 9563. [ ] **`CAP-9563` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in direct tool-to-tool $ref artifact pipe & saga rollback #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9564. [ ] **`CAP-9564` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9564. [x] **`CAP-9564` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in direct tool-to-tool $ref artifact pipe & saga rollback #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9565. [ ] **`CAP-9565` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9565. [x] **`CAP-9565` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in direct tool-to-tool $ref artifact pipe & saga rollback #5 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9566. [ ] **`CAP-9566` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Copy-on-Write .nxdelta Overlay Isolation**:
+9566. [x] **`CAP-9566` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in direct tool-to-tool $ref artifact pipe & saga rollback #5 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9567. [ ] **`CAP-9567` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Deterministic Pre-Execution Verifier Gate**:
+9567. [x] **`CAP-9567` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in direct tool-to-tool $ref artifact pipe & saga rollback #5 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9568. [ ] **`CAP-9568` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Multi-Tenant Cryptographic Workspace Scoping**:
+9568. [x] **`CAP-9568` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in direct tool-to-tool $ref artifact pipe & saga rollback #5 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9569. [ ] **`CAP-9569` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Hardware Proprioception & Thermal/RAM Throttling**:
+9569. [x] **`CAP-9569` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in direct tool-to-tool $ref artifact pipe & saga rollback #5 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9570. [ ] **`CAP-9570` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Cognitive Git Fork / Revert Savepoint Binding**:
+9570. [x] **`CAP-9570` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in direct tool-to-tool $ref artifact pipe & saga rollback #5 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9571. [ ] **`CAP-9571` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Epistemic Uncertainty & Divergence Calibration**:
+9571. [x] **`CAP-9571` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in direct tool-to-tool $ref artifact pipe & saga rollback #5 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9572. [ ] **`CAP-9572` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × SQLite-NX ACID Transactional Persistence**:
+9572. [x] **`CAP-9572` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in direct tool-to-tool $ref artifact pipe & saga rollback #5 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
 9573. [ ] **`CAP-9573` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28914,73 +28914,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9574. [ ] **`CAP-9574` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in direct tool-to-tool $ref artifact pipe & saga rollback #5 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9575. [ ] **`CAP-9575` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Canary Regression & Self-Healing Fallback Guard**:
+9575. [x] **`CAP-9575` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in direct tool-to-tool $ref artifact pipe & saga rollback #5 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9576. [ ] **`CAP-9576` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Novelty-First Centroid Priority Scheduling**:
+9576. [x] **`CAP-9576` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in direct tool-to-tool $ref artifact pipe & saga rollback #5 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
 9577. [ ] **`CAP-9577` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in direct tool-to-tool $ref artifact pipe & saga rollback #5 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9578. [ ] **`CAP-9578` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9578. [x] **`CAP-9578` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in direct tool-to-tool $ref artifact pipe & saga rollback #5 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9579. [ ] **`CAP-9579` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9579. [x] **`CAP-9579` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in direct tool-to-tool $ref artifact pipe & saga rollback #5 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9580. [ ] **`CAP-9580` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9580. [x] **`CAP-9580` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in direct tool-to-tool $ref artifact pipe & saga rollback #5 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9581. [ ] **`CAP-9581` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Proof-Carrying Execution Receipt Generation**:
+9581. [x] **`CAP-9581` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in direct tool-to-tool $ref artifact pipe & saga rollback #5 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9582. [ ] **`CAP-9582` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Per-Request Programmable SLA Contract Governor**:
+9582. [x] **`CAP-9582` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in direct tool-to-tool $ref artifact pipe & saga rollback #5 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9583. [ ] **`CAP-9583` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9583. [x] **`CAP-9583` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in direct tool-to-tool $ref artifact pipe & saga rollback #5 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9584. [ ] **`CAP-9584` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9584. [x] **`CAP-9584` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in direct tool-to-tool $ref artifact pipe & saga rollback #5 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
 9585. [ ] **`CAP-9585` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in direct tool-to-tool $ref artifact pipe & saga rollback #5 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #5` under Mode 4 governance.
-9586. [ ] **`CAP-9586` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Zero-Copy Page-Aligned Memory Layout**:
+9586. [x] **`CAP-9586` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in direct tool-to-tool $ref artifact pipe & saga rollback #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9587. [ ] **`CAP-9587` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × 1.58-Bit Ternary Register LUT Execution**:
+9587. [x] **`CAP-9587` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in direct tool-to-tool $ref artifact pipe & saga rollback #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
 9588. [ ] **`CAP-9588` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in direct tool-to-tool $ref artifact pipe & saga rollback #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9589. [ ] **`CAP-9589` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9589. [x] **`CAP-9589` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in direct tool-to-tool $ref artifact pipe & saga rollback #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9590. [ ] **`CAP-9590` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9590. [x] **`CAP-9590` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in direct tool-to-tool $ref artifact pipe & saga rollback #6 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9591. [ ] **`CAP-9591` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Copy-on-Write .nxdelta Overlay Isolation**:
+9591. [x] **`CAP-9591` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in direct tool-to-tool $ref artifact pipe & saga rollback #6 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9592. [ ] **`CAP-9592` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Deterministic Pre-Execution Verifier Gate**:
+9592. [x] **`CAP-9592` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in direct tool-to-tool $ref artifact pipe & saga rollback #6 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9593. [ ] **`CAP-9593` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Multi-Tenant Cryptographic Workspace Scoping**:
+9593. [x] **`CAP-9593` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in direct tool-to-tool $ref artifact pipe & saga rollback #6 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9594. [ ] **`CAP-9594` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Hardware Proprioception & Thermal/RAM Throttling**:
+9594. [x] **`CAP-9594` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in direct tool-to-tool $ref artifact pipe & saga rollback #6 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9595. [ ] **`CAP-9595` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Cognitive Git Fork / Revert Savepoint Binding**:
+9595. [x] **`CAP-9595` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in direct tool-to-tool $ref artifact pipe & saga rollback #6 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9596. [ ] **`CAP-9596` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Epistemic Uncertainty & Divergence Calibration**:
+9596. [x] **`CAP-9596` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in direct tool-to-tool $ref artifact pipe & saga rollback #6 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9597. [ ] **`CAP-9597` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × SQLite-NX ACID Transactional Persistence**:
+9597. [x] **`CAP-9597` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in direct tool-to-tool $ref artifact pipe & saga rollback #6 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
 9598. [ ] **`CAP-9598` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Airlock >250-Token Interception & Concept Mapping**:
@@ -28989,73 +28989,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9599. [ ] **`CAP-9599` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in direct tool-to-tool $ref artifact pipe & saga rollback #6 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9600. [ ] **`CAP-9600` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Canary Regression & Self-Healing Fallback Guard**:
+9600. [x] **`CAP-9600` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in direct tool-to-tool $ref artifact pipe & saga rollback #6 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9601. [ ] **`CAP-9601` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Novelty-First Centroid Priority Scheduling**:
+9601. [x] **`CAP-9601` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in direct tool-to-tool $ref artifact pipe & saga rollback #6 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
 9602. [ ] **`CAP-9602` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in direct tool-to-tool $ref artifact pipe & saga rollback #6 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9603. [ ] **`CAP-9603` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9603. [x] **`CAP-9603` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in direct tool-to-tool $ref artifact pipe & saga rollback #6 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9604. [ ] **`CAP-9604` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9604. [x] **`CAP-9604` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in direct tool-to-tool $ref artifact pipe & saga rollback #6 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9605. [ ] **`CAP-9605` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9605. [x] **`CAP-9605` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in direct tool-to-tool $ref artifact pipe & saga rollback #6 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9606. [ ] **`CAP-9606` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Proof-Carrying Execution Receipt Generation**:
+9606. [x] **`CAP-9606` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in direct tool-to-tool $ref artifact pipe & saga rollback #6 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9607. [ ] **`CAP-9607` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Per-Request Programmable SLA Contract Governor**:
+9607. [x] **`CAP-9607` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in direct tool-to-tool $ref artifact pipe & saga rollback #6 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9608. [ ] **`CAP-9608` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9608. [x] **`CAP-9608` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in direct tool-to-tool $ref artifact pipe & saga rollback #6 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9609. [ ] **`CAP-9609` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9609. [x] **`CAP-9609` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in direct tool-to-tool $ref artifact pipe & saga rollback #6 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
 9610. [ ] **`CAP-9610` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in direct tool-to-tool $ref artifact pipe & saga rollback #6 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #6` under Mode 4 governance.
-9611. [ ] **`CAP-9611` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Zero-Copy Page-Aligned Memory Layout**:
+9611. [x] **`CAP-9611` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in direct tool-to-tool $ref artifact pipe & saga rollback #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9612. [ ] **`CAP-9612` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × 1.58-Bit Ternary Register LUT Execution**:
+9612. [x] **`CAP-9612` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in direct tool-to-tool $ref artifact pipe & saga rollback #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
 9613. [ ] **`CAP-9613` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in direct tool-to-tool $ref artifact pipe & saga rollback #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9614. [ ] **`CAP-9614` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9614. [x] **`CAP-9614` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in direct tool-to-tool $ref artifact pipe & saga rollback #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9615. [ ] **`CAP-9615` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9615. [x] **`CAP-9615` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in direct tool-to-tool $ref artifact pipe & saga rollback #7 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9616. [ ] **`CAP-9616` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Copy-on-Write .nxdelta Overlay Isolation**:
+9616. [x] **`CAP-9616` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in direct tool-to-tool $ref artifact pipe & saga rollback #7 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9617. [ ] **`CAP-9617` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Deterministic Pre-Execution Verifier Gate**:
+9617. [x] **`CAP-9617` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in direct tool-to-tool $ref artifact pipe & saga rollback #7 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9618. [ ] **`CAP-9618` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Multi-Tenant Cryptographic Workspace Scoping**:
+9618. [x] **`CAP-9618` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in direct tool-to-tool $ref artifact pipe & saga rollback #7 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9619. [ ] **`CAP-9619` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Hardware Proprioception & Thermal/RAM Throttling**:
+9619. [x] **`CAP-9619` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in direct tool-to-tool $ref artifact pipe & saga rollback #7 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9620. [ ] **`CAP-9620` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Cognitive Git Fork / Revert Savepoint Binding**:
+9620. [x] **`CAP-9620` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in direct tool-to-tool $ref artifact pipe & saga rollback #7 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9621. [ ] **`CAP-9621` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Epistemic Uncertainty & Divergence Calibration**:
+9621. [x] **`CAP-9621` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in direct tool-to-tool $ref artifact pipe & saga rollback #7 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9622. [ ] **`CAP-9622` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × SQLite-NX ACID Transactional Persistence**:
+9622. [x] **`CAP-9622` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in direct tool-to-tool $ref artifact pipe & saga rollback #7 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
 9623. [ ] **`CAP-9623` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Airlock >250-Token Interception & Concept Mapping**:
@@ -29064,73 +29064,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9624. [ ] **`CAP-9624` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in direct tool-to-tool $ref artifact pipe & saga rollback #7 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9625. [ ] **`CAP-9625` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Canary Regression & Self-Healing Fallback Guard**:
+9625. [x] **`CAP-9625` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in direct tool-to-tool $ref artifact pipe & saga rollback #7 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9626. [ ] **`CAP-9626` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Novelty-First Centroid Priority Scheduling**:
+9626. [x] **`CAP-9626` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in direct tool-to-tool $ref artifact pipe & saga rollback #7 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
 9627. [ ] **`CAP-9627` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in direct tool-to-tool $ref artifact pipe & saga rollback #7 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9628. [ ] **`CAP-9628` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9628. [x] **`CAP-9628` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in direct tool-to-tool $ref artifact pipe & saga rollback #7 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9629. [ ] **`CAP-9629` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9629. [x] **`CAP-9629` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in direct tool-to-tool $ref artifact pipe & saga rollback #7 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9630. [ ] **`CAP-9630` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9630. [x] **`CAP-9630` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in direct tool-to-tool $ref artifact pipe & saga rollback #7 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9631. [ ] **`CAP-9631` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Proof-Carrying Execution Receipt Generation**:
+9631. [x] **`CAP-9631` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in direct tool-to-tool $ref artifact pipe & saga rollback #7 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9632. [ ] **`CAP-9632` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Per-Request Programmable SLA Contract Governor**:
+9632. [x] **`CAP-9632` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in direct tool-to-tool $ref artifact pipe & saga rollback #7 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9633. [ ] **`CAP-9633` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9633. [x] **`CAP-9633` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in direct tool-to-tool $ref artifact pipe & saga rollback #7 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9634. [ ] **`CAP-9634` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9634. [x] **`CAP-9634` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in direct tool-to-tool $ref artifact pipe & saga rollback #7 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
 9635. [ ] **`CAP-9635` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in direct tool-to-tool $ref artifact pipe & saga rollback #7 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #7` under Mode 4 governance.
-9636. [ ] **`CAP-9636` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Zero-Copy Page-Aligned Memory Layout**:
+9636. [x] **`CAP-9636` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in direct tool-to-tool $ref artifact pipe & saga rollback #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9637. [ ] **`CAP-9637` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × 1.58-Bit Ternary Register LUT Execution**:
+9637. [x] **`CAP-9637` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in direct tool-to-tool $ref artifact pipe & saga rollback #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
 9638. [ ] **`CAP-9638` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in direct tool-to-tool $ref artifact pipe & saga rollback #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9639. [ ] **`CAP-9639` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9639. [x] **`CAP-9639` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in direct tool-to-tool $ref artifact pipe & saga rollback #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9640. [ ] **`CAP-9640` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9640. [x] **`CAP-9640` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in direct tool-to-tool $ref artifact pipe & saga rollback #8 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9641. [ ] **`CAP-9641` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Copy-on-Write .nxdelta Overlay Isolation**:
+9641. [x] **`CAP-9641` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in direct tool-to-tool $ref artifact pipe & saga rollback #8 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9642. [ ] **`CAP-9642` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Deterministic Pre-Execution Verifier Gate**:
+9642. [x] **`CAP-9642` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in direct tool-to-tool $ref artifact pipe & saga rollback #8 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9643. [ ] **`CAP-9643` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Multi-Tenant Cryptographic Workspace Scoping**:
+9643. [x] **`CAP-9643` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in direct tool-to-tool $ref artifact pipe & saga rollback #8 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9644. [ ] **`CAP-9644` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Hardware Proprioception & Thermal/RAM Throttling**:
+9644. [x] **`CAP-9644` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in direct tool-to-tool $ref artifact pipe & saga rollback #8 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9645. [ ] **`CAP-9645` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Cognitive Git Fork / Revert Savepoint Binding**:
+9645. [x] **`CAP-9645` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in direct tool-to-tool $ref artifact pipe & saga rollback #8 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9646. [ ] **`CAP-9646` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Epistemic Uncertainty & Divergence Calibration**:
+9646. [x] **`CAP-9646` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in direct tool-to-tool $ref artifact pipe & saga rollback #8 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9647. [ ] **`CAP-9647` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × SQLite-NX ACID Transactional Persistence**:
+9647. [x] **`CAP-9647` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in direct tool-to-tool $ref artifact pipe & saga rollback #8 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
 9648. [ ] **`CAP-9648` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Airlock >250-Token Interception & Concept Mapping**:
@@ -29139,73 +29139,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9649. [ ] **`CAP-9649` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in direct tool-to-tool $ref artifact pipe & saga rollback #8 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9650. [ ] **`CAP-9650` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Canary Regression & Self-Healing Fallback Guard**:
+9650. [x] **`CAP-9650` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in direct tool-to-tool $ref artifact pipe & saga rollback #8 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9651. [ ] **`CAP-9651` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Novelty-First Centroid Priority Scheduling**:
+9651. [x] **`CAP-9651` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in direct tool-to-tool $ref artifact pipe & saga rollback #8 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
 9652. [ ] **`CAP-9652` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in direct tool-to-tool $ref artifact pipe & saga rollback #8 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9653. [ ] **`CAP-9653` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9653. [x] **`CAP-9653` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in direct tool-to-tool $ref artifact pipe & saga rollback #8 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9654. [ ] **`CAP-9654` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9654. [x] **`CAP-9654` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in direct tool-to-tool $ref artifact pipe & saga rollback #8 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9655. [ ] **`CAP-9655` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9655. [x] **`CAP-9655` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in direct tool-to-tool $ref artifact pipe & saga rollback #8 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9656. [ ] **`CAP-9656` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Proof-Carrying Execution Receipt Generation**:
+9656. [x] **`CAP-9656` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in direct tool-to-tool $ref artifact pipe & saga rollback #8 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9657. [ ] **`CAP-9657` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Per-Request Programmable SLA Contract Governor**:
+9657. [x] **`CAP-9657` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in direct tool-to-tool $ref artifact pipe & saga rollback #8 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9658. [ ] **`CAP-9658` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9658. [x] **`CAP-9658` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in direct tool-to-tool $ref artifact pipe & saga rollback #8 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9659. [ ] **`CAP-9659` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9659. [x] **`CAP-9659` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in direct tool-to-tool $ref artifact pipe & saga rollback #8 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
 9660. [ ] **`CAP-9660` — Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in direct tool-to-tool $ref artifact pipe & saga rollback #8 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Direct Tool-to-Tool $ref Artifact Pipe & Saga Rollback #8` under Mode 4 governance.
-9661. [ ] **`CAP-9661` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Zero-Copy Page-Aligned Memory Layout**:
+9661. [x] **`CAP-9661` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in in-process wasi micro-tool sandbox & tool synthesizer #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9662. [ ] **`CAP-9662` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × 1.58-Bit Ternary Register LUT Execution**:
+9662. [x] **`CAP-9662` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in in-process wasi micro-tool sandbox & tool synthesizer #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
 9663. [ ] **`CAP-9663` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in in-process wasi micro-tool sandbox & tool synthesizer #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9664. [ ] **`CAP-9664` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9664. [x] **`CAP-9664` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in in-process wasi micro-tool sandbox & tool synthesizer #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9665. [ ] **`CAP-9665` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9665. [x] **`CAP-9665` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in in-process wasi micro-tool sandbox & tool synthesizer #1 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9666. [ ] **`CAP-9666` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Copy-on-Write .nxdelta Overlay Isolation**:
+9666. [x] **`CAP-9666` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in in-process wasi micro-tool sandbox & tool synthesizer #1 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9667. [ ] **`CAP-9667` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Deterministic Pre-Execution Verifier Gate**:
+9667. [x] **`CAP-9667` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in in-process wasi micro-tool sandbox & tool synthesizer #1 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9668. [ ] **`CAP-9668` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Multi-Tenant Cryptographic Workspace Scoping**:
+9668. [x] **`CAP-9668` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in in-process wasi micro-tool sandbox & tool synthesizer #1 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9669. [ ] **`CAP-9669` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Hardware Proprioception & Thermal/RAM Throttling**:
+9669. [x] **`CAP-9669` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in in-process wasi micro-tool sandbox & tool synthesizer #1 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9670. [ ] **`CAP-9670` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Cognitive Git Fork / Revert Savepoint Binding**:
+9670. [x] **`CAP-9670` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in in-process wasi micro-tool sandbox & tool synthesizer #1 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9671. [ ] **`CAP-9671` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Epistemic Uncertainty & Divergence Calibration**:
+9671. [x] **`CAP-9671` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in in-process wasi micro-tool sandbox & tool synthesizer #1 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9672. [ ] **`CAP-9672` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × SQLite-NX ACID Transactional Persistence**:
+9672. [x] **`CAP-9672` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in in-process wasi micro-tool sandbox & tool synthesizer #1 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
 9673. [ ] **`CAP-9673` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Airlock >250-Token Interception & Concept Mapping**:
@@ -29214,73 +29214,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9674. [ ] **`CAP-9674` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in in-process wasi micro-tool sandbox & tool synthesizer #1 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9675. [ ] **`CAP-9675` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Canary Regression & Self-Healing Fallback Guard**:
+9675. [x] **`CAP-9675` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in in-process wasi micro-tool sandbox & tool synthesizer #1 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9676. [ ] **`CAP-9676` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Novelty-First Centroid Priority Scheduling**:
+9676. [x] **`CAP-9676` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #1 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
 9677. [ ] **`CAP-9677` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #1 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9678. [ ] **`CAP-9678` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9678. [x] **`CAP-9678` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in in-process wasi micro-tool sandbox & tool synthesizer #1 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9679. [ ] **`CAP-9679` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9679. [x] **`CAP-9679` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in in-process wasi micro-tool sandbox & tool synthesizer #1 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9680. [ ] **`CAP-9680` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9680. [x] **`CAP-9680` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in in-process wasi micro-tool sandbox & tool synthesizer #1 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9681. [ ] **`CAP-9681` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Proof-Carrying Execution Receipt Generation**:
+9681. [x] **`CAP-9681` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in in-process wasi micro-tool sandbox & tool synthesizer #1 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9682. [ ] **`CAP-9682` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Per-Request Programmable SLA Contract Governor**:
+9682. [x] **`CAP-9682` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in in-process wasi micro-tool sandbox & tool synthesizer #1 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9683. [ ] **`CAP-9683` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9683. [x] **`CAP-9683` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in in-process wasi micro-tool sandbox & tool synthesizer #1 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9684. [ ] **`CAP-9684` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9684. [x] **`CAP-9684` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in in-process wasi micro-tool sandbox & tool synthesizer #1 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
 9685. [ ] **`CAP-9685` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in in-process wasi micro-tool sandbox & tool synthesizer #1 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #1` under Mode 4 governance.
-9686. [ ] **`CAP-9686` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Zero-Copy Page-Aligned Memory Layout**:
+9686. [x] **`CAP-9686` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in in-process wasi micro-tool sandbox & tool synthesizer #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9687. [ ] **`CAP-9687` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × 1.58-Bit Ternary Register LUT Execution**:
+9687. [x] **`CAP-9687` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in in-process wasi micro-tool sandbox & tool synthesizer #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
 9688. [ ] **`CAP-9688` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in in-process wasi micro-tool sandbox & tool synthesizer #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9689. [ ] **`CAP-9689` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9689. [x] **`CAP-9689` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in in-process wasi micro-tool sandbox & tool synthesizer #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9690. [ ] **`CAP-9690` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9690. [x] **`CAP-9690` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in in-process wasi micro-tool sandbox & tool synthesizer #2 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9691. [ ] **`CAP-9691` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Copy-on-Write .nxdelta Overlay Isolation**:
+9691. [x] **`CAP-9691` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in in-process wasi micro-tool sandbox & tool synthesizer #2 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9692. [ ] **`CAP-9692` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Deterministic Pre-Execution Verifier Gate**:
+9692. [x] **`CAP-9692` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in in-process wasi micro-tool sandbox & tool synthesizer #2 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9693. [ ] **`CAP-9693` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Multi-Tenant Cryptographic Workspace Scoping**:
+9693. [x] **`CAP-9693` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in in-process wasi micro-tool sandbox & tool synthesizer #2 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9694. [ ] **`CAP-9694` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Hardware Proprioception & Thermal/RAM Throttling**:
+9694. [x] **`CAP-9694` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in in-process wasi micro-tool sandbox & tool synthesizer #2 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9695. [ ] **`CAP-9695` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Cognitive Git Fork / Revert Savepoint Binding**:
+9695. [x] **`CAP-9695` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in in-process wasi micro-tool sandbox & tool synthesizer #2 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9696. [ ] **`CAP-9696` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Epistemic Uncertainty & Divergence Calibration**:
+9696. [x] **`CAP-9696` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in in-process wasi micro-tool sandbox & tool synthesizer #2 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9697. [ ] **`CAP-9697` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × SQLite-NX ACID Transactional Persistence**:
+9697. [x] **`CAP-9697` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in in-process wasi micro-tool sandbox & tool synthesizer #2 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
 9698. [ ] **`CAP-9698` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Airlock >250-Token Interception & Concept Mapping**:
@@ -29289,73 +29289,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9699. [ ] **`CAP-9699` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in in-process wasi micro-tool sandbox & tool synthesizer #2 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9700. [ ] **`CAP-9700` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Canary Regression & Self-Healing Fallback Guard**:
+9700. [x] **`CAP-9700` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in in-process wasi micro-tool sandbox & tool synthesizer #2 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9701. [ ] **`CAP-9701` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Novelty-First Centroid Priority Scheduling**:
+9701. [x] **`CAP-9701` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #2 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
 9702. [ ] **`CAP-9702` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #2 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9703. [ ] **`CAP-9703` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9703. [x] **`CAP-9703` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in in-process wasi micro-tool sandbox & tool synthesizer #2 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9704. [ ] **`CAP-9704` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9704. [x] **`CAP-9704` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in in-process wasi micro-tool sandbox & tool synthesizer #2 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9705. [ ] **`CAP-9705` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9705. [x] **`CAP-9705` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in in-process wasi micro-tool sandbox & tool synthesizer #2 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9706. [ ] **`CAP-9706` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Proof-Carrying Execution Receipt Generation**:
+9706. [x] **`CAP-9706` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in in-process wasi micro-tool sandbox & tool synthesizer #2 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9707. [ ] **`CAP-9707` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Per-Request Programmable SLA Contract Governor**:
+9707. [x] **`CAP-9707` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in in-process wasi micro-tool sandbox & tool synthesizer #2 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9708. [ ] **`CAP-9708` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9708. [x] **`CAP-9708` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in in-process wasi micro-tool sandbox & tool synthesizer #2 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9709. [ ] **`CAP-9709` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9709. [x] **`CAP-9709` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in in-process wasi micro-tool sandbox & tool synthesizer #2 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
 9710. [ ] **`CAP-9710` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in in-process wasi micro-tool sandbox & tool synthesizer #2 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #2` under Mode 4 governance.
-9711. [ ] **`CAP-9711` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Zero-Copy Page-Aligned Memory Layout**:
+9711. [x] **`CAP-9711` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in in-process wasi micro-tool sandbox & tool synthesizer #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9712. [ ] **`CAP-9712` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × 1.58-Bit Ternary Register LUT Execution**:
+9712. [x] **`CAP-9712` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in in-process wasi micro-tool sandbox & tool synthesizer #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
 9713. [ ] **`CAP-9713` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in in-process wasi micro-tool sandbox & tool synthesizer #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9714. [ ] **`CAP-9714` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9714. [x] **`CAP-9714` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in in-process wasi micro-tool sandbox & tool synthesizer #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9715. [ ] **`CAP-9715` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9715. [x] **`CAP-9715` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in in-process wasi micro-tool sandbox & tool synthesizer #3 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9716. [ ] **`CAP-9716` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Copy-on-Write .nxdelta Overlay Isolation**:
+9716. [x] **`CAP-9716` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in in-process wasi micro-tool sandbox & tool synthesizer #3 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9717. [ ] **`CAP-9717` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Deterministic Pre-Execution Verifier Gate**:
+9717. [x] **`CAP-9717` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in in-process wasi micro-tool sandbox & tool synthesizer #3 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9718. [ ] **`CAP-9718` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Multi-Tenant Cryptographic Workspace Scoping**:
+9718. [x] **`CAP-9718` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in in-process wasi micro-tool sandbox & tool synthesizer #3 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9719. [ ] **`CAP-9719` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Hardware Proprioception & Thermal/RAM Throttling**:
+9719. [x] **`CAP-9719` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in in-process wasi micro-tool sandbox & tool synthesizer #3 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9720. [ ] **`CAP-9720` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Cognitive Git Fork / Revert Savepoint Binding**:
+9720. [x] **`CAP-9720` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in in-process wasi micro-tool sandbox & tool synthesizer #3 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9721. [ ] **`CAP-9721` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Epistemic Uncertainty & Divergence Calibration**:
+9721. [x] **`CAP-9721` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in in-process wasi micro-tool sandbox & tool synthesizer #3 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9722. [ ] **`CAP-9722` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × SQLite-NX ACID Transactional Persistence**:
+9722. [x] **`CAP-9722` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in in-process wasi micro-tool sandbox & tool synthesizer #3 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
 9723. [ ] **`CAP-9723` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Airlock >250-Token Interception & Concept Mapping**:
@@ -29364,73 +29364,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9724. [ ] **`CAP-9724` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in in-process wasi micro-tool sandbox & tool synthesizer #3 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9725. [ ] **`CAP-9725` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Canary Regression & Self-Healing Fallback Guard**:
+9725. [x] **`CAP-9725` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in in-process wasi micro-tool sandbox & tool synthesizer #3 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9726. [ ] **`CAP-9726` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Novelty-First Centroid Priority Scheduling**:
+9726. [x] **`CAP-9726` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #3 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
 9727. [ ] **`CAP-9727` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #3 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9728. [ ] **`CAP-9728` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9728. [x] **`CAP-9728` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in in-process wasi micro-tool sandbox & tool synthesizer #3 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9729. [ ] **`CAP-9729` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9729. [x] **`CAP-9729` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in in-process wasi micro-tool sandbox & tool synthesizer #3 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9730. [ ] **`CAP-9730` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9730. [x] **`CAP-9730` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in in-process wasi micro-tool sandbox & tool synthesizer #3 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9731. [ ] **`CAP-9731` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Proof-Carrying Execution Receipt Generation**:
+9731. [x] **`CAP-9731` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in in-process wasi micro-tool sandbox & tool synthesizer #3 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9732. [ ] **`CAP-9732` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Per-Request Programmable SLA Contract Governor**:
+9732. [x] **`CAP-9732` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in in-process wasi micro-tool sandbox & tool synthesizer #3 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9733. [ ] **`CAP-9733` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9733. [x] **`CAP-9733` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in in-process wasi micro-tool sandbox & tool synthesizer #3 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9734. [ ] **`CAP-9734` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9734. [x] **`CAP-9734` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in in-process wasi micro-tool sandbox & tool synthesizer #3 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
 9735. [ ] **`CAP-9735` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in in-process wasi micro-tool sandbox & tool synthesizer #3 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #3` under Mode 4 governance.
-9736. [ ] **`CAP-9736` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Zero-Copy Page-Aligned Memory Layout**:
+9736. [x] **`CAP-9736` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in in-process wasi micro-tool sandbox & tool synthesizer #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9737. [ ] **`CAP-9737` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × 1.58-Bit Ternary Register LUT Execution**:
+9737. [x] **`CAP-9737` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in in-process wasi micro-tool sandbox & tool synthesizer #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
 9738. [ ] **`CAP-9738` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in in-process wasi micro-tool sandbox & tool synthesizer #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9739. [ ] **`CAP-9739` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9739. [x] **`CAP-9739` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in in-process wasi micro-tool sandbox & tool synthesizer #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9740. [ ] **`CAP-9740` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9740. [x] **`CAP-9740` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in in-process wasi micro-tool sandbox & tool synthesizer #4 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9741. [ ] **`CAP-9741` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Copy-on-Write .nxdelta Overlay Isolation**:
+9741. [x] **`CAP-9741` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in in-process wasi micro-tool sandbox & tool synthesizer #4 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9742. [ ] **`CAP-9742` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Deterministic Pre-Execution Verifier Gate**:
+9742. [x] **`CAP-9742` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in in-process wasi micro-tool sandbox & tool synthesizer #4 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9743. [ ] **`CAP-9743` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Multi-Tenant Cryptographic Workspace Scoping**:
+9743. [x] **`CAP-9743` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in in-process wasi micro-tool sandbox & tool synthesizer #4 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9744. [ ] **`CAP-9744` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Hardware Proprioception & Thermal/RAM Throttling**:
+9744. [x] **`CAP-9744` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in in-process wasi micro-tool sandbox & tool synthesizer #4 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9745. [ ] **`CAP-9745` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Cognitive Git Fork / Revert Savepoint Binding**:
+9745. [x] **`CAP-9745` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in in-process wasi micro-tool sandbox & tool synthesizer #4 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9746. [ ] **`CAP-9746` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Epistemic Uncertainty & Divergence Calibration**:
+9746. [x] **`CAP-9746` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in in-process wasi micro-tool sandbox & tool synthesizer #4 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9747. [ ] **`CAP-9747` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × SQLite-NX ACID Transactional Persistence**:
+9747. [x] **`CAP-9747` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in in-process wasi micro-tool sandbox & tool synthesizer #4 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
 9748. [ ] **`CAP-9748` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Airlock >250-Token Interception & Concept Mapping**:
@@ -29439,73 +29439,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9749. [ ] **`CAP-9749` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in in-process wasi micro-tool sandbox & tool synthesizer #4 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9750. [ ] **`CAP-9750` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Canary Regression & Self-Healing Fallback Guard**:
+9750. [x] **`CAP-9750` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in in-process wasi micro-tool sandbox & tool synthesizer #4 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9751. [ ] **`CAP-9751` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Novelty-First Centroid Priority Scheduling**:
+9751. [x] **`CAP-9751` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #4 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
 9752. [ ] **`CAP-9752` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #4 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9753. [ ] **`CAP-9753` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9753. [x] **`CAP-9753` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in in-process wasi micro-tool sandbox & tool synthesizer #4 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9754. [ ] **`CAP-9754` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9754. [x] **`CAP-9754` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in in-process wasi micro-tool sandbox & tool synthesizer #4 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9755. [ ] **`CAP-9755` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9755. [x] **`CAP-9755` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in in-process wasi micro-tool sandbox & tool synthesizer #4 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9756. [ ] **`CAP-9756` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Proof-Carrying Execution Receipt Generation**:
+9756. [x] **`CAP-9756` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in in-process wasi micro-tool sandbox & tool synthesizer #4 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9757. [ ] **`CAP-9757` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Per-Request Programmable SLA Contract Governor**:
+9757. [x] **`CAP-9757` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in in-process wasi micro-tool sandbox & tool synthesizer #4 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9758. [ ] **`CAP-9758` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9758. [x] **`CAP-9758` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in in-process wasi micro-tool sandbox & tool synthesizer #4 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9759. [ ] **`CAP-9759` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9759. [x] **`CAP-9759` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in in-process wasi micro-tool sandbox & tool synthesizer #4 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
 9760. [ ] **`CAP-9760` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in in-process wasi micro-tool sandbox & tool synthesizer #4 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #4` under Mode 4 governance.
-9761. [ ] **`CAP-9761` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Zero-Copy Page-Aligned Memory Layout**:
+9761. [x] **`CAP-9761` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in in-process wasi micro-tool sandbox & tool synthesizer #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9762. [ ] **`CAP-9762` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × 1.58-Bit Ternary Register LUT Execution**:
+9762. [x] **`CAP-9762` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in in-process wasi micro-tool sandbox & tool synthesizer #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
 9763. [ ] **`CAP-9763` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in in-process wasi micro-tool sandbox & tool synthesizer #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9764. [ ] **`CAP-9764` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9764. [x] **`CAP-9764` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in in-process wasi micro-tool sandbox & tool synthesizer #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9765. [ ] **`CAP-9765` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9765. [x] **`CAP-9765` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in in-process wasi micro-tool sandbox & tool synthesizer #5 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9766. [ ] **`CAP-9766` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Copy-on-Write .nxdelta Overlay Isolation**:
+9766. [x] **`CAP-9766` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in in-process wasi micro-tool sandbox & tool synthesizer #5 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9767. [ ] **`CAP-9767` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Deterministic Pre-Execution Verifier Gate**:
+9767. [x] **`CAP-9767` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in in-process wasi micro-tool sandbox & tool synthesizer #5 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9768. [ ] **`CAP-9768` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Multi-Tenant Cryptographic Workspace Scoping**:
+9768. [x] **`CAP-9768` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in in-process wasi micro-tool sandbox & tool synthesizer #5 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9769. [ ] **`CAP-9769` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Hardware Proprioception & Thermal/RAM Throttling**:
+9769. [x] **`CAP-9769` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in in-process wasi micro-tool sandbox & tool synthesizer #5 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9770. [ ] **`CAP-9770` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Cognitive Git Fork / Revert Savepoint Binding**:
+9770. [x] **`CAP-9770` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in in-process wasi micro-tool sandbox & tool synthesizer #5 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9771. [ ] **`CAP-9771` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Epistemic Uncertainty & Divergence Calibration**:
+9771. [x] **`CAP-9771` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in in-process wasi micro-tool sandbox & tool synthesizer #5 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9772. [ ] **`CAP-9772` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × SQLite-NX ACID Transactional Persistence**:
+9772. [x] **`CAP-9772` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in in-process wasi micro-tool sandbox & tool synthesizer #5 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
 9773. [ ] **`CAP-9773` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Airlock >250-Token Interception & Concept Mapping**:
@@ -29514,73 +29514,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9774. [ ] **`CAP-9774` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in in-process wasi micro-tool sandbox & tool synthesizer #5 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9775. [ ] **`CAP-9775` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Canary Regression & Self-Healing Fallback Guard**:
+9775. [x] **`CAP-9775` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in in-process wasi micro-tool sandbox & tool synthesizer #5 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9776. [ ] **`CAP-9776` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Novelty-First Centroid Priority Scheduling**:
+9776. [x] **`CAP-9776` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #5 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
 9777. [ ] **`CAP-9777` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #5 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9778. [ ] **`CAP-9778` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9778. [x] **`CAP-9778` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in in-process wasi micro-tool sandbox & tool synthesizer #5 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9779. [ ] **`CAP-9779` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9779. [x] **`CAP-9779` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in in-process wasi micro-tool sandbox & tool synthesizer #5 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9780. [ ] **`CAP-9780` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9780. [x] **`CAP-9780` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in in-process wasi micro-tool sandbox & tool synthesizer #5 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9781. [ ] **`CAP-9781` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Proof-Carrying Execution Receipt Generation**:
+9781. [x] **`CAP-9781` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in in-process wasi micro-tool sandbox & tool synthesizer #5 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9782. [ ] **`CAP-9782` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Per-Request Programmable SLA Contract Governor**:
+9782. [x] **`CAP-9782` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in in-process wasi micro-tool sandbox & tool synthesizer #5 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9783. [ ] **`CAP-9783` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9783. [x] **`CAP-9783` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in in-process wasi micro-tool sandbox & tool synthesizer #5 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9784. [ ] **`CAP-9784` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9784. [x] **`CAP-9784` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in in-process wasi micro-tool sandbox & tool synthesizer #5 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
 9785. [ ] **`CAP-9785` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in in-process wasi micro-tool sandbox & tool synthesizer #5 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #5` under Mode 4 governance.
-9786. [ ] **`CAP-9786` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Zero-Copy Page-Aligned Memory Layout**:
+9786. [x] **`CAP-9786` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in in-process wasi micro-tool sandbox & tool synthesizer #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9787. [ ] **`CAP-9787` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × 1.58-Bit Ternary Register LUT Execution**:
+9787. [x] **`CAP-9787` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in in-process wasi micro-tool sandbox & tool synthesizer #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
 9788. [ ] **`CAP-9788` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in in-process wasi micro-tool sandbox & tool synthesizer #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9789. [ ] **`CAP-9789` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9789. [x] **`CAP-9789` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in in-process wasi micro-tool sandbox & tool synthesizer #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9790. [ ] **`CAP-9790` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9790. [x] **`CAP-9790` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in in-process wasi micro-tool sandbox & tool synthesizer #6 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9791. [ ] **`CAP-9791` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Copy-on-Write .nxdelta Overlay Isolation**:
+9791. [x] **`CAP-9791` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in in-process wasi micro-tool sandbox & tool synthesizer #6 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9792. [ ] **`CAP-9792` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Deterministic Pre-Execution Verifier Gate**:
+9792. [x] **`CAP-9792` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in in-process wasi micro-tool sandbox & tool synthesizer #6 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9793. [ ] **`CAP-9793` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Multi-Tenant Cryptographic Workspace Scoping**:
+9793. [x] **`CAP-9793` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in in-process wasi micro-tool sandbox & tool synthesizer #6 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9794. [ ] **`CAP-9794` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Hardware Proprioception & Thermal/RAM Throttling**:
+9794. [x] **`CAP-9794` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in in-process wasi micro-tool sandbox & tool synthesizer #6 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9795. [ ] **`CAP-9795` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Cognitive Git Fork / Revert Savepoint Binding**:
+9795. [x] **`CAP-9795` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in in-process wasi micro-tool sandbox & tool synthesizer #6 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9796. [ ] **`CAP-9796` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Epistemic Uncertainty & Divergence Calibration**:
+9796. [x] **`CAP-9796` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in in-process wasi micro-tool sandbox & tool synthesizer #6 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9797. [ ] **`CAP-9797` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × SQLite-NX ACID Transactional Persistence**:
+9797. [x] **`CAP-9797` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in in-process wasi micro-tool sandbox & tool synthesizer #6 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
 9798. [ ] **`CAP-9798` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Airlock >250-Token Interception & Concept Mapping**:
@@ -29589,73 +29589,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9799. [ ] **`CAP-9799` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in in-process wasi micro-tool sandbox & tool synthesizer #6 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9800. [ ] **`CAP-9800` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Canary Regression & Self-Healing Fallback Guard**:
+9800. [x] **`CAP-9800` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in in-process wasi micro-tool sandbox & tool synthesizer #6 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9801. [ ] **`CAP-9801` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Novelty-First Centroid Priority Scheduling**:
+9801. [x] **`CAP-9801` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #6 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
 9802. [ ] **`CAP-9802` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #6 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9803. [ ] **`CAP-9803` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9803. [x] **`CAP-9803` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in in-process wasi micro-tool sandbox & tool synthesizer #6 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9804. [ ] **`CAP-9804` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9804. [x] **`CAP-9804` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in in-process wasi micro-tool sandbox & tool synthesizer #6 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9805. [ ] **`CAP-9805` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9805. [x] **`CAP-9805` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in in-process wasi micro-tool sandbox & tool synthesizer #6 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9806. [ ] **`CAP-9806` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Proof-Carrying Execution Receipt Generation**:
+9806. [x] **`CAP-9806` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in in-process wasi micro-tool sandbox & tool synthesizer #6 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9807. [ ] **`CAP-9807` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Per-Request Programmable SLA Contract Governor**:
+9807. [x] **`CAP-9807` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in in-process wasi micro-tool sandbox & tool synthesizer #6 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9808. [ ] **`CAP-9808` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9808. [x] **`CAP-9808` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in in-process wasi micro-tool sandbox & tool synthesizer #6 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9809. [ ] **`CAP-9809` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9809. [x] **`CAP-9809` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in in-process wasi micro-tool sandbox & tool synthesizer #6 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
 9810. [ ] **`CAP-9810` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in in-process wasi micro-tool sandbox & tool synthesizer #6 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #6` under Mode 4 governance.
-9811. [ ] **`CAP-9811` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Zero-Copy Page-Aligned Memory Layout**:
+9811. [x] **`CAP-9811` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in in-process wasi micro-tool sandbox & tool synthesizer #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9812. [ ] **`CAP-9812` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × 1.58-Bit Ternary Register LUT Execution**:
+9812. [x] **`CAP-9812` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in in-process wasi micro-tool sandbox & tool synthesizer #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
 9813. [ ] **`CAP-9813` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in in-process wasi micro-tool sandbox & tool synthesizer #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9814. [ ] **`CAP-9814` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9814. [x] **`CAP-9814` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in in-process wasi micro-tool sandbox & tool synthesizer #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9815. [ ] **`CAP-9815` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9815. [x] **`CAP-9815` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in in-process wasi micro-tool sandbox & tool synthesizer #7 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9816. [ ] **`CAP-9816` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Copy-on-Write .nxdelta Overlay Isolation**:
+9816. [x] **`CAP-9816` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in in-process wasi micro-tool sandbox & tool synthesizer #7 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9817. [ ] **`CAP-9817` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Deterministic Pre-Execution Verifier Gate**:
+9817. [x] **`CAP-9817` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in in-process wasi micro-tool sandbox & tool synthesizer #7 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9818. [ ] **`CAP-9818` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Multi-Tenant Cryptographic Workspace Scoping**:
+9818. [x] **`CAP-9818` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in in-process wasi micro-tool sandbox & tool synthesizer #7 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9819. [ ] **`CAP-9819` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Hardware Proprioception & Thermal/RAM Throttling**:
+9819. [x] **`CAP-9819` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in in-process wasi micro-tool sandbox & tool synthesizer #7 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9820. [ ] **`CAP-9820` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Cognitive Git Fork / Revert Savepoint Binding**:
+9820. [x] **`CAP-9820` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in in-process wasi micro-tool sandbox & tool synthesizer #7 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9821. [ ] **`CAP-9821` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Epistemic Uncertainty & Divergence Calibration**:
+9821. [x] **`CAP-9821` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in in-process wasi micro-tool sandbox & tool synthesizer #7 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9822. [ ] **`CAP-9822` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × SQLite-NX ACID Transactional Persistence**:
+9822. [x] **`CAP-9822` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in in-process wasi micro-tool sandbox & tool synthesizer #7 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
 9823. [ ] **`CAP-9823` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Airlock >250-Token Interception & Concept Mapping**:
@@ -29664,73 +29664,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9824. [ ] **`CAP-9824` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in in-process wasi micro-tool sandbox & tool synthesizer #7 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9825. [ ] **`CAP-9825` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Canary Regression & Self-Healing Fallback Guard**:
+9825. [x] **`CAP-9825` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in in-process wasi micro-tool sandbox & tool synthesizer #7 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9826. [ ] **`CAP-9826` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Novelty-First Centroid Priority Scheduling**:
+9826. [x] **`CAP-9826` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #7 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
 9827. [ ] **`CAP-9827` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #7 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9828. [ ] **`CAP-9828` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9828. [x] **`CAP-9828` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in in-process wasi micro-tool sandbox & tool synthesizer #7 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9829. [ ] **`CAP-9829` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9829. [x] **`CAP-9829` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in in-process wasi micro-tool sandbox & tool synthesizer #7 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9830. [ ] **`CAP-9830` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9830. [x] **`CAP-9830` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in in-process wasi micro-tool sandbox & tool synthesizer #7 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9831. [ ] **`CAP-9831` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Proof-Carrying Execution Receipt Generation**:
+9831. [x] **`CAP-9831` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in in-process wasi micro-tool sandbox & tool synthesizer #7 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9832. [ ] **`CAP-9832` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Per-Request Programmable SLA Contract Governor**:
+9832. [x] **`CAP-9832` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in in-process wasi micro-tool sandbox & tool synthesizer #7 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9833. [ ] **`CAP-9833` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9833. [x] **`CAP-9833` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in in-process wasi micro-tool sandbox & tool synthesizer #7 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9834. [ ] **`CAP-9834` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9834. [x] **`CAP-9834` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in in-process wasi micro-tool sandbox & tool synthesizer #7 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
 9835. [ ] **`CAP-9835` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in in-process wasi micro-tool sandbox & tool synthesizer #7 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #7` under Mode 4 governance.
-9836. [ ] **`CAP-9836` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Zero-Copy Page-Aligned Memory Layout**:
+9836. [x] **`CAP-9836` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in in-process wasi micro-tool sandbox & tool synthesizer #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9837. [ ] **`CAP-9837` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × 1.58-Bit Ternary Register LUT Execution**:
+9837. [x] **`CAP-9837` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in in-process wasi micro-tool sandbox & tool synthesizer #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
 9838. [ ] **`CAP-9838` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in in-process wasi micro-tool sandbox & tool synthesizer #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9839. [ ] **`CAP-9839` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+9839. [x] **`CAP-9839` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in in-process wasi micro-tool sandbox & tool synthesizer #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9840. [ ] **`CAP-9840` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+9840. [x] **`CAP-9840` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in in-process wasi micro-tool sandbox & tool synthesizer #8 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9841. [ ] **`CAP-9841` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Copy-on-Write .nxdelta Overlay Isolation**:
+9841. [x] **`CAP-9841` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in in-process wasi micro-tool sandbox & tool synthesizer #8 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9842. [ ] **`CAP-9842` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Deterministic Pre-Execution Verifier Gate**:
+9842. [x] **`CAP-9842` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in in-process wasi micro-tool sandbox & tool synthesizer #8 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9843. [ ] **`CAP-9843` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Multi-Tenant Cryptographic Workspace Scoping**:
+9843. [x] **`CAP-9843` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in in-process wasi micro-tool sandbox & tool synthesizer #8 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9844. [ ] **`CAP-9844` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Hardware Proprioception & Thermal/RAM Throttling**:
+9844. [x] **`CAP-9844` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in in-process wasi micro-tool sandbox & tool synthesizer #8 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9845. [ ] **`CAP-9845` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Cognitive Git Fork / Revert Savepoint Binding**:
+9845. [x] **`CAP-9845` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in in-process wasi micro-tool sandbox & tool synthesizer #8 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9846. [ ] **`CAP-9846` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Epistemic Uncertainty & Divergence Calibration**:
+9846. [x] **`CAP-9846` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in in-process wasi micro-tool sandbox & tool synthesizer #8 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9847. [ ] **`CAP-9847` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × SQLite-NX ACID Transactional Persistence**:
+9847. [x] **`CAP-9847` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in in-process wasi micro-tool sandbox & tool synthesizer #8 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
 9848. [ ] **`CAP-9848` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Airlock >250-Token Interception & Concept Mapping**:
@@ -29739,34 +29739,34 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9849. [ ] **`CAP-9849` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in in-process wasi micro-tool sandbox & tool synthesizer #8 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9850. [ ] **`CAP-9850` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Canary Regression & Self-Healing Fallback Guard**:
+9850. [x] **`CAP-9850` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in in-process wasi micro-tool sandbox & tool synthesizer #8 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9851. [ ] **`CAP-9851` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Novelty-First Centroid Priority Scheduling**:
+9851. [x] **`CAP-9851` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in in-process wasi micro-tool sandbox & tool synthesizer #8 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
 9852. [ ] **`CAP-9852` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in in-process wasi micro-tool sandbox & tool synthesizer #8 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9853. [ ] **`CAP-9853` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+9853. [x] **`CAP-9853` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in in-process wasi micro-tool sandbox & tool synthesizer #8 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9854. [ ] **`CAP-9854` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
+9854. [x] **`CAP-9854` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in in-process wasi micro-tool sandbox & tool synthesizer #8 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9855. [ ] **`CAP-9855` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+9855. [x] **`CAP-9855` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in in-process wasi micro-tool sandbox & tool synthesizer #8 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9856. [ ] **`CAP-9856` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Proof-Carrying Execution Receipt Generation**:
+9856. [x] **`CAP-9856` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in in-process wasi micro-tool sandbox & tool synthesizer #8 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9857. [ ] **`CAP-9857` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Per-Request Programmable SLA Contract Governor**:
+9857. [x] **`CAP-9857` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in in-process wasi micro-tool sandbox & tool synthesizer #8 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9858. [ ] **`CAP-9858` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+9858. [x] **`CAP-9858` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in in-process wasi micro-tool sandbox & tool synthesizer #8 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
-9859. [ ] **`CAP-9859` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+9859. [x] **`CAP-9859` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in in-process wasi micro-tool sandbox & tool synthesizer #8 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8` under Mode 4 governance.
 9860. [ ] **`CAP-9860` — In-Process WASI Micro-Tool Sandbox & Tool Synthesizer #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:

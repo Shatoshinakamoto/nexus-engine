@@ -1777,5 +1777,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_034140Z_fourth-mode-caps_f97ea93,2026-12-08T03:41:40Z,fourth-mode-caps,f97ea93,,cloud container,pass,580,0,0,Fourth mode CAP evidence: all 22 TEST_FILES (Domain VI profile rows)
 2026-12-08_034419Z_fourth-mode-caps_68ba6bb,2026-12-08T03:44:19Z,fourth-mode-caps,68ba6bb,,cloud container,pass,657,0,0,FM-V evidence: all 23 TEST_FILES incl. Domain VII profile rows CAP-1246..1322 (SQLite-NX qualities)
 2026-12-08_034427Z_fourth-mode-caps_01416fd,2026-12-08T03:44:27Z,fourth-mode-caps,01416fd,,cloud container,pass,598,0,0,Fourth mode CAP contracts: XII-XIII extended rows
+2026-12-08_035439Z_fourth-mode-caps_ad28cf8,2026-12-08T03:54:39Z,fourth-mode-caps,ad28cf8,,cloud container,pass,746,0,0,FM-V evidence: all TEST_FILES incl. Domain VIII deep grid
 2026-12-08_035735Z_runtime-telemetry-panel_6002c5e,2026-12-08T03:57:35Z,runtime-telemetry-panel,6002c5e,,cloud container,pass,398,0,3,"Live telemetry: /recent route, telemetry tail CLI, desktop tab + bridge"
 2026-12-08_040302Z_fourth-mode-caps_d5dbd19,2026-12-08T04:03:02Z,fourth-mode-caps,d5dbd19,,cloud container,pass,715,0,0,Fourth mode CAP evidence: all 26 TEST_FILES (Domain VI telemetry rows)
