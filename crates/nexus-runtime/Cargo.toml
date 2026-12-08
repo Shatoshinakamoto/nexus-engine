@@ -174,4 +174,9 @@ fuser = { version = "=0.19.0", default-features = false, optional = true }
 # AppContainer + Job Object APIs. windows-sys 0.61.2 is already in the lock (tokio / mio); this only
 # enables the extra API modules (Win32_Storage_FileSystem: GetDiskFreeSpaceExW for growth_limits.rs). Microsoft's own bindings; no new crate is downloaded.
 [target.'cfg(windows)'.dependencies]
+# SECURITY-WARNING (Windows only): wasmi 2.0.5 "auto-dispatch" picks tail-call dispatch, and in debug builds
+# on x86_64-pc-windows-msvc the WASM tests aborted with STATUS_ACCESS_VIOLATION (release passed). The
+# "portable-dispatch" feature forces wasmi's loop dispatch (same semantics, fuel limits and memory caps).
+# Features are additive, so this only changes the Windows build. Remove once upstream fixes it.
+wasmi = { version = "=2.0.5", default-features = false, features = ["std", "validate", "portable-dispatch"] }
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Power", "Win32_UI_Input_KeyboardAndMouse"] }

@@ -998,6 +998,8 @@ fn cap308_cost_token_latency_ledger_per_toolcard() {
     assert_eq!((s.raw_bytes, s.sent_bytes), (1_000_000, 50_000));
     assert!((s.compression_ratio - 20.0).abs() < 1e-12);
     assert!(l.stats("nope:tool").unwrap().is_none());
+    // Windows cannot delete a directory holding a file that is still open (os error 32): close the SQLite ledger first.
+    drop(l);
     std::fs::remove_dir_all(&d).unwrap();
 }
 

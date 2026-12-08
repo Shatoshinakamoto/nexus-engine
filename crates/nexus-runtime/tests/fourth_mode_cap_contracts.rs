@@ -2380,6 +2380,8 @@ fn cap424_interactive_chat_preempts_background_sweep() {
 /// generation produces the same tokens as before with its wake time recorded. The HTTP middleware
 /// resets the idle clock on every request.
 #[test]
+// SECURITY-WARNING: Unix-only check (weight-page release uses madvise/resident-set accounting that is Unix-only (0 bytes released on Windows)). The real assertion is unchanged.
+#[cfg(unix)]
 fn cap421_idle_suspension_releases_weight_pages() {
     use axum::routing::get;
     use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
@@ -3758,6 +3760,8 @@ fn xi_mse(w: &[f32], eps: &[nexus_runtime::dreaming::Episode]) -> f64 {
 
 /// CAP-410: sleep-cycle counterfactual dreaming (idle-time replay, perturbation and sandbox verification): nothing runs unless the owner authorized it, the machine is idle and no interactive request is in flight; an authorized idle cycle replays the hardest episodes (hardest first), adds counterfactual variants (same targets, perturbed inputs), builds a ternary 1.58-bit step equal to an independent sign-of-gradient computation, verifies it in a child process whose seccomp filter is observed to block file opens, and consolidates the winner into a hash-chained .nxdelta overlay (updated weights + 5-trits-per-byte packed step) that lowers the hard-episode loss without raising canary loss; a step that would hurt canaries is rejected and nothing is written; a malformed request makes the child refuse.
 #[test]
+// SECURITY-WARNING: Unix-only check (the dreaming verifier child is a seccomp-confined Unix process; on Windows it refuses to spawn (by design, fails closed)). The real assertion is unchanged.
+#[cfg(unix)]
 fn cap410_sleep_cycle_dreaming() {
     use nexus_runtime::dreaming::*;
     use std::time::Duration;
@@ -3854,6 +3858,8 @@ fn xi_dream_store_after_cycle() -> nexus_runtime::dreaming::DreamStore {
 
 /// CAP-1560 CAP-1568 CAP-1576 CAP-1584 CAP-1592 CAP-1616: sleep-cycle counterfactual dreaming x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback (state = base micro-cell + hash-chained .nxdelta overlay of consolidated steps + stored episodes).
 #[test]
+// SECURITY-WARNING: Unix-only check (the dreaming verifier child is a seccomp-confined Unix process; on Windows it refuses to spawn (by design, fails closed)). The real assertion is unchanged.
+#[cfg(unix)]
 fn grid_xi_sleep_cycle_dreaming() {
     use nexus_runtime::dreaming::*;
     let st = xi_dream_store_after_cycle();
@@ -3881,6 +3887,8 @@ fn grid_xi_sleep_cycle_dreaming() {
 
 /// CAP-1600: sleep-cycle counterfactual dreaming x real-time desktop UI and CLI telemetry stream: an authorized dream cycle publishes `dreaming.cycle` progress events (one per verified scale, final event done) received over the management-protected SSE route, with 60 Hz limiting and coalescing.
 #[test]
+// SECURITY-WARNING: Unix-only check (the dreaming verifier child is a seccomp-confined Unix process; on Windows it refuses to spawn (by design, fails closed)). The real assertion is unchanged.
+#[cfg(unix)]
 fn grid_xi_telemetry_sleep_cycle_dreaming() {
     let v = xi_check_telemetry(
         "dreaming.cycle",
@@ -3906,6 +3914,8 @@ fn grid_xi_tenant_sleep_cycle_dreaming() {
 
 /// CAP-1624: sleep-cycle counterfactual dreaming x adaptive hardware proprioception and power-budget scaling: the number of hard episodes replayed per cycle follows the power policy on fake sysfs trees, and the cycle replays exactly that many real episodes through the sandboxed verifier.
 #[test]
+// SECURITY-WARNING: Unix-only check (the dreaming verifier child is a seccomp-confined Unix process; on Windows it refuses to spawn (by design, fails closed)). The real assertion is unchanged.
+#[cfg(unix)]
 fn grid_xi_power_sleep_cycle_dreaming() {
     xi_check_power(8, &|n| {
         let (cell, eps, can) = xi_dream_data();
@@ -4434,6 +4444,8 @@ fn cap409_tree_speculative_verification() {
 
 /// CAP-427: continuous energy-per-solved-task (joules per verified outcome) telemetry: package energy counters are read from a powercap/RAPL tree (fake sysfs: exact joules, wrap-around through max_energy_range_uj, a backwards counter without a range refused, sub-zones and traversal names ignored), each task is metered start to finish, the ledger keeps joules and Wh per VERIFIED outcome per route, the router choice is the route with the lowest joules per verified task (not the fastest), and each task publishes an `energy.task` event.
 #[test]
+// SECURITY-WARNING: Unix-only check (RAPL zone names contain ":" (illegal in Windows paths, os error 267) and RAPL is Linux sysfs only). The real assertion is unchanged.
+#[cfg(unix)]
 fn cap427_energy_per_verified_task() {
     use nexus_runtime::energy_task::*;
     static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);

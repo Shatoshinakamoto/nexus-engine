@@ -42,13 +42,17 @@ fn scratch_crate(label: &str, lib: &str, tests: &[(&str, &str)], extra: &[(&str,
 /// Runs `cargo test` in a scratch crate (offline, args as a vector, no shell); returns
 /// (success, combined output).
 fn cargo_test(dir: &Path, envs: &[(&str, String)]) -> (bool, String) {
-    let target = std::env::temp_dir().join(format!("nexus_fm_target_{}", std::process::id()));
+    // A fresh target dir per invocation: on Windows the linker (LNK1104) cannot overwrite a test
+    // executable that a previous run in the same directory may still hold open (AV scan / exit race).
+    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let target = std::env::temp_dir().join(format!("nexus_fm_target_{}_{}", std::process::id(), SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     let mut c = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()));
     c.args(["test", "--offline", "--quiet"]).current_dir(dir).env("CARGO_TARGET_DIR", &target).env_remove("RUSTFLAGS");
     for (k, v) in envs {
         c.env(k, v);
     }
     let o = c.output().expect("cargo runs");
+    let _ = std::fs::remove_dir_all(&target);
     (o.status.success(), format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
 }
 

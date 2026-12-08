@@ -1459,6 +1459,12 @@ fn cap507_env_default_ssot() {
 /// patterns (`^[a-z]+@[a-z]+\.com$`, `a{1,5}b`) are not flagged and stay linear.
 #[test]
 fn cap508_redos_analyzer() {
+    // The recursive regex parser/backtracker needs more than the 2 MiB default test-thread stack on
+    // Windows; run on a thread with an explicit 64 MiB stack so no RUST_MIN_STACK env var is needed.
+    std::thread::Builder::new().stack_size(64 << 20).spawn(cap508_body).unwrap().join().unwrap();
+}
+
+fn cap508_body() {
     for p in ["(a+)+$", "(a|aa)*$", "(\\w+\\s?)*$", "\\d*\\d*x", "(.*)*z"] {
         assert!(!redos_findings(p).unwrap().is_empty(), "{p} should be flagged");
     }

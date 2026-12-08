@@ -6,6 +6,10 @@
 
 ### Changed
 - `scripts/verify-qa09-mechanism-matrix.py` refuses an M cell whose evidence is "pending" or names no run folder.
+## 2026-12-08 - Windows-safe fourth-mode tests (PC pass batch 1)
+- Fixed: CAP-388 gate test inserted its probe above the wrong entry (no title line in SECURITY-LOG); sentinel event paths now always use "/" (CAP-412/547 on Windows); CAP-026/033/036 tests close mappings, flush with write access and only assert smaps accounting on Linux; CAP-508 runs on a 64 MiB thread; CAP-503 uses a fresh scratch target dir; CAP-308 closes the SQLite ledger before deleting its directory.
+- Changed: CAP-410, CAP-421, CAP-427 and the sleep-cycle grid tests are `cfg(unix)` (seccomp child, madvise page release, RAPL sysfs names with ":"), assertions unchanged.
+- Changed: wasmi uses `portable-dispatch` on Windows only (debug access violation under auto-dispatch).
 
 ## 2026-12-08 - Recipe reproducibility measured through the production jobs (UNX-QA-11)
 
