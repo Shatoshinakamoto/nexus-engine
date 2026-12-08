@@ -1,0 +1,77 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4e38e22ea65016b2989f5696da15f5060cb7ab353b14241589a833fcea0e5a21",
+   "size": 2117
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b7aefe1af7e1c2183785bf9b5d0ca8512007862b4facd1c498d3279114feb66b",
+   "size": 148
+  },
+  "logs/driver.log": {
+   "sha256": "0b9e394d299077b9043137a3cb1487fa45141514572831b19ca80eba82c62b2c",
+   "size": 458
+  },
+  "logs/tap.log": {
+   "sha256": "f266a1e1873cbda2234bc60dd982f438b22a52bb1a4f05a01b73522620f9a09f",
+   "size": 5162
+  },
+  "logs/ui-unit.log": {
+   "sha256": "0483f449063ab4bad000f3495e3f2135dfa09742b2775ea9f488d3aa3429d1ab",
+   "size": 85911
+  },
+  "results/results.json": {
+   "sha256": "4beba2303fc08a411fee880fe1358a34550940cfbdbb470de8d9cf5ef1aab374",
+   "size": 2027
+  },
+  "results/summary.txt": {
+   "sha256": "11efa32f135c1c943d11bc2a3a3287cc0b4312700628b3b85d18c5aa78b7142b",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2455d1204ed6cd2a59da8d2317c273670aeac76a38bb1e596dfa2f860ac23275",
+  "run_id": "2026-12-08_074806Z_develop-native-clickthrough_e8d6004"
+ },
+ "run": {
+  "area": "develop-native-clickthrough",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T07:48:06Z",
+  "commit": "e8d6004b5bb76eadfe513c60bcd5c7ac19559ab0",
+  "count_unit": "",
+  "date_utc": "2026-12-08T07:48:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/tap.log": {
+    "hostname": 2
+   },
+   "logs/ui-unit.log": {
+    "hostname": 8
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "G-20 Import from the P2P-AI IDE on the Develop project page, run 2",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

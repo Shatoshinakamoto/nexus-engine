@@ -190,6 +190,7 @@ export type DevelopAction =
   | "checkUpdate"
   | "checkRemove"
   | "checkRevoke"
+  | "boardImport"
   | "creditAdd"
   | "creditUpdate"
   | "creditRemove"

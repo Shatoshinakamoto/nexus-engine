@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b3f491f0e08244062e4c425b309f07aeeef4790d5ad724c4bdacee76376231e1",
+   "size": 1910
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0786d56389f2d6911e14bbf3de93628829fd3c39d38187f0b0895a3701b2e081",
+   "size": 146
+  },
+  "logs/driver.log": {
+   "sha256": "533c0de0eccc230f84970afdbd9eabbb37732ab19e61a12f93371b02ac4876a2",
+   "size": 458
+  },
+  "logs/tap.log": {
+   "sha256": "6c3aa69a31ddf82b9c7de03e89906b13b3bd9db24b0de276aa2322adca2ac263",
+   "size": 5204
+  },
+  "results/results.json": {
+   "sha256": "f503c82f2630be114294e13ddde024c7878e6ffce58f2eadef5bf44dd97bda23",
+   "size": 1760
+  },
+  "results/summary.txt": {
+   "sha256": "ae2211541b4c16db111aac46c14ab656b57150c5e239c248f1e70213be732e85",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5272fa9ed771bc6ca6ba982b1c9021c8fec0af307628c3bfcff1f58e39bfc972",
+  "run_id": "2026-12-08_074759Z_claude-rust_e8d6004"
+ },
+ "run": {
+  "area": "develop-native-clickthrough",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T07:48:06Z",
+  "commit": "e8d6004b5bb76eadfe513c60bcd5c7ac19559ab0",
+  "count_unit": "",
+  "date_utc": "2026-12-08T07:48:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_074806Z_develop-native-clickthrough_e8d6004",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "logs/tap.log": {
+    "hostname": 2
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "G-20 Import from the P2P-AI IDE on the Develop project page, run 1",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,81 @@
+{
+  "model": "qwen2.5-coder-1.5b-instruct-q8_0.gguf",
+  "ports": {
+    "proxy": 43599,
+    "runtime": 33869,
+    "gateway": 38511,
+    "ollama": 38535
+  },
+  "results": [
+    {
+      "n": 1,
+      "name": "the app starts its real proxy and native runtime (no mock upstream, no Ollama)",
+      "ok": true,
+      "ms": 2330,
+      "detail": [
+        "proxy:running",
+        "runtime:running",
+        "gateway:stopped",
+        "ollama:stopped"
+      ]
+    },
+    {
+      "n": 2,
+      "name": "Develop: a new chat in a project answers with the local model (native runtime, direct GGUF)",
+      "ok": true,
+      "ms": 24253,
+      "detail": {
+        "model": "qwen2.5-coder-1.5b-instruct-q8_0",
+        "reply": "qwen2.5-coder-1.5b-instruct-q8_0\n\n\n\n\n👍\n👎\nThe capital of France is Paris.\n\n765 in · 7 out · 23.2 s",
+        "thread": "th_74173afe4da6423c"
+      }
+    },
+    {
+      "n": 3,
+      "name": "Develop › Project: Import from the P2P-AI IDE adds the IDE's records with their ids and without approvals (G-20)",
+      "ok": true,
+      "ms": 856,
+      "detail": {
+        "status": "4 added, 0 updated. Approve the checks again here before they count.",
+        "ids": [
+          "it_2c320777255fbe9b",
+          "it_cba1892977e80674",
+          "ck_4baebabd91de56e3",
+          "nt_9416e063e59ebea6"
+        ],
+        "source": "IDE export_develop output"
+      }
+    },
+    {
+      "n": 4,
+      "name": "every main view opens without page errors",
+      "ok": true,
+      "ms": 16720,
+      "detail": {
+        "views": [
+          "Home",
+          "Chat",
+          "Models",
+          "Develop",
+          "Studio",
+          "IDE / ADE",
+          "Tools",
+          "Workflows",
+          "Memory",
+          "Runtime",
+          "API",
+          "Connections",
+          "Router",
+          "9router",
+          "Swarm & Graph",
+          "Fourth mode",
+          "Research",
+          "Activity",
+          "Help",
+          "Settings",
+          "Collapse"
+        ]
+      }
+    }
+  ]
+}

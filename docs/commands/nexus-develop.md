@@ -155,6 +155,19 @@ nexus-develop audit gitignore --root="$PWD" && nexus-develop audit gitignore --r
 `checkRemove`, `checkRevoke`, `creditAdd`, `creditUpdate`, `creditRemove`, `routingSet`, `activityClear`.
 Fields of each are in [the board file reference](../files/develop-board.md).
 
+`boardImport` (G-20, 2026-12-08, person only, not offered over MCP) reads the P2P-AI IDE Agent workspace's export
+(`develop-export/v1`, "Share with NEXUS Develop") into a project. Pass the export as the JSON, optionally with a
+top-level `"projectId"` to import into another project than the one the records name:
+
+```sh
+nexus-develop act boardImport - < ide-export.json
+```
+
+Records keep their ids (`it_`/`ck_`/`nt_` + the IDE's 16 hex), so importing again updates them. Check approvals and
+results are never imported (approve again here; a changed command loses an approval made here); an item marked done
+arrives in `review`; any invalid record refuses the whole import. Output: `{projectId, from, added, updated,
+approvalsCleared, doneToReview}`. Contract: P2P-AI-IDE `docs/features/develop-parity-contract.md`.
+
 ## Examples
 
 Basic:

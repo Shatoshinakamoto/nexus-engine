@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Develop boardImport: records from another app (G-20)
+- **Type:** hardening (new input path with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-117, CWE-345, CWE-400, CWE-639, CWE-1007
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/develop_import.rs` (new), `develop.rs` (ACTIONS, PERSON_ONLY),
+  `bin/nexus-develop.rs` (not offered to MCP models), `claude-ui/src/components/develop/DevelopProject.tsx`
+- **What changed:** a person-only action imports the P2P-AI IDE's export. Incoming approvals and check results are
+  ignored; a check whose command or folder changes loses an approval made here; imported "done" becomes "review";
+  every field goes through the board's own validators (lengths, control and bidi characters, allow-listed kinds and
+  states, relative folders only); ids must be `it_`/`ck_`/`nt_` + 16 hex and may not belong to another project; at
+  most 2,000 records; the import is applied to a copy and swapped in only when all records pass. The UI caps the
+  paste at 4 MiB.
+- **Why it is secure now:** least privilege (NIST AC-6) and re-approval where the command runs (approvals bound to
+  this machine's argv+workdir hash), input validation (ASVS V5), integrity of the board (all-or-nothing).
+- **Verification:** `develop_import` tests (ids kept, approvals dropped, model refused, 6 invalid documents change
+  nothing), real IDE export imported (`HistoryTest/runs/2026-12-08_074759Z_claude-rust_e8d6004`), window run
+  `HistoryTest/runs/2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2`.
+
 ## 2026-12-08 — `.dbrt` store benchmark harness; pgvector 0.6.0 (CVE-2026-3172) accepted for benchmark only
 - **Type:** accepted risk (benchmark tooling) + hardening of the harness
 - **CVE / CWE / advisory:** CVE-2026-3172 (pgvector 0.6.0-0.8.1 buffer overflow in parallel HNSW index build; CVSS 3.1 8.1, AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:H; Ubuntu 24.04 status "needs evaluation" per ubuntu.com, checked 2026-12-08; KEV: not listed as far as checked). CWE-89, CWE-22, CWE-59, CWE-400, CWE-502.
