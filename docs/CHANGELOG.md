@@ -291,7 +291,8 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Added
 - `crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs`: five MCP-NX engines (transport, router, pins/validator,
   `$ref` pipe, WASI) x eight copies on the shared deep-grid harness; 100 tests, CAP-8861..9860 for the 20 harness
-  columns (800 ids). Added to the FM-V evidence `TEST_FILES`.
+  columns (800 ids). Added to the FM-V evidence `TEST_FILES`. Later the same day: + io_uring prefetch, Airlock
+  interception, 512-D anchor and telemetry columns (160 ids, 121 tests); engine output is now model-facing text tokens.
 
 ## 2026-12-08 - MCP-NX batch 2, desktop tool cards, workflow macros and profile rows (fourth mode Domain VIII)
 

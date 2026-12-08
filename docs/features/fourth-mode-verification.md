@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-08: **10,496 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-08: **10,656 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -96,6 +96,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 - [`HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6`](../../HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6) (every TEST_FILES file except fourth_mode_ix_x_real (needs real model weights), 970 tests pass, 4,090 ids in one run; adds 221 Domain III-V ids: core CAP-098..196 closures and every III-V profile row CAP-938..1168; CAP-114 removed from the map by hand because its title promises the desktop 3D firing view, which is not built)
 - [`HistoryTest/runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027`](../../HistoryTest/runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027) (every TEST_FILES file, all 3,870 ids in one run; XII-XIII deep-expansion rows: 9 engines x 8 copies x 23 columns on the shared deep-grid harness)
 - [`HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19`](../../HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19) (26 TEST_FILES, 1414 ids in one run, 715 tests pass; closes the Domain VI telemetry rows CAP-1209..1216; 2214 after merging main)
+- [`HistoryTest/runs/2026-12-08_045841Z_fourth-mode-caps_0ecf45b`](../../HistoryTest/runs/2026-12-08_045841Z_fourth-mode-caps_0ecf45b) (35 TEST_FILES (real-model file skipped), 1,553 tests pass; closes Domain VIII deep columns 2/12/13/24, 160 ids CAP-8861..9860; Domain VIII 1,077 / 1,117; FM-V 10,656 after merge)
 - [`HistoryTest/runs/2026-12-08_035439Z_fourth-mode-caps_ad28cf8`](../../HistoryTest/runs/2026-12-08_035439Z_fourth-mode-caps_ad28cf8) (every TEST_FILES file, 817 tests, 2,137 ids in one run; the Domain VII profile file ran without --features sqlite-nx, so its 69 ids rest on their own run; adds 800 Domain VIII deep-grid ids CAP-8861..9860, [mcp-nx.md](./mcp-nx.md))
 - [`HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd`](../../HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd) (every TEST_FILES file, all 1,406 ids in one run; XII-XIII extended rows: new topics airlock magic bytes, OCR firewall, PTY+DWARF+PCAP, lock order+cancel-safety, posture seal; shared telemetry/tenant/power/divergence qualities)
 - [`HistoryTest/runs/2026-12-08_034419Z_fourth-mode-caps_68ba6bb`](../../HistoryTest/runs/2026-12-08_034419Z_fourth-mode-caps_68ba6bb) (every TEST_FILES file at its commit, 1,164 ids in one run; adds 69 Domain VII SQLite-NX profile rows CAP-1246..1285, 1294..1322, see [`docs/features/sqlite-nx.md`](./sqlite-nx.md))
