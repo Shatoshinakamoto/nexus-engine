@@ -185,6 +185,7 @@ fn dequantize_ggml_type(dt: &NexusTensorDtype) -> GgmlType {
         NexusTensorDtype::Q4_0 => GgmlType::Q4_0,
         NexusTensorDtype::Ternary2BitGrouped => GgmlType::Q8_0,
         NexusTensorDtype::Q4_K => GgmlType::Q4_K,
+        NexusTensorDtype::Q5_K => GgmlType::Q5_K,
         NexusTensorDtype::Q6_K => GgmlType::Q6_K,
         NexusTensorDtype::BF16 => GgmlType::BF16,
     }

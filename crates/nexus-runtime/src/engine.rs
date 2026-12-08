@@ -9386,9 +9386,10 @@ pub fn sharded_matvec_count() -> u64 {
 /// NFL-2 (opt-in): row encoding of the in-place K-quant / BF16 dtypes, `None` for every other dtype.
 fn kquant_row_encoding(dtype: NexusTensorDtype) -> Option<crate::sharding::RowEncoding> {
     use crate::sharding::RowEncoding;
-    use nexus_ternary_kernels::kquant::{Q4_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, QK_K};
+    use nexus_ternary_kernels::kquant::{Q4_K_BLOCK_BYTES, Q5_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, QK_K};
     match dtype {
         NexusTensorDtype::Q4_K => Some(RowEncoding::Blocks { block_elems: QK_K, block_bytes: Q4_K_BLOCK_BYTES }),
+        NexusTensorDtype::Q5_K => Some(RowEncoding::Blocks { block_elems: QK_K, block_bytes: Q5_K_BLOCK_BYTES }),
         NexusTensorDtype::Q6_K => Some(RowEncoding::Blocks { block_elems: QK_K, block_bytes: Q6_K_BLOCK_BYTES }),
         NexusTensorDtype::BF16 => Some(RowEncoding::Blocks { block_elems: 8, block_bytes: 16 }),
         _ => None,
@@ -9400,9 +9401,10 @@ fn kquant_row_encoding(dtype: NexusTensorDtype) -> Option<crate::sharding::RowEn
 /// # Errors
 /// A kernel length check, or a dtype that is not one of the three.
 fn kquant_matvec(dtype: NexusTensorDtype, rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<()> {
-    use nexus_ternary_kernels::kquant::{matvec_bf16, matvec_q4_k, matvec_q6_k};
+    use nexus_ternary_kernels::kquant::{matvec_bf16, matvec_q4_k, matvec_q5_k, matvec_q6_k};
     match dtype {
         NexusTensorDtype::Q4_K => matvec_q4_k(rows, cols, data, x, out)?,
+        NexusTensorDtype::Q5_K => matvec_q5_k(rows, cols, data, x, out)?,
         NexusTensorDtype::Q6_K => matvec_q6_k(rows, cols, data, x, out)?,
         NexusTensorDtype::BF16 => matvec_bf16(rows, cols, data, x, out)?,
         other => return Err(RuntimeError::Format(format!("{} has no K-quant kernel", other.as_str()))),
@@ -9461,7 +9463,7 @@ fn matvec_serial_rows(
         NexusTensorDtype::Q4_0 => {
             matvec_q4_0(rows, cols, nf.tensor_bytes(entry)?, x, out)?;
         }
-        NexusTensorDtype::Q4_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
+        NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
             kquant_matvec(entry.dtype, rows, cols, nf.tensor_bytes(entry)?, x, out)?;
         }
     }
@@ -9535,7 +9537,7 @@ fn run_shard_item(item: ShardItem<'_>, x: &[f32]) -> Result<()> {
         NexusTensorDtype::F16 => matvec_f16(rows, cols, data, x, out)?,
         NexusTensorDtype::Q8_0 => matvec_q8_0(rows, cols, data, x, out)?,
         NexusTensorDtype::Q4_0 => matvec_q4_0(rows, cols, data, x, out)?,
-        NexusTensorDtype::Q4_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
+        NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
             kquant_matvec(dtype, rows, cols, data, x, out)?
         }
     }
@@ -9576,7 +9578,7 @@ fn shard_items<'a>(
         NexusTensorDtype::F16 => (RowEncoding::F16, nf.tensor_bytes(entry)?, &[][..], 0),
         NexusTensorDtype::Q8_0 => (RowEncoding::Q8, nf.tensor_bytes(entry)?, &[][..], 0),
         NexusTensorDtype::Q4_0 => (RowEncoding::Q4, nf.tensor_bytes(entry)?, &[][..], 0),
-        NexusTensorDtype::Q4_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
+        NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
             let enc = kquant_row_encoding(entry.dtype)
                 .ok_or_else(|| RuntimeError::Format("K-quant dtype without a row encoding".into()))?;
             (enc, nf.tensor_bytes(entry)?, &[][..], 0)
@@ -9753,7 +9755,7 @@ pub fn matvec_tensor_batch(
             cols / 32 * 18
         }
         // NFL-2: per-item kernels below; unaligned columns go to the serial fallback (which refuses them).
-        NexusTensorDtype::Q4_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
+        NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
             match kquant_row_encoding(dtype) {
                 Some(crate::sharding::RowEncoding::Blocks { block_elems, block_bytes }) if cols % block_elems == 0 => {
                     cols / block_elems * block_bytes
@@ -9853,7 +9855,7 @@ pub fn matvec_tensor_batch(
                     NexusTensorDtype::F16 => matvec_f16(n, cols, d, x, dst)?,
                     NexusTensorDtype::Q8_0 => matvec_q8_0(n, cols, d, x, dst)?,
                     NexusTensorDtype::Q4_0 => matvec_q4_0(n, cols, d, x, dst)?,
-                    NexusTensorDtype::Q4_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
+                    NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
                         kquant_matvec(dtype, n, cols, d, x, dst)?
                     }
                 }
@@ -9994,7 +9996,7 @@ pub fn embed_lookup_named(nf: &NexusFile, name: &str, token_id: u32, out: &mut [
         }
         // NFL-2 (opt-in): one embedding row of an in-place K-quant / BF16 table, decoded with the kernels' own
         // block decoders (bit-identical to the load-time dequantiser).
-        NexusTensorDtype::Q4_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
+        NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
             use nexus_ternary_kernels::kquant as kq;
             let Some(crate::sharding::RowEncoding::Blocks { block_elems, block_bytes }) = kquant_row_encoding(entry.dtype)
             else {
@@ -10028,6 +10030,10 @@ pub fn embed_lookup_named(nf: &NexusFile, name: &str, token_id: u32, out: &mut [
                             let b: &[u8; kq::Q4_K_BLOCK_BYTES] =
                                 blk.try_into().map_err(|_| RuntimeError::Format("Q4_K block size".into()))?;
                             kq::dequant_block_q4_k(b, &mut buf);
+                        } else if dt == NexusTensorDtype::Q5_K {
+                            let b: &[u8; kq::Q5_K_BLOCK_BYTES] =
+                                blk.try_into().map_err(|_| RuntimeError::Format("Q5_K block size".into()))?;
+                            kq::dequant_block_q5_k(b, &mut buf);
                         } else {
                             let b: &[u8; kq::Q6_K_BLOCK_BYTES] =
                                 blk.try_into().map_err(|_| RuntimeError::Format("Q6_K block size".into()))?;

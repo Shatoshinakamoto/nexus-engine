@@ -121,6 +121,10 @@ SPEC = {
     "qwen2.5-0.5b-instruct-gguf": dict(repo="Qwen/Qwen2.5-0.5B-Instruct-GGUF",
                                        files=["qwen2.5-0.5b-instruct-q8_0.gguf", "qwen2.5-0.5b-instruct-q4_k_m.gguf"],
                                        role="official GGUF of the model above (Q8_0, Q4_K_M)"),
+    # NFL-2 follow-up (2026-12-08): a Q5_K_M file (Q5_K + Q6_K tensors) for the native Q5_K kernel, Apache-2.0.
+    "qwen2.5-0.5b-instruct-q5km-gguf": dict(repo="Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+                                            files=["qwen2.5-0.5b-instruct-q5_k_m.gguf"],
+                                            role="official Q5_K_M GGUF for the native Q5_K kernel check (NFL-2)"),
     # CWF-10 (2026-12-07): a small coder model for the local-model work loop (nexus-develop work), Apache-2.0.
     "qwen2.5-coder-1.5b-instruct-gguf": dict(repo="Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF",
                                              files=["qwen2.5-coder-1.5b-instruct-q8_0.gguf"],

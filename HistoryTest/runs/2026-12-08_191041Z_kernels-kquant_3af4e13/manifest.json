@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0d99520374cf2400d37294ab92ccd4548e1bd4244ece2ec69fa7d5f6150ec64c",
+   "size": 1481
+  },
+  "command.txt": {
+   "sha256": "c3e2e1466d97d384dbc2e649519be834de104f0616cdad0a5aec14e88f334904",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "561f72f86961d70f1e3fe01853fcb84a46d2545f0d418ab8c0bba36ac0752638",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "d0b80d47533252d9d4613684ee025d1287233ccec2df57ef6fd16aee910c9ab0",
+   "size": 565
+  },
+  "results/summary.txt": {
+   "sha256": "3fd93824bf5074d3bce154fc84b37c247ea18151e2b8cd83349a55eb9a21c6ed",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f65f24dbdb9301238b3d4b2af13878246637d43b133985f438273a9cf76513c",
+  "run_id": "2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24"
+ },
+ "run": {
+  "area": "kernels-kquant",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3af4e136fb7f74178717c53fb2ec5d73dec780e4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:10:41Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_191041Z_kernels-kquant_3af4e13",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "kernels-kquant",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

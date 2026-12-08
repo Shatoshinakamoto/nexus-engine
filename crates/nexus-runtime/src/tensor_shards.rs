@@ -68,6 +68,7 @@ pub fn plan_tensor_shards(
         NexusTensorDtype::Q4_0 => RowEncoding::Q4,
         // NFL-2 (opt-in) in-place K-quant / BF16 tensors.
         NexusTensorDtype::Q4_K => RowEncoding::Blocks { block_elems: 256, block_bytes: 144 },
+        NexusTensorDtype::Q5_K => RowEncoding::Blocks { block_elems: 256, block_bytes: 176 },
         NexusTensorDtype::Q6_K => RowEncoding::Blocks { block_elems: 256, block_bytes: 210 },
         NexusTensorDtype::BF16 => RowEncoding::Blocks { block_elems: 8, block_bytes: 16 },
         NexusTensorDtype::Ternary2BitGrouped => RowEncoding::Ternary {
@@ -296,6 +297,7 @@ fn routed_impl(
             NexusTensorDtype::Q8_0 => matvec_q8_0(count, cols, data, x, output)?,
             NexusTensorDtype::Q4_0 => matvec_q4_0(count, cols, data, x, output)?,
             NexusTensorDtype::Q4_K => nexus_ternary_kernels::kquant::matvec_q4_k(count, cols, data, x, output)?,
+            NexusTensorDtype::Q5_K => nexus_ternary_kernels::kquant::matvec_q5_k(count, cols, data, x, output)?,
             NexusTensorDtype::Q6_K => nexus_ternary_kernels::kquant::matvec_q6_k(count, cols, data, x, output)?,
             NexusTensorDtype::BF16 => nexus_ternary_kernels::kquant::matvec_bf16(count, cols, data, x, output)?,
             NexusTensorDtype::Ternary2BitGrouped => {

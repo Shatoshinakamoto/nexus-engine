@@ -160,6 +160,9 @@ pub enum NexusTensorDtype {
     /// NFL-2 (opt-in): GGML Q4_K kept in place (256 weights per 144-byte super-block).
     #[allow(non_camel_case_types)]
     Q4_K,
+    /// NFL-2 (opt-in): GGML Q5_K kept in place (256 weights per 176-byte super-block).
+    #[allow(non_camel_case_types)]
+    Q5_K,
     /// NFL-2 (opt-in): GGML Q6_K kept in place (256 weights per 210-byte super-block).
     #[allow(non_camel_case_types)]
     Q6_K,
@@ -177,6 +180,7 @@ impl NexusTensorDtype {
             Self::Q4_0 => "Q4_0",
             Self::Ternary2BitGrouped => "Ternary2BitGrouped",
             Self::Q4_K => "Q4_K",
+            Self::Q5_K => "Q5_K",
             Self::Q6_K => "Q6_K",
             Self::BF16 => "BF16",
         }
@@ -1410,6 +1414,7 @@ impl NexusFile {
             NexusTensorDtype::Q8_0 => dequantize(GgmlType::Q8_0, raw, num_elems),
             NexusTensorDtype::Q4_0 => dequantize(GgmlType::Q4_0, raw, num_elems),
             NexusTensorDtype::Q4_K => dequantize(GgmlType::Q4_K, raw, num_elems),
+            NexusTensorDtype::Q5_K => dequantize(GgmlType::Q5_K, raw, num_elems),
             NexusTensorDtype::Q6_K => dequantize(GgmlType::Q6_K, raw, num_elems),
             NexusTensorDtype::BF16 => dequantize(GgmlType::BF16, raw, num_elems),
             NexusTensorDtype::Ternary2BitGrouped => {

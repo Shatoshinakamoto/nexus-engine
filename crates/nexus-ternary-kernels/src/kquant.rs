@@ -37,6 +37,9 @@ pub const QK_K: usize = 256;
 pub const Q4_K_BLOCK_BYTES: usize = 144;
 /// Bytes per Q6_K block: 128 bytes low nibbles, 64 bytes high bits, 16 i8 scales, f16 d.
 pub const Q6_K_BLOCK_BYTES: usize = 210;
+/// Bytes per Q5_K block: f16 d, f16 dmin, 12 bytes of 6-bit scales / mins, 32 bytes of fifth bits, 128 bytes of
+/// nibbles (NFL-2 follow-up, 2026-12-08).
+pub const Q5_K_BLOCK_BYTES: usize = 176;
 
 /// The 6-bit scale and min of sub-block `j` (0..8) of a Q4_K / Q5_K block (ggml `get_scale_min_k4`).
 #[inline]
@@ -69,6 +72,49 @@ pub fn dequant_block_q4_k(b: &[u8; Q4_K_BLOCK_BYTES], y: &mut [f32; QK_K]) {
             y[64 * j + l] = d1 * f32::from(q[l] & 0xf) - mm1;
             y[64 * j + 32 + l] = d2 * f32::from(q[l] >> 4) - mm2;
         }
+    }
+}
+
+/// Q5_K codes of a block (0..31) in natural order: low nibble or high nibble of `qs`, plus the fifth bit from `qh`
+/// (ggml `dequantize_row_q5_K`: for the 64-element chunk `j`, bit `2j` of `qh[l]` lifts the low-nibble code and
+/// bit `2j+1` the high-nibble code by 16).
+#[inline]
+fn q5_k_codes(b: &[u8; Q5_K_BLOCK_BYTES], q: &mut [u8; QK_K]) {
+    let qh = &b[16..48];
+    let qs = &b[48..176];
+    for j in 0..4 {
+        let ql = &qs[32 * j..32 * j + 32];
+        for l in 0..32 {
+            q[64 * j + l] = (ql[l] & 0xf) | (((qh[l] >> (2 * j)) & 1) << 4);
+            q[64 * j + 32 + l] = (ql[l] >> 4) | (((qh[l] >> (2 * j + 1)) & 1) << 4);
+        }
+    }
+}
+
+/// Per-block scalars of a Q4_K / Q5_K block (same header layout): the eight `(d * sc_s, dmin * m_s)` pairs.
+#[inline]
+fn k4_scales(hdr: &[u8]) -> [(f32, f32); 8] {
+    let d = f16_to_f32(u16::from_le_bytes([hdr[0], hdr[1]]));
+    let dmin = f16_to_f32(u16::from_le_bytes([hdr[2], hdr[3]]));
+    let mut sc = [0u8; 12];
+    sc.copy_from_slice(&hdr[4..16]);
+    let mut out = [(0.0f32, 0.0f32); 8];
+    for (s, o) in out.iter_mut().enumerate() {
+        let (a, m) = scale_min_k4(s, &sc);
+        *o = (d * f32::from(a), dmin * f32::from(m));
+    }
+    out
+}
+
+/// Decodes one Q5_K block into `y` (ggml `dequantize_row_q5_K`, one block).
+#[inline]
+pub fn dequant_block_q5_k(b: &[u8; Q5_K_BLOCK_BYTES], y: &mut [f32; QK_K]) {
+    let sm = k4_scales(&b[..16]);
+    let mut q = [0u8; QK_K];
+    q5_k_codes(b, &mut q);
+    for (i, v) in y.iter_mut().enumerate() {
+        let (ds, ms) = sm[i / 32];
+        *v = ds * f32::from(q[i]) - ms;
     }
 }
 
@@ -244,6 +290,32 @@ fn q4_k_row_portable(row: &[u8], x: &[f32], xs: &[f32]) -> f32 {
     reduce_lanes(&r) - m
 }
 
+/// Q5_K row: the Q4_K lane arithmetic (per 32-weight sub-block `R += ds * L`, `M += ms * xsum`) over 5-bit codes.
+fn q5_k_row_portable(row: &[u8], x: &[f32], xs: &[f32]) -> f32 {
+    let mut r = [0.0f32; 8];
+    let mut m = 0.0f32;
+    let mut q = [0u8; QK_K];
+    for (bi, blk) in row.chunks_exact(Q5_K_BLOCK_BYTES).enumerate() {
+        let blk: &[u8; Q5_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+        let sm = k4_scales(&blk[..16]);
+        q5_k_codes(blk, &mut q);
+        for (s, &(ds, ms)) in sm.iter().enumerate() {
+            let xo = bi * QK_K + 32 * s;
+            let mut l = [0.0f32; 8];
+            for k in 0..4 {
+                for i in 0..8 {
+                    l[i] += f32::from(q[32 * s + 8 * k + i]) * x[xo + 8 * k + i];
+                }
+            }
+            for i in 0..8 {
+                r[i] += ds * l[i];
+            }
+            m += ms * xs[bi * 8 + s];
+        }
+    }
+    reduce_lanes(&r) - m
+}
+
 fn q6_k_row_portable(row: &[u8], x: &[f32]) -> f32 {
     let mut r = [0.0f32; 8];
     let mut q = [0i8; QK_K];
@@ -330,6 +402,32 @@ mod avx2 {
     }
 
     #[target_feature(enable = "avx2")]
+    pub(super) unsafe fn q5_k_row(row: &[u8], x: &[f32], xs: &[f32]) -> f32 {
+        let mut r = _mm256_setzero_ps();
+        let mut m = 0.0f32;
+        let mut q = [0u8; QK_K];
+        for (bi, blk) in row.chunks_exact(Q5_K_BLOCK_BYTES).enumerate() {
+            let blk: &[u8; Q5_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+            let sm = k4_scales(&blk[..16]);
+            q5_k_codes(blk, &mut q);
+            for (s, &(ds, ms)) in sm.iter().enumerate() {
+                let xo = bi * QK_K + 32 * s;
+                let mut l = _mm256_setzero_ps();
+                for k in 0..4 {
+                    // SECURITY: 8 bytes at 32s + 8k <= 248, inside the 256-code buffer (CWE-125).
+                    let c8 = _mm_loadl_epi64(q.as_ptr().add(32 * s + 8 * k) as *const __m128i);
+                    let qf = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(c8));
+                    let xv = _mm256_loadu_ps(x.as_ptr().add(xo + 8 * k));
+                    l = _mm256_add_ps(l, _mm256_mul_ps(qf, xv));
+                }
+                r = _mm256_add_ps(r, _mm256_mul_ps(_mm256_set1_ps(ds), l));
+                m += ms * xs[bi * 8 + s];
+            }
+        }
+        store_reduce(r) - m
+    }
+
+    #[target_feature(enable = "avx2")]
     pub(super) unsafe fn q6_k_row(row: &[u8], x: &[f32]) -> f32 {
         let mut r = _mm256_setzero_ps();
         let mut q = [0i8; QK_K];
@@ -400,6 +498,30 @@ pub fn matvec_q4_k(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [
     Ok(())
 }
 
+/// `out = W x` for a row-major Q5_K matrix (`rows x cols`, `cols` a multiple of 256).
+///
+/// # Errors
+/// As [`matvec_q4_k`].
+pub fn matvec_q5_k(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), TernaryError> {
+    let row_bytes = check_args("Q5_K", rows, cols, data, x, out, QK_K, Q5_K_BLOCK_BYTES)?;
+    let xs = xsums32(x);
+    let simd = use_avx2();
+    for (row, o) in data.chunks_exact(row_bytes).zip(out.iter_mut()) {
+        *o = if simd {
+            #[cfg(target_arch = "x86_64")]
+            // SAFETY: as in `matvec_q4_k`.
+            unsafe {
+                avx2::q5_k_row(row, x, &xs)
+            }
+            #[cfg(not(target_arch = "x86_64"))]
+            q5_k_row_portable(row, x, &xs)
+        } else {
+            q5_k_row_portable(row, x, &xs)
+        };
+    }
+    Ok(())
+}
+
 /// `out = W x` for a row-major Q6_K matrix (`rows x cols`, `cols` a multiple of 256).
 ///
 /// # Errors
@@ -451,6 +573,7 @@ pub fn matvec_bf16(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [
 pub fn portable_row(kind: &str, row: &[u8], x: &[f32]) -> Option<f32> {
     match kind {
         "Q4_K" => Some(q4_k_row_portable(row, x, &xsums32(x))),
+        "Q5_K" => Some(q5_k_row_portable(row, x, &xsums32(x))),
         "Q6_K" => Some(q6_k_row_portable(row, x)),
         "BF16" => Some(bf16_row_portable(row, x)),
         _ => None,
@@ -509,7 +632,12 @@ mod tests {
             assert!(((f64::from(g) - e) / scale).abs() < 1e-5, "row {r}: {g} vs {e}");
         }
         // The AVX2 form (when present) and the portable form give the same bits.
-        let kind = match B { Q4_K_BLOCK_BYTES => "Q4_K", Q6_K_BLOCK_BYTES => "Q6_K", _ => unreachable!() };
+        let kind = match B {
+            Q4_K_BLOCK_BYTES => "Q4_K",
+            Q5_K_BLOCK_BYTES => "Q5_K",
+            Q6_K_BLOCK_BYTES => "Q6_K",
+            _ => unreachable!(),
+        };
         let rb = data.len() / rows;
         for r in 0..rows {
             let p = portable_row(kind, &data[r * rb..(r + 1) * rb], &x).unwrap();
@@ -536,6 +664,51 @@ mod tests {
             set_f16(b, 0, k);
             set_f16(b, 2, k + 3);
         }, dequant_block_q4_k, matvec_q4_k);
+    }
+
+    #[test]
+    fn q5_k_matches_dequantised_reference() {
+        let (rows, cols) = (5, 512);
+        let data = bytes(rows * cols / QK_K * Q5_K_BLOCK_BYTES, 13);
+        check::<Q5_K_BLOCK_BYTES>(rows, cols, data, |b, k| {
+            set_f16(b, 0, k);
+            set_f16(b, 2, k + 3);
+        }, dequant_block_q5_k, matvec_q5_k);
+    }
+
+    /// The Q5_K decoder follows ggml's loop literally (pointer walk with shifting masks u1/u2), checked here
+    /// against a direct transcription so the index arithmetic in `q5_k_codes` cannot drift.
+    #[test]
+    fn q5_k_decoder_matches_ggml_loop() {
+        let mut b: [u8; Q5_K_BLOCK_BYTES] = bytes(Q5_K_BLOCK_BYTES, 29).try_into().unwrap();
+        set_f16(&mut b, 0, 2);
+        set_f16(&mut b, 2, 5);
+        let mut got = [0.0f32; QK_K];
+        dequant_block_q5_k(&b, &mut got);
+        let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
+        let dmin = f16_to_f32(u16::from_le_bytes([b[2], b[3]]));
+        let sc: [u8; 12] = b[4..16].try_into().unwrap();
+        let (qh, mut ql) = (&b[16..48], &b[48..176]);
+        let (mut is, mut u1, mut u2, mut y) = (0usize, 1u8, 2u8, 0usize);
+        for _ in (0..QK_K).step_by(64) {
+            let (s1, m1) = scale_min_k4(is, &sc);
+            let (s2, m2) = scale_min_k4(is + 1, &sc);
+            let (d1, mm1, d2, mm2) = (d * f32::from(s1), dmin * f32::from(m1), d * f32::from(s2), dmin * f32::from(m2));
+            for l in 0..32 {
+                let v = d1 * f32::from((ql[l] & 0xf) + if qh[l] & u1 != 0 { 16 } else { 0 }) - mm1;
+                assert_eq!(v.to_bits(), got[y].to_bits(), "element {y}");
+                y += 1;
+            }
+            for l in 0..32 {
+                let v = d2 * f32::from((ql[l] >> 4) + if qh[l] & u2 != 0 { 16 } else { 0 }) - mm2;
+                assert_eq!(v.to_bits(), got[y].to_bits(), "element {y}");
+                y += 1;
+            }
+            ql = &ql[32..];
+            is += 2;
+            u1 <<= 2;
+            u2 <<= 2;
+        }
     }
 
     #[test]

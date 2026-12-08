@@ -1864,3 +1864,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2,2026-12-08T11:45:00Z,nxllm-n4-graph-swarm,38c4ad2,,cloud container,pass,22,0,0,NXLLM N4: graph editor router/cluster/peer nodes drive the swarm split
 2026-12-08_122509Z_nxllm-n9-measured-tune_1fbf62f,2026-12-08T12:25:09Z,nxllm-n9-measured-tune,1fbf62f,,cloud container,partial,4,1,0,NXLLM N9 measured tune trials on Qwen3-0.6B (run 1: tie-break unstable)
 2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24,2026-12-08T12:33:41Z,nxllm-n9-measured-tune,76c9f24,,cloud container,pass,5,0,0,"NXLLM N9 exit gate: measured tune trials on Qwen3-0.6B (run 2, deterministic tie rule)"
+2026-12-08_191041Z_kernels-kquant_3af4e13,2026-12-08T19:10:41Z,kernels-kquant,3af4e13,,cloud container,pass,5,0,0,kernels-kquant
+2026-12-08_191045Z_runtime-kquant-native_3af4e13,2026-12-08T19:10:45Z,runtime-kquant-native,3af4e13,,cloud container,pass,2,0,0,runtime-kquant-native

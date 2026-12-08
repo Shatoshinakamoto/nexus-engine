@@ -1429,6 +1429,20 @@
           "sha256": "4fbcf0ebe55a0984f5a5e00d8c4521d52359af7229bb4d81890039d2aa16dd7c"
         }
       ]
+    },
+    "qwen2.5-0.5b-instruct-q5km-gguf": {
+      "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+      "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "official Q5_K_M GGUF for the native Q5_K kernel check (NFL-2)",
+      "files": [
+        {
+          "path": "qwen2.5-0.5b-instruct-q5_k_m.gguf",
+          "size": 522186592,
+          "sha256": "041474553fcabfc2a2d67903f9d2c2e50bd92528e670da4f33b5d0ce6e59fd55"
+        }
+      ]
     }
   }
 }

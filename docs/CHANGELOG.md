@@ -1,3 +1,14 @@
+## 2026-12-08 - Native Q5_K kernel (NFL-2 follow-up)
+
+### Added
+- `nexus-ternary-kernels::kquant`: `Q5_K_BLOCK_BYTES`, `dequant_block_q5_k`, `matvec_q5_k` (portable + AVX2, same
+  bits). `NexusTensorDtype::Q5_K`; with `NEXUS_KQUANT_NATIVE=1` Q5_K tensors stay in place in every matvec path,
+  the shard planner and embedding lookup. Qwen 2.5 0.5B `Q5_K_M`: greedy tokens equal, 7.3e-4 of the logit range vs a
+  full F16 transcode ([`2026-12-08_191041Z`](../HistoryTest/runs/2026-12-08_191041Z_kernels-kquant_3af4e13/RUN.md),
+  [`2026-12-08_191045Z`](../HistoryTest/runs/2026-12-08_191045Z_runtime-kquant-native_3af4e13/RUN.md)).
+- `scripts/real/fetch_models.py` / `models.lock.json`: `qwen2.5-0.5b-instruct-q5km-gguf` (official Qwen GGUF,
+  Apache-2.0, pinned revision and sha256).
+
 ## 2026-12-08 - NXLLM N9 measured tune (exit gate)
 ### Added
 - `scripts/real/nxllm_n9_measured_tune.py`: analytic `/v1/nexus/tune-for-device` preflight plus measured

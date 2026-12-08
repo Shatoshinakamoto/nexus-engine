@@ -1,3 +1,15 @@
+## 2026-12-08 — Native Q5_K kernel input checks (NFL-2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-125, CWE-190 (none filed)
+- **Severity:** none (new opt-in kernel, checked before use)
+- **Affected:** crates/nexus-ternary-kernels/src/kquant.rs, nexus-runtime matvec paths, nexus-ollama dtype mapping
+- **What changed:** the Q5_K kernel uses the same `check_args` as Q4_K / Q6_K (overflow-checked sizes, exact byte
+  length, whole blocks per row) before any read; AVX2 loads stay inside a 256-byte code buffer. The model file comes
+  from a new pinned lock entry (revision + sha256, Apache-2.0).
+- **Why it is secure now:** a short, padded or mis-sized Q5_K tensor is refused instead of read out of bounds; the
+  AVX2 and portable forms give the same bits, so results do not depend on the CPU.
+- **Verification:** [`2026-12-08_191041Z_kernels-kquant_3af4e13`](../HistoryTest/runs/2026-12-08_191041Z_kernels-kquant_3af4e13/RUN.md) (malformed input refused), [`2026-12-08_191045Z_runtime-kquant-native_3af4e13`](../HistoryTest/runs/2026-12-08_191045Z_runtime-kquant-native_3af4e13/RUN.md).
+
 ## 2026-12-08 - .nxm v2 readers: absent (0, 0) segments accepted, bounds checks kept
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-125, CWE-20 (controls kept)

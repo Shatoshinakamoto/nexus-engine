@@ -4,7 +4,7 @@
 
 GGUF models are mostly published as K-quants (`Q4_K_M` mixes `Q4_K` and `Q6_K`). Until now the direct loader widened
 every K-quant and BF16 tensor to `Q8_0` at load: one dequantise pass over the whole model and about 1.06 bytes of RAM
-per weight. With `NEXUS_KQUANT_NATIVE=1`, `Q4_K`, `Q6_K` and `BF16` tensors stay in place (memory-mapped from the
+per weight. With `NEXUS_KQUANT_NATIVE=1`, `Q4_K`, `Q5_K` (since 2026-12-08), `Q6_K` and `BF16` tensors stay in place (memory-mapped from the
 GGUF) and run on native kernels instead. Measured on the cloud box (4 vCPU) with Qwen 2.5 7B `Q4_K_M` ([`2026-12-07_212515Z_runtime-kquant-native_3ea4556`](../../HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md)):
 
 | | Default (transcode to Q8_0) | `NEXUS_KQUANT_NATIVE=1` |
@@ -20,13 +20,13 @@ measured it; see "Later PC pass" in [`NATIVE-FORMAT-LOADING-PLAN.md`](../roadmap
 
 ## 2. How it works
 
-- `nexus-ollama`: `engine_dtype_for` maps `Q4_K` / `Q6_K` / `BF16` to new manifest dtypes (`NexusTensorDtype::Q4_K`,
-  `Q6_K`, `BF16`) only when the switch is on, so the direct loader borrows them in place. Everything else (Q5_0, IQ,
+- `nexus-ollama`: `engine_dtype_for` maps `Q4_K` / `Q5_K` / `Q6_K` / `BF16` to new manifest dtypes (`NexusTensorDtype::Q4_K`,
+  `Q5_K`, `Q6_K`, `BF16`) only when the switch is on, so the direct loader borrows them in place. Everything else (Q5_0, IQ,
   ...) is transcoded as before.
 - `nexus-ternary-kernels::kquant`: block decoders port ggml's `dequantize_row_q4_K` / `_q6_K` (MIT) and equal
   `nexus_ollama::dequantize` bit for bit (used for embedding rows). The matvec kernels regroup the same dot product
   per sub-block: `sum_s d*sc_s * (codes . x) - dmin*m_s * sum(x)` for Q4_K, `d*sc_g * ((q-32) . x)` per 16-weight
-  group for Q6_K, in eight fixed lanes with plain multiply then add. An AVX2 form and a portable form follow the same
+  group for Q6_K, and Q4_K's form over 5-bit codes (fifth bit from `qh`) for Q5_K, in eight fixed lanes with plain multiply then add. An AVX2 form and a portable form follow the same
   steps and give the same bits (tested), so a row's result does not depend on the CPU, thread count or row shard.
 - `nexus-runtime`: the new dtypes run in the serial, row-sharded and batched matvec paths (batched runs one item at a
   time for these types), the shard planner (`RowEncoding::Blocks`), and embedding lookup. The NNS activation gate has
@@ -60,7 +60,9 @@ None new. Ports of ggml reference code (MIT, credited in the file header).
 
 - Decode is 0.92x of the Q8_0 path on the compute-bound cloud box; prefill is slower (no multi-input kernel for these
   types yet, and the first pass reads the file from disk).
-- Q5_K, Q3_K, Q2_K and IQ types are still transcoded (`NFL-2` follow-ups, `NFL-2b`).
+- Q3_K, Q2_K and IQ types are still transcoded. Q3_K / Q2_K kernels are not planned until a model people use needs
+  them (owner rule: build only what a measurement shows helps; `Q3_K_*` / `Q2_K` files are rare and low quality);
+  IQ types are `NFL-2b`.
 - Results differ slightly from the default Q8_0 transcode (that transcode is itself lossy: 2.5e-2 of the logit range on
   7B); the native path is the closer one to the file's own weights.
 
@@ -76,4 +78,5 @@ None new. Ports of ggml reference code (MIT, credited in the file header).
 
 - Kernels vs float64 reference, AVX2 = portable, shard = whole: [`2026-12-07_212451Z_kernels-kquant_3ea4556`](../../HistoryTest/runs/2026-12-07_212451Z_kernels-kquant_3ea4556/RUN.md).
 - Decoders = load-time dequantiser; real Qwen 2.5 0.5B vs Q8_0 and F16 transcodes: [`2026-12-07_212451Z_runtime-kquant-native_3ea4556`](../../HistoryTest/runs/2026-12-07_212451Z_runtime-kquant-native_3ea4556/RUN.md).
+- Q5_K (2026-12-08): kernel tests [`2026-12-08_191041Z_kernels-kquant_3af4e13`](../../HistoryTest/runs/2026-12-08_191041Z_kernels-kquant_3af4e13/RUN.md); official Qwen 2.5 0.5B `Q5_K_M` in place, like for like with F16 7.3e-4 of the logit range, greedy tokens equal, decode 33.9 vs 31.0 tok/s for the Q8_0 transcode [`2026-12-08_191045Z_runtime-kquant-native_3af4e13`](../../HistoryTest/runs/2026-12-08_191045Z_runtime-kquant-native_3af4e13/RUN.md).
 - Qwen 2.5 7B Q4_K_M speed and tokens on the cloud box: [`2026-12-07_212515Z_runtime-kquant-native_3ea4556`](../../HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md).
