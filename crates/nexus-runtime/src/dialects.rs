@@ -68,6 +68,21 @@ pub fn adapters() -> &'static [DialectAdapter] {
             route: "POST /sdapi/v1/txt2img",
             status: "translation implemented; decode waits on the declared image backend (UNX-D6)",
         },
+        // CAP-560 polyglot gateway (fourth mode Domain XIV, 2026-12-08): both off by default like the rest.
+        DialectAdapter {
+            id: "openai-assistants",
+            dialect: "OpenAI Assistants (assistants, threads, messages, runs)",
+            parity: "CAP-560",
+            route: "POST /v1/assistants, /v1/threads/*",
+            status: "synchronous runs implemented; decode rides the neutral chat surface; no file search or code tools",
+        },
+        DialectAdapter {
+            id: "mcp-server",
+            dialect: "Model Context Protocol server (JSON-RPC 2.0 over HTTP POST)",
+            parity: "CAP-560",
+            route: "POST /mcp",
+            status: "initialize, ping, tools/list and tools/call (nexus_chat, nexus_models); no SSE sessions",
+        },
     ];
     ADAPTERS
 }
@@ -699,10 +714,12 @@ mod tests {
     #[test]
     fn adapters_are_declared_with_parity_rows_and_off_by_default() {
         let list = adapters();
-        assert_eq!(list.len(), 3);
+        assert_eq!(list.len(), 5);
         assert_eq!(list[0].parity, "PAR-B3");
         assert_eq!(list[1].parity, "PAR-B4");
         assert_eq!(list[2].parity, "J1");
+        assert_eq!(list[3].parity, "CAP-560");
+        assert_eq!(list[4].parity, "CAP-560");
         for a in list {
             assert!(a.status.len() > 20, "{}", a.id);
             assert!(a.route.starts_with("POST "), "{}", a.id);

@@ -1283,6 +1283,11 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     // SECURITY: the telemetry stream reveals what the machine is working on (shared fourth mode
     // telemetry quality, CWE-200/CWE-306): token required, cross-origin refused.
     "/v1/nexus/telemetry/",
+    // SECURITY: the debugger WebSocket shows live tokens and logits of a paused generation, the atlas map
+    // describes local model files, and NEXUS-Wire drives generation over a socket (CAP-550/554/559, CWE-306/200).
+    "/v1/nexus/debug/",
+    "/v1/nexus/atlas/",
+    "/v1/nexus/wire",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1379,6 +1384,11 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/diagnostics/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
+    // SECURITY: state-patch streams write a SQLite store, the debugger pauses/edits generations and the tuner
+    // spends minutes of CPU on trials (CAP-544/550/552, CWE-306, CWE-400).
+    "/v1/nexus/stream/",
+    "/v1/nexus/debug/",
+    "/v1/nexus/tuner/",
     // SECURITY: the latent bus carries agents' internal state between slices (CAP-543, CWE-306).
     "/v1/nexus/latent/",
     "/v1/nexus/sweeps/step",
@@ -2557,6 +2567,26 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/latent/exchange", post(handle_v1_nexus_latent_exchange))
         // Fourth mode CAP-553: one-click .nxrepro failure-reproduction bundle (management route).
         .route("/v1/nexus/repro/pack", post(crate::repro_route::handle_v1_nexus_repro_pack))
+        // Fourth mode Domain XIV (2026-12-08, fourth_mode_xiv_api.rs). CAP-544 streaming state patches, CAP-550
+        // breakpoint debugger (+ WebSocket), CAP-552 tuner profile, CAP-554 atlas map and CAP-559 NEXUS-Wire are
+        // management routes (token + local Origin); CAP-560 Assistants/MCP are dialect adapters, off by default.
+        .route("/v1/nexus/stream/state-patch", post(crate::fourth_mode_xiv_api::handle_state_patch))
+        .route("/v1/nexus/debug/breakpoint", post(crate::fourth_mode_xiv_api::handle_debug))
+        .route("/v1/nexus/debug/breakpoint/ws", get(crate::fourth_mode_xiv_api::handle_debug_ws))
+        .route("/v1/nexus/tuner/profile", post(crate::fourth_mode_xiv_api::handle_tuner_profile))
+        .route("/v1/nexus/atlas/map", get(crate::fourth_mode_xiv_api::handle_atlas_map))
+        .route("/v1/nexus/wire", get(crate::fourth_mode_xiv_api::handle_wire))
+        .route("/v1/assistants", post(crate::fourth_mode_xiv_api::handle_assistant_create))
+        .route("/v1/assistants/:id", get(crate::fourth_mode_xiv_api::handle_assistant_get))
+        .route("/v1/threads", post(crate::fourth_mode_xiv_api::handle_thread_create))
+        .route(
+            "/v1/threads/:id/messages",
+            post(crate::fourth_mode_xiv_api::handle_thread_message_add)
+                .get(crate::fourth_mode_xiv_api::handle_thread_messages),
+        )
+        .route("/v1/threads/:id/runs", post(crate::fourth_mode_xiv_api::handle_thread_run))
+        .route("/v1/threads/:id/runs/:run_id", get(crate::fourth_mode_xiv_api::handle_thread_run_get))
+        .route("/mcp", post(crate::fourth_mode_xiv_api::handle_mcp))
         // Shared fourth mode telemetry quality: 60 Hz-limited SSE stream (management route).
         .route("/v1/nexus/telemetry/stream", get(crate::telemetry_bus::handle_telemetry_stream))
         .route("/v1/nexus/telemetry/recent", get(crate::telemetry_bus::handle_telemetry_recent))

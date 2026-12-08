@@ -335,6 +335,7 @@ pub mod swarm_stage;
 pub mod swarm_manifest;
 pub mod vision;
 pub mod vision_gemma3;
+pub mod fourth_mode_xiv_api;
 pub mod vision_qwen2vl;
 pub mod vision_input;
 pub mod voice_cascade;

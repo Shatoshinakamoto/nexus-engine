@@ -84,7 +84,7 @@ thiserror = "1.0"
 # SECURITY: Rust regex crate uses finite automata guaranteeing linear O(N) time and immunity to ReDoS (CWE-1333)
 regex = "1.10"
 tokio = { version = "1.40", features = ["full"] }
-axum = "0.7"
+axum = { version = "0.7", features = ["ws"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 # Native CPU inference for the real media backends (Whisper transcription, text classifiers, image generation).
 # Hugging Face's Rust ML stack, Apache-2.0/MIT, memory-safe; exact pins (SSDF PW.4). CVE status: see docs/SECURITY-LOG.md.

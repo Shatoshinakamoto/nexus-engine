@@ -1,3 +1,20 @@
+## 2026-12-08 - Fourth mode Domain XIV endpoints: CAP-544, 550, 552, 554, 559, 560
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_xiv_api.rs` ([features/fourth-mode-domain-xiv-endpoints.md](features/fourth-mode-domain-xiv-endpoints.md)):
+  CAP-544 `POST /v1/nexus/stream/state-patch` (RFC 6902 batches, schema subset, SQLite with citations + state hash,
+  NDJSON); CAP-550 `POST /v1/nexus/debug/breakpoint` + `GET /v1/nexus/debug/breakpoint/ws` (watch conditions, step,
+  working-memory edit into the live KV context, live sampler params); CAP-552 `POST /v1/nexus/tuner/profile` (paired
+  interleaved CPU trials, RAM cap, quality floor, bandwidth-bound infeasibility); CAP-554 `GET /v1/nexus/atlas/map`
+  (slices, centroids, verified `.nxdelta` growth); CAP-559 `GET /v1/nexus/wire` (NEXUS-Wire v1 framed WebSocket,
+  8 typed channels, up to 8 streams); CAP-560 dialect adapters `openai-assistants` (`/v1/assistants`, `/v1/threads/*`)
+  and `mcp-server` (`POST /mcp`), off by default.
+- Tests `crates/nexus-runtime/tests/fourth_mode_xiv_api.rs` (6, added to the fourth mode evidence `TEST_FILES`).
+
+### Changed
+- Workspace `axum` enables the `ws` feature; `nexus-runtime` dev-dependency `tokio-tungstenite =0.24.0` (tests only).
+- `/v1/nexus/dialects` now lists 5 adapters (`runtime_integration` dialect test updated).
+
 ## 2026-12-08 - Memory arbiter wired into engine loads (UNX-RUN-25)
 
 ### Added

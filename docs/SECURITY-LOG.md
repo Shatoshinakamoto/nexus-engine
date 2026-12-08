@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Fourth mode Domain XIV endpoints (CAP-544/550/552/554/559/560) and WebSocket support
+- **Type:** hardening (new attack surface added with controls)
+- **CVE / CWE / advisory:** none; CWE-306, CWE-346, CWE-350, CWE-89, CWE-117, CWE-20, CWE-22, CWE-330, CWE-345, CWE-400, CWE-209
+- **Severity:** none (no advisory)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_xiv_api.rs`, `server.rs` (routes, management prefixes), `api_surface.rs`, `dialects.rs`, workspace `Cargo.toml` (axum `ws`), `crates/nexus-runtime/Cargo.toml` (dev-dependency)
+- **What changed:** six new route families. State-patch, debugger, tuner, atlas and NEXUS-Wire are management routes (token + local Origin, WebSocket upgrades included); Assistants and MCP are dialect adapters, off by default; MCP refuses a non-local `Origin` (DNS rebinding). SQL uses bound parameters only; stream ids and debugger slots are allow-listed; citations refuse control characters; body, frame, message, op, state and session counts are capped; ids come from `ring::rand::SystemRandom`; `.nxdelta` growth history is chain- and base-verified before use.
+- **Dependencies:** axum `ws` adds tokio-tungstenite 0.24.0, tungstenite 0.24.0, utf-8 0.7.6 (sha1 0.10.7 and data-encoding 2.11.1 already locked); OSV queried 2026-12-08: no advisories. `sha1` is only the RFC 6455 handshake hash, not a security use. Test-only `tokio-tungstenite =0.24.0` dev-dependency is the same lock entry.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7), input validation at the boundary (ASVS V5), bounded resources (NIST SC-5), integrity checks on stored history (NIST SI-7).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_api` 6/6 (each checks the 401 without a token and malformed input), lib `dialects`/`api_surface`/`is_management` 13/13, `runtime_integration dialect_adapters` 1/1; evidence run listed in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-08 — Memory arbiter enforces real engine loads (UNX-RUN-25)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400, CWE-770, CWE-362 (none assigned)
