@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e10f9205d85fbb71c0118bec5cf269e7ef161b810b60570a2091054ab2586dc3",
+   "size": 1623
+  },
+  "command.txt": {
+   "sha256": "7ea0c09324a8e03901662b23d2783876d625f1b8cb79b44e53df55c63956aed5",
+   "size": 237
+  },
+  "environment.md": {
+   "sha256": "8e6d010d1485a4fe9ddc764fab6261efc93ba7eac29ea5f8f6ad1c874e2f4224",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "12e6a3fa33875212f34c90e26a033b9f0a066d1efb5b5dded5ed73d426d33259",
+   "size": 115288
+  },
+  "results/summary.txt": {
+   "sha256": "1d921b90104bbb652404a8266df34aac64894abad79c1c710a4f440028b2bad9",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4b252131c1536d80e5f16b05b2fc83972b3032924e011e70d3f47b3cc7de1af5",
+  "run_id": "2026-12-08_204305Z_tool-share_f4441f6"
+ },
+ "run": {
+  "area": "tool-share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f4441f6d20887d60072540c5d336e7a696b99aab",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T20:45:06Z",
+  "dirty": true,
+  "duration_s": 63.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_204506Z_tool-share_f4441f6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 429,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "p2p-porting-desktop-redesign",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Phase 10 desktop: claude-ui suite + core/parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

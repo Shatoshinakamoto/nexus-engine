@@ -22,24 +22,30 @@ Ollama is needed: the node attaches and is approved without serving a prompt.
 | `--work` | path | a new temp folder | Scratch folder for builds, the gateway setup folder, the models folder and logs. Must be empty or absent. |
 | `-h`, `--help` | none | | Show help. |
 
-## What it checks (19 steps)
+## What it checks (25 steps)
 
 Build gateway, node and gencert; make a test certificate (the CA key is deleted afterwards); start the gateway and
 the runtime; gateway status (configured, certificate expiry); create a user key (secret only in a 0600 file, not in
 the answer); list keys without secrets; issue a join file (path only); prepare and start the node from that join
 file; the node attaches and waits for approval; the node's live readings (hardware and bounds) reach the runtime;
-approve; revoke; a malformed peer id is refused (400); delete the key; stop the node.
+approve; revoke; a malformed peer id is refused (400); then the tool-share connector (desktop Phase 10, gateway
+started with `GATEWAY_TOOL_SHARES=on`): create a project over TLS with the test CA, list the local MCP tools from a
+loopback stand-in, start a share with the pasted CA (key not echoed), see the connector's heartbeat and the
+`peer_e2e__notes__find` tool name on the gateway, read the status without the key, stop and see the share gone (404);
+delete the key; stop the node. Feature page: [features/tool-share-connector.md](../features/tool-share-connector.md).
 
 ## Environment, exit codes, output
 
 Reads no environment variables of its own. The children get a minimal environment it builds:
 `NEXUS_P2P_GATEWAY_SETUP_DIR`, `NEXUS_SUPERVISOR_DIR` (the folder holding the built `p2p-node`) and
-`NEXUS_SUPERVISOR_SWEEP=0` for the runtime. Prints `PASS`/`FAIL` lines then one JSON line
+`NEXUS_SUPERVISOR_SWEEP=0`, and `NEXUS_MCP_GATEWAY_URL` / `NEXUS_MCP_GATEWAY_TOKEN` (a loopback MCP stand-in
+run by the script with a fresh 32-byte token) for the runtime; `GATEWAY_TOOL_SHARES=on` for the gateway. Prints `PASS`/`FAIL` lines then one JSON line
 `{"passed": N, "failed": M, "work": "<folder>"}`. Exit `0` only when every check passed, `1` otherwise, `2` when
 port 8090 is busy or arguments are wrong.
 
 ## Security
 
+* The gateway API is reached over TLS with only the test CA trusted (verification on, CWE-295).
 * Every listener binds 127.0.0.1; the join file's node port is P2P-AI's fixed 8090.
 * Admin key and enrolment token are fresh CSPRNG values (`secrets.token_urlsafe`), written 0600, never printed
   (CWE-532). Child processes run from argument lists, no shell (CWE-78).

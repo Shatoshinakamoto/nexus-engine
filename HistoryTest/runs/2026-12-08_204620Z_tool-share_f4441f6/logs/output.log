@@ -1,0 +1,27 @@
+PASS build p2p-gateway
+PASS build p2p-node
+PASS build gencert
+PASS test certificate (2026/12/08 20:46:22 gencert: wrote /tmp/p2pe2e-9/setup/tls/ca/ca.pem (trust this) and /tmp/p2pe2e-9/setup/tls/server/
+)
+PASS gateway started
+PASS runtime started
+PASS gateway configured ({'ca_certificate': {'days_left': 824, 'not_after_unix': 1868042782}, 'configured': True, 'setup_env': 'NEXUS_P2P_GATEWAY_SETUP_DIR', 'tls_certificate': {'days_left': 0, 'not_after_unix': 1796849182}})
+PASS key created, secret only in a 0600 file (status 200)
+PASS key listed without its secret (status 200)
+PASS join file issued (path only) (status 200)
+PASS node prepared ({'models': ['qwen2.5:0.5b'], 'node_name': 'nexus-desktop-e2e', 'prepared': True})
+PASS node started under the supervisor ({'health': {'consecutive_failures': 0, 'killed_unhealthy': 0, 'last_ok': None, 'probe': False, 'probes': 0}, 'isolation': None, 'last_exit_code': None, 'max_restarts': 5, 'name': 'p2p-node', 'pid': 6711, 'reason': None, 'restarts': 0, 'state': 'running', 'total_crashes': 0, 'uptime_ms': 0})
+PASS node attached and waits for approval ({'peer_id': '09385068bb40a71f6f87eb0ace9ee8d3fd573236', 'node_name': 'nexus-desktop-e2e-093850', 'routed': False, 'approved': False, 'claimed': {'vram_gb': 0.0, 'ram_gb': 15.71, 'cpu_cores': 4.0}, 'mo)
+PASS node live readings (hardware + bounds) reach the desktop ({'hardware': {'cpu_cores': 4, 'gpus': [], 'ram_gb': 15.710247039794922}, 'jobs': None, 'limits': {'max_cpu_util_pct': 95, 'max_gpu_util_pct': 95, 'max_ram_util_pct': 95}, 'loaded': [], 'mode': 'PUBLIC)
+PASS node approved (status 200)
+PASS node approval revoked (status 200)
+PASS malformed peer id refused (status 400)
+PASS project created on the gateway (status 201 {'bytes': 0, 'created_at': 1796762784, 'description': '', 'file_count': 0, 'id': '83ed3521f2ec14069c1ece657502716c', 'members': {}, 'name': 'e2e share', 'object)
+PASS local MCP tools listed ({'tools': [{'level': 'readonly', 'purpose': 'Find notes', 'schema': {'type': 'object'}, 'server': 'notes', 'shareable': True, 'tool': 'find'}]})
+PASS tool share started on the real gateway, key not echoed (status 201 {'id': 'shr_fe4c88fba4575f0a', 'state': 'running'})
+PASS gateway sees the share's tools and the connector's heartbeat ({'calls': 0, 'created_at': 1796762784, 'expires_at': 1796769984, 'id': 'shr_fe4c88fba4575f0a', 'last_poll_at': 1796762784, 'name': 'e2e', 'object': 'tool_share', 'project_id': '83ed3521f2ec14069c1ece6)
+PASS status shows the running share without the key ({'history': [], 'mcp_configured': True, 'pending': [], 'shares': [{'answered': 0, 'declined': 0, 'expires_at': 1796769984, 'failed': 0, 'gateway': 'https://127.0.0.1:41115', 'id': 'shr_fe4c88fba4575f0)
+PASS tool share stopped and deleted on the gateway (status 200)
+PASS key deleted (status 200)
+PASS node stopped (status 200)
+{"passed": 25, "failed": 0, "work": "/tmp/p2pe2e-9"}

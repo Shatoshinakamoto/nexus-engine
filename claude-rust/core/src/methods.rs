@@ -172,7 +172,7 @@ pub const PROXY_ACTIONS: [&str; 47] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 129] = [
+pub const RUNTIME_ACTIONS: [&str; 134] = [
     "health",
     "models",
     "safeguardsGet",
@@ -292,6 +292,12 @@ pub const RUNTIME_ACTIONS: [&str; 129] = [
     "p2pGatewayKeyUpdate",
     "p2pGatewayKeyDelete",
     "p2pGatewayJoinFile",
+    // Phase 10: share local MCP tools into a P2P-AI project (tool share connector).
+    "toolShareStatus",
+    "toolShareLocalTools",
+    "toolShareStart",
+    "toolShareStop",
+    "toolShareDecide",
     // Big-model slices (plan, run, fuse), GPU single-tensor offload, `.nxu` sign/pack/unpack, music and speech
     // streams; long work runs as runtime tasks the window polls and can cancel.
     "slicesPlan",
@@ -340,7 +346,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 48] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 51] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -355,6 +361,10 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 48] = [
     "p2pGatewayKeyUpdate",
     "p2pGatewayKeyDelete",
     "p2pGatewayJoinFile",
+    // Phase 10: starting or stopping a tool share and deciding a waiting call.
+    "toolShareStart",
+    "toolShareStop",
+    "toolShareDecide",
     "sweepPeersAdd",
     "sweepPeersRemove",
     "tuneForDeviceApply",

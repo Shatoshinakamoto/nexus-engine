@@ -1,0 +1,26 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1m 56s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-af286a67fa86dc4b)
+
+running 9 tests
+test mesh_egress::tests::pem_blocks_and_invalid_utf8_are_handled ... ok
+test mesh_egress::tests::every_path_has_a_name_and_an_action ... ok
+test tool_share_connector::tests::calls_resolve_only_to_tools_of_the_share ... ok
+test mesh_egress::tests::every_marker_is_found_at_a_boundary_and_not_inside_a_word ... ok
+test mesh_egress::tests::mesh_delta_scrubs_fields_the_write_path_left_alone ... ok
+test tool_share_connector::tests::bodies_refuse_unknown_fields ... ok
+test tool_share_connector::tests::names_follow_the_gateways_patterns ... ok
+test tool_share_connector::tests::gateway_urls_are_https_or_loopback_http_only ... ok
+test tool_share_connector::tests::results_with_credentials_or_too_large_never_leave ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 1145 filtered out; finished in 0.00s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3.31s
+     Running tests/tool_share_flow.rs (target/debug/deps/tool_share_flow-598d083aa6efd681)
+
+running 1 test
+test share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+

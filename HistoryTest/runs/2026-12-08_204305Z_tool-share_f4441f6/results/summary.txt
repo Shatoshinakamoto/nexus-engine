@@ -1,0 +1,11 @@
+id: 2026-12-08_204305Z_tool-share_f4441f6
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 10
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 120.2
+commit: f4441f6d20887d60072540c5d336e7a696b99aab
+machine: cloud

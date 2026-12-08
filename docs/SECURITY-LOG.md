@@ -1,3 +1,20 @@
+## 2026-12-08 - Tool-share connector (desktop Phase 10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-862, CWE-807, CWE-200, CWE-522, CWE-532, CWE-918, CWE-295, CWE-20, CWE-400
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** crates/nexus-runtime/src/tool_share_connector.rs, mesh_egress.rs, server.rs; claude-ui ToolShare.tsx,
+  Tools.tsx, bridge types/endpoints; claude-rust core methods.rs. No new dependency.
+- **What changed:** this desktop can lend chosen local MCP tools to agent runs in a P2P-AI project.
+- **Why it is secure now:** calls resolve only against the share's own tool list (AC-3); the approval level comes
+  from the local MCP card, never the remote call (CWE-807); write/destructive and `ask_owner` calls wait for the
+  person, max 16 waiting, declined after 240 s; results pass the shared egress secret check and a 48 KiB cap
+  (CWE-200); the API key stays in memory, is never returned or logged, and start/stop/decide are sensitive desktop
+  actions whose audit keeps only a digest (CWE-522, CWE-532, AU-2); gateway URL https or loopback http, no redirects,
+  MCP loopback only (CWE-918); a pasted CA is the only trusted root, verification never off (CWE-295, SC-8).
+- **Verification:** `HistoryTest/runs/2026-12-08_204305Z_tool-share_f4441f6` (runtime 9 + flow 1 pass),
+  `HistoryTest/runs/2026-12-08_204506Z_tool-share_f4441f6` (UI 429, core 363, parity 13 pass),
+  `HistoryTest/runs/2026-12-08_204620Z_tool-share_f4441f6` (real gateway e2e 25/25); gitleaks clean on all three.
+
 ## 2026-12-08 - Latent packets between NEXUS peers (P2PG extension)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-290, CWE-347, CWE-294, CWE-770, CWE-20, CWE-798

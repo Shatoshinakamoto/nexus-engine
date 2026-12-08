@@ -438,6 +438,12 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   p2pGatewayKeyUpdate: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/keys/update", body: pick(obj(b), ["id", "monthly_cap", "min_trust"]) }),
   p2pGatewayKeyDelete: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/keys/delete", body: pick(obj(b), ["id"]) }),
   p2pGatewayJoinFile: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/join-file", body: pick(obj(b), ["hours"]) }),
+  // Phase 10 tool share connector: documented keys only; levels come from the local MCP gateway (CWE-915).
+  toolShareStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control/tool-share" }),
+  toolShareLocalTools: () => ({ method: "GET", path: "/v1/nexus/p2p/control/tool-share/local-tools" }),
+  toolShareStart: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/tool-share/start", body: pick(obj(b), ["gateway_url", "api_key", "ca_pem", "project_id", "name", "tools", "ttl_s"]) }),
+  toolShareStop: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/tool-share/stop", body: pick(obj(b), ["id"]) }),
+  toolShareDecide: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/tool-share/decide", body: pick(obj(b), ["call_id", "approve"]) }),
   slicesPlan: (b) => ({ method: "POST", path: "/v1/nexus/slices/plan", body: pick(obj(b), ["model", "max_slice_mib"]) }),
   sliceRunStart: (b) => ({
     method: "POST",

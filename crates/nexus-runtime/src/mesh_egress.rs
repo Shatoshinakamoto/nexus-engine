@@ -12,6 +12,7 @@
 //   - LedgerExport: rows exported as a `.nxdataset` training source (`dataset_ledger_export`) -> refuse.
 //   - PublicDiagnostics: the DIAG-6 public report shared on the swarm (`diagnostics_public`) -> refuse.
 //   - LatentPacket: slice and provenance ids in a latent thought packet sent over P2PG (`p2pg_latent`) -> refuse.
+//   - ToolShareResult: a local tool's result sent to another member's agent run (`tool_share_connector`) -> refuse.
 //   Not text, so not here: swarm stage traffic (residual activations, SWM-D7), slice pieces (weights),
 //   `.nxu` / `.nxn` blobs (signed tensors; their manifests carry hashes, tensor names and keys only).
 // Security controls:
@@ -66,12 +67,19 @@ pub enum EgressPath {
     PublicDiagnostics,
     /// Ids in a latent thought packet sent to a NEXUS peer over P2PG (plan C1, `p2pg_latent`).
     LatentPacket,
+    /// A local tool's result returned to another member's agent run (Phase 10, `tool_share_connector`).
+    ToolShareResult,
 }
 
 impl EgressPath {
     /// All outbound text paths, in a fixed order.
-    pub const ALL: [EgressPath; 4] =
-        [EgressPath::MeshDelta, EgressPath::LedgerExport, EgressPath::PublicDiagnostics, EgressPath::LatentPacket];
+    pub const ALL: [EgressPath; 5] = [
+        EgressPath::MeshDelta,
+        EgressPath::LedgerExport,
+        EgressPath::PublicDiagnostics,
+        EgressPath::LatentPacket,
+        EgressPath::ToolShareResult,
+    ];
 
     /// Fixed name used in refusals and logs.
     pub fn name(self) -> &'static str {
@@ -80,6 +88,7 @@ impl EgressPath {
             EgressPath::LedgerExport => "ledger_export",
             EgressPath::PublicDiagnostics => "public_diagnostics",
             EgressPath::LatentPacket => "latent_packet",
+            EgressPath::ToolShareResult => "tool_share_result",
         }
     }
 
@@ -88,7 +97,11 @@ impl EgressPath {
         match self {
             EgressPath::MeshDelta => EgressAction::Scrub,
             // SECURITY: latent packet ids are signed as sent; scrubbing would change them, so refuse instead.
-            EgressPath::LedgerExport | EgressPath::PublicDiagnostics | EgressPath::LatentPacket => EgressAction::Refuse,
+            // SECURITY: a tool result is withheld whole rather than half-redacted (the run gets a fixed error).
+            EgressPath::LedgerExport
+            | EgressPath::PublicDiagnostics
+            | EgressPath::LatentPacket
+            | EgressPath::ToolShareResult => EgressAction::Refuse,
         }
     }
 }

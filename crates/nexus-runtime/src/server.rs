@@ -1910,6 +1910,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/p2p/control/gateway/keys/update", post(crate::p2p_gateway_admin::handle_key_update))
         .route("/v1/nexus/p2p/control/gateway/keys/delete", post(crate::p2p_gateway_admin::handle_key_delete))
         .route("/v1/nexus/p2p/control/gateway/join-file", post(crate::p2p_gateway_admin::handle_join_file))
+        // Desktop redesign Phase 10 (P2P-AI N6): share local MCP tools into a P2P-AI project (same switch and guard).
+        .route("/v1/nexus/p2p/control/tool-share", get(crate::tool_share_connector::handle_status))
+        .route("/v1/nexus/p2p/control/tool-share/local-tools", get(crate::tool_share_connector::handle_local_tools))
+        .route("/v1/nexus/p2p/control/tool-share/start", post(crate::tool_share_connector::handle_start))
+        .route("/v1/nexus/p2p/control/tool-share/stop", post(crate::tool_share_connector::handle_stop))
+        .route("/v1/nexus/p2p/control/tool-share/decide", post(crate::tool_share_connector::handle_decide))
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))

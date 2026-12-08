@@ -580,6 +580,15 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "p2pGatewayKeyUpdate" => EndpointCall::post("/v1/nexus/p2p/control/gateway/keys/update", Value::Object(pick_keys(&o, &["id", "monthly_cap", "min_trust"]))),
         "p2pGatewayKeyDelete" => EndpointCall::post("/v1/nexus/p2p/control/gateway/keys/delete", Value::Object(pick_keys(&o, &["id"]))),
         "p2pGatewayJoinFile" => EndpointCall::post("/v1/nexus/p2p/control/gateway/join-file", Value::Object(pick_keys(&o, &["hours"]))),
+        // Phase 10 tool share connector (documented keys only, CWE-915).
+        "toolShareStatus" => EndpointCall::get("/v1/nexus/p2p/control/tool-share"),
+        "toolShareLocalTools" => EndpointCall::get("/v1/nexus/p2p/control/tool-share/local-tools"),
+        "toolShareStart" => EndpointCall::post(
+            "/v1/nexus/p2p/control/tool-share/start",
+            Value::Object(pick_keys(&o, &["gateway_url", "api_key", "ca_pem", "project_id", "name", "tools", "ttl_s"])),
+        ),
+        "toolShareStop" => EndpointCall::post("/v1/nexus/p2p/control/tool-share/stop", Value::Object(pick_keys(&o, &["id"]))),
+        "toolShareDecide" => EndpointCall::post("/v1/nexus/p2p/control/tool-share/decide", Value::Object(pick_keys(&o, &["call_id", "approve"]))),
         "slicesPlan" => EndpointCall::post("/v1/nexus/slices/plan", Value::Object(pick_keys(&o, &["model", "max_slice_mib"]))),
         "sliceRunStart" => EndpointCall::post(
             "/v1/nexus/tasks/slice-run",

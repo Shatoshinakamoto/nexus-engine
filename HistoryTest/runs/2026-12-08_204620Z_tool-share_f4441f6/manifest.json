@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ab674f82ae833f5624fef2ac6f7feec24b9e5100f53d07b71b4892a95949d77e",
+   "size": 1753
+  },
+  "command.txt": {
+   "sha256": "68dbb373f963ba60e737f1146486f5159d60c289bbcf1ce46eb492dc1633a0d1",
+   "size": 194
+  },
+  "environment.md": {
+   "sha256": "f83674aed484c7e21ca1405a2b355ed4488be199cb70df3007fe92bf260a0168",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "aa6fd0bd7cff8ab797e19fe6330370d65697bf758c921f6607f30896aa05a45b",
+   "size": 2896
+  },
+  "results/summary.txt": {
+   "sha256": "349c4d6ebd00d11aacdd7c6d7bcd32e63446721c8b918c814fb49f16b8271753",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0da06b3eccfbe5caa489c381003441b80ebb050549181fd1468a2724f7f0bab6",
+  "run_id": "2026-12-08_204506Z_tool-share_f4441f6"
+ },
+ "run": {
+  "area": "tool-share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f4441f6d20887d60072540c5d336e7a696b99aab",
+  "count_unit": "",
+  "date_utc": "2026-12-08T20:46:20Z",
+  "dirty": true,
+  "duration_s": 29.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_204620Z_tool-share_f4441f6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "p2p-porting-desktop-redesign",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop gateway e2e incl. Phase 10 tool share on a real P2P-AI gateway",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

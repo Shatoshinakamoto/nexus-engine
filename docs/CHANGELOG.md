@@ -1,3 +1,15 @@
+## 2026-12-08 - Desktop Phase 10: tool-share connector
+### Added
+- Runtime `/v1/nexus/p2p/control/tool-share{,/local-tools,/start,/stop,/decide}` (`tool_share_connector.rs`, behind
+  `--enable-p2p-control` and the local MCP gateway): shares local MCP tools into a P2P-AI project through the
+  gateway's tool shares (`GATEWAY_TOOL_SHARES=on`), long-polls calls, runs readonly tools, holds write/destructive
+  and `ask_owner` calls for the person, answers with egress-checked results. New `mesh_egress` path `tool_share_result`.
+- NEXUS Desktop **Tools › Share** now works (replaces the planned preview): local tool list, start/stop shares,
+  "Waiting for you" approve/decline cards. Bridge actions `toolShareStatus`, `toolShareLocalTools`,
+  `toolShareStart`, `toolShareStop`, `toolShareDecide`.
+- `scripts/p2p-desktop-gateway-e2e.py` now also starts a share on the real gateway (TLS, pasted CA) and stops it (25 checks).
+  PC check 17 (NR-21a). Runs `HistoryTest/runs/2026-12-08_204305Z_tool-share_f4441f6`, `..._204506Z_...`, `..._204620Z_...`.
+
 ## 2026-12-08 - P2P porting Phase D: isolation readout
 ### Added
 - Share compute node card shows **Isolation** (the supervisor's profile, or "native process, no container").

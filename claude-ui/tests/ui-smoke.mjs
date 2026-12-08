@@ -174,10 +174,10 @@ async function run(theme) {
   }
   await axe(page, `[${theme}] API`);
 
-  // Tools › Share: the tool-share connector is shown as planned and cannot be switched on.
+  // Tools › Share: the tool-share connector (Phase 10); nothing can start before the local tools are listed.
   await openView(page, "Tools");
-  await page.getByRole("tab", { name: "Share (planned)" }).click();
-  check(`[${theme}] tool sharing is planned and off`, (await page.getByText("Planned", { exact: true }).first().isVisible()) && (await page.getByRole("switch", { name: "Share tools with P2P-AI peers" }).isDisabled()));
+  await page.getByRole("tab", { name: "Share", exact: true }).click();
+  check(`[${theme}] tool sharing shows its form and starts nothing by itself`, (await page.getByText("Share tools into a P2P-AI project").first().isVisible()) && (await page.getByRole("button", { name: "Start sharing" }).isDisabled()));
   await axe(page, `[${theme}] Tools › Share`);
 
   // Workflows › Missions: save a template workflow, make a mission with a check, run it and see the verdict.
